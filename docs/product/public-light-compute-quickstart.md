@@ -25,7 +25,7 @@ curl -s "$BASE/api/v1/stats/tests/ttest_ind"                # one test: its argu
 | `stats.tests.run`, `stats.descriptives.run`, `stats.effect-sizes.run`, `stats.power-analyses.run`, `stats.corrections.run` | yes | ≤ 100 000 values, 2 CPU-s, 10 s |
 | `stats.bootstrap-cis.run` | yes | ≤ 100 000 values, `n_resamples` ≤ 10 000, 30 s |
 | `figrecipe.figures.render` | yes | ≤ 100 000 points, ≤ 12 panels, 20 s, image ≤ 5 MB |
-| `writer.compiles.create` / `.get`, `writer.jobs.get` | **any API key** | bundle ≤ 20 MB / 200 files, 120 s, PDF ≤ 50 pages, no shell escape, no network |
+| `writer.compiles.create` / `.get`, `writer.jobs.get` | **any API key** | bundle ≤ 15 MB / 200 files, 120 s, PDF ≤ 50 pages, no shell escape, no network |
 
 An API key (any key) lifts the public limits to the member limits. Anonymous callers are rate-limited
 per IP (30/min, 1000/day by default); a 429 carries `Retry-After`.

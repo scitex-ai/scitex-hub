@@ -49,6 +49,20 @@ SCITEX_API_PUBLIC_TIER = {
 #: Hub-defined profiles over the SDK's decided ones. ``pdf-result`` is a light
 #: read whose answer is the compiled PDF inline (base64 of <= 20 MB).
 SCITEX_API_LIMITS_PROFILES = {
+    # The Hub keeps its 20 MiB request-body ceiling (settings_uploads; pinned by
+    # tests/config/test_deployed_settings_are_explicit.py), so a public compile
+    # bundle is at most 15 MB of sources: base64 of that plus the envelope fits.
+    "pdf-compile-public": {
+        "max_request_bytes": 20 * 1024 * 1024,
+        "extra": {
+            "max_bundle_bytes": 15_000_000,
+            "max_files": 200,
+            "max_pages": 50,
+            "max_pdf_bytes": 20_000_000,
+            "cpus": 2,
+            "slots": 2,
+        },
+    },
     "pdf-result": {
         "max_request_bytes": 4096,
         "cpu_seconds": 1.0,
