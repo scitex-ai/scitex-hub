@@ -330,7 +330,7 @@ class TestAPIKeyIsActiveDefault:
 
 @pytest.mark.django_db
 class TestAPIKeysPageMcpAddress:
-    """The MCP connection snippet names THIS deployment's /mcp, not a fixed host."""
+    """The MCP connection snippet names THIS deployment's /api/v1/mcp, not a fixed host."""
 
     def _page(self, host):
         client = Client()
@@ -345,7 +345,7 @@ class TestAPIKeysPageMcpAddress:
         # Act
         html = self._page("dev-hub.example.org")
         # Assert
-        assert '"url": "http://dev-hub.example.org/mcp"' in html
+        assert '"url": "http://dev-hub.example.org/api/v1/mcp"' in html
 
     def test_snippet_no_longer_hardcodes_the_production_host(self, settings):
         # Arrange
