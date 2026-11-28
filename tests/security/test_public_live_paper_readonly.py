@@ -21,6 +21,7 @@ One assertion per test (STX-TQ007).
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -47,6 +48,15 @@ CLAIMS = [
         "source_hash": "sha256:abc123",
     }
 ]
+
+
+_CSRF_VALUE = re.compile(rb'(csrfmiddlewaretoken" value=")[^"]+')
+
+
+def _normalized_404(body: bytes, slug: str) -> bytes:
+    """404 body without per-request noise: the CSRF token and the asked-for slug."""
+    body = _CSRF_VALUE.sub(rb"\1<csrf>", body)
+    return body.replace(f"/{slug}/".encode(), b"/<slug>/")
 
 
 def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
@@ -189,12 +199,17 @@ class PublicLivePaperTest(TestCase):
         assert response.status_code == 404
 
     def test_private_404_body_matches_a_missing_project(self):
-        # Arrange
+        # Arrange: the only differences allowed are the per-request CSRF token
+        # and the requested slug echoed back (e.g. in the sign-in "next" field).
+        # Anything else (a title, a name, a menu) would tell a stranger the
+        # private project exists.
         private = self._as(self.stranger).get(f"/{OWNER}/secret/live/api/claims")
         # Act
         missing = self._as(self.stranger).get(f"/{OWNER}/no-such/live/api/claims")
         # Assert
-        assert private.content == missing.content
+        assert _normalized_404(private.content, "secret") == _normalized_404(
+            missing.content, "no-such"
+        )
 
     def test_member_reads_private_live_paper(self):
         # Arrange
