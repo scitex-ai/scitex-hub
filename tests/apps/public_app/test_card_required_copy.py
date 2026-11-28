@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""A credit/debit card is REQUIRED at signup — every page says so.
+"""No card at signup: SciTeX Cloud starts on the Free plan — every page says so.
 
-Operator, 2026-09-14: 「はい、カード登録必須です」. /tokushoho/ already states the
-rule (「お申し込み時にメールアドレスとクレジットカード/デビットカードをご登録
-いただきます」); /pricing/ and /auth/signup/ used to contradict it with "Sign up
-free", "Creating an account does not start a paid subscription" and "use
-SciTeX's free tier at no cost" (the Services SSOT has no free cloud tier).
+Operator, 2026-11-29: a Free plan plus prepaid credits, no subscriptions (and
+Stripe is not applied for yet). This supersedes the 2026-09-14 rule
+(「はい、カード登録必須です」) this module used to pin: /pricing/ and
+/auth/signup/ said "card required" while signup never asked for one and placed
+every account on the Free plan (journey audit 2026-11-29, #1275). The 特商法
+pages are a legal filing and are not asserted here.
 
 Rendered through the REAL URLconf and middleware (the Django test client), in
 English (the default) and Japanese (the ``django_language`` cookie).
@@ -23,29 +24,27 @@ from django.utils import translation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-RETIRED_FREE_COPY = {
+RETIRED_CARD_COPY = {
     "en": (
-        "Sign up free",
-        "free tier",
-        "does not start a paid subscription",
-        "does not activate this paid plan",
+        "Card required at signup",
+        "card required, no charge during the trial",
+        "Start your 30-day trial",
     ),
     "ja": (
-        "無料で登録",
-        "無料プラン",
-        "有料のサブスクリプションは開始されません",
-        "有料プランは開始されません",
+        "登録時にカードの登録が必要です",
+        "カードの登録が必要で",
+        "30日間のトライアルを開始",
     ),
 }
 
 PRICING_CARD_NOTE = {
-    "en": "Card required at signup — no charge during the trial.",
-    "ja": "登録時にカードの登録が必要です。トライアル期間中は課金されません。",
+    "en": "No card needed. Buying more credit is coming soon.",
+    "ja": "カードは不要です。追加クレジットの購入は近日提供予定です。",
 }
 
 SIGNUP_CARD_NOTE = {
-    "en": "Start your 30-day SciTeX Cloud trial — card required, no charge during the trial.",
-    "ja": "SciTeX Cloud の30日間トライアルを開始します。カードの登録が必要で、トライアル期間中は課金されません。",
+    "en": "Start free on SciTeX Cloud — no card needed. Metered work uses a free monthly credit.",
+    "ja": "SciTeX Cloud を無料で始められます（カード不要）。従量制の処理には毎月の無料クレジットが使われます。",
 }
 
 RETIRED_ACADEMIC_BENEFITS = (
@@ -81,9 +80,9 @@ def _get(client, url_name: str, language: str) -> str:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", ["en", "ja"])
-def test_pricing_page_drops_the_free_signup_copy(client, language):
+def test_pricing_page_drops_the_card_required_copy(client, language):
     # Arrange
-    retired = RETIRED_FREE_COPY[language]
+    retired = RETIRED_CARD_COPY[language]
     # Act
     visible = _visible(_get(client, "public_app:pricing", language))
     # Assert
@@ -92,7 +91,7 @@ def test_pricing_page_drops_the_free_signup_copy(client, language):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", ["en", "ja"])
-def test_pricing_page_states_the_card_required_trial(client, language):
+def test_pricing_page_states_no_card_is_needed(client, language):
     # Arrange
     expected = PRICING_CARD_NOTE[language]
     # Act
@@ -103,9 +102,9 @@ def test_pricing_page_states_the_card_required_trial(client, language):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", ["en", "ja"])
-def test_services_page_drops_the_free_signup_copy(client, language):
+def test_services_page_drops_the_card_required_copy(client, language):
     # Arrange
-    retired = RETIRED_FREE_COPY[language]
+    retired = RETIRED_CARD_COPY[language]
     # Act
     visible = _visible(_get(client, "public_app:services", language))
     # Assert
@@ -114,9 +113,9 @@ def test_services_page_drops_the_free_signup_copy(client, language):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", ["en", "ja"])
-def test_signup_page_drops_the_free_tier_copy(client, language):
+def test_signup_page_drops_the_card_required_copy(client, language):
     # Arrange
-    retired = RETIRED_FREE_COPY[language]
+    retired = RETIRED_CARD_COPY[language]
     # Act
     visible = _visible(_get(client, "auth_app:signup", language))
     # Assert
@@ -125,7 +124,7 @@ def test_signup_page_drops_the_free_tier_copy(client, language):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", ["en", "ja"])
-def test_signup_page_states_the_card_required_trial(client, language):
+def test_signup_page_states_no_card_is_needed(client, language):
     # Arrange
     expected = SIGNUP_CARD_NOTE[language]
     # Act
