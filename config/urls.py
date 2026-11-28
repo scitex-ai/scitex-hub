@@ -371,9 +371,14 @@ urlpatterns[:0] = plugin_urlpatterns(urlpatterns)
 # hooks in settings. First, so no hub route shadows a leaf operation; the
 # problem+json 404 for other api/v1 paths goes just before the username
 # catch-all, after the hub's own legacy api/v1 routes in config.urls_api.
+# Hosted MCP for ordinary user keys at /api/v1/mcp: the same admitted
+# operations as MCP tools, filtered by the caller's scopes and tier (API
+# contract v1 section 11), authenticated by SCITEX_API_CALLER. The
+# operator-only /mcp in config/asgi.py stays until it is retired.
+from scitex_sdk.app.api_mcp_http import mcp_urlpattern  # noqa: E402
 from scitex_sdk.app.api_serve import api_not_found_pattern, api_urlpatterns  # noqa: E402
 
-urlpatterns[:0] = api_urlpatterns(catch_all=False)
+urlpatterns[:0] = [mcp_urlpattern()] + api_urlpatterns(catch_all=False)
 urlpatterns.insert(len(urlpatterns) - 1, api_not_found_pattern())
 
 # --- Debug-only ---
