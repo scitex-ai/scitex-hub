@@ -254,6 +254,17 @@ def handle_app_template_creation(request, project, manager):
     return True
 
 
+def project_was_kept(project) -> bool:
+    """True when the project row still exists after its creation handler ran.
+
+    A handler that fails outright deletes the project. One that fails only
+    part-way keeps it — a research template whose Gitea publication failed is
+    retained locally — and a kept project must still open in the Writer, so
+    readying its workspace cannot hang on whether the handler fully succeeded.
+    """
+    return type(project).objects.filter(pk=project.pk).exists()
+
+
 def handle_scitex_initialization(request, project, manager):
     """Initialize SciTeX Writer template if requested."""
     success, writer_path = manager.initialize_scitex_writer_template(project)

@@ -23,6 +23,7 @@ from .create_handlers import (
     handle_github_import,
     handle_scitex_initialization,
     handle_template_creation,
+    project_was_kept,
 )
 from .create_helpers import (
     generate_unique_slug,
@@ -181,12 +182,14 @@ def project_create(request):
             # Create empty project
             success = handle_empty_creation(request, project, manager)
 
+        # Ready the Writer for every project the handler kept, including one
+        # kept after a partial failure (e.g. its Gitea publication timed out):
+        # otherwise the retained project opens without its Writer engine.
+        if init_scitex and (success or project_was_kept(project)):
+            handle_scitex_initialization(request, project, manager)
+
         if not success:
             return redirect(f"/{request.user.username}/")
-
-        # Initialize SciTeX Writer template if requested
-        if init_scitex:
-            handle_scitex_initialization(request, project, manager)
 
         return redirect(f"/{request.user.username}/{project.slug}/")
 
