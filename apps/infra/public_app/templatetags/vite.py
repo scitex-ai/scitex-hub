@@ -448,8 +448,6 @@ def _entry_to_ts_path(entry_name: str) -> str:
         # dev_app: scripts in scripts/ subdir instead of ts/
         "dev_app/scripts/design": "apps/workspace/dev_app/static/dev_app/scripts/design.ts",
         "dev_app/scripts/scitex-icon-generator": "apps/workspace/dev_app/static/dev_app/scripts/scitex-icon-generator.ts",
-        # public_app: index.ts in subdir
-        "public_app/tools/run-stats": "apps/infra/public_app/static/public_app/ts/tools/run-stats/index.ts",
     }
 
     if entry_name in _non_conventional:

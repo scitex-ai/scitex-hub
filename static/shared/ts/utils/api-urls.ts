@@ -76,9 +76,9 @@ export const API_URLS = {
     canvasTab: "/apps/figrecipe/api/canvas/tab/",
     presets: "/apps/figrecipe/api/presets/",
   },
-  // --- Stats (public tools) ---
+  // --- Stats (API contract v1, anonymous allowed) ---
   stats: {
-    base: "/api/stats/",
+    base: "/api/v1/stats/",
   },
   // --- Writer ---
   writer: {

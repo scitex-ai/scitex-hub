@@ -1,546 +1,182 @@
 {% load static %}
 
-<!-- Stats API: Quick Plot (GET) -->
-<section id="stats-plot" class="api-section">
+{% comment %}
+Stats API, API contract v1. The operations are declared by scitex-stats and
+served by scitex-sdk at /api/v1/stats/; this page only documents them.
+{% endcomment %}
+<!-- Stats API: Overview -->
+<section id="stats-overview" class="api-section">
     <h2>
-        <i class="fas fa-image"></i> Quick Plot (Try in Browser)
+        <i class="fas fa-info-circle"></i> Overview
     </h2>
     <p>
-        Get a publication-ready figure by simply opening a URL in your browser.
-        No tools needed — just click the link below or paste it in your address bar.
+        Run statistical tests, descriptive statistics, effect sizes, power analyses and
+        multiple-comparison corrections on inline JSON data. Every operation is a
+        read-only calculation: nothing is stored.
     </p>
+    <ul>
+        <li>
+            <strong>Base path:</strong> <code>/api/v1/stats/</code>
+        </li>
+        <li>
+            <strong>Authentication:</strong> optional. Anonymous calls are allowed under strict
+            rate limits and input-size caps. Add <code>-H "Authorization: Bearer $SCITEX_API_KEY"</code>
+            to any example for your account's limits.
+        </li>
+        <li>
+            <strong>Errors:</strong> <code>application/problem+json</code> with a stable
+            <code>code</code>: <code>stats.test_not_found</code> (404),
+            <code>stats.invalid_input</code> (400), <code>stats.too_many_values</code> (413).
+        </li>
+        <li>
+            <strong>MCP:</strong> the same operations are MCP tools named
+            <code>stats_&lt;resource&gt;_&lt;verb&gt;</code> (e.g. <code>stats_tests_run</code>).
+        </li>
+    </ul>
+</section>
+<!-- Stats API: List tests -->
+<section id="stats-tests-list" class="api-section">
+    <h2>
+        <i class="fas fa-list"></i> List Tests
+    </h2>
+    <p>Tests this host runs, with their ids, aliases, description and the input fields each reads.</p>
     <div class="api-endpoint-detail">
         <div class="api-endpoint-header">
             <span class="method method-get">GET</span>
-            <code>/api/stats/plot/</code>
+            <code>/api/v1/stats/tests</code>
         </div>
-        <h4>Query Parameters</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>test_name</code>
-                    </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>
-                        Test name: <code>ttest_ind</code>, <code>ttest_paired</code>, <code>anova</code>, <code>mann_whitney</code>, <code>wilcoxon</code>, <code>kruskal</code>, <code>chi2</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>data</code>
-                    </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>
-                        Comma-separated numbers (e.g., <code>1,2,3,4,5</code>)
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>data2</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        Second group, comma-separated (e.g., <code>2,3,4,5,6</code>)
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>alternative</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        <code>two-sided</code> (default), <code>less</code>, <code>greater</code>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Try It Now</h4>
-        <p>Click this link to see a t-test result figure in your browser:</p>
         <div class="api-example">
             <div class="api-example-header">
-                <span class="api-example-lang">Browser URL</span>
-                <button class="copy-btn" data-copy="stats-plot-example">
+                <span class="api-example-lang">cURL</span>
+                <button class="copy-btn" data-copy="stats-tests-list-example">
                     <i class="fas fa-copy"></i>
                 </button>
             </div>
             <div class="api-example-body">
-                <pre><code id="stats-plot-example">{{ request.scheme }}://{{ request.get_host }}/api/stats/plot/?test_name=ttest_ind&amp;data=1,2,3,4,5&amp;data2=2,3,4,5,6</code></pre>
+                <pre><code id="stats-tests-list-example">curl "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/tests?limit=50"</code></pre>
             </div>
         </div>
         <p>
-            <strong>Response:</strong> Raw PNG image (<code>Content-Type: image/png</code>) displayed directly in the browser.
+            <code>GET /api/v1/stats/tests/{test_id}</code> returns one test (id or alias).
         </p>
     </div>
 </section>
-<!-- Stats API: Run Statistical Tests -->
-<section id="stats-calculate" class="api-section">
+<!-- Stats API: Run a test -->
+<section id="stats-tests-run" class="api-section">
     <h2>
-        <i class="fas fa-calculator"></i> Run Statistical Tests
+        <i class="fas fa-calculator"></i> Run a Test
     </h2>
     <p>
-        Execute statistical tests using the <code>scitex.stats</code> backend.
-        Supports t-tests, ANOVA, Mann-Whitney, Wilcoxon, chi-squared, and more.
-        Returns test statistics, p-values, effect sizes, and APA-formatted results.
+        Run one test on inline data. The response carries the statistic, p-value, effect size,
+        descriptives and a provenance receipt (hashes of the inputs).
     </p>
     <div class="api-endpoint-detail">
         <div class="api-endpoint-header">
             <span class="method method-post">POST</span>
-            <code>/api/stats/calculate/</code>
+            <code>/api/v1/stats/tests/{test_id}/run</code>
         </div>
         <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>test_name</code>
-                    </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>
-                        Test name: <code>ttest_ind</code>, <code>ttest_paired</code>, <code>anova</code>, <code>mann_whitney</code>, <code>wilcoxon</code>, <code>kruskal</code>, <code>chi2</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>data</code>
-                    </td>
-                    <td>array</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>First data array (numbers)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>data2</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>Second data array for two-sample tests</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>groups</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>List of arrays for multi-group tests (ANOVA, Kruskal)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>alternative</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        <code>two-sided</code> (default), <code>less</code>, <code>greater</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>plot</code>
-                    </td>
-                    <td>boolean</td>
-                    <td>Optional</td>
-                    <td>
-                        Set <code>true</code> to generate a publication-ready figure. Returns <code>figure_base64</code> (PNG, base64-encoded) in the result
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>figure_format</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        Set <code>"png"</code> to return raw PNG image directly (requires <code>plot: true</code>). Viewable in browser. Default: returns base64 in JSON
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example: Independent t-test with Figure</h4>
-        <div class="api-example">
-            <div class="api-example-header">
-                <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-calculate-example">
-                    <i class="fas fa-copy"></i>
-                </button>
-            </div>
-            <div class="api-example-body">
-                <pre><code id="stats-calculate-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/calculate/" \
-     -H "Content-Type: application/json" \
-     -d '{"test_name": "ttest_ind", "data": [1,2,3,4,5], "data2": [2,3,4,5,6], "plot": true}'</code></pre>
-            </div>
-        </div>
-        <h4>JSON Response</h4>
-        <div class="api-example">
-            <div class="api-example-body">
-                <pre><code>{
-  "success": true,
-  "result": {
-    "test_method": "Student's t-test (independent)",
-    "statistic": -1.0,
-    "stat_symbol": "t",
-    "pvalue": 0.3466,
-    "stars": "ns",
-    "significant": false,
-    "effect_size": -0.632,
-    "effect_size_metric": "Cohen's d",
-    "effect_size_interpretation": "medium",
-    "power": 0.143,
-    "figure_base64": "iVBORw0KGgoAAAANSUhEUgAA...(base64 PNG data)...",
-    "formatted": "t = -1.000, p = 0.3466, Cohen's d = -0.632, ns"
-  },
-  "formatted": "t = -1.000, p = 0.3466, Cohen's d = -0.632, ns"
-}</code></pre>
-            </div>
-        </div>
-        <h4>Get Raw PNG Image (Browser-Viewable)</h4>
-        <p>
-            Add <code>"figure_format": "png"</code> to receive a raw PNG image directly instead of JSON.
-            Try pasting this URL-style request into your workflow:
-        </p>
-        <div class="api-example">
-            <div class="api-example-header">
-                <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-calculate-png-example">
-                    <i class="fas fa-copy"></i>
-                </button>
-            </div>
-            <div class="api-example-body">
-                <pre><code id="stats-calculate-png-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/calculate/" \
-     -H "Content-Type: application/json" \
-     -d '{"test_name": "ttest_ind", "data": [1,2,3,4,5], "data2": [2,3,4,5,6], "plot": true, "figure_format": "png"}' \
-     -o result.png</code></pre>
-            </div>
-        </div>
-        <p>
-            <strong>Response:</strong> Raw PNG image (<code>Content-Type: image/png</code>) — open directly in browser or save to file.
-        </p>
-    </div>
-</section>
-<!-- Stats API: CSV Upload -->
-<section id="stats-csv" class="api-section">
-    <h2>
-        <i class="fas fa-file-csv"></i> CSV Upload Mode
-        <span class="badge-new">New</span>
-    </h2>
-    <p>
-        Upload a CSV file with column names instead of passing inline data arrays.
-        Works with <code>/calculate/</code>, <code>/describe/</code>, <code>/effect-size/</code>,
-        <code>/posthoc/</code>, and <code>/correct/</code>.
-        Same URLs — the API detects the input mode from the Content-Type header.
-    </p>
-    <div class="api-endpoint-detail">
-        <div class="api-endpoint-header">
-            <span class="method method-post">POST</span>
-            <code>/api/stats/calculate/</code>
-            <span class="badge-new" style="font-size:0.7rem">multipart/form-data</span>
-        </div>
-        <h4>Form Fields</h4>
         <table class="api-table api-params-table">
             <thead>
                 <tr>
                     <th>Field</th>
                     <th>Type</th>
-                    <th>Required</th>
                     <th>Description</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
                     <td>
-                        <code>csv_file</code>
+                        <code>data</code>, <code>data2</code>
                     </td>
-                    <td>file</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>CSV or TSV file (max 10 MB)</td>
+                    <td>number[]</td>
+                    <td>First and second sample (two-sample and paired tests)</td>
                 </tr>
                 <tr>
                     <td>
-                        <code>test_name</code>
+                        <code>groups</code>
                     </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>Statistical test name</td>
+                    <td>number[][]</td>
+                    <td>One array per group (ANOVA, Kruskal-Wallis, chi-squared table rows)</td>
                 </tr>
                 <tr>
                     <td>
-                        <code>data_col</code>
+                        <code>alternative</code>
                     </td>
                     <td>string</td>
-                    <td>Depends</td>
-                    <td>Column name for primary data</td>
-                </tr>
-                <tr>
                     <td>
-                        <code>data2_col</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>Column name for second group</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>group_col</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>Column name for splitting groups</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>group_values</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        Comma-separated group values (e.g., <code>control,treatment</code>)
+                        <code>two_sided</code> (default), <code>greater</code>, <code>less</code>
                     </td>
                 </tr>
                 <tr>
                     <td>
-                        <code>pvalues_col</code>
+                        <code>popmean</code>
                     </td>
-                    <td>string</td>
-                    <td>Optional</td>
+                    <td>number</td>
                     <td>
-                        Column of p-values (for <code>/correct/</code>)
+                        Hypothesised mean (<code>ttest_1samp</code>)
                     </td>
+                </tr>
+                <tr>
+                    <td>
+                        <code>group_names</code>
+                    </td>
+                    <td>string[]</td>
+                    <td>Labels, one per group</td>
                 </tr>
             </tbody>
         </table>
-        <h4>Example: T-test from CSV (two columns)</h4>
+        <p>
+            Test ids include <code>ttest_ind</code>, <code>ttest_rel</code>, <code>ttest_1samp</code>,
+            <code>anova</code>, <code>mannwhitneyu</code>, <code>wilcoxon</code>, <code>kruskal</code>,
+            <code>chi2</code>, <code>pearson</code> and <code>spearman</code>; see
+            <a href="#stats-tests-list">List Tests</a> for the full set.
+        </p>
         <div class="api-example">
             <div class="api-example-header">
                 <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-csv-ttest-example">
+                <button class="copy-btn" data-copy="stats-tests-run-example">
                     <i class="fas fa-copy"></i>
                 </button>
             </div>
             <div class="api-example-body">
-                <pre><code id="stats-csv-ttest-example">curl -F "csv_file=@experiment.csv" \
-     -F "test_name=ttest_ind" \
-     -F "data_col=control_group" \
-     -F "data2_col=treatment_group" \
-     "{{ request.scheme }}://{{ request.get_host }}/api/stats/calculate/"</code></pre>
-            </div>
-        </div>
-        <h4>Example: ANOVA from CSV (group column)</h4>
-        <div class="api-example">
-            <div class="api-example-header">
-                <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-csv-anova-example">
-                    <i class="fas fa-copy"></i>
-                </button>
-            </div>
-            <div class="api-example-body">
-                <pre><code id="stats-csv-anova-example">curl -F "csv_file=@data.csv" \
-     -F "test_name=anova" \
-     -F "data_col=score" \
-     -F "group_col=condition" \
-     -F "group_values=placebo,low_dose,high_dose" \
-     "{{ request.scheme }}://{{ request.get_host }}/api/stats/calculate/"</code></pre>
-            </div>
-        </div>
-    </div>
-</section>
-<!-- Stats API: Descriptive Statistics -->
-<section id="stats-describe" class="api-section">
-    <h2>
-        <i class="fas fa-chart-bar"></i> Descriptive Statistics
-    </h2>
-    <p>Calculate descriptive statistics: mean, standard deviation, median, quartiles, skewness, kurtosis, and more.</p>
-    <div class="api-endpoint-detail">
-        <div class="api-endpoint-header">
-            <span class="method method-post">POST</span>
-            <code>/api/stats/describe/</code>
-        </div>
-        <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>data</code>
-                    </td>
-                    <td>array</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>Array of numbers</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>percentiles</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>
-                        Custom percentiles, e.g., <code>[25, 50, 75]</code>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
-        <div class="api-example">
-            <div class="api-example-header">
-                <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-describe-example">
-                    <i class="fas fa-copy"></i>
-                </button>
-            </div>
-            <div class="api-example-body">
-                <pre><code id="stats-describe-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/describe/" \
+                <pre><code id="stats-tests-run-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/tests/ttest_ind/run" \
      -H "Content-Type: application/json" \
-     -d '{"data": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}'</code></pre>
+     -d '{"data": [5.1, 4.9, 5.3, 5.0, 5.2], "data2": [5.8, 6.0, 5.7, 6.1, 5.9]}'</code></pre>
             </div>
         </div>
-        <h4>JSON Response</h4>
         <div class="api-example">
+            <div class="api-example-header">
+                <span class="api-example-lang">cURL (three groups, authenticated)</span>
+                <button class="copy-btn" data-copy="stats-tests-run-anova-example">
+                    <i class="fas fa-copy"></i>
+                </button>
+            </div>
             <div class="api-example-body">
-                <pre><code>{
-  "success": true,
-  "result": {
-    "mean": 5.5,
-    "std": 2.872,
-    "median": 5.5,
-    "q25": 3.25,
-    "q75": 7.75,
-    "min": 1.0,
-    "max": 10.0,
-    "count": 10,
-    "nanskewness": 0.0,
-    "nankurtosis": -1.2
-  }
-}</code></pre>
+                <pre><code id="stats-tests-run-anova-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/tests/anova/run" \
+     -H "Authorization: Bearer $SCITEX_API_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"groups": [[1, 2, 3], [4, 5, 6], [7, 8, 9]], "group_names": ["A", "B", "C"]}'</code></pre>
             </div>
         </div>
     </div>
 </section>
-<!-- Stats API: Test Recommendations -->
+<!-- Stats API: Recommend a test -->
 <section id="stats-recommend" class="api-section">
     <h2>
-        <i class="fas fa-lightbulb"></i> Test Recommendations
+        <i class="fas fa-lightbulb"></i> Recommend a Test
     </h2>
-    <p>Get recommendations for appropriate statistical tests based on your data characteristics.</p>
+    <p>
+        Recommend a test either from data (<code>groups</code>, with the decision path) or from a
+        design description (<code>n_groups</code>, <code>sample_sizes</code>,
+        <code>outcome_type</code>, <code>paired</code>, <code>has_control_group</code>,
+        <code>n_factors</code>, <code>top_k</code>).
+    </p>
     <div class="api-endpoint-detail">
         <div class="api-endpoint-header">
             <span class="method method-post">POST</span>
-            <code>/api/stats/recommend/</code>
+            <code>/api/v1/stats/tests/recommend</code>
         </div>
-        <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>n_groups</code>
-                    </td>
-                    <td>integer</td>
-                    <td>Optional</td>
-                    <td>Number of groups (default: 2)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>sample_sizes</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>List of sample sizes per group</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>outcome_type</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        <code>continuous</code> (default) or <code>categorical</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>design</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        <code>between</code> (default) or <code>within</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>paired</code>
-                    </td>
-                    <td>boolean</td>
-                    <td>Optional</td>
-                    <td>Whether samples are paired</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>has_control_group</code>
-                    </td>
-                    <td>boolean</td>
-                    <td>Optional</td>
-                    <td>Whether there is a control group</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>top_k</code>
-                    </td>
-                    <td>integer</td>
-                    <td>Optional</td>
-                    <td>Number of recommendations (default: 3)</td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
         <div class="api-example">
             <div class="api-example-header">
                 <span class="api-example-lang">cURL</span>
@@ -549,248 +185,88 @@
                 </button>
             </div>
             <div class="api-example-body">
-                <pre><code id="stats-recommend-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/recommend/" \
+                <pre><code id="stats-recommend-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/tests/recommend" \
      -H "Content-Type: application/json" \
-     -d '{"n_groups": 3, "outcome_type": "continuous", "design": "between"}'</code></pre>
+     -d '{"n_groups": 2, "outcome_type": "continuous", "paired": false}'</code></pre>
             </div>
         </div>
     </div>
 </section>
-<!-- Stats API: Effect Size -->
+<!-- Stats API: Descriptive statistics -->
+<section id="stats-descriptives" class="api-section">
+    <h2>
+        <i class="fas fa-chart-line"></i> Descriptive Statistics
+    </h2>
+    <p>
+        Count, mean, SD, variance, min, quartiles, median, max, skewness and kurtosis of one
+        sample. <code>statistics</code> (optional) selects a subset.
+    </p>
+    <div class="api-endpoint-detail">
+        <div class="api-endpoint-header">
+            <span class="method method-post">POST</span>
+            <code>/api/v1/stats/descriptives/run</code>
+        </div>
+        <div class="api-example">
+            <div class="api-example-header">
+                <span class="api-example-lang">cURL</span>
+                <button class="copy-btn" data-copy="stats-descriptives-example">
+                    <i class="fas fa-copy"></i>
+                </button>
+            </div>
+            <div class="api-example-body">
+                <pre><code id="stats-descriptives-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/descriptives/run" \
+     -H "Content-Type: application/json" \
+     -d '{"data": [2.1, 3.4, 2.8, 3.9, 3.1], "statistics": ["mean", "std", "median"]}'</code></pre>
+            </div>
+        </div>
+    </div>
+</section>
+<!-- Stats API: Effect size -->
 <section id="stats-effect-size" class="api-section">
     <h2>
         <i class="fas fa-ruler"></i> Effect Size
     </h2>
     <p>
-        Calculate effect size measures: Cohen's d, eta-squared, epsilon-squared, Cliff's delta, and probability of superiority.
+        Effect size of <code>data</code> versus <code>data2</code>, with interpretation and a 95%
+        CI. <code>measure</code>: <code>cohens_d</code> (default), <code>hedges_g</code>,
+        <code>glass_delta</code>, <code>cliffs_delta</code>.
     </p>
     <div class="api-endpoint-detail">
         <div class="api-endpoint-header">
             <span class="method method-post">POST</span>
-            <code>/api/stats/effect-size/</code>
+            <code>/api/v1/stats/effect-sizes/run</code>
         </div>
-        <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>measure</code>
-                    </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>
-                        <code>cohens_d</code>, <code>eta_squared</code>, <code>epsilon_squared</code>, <code>cliffs_delta</code>, <code>prob_superiority</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>group1</code>
-                    </td>
-                    <td>array</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>First group data</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>group2</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>Second group data</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>groups</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>List of arrays for multi-group measures</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>paired</code>
-                    </td>
-                    <td>boolean</td>
-                    <td>Optional</td>
-                    <td>Whether samples are paired (Cohen's d)</td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
         <div class="api-example">
             <div class="api-example-header">
                 <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-effect-example">
+                <button class="copy-btn" data-copy="stats-effect-size-example">
                     <i class="fas fa-copy"></i>
                 </button>
             </div>
             <div class="api-example-body">
-                <pre><code id="stats-effect-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/effect-size/" \
+                <pre><code id="stats-effect-size-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/effect-sizes/run" \
      -H "Content-Type: application/json" \
-     -d '{"measure": "cohens_d", "group1": [1,2,3,4,5], "group2": [3,4,5,6,7]}'</code></pre>
+     -d '{"data": [1, 2, 3, 4, 5], "data2": [3, 4, 5, 6, 7], "measure": "hedges_g"}'</code></pre>
             </div>
         </div>
     </div>
 </section>
-<!-- Stats API: Post-hoc Tests -->
-<section id="stats-posthoc" class="api-section">
-    <h2>
-        <i class="fas fa-project-diagram"></i> Post-hoc Tests
-    </h2>
-    <p>Run pairwise post-hoc comparisons after significant ANOVA or Kruskal-Wallis results.</p>
-    <div class="api-endpoint-detail">
-        <div class="api-endpoint-header">
-            <span class="method method-post">POST</span>
-            <code>/api/stats/posthoc/</code>
-        </div>
-        <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>method</code>
-                    </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>
-                        <code>tukey</code>, <code>games_howell</code>, <code>dunnett</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>groups</code>
-                    </td>
-                    <td>array</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>List of group arrays</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>group_names</code>
-                    </td>
-                    <td>array</td>
-                    <td>Optional</td>
-                    <td>Names for each group</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>alpha</code>
-                    </td>
-                    <td>float</td>
-                    <td>Optional</td>
-                    <td>Significance level (default: 0.05)</td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
-        <div class="api-example">
-            <div class="api-example-header">
-                <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-posthoc-example">
-                    <i class="fas fa-copy"></i>
-                </button>
-            </div>
-            <div class="api-example-body">
-                <pre><code id="stats-posthoc-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/posthoc/" \
-     -H "Content-Type: application/json" \
-     -d '{"method": "tukey", "groups": [[1,2,3], [4,5,6], [7,8,9]], "group_names": ["A", "B", "C"]}'</code></pre>
-            </div>
-        </div>
-    </div>
-</section>
-<!-- Stats API: Power Analysis -->
+<!-- Stats API: Power analysis -->
 <section id="stats-power" class="api-section">
     <h2>
         <i class="fas fa-bolt"></i> Power Analysis
     </h2>
-    <p>Calculate statistical power or required sample size for a given effect size.</p>
+    <p>
+        Statistical power for a given <code>n</code>, or the required sample size when
+        <code>n</code> is omitted. <code>test_type</code>: <code>ttest</code> (default),
+        <code>anova</code>, <code>correlation</code>, <code>chi2</code>; also <code>alpha</code>,
+        <code>power</code>, <code>n_groups</code>, <code>ratio</code>.
+    </p>
     <div class="api-endpoint-detail">
         <div class="api-endpoint-header">
             <span class="method method-post">POST</span>
-            <code>/api/stats/power/</code>
+            <code>/api/v1/stats/power-analyses/run</code>
         </div>
-        <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>effect_size</code>
-                    </td>
-                    <td>float</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>Expected effect size (Cohen's d)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>n</code>
-                    </td>
-                    <td>integer</td>
-                    <td>Optional</td>
-                    <td>Sample size (provide to calculate power)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>alpha</code>
-                    </td>
-                    <td>float</td>
-                    <td>Optional</td>
-                    <td>Significance level (default: 0.05)</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>power</code>
-                    </td>
-                    <td>float</td>
-                    <td>Optional</td>
-                    <td>Desired power (default: 0.8). Used to calculate required n</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>test_type</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        <code>one-sample</code>, <code>two-sample</code> (default), <code>paired</code>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
         <div class="api-example">
             <div class="api-example-header">
                 <span class="api-example-lang">cURL</span>
@@ -799,68 +275,27 @@
                 </button>
             </div>
             <div class="api-example-body">
-                <pre><code id="stats-power-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/power/" \
+                <pre><code id="stats-power-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/power-analyses/run" \
      -H "Content-Type: application/json" \
-     -d '{"effect_size": 0.5, "power": 0.8, "alpha": 0.05}'</code></pre>
+     -d '{"effect_size": 0.5, "alpha": 0.05, "power": 0.8}'</code></pre>
             </div>
         </div>
     </div>
 </section>
-<!-- Stats API: Multiple Comparison Correction -->
+<!-- Stats API: Multiple-comparison correction -->
 <section id="stats-correct" class="api-section">
     <h2>
-        <i class="fas fa-check-double"></i> Multiple Comparison Correction
+        <i class="fas fa-check-double"></i> Multiple-Comparison Correction
     </h2>
-    <p>Apply correction methods to a set of p-values: Bonferroni, FDR (Benjamini-Hochberg), Holm, Sidak.</p>
+    <p>
+        Correct raw p-values. <code>method</code>: <code>bonferroni</code>, <code>holm</code>,
+        <code>sidak</code>, <code>fdr_bh</code> (default), <code>fdr_by</code>.
+    </p>
     <div class="api-endpoint-detail">
         <div class="api-endpoint-header">
             <span class="method method-post">POST</span>
-            <code>/api/stats/correct/</code>
+            <code>/api/v1/stats/corrections/run</code>
         </div>
-        <h4>Request Body (JSON)</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>method</code>
-                    </td>
-                    <td>string</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>
-                        <code>bonferroni</code>, <code>fdr</code>, <code>holm</code>, <code>sidak</code>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>pvalues</code>
-                    </td>
-                    <td>array</td>
-                    <td>
-                        <span class="badge-required">Required</span>
-                    </td>
-                    <td>Array of p-values</td>
-                </tr>
-                <tr>
-                    <td>
-                        <code>alpha</code>
-                    </td>
-                    <td>float</td>
-                    <td>Optional</td>
-                    <td>Significance level (default: 0.05)</td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
         <div class="api-example">
             <div class="api-example-header">
                 <span class="api-example-lang">cURL</span>
@@ -869,60 +304,21 @@
                 </button>
             </div>
             <div class="api-example-body">
-                <pre><code id="stats-correct-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/stats/correct/" \
+                <pre><code id="stats-correct-example">curl -X POST "{{ request.scheme }}://{{ request.get_host }}/api/v1/stats/corrections/run" \
      -H "Content-Type: application/json" \
-     -d '{"method": "bonferroni", "pvalues": [0.01, 0.04, 0.03, 0.005]}'</code></pre>
+     -d '{"pvalues": [0.01, 0.04, 0.03, 0.20], "method": "holm"}'</code></pre>
             </div>
         </div>
     </div>
 </section>
-<!-- Stats API: Decision Flowchart -->
-<section id="stats-flowchart" class="api-section">
+<!-- Stats API: Figures -->
+<section id="stats-figures" class="api-section">
     <h2>
-        <i class="fas fa-sitemap"></i> Decision Flowchart
+        <i class="fas fa-image"></i> Figures
     </h2>
     <p>
-        Get a statistical test decision tree as Mermaid diagram, JSON, or SVG. Helps choose the right test based on data characteristics.
+        Stats results are numbers. To draw them, send a figure spec to
+        <a href="{% url 'public_app:api_docs_section' 'plot-api' %}">the Plot API</a>
+        (<code>POST /api/v1/figrecipe/figures/render</code>).
     </p>
-    <div class="api-endpoint-detail">
-        <div class="api-endpoint-header">
-            <span class="method method-get">GET</span>
-            <code>/api/stats/flowchart/</code>
-        </div>
-        <h4>Query Parameters</h4>
-        <table class="api-table api-params-table">
-            <thead>
-                <tr>
-                    <th>Parameter</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <code>format</code>
-                    </td>
-                    <td>string</td>
-                    <td>Optional</td>
-                    <td>
-                        <code>mermaid</code> (default), <code>json</code>, <code>svg</code>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <h4>Example</h4>
-        <div class="api-example">
-            <div class="api-example-header">
-                <span class="api-example-lang">cURL</span>
-                <button class="copy-btn" data-copy="stats-flowchart-example">
-                    <i class="fas fa-copy"></i>
-                </button>
-            </div>
-            <div class="api-example-body">
-                <pre><code id="stats-flowchart-example">curl "{{ request.scheme }}://{{ request.get_host }}/api/stats/flowchart/?format=json"</code></pre>
-            </div>
-        </div>
-    </div>
 </section>

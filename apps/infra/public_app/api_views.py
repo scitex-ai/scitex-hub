@@ -9,6 +9,9 @@ server-side processing.
 Re-exports from specialized submodules:
 - api_utils: Helper functions for file handling
 - api_docx: DOCX to LaTeX conversion
+
+Statistics and plotting moved to API contract v1 (/api/v1/stats/,
+/api/v1/figrecipe/figures/render), served by scitex-sdk from the leaves.
 """
 
 import json
@@ -24,20 +27,6 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from .api_docx import docx2tex_convert
-from .api_plot import plot_endpoint  # noqa: F401
-from .api_stats import (
-    stats_calculate,
-    stats_describe,
-    stats_plot,  # noqa: F401
-    stats_recommend,
-)
-from .api_stats_advanced import (
-    stats_correct,
-    stats_effect_size,
-    stats_flowchart,  # noqa: F401
-    stats_posthoc,
-    stats_power,
-)
 from .api_utils import (
     detect_bundle_type,
     get_bundle_dimensions_from_png,
@@ -53,16 +42,6 @@ __all__ = [
     "mcp_tools_api",
     "read_image_metadata",
     "docx2tex_convert",
-    "plot_endpoint",
-    "stats_calculate",
-    "stats_correct",
-    "stats_describe",
-    "stats_effect_size",
-    "stats_flowchart",
-    "stats_plot",
-    "stats_posthoc",
-    "stats_power",
-    "stats_recommend",
 ]
 
 
