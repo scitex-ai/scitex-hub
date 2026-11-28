@@ -30,6 +30,14 @@ def _rpc(method, params=None, rpc_id=1):
     )
 
 
+def _public_tools():
+    """Tools of public operations: every caller sees them (API-A004)."""
+    from scitex_sdk.app.api_mcp_http import endpoint_from_settings
+
+    endpoint = endpoint_from_settings()
+    return {n for n in endpoint.specs if endpoint.tier_of(n) == "public"}
+
+
 def test_the_mcp_endpoint_is_mounted_from_the_sdk():
     # Arrange
     path = MCP
@@ -85,15 +93,17 @@ class HostedMcpUserKeyTest(TestCase):
         # Act
         names = self._tools(key)
         # Assert
-        assert [n for n in names if not n.startswith("dataset_")] == []
+        assert [
+            n for n in names if not n.startswith("dataset_") and n not in _public_tools()
+        ] == []
 
-    def test_a_key_without_derived_scopes_lists_no_tools(self):
+    def test_a_key_without_derived_scopes_lists_only_public_tools(self):
         # Arrange
         key = self.legacy_key
         # Act
         names = self._tools(key)
         # Assert
-        assert names == []
+        assert set(names) == _public_tools()
 
     def test_initialize_negotiates_the_current_protocol(self):
         # Arrange
