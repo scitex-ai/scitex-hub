@@ -258,10 +258,9 @@
       "name": "SciTeX Cloud",
       "audience": "Hosted at scitex.ai",
       "rows": [
-        "subscription-student",
-        "subscription-general"
+        "subscription-free"
       ],
-      "description": "Cloud Academic and Cloud Standard have the same product features; Academic pricing is eligibility-based."
+      "description": "Start on the Free plan. Metered compute, storage and transfer are paid from credit: a free monthly credit, plus credit you add once purchases open."
     },
     {
       "id": "selfhosted",

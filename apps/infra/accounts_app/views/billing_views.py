@@ -22,6 +22,14 @@ from ..funnel import first_product_url
 
 @login_required
 def billing_settings(request):
+    from apps.infra.public_app.services.billing_provider import subscriptions_enabled
+
+    if not subscriptions_enabled():
+        # The Free plan + prepaid credits (operator direction 2026-11-29):
+        # balance, usage per key, history, and credit packs when enabled.
+        from apps.infra.spend_app.credits.views import credits_billing
+
+        return credits_billing(request)
     if not card_registration_is_open():
         return render(request, "accounts_app/billing_settings.html", {"state": "soon"})
 
@@ -46,7 +54,9 @@ def billing_settings(request):
         "trial_active": confirmed is not None and timezone.now() < trial_end,
         "plans": get_billing_provider().subscribable_plans(),
         "current_subscription": current_subscription,
-        "current_plan_label": labels.get(getattr(current_subscription, "pricing_id", ""), ""),
+        "current_plan_label": labels.get(
+            getattr(current_subscription, "pricing_id", ""), ""
+        ),
         "welcome": request.GET.get("welcome") == "1",
         "setup_result": request.GET.get("setup", ""),
     }
@@ -95,6 +105,17 @@ def payment_step(request):
         # the "any existing user can enter the signup payment flow" defect.
         return redirect("accounts_app:billing")
 
+    from apps.infra.public_app.services.billing_provider import subscriptions_enabled
+
+    if not subscriptions_enabled():
+        # Free plan + prepaid credits (operator direction 2026-11-29): there is
+        # no payment step. An account left here by an earlier paid-plan signup
+        # finishes on the Free plan instead of waiting for a card forever.
+        from apps.infra.auth_app.onboarding import mark_activated
+
+        mark_activated(user, pricing_id="subscription-free")
+        return redirect(first_product_url())
+
     #
     # Free first: a $0 plan recorded on the authority owes no card and no
     # provider round-trip (it can never be on the chargeable allowlist, by
@@ -122,7 +143,9 @@ def payment_step(request):
             trial_end=None,
             state=NOT_OPEN,
         )
-        return render(request, "accounts_app/payment_step.html", disclosures.as_context())
+        return render(
+            request, "accounts_app/payment_step.html", disclosures.as_context()
+        )
 
     # Which plan a new signup is put on must be DETERMINED and CHARGEABLE, not
     # whichever catalog row comes first and not whatever ``?plan=`` names.
@@ -144,7 +167,9 @@ def payment_step(request):
             trial_end=None,
             state=PLAN_UNSET,
         )
-        return render(request, "accounts_app/payment_step.html", disclosures.as_context())
+        return render(
+            request, "accounts_app/payment_step.html", disclosures.as_context()
+        )
 
     # Record the selection on the account: the POST and the webhook read it from
     # there rather than re-deciding (blocker 5).

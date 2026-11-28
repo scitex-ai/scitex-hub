@@ -77,6 +77,33 @@ class CreditAccount(models.Model):
         return f"{who}: ${self.balance_usd}"
 
 
+class PromotionAlert(models.Model):
+    """One row per (month, usage kind, threshold): the promotion budget alert fired once."""
+
+    THRESHOLDS = (50, 80, 100)
+
+    period = models.CharField(max_length=7)
+    usage_kind = models.CharField(max_length=64)
+    threshold = models.PositiveSmallIntegerField()
+    spend_usd = models.DecimalField(**AMOUNT)
+    budget_usd = models.DecimalField(**AMOUNT)
+    mode = models.CharField(max_length=16)
+    created_at = models.DateTimeField(auto_now_add=True)
+    emailed_at = models.DateTimeField(null=True, blank=True)
+    email_error = models.TextField(blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["period", "usage_kind", "threshold"],
+                name="promotion_alert_once_per_period",
+            )
+        ]
+
+    def __str__(self):
+        return f"promotion {self.usage_kind} {self.period} {self.threshold}%"
+
+
 class CreditEntry(models.Model):
     """Append-only. Application code never updates or deletes a row."""
 
@@ -139,6 +166,10 @@ class CreditEntry(models.Model):
     @property
     def delta_usd(self) -> Decimal:
         return self.grant_delta_usd + self.paid_delta_usd
+
+    @property
+    def balance_after_usd(self) -> Decimal:
+        return self.grant_balance_after_usd + self.paid_balance_after_usd
 
     def __str__(self):
         return f"{self.account} {self.kind} {self.delta_usd} ({self.idempotency_key})"
