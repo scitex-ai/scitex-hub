@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""The public light compute tier of /api/v1 (API contract v1 §12).
+
+Deploy configuration, not contract (API-K008): which operations anyone may call
+for free today, under which limits, and with which priority. An operation can
+only be enabled here if its leaf declares ``exposure="public_eligible"``;
+scitex-sdk refuses an entry above that ceiling and logs it.
+
+Decisions (operator, 2026-11-28, "all (a)"): the broad first-phase list
+(decision 11), the limits profiles (decision 10), USD 40/month promotion budget
+(decision 9, read by ``spend_app.credits.promotion``), paid > member > public,
+PDF compile with ANY key but not anonymously. Sponsored usage is recorded
+(shadow mode, API-K007) before anything is enforced.
+"""
+
+from __future__ import annotations
+
+SCITEX_API_PUBLIC_TIER = {
+    # dataset/scholar search and describe (decision 11) join when those leaves
+    # declare exposure="public_eligible"; until then the SDK would refuse them
+    # here (tests/config/test_api_public_tier.py guards that).
+    # statistics
+    "stats.tests.list": {"public": True, "limits": "light"},
+    "stats.tests.get": {"public": True, "limits": "light"},
+    "stats.tests.recommend": {"public": True, "limits": "light"},
+    "stats.tests.run": {"public": True, "limits": "stats-inline"},
+    "stats.descriptives.run": {"public": True, "limits": "stats-inline"},
+    "stats.effect-sizes.run": {"public": True, "limits": "stats-inline"},
+    "stats.power-analyses.run": {"public": True, "limits": "stats-inline"},
+    "stats.corrections.run": {"public": True, "limits": "stats-inline"},
+    "stats.bootstrap-cis.run": {"public": True, "limits": "stats-bootstrap"},
+    # figures from a declarative spec
+    "figrecipe.figures.render": {"public": True, "limits": "figure-inline"},
+    # PDF compile in the sandboxed pool: any key, never anonymous
+    "writer.compiles.create": {
+        "public": True,
+        "limits": "pdf-compile-public",
+        "requires": "key",
+    },
+    "writer.compiles.get": {
+        "public": True,
+        "limits": "pdf-result",
+        "requires": "key",
+    },
+    "writer.jobs.get": {"public": True, "limits": "light", "requires": "key"},
+}
+
+#: Hub-defined profiles over the SDK's decided ones. ``pdf-result`` is a light
+#: read whose answer is the compiled PDF inline (base64 of <= 20 MB).
+SCITEX_API_LIMITS_PROFILES = {
+    "pdf-result": {
+        "max_request_bytes": 4096,
+        "cpu_seconds": 1.0,
+        "wall_seconds": 5.0,
+        "max_response_bytes": 28 * 1024 * 1024,
+    },
+}
+
+#: Per-class buckets (§12.3). Anonymous callers are keyed by client IP (/64).
+SCITEX_API_RATE_BUCKETS = {
+    "public": {"per_minute": 30, "per_day": 1000},
+    "member": {"per_minute": 120, "per_day": 10000},
+    "paid": {"per_minute": 600, "per_day": None},
+}
+SCITEX_API_RATE_LIMITER = "scitex_sdk.app.api_tier.TierRateLimiter"
+
+#: Concurrency slots of synchronous tiered calls, per profile, across workers
+#: (paid may use all; member <= 40 %; public <= 20 %).
+SCITEX_API_POOLS = {
+    "light": 16,
+    "stats-inline": 10,
+    "stats-bootstrap": 5,
+    "figure-inline": 5,
+}
+
+#: The proxy-aware client IP the Hub's other rate limiters use.
+SCITEX_API_CLIENT_IP = "apps.client_ip.get_client_ip"
+
+#: Credit gate and promotion-budget degradation before a call runs.
+SCITEX_API_ADMISSION = "apps.infra.spend_app.services.api_admission.ApiAdmission"
+#: The credit ledger books every call after it ran (payer caller or promotion).
+SCITEX_API_METER = "apps.infra.spend_app.credits.meter.ApiUsageMeter"

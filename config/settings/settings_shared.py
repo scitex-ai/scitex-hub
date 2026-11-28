@@ -131,12 +131,13 @@ SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_ke
 # Leaf REST APIs at /api/v1/<package>/ (scitex_sdk.app.api_serve). The hub
 # mounts every scitex.apis plugin from a SciTeX distribution GENERICALLY — no
 # leaf-specific code here — and answers the SDK's host hooks: who is calling
-# (API key scopes or the session), and where idempotency keys live. Rate
-# limiting and metering hooks (SCITEX_API_RATE_LIMITER / SCITEX_API_METER)
-# plug in here when the usage ledger (#1232) lands.
+# (API key scopes or the session), and where idempotency keys live. The public
+# light compute tier, rate limits, admission (credit gate) and metering (the
+# credit ledger) are in settings_api_tier.
 SCITEX_API_CALLER = "apps.infra.accounts_app.services.api_caller.api_caller"
 SCITEX_API_TRUSTED_DISTRIBUTIONS = ("scitex-*", "figrecipe")
 SCITEX_API_IDEMPOTENCY_STORE = "scitex_sdk.app.api_serve.CacheIdempotencyStore"
+from .settings_api_tier import *  # noqa: F401,F403,E402 (public tier, §12)
 # Legacy public API families and their v1 successors (API-H003). Sunset is the
 # beta launch date + 6 months (scholar search: 12), operator decision 3. The
 # beta launch date is NOT decided yet: while it is unset no Sunset header is

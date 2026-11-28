@@ -12,9 +12,12 @@ DATA_UPLOAD_MAX_MEMORY_SIZE: the largest NON-file body Django reads into memory
 100 MB for base64 images in AI chat, but the chat endpoints cap their own body
 at 128 KiB (``llm_app/views/chat.py``), so nothing needs that much. The largest
 legitimate JSON body left is a browser screenshot posted as base64 (console
-on-site capture); 20 MiB covers it with room to spare. A larger body is refused
-with 400 before it is buffered.
+on-site capture); 20 MiB covers it with room to spare. The other one is a PDF
+compile source bundle posted to ``/api/v1/writer/compiles`` as base64: the
+public limit is 20 MB of sources (API contract §12.4), about 27 MiB encoded, so
+the cap is 28 MiB. A larger body is refused before it is buffered (400, or a
+413 problem on /api/v1).
 """
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440  # 2.5 MiB (Django's default, explicit)
-DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024  # 20 MiB  # stx-allow: STX-NL001
+DATA_UPLOAD_MAX_MEMORY_SIZE = 28 * 1024 * 1024  # 28 MiB  # stx-allow: STX-NL001
