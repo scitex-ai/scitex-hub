@@ -91,7 +91,7 @@ dependencies = [
     # alone (the hub-side wrapper is retired); this floor is also enforced at
     # mount time (plugin_apps._version_incompatibility), and 2.45.2 declares
     # mount_policy.requires_project for the project-less redirect.
-    "scitex-writer>=2.46.0",
+    "scitex-writer>=2.47.0",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -313,7 +313,7 @@ dependencies = [
     # project audits misclassify canonical bundled component CSS as local forks.
     # 0.3.20 supplies API-docs header lifecycle and inert wheel declarations.
     # 0.4.2 serves hosted MCP for user keys at /api/v1/mcp (api_mcp_http).
-    "scitex-sdk>=0.4.2",
+    "scitex-sdk>=0.5.0",
     "gitpython>=3.1.51",
 ]
 
@@ -366,7 +366,7 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.4.2",
+    "scitex-sdk[gui]>=0.5.0",
     "scitex-clew[gui]>=0.38.0",
     "scitex-agent-container>=0.42.1",
     "scitex-cards[web]>=0.56.23",
@@ -586,6 +586,9 @@ all = [
     # pytest-matrix passes `-n auto --dist loadgroup`; without xdist pytest
     # exits 4 on "unrecognized arguments: -n".
     "pytest-xdist>=3.6",
+    # The SDK API contract test validates each dock's OpenAPI document
+    # (API-O002, tests/apps/hub_api/test_contract.py).
+    "openapi-spec-validator>=0.7",
     # --- Sphinx docs build (run by CI on tag) ---
     "sphinx>=7.0",
     "sphinx-rtd-theme>=2.0",
@@ -667,7 +670,7 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.4.2",
+    "scitex-sdk[gui]>=0.5.0",
     "scitex-clew[gui]>=0.38.0",
     "scitex-agent-container>=0.42.1",
     "scitex-cards[web]>=0.56.23",

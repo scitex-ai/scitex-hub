@@ -6,6 +6,20 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.infra.accounts_app.models import APIKey
+from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
+
+#: The scopes the settings page offers, in the v1 grammar, plus ``mcp`` for
+#: the operator-only legacy /mcp endpoint. Full access is offered, never
+#: preselected.
+UI_SCOPES = (
+    "*:read",
+    "hub:projects:write",
+    "hub:files:write",
+    "hub:uploads:write",
+    "hub:tokens:write",
+    "mcp",
+    "*",
+)
 
 
 def handle_create_api_key(request):
@@ -17,10 +31,16 @@ def handle_create_api_key(request):
         messages.error(request, "API key name is required")
         return False
 
+    unknown = [s for s in scopes if s not in UI_SCOPES]
+    if unknown:
+        messages.error(request, f"Unknown scope(s): {', '.join(unknown)}")
+        return False
+
     api_key_obj, full_key = APIKey.create_key(
         user=request.user,
         name=name,
-        scopes=scopes or ["*"],  # Default: full access
+        # API-A005: a key nobody scoped reads, and writes nothing.
+        scopes=scopes or list(DEFAULT_SCOPES),
     )
     # Store the full key in session to show once
     request.session["new_api_key"] = full_key

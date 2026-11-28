@@ -32,9 +32,8 @@ def _rpc(method, params=None, rpc_id=1):
 
 def _public_tools():
     """Tools of public operations: every caller sees them (API-A004)."""
-    from scitex_sdk.app.api_mcp_http import endpoint_from_settings
+    from config.urls import _mcp_endpoint as endpoint
 
-    endpoint = endpoint_from_settings()
     return {n for n in endpoint.specs if endpoint.tier_of(n) == "public"}
 
 
@@ -55,6 +54,9 @@ class HostedMcpUserKeyTest(TestCase):
         cls.user = User.objects.create_user(username="mcp-member")
         _, cls.dataset_key = APIKey.create_key(
             user=cls.user, name="agent", scopes=["dataset:*:read"]
+        )
+        _, cls.hub_key = APIKey.create_key(
+            user=cls.user, name="platform", scopes=["hub:*:read"]
         )
         _, cls.legacy_key = APIKey.create_key(
             user=cls.user, name="legacy", scopes=["publish"]
@@ -96,6 +98,14 @@ class HostedMcpUserKeyTest(TestCase):
         assert [
             n for n in names if not n.startswith("dataset_") and n not in _public_tools()
         ] == []
+
+    def test_the_hub_dock_is_served_as_tools_too(self):
+        # Arrange
+        key = self.hub_key
+        # Act
+        names = self._tools(key)
+        # Assert
+        assert "hub_users_list" in names
 
     def test_a_key_without_derived_scopes_lists_only_public_tools(self):
         # Arrange
