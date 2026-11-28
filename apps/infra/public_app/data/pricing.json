@@ -258,9 +258,11 @@
       "name": "SciTeX Cloud",
       "audience": "Hosted at scitex.ai",
       "rows": [
-        "subscription-free"
+        "subscription-free",
+        "subscription-student",
+        "subscription-general"
       ],
-      "description": "Start on the Free plan. Metered compute, storage and transfer are paid from credit: a free monthly credit, plus credit you add once purchases open."
+      "description": "Start on the Free plan: metered compute, storage and transfer are paid from credit, starting with a free monthly credit. The Pro plans are announced and not on sale yet."
     },
     {
       "id": "selfhosted",

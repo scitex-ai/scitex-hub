@@ -25,6 +25,7 @@ from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 #: Six decimal places: one CPU-second at the catalog rate is about $0.000014.
 AMOUNT = {"max_digits": 18, "decimal_places": 6}
@@ -108,12 +109,12 @@ class CreditEntry(models.Model):
     """Append-only. Application code never updates or deletes a row."""
 
     class Kind(models.TextChoices):
-        GRANT = "grant", "Monthly free grant"
-        EXPIRY = "expiry", "Unused grant expired"
-        PURCHASE = "purchase", "Credit pack purchase"
-        DEBIT = "debit", "Metered usage"
-        PROMOTION = "promotion", "Usage paid by the promotion budget"
-        ADJUSTMENT = "adjustment", "Operator adjustment"
+        GRANT = "grant", _("Monthly free grant")
+        EXPIRY = "expiry", _("Unused grant expired")
+        PURCHASE = "purchase", _("Credit pack purchase")
+        DEBIT = "debit", _("Metered usage")
+        PROMOTION = "promotion", _("Usage paid by the promotion budget")
+        ADJUSTMENT = "adjustment", _("Operator adjustment")
 
     class Bucket(models.TextChoices):
         GRANT = "grant", "Grant"

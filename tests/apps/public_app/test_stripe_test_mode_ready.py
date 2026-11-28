@@ -26,6 +26,15 @@ from apps.infra.public_app.management.commands.stripe_bootstrap_test import (
 from apps.infra.public_app.services.billing_provider import post_signup_redirect_url
 from apps.infra.public_app.services.stripe_provider import StripeBillingProvider
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 FAKE_TEST_KEY = "sk_test_fake-for-unit-tests"
 FAKE_LIVE_KEY = "sk_live_fake-for-unit-tests"
 FAKE_WEBHOOK_SECRET = "whsec_fake-for-unit-tests"
