@@ -1,0 +1,30 @@
+"""The ``hub`` dock: Hub-native platform resources at /api/v1/hub/.
+
+API contract v1 (scitex-sdk ``docs/design/api-contract-v1.md`` §0, §3.7):
+the Hub declares its own platform resources as an ordinary plugin with
+package slug ``hub``, built by the SDK's operation layer and served by the
+same generic machinery as every leaf. There is no second grammar: URL,
+method, status, scope (``hub:<resource>:<read|write>``), MCP tool name
+(``hub_<resource>_<verb>``), OpenAPI operationId, problem+json errors,
+pagination, ``X-Request-Id`` and idempotency are all derived.
+
+The plugin lives in Hub source and is mounted by an explicit ref
+(:data:`HUB_REF`) from ``config/urls.py``, not by entry-point discovery.
+"""
+
+from __future__ import annotations
+
+from scitex_sdk.app.api_ops import build_plugin
+from scitex_sdk.app.api_plugin import ApiPluginRef
+
+from . import _tokens, _users
+
+OPERATIONS = (*_users.OPERATIONS, *_tokens.OPERATIONS)
+
+PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)
+
+HUB_REF = ApiPluginRef(
+    name="hub", target=f"{__name__}:PLUGIN", distribution="scitex-hub"
+)
+
+__all__ = ["HUB_REF", "OPERATIONS", "PLUGIN"]
