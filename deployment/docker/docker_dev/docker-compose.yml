@@ -257,9 +257,9 @@ services:
   # ------------------------------------------------------------------
   writer_compile_public: &writer_compile
     build:
-      context: ../../../../scitex-writer/scripts/containers
-      dockerfile: Dockerfile
-    image: scitex-writer-texlive:latest
+      context: ../../../../scitex-writer
+      dockerfile: scripts/containers/Dockerfile.compile-worker
+    image: scitex-writer-compile-worker:latest
     command: ["python3", "/scitex-writer/src/scitex_writer/_rest/_pool.py",
               "--spool", "/spool", "--pool", "public"]
     network_mode: none
