@@ -55,7 +55,9 @@ def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
     (bundle / "manuscript.tex").write_text(
         r"\documentclass{article}\begin{document}Accuracy 0.98\end{document}"
     )
-    (bundle / "claims.json").write_text(json.dumps([{**CLAIMS[0], "claim_id": claim_id}]))
+    (bundle / "claims.json").write_text(
+        json.dumps([{**CLAIMS[0], "claim_id": claim_id}])
+    )
     (bundle / "dag.mmd").write_text("graph TD\n  data --> svc_accuracy\n")
     return bundle
 
@@ -64,8 +66,9 @@ def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
 class PublicLivePaperTest(TestCase):
     @classmethod
     def setUpClass(cls):
-        super().setUpClass()
+        # Before super(): TestCase.setUpClass runs setUpTestData, which uses it.
         cls.workdir = Path(tempfile.mkdtemp(prefix="lp-public-"))
+        super().setUpClass()
 
     @classmethod
     def tearDownClass(cls):

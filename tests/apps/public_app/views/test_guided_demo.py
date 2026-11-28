@@ -43,8 +43,9 @@ def _write_project(root: Path, with_bundle: bool = True) -> None:
 class GuidedDemoTest(TestCase):
     @classmethod
     def setUpClass(cls):
-        super().setUpClass()
+        # Before super(): TestCase.setUpClass runs setUpTestData, which uses it.
         cls.workdir = Path(tempfile.mkdtemp(prefix="guided-demo-"))
+        super().setUpClass()
 
     @classmethod
     def tearDownClass(cls):
