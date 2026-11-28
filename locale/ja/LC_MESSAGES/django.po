@@ -10265,5 +10265,154 @@ msgstr "SciTeX Cloud は無料プランで始まり、毎月の無料クレジ�
 msgid "SciTeX Cloud is free to start, with a monthly free credit. Buying more credit opens after Stripe's corporate review; until then, please contact us for larger needs or a quote."
 msgstr "SciTeX Cloud は無料で始められ、毎月の無料クレジットが付きます。追加クレジットの購入は Stripe の審査完了後に開始します。それまでは、より大きな利用やお見積りについてお問い合わせください。"
 
-msgid "Start on the Free plan. Metered compute, storage and transfer are paid from credit: a free monthly credit, plus credit you add once purchases open."
-msgstr "無料プランで始められます。従量制の計算・ストレージ・転送はクレジットから支払われます（毎月の無料クレジットと、購入開始後に追加したクレジット）。"
+msgid "Start on the Free plan: metered compute, storage and transfer are paid from credit, starting with a free monthly credit. The Pro plans are announced and not on sale yet."
+msgstr "無料プランで始められます。従量制の計算・ストレージ・転送はクレジットから支払われ、毎月の無料クレジットが付きます。Pro プランは発表済みで、まだ販売していません。"
+
+# Free plan + prepaid credits: Billing page
+msgid "SciTeX Cloud is free to use. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: a free monthly credit, plus any credit you add. There is no subscription and no recurring charge."
+msgstr "SciTeX Cloud は無料で利用できます。従量制の処理（計算・ストレージ・転送、および統計・図・PDF 生成などの API 呼び出し）は、毎月の無料クレジットと追加したクレジットから支払われます。サブスクリプションや定期課金はありません。"
+
+msgid "SciTeX Cloud Free"
+msgstr "SciTeX Cloud 無料プラン"
+
+msgid "Each month you receive free credit. Unused free credit does not roll over; credit you add never expires."
+msgstr "毎月、無料クレジットが付与されます。使わなかった無料クレジットは翌月に繰り越されません。追加したクレジットに有効期限はありません。"
+
+msgid "Verify your email address to receive the monthly free credit."
+msgstr "毎月の無料クレジットを受け取るには、メールアドレスを確認してください。"
+
+msgid "Credit balance"
+msgstr "クレジット残高"
+
+msgid "Free monthly credit left"
+msgstr "無料クレジットの残り"
+
+msgid "Credit you added"
+msgstr "追加したクレジット"
+
+msgid "Free credit is used first. When credit runs out, metered calls are refused with a link back here; nothing already saved is affected."
+msgstr "無料クレジットから先に使われます。クレジットがなくなると、従量制の呼び出しはこのページへのリンク付きで拒否されます。保存済みのデータには影響しません。"
+
+msgid "Add credit"
+msgstr "クレジットを追加"
+
+msgid "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves."
+msgstr "テストモード：決済には Stripe のテストカード（例：4242 4242 4242 4242）を使い、実際のお金は動きません。"
+
+msgid "You left the payment page before paying. Nothing was charged."
+msgstr "支払いの前に決済ページを離れました。請求は発生していません。"
+
+msgid "A one-time payment on Stripe's page. SciTeX never sees your card, and nothing is charged again."
+msgstr "Stripe のページで 1 回だけ支払います。SciTeX がカード情報を見ることはなく、再度請求されることもありません。"
+
+msgid "Payments coming soon."
+msgstr "お支払いは近日提供予定です。"
+
+msgid "For now every account runs on the free monthly credit."
+msgstr "現在、すべてのアカウントは毎月の無料クレジットで利用できます。"
+
+msgid "Key"
+msgstr "キー"
+
+msgid "Calls"
+msgstr "呼び出し回数"
+
+msgid "Credit used"
+msgstr "使用クレジット"
+
+msgid "Signed-in browser"
+msgstr "ログイン中のブラウザ"
+
+msgid "No metered usage this month."
+msgstr "今月の従量利用はありません。"
+
+msgid "Credit history"
+msgstr "クレジット履歴"
+
+msgid "Date"
+msgstr "日付"
+
+msgid "What"
+msgstr "内容"
+
+msgid "Change"
+msgstr "増減"
+
+msgid "Balance"
+msgstr "残高"
+
+msgid "No credit movements yet."
+msgstr "クレジットの動きはまだありません。"
+
+msgid "Receipts"
+msgstr "領収書"
+
+msgid "Receipt"
+msgstr "領収書"
+
+msgid "No purchases yet."
+msgstr "購入履歴はまだありません。"
+
+msgid "$%(credit)s credit — pay $%(price)s"
+msgstr "$%(credit)s のクレジット — 支払額 $%(price)s"
+
+msgid "Usage this month (%(period)s) by API key"
+msgstr "今月（%(period)s）の API キー別利用量"
+
+msgid "Resource usage and quotas are on <a href=\"%(spend_href)s\">Spend controls</a>."
+msgstr "リソースの利用量と上限は<a href=\"%(spend_href)s\">利用制限</a>にあります。"
+
+msgid "Receipts could not be loaded from Stripe (%(error)s)."
+msgstr "Stripe から領収書を読み込めませんでした（%(error)s）。"
+
+msgid "Payments are coming soon. Nothing was charged."
+msgstr "お支払いは近日提供予定です。請求は発生していません。"
+
+msgid "SciTeX Cloud has no subscriptions: it is free, and metered work is paid from credit. Nothing was charged."
+msgstr "SciTeX Cloud にサブスクリプションはありません。無料で利用でき、従量制の処理はクレジットから支払われます。請求は発生していません。"
+
+msgid "Stripe has not confirmed the payment yet. Refresh in a minute."
+msgstr "Stripe はまだ支払いを確認していません。1 分ほどしてから再読み込みしてください。"
+
+msgid "We could not confirm the payment with Stripe yet (%(err)s). Refresh in a minute."
+msgstr "Stripe で支払いをまだ確認できませんでした（%(err)s）。1 分ほどしてから再読み込みしてください。"
+
+msgid "Stripe could not open the payment page (%(err)s). Nothing was charged."
+msgstr "Stripe の決済ページを開けませんでした（%(err)s）。請求は発生していません。"
+
+msgid "Monthly free grant"
+msgstr "毎月の無料クレジット"
+
+msgid "Unused grant expired"
+msgstr "未使用の無料クレジットの失効"
+
+msgid "Credit pack purchase"
+msgstr "クレジットの購入"
+
+msgid "Metered usage"
+msgstr "従量利用"
+
+msgid "Usage paid by the promotion budget"
+msgstr "プロモーション予算で支払われた利用"
+
+msgid "Operator adjustment"
+msgstr "運営による調整"
+
+msgid "Invoice"
+msgstr "請求書"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "This is taking longer than usual. Please keep waiting: if creation fails, nothing is kept and you will be brought back here with your entries."
+msgstr "通常より時間がかかっています。このままお待ちください。作成に失敗した場合は何も残らず、入力内容を保ったままこの画面に戻ります。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Creating your project…"
+msgstr "プロジェクトを作成しています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Setting up its repository, manuscript workspace and examples. This usually takes 20 to 40 seconds; please keep this page open."
+msgstr "リポジトリ、原稿ワークスペース、サンプルを準備しています。通常 20〜40 秒かかります。このページを開いたままお待ちください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "seconds"
+msgstr "秒"

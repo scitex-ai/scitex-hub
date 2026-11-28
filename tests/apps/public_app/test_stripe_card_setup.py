@@ -19,6 +19,15 @@ from django.urls import reverse
 from apps.infra.public_app.models import BillingEvent, PaymentMethod
 from apps.infra.public_app.services import stripe_setup
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 WEBHOOK_SECRET = "whsec_test_for_card_setup"
 
 

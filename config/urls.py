@@ -373,7 +373,13 @@ urlpatterns[:0] = plugin_urlpatterns(urlpatterns)
 # catch-all, after the hub's own legacy api/v1 routes in config.urls_api.
 from scitex_sdk.app.api_serve import api_not_found_pattern, api_urlpatterns  # noqa: E402
 
-urlpatterns[:0] = api_urlpatterns(catch_all=False)
+from apps.infra.hub_api import HUB_REF  # noqa: E402
+
+# The Hub's own platform resources (/api/v1/hub/) are the `hub` dock: the same
+# SDK machinery, admitted by an explicit ref because it lives in Hub source.
+urlpatterns[:0] = api_urlpatterns(refs=[HUB_REF], catch_all=False) + api_urlpatterns(
+    catch_all=False
+)
 urlpatterns.insert(len(urlpatterns) - 1, api_not_found_pattern())
 
 # --- Debug-only ---

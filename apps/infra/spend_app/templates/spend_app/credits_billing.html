@@ -28,14 +28,6 @@
                     </p>
                 </div>
 
-                {% if messages %}
-                    <div class="mb-4">
-                        {% for message in messages %}
-                            <div class="alert-banner alert-banner-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} mb-3">{{ message }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-
                 <div class="settings-card" data-billing-section="plan">
                     <h2>{% trans "Plan" %}</h2>
                     <p data-billing-plan="free"><strong>{% trans "SciTeX Cloud Free" %}</strong></p>
@@ -138,7 +130,7 @@
                                         <tr data-credit-receipt>
                                             <td>{{ row.entry.created_at|date:"Y-m-d" }}</td>
                                             <td class="num">+${{ row.entry.paid_delta_usd|floatformat:2 }}</td>
-                                            <td>{% if row.hosted_invoice_url %}<a href="{{ row.hosted_invoice_url }}" target="_blank" rel="noopener">{% trans "Receipt" %}</a>{% endif %}{% if row.invoice_pdf %} · <a href="{{ row.invoice_pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
+                                            <td>{% if row.receipt_url %}<a href="{{ row.receipt_url }}" target="_blank" rel="noopener" data-credit-receipt-link="receipt">{% trans "Receipt" %}</a>{% endif %}{% if row.hosted_invoice_url %} · <a href="{{ row.hosted_invoice_url }}" target="_blank" rel="noopener" data-credit-receipt-link="invoice">{% trans "Invoice" %}</a>{% endif %}{% if row.invoice_pdf %} · <a href="{{ row.invoice_pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>

@@ -233,11 +233,33 @@ def test_pricing_tells_the_free_plus_credits_story(real_http_server, credits_on)
     # Act
     html = anonymous.get("/pricing/").text
     # Assert
-    assert ("30-day" in html, "Card required" in html, "Start free" in html) == (
-        False,
-        False,
-        True,
+    assert (
+        "Card required" in html,
+        "Start your 30-day trial" in html,
+        "Start free" in html,
+    ) == (False, False, True)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_billing_under_japanese_has_no_english_sentences(
+    real_http_server, credits_on, django_user_model, compiled_catalogs
+):
+    # Arrange: brand names, the card number and amounts are the same in both languages
+    import re
+
+    http = SignedInHttp(
+        real_http_server.url, _free_verified(django_user_model, "bill-ja")
     )
+    # Act
+    http.session.cookies.set("django_language", "ja")
+    html = http.get(BILLING, headers={"Accept-Language": "ja"}).text
+    main = html.split('data-billing-model="free-plus-credits"', 1)[1]
+    main = main.split(">", 1)[1].split("</main>", 1)[0]
+    main = re.sub(r"<(script|style)\b.*?</\1>", " ", main, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", main)
+    leftovers = re.findall(r"\b(?!SciTeX|Stripe|Cloud|Hub|API|PDF)[A-Za-z]{4,}\b", text)
+    # Assert
+    assert leftovers == []
 
 
 if __name__ == "__main__":

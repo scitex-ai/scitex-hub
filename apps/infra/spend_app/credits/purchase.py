@@ -149,12 +149,32 @@ def receipts(user, *, stripe_client, limit: int = 20) -> list[dict]:
     for entry in CreditEntry.objects.filter(
         account__user=user, kind=CreditEntry.Kind.PURCHASE
     )[:limit]:
-        invoice_id = (entry.detail or {}).get("invoice")
-        row = {"entry": entry, "hosted_invoice_url": "", "invoice_pdf": ""}
+        detail = entry.detail or {}
+        row = {
+            "entry": entry,
+            "hosted_invoice_url": "",
+            "invoice_pdf": "",
+            "receipt_url": "",
+        }
+        # Stripe finalizes the invoice AFTER the session completes, so the id
+        # recorded when the credit was added is often still empty: read it again.
+        invoice_id = detail.get("invoice")
+        if not invoice_id and detail.get("checkout_session"):
+            session = stripe_client.checkout.Session.retrieve(
+                detail["checkout_session"]
+            )
+            invoice_id = _field(session, "invoice")
         if invoice_id:
             invoice = stripe_client.Invoice.retrieve(invoice_id)
             row["hosted_invoice_url"] = _field(invoice, "hosted_invoice_url") or ""
             row["invoice_pdf"] = _field(invoice, "invoice_pdf") or ""
+        if detail.get("payment_intent"):
+            intent = stripe_client.PaymentIntent.retrieve(
+                detail["payment_intent"], expand=["latest_charge"]
+            )
+            row["receipt_url"] = (
+                _field(_field(intent, "latest_charge"), "receipt_url") or ""
+            )
         rows.append(row)
     return rows
 

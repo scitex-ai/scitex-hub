@@ -585,6 +585,9 @@ all = [
     # pytest-matrix passes `-n auto --dist loadgroup`; without xdist pytest
     # exits 4 on "unrecognized arguments: -n".
     "pytest-xdist>=3.6",
+    # The SDK API contract test validates each dock's OpenAPI document
+    # (API-O002, tests/apps/hub_api/test_contract.py).
+    "openapi-spec-validator>=0.7",
     # --- Sphinx docs build (run by CI on tag) ---
     "sphinx>=7.0",
     "sphinx-rtd-theme>=2.0",

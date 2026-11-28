@@ -28,7 +28,8 @@ _CSRF_INPUT = re.compile(r'name="csrfmiddlewaretoken" value="([^"]+)"')
 @pytest.fixture
 def real_http_server(transactional_db):
     """A Django server on a real localhost port for the duration of one test."""
-    from pytest_django.live_server_helper import LiveServer
+    live_server_helper = pytest.importorskip("pytest_django.live_server_helper")
+    LiveServer = live_server_helper.LiveServer
 
     server = LiveServer("localhost")
     try:

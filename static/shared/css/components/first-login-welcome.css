@@ -139,18 +139,6 @@
   color: var(--stx-navy-900, #1a2a40);
 }
 
-/* An unavailable choice is stated, never a button that does nothing. */
-.first-login-action--unavailable {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.first-login-action-note {
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--text-secondary, #8b949e);
-}
-
 .first-login-hint {
   margin: 0;
   color: var(--text-secondary, #8b949e);

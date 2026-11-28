@@ -26,6 +26,15 @@ from apps.infra.public_app.management.commands.stripe_bootstrap_test import (
 from apps.infra.public_app.services.billing_provider import post_signup_redirect_url
 from apps.infra.public_app.services.stripe_provider import StripeBillingProvider
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 FAKE_TEST_KEY = "sk_test_fake-for-unit-tests"
 FAKE_LIVE_KEY = "sk_live_fake-for-unit-tests"
 FAKE_WEBHOOK_SECRET = "whsec_fake-for-unit-tests"
@@ -197,6 +206,21 @@ def test_billing_page_with_test_key_and_card_offers_configured_plan(client, sett
     # Assert
     assert 'value="subscription-general"' in response.content.decode()
 
+
+
+@pytest.mark.django_db
+def test_billing_page_for_an_account_that_never_started_a_trial_says_so(
+    client, settings, user_with_card
+):
+    # Arrange: a card but no provider-confirmed trial and no subscription
+    settings.STRIPE_SECRET_KEY = FAKE_TEST_KEY
+    client.force_login(user_with_card)
+    # Act
+    response = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en")
+    # Assert: never "Your free trial ended on ." with an empty date
+    html = response.content.decode()
+    assert 'data-billing-trial="not-started"' in html
+    assert "Your free trial ended on" not in html
 
 # ---------------------------------------------------------------------------
 # Bootstrap command
