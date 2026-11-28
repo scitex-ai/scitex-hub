@@ -141,3 +141,7 @@ class BillingAccountEvent(models.Model):
 
     def __str__(self):
         return f"{self.user.username} {self.kind} {self.from_state}->{self.to_state}"
+
+
+# The prepaid-credit ledger lives in its own module; imported so Django sees it.
+from .credit_models import CreditAccount, CreditEntry  # noqa: E402,F401
