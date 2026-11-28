@@ -276,8 +276,10 @@ RUN echo "scitex floor-pin cache key: ${SCITEX_A_VERIFIED}" && \
 # does not reactivate that extra. scitex/io/_load.py
 # does `from scitex.decorators import preserve_doc` at import time, so without
 # it `import scitex.io` raises ImportError out of the umbrella's _aggregator
-# and hub's /api/plot/ returns 500. Hub uses that surface in three places:
-# public_app/api_views.py, api_stats_helpers.py and api_plot_helpers.py.
+# and hub's /api/plot/ returned 500. Hub used that surface in three places:
+# public_app/api_views.py, api_stats_helpers.py and api_plot_helpers.py (the
+# last two were removed with /api/stats/ and /api/plot/; their v1 successors,
+# /api/v1/stats/ and /api/v1/figrecipe/, load the same modules from the leaves).
 #
 # THIS IS THE 2026-08-22 OUTAGE, AND IT WAS NEVER ACTUALLY FIXED. The
 # preflight contract records that scitex-decorators was present only in the
@@ -329,8 +331,9 @@ RUN uv pip install --system "scitex-decorators"
 # scitex.decorators. The gate was real, it ran, it passed, and the image it
 # passed was the one that 500s. A smoke gate only covers what it names, so
 # it now names the two surfaces hub actually serves from:
-#   scitex.io              -> public_app/api_views.py (/api/plot/ data load)
-#   scitex.plt.load_style  -> api_stats_helpers.py, api_plot_helpers.py
+#   scitex.io              -> public_app/api_views.py (read-image-metadata)
+#   scitex.plt.load_style  -> was api_stats/plot helpers (removed); kept as
+#                             the probe for the figrecipe/stats v1 leaves
 # Calling load_style() rather than merely importing it, because the failure
 # is raised by the umbrella's attribute aggregator on ACCESS.
 RUN python -c "import scitex.template; import scitex.audit; print('scitex extras OK:', scitex.template.__name__, scitex.audit.__name__)"

@@ -141,12 +141,6 @@ urlpatterns = [
         views.tool_test_scitex_plot,
         name="tool_test_scitex_plot",
     ),
-    # Stats runner
-    path(
-        "tools/run-stats/",
-        views.tool_run_stats,
-        name="tool_run_stats",
-    ),
     # Repository tools
     path(
         "tools/concat-repo/",

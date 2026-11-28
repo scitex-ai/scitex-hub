@@ -59,10 +59,15 @@ LEGACY_DEPRECATIONS = [
         "successor": "/api/v1/scholar/papers",
         "sunset_months_after_beta": 12,
     },  # 57-58
+    # 59-67 (stats, plot) are removed: /api/v1/stats/, /api/v1/figrecipe/.
     {
-        "pattern": r"^/api/(stats|plot|docx2tex|read-image-metadata)/",
-        "successor": "/api/v1/stats",
-    },  # 59-69
+        "pattern": r"^/api/docx2tex/$",
+        "successor": "/api/v1/writer/conversions",
+    },  # 68
+    {
+        "pattern": r"^/api/read-image-metadata/$",
+        "successor": "/api/v1/figrecipe/images/read-metadata",
+    },  # 69
 ]
 for _entry in LEGACY_DEPRECATIONS:
     _entry.setdefault("deprecated_at", DEPRECATED_AT)
