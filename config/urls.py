@@ -17,6 +17,7 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 
 from apps.infra.auth_app.oauth_views import userinfo as oauth_userinfo  # noqa: E402
+from apps.infra.hub_api import _export as hub_export
 from apps.infra.hub_api import _transfer as hub_transfer
 from apps.infra.platform_app.views.media import serve_media
 from apps.infra.project_app.views import (
@@ -104,10 +105,11 @@ urlpatterns = [
     ),
     path("console/", root_dispatch, name="pane-console", kwargs={"pane": "console"}),
     path("files/", root_dispatch, name="pane-files", kwargs={"pane": "editor"}),
-    # --- Signed byte transfer for /api/v1/hub/files + /uploads (outside /api/:
-    # the URL is the credential; see apps/infra/hub_api/_transfer.py) ---
+    # --- Signed byte transfer for /api/v1/hub/files, /uploads and projects export
+    # (outside /api/: the URL is the credential; see hub_api/_transfer.py) ---
     path("signed/files/<str:token>", hub_transfer.download_view, name="signed-file"),
     path("signed/uploads/<str:token>", hub_transfer.upload_view, name="signed-upload"),
+    path("signed/exports/<str:token>", hub_export.export_view, name="signed-export"),
     path("", include("apps.infra.public_app.urls")),
     # /apps/ is the APPS HOME (launcher grid) for logged-in users — the same
     # surface that lives at the root, NOT the App Store (/apps/store/). The old

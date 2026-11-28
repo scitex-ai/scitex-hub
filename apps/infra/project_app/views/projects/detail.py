@@ -173,7 +173,11 @@ def project_detail(request, username, slug):
 
         gitea_https_url = f"{gitea_url}/{project.owner.username}/{project.slug}.git"
         gitea_ssh_url = f"ssh://git@{gitea_ssh_domain}:{gitea_ssh_port}/{project.owner.username}/{project.slug}.git"
-        download_zip_url = f"{gitea_url}/{project.owner.username}/{project.slug}/archive/{current_branch}.zip"
+        # The Hub streams the project's files itself (views.projects.archive):
+        # the Gitea archive URL pointed at an internal host.
+        download_zip_url = reverse(
+            "user_projects:archive_zip", kwargs={"username": username, "slug": slug}
+        )
 
     # Get remote config for remote projects (includes connection_mode)
     trip_config = None

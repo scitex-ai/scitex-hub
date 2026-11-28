@@ -294,8 +294,12 @@ def _add_file_browser_context(request, project, context):
         slug = project.slug
         gitea_https_url = f"{gitea_url}/{owner_name}/{slug}.git"
         gitea_ssh_url = f"ssh://git@{ssh_domain}:{ssh_port}/{owner_name}/{slug}.git"
-        download_zip_url = (
-            f"{gitea_url}/{owner_name}/{slug}/archive/{current_branch}.zip"
+        # The Hub streams the files itself; the Gitea archive was internal.
+        from django.urls import reverse
+
+        download_zip_url = reverse(
+            "user_projects:archive_zip",
+            kwargs={"username": owner_name, "slug": slug},
         )
 
         # Open PR count for tab badge
