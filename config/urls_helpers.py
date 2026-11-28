@@ -40,6 +40,8 @@ def get_reserved_paths():
             "accounts",
             "auth",
             "files",
+            # Signed byte URLs of /api/v1/hub/files and /uploads.
+            "signed",
             "healthz",
             "favicon.ico",
             "robots.txt",
