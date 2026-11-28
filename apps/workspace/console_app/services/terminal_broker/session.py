@@ -25,6 +25,20 @@ logger = logging.getLogger(__name__)
 MAX_RESPAWNS = 15
 
 
+def session_base_env(server_env, username: str) -> dict:
+    """Environment a user's terminal starts from.
+
+    Never the broker's own environment: an allowlist of runtime variables
+    plus this user's derived on-site key (``user_process_env``). Callers add
+    the session's own variables (HOME, USER, project, provider) on top.
+    """
+    from apps.workspace.console_app.services.user_process_env import (
+        user_process_env,
+    )
+
+    return user_process_env(server_env, username=username)
+
+
 class SessionState(enum.Enum):
     SPAWNING = "spawning"
     RUNNING = "running"
@@ -161,7 +175,7 @@ class BasePTY:
                 signal.signal(sig, signal.SIG_DFL)
             except (ValueError, OSError):
                 pass
-        env = os.environ.copy()
+        env = session_base_env(os.environ, self.username)
         env["HOME"] = f"/home/{self.username}"
         env["USER"] = self.username
         env["LOGNAME"] = self.username

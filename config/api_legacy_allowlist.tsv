@@ -67,6 +67,7 @@ accounts/settings/spend/api/status/	internal	-
 ai-setup/api/item/<str:section>/<str:name>/	internal	-
 api/apps/submit/	public	36
 api/apps/webhook/	standard	37
+api/csp-report/	standard	-
 api/docx2tex/	public	68
 api/events/	public	34-35
 api/events/list/	public	34-35
@@ -129,6 +130,7 @@ apps/console/api/jobs/<uuid:job_id>/status/	internal	24
 apps/console/api/jobs/queue/	internal	24
 apps/console/api/jobs/submit/	internal	24
 apps/console/api/notebooks/<uuid:notebook_id>/duplicate/	internal	24
+apps/console/api/notebooks/<uuid:notebook_id>/execute/	internal	56
 apps/console/api/on-site/capture/	internal	24
 apps/console/api/on-site/capture/<uuid:request_id>/status/	internal	24
 apps/console/api/on-site/capture/upload/	internal	24
@@ -227,7 +229,6 @@ apps/tools/api/x2pdf/<str:job_id>/pdf/	internal	24
 apps/tools/api/x2pdf/<str:job_id>/save/	internal	24
 apps/workspace/api/exec/	internal	24
 apps/workspace/api/status/	internal	24
-auth/api/authenticated-accounts/	internal	-
 auth/api/check-email/	internal	-
 auth/api/check-username/	internal	-
 auth/api/get-theme/	internal	-
@@ -236,10 +237,6 @@ auth/api/resend-otp/	internal	-
 auth/api/save-theme/	internal	-
 auth/api/verify-email/	internal	-
 auth/api/whoami/	internal	-
-dev/api/cancel-all-jobs/	internal	-
-dev/api/console/	internal	-
-dev/api/console/logs/	internal	-
-dev/api/tests/run/<str:category>/	internal	-
 integrations/api/orcid/profile/	internal	-
 integrations/api/status/	internal	-
 platform/api/context/	public	28

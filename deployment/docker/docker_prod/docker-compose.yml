@@ -73,6 +73,10 @@ services:
       # Singularity/Apptainer container for secure user code execution
       - ../../../deployment/singularity:/app/singularity:ro
 
+      # OpenID Connect id_token signing key (RSA PEM). Default /dev/null =
+      # no key = OIDC off. See docs/ops/oidc-signing-key.md.
+      - ${SCITEX_HUB_OIDC_RSA_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-oidc-rsa-key:ro
+
       # Docker socket REMOVED 2026-08-25 (security).
       # It was mounted for the server-status page's container list. But this
       # container is internet-facing and runs as root: holding the socket makes
@@ -129,6 +133,7 @@ services:
       - SCITEX_OROCHI_AGENTS_DIR=/app/agents-orochi
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_ENV=prod
+      - SCITEX_HUB_OIDC_RSA_PRIVATE_KEY_FILE=/run/secrets/scitex-hub-oidc-rsa-key
       - PYTHONPATH=/home/scitex/.local/lib/python3.11/site-packages:/app
       - CROSSREF_LOCAL_DB=/data/crossref/crossref.db
       - CROSSREF_LOCAL_MODE=db
@@ -608,6 +613,15 @@ services:
       # concurrent requests it queues, serving signed-in users first and
       # shedding anonymous ones with 503.
       - GITEA__qos__ENABLED=true
+      # Browsers only ever reach gitea over https (Cloudflare), so its
+      # session, CSRF and "remember me" cookies are marked Secure. Set
+      # explicitly: the app.ini ROOT_URL is empty, so gitea's own default
+      # (Secure only when ROOT_URL is https) leaves them unmarked.
+      - GITEA__session__COOKIE_SECURE=true
+      # No version / "Powered by" / page-render timing in the footer.
+      - GITEA__other__SHOW_FOOTER_VERSION=false
+      - GITEA__other__SHOW_FOOTER_POWERED_BY=false
+      - GITEA__other__SHOW_FOOTER_TEMPLATE_LOAD_TIME=false
       # The pool was unbounded (MAX_OPEN_CONNS=0): gitea held 145 of the 151
       # client connections of a max_connections=200 postgres it shares with
       # the hub. Cap it so the hub keeps its share.
