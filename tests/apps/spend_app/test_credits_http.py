@@ -251,6 +251,7 @@ def test_billing_under_japanese_has_no_english_sentences(
         real_http_server.url, _free_verified(django_user_model, "bill-ja")
     )
     # Act
+    http.session.cookies.set("django_language", "ja")
     html = http.get(BILLING, headers={"Accept-Language": "ja"}).text
     main = html.split('data-billing-model="free-plus-credits"', 1)[1]
     main = main.split(">", 1)[1].split("</main>", 1)[0]
