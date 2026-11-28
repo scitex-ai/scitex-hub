@@ -244,6 +244,75 @@ def _spend_mode() -> str:
     return mode
 
 
+# ---------------------------------------
+# Prepaid credits (apps/infra/spend_app/credits) — operator direction 2026-11-29:
+# Free plan + prepaid credits, NO subscriptions.
+# ---------------------------------------
+# EVERY AMOUNT BELOW IS A PLACEHOLDER — OPERATOR TO CONFIRM. None of them is
+# published on a public page. Unit rates for metered usage are NOT here: they
+# are the catalog's (pricing.json rate_card), read by credits.rates.
+
+
+def _credits_json(name: str, default):
+    raw = (os.environ.get(name, "") or "").strip()
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{name} is not valid JSON: {exc}") from exc
+
+
+def _credits_flag(name: str) -> bool:
+    return (os.environ.get(name, "") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+# Subscription plans (card on file, recurring charges). OFF by default and off
+# by operator direction 2026-11-29; see billing_provider.subscriptions_enabled.
+SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
+
+CREDITS = {
+    # Monthly free grant for an email-verified Free account, in USD of credit.
+    # None = the catalog's Free-plan included_compute_credit (pricing.json).
+    # PLACEHOLDER — operator to confirm.
+    "free_monthly_grant_usd": os.environ.get(
+        "SCITEX_HUB_CREDITS_FREE_MONTHLY_GRANT_USD"
+    )
+    or None,
+    # SciTeX's monthly promotion budget for sponsored free/public use.
+    # Operator figure (2026-11-29): USD 40/month — operator to confirm.
+    "promotion_budget_usd": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_BUDGET_USD")
+    or "40",
+    # shadow: record and alert only, never degrade. enforce: degrade priority
+    # when the budget is spent (never refuse). Shadow until confirmed.
+    "promotion_mode": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_MODE") or "shadow",
+    # Optional per-operation minimum charge, {operation_id: "USD"}. Default:
+    # none — the catalog says apps follow the metered compute rates.
+    # PLACEHOLDER — operator to confirm.
+    "operation_fees_usd": _credits_json("SCITEX_HUB_CREDITS_OPERATION_FEES_USD", {}),
+    # Credit-pack purchase through Stripe Checkout (one-time payment, TEST
+    # keys only). OFF by default: the UI says "payments coming soon".
+    "purchases_enabled": _credits_flag("SCITEX_HUB_CREDITS_PURCHASES_ENABLED"),
+    # PLACEHOLDER packs — operator to confirm. Never rendered while
+    # purchases are disabled.
+    "packs": _credits_json(
+        "SCITEX_HUB_CREDITS_PACKS",
+        [
+            {"id": "pack-placeholder-small", "credit_usd": "5.00", "price_usd": "5.00"},
+            {
+                "id": "pack-placeholder-large",
+                "credit_usd": "20.00",
+                "price_usd": "20.00",
+            },
+        ],
+    ),
+}
+
 SPEND_CONTROLS = {
     # enforce: refuse/stop at the cap. shadow: compute, alert and log the
     # decision, but never refuse (for rollout); the UI says which is active.

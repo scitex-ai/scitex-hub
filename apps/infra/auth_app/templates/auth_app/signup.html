@@ -4,7 +4,7 @@
 {% load socialaccount %}
 
 {% block title %}{% trans "Create an Account" %} - SciTeX{% endblock %}
-{% block meta_description %}{% trans "Join SciTeX, the open-source platform for scientific research. Create your account and start a 30-day SciTeX Cloud trial for managing, analyzing, and publishing your research." %}{% endblock %}
+{% block meta_description %}{% trans "Join SciTeX, the open-source platform for scientific research. Create a free SciTeX Cloud account for managing, analyzing, and publishing your research." %}{% endblock %}
 {% block auth_content %}
     <div class="container auth-container">
         <div class="auth-form">
@@ -17,7 +17,7 @@
             {% endcomment %}
             {% tokushoho_url as tokushoho_href %}
             <p class="text-muted signup-card-policy">
-                {% trans "Start your 30-day SciTeX Cloud trial — card required, no charge during the trial." %}
+                {% trans "Start free on SciTeX Cloud — no card needed. Metered work uses a free monthly credit." %}
                 <a href="{{ tokushoho_href }}" class="text-link">{% trans "Billing terms" %}</a>
             </p>
             {% if form.errors %}

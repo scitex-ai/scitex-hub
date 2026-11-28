@@ -1,5 +1,32 @@
 # Stripe test-mode setup + demo script
 
+> **Current model (operator direction 2026-11-29): Free plan + prepaid credits.
+> No subscriptions.** `SCITEX_HUB_SUBSCRIPTIONS_ENABLED` is off by default.
+> While it is off, card registration is closed and no plan is chargeable.
+> Card, subscribe and portal POSTs return to Billing with an explanation.
+> Sections 3 to 7 below describe the subscription journey and apply only
+> with that flag on.
+>
+> **Prepaid credits** live in `apps/infra/spend_app/credits/`:
+>
+> | Module | Job |
+> |---|---|
+> | `credit_models.py` | `CreditAccount` (grant and paid buckets, each CHECK >= 0) and `CreditEntry` (append-only, unique idempotency key, per-account sha256 chain) |
+> | `ledger.py` | the only writer: grant, purchase, debit (grant bucket first, never below 0), balance, history, per-key usage, `verify_account` |
+> | `grants.py` | the monthly free credit, for email-verified accounts only. Unused grant expires at month end. |
+> | `rates.py` | prices a meter event with the catalog rate card (`pricing.json` `rate_card`) |
+> | `promotion.py` | the SciTeX promotion account: sponsored public use and its monthly budget (shadow mode by default) |
+> | `gate.py` | `require_credit`, which raises `InsufficientCredit` (`host.insufficient_credit`, 402, top-up link) before a call runs |
+> | `meter.py` | `ApiUsageMeter`, the SDK `SCITEX_API_METER` hook |
+> | `purchase.py` | one-time credit-pack payment through Stripe Checkout (`mode="payment"`) |
+>
+> Credit-pack payment needs two things: `SCITEX_HUB_CREDITS_PURCHASES_ENABLED=1` (default off) and a `sk_test_` key. A pack is credited exactly once, keyed by its Checkout Session id. Two paths can credit it:
+>
+> - the signed `checkout.session.completed` webhook;
+> - the browser's return, read back from Stripe. Dev needs this path because Stripe cannot reach it.
+>
+> **Every amount is a placeholder for the operator to confirm**, and every one is in `CREDITS` in `config/settings/settings_commerce.py`: the grant, the promotion budget, the packs and the per-operation fees.
+
 Goal: the paid journey (sign up, add card, trial, choose plan, cancel) works in
 Stripe TEST mode the moment keys are added. No real money moves in test mode.
 
@@ -78,8 +105,10 @@ signature is its only authentication), and no middleware redirects it.
 
 Stripe cannot reach a URL behind Cloudflare Access, so dev receives events
 through `stripe listen`, which opens an outbound connection to Stripe and
-replays events locally. Dev runs it as the `scitex-hub-dev-stripe-listen`
-sidecar, sharing the Django container's network namespace:
+replays events locally. It is meant to run as a `scitex-hub-dev-stripe-listen`
+sidecar that shares the Django container's network namespace. As of 2026-11-29
+no such sidecar exists in the dev compose and the Stripe CLI is not installed on
+compute-03, so dev relies on the return read-back described above:
 
 ```bash
 stripe listen \
