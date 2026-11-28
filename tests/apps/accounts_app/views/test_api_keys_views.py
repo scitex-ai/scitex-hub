@@ -328,6 +328,34 @@ class TestAPIKeyIsActiveDefault:
         assert api_key_obj.is_valid() is True
 
 
+@pytest.mark.django_db
+class TestAPIKeysPageMcpAddress:
+    """The MCP connection snippet names THIS deployment's /mcp, not a fixed host."""
+
+    def _page(self, host):
+        client = Client()
+        user = User.objects.create_user(username=f"mcp-{host.split('.')[0]}")
+        client.force_login(user)
+        response = client.get(reverse("accounts_app:api_keys"), HTTP_HOST=host)
+        return response.content.decode()
+
+    def test_snippet_uses_the_host_the_page_was_served_from(self, settings):
+        # Arrange
+        settings.ALLOWED_HOSTS = ["dev-hub.example.org"]
+        # Act
+        html = self._page("dev-hub.example.org")
+        # Assert
+        assert '"url": "http://dev-hub.example.org/mcp"' in html
+
+    def test_snippet_no_longer_hardcodes_the_production_host(self, settings):
+        # Arrange
+        settings.ALLOWED_HOSTS = ["dev-hub.example.org"]
+        # Act
+        html = self._page("dev-hub.example.org")
+        # Assert
+        assert "https://scitex.ai/mcp" not in html
+
+
 if __name__ == "__main__":
     import os
 

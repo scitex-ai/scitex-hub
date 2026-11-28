@@ -137,6 +137,13 @@ SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_ke
 SCITEX_API_CALLER = "apps.infra.accounts_app.services.api_caller.api_caller"
 SCITEX_API_TRUSTED_DISTRIBUTIONS = ("scitex-*", "figrecipe")
 SCITEX_API_IDEMPOTENCY_STORE = "scitex_sdk.app.api_serve.CacheIdempotencyStore"
+# Legacy public API families and their v1 successors (API-H003). Sunset is the
+# beta launch date + 6 months (scholar search: 12), operator decision 3. The
+# beta launch date is NOT decided yet: while it is unset no Sunset header is
+# sent (a guessed removal date would be a promise nobody made).
+from config.api_surface import LEGACY_DEPRECATIONS as SCITEX_API_DEPRECATIONS  # noqa: E402
+
+SCITEX_API_BETA_LAUNCH_DATE = os.environ.get("SCITEX_API_BETA_LAUNCH_DATE") or None
 # Operator-only credentials. An absent mapping leaves private stores unavailable;
 # no managed-store fallback or schema/data migration is performed here.
 SCITEX_STORE_TENANT_SECRETS = os.environ.get("SCITEX_HUB_STORE_TENANT_SECRETS", "")
@@ -329,6 +336,9 @@ DEV_TOOLS_ENABLED = (
 # module; imported under the same name so env modules can extend it.
 from .settings_middleware import MIDDLEWARE  # noqa: E402, F401
 
+# HTTPS redirect, CSP, Permissions-Policy, admin access, security.txt.
+from .settings_security_headers import *  # noqa: E402, F401, F403
+
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
@@ -418,7 +428,13 @@ DATABASES = {
 # ---------------------------------------
 # Cache + Sessions
 # ---------------------------------------
-REDIS_URL = _getenv_alias("SCITEX_HUB_REDIS_URL", "redis://127.0.0.1:6379/1")
+from ._redis_auth import authenticated_redis_url  # noqa: E402
+
+# The URL stays password-free in the env file; SCITEX_HUB_REDIS_PASSWORD is
+# added here when the deployment sets one (see _redis_auth).
+REDIS_URL = authenticated_redis_url(
+    _getenv_alias("SCITEX_HUB_REDIS_URL", "redis://127.0.0.1:6379/1")
+)
 
 try:
     import redis as _redis
@@ -456,7 +472,9 @@ SESSION_COOKIE_AGE = 86400
 try:
     import redis as _redis2
 
-    _redis_url2 = _getenv_alias("SCITEX_HUB_REDIS_URL", "redis://127.0.0.1:6379/2")
+    _redis_url2 = authenticated_redis_url(
+        _getenv_alias("SCITEX_HUB_REDIS_URL", "redis://127.0.0.1:6379/2")
+    )
     # Same fast-fail timeouts as the cache probe above — never block
     # settings import on an unreachable Redis.
     _redis2.from_url(_redis_url2, socket_connect_timeout=0.5, socket_timeout=0.5).ping()

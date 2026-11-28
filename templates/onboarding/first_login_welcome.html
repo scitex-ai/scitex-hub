@@ -47,6 +47,13 @@
         </ul>
 
         <div class="first-login-actions" role="group" aria-label="{% trans 'Choose how to start' %}">
+            {% comment %}
+                Only choices that work today are shown. A disabled
+                "not available yet" control is a dead end on the first screen
+                a new user sees, so an unavailable choice is left out until
+                the service behind it exists (it stays declared in
+                accounts_app/onboarding.py ACTIONS).
+            {% endcomment %}
             {% for action in actions %}
                 {% if action.available and action.url %}
                     <a class="first-login-action{% if action.is_primary %} first-login-action--primary{% endif %}"
@@ -55,14 +62,6 @@
                        data-primary="{% if action.is_primary %}true{% else %}false{% endif %}">
                         {{ action.label }}
                     </a>
-                {% else %}
-                    <span class="first-login-action first-login-action--unavailable"
-                          data-action="{{ action.key }}"
-                          data-available="false"
-                          aria-disabled="true">
-                        {{ action.label }}
-                        <span class="first-login-action-note">{% trans "not available yet" %}</span>
-                    </span>
                 {% endif %}
             {% endfor %}
         </div>
