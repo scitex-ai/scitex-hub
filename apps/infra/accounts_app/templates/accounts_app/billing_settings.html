@@ -54,8 +54,10 @@
                             <p>{% trans "Your trial has been converted to a paid plan." %}</p>
                         {% elif trial_active %}
                             <p>{% blocktrans with end=trial_end|date:"Y-m-d" %}Your free trial is active until {{ end }}. Nothing is charged unless you choose a plan.{% endblocktrans %}</p>
-                        {% else %}
+                        {% elif trial_end %}
                             <p>{% blocktrans with end=trial_end|date:"Y-m-d" %}Your free trial ended on {{ end }}.{% endblocktrans %}</p>
+                        {% else %}
+                            <p data-billing-trial="not-started">{% trans "You have not started a trial. Add a card below to start the 30-day trial; nothing is charged during the trial." %}</p>
                         {% endif %}
                     </div>
 
