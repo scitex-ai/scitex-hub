@@ -175,12 +175,20 @@ class WriterService(
                 # Template Version: Pass branch/tag from Django settings to control which
                 # version of scitex-writer template is cloned when creating new workspaces
                 WriterClass = _get_writer_class()
+                # Template repository from settings. Passed only when configured,
+                # so an image pinned to a scitex-writer older than 2.47.0 (no
+                # template_url parameter) keeps working with the default source.
+                template_source = {}
+                template_url = getattr(settings, "SCITEX_WRITER_TEMPLATE_URL", None)
+                if template_url:
+                    template_source["template_url"] = template_url
                 self._writer = WriterClass(
                     self.writer_dir,  # Already points to: {project-root}/scitex/writer/
                     # name=project.name,  # REMOVED - causes extra subdirectory creation
                     git_strategy="parent",  # Use parent project's git repository
                     branch=template_branch,  # Template branch from settings (e.g., "develop", "main")
                     tag=template_tag,  # Template tag from settings (e.g., "v2.0.0-rc1")
+                    **template_source,
                 )
                 logger.info("WriterService: Writer instance created successfully")
             except Exception as e:
