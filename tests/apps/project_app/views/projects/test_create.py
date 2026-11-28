@@ -203,3 +203,29 @@ def test_leftover_folder_is_reported_and_reconciled(client, new_user):
         _git(leftover, "status", "--porcelain"),
         len(list(quarantine.glob("retry-project-*"))),
     ) == (True, True, 302, "retry-project", "", 1)
+
+
+@pytest.mark.guards(
+    defect="a Gitea timeout left a Recommended project with no repository, kept"
+)
+def test_a_project_whose_repository_was_not_created_is_not_kept(
+    client, new_user, settings
+):
+    # Arrange: a configured Gitea that does not answer (discard port), as a
+    # Gitea that times out does on a loaded host.
+    settings.GITEA_URL = "http://127.0.0.1:9"
+    settings.GITEA_API_URL = "http://127.0.0.1:9/api/v1"
+    form = _form_for("minimal", "no-repo-project")
+
+    # Act
+    response = client.post("/new/", form)
+
+    # Assert
+    html = response.content.decode()
+    assert (
+        response.status_code,
+        Project.objects.filter(owner=new_user).count(),
+        _project_dir(new_user, "no-repo-project").exists(),
+        "repository could not be created" in html,
+        'value="no-repo-project"' in html,
+    ) == (200, 0, False, True, True)

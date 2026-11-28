@@ -71,6 +71,43 @@ def move_leftover_aside(user, path: Path) -> Path:
     return target
 
 
+def gitea_is_configured() -> bool:
+    """A deployment with a Gitea token expects every project to have a repository."""
+    return bool(getattr(settings, "GITEA_TOKEN", ""))
+
+
+def has_repository(project: Project) -> bool:
+    """Whether the post_save signal recorded a Gitea repository for ``project``."""
+    project.refresh_from_db(fields=["gitea_repo_id"])
+    return bool(project.gitea_repo_id)
+
+
+def _delete_unrecorded_repository(project: Project) -> None:
+    """Remove a repository Gitea made after the signal had given up on it.
+
+    A repository request that times out on the client can still complete on
+    the server. Its name was checked free before this creation began
+    (verify_gitea_availability), so a repository there now is this creation's.
+    """
+    if not gitea_is_configured():
+        return
+    try:
+        from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
+
+        GiteaClient().delete_repository(owner=project.owner.username, repo=project.slug)
+        logger.warning(
+            "Removed late repository %s/%s", project.owner.username, project.slug
+        )
+    except GiteaAPIError:
+        pass  # none was made: the usual case
+    except Exception:
+        logger.exception(
+            "Could not check for a late repository %s/%s",
+            project.owner.username,
+            project.slug,
+        )
+
+
 def discard_failed_creation(project: Optional[Project], path: Path) -> None:
     """Undo a failed creation: the row (and with it the repository) and the tree.
 
@@ -79,8 +116,10 @@ def discard_failed_creation(project: Optional[Project], path: Path) -> None:
     with the path, because a leftover is exactly what breaks the next try.
     """
     if project is not None and project.pk is not None:
+        if not project.gitea_repo_id:
+            _delete_unrecorded_repository(project)
         try:
-            project.delete()  # post_delete removes the Gitea repository
+            project.delete()  # post_delete removes a recorded Gitea repository
         except Exception:
             logger.exception("Could not delete the row of failed project %s", path)
     if path.is_symlink() or path.is_file():
