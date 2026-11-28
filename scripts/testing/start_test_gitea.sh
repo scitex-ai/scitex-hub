@@ -103,13 +103,9 @@ curl -fsS "http://127.0.0.1:$port/api/healthz" >/dev/null
 token="$(gitea admin user generate-access-token --username hubtestadmin \
     --token-name "hub-test-$(date +%s%N)" --scopes all --raw)"
 
-# The organisation hub publishes app scaffolds into (APPS_ORG in
-# apps/workspace/apps_app/views/api_registry.py); every deployment has it.
-status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
-    -H "Authorization: token $token" -H 'Content-Type: application/json' \
-    -d '{"username": "scitex-apps", "visibility": "public"}' \
-    "http://127.0.0.1:$port/api/v1/orgs")"
-case "$status" in 201 | 422) ;; *) echo "creating org scitex-apps: HTTP $status" >&2; exit 1 ;; esac
+# No scitex-apps organisation is created here on purpose: the Hub creates it
+# on the first App project (GiteaClient.ensure_organization), and the App
+# case of tests/apps/project_app/views/projects/test_create.py proves that.
 
 umask 077
 cat >"$work_dir/env" <<EOF
