@@ -61,6 +61,24 @@ logger = logging.getLogger(__name__)
 #: this endpoint.
 ALLOWED_CLI_SCOPES: Set[str] = {"publish"}
 
+
+def _cli_scope_refusals(scopes) -> list:
+    """Requested scopes a password-minted token may NOT carry.
+
+    Besides the legacy ``publish``, any v1 scope is accepted
+    (``hub:projects:write``, ``*:read``, ``hub:tokens:write``...), so a
+    program can bootstrap a least-privilege key without a browser and
+    rotate it over ``/api/v1/hub/tokens``. Full access (``*``) and the
+    broad legacy names stay settings-page only.
+    """
+    from apps.infra.accounts_app.services.api_scopes import is_v1_scope
+
+    return sorted(
+        str(s)
+        for s in scopes
+        if s not in ALLOWED_CLI_SCOPES and (s == "*" or not is_v1_scope(str(s)))
+    )
+
 #: Per-username throttle (defense-in-depth on top of the per-IP
 #: ``@rate_limit`` decorator). Cap matches dev's 53b830f4 recommendation.
 _USERNAME_THROTTLE_WINDOW_SECONDS = 15 * 60  # 15 min
@@ -132,7 +150,7 @@ def api_me_token_mint(request):
     # Validate scopes BEFORE checking password — the scope error is not
     # a credential leak and surfacing it without a successful auth is
     # safe (and helps a CLI user fix their request).
-    extra_scopes = set(requested_scopes) - ALLOWED_CLI_SCOPES
+    extra_scopes = _cli_scope_refusals(requested_scopes)
     if extra_scopes:
         return Response(
             {
@@ -140,7 +158,9 @@ def api_me_token_mint(request):
                 "error": (
                     f"Scope not allowed for CLI-issued tokens: "
                     f"{', '.join(sorted(extra_scopes))}. "
-                    f"Allowed: {', '.join(sorted(ALLOWED_CLI_SCOPES))}."
+                    "Allowed: publish, or v1 scopes such as *:read or "
+                    "hub:projects:write (full access '*' only from the "
+                    "settings page)."
                 ),
             },
             status=status.HTTP_400_BAD_REQUEST,

@@ -3,6 +3,8 @@ Repository Project Models
 Contains: Project, ProjectMembership
 """
 
+import uuid
+
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -223,6 +225,11 @@ class Project(
     last_activity = models.DateTimeField(
         auto_now=True, help_text="Last activity in project directory"
     )
+
+    # Immutable public identity (API contract v1, decision 2): the handle
+    # owner/slug can be renamed, this cannot. Exposed as ``prj_<hex>``.
+    # Added by migrations 0045-0047 (nullable -> per-row backfill -> unique).
+    uid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 
     # SciTeX Integration (scitex.project package)
     scitex_project_id = models.CharField(

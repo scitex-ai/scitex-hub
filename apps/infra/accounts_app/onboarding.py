@@ -74,9 +74,7 @@ def profile_has_explicit_choice(profile) -> bool:
     return bool(getattr(profile, "last_active_repository_id", None))
 
 
-def resolve_active_project(
-    projects: Iterable, chosen_project_id: Optional[int] = None
-):
+def resolve_active_project(projects: Iterable, chosen_project_id: Optional[int] = None):
     """Return the project to show, or ``None`` when the user has not chosen.
 
     ``projects`` is whatever the caller already loaded (the profile-owned set).
@@ -104,6 +102,22 @@ WORKSPACE_GB = 32
 #: TABBED page that includes the import-from-Git/files tab. The welcome links to
 #: the real destination instead of re-implementing creation.
 _CREATE_PROJECT_URL_NAME = "project_create"
+
+
+def _enforced_storage_gb(profile=None) -> int:
+    """The storage quota the Hub ENFORCES for this account (spend gate), not a constant.
+
+    The welcome used to say 32 GB (the paid plans' catalog figure) while the
+    spend page showed the Free plan's catalog figure and the gate enforced a
+    third number from config/settings/quotas.py (journey audit 2026-11-29,
+    #1275). The enforced quota is the one that is true for this account.
+    """
+    user = getattr(profile, "user", None)
+    if user is None:
+        return WORKSPACE_GB
+    from apps.infra.spend_app.services.gate import effective_quotas
+
+    return int(effective_quotas(user)["storage"]["total_gb"])
 
 
 def _url_or_empty(name: str) -> str:
@@ -157,7 +171,7 @@ def first_login_context(profile=None) -> dict:
     return {
         "actions": entries,
         "workspace_host": WORKSPACE_HOST,
-        "workspace_gb": WORKSPACE_GB,
+        "workspace_gb": _enforced_storage_gb(profile),
         "active_project": None,
     }
 

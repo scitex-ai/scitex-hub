@@ -121,6 +121,13 @@ _WRITER_TEMPLATE_LOCATIONS = [
     BASE_DIR / "docs" / "scitex_writer_template",
 ]
 
+# Repository a new Writer workspace is cloned from (any URL or path `git clone`
+# accepts: a mirror, the deployment's Gitea copy, a local bare repository).
+# Unset -> scitex-writer's own default (its SCITEX_WRITER_TEMPLATE_URL env var,
+# then the public template). Tests point it at a local bare repository so no
+# unit test clones over the network.
+SCITEX_WRITER_TEMPLATE_URL = os.getenv("SCITEX_WRITER_TEMPLATE_URL") or None
+
 SCITEX_WRITER_TEMPLATE_PATH = None
 for location in _WRITER_TEMPLATE_LOCATIONS:
     if location and location.exists():

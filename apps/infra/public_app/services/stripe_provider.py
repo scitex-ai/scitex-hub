@@ -73,7 +73,9 @@ def verify_stripe_signature(
 
     signed_payload = timestamp.encode() + b"." + payload
     expected = hmac.new(secret.encode(), signed_payload, hashlib.sha256).hexdigest()
-    return any(hmac.compare_digest(expected, candidate) for candidate in candidate_signatures)
+    return any(
+        hmac.compare_digest(expected, candidate) for candidate in candidate_signatures
+    )
 
 
 def _as_datetime(unix_seconds):
@@ -94,7 +96,9 @@ def _current_period_end(stripe_subscription):
 class StripeBillingProvider:
     name = "stripe"
 
-    def __init__(self, *, secret_key="", webhook_secret="", price_ids=None, stripe_client=None):
+    def __init__(
+        self, *, secret_key="", webhook_secret="", price_ids=None, stripe_client=None
+    ):
         self.secret_key = secret_key or ""
         self.webhook_secret = webhook_secret or ""
         self.price_ids = dict(price_ids or {})
@@ -112,7 +116,11 @@ class StripeBillingProvider:
 
     @property
     def card_registration_open(self) -> bool:
-        return bool(self.secret_key)
+        # Saving a card exists only to charge a subscription later; with
+        # subscriptions off (the default) there is nothing to register it for.
+        from .billing_provider import subscriptions_enabled
+
+        return bool(self.secret_key) and subscriptions_enabled()
 
     def _client(self):
         if not self.secret_key:
@@ -148,6 +156,14 @@ class StripeBillingProvider:
     def handle_event(self, event):
         event_type = event.get("type", "")
         if event_type == "checkout.session.completed":
+            session = _field(_field(event, "data"), "object")
+            if _field(session, "mode") == "payment":
+                # A one-time credit-pack payment (the only thing sold while
+                # subscriptions are off). Idempotent by checkout session id.
+                from apps.infra.spend_app.credits import purchase
+
+                purchase.apply_paid_session(session)
+                return
             client = self._client() if self.secret_key else None
             row = stripe_setup.apply_setup_completed(event, stripe_client=client)
             if row is None:
@@ -201,7 +217,14 @@ class StripeBillingProvider:
         )
 
     def activate_trial(
-        self, user, *, pricing_id, customer_id, payment_method_id, seed="", stripe_client=None
+        self,
+        user,
+        *,
+        pricing_id,
+        customer_id,
+        payment_method_id,
+        seed="",
+        stripe_client=None,
     ):
         """Start a PROVIDER-CONFIRMED trial for ``user``. Idempotent.
 
@@ -227,17 +250,25 @@ class StripeBillingProvider:
             # the only thing needed to finish activation.
             logger.error(
                 "Refusing to activate a trial for user %s: pricing_id %r is not on "
-                "this deployment's allowlist", user.pk, pricing_id,
+                "this deployment's allowlist",
+                user.pk,
+                pricing_id,
             )
             return None
 
         existing = (
-            PlanSubscription.objects.filter(user=user, status__in=("trialing", "active", "past_due"))
+            PlanSubscription.objects.filter(
+                user=user, status__in=("trialing", "active", "past_due")
+            )
             .order_by("-created_at")
             .first()
         )
         if existing is not None:
-            logger.info("Trial for user %s already exists (%s); not starting another", user.pk, existing.provider_subscription_id)
+            logger.info(
+                "Trial for user %s already exists (%s); not starting another",
+                user.pk,
+                existing.provider_subscription_id,
+            )
             return existing
 
         client = stripe_client or self._client()
@@ -268,7 +299,6 @@ class StripeBillingProvider:
         mark_activated(row.user, pricing_id=row.pricing_id)
         return row
 
-
     def subscribable_plans(self):
         return [
             SubscribablePlan(
@@ -282,9 +312,13 @@ class StripeBillingProvider:
         ]
 
     def start_subscription(self, user, *, pricing_id):
-        plan = next((p for p in self.subscribable_plans() if p.pricing_id == pricing_id), None)
+        plan = next(
+            (p for p in self.subscribable_plans() if p.pricing_id == pricing_id), None
+        )
         if plan is None:
-            raise BillingOperationRefused(f"The plan {pricing_id!r} is not offered online.")
+            raise BillingOperationRefused(
+                f"The plan {pricing_id!r} is not offered online."
+            )
         card = user.payment_methods.filter(is_usable=True, is_default=True).first()
         if card is None:
             raise BillingOperationRefused("Add a card before choosing a plan.")
@@ -318,7 +352,9 @@ class StripeBillingProvider:
     def customer_portal_url(self, user, *, return_url):
         customer_id = stripe_setup._existing_customer_id(user)
         if not customer_id:
-            raise BillingOperationRefused("Add a card before opening the billing portal.")
+            raise BillingOperationRefused(
+                "Add a card before opening the billing portal."
+            )
         session = self._client().billing_portal.Session.create(
             customer=customer_id, return_url=return_url
         )
@@ -332,12 +368,18 @@ class StripeBillingProvider:
         subscription_id = _field(stripe_subscription, "id")
         if not subscription_id:
             return None
-        existing = PlanSubscription.objects.filter(provider_subscription_id=subscription_id).first()
+        existing = PlanSubscription.objects.filter(
+            provider_subscription_id=subscription_id
+        ).first()
         metadata = _field(stripe_subscription, "metadata") or {}
         if user is None and existing is not None:
             user = existing.user
         if user is None and _field(metadata, "user_pk"):
-            user = get_user_model().objects.filter(pk=int(_field(metadata, "user_pk"))).first()
+            user = (
+                get_user_model()
+                .objects.filter(pk=int(_field(metadata, "user_pk")))
+                .first()
+            )
         if user is None:
             logger.warning("Subscription %s has no mappable user", subscription_id)
             return None
@@ -348,10 +390,15 @@ class StripeBillingProvider:
                 "user": user,
                 "provider": self.name,
                 "provider_customer_id": _field(stripe_subscription, "customer") or "",
-                "pricing_id": _field(metadata, "pricing_id") or (existing.pricing_id if existing else ""),
+                "pricing_id": _field(metadata, "pricing_id")
+                or (existing.pricing_id if existing else ""),
                 "status": _field(stripe_subscription, "status") or "incomplete",
-                "cancel_at_period_end": bool(_field(stripe_subscription, "cancel_at_period_end")),
-                "current_period_end": _as_datetime(_current_period_end(stripe_subscription)),
+                "cancel_at_period_end": bool(
+                    _field(stripe_subscription, "cancel_at_period_end")
+                ),
+                "current_period_end": _as_datetime(
+                    _current_period_end(stripe_subscription)
+                ),
                 # The PROVIDER's trial boundaries, stored verbatim. These are
                 # what the funnel is allowed to quote (blocker 2); nothing here
                 # is derived from date_joined or from our own arithmetic.

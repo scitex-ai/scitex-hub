@@ -39,6 +39,15 @@ from apps.infra.accounts_app.payment_step import (
     trial_state,
 )
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 TEMPLATE = "accounts_app/payment_step.html"
 TRIAL_END = datetime(2026, 10, 17, 9, 0, tzinfo=tz.utc)
 NOW = datetime(2026, 9, 17, 9, 0, tzinfo=tz.utc)
