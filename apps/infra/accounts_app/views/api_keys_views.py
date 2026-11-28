@@ -16,6 +16,7 @@ UI_SCOPES = (
     "hub:files:write",
     "hub:uploads:write",
     "hub:tokens:write",
+    "hub:events:write",
     "mcp",
     "*",
 )
