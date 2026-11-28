@@ -22,7 +22,7 @@
                         {% blocktrans trimmed %}
                             API keys for programmatic access to SciTeX Hub.
                             Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.)
-                            to <strong>https://scitex.ai/mcp</strong> for AI-powered scientific tools.
+                            to <strong>{{ mcp_url }}</strong> for AI-powered scientific tools.
                         {% endblocktrans %}
                     </p>
                 </div>
@@ -37,7 +37,7 @@
   "mcpServers": {
     "scitex": {
       "type": "streamable-http",
-      "url": "https://scitex.ai/mcp",
+      "url": "{{ mcp_url }}",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
