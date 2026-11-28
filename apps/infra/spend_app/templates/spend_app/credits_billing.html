@@ -28,14 +28,6 @@
                     </p>
                 </div>
 
-                {% if messages %}
-                    <div class="mb-4">
-                        {% for message in messages %}
-                            <div class="alert-banner alert-banner-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} mb-3">{{ message }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-
                 <div class="settings-card" data-billing-section="plan">
                     <h2>{% trans "Plan" %}</h2>
                     <p data-billing-plan="free"><strong>{% trans "SciTeX Cloud Free" %}</strong></p>
