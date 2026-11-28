@@ -98,6 +98,10 @@ SCITEX_API_CLIENT_IP = "apps.client_ip.get_client_ip"
 #: protected-resource metadata / well-known documents instead.
 SCITEX_API_MCP_ANONYMOUS = True
 
+#: Where an anonymous caller turned away by the tier creates a key: named in
+#: the refusal (scitex-sdk >= 0.5.1) and returned as its `link`.
+SCITEX_API_KEYS_URL = "/accounts/settings/api-keys/"
+
 #: Credit gate and promotion-budget degradation before a call runs.
 SCITEX_API_ADMISSION = "apps.infra.spend_app.services.api_admission.ApiAdmission"
 #: The credit ledger books every call after it ran (payer caller or promotion).

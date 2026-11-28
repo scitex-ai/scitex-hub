@@ -64,12 +64,19 @@ TIER = {
 }
 REF = ApiPluginRef(name="probe", target=f"{__name__}:PLUGIN", distribution="")
 
+
 def _urlpatterns():
-    # The probe first, then the hub's own URLconf, so hub links (Billing, for
-    # the 402 top-up link) still reverse.
+    # The probe (REST, and hosted MCP at /api/v1/mcp-probe with anonymous
+    # sessions on, as the hub's /api/v1/mcp runs) first, then the hub's own
+    # URLconf, so hub links (Billing, for the 402 top-up link) still reverse.
+    from scitex_sdk.app.api_mcp_http import HostedMcp, mcp_urlpattern
+
     from config.urls import urlpatterns as hub
 
-    return api_urlpatterns([REF], catch_all=False) + list(hub)
+    probe_mcp = mcp_urlpattern(
+        "api/v1/mcp-probe", endpoint=HostedMcp([PLUGIN], anonymous=True)
+    )
+    return [probe_mcp] + api_urlpatterns([REF], catch_all=False) + list(hub)
 
 
 urlpatterns = _urlpatterns()
