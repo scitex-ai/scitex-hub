@@ -599,9 +599,6 @@ dev = [
     "ruff>=0.1.0",
     "pytest>=7.0",
     "pytest-cov>=4.0",
-    # tests/apps/spend_app/_credits_http.py starts pytest-django's LiveServer
-    # for the real-HTTP billing tests (PS-210).
-    "pytest-django>=4.5",
     # tests/apps/public_app/_smtp_server.py mints a throwaway TLS certificate
     # for its STARTTLS test server (scitex-hub#1235).
     "cryptography>=48.0.1",
