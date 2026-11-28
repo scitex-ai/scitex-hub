@@ -1,0 +1,154 @@
+{% extends 'global_base.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Billing - Settings - SciTeX Hub" %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'shared/css/layouts/settings-layout.css' %}" />
+    <style>
+        .credits-total { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .credits-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .credits-table th, .credits-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-muted, #d8dee4); vertical-align: top; }
+        .credits-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .credits-note { color: var(--color-fg-muted, #57606a); font-size: 0.85rem; }
+        .credits-packs { display: flex; gap: 8px; flex-wrap: wrap; }
+    </style>
+{% endblock %}
+{% block content %}
+    <div class="settings-page">
+        <div class="settings-layout">
+            <aside class="settings-nav">
+                {% include 'accounts_app/partials/settings_nav.html' with active='billing' %}
+            </aside>
+            <main class="settings-content" data-billing-model="free-plus-credits">
+                <div class="settings-header">
+                    <h1 class="settings-title">{% trans "Billing" %}</h1>
+                    <p class="settings-subtitle">
+                        {% trans "SciTeX Cloud is free to use. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: a free monthly credit, plus any credit you add. There is no subscription and no recurring charge." %}
+                    </p>
+                </div>
+
+                {% if messages %}
+                    <div class="mb-4">
+                        {% for message in messages %}
+                            <div class="alert-banner alert-banner-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} mb-3">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="settings-card" data-billing-section="plan">
+                    <h2>{% trans "Plan" %}</h2>
+                    <p data-billing-plan="free"><strong>{% trans "SciTeX Cloud Free" %}</strong></p>
+                    {% if email_verified %}
+                        <p>{% trans "Each month you receive free credit. Unused free credit does not roll over; credit you add never expires." %}</p>
+                    {% else %}
+                        <p data-billing-grant="needs-verification">{% trans "Verify your email address to receive the monthly free credit." %}</p>
+                    {% endif %}
+                </div>
+
+                <div class="settings-card" data-billing-section="balance">
+                    <h2>{% trans "Credit balance" %}</h2>
+                    <p class="credits-total" data-credit-total="{{ balance.total_usd|floatformat:4 }}">${{ balance.total_usd|floatformat:4 }}</p>
+                    <table class="credits-table">
+                        <tr><td>{% trans "Free monthly credit left" %}</td><td class="num" data-credit-grant>${{ balance.grant_usd|floatformat:4 }}</td></tr>
+                        <tr><td>{% trans "Credit you added" %}</td><td class="num" data-credit-paid>${{ balance.paid_usd|floatformat:4 }}</td></tr>
+                    </table>
+                    <p class="credits-note">{% trans "Free credit is used first. When credit runs out, metered calls are refused with a link back here; nothing already saved is affected." %}</p>
+                </div>
+
+                <div class="settings-card" data-billing-section="add-credit">
+                    <h2>{% trans "Add credit" %}</h2>
+                    {% if purchases_enabled %}
+                        <div class="alert-banner alert-banner-warning mb-3" data-billing-mode="test">
+                            {% trans "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves." %}
+                        </div>
+                        {% if purchase_result == 'cancelled' %}
+                            <p data-billing-purchase="cancelled">{% trans "You left the payment page before paying. Nothing was charged." %}</p>
+                        {% endif %}
+                        <p>{% trans "A one-time payment on Stripe's page. SciTeX never sees your card, and nothing is charged again." %}</p>
+                        <div class="credits-packs">
+                            {% for pack in packs %}
+                                <form method="post" action="{% url 'spend_app:buy_credits' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="pack" value="{{ pack.id }}">
+                                    <button type="submit" class="btn btn-primary" data-credit-pack="{{ pack.id }}">
+                                        {% blocktrans with credit=pack.credit_usd price=pack.price_usd %}${{ credit }} credit — pay ${{ price }}{% endblocktrans %}
+                                    </button>
+                                </form>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p data-billing-purchases="coming-soon"><strong>{% trans "Payments coming soon." %}</strong> {% trans "For now every account runs on the free monthly credit." %}</p>
+                    {% endif %}
+                </div>
+
+                <div class="settings-card" data-billing-section="usage-by-key">
+                    <h2>{% blocktrans %}Usage this month ({{ period }}) by API key{% endblocktrans %}</h2>
+                    {% if usage_by_key %}
+                        <table class="credits-table">
+                            <thead><tr><th>{% trans "Key" %}</th><th class="num">{% trans "Calls" %}</th><th class="num">{% trans "Credit used" %}</th></tr></thead>
+                            <tbody>
+                                {% for row in usage_by_key %}
+                                    <tr data-usage-key="{{ row.token_id|default:'session' }}">
+                                        <td>{% if row.token_id %}<code>{{ row.token_id }}…</code>{% else %}{% trans "Signed-in browser" %}{% endif %}</td>
+                                        <td class="num">{{ row.calls }}</td>
+                                        <td class="num">${{ row.rated_usd|floatformat:4 }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <p data-usage-key="none">{% trans "No metered usage this month." %}</p>
+                    {% endif %}
+                    {% url 'spend_app:settings' as spend_href %}
+                    <p class="credits-note">{% blocktrans trimmed %}Resource usage and quotas are on <a href="{{ spend_href }}">Spend controls</a>.{% endblocktrans %}</p>
+                </div>
+
+                <div class="settings-card" data-billing-section="history">
+                    <h2>{% trans "Credit history" %}</h2>
+                    {% if history %}
+                        <table class="credits-table">
+                            <thead><tr><th>{% trans "Date" %}</th><th>{% trans "What" %}</th><th>{% trans "Key" %}</th><th class="num">{% trans "Change" %}</th><th class="num">{% trans "Balance" %}</th></tr></thead>
+                            <tbody>
+                                {% for entry in history %}
+                                    <tr data-credit-entry="{{ entry.kind }}">
+                                        <td>{{ entry.created_at|date:"Y-m-d H:i" }}</td>
+                                        <td>{{ entry.get_kind_display }}{% if entry.operation_id %} · <code>{{ entry.operation_id }}</code>{% endif %}</td>
+                                        <td>{% if entry.token_id %}<code>{{ entry.token_id }}…</code>{% endif %}</td>
+                                        <td class="num">{{ entry.delta_usd|floatformat:6 }}</td>
+                                        <td class="num">${{ entry.balance_after_usd|floatformat:4 }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <p data-credit-history="none">{% trans "No credit movements yet." %}</p>
+                    {% endif %}
+                </div>
+
+                {% if purchases_enabled %}
+                    <div class="settings-card" data-billing-section="receipts">
+                        <h2>{% trans "Receipts" %}</h2>
+                        {% if receipts_error %}
+                            <p class="text-danger">{% blocktrans with error=receipts_error %}Receipts could not be loaded from Stripe ({{ error }}).{% endblocktrans %}</p>
+                        {% elif receipts %}
+                            <table class="credits-table">
+                                <tbody>
+                                    {% for row in receipts %}
+                                        <tr data-credit-receipt>
+                                            <td>{{ row.entry.created_at|date:"Y-m-d" }}</td>
+                                            <td class="num">+${{ row.entry.paid_delta_usd|floatformat:2 }}</td>
+                                            <td>{% if row.hosted_invoice_url %}<a href="{{ row.hosted_invoice_url }}" target="_blank" rel="noopener">{% trans "Receipt" %}</a>{% endif %}{% if row.invoice_pdf %} · <a href="{{ row.invoice_pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <p>{% trans "No purchases yet." %}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+{% endblock %}

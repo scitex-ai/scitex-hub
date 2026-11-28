@@ -10239,3 +10239,31 @@ msgstr "解約を完了できませんでした（%(err)s）。何も変更さ�
 #, python-format
 msgid "Your plan is cancelled. You are billed only for actual usage ($%(usd)s). Your data is kept."
 msgstr "プランを解約しました。請求は実際の利用分（$%(usd)s）のみです。データは保持されます。"
+
+# Free plan + prepaid credits copy (operator direction 2026-11-29)
+msgid "Start free"
+msgstr "無料で始める"
+
+msgid "Try SciTeX® Cloud free"
+msgstr "SciTeX® Cloud を無料で試す"
+
+msgid "Start free on SciTeX Cloud — no card needed. Metered work uses a free monthly credit."
+msgstr "SciTeX Cloud を無料で始められます（カード不要）。従量制の処理には毎月の無料クレジットが使われます。"
+
+msgid "Start free — no card needed. Metered work uses a free monthly credit."
+msgstr "無料で始められます（カード不要）。従量制の処理には毎月の無料クレジットが使われます。"
+
+msgid "No card needed. Buying more credit is coming soon."
+msgstr "カードは不要です。追加クレジットの購入は近日提供予定です。"
+
+msgid "Join SciTeX, the open-source platform for scientific research. Create a free SciTeX Cloud account for managing, analyzing, and publishing your research."
+msgstr "研究のためのオープンソースプラットフォーム SciTeX に参加しましょう。無料の SciTeX Cloud アカウントで、研究の管理・解析・公開ができます。"
+
+msgid "SciTeX Cloud starts on the Free plan with a monthly free credit, and no card is needed. Buying more credit opens after Stripe's corporate review (see the"
+msgstr "SciTeX Cloud は無料プランで始まり、毎月の無料クレジットが付きます。カードは不要です。追加クレジットの購入は、Stripe の審査完了後に開始します（詳しくは"
+
+msgid "SciTeX Cloud is free to start, with a monthly free credit. Buying more credit opens after Stripe's corporate review; until then, please contact us for larger needs or a quote."
+msgstr "SciTeX Cloud は無料で始められ、毎月の無料クレジットが付きます。追加クレジットの購入は Stripe の審査完了後に開始します。それまでは、より大きな利用やお見積りについてお問い合わせください。"
+
+msgid "Start on the Free plan. Metered compute, storage and transfer are paid from credit: a free monthly credit, plus credit you add once purchases open."
+msgstr "無料プランで始められます。従量制の計算・ストレージ・転送はクレジットから支払われます（毎月の無料クレジットと、購入開始後に追加したクレジット）。"
