@@ -207,6 +207,21 @@ def test_billing_page_with_test_key_and_card_offers_configured_plan(client, sett
     assert 'value="subscription-general"' in response.content.decode()
 
 
+
+@pytest.mark.django_db
+def test_billing_page_for_an_account_that_never_started_a_trial_says_so(
+    client, settings, user_with_card
+):
+    # Arrange: a card but no provider-confirmed trial and no subscription
+    settings.STRIPE_SECRET_KEY = FAKE_TEST_KEY
+    client.force_login(user_with_card)
+    # Act
+    response = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en")
+    # Assert: never "Your free trial ended on ." with an empty date
+    html = response.content.decode()
+    assert 'data-billing-trial="not-started"' in html
+    assert "Your free trial ended on" not in html
+
 # ---------------------------------------------------------------------------
 # Bootstrap command
 # ---------------------------------------------------------------------------

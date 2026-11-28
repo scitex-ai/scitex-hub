@@ -92,24 +92,32 @@
                                 <label>{% trans "Permissions (Scopes)" %}</label>
                                 <div class="checkbox-group">
                                     <label>
-                                        <input type="checkbox" name="scopes" value="*" checked />
-                                        <span>{% trans "Full Access (All permissions)" %}</span>
+                                        <input type="checkbox" name="scopes" value="*:read" checked />
+                                        <span>{% trans "Read everything you can see (default)" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:projects:write" />
+                                        <span>{% trans "Create and edit projects" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:files:write" />
+                                        <span>{% trans "Write project files" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:uploads:write" />
+                                        <span>{% trans "Upload files" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:tokens:write" />
+                                        <span>{% trans "Manage API keys (rotate and revoke without a browser)" %}</span>
                                     </label>
                                     <label>
                                         <input type="checkbox" name="scopes" value="mcp" />
                                         <span>{% trans "MCP tools (connect Claude Desktop / Claude Code)" %}</span>
                                     </label>
                                     <label>
-                                        <input type="checkbox" name="scopes" value="project:read" />
-                                        <span>{% trans "Read Projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="project:write" />
-                                        <span>{% trans "Write Projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="scholar:read" />
-                                        <span>{% trans "Read Scholar Data" %}</span>
+                                        <input type="checkbox" name="scopes" value="*" />
+                                        <span>{% trans "Full access (every permission; use only for trusted tools)" %}</span>
                                     </label>
                                 </div>
                                 <small>{% trans "Select which parts of your account this key can access." %}</small>
