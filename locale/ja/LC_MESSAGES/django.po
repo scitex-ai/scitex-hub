@@ -10397,3 +10397,6 @@ msgstr "プロモーション予算で支払われた利用"
 
 msgid "Operator adjustment"
 msgstr "運営による調整"
+
+msgid "Invoice"
+msgstr "請求書"
