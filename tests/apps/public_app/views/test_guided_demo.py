@@ -149,6 +149,23 @@ class GuidedDemoTest(TestCase):
         # Assert
         assert response["Location"] == "/demos/"
 
+    def test_landing_provenance_section_opens_the_guided_demo(self):
+        # Arrange: the Clew section used to send visitors to an unpublished
+        # paper project (404); it now shows the public showcase instead.
+        client = Client()
+        # Act
+        body = client.get("/landing/").content.decode()
+        # Assert: the hero button and the provenance section's button
+        assert body.count('href="/demo/"') >= 2
+
+    def test_landing_no_longer_links_the_unpublished_paper_project(self):
+        # Arrange
+        client = Client()
+        # Act
+        body = client.get("/landing/").content.decode()
+        # Assert
+        assert "paper-scitex-clew" not in body
+
     def test_landing_primary_button_opens_the_guided_demo(self):
         # Arrange
         client = Client()
