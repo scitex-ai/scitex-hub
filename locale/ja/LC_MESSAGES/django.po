@@ -8875,6 +8875,68 @@ msgid "Try SciTeX® Cloud with 30-day Free Trial"
 msgstr "30日間無料トライアルで SciTeX® クラウドを試す"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
+msgid "See a finished paper verify itself"
+msgstr "完成した論文が自らを検証する様子を見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
+msgid "2 min, no sign-up"
+msgstr "2分・登録不要"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Guided demo · read-only · no sign-up"
+msgstr "ガイド付きデモ・閲覧のみ・登録不要"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "A finished SciTeX project, read-only: click a number in the paper and see the file, hash and run it came from."
+msgstr "完成した SciTeX プロジェクトを閲覧のみで公開しています。論文中の数値をクリックすると、その数値を生んだファイル、ハッシュ、実行が表示されます。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+#, python-format
+msgid "<strong>%(name)s</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. Nothing runs here: you are reading the recorded result."
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文が報告するすべての数値はクレームとして登録され、それを生んだデータ、コード、実行までたどれます。ここでは何も実行されません。記録済みの結果を閲覧しています。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Demo steps"
+msgstr "デモの手順"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+#, python-format
+msgid "%(title)s of the showcase project"
+msgstr "ショーケースプロジェクトの%(title)s"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Browse all project files"
+msgstr "プロジェクトの全ファイルを見る"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Live Paper"
+msgstr "Live Paper"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Live Paper: click a highlighted number"
+msgstr "Live Paper: ハイライトされた数値をクリック"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Open full screen"
+msgstr "全画面で開く"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Live Paper of the showcase project"
+msgstr "ショーケースプロジェクトの Live Paper"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Do the same with your own data and code."
+msgstr "ご自身のデータとコードで同じことができます。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Start free"
+msgstr "無料で始める"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Watch the demo videos"
+msgstr "デモ動画を見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
 msgid "See Plans"
 msgstr "プランを見る"
 

@@ -62,45 +62,49 @@ def project_access_required(view_func):
 
     @wraps(view_func)
     def wrapper(request, username, slug, *args, **kwargs):
-        from apps.infra.project_app.utils.project_lookup import (
-            get_project_by_owner_slug,
-        )
-
-        # Get project (supports both user and organization ownership)
-        project = get_project_by_owner_slug(username, slug)
-
-        # Check access based on visibility
-        if hasattr(project, "visibility"):
-            # If public, anyone can view
-            if project.visibility == "public":
-                has_access = True
-            # If private, only owner, collaborators, or staff
-            elif project.visibility == "private":
-                has_access = request.user.is_authenticated and (
-                    project.owner == request.user
-                    or project.collaborators.filter(id=request.user.id).exists()
-                    or request.user.is_staff
-                )
-            else:
-                has_access = False
-        else:
-            # Fallback for projects without visibility field (legacy)
-            has_access = (
-                project.owner == request.user
-                or project.collaborators.filter(id=request.user.id).exists()
-                or request.user.is_staff
-            )
-
-        if not has_access:
-            # Treat private projects as non-existent (404) instead of revealing they are private
-            # This prevents leaking information about which projects exist
-            from django.http import Http404
-
-            raise Http404("Project not found")
-
         # Attach project to request for convenience
-        request.project = project
+        request.project = visible_project_or_404(request, username, slug)
 
         return view_func(request, username, slug, *args, **kwargs)
 
     return wrapper
+
+
+def visible_project_or_404(request, username, slug):
+    """The project at ``/<username>/<slug>/`` if this request may view it.
+
+    The one visibility rule for every ``/<owner>/<slug>/...`` page: a public
+    project is visible to anyone, signed in or not; a private one only to its
+    owner, its collaborators and staff. Anything else raises the SAME
+    ``Http404`` as a project that does not exist, so a response never tells a
+    stranger that a private project is there.
+    """
+    from django.http import Http404
+
+    from apps.infra.project_app.utils.project_lookup import (
+        get_project_by_owner_slug,
+    )
+
+    try:
+        # Supports both user and organization ownership.
+        project = get_project_by_owner_slug(username, slug)
+    except Http404:
+        raise Http404("Project not found") from None
+
+    # A legacy project without the field has always been member-only, like a
+    # private one; an unknown visibility value is visible to nobody.
+    visibility = getattr(project, "visibility", "private")
+    if visibility == "public":
+        return project
+    user = request.user
+    if (
+        visibility == "private"
+        and user.is_authenticated
+        and (
+            project.owner == user
+            or project.collaborators.filter(id=user.id).exists()
+            or user.is_staff
+        )
+    ):
+        return project
+    raise Http404("Project not found")
