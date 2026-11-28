@@ -82,5 +82,8 @@ def api_keys(request):
         "api_keys": user_api_keys,
         "new_api_key": new_api_key,
         "new_api_key_name": new_api_key_name,
+        # The hosted MCP endpoint of THIS deployment (config/asgi.py serves
+        # /mcp), so dev, staging and self-hosted hubs show their own address.
+        "mcp_url": request.build_absolute_uri("/mcp"),
     }
     return render(request, "accounts_app/api_keys.html", context)
