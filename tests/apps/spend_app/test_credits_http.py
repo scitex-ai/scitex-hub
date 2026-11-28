@@ -252,7 +252,8 @@ def test_billing_under_japanese_has_no_english_sentences(
     )
     # Act
     html = http.get(BILLING, headers={"Accept-Language": "ja"}).text
-    main = html.split("<main", 1)[1].split(">", 1)[1].split("</main>", 1)[0]
+    main = html.split('data-billing-model="free-plus-credits"', 1)[1]
+    main = main.split(">", 1)[1].split("</main>", 1)[0]
     main = re.sub(r"<(script|style)\b.*?</\1>", " ", main, flags=re.S | re.I)
     text = re.sub(r"<[^>]+>", " ", main)
     leftovers = re.findall(r"\b(?!SciTeX|Stripe|Cloud|Hub|API|PDF)[A-Za-z]{4,}\b", text)
