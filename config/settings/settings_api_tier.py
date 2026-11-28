@@ -77,6 +77,13 @@ SCITEX_API_POOLS = {
 #: The proxy-aware client IP the Hub's other rate limiters use.
 SCITEX_API_CLIENT_IP = "apps.client_ip.get_client_ip"
 
+#: Hosted MCP (/api/v1/mcp) accepts credential-less sessions; they see and call
+#: only what SCITEX_API_PUBLIC_TIER opens to anonymous callers (scitex-sdk
+#: >= 0.5.0 gates that per operation). Trade-off: a credential-less request is
+#: not sent the 401 challenge, so OAuth clients discover auth through the
+#: protected-resource metadata / well-known documents instead.
+SCITEX_API_MCP_ANONYMOUS = True
+
 #: Credit gate and promotion-budget degradation before a call runs.
 SCITEX_API_ADMISSION = "apps.infra.spend_app.services.api_admission.ApiAdmission"
 #: The credit ledger books every call after it ran (payer caller or promotion).
