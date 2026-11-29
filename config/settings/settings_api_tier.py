@@ -16,6 +16,8 @@ PDF compile with ANY key but not anonymously. Sponsored usage is recorded
 
 from __future__ import annotations
 
+import os
+
 SCITEX_API_PUBLIC_TIER = {
     # dataset/scholar search and describe (decision 11) join when those leaves
     # declare exposure="public_eligible"; until then the SDK would refuse them
@@ -71,11 +73,33 @@ SCITEX_API_LIMITS_PROFILES = {
     },
 }
 
-#: Per-class buckets (§12.3). Anonymous callers are keyed by client IP (/64).
+
+def _env_int(name: str, default: int | None) -> int | None:
+    """An integer from the deploy environment; empty or ``none`` means no cap."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    raw = raw.strip().lower()
+    return None if raw in ("", "none") else int(raw)
+
+
+#: Per-class buckets (§12.3). Anonymous callers (no key) get a small per-IP
+#: allowance (operator decision 2026-11-29, option A: light operations only;
+#: more needs an account and a key; free credits are per verified account).
+#: Deploy configuration, overridable per environment without a code change.
 SCITEX_API_RATE_BUCKETS = {
-    "public": {"per_minute": 30, "per_day": 1000},
-    "member": {"per_minute": 120, "per_day": 10000},
-    "paid": {"per_minute": 600, "per_day": None},
+    "public": {
+        "per_minute": _env_int("SCITEX_HUB_API_ANON_PER_MINUTE", 30),
+        "per_day": _env_int("SCITEX_HUB_API_ANON_PER_DAY", 1_000),
+    },
+    "member": {
+        "per_minute": _env_int("SCITEX_HUB_API_MEMBER_PER_MINUTE", 120),
+        "per_day": _env_int("SCITEX_HUB_API_MEMBER_PER_DAY", 10_000),
+    },
+    "paid": {
+        "per_minute": _env_int("SCITEX_HUB_API_PAID_PER_MINUTE", 600),
+        "per_day": _env_int("SCITEX_HUB_API_PAID_PER_DAY", None),
+    },
 }
 SCITEX_API_RATE_LIMITER = "scitex_sdk.app.api_tier.TierRateLimiter"
 

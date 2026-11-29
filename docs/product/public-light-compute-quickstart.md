@@ -5,6 +5,18 @@ computations over the API: statistical tests, figures from a declarative spec, a
 PDF compilation. These calls are free to the caller. SciTeX books them to an internal promotion
 budget. Paying accounts get priority: `paid` > `member` > `public`.
 
+**Who can do what**
+
+- **No key (anonymous):** light operations only (the table below), with a small allowance per IP
+  address: 30 calls a minute and 1000 a day by default. IPv6 addresses count per /64. Each
+  deployment sets these numbers.
+- **Anything more needs an account and an API key.** That covers PDF compilation, larger inputs,
+  more calls, and project storage. Sign up, verify your email, then create a key at
+  `$BASE/accounts/settings/api-keys/`. Send it as `Authorization: Bearer <key>`; an MCP client sends
+  it as an HTTP header.
+- **Free credits belong to the verified account, not to the key.** All of an account's keys draw on
+  the same monthly free credit. Light calls are never charged against it.
+
 Contract: scitex-sdk `docs/design/api-contract-v1/06-public-light.md` (§12). Configuration:
 `config/settings/settings_api_tier.py`.
 
@@ -28,7 +40,9 @@ curl -s "$BASE/api/v1/stats/tests/ttest_ind"                # one test: its argu
 | `writer.compiles.create` / `.get`, `writer.jobs.get` | **any API key** | bundle ≤ 15 MB / 200 files, 120 s, PDF ≤ 50 pages, no shell escape, no network |
 
 An API key (any key) lifts the public limits to the member limits. Anonymous callers are rate-limited
-per IP (30/min, 1000/day by default); a 429 carries `Retry-After`.
+per IP: 30 a minute and 1000 a day by default. The deploy settings `SCITEX_HUB_API_ANON_PER_MINUTE` and
+`SCITEX_HUB_API_ANON_PER_DAY` change these, and there are member and paid equivalents. A 429 carries
+`Retry-After`. A refused anonymous call says where to create a key.
 
 ## 2. Run a statistical test
 
