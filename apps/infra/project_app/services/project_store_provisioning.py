@@ -93,6 +93,23 @@ def _tenant_for(owner) -> ProjectStoreTenant:
     return tenant
 
 
+def _grant_connect(connection, principal: str) -> None:
+    """Let the tenant login connect to the store database, and nothing more.
+
+    A hardened store database revokes CONNECT from PUBLIC, so a login that is
+    not granted it explicitly is refused before RLS is ever consulted ("permission
+    denied for database"). The provisioner needs CONNECT WITH GRANT OPTION.
+    Idempotent, and repeated for existing logins created before this grant.
+    """
+    from psycopg import sql
+
+    connection.execute(
+        sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
+            sql.Identifier(connection.info.dbname), sql.Identifier(principal)
+        )
+    )
+
+
 @sensitive_variables("password", "admin_dsn", "dsn")
 def _ensure_login(connection, tenant: ProjectStoreTenant, admin_dsn: str) -> str:
     """Create (or re-key) the tenant LOGIN; return its DSN."""
@@ -105,6 +122,7 @@ def _ensure_login(connection, tenant: ProjectStoreTenant, admin_dsn: str) -> str
         "SELECT 1 FROM pg_roles WHERE rolname=%s", (principal,)
     ).fetchone()
     if role is not None and dsn:
+        _grant_connect(connection, principal)
         return dsn
     password = secrets.token_urlsafe(32)
     verb = "ALTER" if role is not None else "CREATE"
@@ -114,6 +132,7 @@ def _ensure_login(connection, tenant: ProjectStoreTenant, admin_dsn: str) -> str
             "NOBYPASSRLS PASSWORD {}"
         ).format(sql.SQL(verb), sql.Identifier(principal), sql.Literal(password))
     )
+    _grant_connect(connection, principal)
     dsn = _tenant_dsn(admin_dsn, principal, password)
     tenant.set_dsn(dsn)
     tenant.save(update_fields=["dsn"])

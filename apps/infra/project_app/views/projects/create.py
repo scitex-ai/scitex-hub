@@ -22,6 +22,8 @@ from ...models import Project, RemoteCredential
 from ...services.project_creation import (
     discard_failed_creation,
     find_leftover,
+    gitea_is_configured,
+    has_repository,
     move_leftover_aside,
     user_project_path,
 )
@@ -95,6 +97,21 @@ def _create_local_project(request, manager, fields):
     )
     try:
         project.save()
+        # The post_save signal logs a failed repository request and moves on.
+        # Where a Gitea is configured, a project without its repository is a
+        # half-made project (seen on dev: a 10 s Gitea read timeout left a
+        # Recommended project with no repository), so it is a failure here.
+        # The Blank tab retries the request itself in handle_gitea_creation.
+        if (
+            init_type in ("template", "empty")
+            and gitea_is_configured()
+            and not has_repository(project)
+        ):
+            messages.error(
+                request,
+                "The project's repository could not be created on the Git server.",
+            )
+            return project, False
         if init_type == "gitea":
             ok = handle_gitea_creation(request, project)
         elif init_type == "github":

@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from apps.infra.accounts_app.models import APIKey
 from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
@@ -103,8 +104,9 @@ def api_keys(request):
         "api_keys": user_api_keys,
         "new_api_key": new_api_key,
         "new_api_key_name": new_api_key_name,
-        # The hosted MCP endpoint of THIS deployment (config/asgi.py serves
-        # /mcp), so dev, staging and self-hosted hubs show their own address.
-        "mcp_url": request.build_absolute_uri("/mcp"),
+        # The hosted MCP endpoint of THIS deployment for user keys
+        # (scitex-sdk's /api/v1/mcp, config/urls.py), so dev, staging and
+        # self-hosted hubs show their own address.
+        "mcp_url": request.build_absolute_uri(reverse("api-mcp")),
     }
     return render(request, "accounts_app/api_keys.html", context)

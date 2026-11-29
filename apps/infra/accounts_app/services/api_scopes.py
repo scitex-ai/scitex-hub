@@ -93,8 +93,29 @@ def covers(granted, requested: str) -> bool:
     return any(_covers_one(g, requested) for g in granted if is_v1_scope(g))
 
 
+def key_allows(request, scope: str, legacy=()) -> bool:
+    """Whether the API key a legacy DRF view authenticated grants ``scope``.
+
+    Session and JWT callers carry no key and keep their previous access. A
+    key passes if its v1 grant covers ``scope`` or it holds one of the
+    ``legacy`` names the route always honoured (so existing ``api`` /
+    ``project:write`` keys keep working); a ``publish`` key no longer reaches
+    project routes.
+    """
+    from apps.infra.accounts_app.models.api_key import APIKey
+
+    key = getattr(request, "auth", None)
+    if not isinstance(key, APIKey):
+        return True
+    stored = [str(s) for s in key.scopes or []]
+    if "*" in stored or any(name in stored for name in legacy):
+        return True
+    return covers(effective_scopes(stored, key.user), scope)
+
+
 __all__ = [
     "DEFAULT_SCOPES",
+    "key_allows",
     "V1_SCOPE_RE",
     "covers",
     "effective_scopes",
