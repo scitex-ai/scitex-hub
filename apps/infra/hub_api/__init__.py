@@ -17,9 +17,18 @@ from __future__ import annotations
 from scitex_sdk.app.api_ops import build_plugin
 from scitex_sdk.app.api_plugin import ApiPluginRef
 
-from . import _projects, _tokens, _users
+from . import _changes, _docks, _events, _files, _projects, _tokens, _uploads, _users
 
-OPERATIONS = (*_users.OPERATIONS, *_tokens.OPERATIONS, *_projects.OPERATIONS)
+OPERATIONS = (
+    *_users.OPERATIONS,
+    *_tokens.OPERATIONS,
+    *_projects.OPERATIONS,
+    *_files.OPERATIONS,
+    *_uploads.OPERATIONS,
+    *_events.OPERATIONS,
+    *_docks.OPERATIONS,
+    *_changes.OPERATIONS,
+)
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)
 
