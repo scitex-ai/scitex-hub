@@ -112,6 +112,10 @@
                                         <span>{% trans "Manage API keys (rotate and revoke without a browser)" %}</span>
                                     </label>
                                     <label>
+                                        <input type="checkbox" name="scopes" value="hub:events:write" />
+                                        <span>{% trans "Post events (CLI and agent progress reports)" %}</span>
+                                    </label>
+                                    <label>
                                         <input type="checkbox" name="scopes" value="mcp" />
                                         <span>{% trans "MCP tools (connect Claude Desktop / Claude Code)" %}</span>
                                     </label>
