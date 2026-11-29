@@ -298,7 +298,7 @@ def _add_file_browser_context(request, project, context):
         from django.urls import reverse
 
         download_zip_url = reverse(
-            "user_projects:archive_zip",
+            "project_app:archive_zip",
             kwargs={"username": owner_name, "slug": slug},
         )
 

@@ -176,7 +176,7 @@ def project_detail(request, username, slug):
         # The Hub streams the project's files itself (views.projects.archive):
         # the Gitea archive URL pointed at an internal host.
         download_zip_url = reverse(
-            "user_projects:archive_zip", kwargs={"username": username, "slug": slug}
+            "project_app:archive_zip", kwargs={"username": username, "slug": slug}
         )
 
     # Get remote config for remote projects (includes connection_mode)
