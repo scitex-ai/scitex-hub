@@ -5,6 +5,7 @@ APIKey - API keys for programmatic access to SciTeX Hub
 """
 
 import hashlib
+import hmac
 import secrets
 
 from django.contrib.auth.models import User
@@ -102,8 +103,8 @@ class APIKey(models.Model):
         return api_key, full_key
 
     def verify_key(self, key: str) -> bool:
-        """Verify if a provided key matches this API key."""
-        return self.key_hash == self.hash_key(key)
+        """Verify if a provided key matches this API key (constant time)."""
+        return hmac.compare_digest(self.key_hash, self.hash_key(key))
 
     def is_valid(self):
         """Check account status, key status and expiration."""
