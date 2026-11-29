@@ -39,6 +39,15 @@ from apps.infra.accounts_app.funnel import (
     request_is_gated,
 )
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 REPO = Path(__file__).resolve().parents[3]
 
 #: Product surfaces a verified-but-unpaid account must not reach. Each one was

@@ -20,6 +20,7 @@ import os
 import tempfile
 from pathlib import Path
 from unittest import SkipTest
+from urllib.parse import urlencode
 from uuid import uuid4
 
 import psycopg
@@ -87,6 +88,16 @@ class ClewStoreProvisioningTest(TransactionTestCase):
                     sql.Identifier(scope.namespace)
                 )
             )
+            # The login holds CONNECT on the store database now.
+            if self.admin.execute(
+                "SELECT 1 FROM pg_roles WHERE rolname=%s", (scope.principal,)
+            ).fetchone():
+                self.admin.execute(
+                    sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
+                        sql.Identifier(self.admin.info.dbname),
+                        sql.Identifier(scope.principal),
+                    )
+                )
             self.admin.execute(
                 sql.SQL("DROP ROLE IF EXISTS {}").format(
                     sql.Identifier(scope.principal)
@@ -214,3 +225,75 @@ class ClewStoreProvisioningTest(TransactionTestCase):
             )
         # Assert
         assert access.project_scope == "hand-configured-scope"
+
+
+class HardenedStoreProvisioningTest(ClewStoreProvisioningTest):
+    """The same first request against a store database hardened like a deployment.
+
+    PUBLIC has no CONNECT on the database, and the provisioner is a NOINHERIT,
+    non-superuser login: CREATEROLE, CREATE and CONNECT WITH GRANT OPTION on
+    the database, and the owner role only as something it may SET ROLE to. The
+    dev hub runs this shape. Before the fix the first request failed: the
+    schema grants ran without the owner's privileges, and the tenant login was
+    refused with "permission denied for database".
+    """
+
+    def setUp(self):
+        super().setUp()
+        database = self.admin.info.dbname
+        suffix = uuid4().hex[:12]
+        provisioner = "clew_test_provisioner_" + suffix
+        password = uuid4().hex
+        for statement in (
+            sql.SQL(
+                "CREATE ROLE {} LOGIN NOINHERIT CREATEROLE NOSUPERUSER PASSWORD {}"
+            ).format(sql.Identifier(provisioner), sql.Literal(password)),
+            sql.SQL("GRANT {} TO {}").format(
+                sql.Identifier(self.owner_role), sql.Identifier(provisioner)
+            ),
+            sql.SQL(
+                "GRANT CREATE, CONNECT ON DATABASE {} TO {} WITH GRANT OPTION"
+            ).format(sql.Identifier(database), sql.Identifier(provisioner)),
+            sql.SQL("REVOKE CONNECT ON DATABASE {} FROM PUBLIC").format(
+                sql.Identifier(database)
+            ),
+        ):
+            self.admin.execute(statement)
+        self.addCleanup(self._unharden, database, provisioner)
+        # Same endpoint as the administration DSN, the provisioner's login; a
+        # URL, the form StoreTarget accepts.
+        selected = psycopg.conninfo.conninfo_to_dict(
+            os.environ["SCITEX_CLEW_TEST_ADMIN_DSN"]
+        )
+        selected.pop("user", None)
+        selected.pop("password", None)
+        name = selected.pop("dbname", database)
+        provisioner_dsn = (
+            f"postgresql://{provisioner}:{password}@/{name}?{urlencode(selected)}"
+        )
+        override = override_settings(SCITEX_STORE_PROVISIONER_SECRET=provisioner_dsn)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def _unharden(self, database, provisioner):
+        self.admin.execute(
+            sql.SQL("GRANT CONNECT ON DATABASE {} TO PUBLIC").format(
+                sql.Identifier(database)
+            )
+        )
+        for tenant in ProjectStoreTenant.objects.all():
+            self.admin.execute(
+                sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
+                    sql.Identifier(database),
+                    sql.Identifier(TenantScope(tenant.tenant_id).principal),
+                )
+            )
+        self.admin.execute(
+            sql.SQL("REVOKE ALL ON DATABASE {} FROM {} CASCADE").format(
+                sql.Identifier(database), sql.Identifier(provisioner)
+            )
+        )
+        self.admin.execute(
+            sql.SQL("DROP OWNED BY {}").format(sql.Identifier(provisioner))
+        )
+        self.admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(provisioner)))

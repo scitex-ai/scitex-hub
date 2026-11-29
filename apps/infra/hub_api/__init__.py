@@ -23,9 +23,9 @@ OPERATIONS = (
     *_users.OPERATIONS,
     *_tokens.OPERATIONS,
     *_projects.OPERATIONS,
-    *_export.OPERATIONS,
     *_files.OPERATIONS,
     *_uploads.OPERATIONS,
+    *_export.OPERATIONS,
 )
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)
