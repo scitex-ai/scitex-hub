@@ -51,11 +51,19 @@ CLAIMS = [
 
 
 _CSRF_VALUE = re.compile(rb'(csrfmiddlewaretoken" value=")[^"]+')
+#: Time-based static cache-buster (``?v=<unix seconds>``): two requests that
+#: straddle a second boundary differ here.
+_CACHE_BUSTER = re.compile(rb"\?v=\d+")
 
 
 def _normalized_404(body: bytes, slug: str) -> bytes:
-    """404 body without per-request noise: the CSRF token and the asked-for slug."""
+    """404 body without per-request noise.
+
+    Removed: the CSRF token, the time-based cache-buster and the asked-for slug
+    echoed back. Everything else must be byte-identical.
+    """
     body = _CSRF_VALUE.sub(rb"\1<csrf>", body)
+    body = _CACHE_BUSTER.sub(b"?v=<t>", body)
     return body.replace(f"/{slug}/".encode(), b"/<slug>/")
 
 
