@@ -193,6 +193,9 @@ GATED_MOUNTS = frozenset(
         "project",
         "invitations",
         "api",
+        # Signed byte transfers of project files (hub/files, hub/uploads,
+        # hub/projects export): product, like the API that mints them.
+        "signed",
         "platform",
         # --- present in the served URLconf, classified when the audit was
         # --- completed against the real resolver tree ---
