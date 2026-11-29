@@ -17,7 +17,17 @@ from __future__ import annotations
 from scitex_sdk.app.api_ops import build_plugin
 from scitex_sdk.app.api_plugin import ApiPluginRef
 
-from . import _export, _files, _projects, _tokens, _uploads, _users
+from . import (
+    _changes,
+    _docks,
+    _events,
+    _export,
+    _files,
+    _projects,
+    _tokens,
+    _uploads,
+    _users,
+)
 
 OPERATIONS = (
     *_users.OPERATIONS,
@@ -25,6 +35,9 @@ OPERATIONS = (
     *_projects.OPERATIONS,
     *_files.OPERATIONS,
     *_uploads.OPERATIONS,
+    *_events.OPERATIONS,
+    *_docks.OPERATIONS,
+    *_changes.OPERATIONS,
     *_export.OPERATIONS,
 )
 
