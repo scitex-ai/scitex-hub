@@ -2092,8 +2092,8 @@ msgstr "このプライバシーポリシーに関するご質問・ご意見は
 msgid "Last Updated:"
 msgstr "最終更新:"
 
-msgid "January 29, 2026"
-msgstr "2026 年 1 月 29 日"
+msgid "December 3, 2026"
+msgstr "2026 年 12 月 3 日"
 
 msgid "This is the Japanese reference version of the Privacy Policy. The English version is the governing document."
 msgstr "これはプライバシーポリシーの日本語参考訳です。英語版が正式な文書です。"
@@ -2355,9 +2355,6 @@ msgstr "あなたまたは当社によって提起される、いかなる性質
 
 msgid "In order to resolve a complaint regarding the platform or to receive further information regarding use of the platform, please contact us at:"
 msgstr "プラットフォームに関する苦情を解決するため、またはプラットフォームの利用に関する追加情報を得るため、以下のメールアドレスまでお問い合わせください:"
-
-msgid "January 22, 2026"
-msgstr "2026 年 1 月 22 日"
 
 msgid "Cookie Policy - SciTeX"
 msgstr "クッキーポリシー - SciTeX"
@@ -10478,3 +10475,43 @@ msgstr "リポジトリ、原稿ワークスペース、サンプルを準備し
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "seconds"
 msgstr "秒"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "Disclaimer of Warranties"
+msgstr "保証の否認"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "The platform is provided “as is” and “as available”. We follow documented information-security practices aligned with ISO/IEC 27001 and review them regularly. These describe how we work; they are not a warranty. We do not guarantee that the platform is secure, free of errors, or available without interruption. SciTeX is not certified under ISO/IEC 27001."
+msgstr "本プラットフォームは「現状有姿」かつ「提供可能な範囲」で提供されます。当社は ISO/IEC 27001 の考え方に沿った情報セキュリティの実務を文書化し、定期的に見直しています。これは当社の取り組み方の説明であり、保証ではありません。当社は、本プラットフォームが安全であること、誤りがないこと、または中断なく利用できることを保証しません。当社は ISO/IEC 27001 の認証を取得していません。"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "Third-Party Services and AI Models"
+msgstr "外部サービスと AI モデル"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "Some features use external programs and services, such as AI models and their APIs, GitHub, Google sign-in, and cloud or computing providers. When you use such a feature, the content you send through it is processed by that provider, and the provider's own terms of use and privacy policy govern that processing. We do not control how a third-party provider handles data within its service."
+msgstr "一部の機能は、AI モデルとその API、GitHub、Google ログイン、クラウド・計算資源の提供者など、外部のプログラムやサービスを利用します。これらの機能を使うと、その機能を通じて送信した内容は当該提供者によって処理され、その処理には提供者自身の利用規約およびプライバシーポリシーが適用されます。外部の提供者がそのサービス内でデータをどのように扱うかを、当社は管理していません。"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "If you connect your own account or API key for an external service, your agreement with that provider also governs that use."
+msgstr "外部サービスにご自身のアカウントや API キーを接続して利用する場合、その利用には当該提供者とあなたとの契約も適用されます。"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "Confidential Data"
+msgstr "機密データ"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "The hosted platform is not intended for confidential data: data you are not permitted to share with a third party, such as data under a confidentiality agreement, export-controlled data, or sensitive personal information. Do not upload such data to the hosted platform; if you do, you do so at your own responsibility. For confidential projects, run SciTeX on your own infrastructure and leave external AI features unconfigured, or point them at a model you operate."
+msgstr "当社がホストするプラットフォームは、機密データ（秘密保持契約の対象データ、輸出管理の対象データ、要配慮個人情報など、第三者と共有することが認められていないデータ）を扱うことを想定していません。このようなデータをホスト版にアップロードしないでください。アップロードした場合は、あなたご自身の責任となります。機密性の高いプロジェクトでは、SciTeX をあなた自身の環境で運用し、外部 AI 機能を設定しないか、あなたが運用するモデルを指定してください。"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "Sign-in providers (Google, GitHub)"
+msgstr "ログイン提供者（Google、GitHub）"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "AI model providers, when you use a feature that relies on an external AI model"
+msgstr "AI モデルの提供者（外部 AI モデルを使う機能をご利用の場合）"
+
+#: apps/infra/public_app/templates/public_app/legal/
+msgid "When a feature uses an external program or service, such as an AI model and its API, the content you send through it is processed by that provider under the provider's own terms of use and privacy policy. We do not control how a third-party provider handles data within its service."
+msgstr "AI モデルとその API など、外部のプログラムやサービスを使う機能では、その機能を通じて送信した内容は、当該提供者自身の利用規約およびプライバシーポリシーのもとで処理されます。外部の提供者がそのサービス内でデータをどのように扱うかを、当社は管理していません。"
