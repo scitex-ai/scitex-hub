@@ -8,6 +8,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.client_ip import get_client_ip
 from apps.infra.accounts_app.auth import resolve_api_key
 
 from ..models import Channel, ChannelMembership, Message, Participant
@@ -172,7 +173,7 @@ class AgentSendMessageView(APIView):
 
         # The Hub's one validator: revoked, expired and deactivated-owner
         # keys are refused here exactly as on every other API surface.
-        api_key, _reason = resolve_api_key(auth_header[7:])
+        api_key, _reason = resolve_api_key(auth_header[7:], get_client_ip(request))
         if api_key is None:
             return None
 

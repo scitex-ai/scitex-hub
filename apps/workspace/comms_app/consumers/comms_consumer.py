@@ -23,6 +23,7 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.utils import timezone
 
+from apps.client_ip import get_scope_client_ip
 from apps.infra.accounts_app.auth import resolve_api_key
 from apps.workspace.comms_app.models import (
     Channel,
@@ -292,7 +293,9 @@ class CommsConsumer(AsyncWebsocketConsumer):
         query_string = self.scope.get("query_string", b"").decode("utf-8")
         token = self._extract_query_param(query_string, "token")
         if token:
-            return await self._resolve_agent_participant(token)
+            return await self._resolve_agent_participant(
+                token, get_scope_client_ip(self.scope)
+            )
 
         # Fall back to Django session auth
         user = self.scope.get("user")
@@ -306,14 +309,16 @@ class CommsConsumer(AsyncWebsocketConsumer):
 
         return None
 
-    async def _resolve_agent_participant(self, token):
+    async def _resolve_agent_participant(self, token, client_ip=None):
         """Look up Participant via APIKey token.
 
         The key goes through the Hub's one validator, so a revoked or
         expired key, or one whose owner is deactivated, is refused here
         exactly as on every other API surface.
         """
-        api_key, _reason = await database_sync_to_async(resolve_api_key)(token)
+        api_key, _reason = await database_sync_to_async(resolve_api_key)(
+            token, client_ip
+        )
         if api_key is None:
             return None
 

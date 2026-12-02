@@ -68,10 +68,28 @@ def get_client_ip(request: HttpRequest) -> str:
     Never raises and never returns attacker-chosen text: the result is either
     a parsed IP address or ``"unknown"``.
     """
-    remote = _parse_ip(request.META.get("REMOTE_ADDR"))
+    return _resolve(request.META.get("REMOTE_ADDR"), request.META.get)
+
+
+def get_scope_client_ip(scope) -> str:
+    """:func:`get_client_ip` for an ASGI ``scope`` (WebSocket, raw ASGI apps).
+
+    The peer is ``scope["client"][0]``; forwarded headers are read from
+    ``scope["headers"]`` under the same trusted-proxy rule.
+    """
+    client = scope.get("client") or (None,)
+    headers = {}
+    for name, value in scope.get("headers", ()):
+        meta = "HTTP_" + name.decode("latin-1").upper().replace("-", "_")
+        headers.setdefault(meta, value.decode("latin-1"))
+    return _resolve(client[0], headers.get)
+
+
+def _resolve(remote_addr, header) -> str:
+    remote = _parse_ip(remote_addr)
     if remote is not None and is_trusted_proxy(str(remote)):
-        for header in FORWARDED_IP_HEADERS:
-            forwarded = _parse_ip(request.META.get(header))
+        for name in FORWARDED_IP_HEADERS:
+            forwarded = _parse_ip(header(name))
             if forwarded is not None:
                 return str(forwarded)
     return str(remote) if remote is not None else UNKNOWN_IP
