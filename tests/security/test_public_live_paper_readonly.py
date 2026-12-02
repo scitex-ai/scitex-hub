@@ -6,8 +6,11 @@
 Requests go through the full URLconf and middleware stack (Django's test
 client), with a real bundle on disk, so these tests pin what a browser gets:
 
-* a PUBLIC project's Live Paper is readable signed out and by a signed-in
-  stranger;
+* the flagged PUBLIC showcase's Live Paper is readable signed out and by a
+  signed-in stranger;
+* a public project that is NOT the flagged showcase answers 404 to
+  non-members, like a missing project; its owner still reads it;
+* signed-out requests are rate limited per IP by the existing anonymous tier;
 * a PRIVATE project answers 404 to both, exactly like a project that does
   not exist (no existence leak); its members still read it;
 * the route is read-only for everyone: writes answer 405 and endpoints that
@@ -28,6 +31,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 
 from apps.infra.project_app.models import Project, ProjectMembership
@@ -80,7 +84,9 @@ def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
     return bundle
 
 
-@override_settings(ALLOWED_HOSTS=["testserver"])
+@override_settings(
+    ALLOWED_HOSTS=["testserver"], SCITEX_HUB_SHOWCASE_PROJECT=f"{OWNER}/showcase"
+)
 class PublicLivePaperTest(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -121,6 +127,19 @@ class PublicLivePaperTest(TestCase):
             local_path=str(cls.private_root),
         )
         ProjectMembership.objects.create(project=cls.private, user=cls.member)
+        cls.unflagged_root = cls.workdir / "unflagged"
+        _write_bundle(cls.unflagged_root, claim_id="unflagged_only")
+        cls.unflagged = Project.objects.create(
+            owner=cls.owner,
+            name="Public but not showcase",
+            slug="unflagged",
+            visibility="public",
+            local_path=str(cls.unflagged_root),
+        )
+
+    def setUp(self):
+        # Rate-limit counters live in the cache; start every test at zero.
+        cache.clear()
 
     def _as(self, user=None):
         client = Client()
@@ -224,6 +243,69 @@ class PublicLivePaperTest(TestCase):
         client = self._as(self.member)
         # Act
         response = client.get(f"/{OWNER}/secret/live/api/claims")
+        # Assert
+        assert response.status_code == 200
+
+    # ---- public but not the flagged showcase: members only ----------------
+
+    def test_signed_out_visitor_gets_404_for_unflagged_public_project(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/unflagged/live/api/claims")
+        # Assert
+        assert response.status_code == 404
+
+    def test_signed_in_stranger_gets_404_for_unflagged_public_project(self):
+        # Arrange
+        client = self._as(self.stranger)
+        # Act
+        response = client.get(f"/{OWNER}/unflagged/live/")
+        # Assert
+        assert response.status_code == 404
+
+    def test_owner_reads_unflagged_public_project(self):
+        # Arrange
+        client = self._as(self.owner)
+        # Act
+        response = client.get(f"/{OWNER}/unflagged/live/api/claims")
+        # Assert
+        assert response.status_code == 200
+
+    @override_settings(SCITEX_HUB_SHOWCASE_PROJECT="")
+    def test_empty_setting_flags_no_showcase(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/claims")
+        # Assert
+        assert response.status_code == 404
+
+    # ---- rate limited: the existing anonymous per-IP tier -----------------
+
+    def test_signed_out_visitor_is_rate_limited_per_ip(self):
+        # Arrange
+        from apps.workspace.scholar_app.middleware.rate_limit import RATE_LIMITS
+
+        client = self._as()
+        for _ in range(RATE_LIMITS["anonymous"]["requests"]):
+            client.get(f"/{OWNER}/showcase/live/api/ping")
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/ping")
+        # Assert
+        assert response.status_code == 429
+
+    def test_rate_limit_is_per_ip(self):
+        # Arrange
+        from apps.workspace.scholar_app.middleware.rate_limit import RATE_LIMITS
+
+        client = self._as()
+        for _ in range(RATE_LIMITS["anonymous"]["requests"]):
+            client.get(f"/{OWNER}/showcase/live/api/ping", REMOTE_ADDR="10.0.0.1")
+        # Act
+        response = client.get(
+            f"/{OWNER}/showcase/live/api/ping", REMOTE_ADDR="10.0.0.2"
+        )
         # Assert
         assert response.status_code == 200
 
@@ -355,8 +437,9 @@ class PublicLivePaperTest(TestCase):
             visibility="public",
             local_path=str(root),
         )
-        # Act
-        response = self._as().get(f"/{OWNER}/linked/live/api/claims")
+        # Act: as the owner, who passes the access gate, so only the
+        # symlink rule can refuse it.
+        response = self._as(self.owner).get(f"/{OWNER}/linked/live/api/claims")
         # Assert
         assert response.status_code == 403
 

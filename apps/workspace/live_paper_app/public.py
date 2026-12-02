@@ -1,17 +1,22 @@
 """Read-only Live Paper of a project at ``/<owner>/<slug>/live/``.
 
-Anyone may read a PUBLIC project's Live Paper here, signed in or not: the
-manuscript, its registered claims and each claim's source file, hash and
-session, and the provenance graph the bundle ships. This is the no-sign-up
-demo. It shows a finished project and runs nothing.
+Anyone may read the deployment's flagged public SHOWCASE project's Live Paper
+here, signed in or not: the manuscript, its registered claims and each
+claim's source file, hash and session, and the provenance graph the bundle
+ships. This is the no-sign-up demo. It shows a finished project and runs
+nothing.
 
 Rules, all enforced before the Live Paper leaf sees the request:
 
-* **Visibility is the only access rule.** ``visible_project_or_404`` is the
-  same rule as every other ``/<owner>/<slug>/`` page: public projects are
-  visible to anyone; private ones only to their owner, collaborators and
-  staff; everything else is the 404 a missing project gets, so a stranger
-  cannot tell a private project exists.
+* **Only the flagged showcase is open to outsiders.** The project must first
+  pass ``visible_project_or_404`` (the rule of every ``/<owner>/<slug>/``
+  page). Then a non-member reads it only when it is public AND named by
+  ``SCITEX_HUB_SHOWCASE_PROJECT`` (``apps.infra.project_app.showcase``);
+  members (owner, collaborators, staff) read their own project. Everything
+  else is a 404; for a private project it is the very 404 a missing project
+  gets, so a stranger cannot tell it exists.
+* **Rate limited.** The existing tier limiter
+  (``scholar_app.middleware.rate_limit``): per IP when signed out.
 * **Read-only.** Only ``GET``/``HEAD`` and only the endpoints that read the
   bundle (``READ_ENDPOINTS``) are served. Comments, the event log,
   re-verification and port adapters are not reachable through this route
@@ -114,14 +119,42 @@ def public_resolver(request, username, slug, **_url_kwargs) -> BundleContext:
     )
 
 
-def _read_only(view):
-    """Visibility gate + read-only gate around one leaf view."""
+#: Rate-limit bucket of this route. It has no endpoint override, so each
+#: caller gets the existing tier limit: per IP when signed out (the anonymous
+#: tier), per user when signed in.
+RATE_LIMIT_BUCKET = "public_live_paper"
 
+
+def may_read(request, project, username: str, slug: str) -> bool:
+    """Whether this request may read the project's Live Paper here.
+
+    Members (owner, collaborators, staff) may read their own project. Anyone
+    else only the deployment's flagged public showcase.
+    """
+    from apps.infra.project_app.decorators import is_project_member
+    from apps.infra.project_app.showcase import is_showcase
+
+    return is_showcase(project, username, slug) or is_project_member(
+        request.user, project
+    )
+
+
+def _read_only(view):
+    """Rate limit + visibility/showcase gate + read-only gate around a leaf view."""
+    from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
+
+    @rate_limit(RATE_LIMIT_BUCKET)
     @wraps(view)
     def gated(request, username, slug, endpoint=None):
         from apps.infra.project_app.decorators import visible_project_or_404
 
-        request.project = visible_project_or_404(request, username, slug)
+        project = visible_project_or_404(request, username, slug)
+        if not may_read(request, project, username, slug):
+            # A public project that is not the flagged showcase: its Live
+            # Paper is not served to outsiders. (Private projects already got
+            # the missing-project 404 above, so nothing private is revealed.)
+            raise Http404("Project not found")
+        request.project = project
         if request.method not in READ_METHODS:
             return JsonResponse(
                 {"error": "This view is read-only."},

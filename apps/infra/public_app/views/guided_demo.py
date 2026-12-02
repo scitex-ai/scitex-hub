@@ -10,8 +10,9 @@ links into the project's public, read-only pages:
 * ``/<owner>/<slug>/live/`` for the Live Paper (embedded).
 
 Which project is shown is the deployment setting
-``SCITEX_HUB_SHOWCASE_PROJECT`` (``owner/slug``). Its visibility decides as
-everywhere else: only a project the visitor may view is shown. When it is
+``SCITEX_HUB_SHOWCASE_PROJECT`` (``owner/slug``), and only while that project
+is public (``apps.infra.project_app.showcase``). Requests are rate limited by
+the existing tier limiter (per IP when signed out). When the project is
 missing, not public or has no Live Paper bundle, ``/demo/`` falls back to the
 demo video catalogue rather than a dead end.
 """
@@ -21,10 +22,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from django.conf import settings
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+
+from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
 
 logger = logging.getLogger("scitex")
 
@@ -56,20 +58,20 @@ def _first_figure(bundle: Path, root: Path) -> str | None:
 def _showcase(request):
     """``(project, owner, slug, root, bundle)`` of the visible showcase, or None."""
     from apps.infra.project_app.decorators import visible_project_or_404
+    from apps.infra.project_app.showcase import is_showcase, showcase_owner_slug
     from apps.workspace.live_paper_app.mount import bundle_directory
 
-    owner, _, slug = (
-        getattr(settings, "SCITEX_HUB_SHOWCASE_PROJECT", "") or ""
-    ).partition("/")
-    if not owner or not slug:
+    flagged = showcase_owner_slug()
+    if flagged is None:
         return None
+    owner, slug = flagged
     try:
         project = visible_project_or_404(request, owner, slug)
     except Http404:
         return None
     # The demo is for everyone, so only a PUBLIC showcase is shown, even to a
     # member who could open a private one.
-    if project.visibility != "public":
+    if not is_showcase(project, owner, slug):
         return None
     try:
         root = Path(project.get_local_path()).resolve()
@@ -144,6 +146,7 @@ def _steps(owner, slug, root, bundle):
     return steps
 
 
+@rate_limit("public_guided_demo")
 def guided_demo(request):
     """Render the guided demo, or send the visitor to the demo videos."""
     showcase = _showcase(request)

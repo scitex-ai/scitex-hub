@@ -96,15 +96,18 @@ def visible_project_or_404(request, username, slug):
     visibility = getattr(project, "visibility", "private")
     if visibility == "public":
         return project
-    user = request.user
-    if (
-        visibility == "private"
-        and user.is_authenticated
+    if visibility == "private" and is_project_member(request.user, project):
+        return project
+    raise Http404("Project not found")
+
+
+def is_project_member(user, project) -> bool:
+    """Whether ``user`` is the project's owner, a collaborator, or staff."""
+    return bool(
+        user.is_authenticated
         and (
             project.owner == user
             or project.collaborators.filter(id=user.id).exists()
             or user.is_staff
         )
-    ):
-        return project
-    raise Http404("Project not found")
+    )

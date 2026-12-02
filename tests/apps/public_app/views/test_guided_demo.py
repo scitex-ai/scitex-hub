@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 
 from apps.infra.project_app.models import Project
@@ -69,6 +70,10 @@ class GuidedDemoTest(TestCase):
                 visibility=visibility,
                 local_path=str(root),
             )
+
+    def setUp(self):
+        # /demo/ is rate limited; its counters live in the cache.
+        cache.clear()
 
     def _demo(self, project):
         with override_settings(SCITEX_HUB_SHOWCASE_PROJECT=project):
