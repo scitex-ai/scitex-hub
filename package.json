@@ -29,7 +29,7 @@
     "@types/node": "^20.19.0"
   },
   "dependencies": {
-    "@hpcc-js/wasm-graphviz": "^1.21.0",
+    "@hpcc-js/wasm-graphviz": "1.30.0",
     "@xyflow/react": "^12.3.0",
     "dagre": "^0.8.5",
     "@scitex/ui": "file:../scitex-ui",
