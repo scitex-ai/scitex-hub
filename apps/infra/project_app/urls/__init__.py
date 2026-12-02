@@ -50,6 +50,23 @@ def repository_maintenance_wrapper(request, username):
 
 
 # Project-level wrapper to include slug
+def _public_live_paper_patterns():
+    """``<slug>/live/`` read-only Live Paper; [] when the leaf is not installed."""
+    try:
+        from apps.workspace.live_paper_app import public as public_live_paper
+    except ImportError:
+        return []
+    return [
+        path(
+            "<slug:slug>/live/",
+            include(
+                (public_live_paper.urlpatterns, public_live_paper.app_namespace),
+                namespace=public_live_paper.NAMESPACE,
+            ),
+        )
+    ]
+
+
 def project_wrapper_with_feature(feature_urls):
     """
     Helper to create URL patterns that include slug parameter
@@ -112,6 +129,10 @@ urlpatterns = [
     ),
     # Project-level URLs (require slug parameter)
     # /<username>/<slug>/...
+    # Read-only Live Paper, open to anyone for a public project (404 for a
+    # private one unless the caller is a member). Before the "<slug>/"
+    # includes: their directory catch-all would read "live/" as a folder.
+    *_public_live_paper_patterns(),
     # Pull Requests feature - /pulls/ prefix
     path("<slug:slug>/pulls/", include("apps.infra.project_app.urls.pull_requests")),
     # Pull Request compare (separate from /pulls/ - GitHub pattern)

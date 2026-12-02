@@ -12,7 +12,6 @@ GRANDFATHERED_SCITEX_WRITER_IMPORTERS = frozenset(
         "apps/workspace/writer_app/views/overleaf/api.py",
         "apps/workspace/writer_app/services/compiler.py",
         "apps/workspace/writer_app/services/writer/compilation.py",
-        "apps/infra/project_app/views/projects/live_viewer.py",
         "apps/infra/project_app/services/writer_workspace_layout.py",
     }
 )

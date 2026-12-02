@@ -197,5 +197,16 @@ REST_FRAMEWORK = {
     ],
 }
 
+# ---------------------------------------
+# Guided demo (/demo/): the public showcase project
+# ---------------------------------------
+# The PUBLIC project ("owner/slug") the no-sign-up guided demo shows,
+# read-only. Its own visibility decides: a private or missing project is never
+# shown and /demo/ falls back to the demo videos. Empty disables the demo.
+SCITEX_HUB_SHOWCASE_PROJECT = (
+    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "ywatanabe/example-project-mnist")
+    or ""
+).strip()
+
 
 # EOF

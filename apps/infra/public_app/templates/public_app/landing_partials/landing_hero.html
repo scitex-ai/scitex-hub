@@ -16,12 +16,13 @@
                 <li>{% trans "Flexible interfaces: Python API, CLI, MCP, skills, and web API" %}</li>
             </ul>
             <div class="landing-v2-actions">
-                <a href="{% url 'auth_app:signup' %}" class="hero-cta-button">{% trans "Try SciTeX® Cloud free" %}<span aria-hidden="true">→</span></a>
-                <a href="#pricing" class="landing-v2-button landing-v2-button-quiet">{% trans "See pricing" %}</a>
+                <a href="{% url 'public_app:demo' %}" class="hero-cta-button">{% trans "See a finished paper verify itself" %}<span class="hero-cta-note">{% trans "2 min, no sign-up" %}</span><span aria-hidden="true">→</span></a>
+                <a href="{% url 'auth_app:signup' %}" class="landing-v2-button landing-v2-button-quiet">{% trans "Try SciTeX® Cloud free" %}</a>
             </div>
             <p class="landing-v2-signin">
                 {% trans "Already have an account?" %}
                 <a href="{% url 'auth_app:signin' %}">{% trans "Sign in" %}</a>
+                · <a href="#pricing">{% trans "See pricing" %}</a>
             </p>
             <p class="landing-v2-alpha cloud-alpha-banner" role="note">
                 <strong>{% trans "SciTeX® Cloud is in alpha." %}</strong>

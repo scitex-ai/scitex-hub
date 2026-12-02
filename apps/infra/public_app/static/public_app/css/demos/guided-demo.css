@@ -1,0 +1,181 @@
+/* /demo/ — guided read-only demo of the public showcase project.
+ * Shared semantic tokens only (navy primary, gold accent), light and dark. */
+
+.guided-demo {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+  color: var(--text-primary);
+}
+
+.guided-demo-header {
+  max-width: 60rem;
+  margin-bottom: 1.5rem;
+}
+
+.guided-demo-eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.guided-demo-header h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  line-height: 1.2;
+}
+
+.guided-demo-lead {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.guided-demo-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.guided-demo-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.guided-demo-step {
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.guided-demo-step-link {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.guided-demo-step-link:hover,
+.guided-demo-step-link:focus-visible {
+  background: var(--bg-muted);
+}
+
+.guided-demo-step-number {
+  flex: 0 0 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--bg-page);
+  background: var(--accent);
+}
+
+.guided-demo-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.guided-demo-step-title {
+  font-weight: 600;
+}
+
+.guided-demo-step-text {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.guided-demo-step-figure {
+  display: block;
+  padding: 0 1rem 1rem;
+}
+
+.guided-demo-step-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.guided-demo-project-link {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.guided-demo-paper {
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.guided-demo-paper-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border-default);
+  font-weight: 600;
+}
+
+.guided-demo-frame {
+  display: block;
+  width: 100%;
+  height: min(80vh, 60rem);
+  border: 0;
+  background: var(--bg-page);
+}
+
+.guided-demo-cta {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.guided-demo-cta p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.guided-demo-cta-button {
+  display: inline-block;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--bg-page);
+  background: var(--accent);
+}
+
+.guided-demo-cta-quiet {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .guided-demo-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guided-demo-frame {
+    height: 75vh;
+  }
+}
