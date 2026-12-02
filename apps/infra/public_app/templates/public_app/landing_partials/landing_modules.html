@@ -13,9 +13,7 @@
                 <div><dt>{% trans "Backward" %}</dt><dd>{% trans "Claims → outputs–executable–inputs steps → source data" %}</dd></div>
             </dl>
             <a class="landing-v2-button landing-v2-button-primary"
-               href="https://scitex.ai/ywatanabe/paper-scitex-clew/"
-               target="_blank"
-               rel="noopener noreferrer">{% trans "View the Clew paper repository" %}<span aria-hidden="true">↗</span></a>
+               href="{% url 'public_app:demo' %}">{% trans "See a finished paper verify itself" %}<span aria-hidden="true">→</span></a>
             <figure class="landing-v2-clew-clip">
                 <video controls playsinline preload="none"
                        poster="{% static 'public_app/clew/short-clip-poster.jpg' %}"

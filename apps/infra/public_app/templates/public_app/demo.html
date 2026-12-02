@@ -1,0 +1,66 @@
+{% extends "global_base.html" %}
+
+{% load static i18n %}
+
+{% block title %}{% trans "See a finished paper verify itself" %} - SciTeX{% endblock %}
+{% block meta_description %}{% trans "A finished SciTeX project, read-only: click a number in the paper and see the file, hash and run it came from." %}{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'public_app/css/demos/guided-demo.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="guided-demo">
+    <header class="guided-demo-header">
+        <p class="guided-demo-eyebrow">{% trans "Guided demo · read-only · no sign-up" %}</p>
+        <h1 id="guided-demo-title">{% trans "See a finished paper verify itself" %}</h1>
+        <p class="guided-demo-lead">
+            {% blocktrans with name=showcase.name %}<strong>{{ name }}</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. Nothing runs here: you are reading the recorded result.{% endblocktrans %}
+        </p>
+    </header>
+
+    <div class="guided-demo-layout">
+        <nav class="guided-demo-steps" aria-label="{% trans 'Demo steps' %}">
+            <ol>
+                {% for step in steps %}
+                    <li class="guided-demo-step">
+                        <a href="{{ step.href }}" class="guided-demo-step-link">
+                            <span class="guided-demo-step-number" aria-hidden="true">{{ forloop.counter }}</span>
+                            <span class="guided-demo-step-body">
+                                <span class="guided-demo-step-title">{{ step.title }}</span>
+                                <span class="guided-demo-step-text">{{ step.text }}</span>
+                            </span>
+                        </a>
+                        {% if step.image %}
+                            <a href="{{ step.href }}" class="guided-demo-step-figure">
+                                <img src="{{ step.image }}" alt="{% blocktrans with title=step.title %}{{ title }} of the showcase project{% endblocktrans %}" loading="lazy" />
+                            </a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+            <p class="guided-demo-project-link">
+                <a href="{{ project_url }}">{% trans "Browse all project files" %}</a>
+            </p>
+        </nav>
+
+        <section id="demo-live-paper" class="guided-demo-paper" aria-label="{% trans 'Live Paper' %}">
+            <div class="guided-demo-paper-bar">
+                <span>{% trans "Live Paper: click a highlighted number" %}</span>
+                <a href="{{ live_url }}" class="guided-demo-open">{% trans "Open full screen" %}</a>
+            </div>
+            <iframe
+                class="guided-demo-frame"
+                src="{{ live_url }}?embed=1"
+                title="{% trans 'Live Paper of the showcase project' %}"
+                loading="lazy"></iframe>
+        </section>
+    </div>
+
+    <footer class="guided-demo-cta">
+        <p>{% trans "Do the same with your own data and code." %}</p>
+        <a href="{% url 'auth_app:signup' %}" class="guided-demo-cta-button">{% trans "Start free" %}</a>
+        <a href="{% url 'public_app:demos' %}" class="guided-demo-cta-quiet">{% trans "Watch the demo videos" %}</a>
+    </footer>
+</div>
+{% endblock %}

@@ -34,6 +34,11 @@ Steps after sign-in use the synthetic registered E2E account from
 ``conftest.py`` (``SCITEX_E2E_TEST_USER`` / ``SCITEX_E2E_TEST_PASS``).
 Set ``SCITEX_E2E_PROJECT=<owner>/<slug>`` to walk the app steps inside a
 real project; without it they open each app with no project selected.
+
+The visitor's first wow (CP02) is the guided read-only demo of the PUBLIC
+showcase project, ``SCITEX_E2E_SHOWCASE_PROJECT`` (default
+``ywatanabe/example-project-mnist``): its Live Paper must open signed out,
+and clicking a registered number must show where it came from.
 """
 
 from __future__ import annotations
@@ -56,6 +61,9 @@ from tests.e2e.playwright.page_ready import wait_for_page_ready
 CRITICAL_PATH_DIR = SCREENSHOT_DIR / "critical-path"
 
 PROJECT = os.getenv("SCITEX_E2E_PROJECT", "").strip()
+SHOWCASE = os.getenv(
+    "SCITEX_E2E_SHOWCASE_PROJECT", "ywatanabe/example-project-mnist"
+).strip()
 
 #: Wording that tells a user they have reached a dead end. Matched
 #: case-insensitively against VISIBLE text (innerText), never textContent.
@@ -75,6 +83,11 @@ DEAD_END_RE = re.compile("|".join(DEAD_END_PATTERNS), re.IGNORECASE)
 #: leave the site.
 SKIP_LINK_RE = re.compile(r"/(logout|signout|auth/logout)|/delete|/api/", re.I)
 MAX_LINKS_PER_STEP = 40
+
+#: Live Paper leaf DOM: a registered claim in the claims list, and the detail
+#: pane a click opens (source file, hash, session, provenance graph).
+CLAIM_ROW_SELECTOR = "[data-claim-id]"
+CLAIM_DETAIL_SELECTOR = ".lp-claim-detail"
 
 
 @dataclass(frozen=True)
@@ -97,7 +110,13 @@ class Step:
 # The order is the journey. Ids match docs/product/CRITICAL_PATH_UX_CHECKLIST.md.
 STEPS = (
     Step("CP01-landing", "/landing/", "Landing", signed_in=False),
-    Step("CP02-demo", "/demo/", "Demo entry (Try Demo)", signed_in=False),
+    Step("CP02-demo", "/demo/", "Guided demo (read-only)", signed_in=False),
+    Step(
+        "CP02b-showcase-live-paper",
+        f"/{SHOWCASE}/live/",
+        "Showcase Live Paper (signed out)",
+        signed_in=False,
+    ),
     Step("CP03-signup", "/auth/signup/", "Sign up", signed_in=False),
     Step("CP04-welcome", "/", "First screen after sign-in", signed_in=True),
     Step("CP05-new-project", "/new/", "Create project", signed_in=True),
@@ -295,14 +314,52 @@ def test_signed_in_step_meets_polish_bar_on_mobile(step, authenticated_mobile_pa
     assert problems == [], _below_bar(step, "mobile", problems)
 
 
-def test_try_demo_link_lands_on_the_demo_catalogue(desktop_page):
-    """``Try Demo`` must reach a page that shows the product, not a 500."""
+def test_landing_primary_button_opens_the_guided_demo(desktop_page):
+    """CP01 -> CP02: the landing's primary button is the no-sign-up demo."""
+    # Arrange
+    page = desktop_page
+    page.goto("/landing/")
+    # Act
+    page.locator(".landing-v2-hero a.hero-cta-button").first.click()
+    page.wait_for_load_state("domcontentloaded")
+    # Assert
+    assert urlparse(page.url).path == "/demo/"
+
+
+def test_guided_demo_embeds_the_showcase_live_paper(desktop_page):
+    """``/demo/`` shows the public showcase's Live Paper, not a video list."""
     # Arrange
     page = desktop_page
     # Act
     page.goto("/demo/")
     # Assert
-    assert urlparse(page.url).path == "/demos/"
+    assert page.locator(f'iframe[src^="/{SHOWCASE}/live/"]').count() == 1
+
+
+def _open_first_claim(page):
+    """Click the first registered claim; return the detail pane's text."""
+    page.goto(f"/{SHOWCASE}/live/")
+    wait_for_page_ready(page, wait_for_load=False)
+    claim = page.locator(CLAIM_ROW_SELECTOR).first
+    claim.wait_for(state="visible", timeout=30_000)
+    claim.click()
+    detail = page.locator(CLAIM_DETAIL_SELECTOR).first
+    detail.wait_for(state="visible", timeout=30_000)
+    CRITICAL_PATH_DIR.mkdir(parents=True, exist_ok=True)
+    page.screenshot(
+        path=str(CRITICAL_PATH_DIR / "CP02c-claim-trace-desktop.png"), full_page=True
+    )
+    return detail.inner_text()
+
+
+def test_signed_out_visitor_traces_a_claim_to_its_hash(desktop_page):
+    """CP02 wow: click a number, see the source file and its hash."""
+    # Arrange
+    page = desktop_page
+    # Act
+    detail = _open_first_claim(page)
+    # Assert
+    assert "hash" in detail.lower()
 
 
 # EOF
