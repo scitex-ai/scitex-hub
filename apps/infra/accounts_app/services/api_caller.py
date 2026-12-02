@@ -37,11 +37,12 @@ def _touch(key) -> None:
 
 
 def api_caller(request):
+    from apps.client_ip import get_client_ip
     from apps.infra.accounts_app.auth import resolve_api_key
 
     header = request.headers.get("Authorization", "")
     if header.startswith("Bearer "):
-        key, _reason = resolve_api_key(header[7:].strip())
+        key, _reason = resolve_api_key(header[7:].strip(), get_client_ip(request))
         if key is None:
             return None
         _touch(key)

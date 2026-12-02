@@ -48,6 +48,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from apps.client_ip import get_client_ip
 from apps.infra.accounts_app.auth import resolve_api_key
 from apps.infra.accounts_app.models import APIKey, UserProfile
 from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
@@ -138,7 +139,7 @@ def api_me(request):
         if scheme != "Bearer" or not credential:
             return _unauthorized(INVALID)
         if credential.startswith(_API_KEY_PREFIX):
-            api_key, reason = resolve_api_key(credential)
+            api_key, reason = resolve_api_key(credential, get_client_ip(request))
             if api_key is None:
                 return _unauthorized(reason)
             if not api_key.user.is_active:
