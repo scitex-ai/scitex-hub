@@ -1,6 +1,6 @@
 {% extends "global_base.html" %}
 
-{% load i18n static vite %}
+{% load i18n static vite scitex_project_picker %}
 
 {% block title %}Home{% endblock %}
 {% block extra_css %}
@@ -27,13 +27,15 @@
              data-active-project-id="{{ current_project.id }}"
              data-active-project-key="{{ current_project.owner.username }}/{{ current_project.slug }}"
          {% endif %}>
-        {% if current_project %}
-            <a class="launcher-active-project"
-               href="/{{ current_project.owner.username }}/{{ current_project.slug }}/"
-               aria-label="{% trans 'Open active project' %}: {{ current_project.owner.username }}/{{ current_project.slug }}">
-                <span>{% trans "Active project" %}</span>
-                <strong>{{ current_project.owner.username }}/{{ current_project.slug }}</strong>
-            </a>
+        {% if user.is_authenticated and not is_guest_launcher %}
+            {# The active project is CHANGED here, not just shown: the SDK picker #}
+            {# persists the choice (profile.last_active_repository) and then     #}
+            {# reloads with ?project=, so every tile's ?project= link is         #}
+            {# recomputed server-side for the new project.                       #}
+            <div class="launcher-active-project">
+                <span class="launcher-active-project-label">{% trans "Active project" %}</span>
+                {% scitex_project_picker scope="project" current=current_project %}
+            </div>
         {% endif %}
         {% if is_guest_launcher %}
             {# data-readonly-inline-banner marks this as the page's single, #}
