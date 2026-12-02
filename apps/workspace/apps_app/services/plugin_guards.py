@@ -143,6 +143,19 @@ def plugin_mount_prefixes():
         return ()
 
 
+#: Hub-side read-only gates by mount prefix. A gate is a callable
+#: ``request -> bool``: True means the request is served by that mount's own
+#: read-only gate (which decides visibility itself, e.g. a public showcase),
+#: so the login boundary and the policy below do not apply to it. Registered
+#: by the hub module that owns the gate, never declared by a leaf.
+_READ_ONLY_GATES: dict = {}
+
+
+def register_read_only_gate(prefix: str, gate) -> None:
+    """Let ``gate(request)`` route a mount's requests to its read-only gate."""
+    _READ_ONLY_GATES[prefix] = gate
+
+
 def _match_mount(path: str):
     """The ``(prefix, label, policy)`` governing ``path``, or ``None``."""
     if "/old-direct/" in f"/{path.strip('/')}/":
@@ -326,6 +339,9 @@ def _plugin_mount_rejection(request, mount_path: str):
     if match is None:
         return None
     prefix, label, policy = match
+    gate = _READ_ONLY_GATES.get(prefix)
+    if gate is not None and gate(request):
+        return None
 
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
