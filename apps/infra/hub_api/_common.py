@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from datetime import datetime, timezone
 
 from scitex_sdk.app.api_exec import ApiProblem
@@ -42,3 +43,21 @@ def not_found() -> ApiProblem:
 def user_of(call):
     """The authenticated Django user of an operation call."""
     return call.caller.user
+
+
+def is_internal_host(host: str | None) -> bool:
+    """Whether ``host`` names a machine only the Hub's own network reaches.
+
+    Loopback and private addresses, ``localhost``, single-label names (a
+    Docker service such as ``gitea``) and ``.local``/``.internal`` names. The
+    dev and staging settings default the Git host to these; a URL built on
+    one is unusable to an outside caller, so an answer gives null instead.
+    """
+    name = (host or "").strip().strip("[]").rstrip(".").lower()
+    if not name:
+        return True
+    try:
+        return not ipaddress.ip_address(name).is_global
+    except ValueError:
+        pass
+    return "." not in name or name.endswith((".localhost", ".local", ".internal"))

@@ -136,8 +136,7 @@ SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_ke
 # credit ledger) are in settings_api_tier.
 SCITEX_API_CALLER = "apps.infra.accounts_app.services.api_caller.api_caller"
 SCITEX_API_TRUSTED_DISTRIBUTIONS = ("scitex-*", "figrecipe")
-# Redacts the one-time secret of a minted token from the replay copy.
-SCITEX_API_IDEMPOTENCY_STORE = "apps.infra.hub_api._idempotency.HubIdempotencyStore"
+SCITEX_API_IDEMPOTENCY_STORE = "scitex_sdk.app.api_serve.CacheIdempotencyStore"
 from .settings_api_tier import *  # noqa: F401,F403,E402 (public tier, §12)
 # Legacy public API families and their v1 successors (API-H003). Sunset is the
 # beta launch date + 6 months (scholar search: 12), operator decision 3. The

@@ -36,8 +36,9 @@ from apps.infra.accounts_app.services.api_scopes import (
 from ._common import not_found, parse_rfc3339, rfc3339, user_of
 
 _H = __name__
-#: Operations whose answer carries a one-time secret (see ``_idempotency``).
-SECRET_BEARING = frozenset({"hub.tokens.create", "hub.tokens.rotate"})
+#: The answer field carrying the one-time secret. The SDK keeps it out of
+#: the stored idempotent replay (``secret_fields``, scitex-sdk >= 0.5.2).
+SECRET_FIELDS = ("token",)
 
 _SCOPE_ERRORS = (
     ApiError("hub.invalid_scope", 400, "A scope is not in the v1 scope grammar"),
@@ -73,6 +74,7 @@ OPERATIONS = (
         ),
         errors=_SCOPE_ERRORS
         + (ApiError("hub.invalid_expiry", 400, "expires_at is not in the future"),),
+        secret_fields=SECRET_FIELDS,
     ),
     ApiOperation(
         "hub",
@@ -89,6 +91,7 @@ OPERATIONS = (
         item=True,
         summary="Replace a token's secret; the old secret stops working",
         errors=_SCOPE_ERRORS,
+        secret_fields=SECRET_FIELDS,
     ),
 )
 
