@@ -767,6 +767,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 package-lock.json
+# The hub's own lock is committed: CI installs it with `npm ci`.
+!/package-lock.json
 media/users/
 coverage/
 
