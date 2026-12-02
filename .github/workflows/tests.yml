@@ -43,7 +43,13 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@main
     permissions: {}
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
+      # Light, public, secret-free work. The org variable CI_LIGHT_RUNS_ON
+      # (['ubuntu-latest']) sends it to GitHub-hosted runners; when the
+      # variable is unset it falls back to the organization CPU pool. Same
+      # wiring as scitex-ai/.github quality-audit.yml. Admission still decides:
+      # fork and unknown-author work stays hosted either way.
+      # REVERT: delete the org variable.
+      runs_on: ${{ vars.CI_LIGHT_RUNS_ON || '["self-hosted","Linux","X64","scitex-org-cpu"]' }}
 
   typescript-check:
     timeout-minutes: 20
@@ -53,12 +59,9 @@ jobs:
     # on this pool independently — vitest (node) and the pytest matrix
     # (python) are green — so it can move.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # goes where CI_LIGHT_RUNS_ON says (GitHub-hosted), else the org CPU pool.
     needs: runner-admission
-    runs-on: >-
-      ${{ needs.runner-admission.outputs.native_authorized == 'true'
-          && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')
-          || fromJSON('["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(needs.runner-admission.outputs.runs_on) }}
 
     steps:
       # Backstop for the runs-on predicate: never check out fork code on our hardware.
@@ -155,12 +158,9 @@ jobs:
     # uses the hosted image's preinstalled versions, which is the case the
     # canary existed to establish for the self-hosted pool.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # goes where CI_LIGHT_RUNS_ON says (GitHub-hosted), else the org CPU pool.
     needs: runner-admission
-    runs-on: >-
-      ${{ needs.runner-admission.outputs.native_authorized == 'true'
-          && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')
-          || fromJSON('["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(needs.runner-admission.outputs.runs_on) }}
 
     steps:
       # Backstop for the runs-on predicate: never check out fork code on our hardware.
@@ -496,10 +496,11 @@ jobs:
     # 2026-09-15: hosted is now the SLOW pool (Free plan: 20 concurrent hosted
     # jobs org-wide, 50+ runs queued), so this uses organization CPU admission. It
     # checks out nothing, so a fork PR runs no foreign code here.
-    runs-on: >-
-      ${{ needs.runner-admission.outputs.native_authorized == 'true'
-          && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')
-          || fromJSON('["ubuntu-latest"]') }}
+    #
+    # 2026-12: the org is on the Team plan (~60 hosted jobs) and the 11 org CPU
+    # slots are the bottleneck, so it follows CI_LIGHT_RUNS_ON with the other
+    # light jobs in this file (GitHub-hosted while that variable is set).
+    runs-on: ${{ fromJSON(needs.runner-admission.outputs.runs_on) }}
     needs: [typescript-check, vitest, terminal-tests, security-regression, runner-admission]
     if: always()
 

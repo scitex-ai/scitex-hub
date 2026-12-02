@@ -48,17 +48,20 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@main
     permissions: {}
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
+      # Light, public, secret-free work. The org variable CI_LIGHT_RUNS_ON
+      # (['ubuntu-latest']) sends it to GitHub-hosted runners; when the
+      # variable is unset it falls back to the organization CPU pool. Same
+      # wiring as scitex-ai/.github quality-audit.yml. Admission still decides:
+      # fork and unknown-author work stays hosted either way.
+      # REVERT: delete the org variable.
+      runs_on: ${{ vars.CI_LIGHT_RUNS_ON || '["self-hosted","Linux","X64","scitex-org-cpu"]' }}
 
   cli-import-smoke:
     name: cli-import-smoke-on-ubuntu-latest
     # Shared admission keeps untrusted/fork work hosted and binds native work
     # to the organization CPU pool, including its temporary host quarantine.
     needs: runner-admission
-    runs-on: >-
-      ${{ needs.runner-admission.outputs.native_authorized == 'true'
-          && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')
-          || fromJSON('["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(needs.runner-admission.outputs.runs_on) }}
     # 30, not the reflexive 15: hub's CORE dependencies alone pull the scitex
     # umbrella (numpy/matplotlib/fonttools et al), so even a no-extras install
     # is not small. Measured 2026-08-11 in a container: a cold bare

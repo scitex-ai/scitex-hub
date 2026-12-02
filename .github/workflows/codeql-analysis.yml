@@ -26,7 +26,13 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@main
     permissions: {}
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
+      # Light, public, secret-free work. The org variable CI_LIGHT_RUNS_ON
+      # (['ubuntu-latest']) sends it to GitHub-hosted runners; when the
+      # variable is unset it falls back to the organization CPU pool. Same
+      # wiring as scitex-ai/.github quality-audit.yml. Admission still decides:
+      # fork and unknown-author work stays hosted either way.
+      # REVERT: delete the org variable.
+      runs_on: ${{ vars.CI_LIGHT_RUNS_ON || '["self-hosted","Linux","X64","scitex-org-cpu"]' }}
 
   analyze:
     timeout-minutes: 25
@@ -41,12 +47,9 @@ jobs:
     # deliberately: an exemption I cannot justify by measurement is just a
     # skip_rules entry with better manners.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # goes where CI_LIGHT_RUNS_ON says (GitHub-hosted), else the org CPU pool.
     needs: runner-admission
-    runs-on: >-
-      ${{ needs.runner-admission.outputs.native_authorized == 'true'
-          && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')
-          || fromJSON('["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(needs.runner-admission.outputs.runs_on) }}
     permissions:
       actions: read
       contents: read

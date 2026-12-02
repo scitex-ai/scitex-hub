@@ -73,6 +73,50 @@ def _shared_admission_routes_forks(filename: str, job: dict) -> bool:
     return " ".join(str(job["runs-on"]).split()) == expected
 
 
+ADMISSION_OUTPUT = "needs.runner-admission.outputs.runs_on"
+LIGHT_RUNS_ON = "${{ fromJSON(needs.runner-admission.outputs.runs_on) }}"
+
+
+def _light_admission_routes_forks(filename: str, job: dict) -> bool:
+    """Admit light jobs that take admission's verdict for CI_LIGHT_RUNS_ON.
+
+    The request is the org variable, falling back to the organization CPU
+    pool. runner-admission alone decides the destination, and it sends fork
+    and unknown-author work to ubuntu-latest whatever was requested.
+    """
+    workflow = _load(WORKFLOWS / filename)
+    admission = workflow["jobs"].get("runner-admission") or {}
+    requested = str((admission.get("with") or {}).get("runs_on"))
+    prefix, suffix = "${{ vars.CI_LIGHT_RUNS_ON || '", "' }}"
+    if not (requested.startswith(prefix) and requested.endswith(suffix)):
+        return False
+    try:
+        fallback = json.loads(requested[len(prefix) : -len(suffix)])
+    except ValueError:
+        return False
+    return (
+        admission
+        == {
+            "uses": "scitex-ai/.github/.github/workflows/runner-admission.yml@main",
+            "permissions": {},
+            "with": {"runs_on": requested},
+        }
+        and fallback == ["self-hosted", "Linux", "X64", "scitex-org-cpu"]
+        and "runner-admission"
+        in (
+            [job.get("needs")]
+            if isinstance(job.get("needs"), str)
+            else (job.get("needs") or [])
+        )
+        and " ".join(str(job["runs-on"]).split()) == LIGHT_RUNS_ON
+    )
+
+
+def _may_run_self_hosted(runs_on: str) -> bool:
+    # A job that takes admission's verdict can land on the org pool.
+    return any(m in runs_on for m in ("self-hosted", "scitex-docker", ADMISSION_OUTPUT))
+
+
 def _self_hosted_pr_jobs():
     for path in sorted(WORKFLOWS.glob("*.y*ml")):
         workflow = _load(path)
@@ -84,7 +128,7 @@ def _self_hosted_pr_jobs():
             checks_out = any(
                 "actions/checkout" in str(step.get("uses", "")) for step in steps
             )
-            if ("self-hosted" in runs_on or "scitex-docker" in runs_on) and checks_out:
+            if _may_run_self_hosted(runs_on) and checks_out:
                 yield pytest.param(path.name, key, job, id=f"{path.name}::{key}")
 
 
@@ -106,8 +150,10 @@ def test_fork_prs_are_routed_to_hosted(filename, key, job):
     runs_on = str(job["runs-on"])
     # Act
     routes_forks = (
-        FORK_PREDICATE in runs_on and "ubuntu-latest" in runs_on
-    ) or _shared_admission_routes_forks(filename, job)
+        (FORK_PREDICATE in runs_on and "ubuntu-latest" in runs_on)
+        or _shared_admission_routes_forks(filename, job)
+        or _light_admission_routes_forks(filename, job)
+    )
     # Assert
     assert routes_forks, (
         f"{filename}::{key} checks out PR code on a self-hosted runner without "
@@ -170,22 +216,17 @@ def test_required_check_job_names_are_unchanged(filename, key):
 # EOF
 
 
-def test_cli_smoke_uses_shared_authorization_and_explicit_destinations():
+def test_cli_smoke_takes_the_shared_admission_verdict():
     # Arrange
     jobs = _load(WORKFLOWS / "cli-import-smoke-on-ubuntu-latest.yml")["jobs"]
     job = jobs["cli-import-smoke"]
-    expected = """${{
-        needs.runner-admission.outputs.native_authorized == 'true'
-        && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')
-        || fromJSON('["ubuntu-latest"]')
-    }}"""
     # Act
     selected = (job.get("needs"), " ".join(job["runs-on"].split()))
     # Assert
-    assert selected == ("runner-admission", " ".join(expected.split()))
+    assert selected == ("runner-admission", LIGHT_RUNS_ON)
 
 
-def test_cli_smoke_requests_the_organization_cpu_quarantine_boundary():
+def test_cli_smoke_requests_the_light_variable_then_the_organization_cpu_pool():
     # Arrange
     jobs = _load(WORKFLOWS / "cli-import-smoke-on-ubuntu-latest.yml")["jobs"]
     # Act
@@ -194,8 +235,48 @@ def test_cli_smoke_requests_the_organization_cpu_quarantine_boundary():
     assert admission == {
         "uses": "scitex-ai/.github/.github/workflows/runner-admission.yml@main",
         "permissions": {},
-        "with": {"runs_on": '["self-hosted","Linux","X64","scitex-org-cpu"]'},
+        "with": {
+            "runs_on": "${{ vars.CI_LIGHT_RUNS_ON || "
+            '\'["self-hosted","Linux","X64","scitex-org-cpu"]\' }}'
+        },
     }
+
+
+# Light, public, secret-free jobs (card ci-hosted-split-for-public-light-legs-20261129).
+# Jobs that need postgres, docker, secrets or host resources stay off this list.
+LIGHT_JOBS = {
+    ("check-absolute-symlinks.yml", "check-absolute-symlinks"),
+    ("check-command-v-args.yml", "check-command-v-args"),
+    ("cli-import-smoke-on-ubuntu-latest.yml", "cli-import-smoke"),
+    ("codeql-analysis.yml", "analyze"),
+    ("rtd-sphinx-build-on-ubuntu-latest.yml", "sphinx"),
+    ("scitex-hub-quality-audit-on-ubuntu-latest.yml", "audit"),
+    ("tests.yml", "typescript-check"),
+    ("tests.yml", "vitest"),
+    ("tests.yml", "test-summary"),
+}
+
+
+@pytest.mark.parametrize("filename,key", sorted(LIGHT_JOBS))
+def test_light_jobs_read_the_light_variable_through_admission(filename, key):
+    # Arrange
+    job = _load(WORKFLOWS / filename)["jobs"][key]
+    # Act
+    routed = _light_admission_routes_forks(filename, job)
+    # Assert
+    assert routed, f"{filename}::{key} does not route through CI_LIGHT_RUNS_ON"
+
+
+def test_only_light_jobs_read_the_light_variable():
+    # Arrange
+    readers = set()
+    # Act
+    for path in sorted(WORKFLOWS.glob("*.y*ml")):
+        for key, job in (_load(path).get("jobs") or {}).items():
+            if ADMISSION_OUTPUT in str(job.get("runs-on", "")):
+                readers.add((path.name, key))
+    # Assert
+    assert readers == LIGHT_JOBS
 
 
 def test_cli_smoke_keeps_its_fork_refusal_before_checkout():
@@ -209,14 +290,39 @@ def test_cli_smoke_keeps_its_fork_refusal_before_checkout():
     )
 
 
+def _native_authorized_form(tmp_path):
+    """cli-import-smoke rewritten to the native_authorized form, which stays
+    valid for organization CPU jobs that do not read CI_LIGHT_RUNS_ON."""
+    workflow = _load(WORKFLOWS / "cli-import-smoke-on-ubuntu-latest.yml")
+    job = workflow["jobs"]["cli-import-smoke"]
+    pool = '["self-hosted","Linux","X64","scitex-org-cpu"]'
+    workflow["jobs"]["runner-admission"]["with"]["runs_on"] = pool
+    job["runs-on"] = (
+        "${{ needs.runner-admission.outputs.native_authorized == 'true' "
+        '&& fromJSON(\'{"group":"Organization","labels":' + pool + "}') "
+        "|| fromJSON('[\"ubuntu-latest\"]') }}"
+    )
+    path = tmp_path / "workflow.yml"
+    path.write_text(yaml.safe_dump(workflow))
+    return workflow, job, path
+
+
+def test_shared_admission_contract_accepts_the_native_authorized_form(tmp_path):
+    # Arrange
+    _, job, path = _native_authorized_form(tmp_path)
+    # Act
+    routed = _shared_admission_routes_forks(str(path), job)
+    # Assert
+    assert routed
+
+
 @pytest.mark.parametrize(
     "change",
     ["wrong-provider", "missing-dependency", "broad-authorization", "unguarded"],
 )
 def test_shared_admission_contract_rejects_bypasses(tmp_path, change):
     # Arrange
-    workflow = _load(WORKFLOWS / "cli-import-smoke-on-ubuntu-latest.yml")
-    job = workflow["jobs"]["cli-import-smoke"]
+    workflow, job, path = _native_authorized_form(tmp_path)
     if change == "wrong-provider":
         workflow["jobs"]["runner-admission"]["uses"] = "outsider/repo/workflow@main"
     elif change == "missing-dependency":
@@ -225,10 +331,44 @@ def test_shared_admission_contract_rejects_bypasses(tmp_path, change):
         job["runs-on"] = job["runs-on"].replace("== 'true'", "!= 'false'")
     else:
         job["runs-on"] = ["self-hosted", "Linux", "X64", "scitex-org-cpu"]
-    path = tmp_path / "workflow.yml"
     path.write_text(yaml.safe_dump(workflow))
     # Act
     routed = _shared_admission_routes_forks(str(path), job)
+    # Assert
+    assert not routed
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "wrong-provider",
+        "missing-dependency",
+        "variable-bypasses-admission",
+        "native-fallback-widened",
+        "unguarded",
+    ],
+)
+def test_light_admission_contract_rejects_bypasses(tmp_path, change):
+    # Arrange
+    workflow = _load(WORKFLOWS / "cli-import-smoke-on-ubuntu-latest.yml")
+    job = workflow["jobs"]["cli-import-smoke"]
+    if change == "wrong-provider":
+        workflow["jobs"]["runner-admission"]["uses"] = "outsider/repo/workflow@main"
+    elif change == "missing-dependency":
+        job.pop("needs")
+    elif change == "variable-bypasses-admission":
+        job["runs-on"] = "${{ fromJSON(vars.CI_LIGHT_RUNS_ON) }}"
+    elif change == "native-fallback-widened":
+        workflow["jobs"]["runner-admission"]["with"]["runs_on"] = (
+            "${{ vars.CI_LIGHT_RUNS_ON || "
+            '\'["self-hosted","Linux","X64","scitex-docker"]\' }}'
+        )
+    else:
+        job["runs-on"] = ["self-hosted", "Linux", "X64", "scitex-org-cpu"]
+    path = tmp_path / "workflow.yml"
+    path.write_text(yaml.safe_dump(workflow))
+    # Act
+    routed = _light_admission_routes_forks(str(path), job)
     # Assert
     assert not routed
 
@@ -251,7 +391,8 @@ def _organization_cpu_jobs():
     for path in sorted(WORKFLOWS.glob("*.y*ml")):
         workflow = _load(path)
         for key, job in (workflow.get("jobs") or {}).items():
-            if "scitex-org-cpu" in str(job.get("runs-on", "")):
+            runs_on = str(job.get("runs-on", ""))
+            if "scitex-org-cpu" in runs_on or ADMISSION_OUTPUT in runs_on:
                 yield pytest.param(path.name, key, job, id=f"{path.name}::{key}")
 
 
@@ -260,7 +401,9 @@ def test_organization_cpu_jobs_depend_on_exact_shared_authorization(filename, ke
     # Arrange
     candidate = job
     # Act
-    admitted = _shared_admission_routes_forks(filename, candidate)
+    admitted = _shared_admission_routes_forks(
+        filename, candidate
+    ) or _light_admission_routes_forks(filename, candidate)
     # Assert
     assert admitted, f"{filename}::{key} bypasses shared authorization"
 
