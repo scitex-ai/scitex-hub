@@ -85,6 +85,14 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
     # Presentation follows this authorized resource, not a different tab's
     # globally remembered project. Keep it even when the bundle is absent.
     request.live_paper_view_selection = view_selection or ProjectSelection("user", None)
+    if view_selection is not None:
+        # The tab title and workspace panes read ``request.project`` before
+        # the remembered project, so the title names the paper on screen.
+        viewed = viewed_project(
+            view_selection.id, getattr(request.user, "username", "") or ""
+        )
+        if viewed is not None:
+            request.project = viewed
 
     from django.urls import reverse
 
@@ -105,6 +113,26 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         api_base=api_ping.removesuffix("ping"),
         options=RendererOptions(embed_mode=False),
     )
+
+
+def viewed_project(selection_id: str, default_owner: str = ""):
+    """The ``Project`` named ``[owner/]slug`` by an already-authorized selection.
+
+    Display only: the caller has authorized the selection before asking, so
+    this never grants access. ``None`` when the id names no project or the
+    project registry cannot be read (the page then keeps its default title,
+    as the workspace context processor does for the remembered project).
+    """
+    owner, _, slug = selection_id.rpartition("/")
+    owner = owner or default_owner
+    if not owner or not slug:
+        return None
+    try:
+        from apps.infra.project_app.models import Project
+
+        return Project.objects.filter(owner__username=owner, slug=slug).first()
+    except Exception:  # noqa: BLE001 — display context must never fail the page
+        return None
 
 
 def project_evidence_links(project: dict):
