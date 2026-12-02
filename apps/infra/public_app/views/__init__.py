@@ -19,13 +19,12 @@ Exports all view functions for URL routing.
 from .api import (
     api_docs,
     api_docs_catalog,
-    api_docs_skill,
     api_docs_download,
     api_docs_section,
+    api_docs_skill,
     releases_view,
     scitex_api_keys,
 )
-from .landing import index, premium_subscription
 
 # Billing (Stripe scaffold)
 from .billing import (
@@ -37,6 +36,12 @@ from .billing import (
     stripe_webhook,
 )
 
+# Staff-only internal demo library (card hub-internal-demo-video-library-20260917):
+# the index is staff-gated inside the view, and the media route serves the same
+# directory so internal recordings never need a public static URL.
+from .internal_demos import internal_demo_media, internal_demos
+from .landing import index, premium_subscription
+
 # Legal pages
 from .legal import (
     contact,
@@ -47,11 +52,6 @@ from .legal import (
     tokushoho,
     tokushoho_en,
 )
-
-# Staff-only internal demo library (card hub-internal-demo-video-library-20260917):
-# the index is staff-gated inside the view, and the media route serves the same
-# directory so internal recordings never need a public static URL.
-from .internal_demos import internal_demo_media, internal_demos
 
 # Information pages
 from .pages import (
@@ -71,6 +71,9 @@ from .pages import (
     video_player,
 )
 
+# Utility views
+from .papers import paper_alias
+
 # SEO views
 from .seo import robots_txt
 
@@ -88,8 +91,6 @@ from .status import (
     status_api,
     versions_api,
 )
-
-# Utility views
 from .utils import demo
 
 __all__ = [
@@ -151,6 +152,7 @@ __all__ = [
     "robots_txt",
     # Utils
     "demo",
+    "paper_alias",
 ]
 
 # EOF

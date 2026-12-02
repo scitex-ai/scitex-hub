@@ -72,6 +72,9 @@ urlpatterns = [
     path("billing/portal/", views.open_billing_portal, name="billing_portal"),
     # Demo page
     path("demo/", views.demo, name="demo"),
+    # Stable paper addresses (SCITEX_HUB_PUBLISHED_PAPERS); registered here,
+    # before the <str:username>/ catch-all, which also reserves "papers".
+    path("papers/<path:alias>/", views.paper_alias, name="paper_alias"),
     # Web API documentation
     path("docs/web-api/", views.api_docs, name="api_docs"),
     path("docs/web-api/skill/", views.api_docs_skill, name="api_docs_skill"),
@@ -105,7 +108,6 @@ urlpatterns = [
     path("status/", views.public_status_view, name="public-status"),
     path("server-status/", views.server_status, name="server_status"),
     path("healthz/", views.healthz, name="healthz"),
-
     # SciTeX API Key Management
     path("api-keys/", views.scitex_api_keys, name="scitex_api_keys"),
     # Release Notes
@@ -117,8 +119,11 @@ urlpatterns = [
     # <path:name> so a render that keeps its own folder can be served from it; the
     # view still resolves every request through demo_library.resolve_media, which
     # allows at most one folder level and refuses anything that escapes.
-    path("internal/demos/media/<path:name>", views.internal_demo_media,
-         name="internal_demo_media"),
+    path(
+        "internal/demos/media/<path:name>",
+        views.internal_demo_media,
+        name="internal_demo_media",
+    ),
 ]
 
 # EOF
