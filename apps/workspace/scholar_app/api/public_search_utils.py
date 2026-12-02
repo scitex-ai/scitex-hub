@@ -27,12 +27,27 @@ RATE_LIMIT_USER = 100  # requests per minute (per-user key)
 RATE_LIMIT_WINDOW = 60  # seconds
 
 
+#: Query parameter that used to carry a key. A key in a URL ends up in access
+#: logs, proxy logs and browser history, so it is refused, never read.
+URL_KEY_PARAM = "api_key"
+
+URL_KEY_REFUSAL = (
+    "Send the API key in the X-SciTeX-API-Key header (or as "
+    "'Authorization: Bearer <key>'), not in the URL. Keys in URLs are "
+    "refused because URLs are logged."
+)
+
+
 def get_api_key(request: HttpRequest) -> str | None:
-    """Extract API key from request (header or query param)."""
+    """Extract the API key from a request header, never from the URL."""
     api_key = request.META.get("HTTP_X_SCITEX_API_KEY")
     if api_key:
         return api_key
-    return request.GET.get("api_key")
+    auth = request.META.get("HTTP_AUTHORIZATION", "")
+    # Only a Hub key; a Bearer JWT belongs to the session middleware.
+    if auth.startswith("Bearer scitex_"):
+        return auth[7:].strip()
+    return None
 
 
 def validate_api_key(api_key: str, client_ip: str | None = None) -> tuple[bool, str]:
@@ -65,6 +80,8 @@ def rate_limit(func: Callable) -> Callable:
 
     @wraps(func)
     def wrapper(request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        if URL_KEY_PARAM in request.GET:
+            return JsonResponse({"error": URL_KEY_REFUSAL}, status=400)
         api_key = get_api_key(request)
         key_type = "anonymous"
 
