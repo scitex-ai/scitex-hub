@@ -43,7 +43,13 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@main
     permissions: {}
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
+      # Light, public, secret-free work: request the org variable
+      # CI_LIGHT_RUNS_ON (['ubuntu-latest']) first, the way central
+      # quality-audit.yml does. A hosted request comes back with
+      # native_authorized=false, so runs-on below picks ubuntu-latest. With
+      # the variable unset the request is the org CPU pool, as before.
+      # REVERT: delete the org variable.
+      runs_on: ${{ vars.CI_LIGHT_RUNS_ON || '["self-hosted","Linux","X64","scitex-org-cpu"]' }}
 
   typescript-check:
     timeout-minutes: 20
@@ -53,7 +59,7 @@ jobs:
     # on this pool independently — vitest (node) and the pytest matrix
     # (python) are green — so it can move.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # runs hosted while CI_LIGHT_RUNS_ON asks for it, else on the org CPU pool.
     needs: runner-admission
     runs-on: >-
       ${{ needs.runner-admission.outputs.native_authorized == 'true'
@@ -155,7 +161,7 @@ jobs:
     # uses the hosted image's preinstalled versions, which is the case the
     # canary existed to establish for the self-hosted pool.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # runs hosted while CI_LIGHT_RUNS_ON asks for it, else on the org CPU pool.
     needs: runner-admission
     runs-on: >-
       ${{ needs.runner-admission.outputs.native_authorized == 'true'
@@ -496,6 +502,10 @@ jobs:
     # 2026-09-15: hosted is now the SLOW pool (Free plan: 20 concurrent hosted
     # jobs org-wide, 50+ runs queued), so this uses organization CPU admission. It
     # checks out nothing, so a fork PR runs no foreign code here.
+    #
+    # 2026-12: the org is on the Team plan (~60 hosted jobs) and the 11 org CPU
+    # slots are the bottleneck, so the shared admission above requests
+    # CI_LIGHT_RUNS_ON and this job runs hosted with the other light jobs here.
     runs-on: >-
       ${{ needs.runner-admission.outputs.native_authorized == 'true'
           && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')

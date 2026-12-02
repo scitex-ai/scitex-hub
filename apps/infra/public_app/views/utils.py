@@ -19,24 +19,22 @@ Helper views and shared functionality.
 
 import logging
 
-from django.shortcuts import redirect
 
 logger = logging.getLogger("scitex")
 
 
 def demo(request):
-    """Send ``/demo/`` to the demo catalogue.
+    """``/demo/``: the guided read-only demo of the public showcase project.
 
     Four public pages link here ("Watch Demo", "Try Demo", "Live Demo",
-    "Interactive Demo"), but the template this view used to render
-    (``public_app/demo.html``) does not exist, so every one of those links
-    answered HTTP 500. A visitor who clicks "Try Demo" must land on something
-    that shows the product, so the route forwards to ``/demos/``.
-
-    A temporary (302) redirect on purpose: ``/demo/`` is the reserved entry
-    for the guided demo tour, which will replace this redirect.
+    "Interactive Demo") and the landing page's primary button does too. When
+    no public showcase with a Live Paper is available, the visitor goes to the
+    demo video catalogue (``/demos/``), never to a dead end. See
+    ``guided_demo`` for what the page shows and why nothing on it executes.
     """
-    return redirect("public_app:demos")
+    from .guided_demo import guided_demo
+
+    return guided_demo(request)
 
 
 # EOF

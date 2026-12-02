@@ -17,8 +17,9 @@ Target: first "wow" in under 5 minutes, full tour in about 10 minutes.
 
 | Id | Screen | URL | The visitor should come away knowing |
 |---|---|---|---|
-| CP01 | Landing | `/landing/` | What SciTeX does for *them*, and one obvious next click |
-| CP02 | Demo entry | `/demo/` (reached by "Try Demo") | What a finished project looks like (figures, stats, PDF, claims) |
+| CP01 | Landing | `/landing/` | What SciTeX does for *them*; the primary button opens the guided demo, the free trial is second |
+| CP02 | Guided demo (read-only, no sign-up) | `/demo/` | What a finished project looks like: data, scripts, a figure, the paper |
+| CP02b | Showcase Live Paper (signed out) | `/<owner>/<slug>/live/` | Clicking a number shows its source file, hash and run (CP02c) |
 | CP03 | Sign up | `/auth/signup/` | How long it takes and what it costs |
 | CP04 | First screen after sign-in | `/` | Where their work lives, and the one button to start |
 | CP05 | Create project | `/new/` | Which template to pick (the guided showcase is the default) |
@@ -28,6 +29,14 @@ Target: first "wow" in under 5 minutes, full tour in about 10 minutes.
 | CP09 | Provenance | `/apps/clew/?project=…` | Each claim traces back to the script and data that made it |
 | CP10 | Live Paper | `/apps/live-paper/?project=…` | Clicking a number in the paper shows where it came from |
 | CP11 | API key | `/accounts/settings/api-keys/` | How to do the same with their own data or agent |
+
+The guided demo shows the PUBLIC project named by `SCITEX_HUB_SHOWCASE_PROJECT`
+(default `ywatanabe/example-project-mnist`) through the read-only Live Paper at
+`/<owner>/<slug>/live/`. Nothing runs: there is no visitor or guest execution
+identity. Its project's visibility is the only access rule (a private project is
+the same 404 as a missing one), and every write or re-verify endpoint is refused
+for everyone on that route. Without a public showcase that has a Live Paper
+bundle, `/demo/` sends the visitor to the demo videos (`/demos/`).
 
 ## The bar (every step, desktop 1920x1080 and iPhone 14 390x844)
 
@@ -59,7 +68,13 @@ make critical-path SCITEX_BASE_URL=http://127.0.0.1:8000
 
 # Against the dev server through the SSH tunnel, inside a real project
 make critical-path SCITEX_BASE_URL=http://127.0.0.1:18011 SCITEX_E2E_PROJECT=<owner>/<slug>
+
+# The read-only viewer over plain HTTP (public vs private, no writes)
+SCITEX_BASE_URL=http://127.0.0.1:18011 SCITEX_E2E_PRIVATE_PROJECT=<owner>/<private-slug> \
+  python -m pytest tests/e2e/test_07_public_readonly_viewer.py -o addopts=
 ```
+
+`SCITEX_E2E_SHOWCASE_PROJECT` overrides the showcase both tests walk.
 
 Signed-in steps use the synthetic E2E account (`SCITEX_E2E_TEST_USER`, `SCITEX_E2E_TEST_PASS`).
 Never run it with a real person's account: the screenshots are shareable artefacts.

@@ -111,6 +111,7 @@ _PUBLIC_NAMES = (
     "contact",
     "contributors",
     "cookies",
+    "demo",
     "demos",
     "donate",
     "open_source",

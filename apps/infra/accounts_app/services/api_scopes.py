@@ -93,6 +93,26 @@ def covers(granted, requested: str) -> bool:
     return any(_covers_one(g, requested) for g in granted if is_v1_scope(g))
 
 
+#: Legacy stored names that legacy routes always honoured for writes.
+_LEGACY_WRITE = frozenset({"api", "project:write"})
+
+
+def key_may_write(key) -> bool:
+    """Whether ``key`` holds any write grant at all (v1 or legacy).
+
+    The floor the DRF authentication class applies to unsafe methods: the
+    default ``*:read`` key, and any key whose scopes grant only reads, may
+    not change data on any legacy route.
+    """
+    stored = [str(s) for s in key.scopes or []]
+    if "*" in stored or _LEGACY_WRITE.intersection(stored):
+        return True
+    return any(
+        _parts(scope)[2] in ("*", "write")
+        for scope in effective_scopes(stored, key.user)
+    )
+
+
 def key_allows(request, scope: str, legacy=()) -> bool:
     """Whether the API key a legacy DRF view authenticated grants ``scope``.
 
@@ -116,6 +136,7 @@ def key_allows(request, scope: str, legacy=()) -> bool:
 __all__ = [
     "DEFAULT_SCOPES",
     "key_allows",
+    "key_may_write",
     "V1_SCOPE_RE",
     "covers",
     "effective_scopes",

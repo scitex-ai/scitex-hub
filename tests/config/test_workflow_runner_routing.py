@@ -43,6 +43,25 @@ def _triggers(workflow: dict) -> dict:
     return on if isinstance(on, dict) else dict.fromkeys(on)
 
 
+LIGHT_PREFIX, LIGHT_SUFFIX = "${{ vars.CI_LIGHT_RUNS_ON || '", "' }}"
+
+
+def _requested_pool(requested) -> str | None:
+    """The literal native label set admission is asked for.
+
+    Either the literal itself, or the light form
+    `${{ vars.CI_LIGHT_RUNS_ON || '<literal>' }}`. A hosted value of the
+    variable comes back from admission with native_authorized=false, so the
+    job's runs-on then selects ubuntu-latest; the literal stays the only
+    self-hosted destination the job can name.
+    """
+    if not isinstance(requested, str):
+        return None
+    if requested.startswith(LIGHT_PREFIX) and requested.endswith(LIGHT_SUFFIX):
+        return requested[len(LIGHT_PREFIX) : -len(LIGHT_SUFFIX)]
+    return requested
+
+
 def _shared_admission_routes_forks(filename: str, job: dict) -> bool:
     """Admit only the shared authorization gate with explicit destinations."""
     workflow = _load(WORKFLOWS / filename)
@@ -60,7 +79,7 @@ def _shared_admission_routes_forks(filename: str, job: dict) -> bool:
         return False
     try:
         native = json.dumps(
-            {"group": "Organization", "labels": json.loads(requested)},
+            {"group": "Organization", "labels": json.loads(_requested_pool(requested))},
             separators=(",", ":"),
         )
     except (TypeError, ValueError):
@@ -185,7 +204,7 @@ def test_cli_smoke_uses_shared_authorization_and_explicit_destinations():
     assert selected == ("runner-admission", " ".join(expected.split()))
 
 
-def test_cli_smoke_requests_the_organization_cpu_quarantine_boundary():
+def test_cli_smoke_requests_the_light_variable_then_the_organization_cpu_pool():
     # Arrange
     jobs = _load(WORKFLOWS / "cli-import-smoke-on-ubuntu-latest.yml")["jobs"]
     # Act
@@ -194,8 +213,65 @@ def test_cli_smoke_requests_the_organization_cpu_quarantine_boundary():
     assert admission == {
         "uses": "scitex-ai/.github/.github/workflows/runner-admission.yml@main",
         "permissions": {},
-        "with": {"runs_on": '["self-hosted","Linux","X64","scitex-org-cpu"]'},
+        "with": {
+            "runs_on": LIGHT_PREFIX
+            + '["self-hosted","Linux","X64","scitex-org-cpu"]'
+            + LIGHT_SUFFIX
+        },
     }
+
+
+# Light, public, secret-free workflows (card
+# ci-hosted-split-for-public-light-legs-20261129). Their shared admission asks
+# for CI_LIGHT_RUNS_ON first. Workflows that need postgres, docker, secrets or
+# host resources must not.
+LIGHT_WORKFLOWS = {
+    "check-absolute-symlinks.yml",
+    "check-command-v-args.yml",
+    "cli-import-smoke-on-ubuntu-latest.yml",
+    "codeql-analysis.yml",
+    "rtd-sphinx-build-on-ubuntu-latest.yml",
+    "scitex-hub-quality-audit-on-ubuntu-latest.yml",
+    "tests.yml",
+}
+
+
+def test_only_light_workflows_request_the_light_variable():
+    # Arrange
+    readers = set()
+    # Act
+    for path in sorted(WORKFLOWS.glob("*.y*ml")):
+        admission = (_load(path).get("jobs") or {}).get("runner-admission") or {}
+        if "CI_LIGHT_RUNS_ON" in str(admission.get("with") or {}):
+            readers.add(path.name)
+    # Assert
+    assert readers == LIGHT_WORKFLOWS
+
+
+def test_light_admission_falls_back_to_the_organization_cpu_pool():
+    # Arrange
+    fallbacks = set()
+    # Act
+    for name in sorted(LIGHT_WORKFLOWS):
+        requested = _load(WORKFLOWS / name)["jobs"]["runner-admission"]["with"][
+            "runs_on"
+        ]
+        fallbacks.add(_requested_pool(requested))
+    # Assert
+    assert fallbacks == {'["self-hosted","Linux","X64","scitex-org-cpu"]'}
+
+
+def test_postgres_jobs_in_the_light_workflow_do_not_take_the_admission_verdict():
+    # Arrange
+    jobs = _load(WORKFLOWS / "tests.yml")["jobs"]
+    # Act
+    readers = {
+        key
+        for key in ("terminal-tests", "security-regression")
+        if "runner-admission" in str(jobs[key].get("runs-on", ""))
+    }
+    # Assert
+    assert readers == set()
 
 
 def test_cli_smoke_keeps_its_fork_refusal_before_checkout():
