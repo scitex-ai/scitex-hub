@@ -93,7 +93,7 @@ class GuidedDemoTest(TestCase):
         # Act
         body = self._demo(project).content.decode()
         # Assert
-        assert f'src="/{OWNER}/showcase/live/?embed=1"' in body
+        assert f'src="/apps/live-paper/?project={OWNER}/showcase&amp;embed=1"' in body
 
     def test_guided_demo_links_the_data_folder(self):
         # Arrange
