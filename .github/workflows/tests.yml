@@ -108,7 +108,7 @@ jobs:
           # a constraint CI did not state. A second, lower floor that is only
           # ever right by accident is the kind of disagreement that surfaces
           # the day someone pins for an unrelated reason.
-          uv pip install --python .venv/bin/python "scitex-ui>=0.21.0" "scitex-sdk[gui]>=0.5.0"
+          uv pip install --python .venv/bin/python "scitex-ui>=0.21.0" "scitex-sdk[gui]>=0.5.2"
           # install_apps.sh shells `pip`/`python` itself, so put the venv
           # ahead of anything the shared runner has on PATH.
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"

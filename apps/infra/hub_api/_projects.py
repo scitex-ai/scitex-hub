@@ -16,6 +16,7 @@ path segment (decision 2); every answer also carries the immutable ``uid``
 from __future__ import annotations
 
 import uuid
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.db.models import Q
@@ -25,7 +26,7 @@ from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.models import Project, ProjectMembership
 
-from ._common import not_found, rfc3339, user_of
+from ._common import is_internal_host, not_found, rfc3339, user_of
 
 _H = __name__
 VISIBILITIES = ("public", "private")
@@ -119,16 +120,23 @@ def role(project, user) -> str:
 
 
 def clone_urls(project) -> dict:
-    """The Git remotes shown on the project page (the same settings)."""
+    """The Git remotes shown on the project page (the same settings).
+
+    A remote on an internal host (the dev/staging defaults ``127.0.0.1``,
+    ``localhost``, ``gitea``) is null: an outside caller cannot reach it, and
+    an address that only works inside the Hub's network is not a clone URL.
+    """
     if getattr(project, "project_type", "local") == "remote":
         return {"https": None, "ssh": None}
     base = getattr(settings, "SCITEX_HUB_GITEA_URL", "")
     domain = getattr(settings, "SCITEX_HUB_GIT_DOMAIN", "")
     port = getattr(settings, "SCITEX_HUB_GITEA_SSH_PORT", "")
     path = f"{project.owner.username}/{project.slug}.git"
+    https_ok = bool(base) and not is_internal_host(urlsplit(base).hostname)
+    ssh_ok = bool(domain and port) and not is_internal_host(domain)
     return {
-        "https": f"{base.rstrip('/')}/{path}" if base else None,
-        "ssh": f"ssh://git@{domain}:{port}/{path}" if domain and port else None,
+        "https": f"{base.rstrip('/')}/{path}" if https_ok else None,
+        "ssh": f"ssh://git@{domain}:{port}/{path}" if ssh_ok else None,
     }
 
 
