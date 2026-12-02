@@ -18,7 +18,8 @@ Rules, all enforced before the Live Paper leaf sees the request:
 * **Rate limited.** The existing tier limiter
   (``scholar_app.middleware.rate_limit``): per IP when signed out.
 * **Read-only.** Only ``GET``/``HEAD`` and only the endpoints that read the
-  bundle (``READ_ENDPOINTS``) are served. Comments, the event log,
+  bundle (``READ_ENDPOINTS``, plus the figure port ``api/port/figure/<id>``,
+  whose ``figz`` files must also stay in scope) are served. Comments, the event log,
   re-verification and port adapters are not reachable through this route
   for anyone, members included: they write, or run code, or read beyond the
   bundle. Members keep the full app at ``/apps/live-paper/``.
@@ -30,6 +31,7 @@ Rules, all enforced before the Live Paper leaf sees the request:
 
 from __future__ import annotations
 
+import os
 from functools import wraps
 from pathlib import Path
 
@@ -51,7 +53,8 @@ from .mount import bundle_directory, load_bundle_in_scope, project_evidence_link
 #: manuscript text and hash-checked files it names inside the project), and
 #: invokes no evidence provider. Not served: ``api/comments`` and
 #: ``api/event-log`` (they write sidecars), ``api/claim/verify`` and
-#: ``api/claims/verify`` (re-verification), ``api/port/...`` (host adapters).
+#: ``api/claims/verify`` (re-verification), and every ``api/port/...`` adapter
+#: except the figure port below.
 READ_ENDPOINTS = frozenset(
     {
         "api/ping",
@@ -70,7 +73,24 @@ READ_ENDPOINTS = frozenset(
     }
 )
 
+#: Endpoint prefixes this route serves. ``api/port/figure/<figure_id>`` is the
+#: leaf's default figure adapter: it returns the bundle's own
+#: ``figz/<figure_id>`` image for a claim that carries that id, with the
+#: claim's recorded provenance, and runs nothing. Other ports (``snippet``,
+#: ``claim-graph``) can be host adapters, so they stay closed.
+FIGURE_PORT_PREFIX = "api/port/figure/"
+
 READ_METHODS = frozenset({"GET", "HEAD"})
+
+
+def is_read_endpoint(endpoint: str) -> bool:
+    """Whether this route serves the leaf ``endpoint`` at all."""
+    if endpoint in READ_ENDPOINTS:
+        return True
+    figure_id = endpoint.removeprefix(FIGURE_PORT_PREFIX)
+    # Exactly one non-empty path segment after the figure-port prefix.
+    return figure_id != endpoint and bool(figure_id) and "/" not in figure_id
+
 
 NAMESPACE = "public_live_paper"
 
@@ -139,6 +159,32 @@ def may_read(request, project, username: str, slug: str) -> bool:
     )
 
 
+def _figure_in_scope(project, figure_id: str) -> bool:
+    """Whether every ``figz`` file the figure port may read stays in scope.
+
+    The leaf's figure adapter reads ``<bundle>/figz/<figure_id>.svg|png``
+    itself, outside ``load_bundle_in_scope``. Hold those files to the same
+    rule: inside the project and reached without a symbolic link.
+    """
+    from apps.infra.project_app.services.filesystem.permissions import (
+        validate_path_in_project,
+    )
+
+    try:
+        root = _project_root(project)
+    except BundleNotFound:
+        return False
+    figz = bundle_directory(root) / "figz"
+    for candidate in (figz / f"{figure_id}.svg", figz / f"{figure_id}.png"):
+        if not os.path.lexists(candidate):
+            continue
+        if not validate_path_in_project(root, candidate) or (
+            candidate.resolve() != candidate.absolute()
+        ):
+            return False
+    return True
+
+
 def _read_only(view):
     """Rate limit + visibility/showcase gate + read-only gate around a leaf view."""
     from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
@@ -163,7 +209,11 @@ def _read_only(view):
             )
         if endpoint is None:
             return view(request, username=username, slug=slug)
-        if endpoint not in READ_ENDPOINTS:
+        if not is_read_endpoint(endpoint):
+            raise Http404("Not available in the read-only view")
+        if endpoint.startswith(FIGURE_PORT_PREFIX) and not _figure_in_scope(
+            project, endpoint.removeprefix(FIGURE_PORT_PREFIX)
+        ):
             raise Http404("Not available in the read-only view")
         return view(request, endpoint, username=username, slug=slug)
 

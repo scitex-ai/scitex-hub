@@ -54,6 +54,19 @@ CLAIMS = [
 ]
 
 
+#: A figure claim: the leaf's figure port serves ``figz/<figure_id>`` for it.
+FIGURE_CLAIM = {
+    "claim_id": "fig1_confusion",
+    "file_path": "manuscript.tex",
+    "claim_type": "figure",
+    "status": "verified",
+    "source_file": "scripts/plot_out/fig1.png",
+    "source_hash": "sha256:def456",
+    "figure_id": "fig1",
+}
+PNG = b"\x89PNG\r\n\x1a\n"
+
+
 _CSRF_VALUE = re.compile(rb'(csrfmiddlewaretoken" value=")[^"]+')
 #: Time-based static cache-buster (``?v=<unix seconds>``): two requests that
 #: straddle a second boundary differ here.
@@ -78,8 +91,10 @@ def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
         r"\documentclass{article}\begin{document}Accuracy 0.98\end{document}"
     )
     (bundle / "claims.json").write_text(
-        json.dumps([{**CLAIMS[0], "claim_id": claim_id}])
+        json.dumps([{**CLAIMS[0], "claim_id": claim_id}, FIGURE_CLAIM])
     )
+    (bundle / "figz").mkdir()
+    (bundle / "figz/fig1.png").write_bytes(PNG)
     (bundle / "dag.mmd").write_text("graph TD\n  data --> svc_accuracy\n")
     return bundle
 
@@ -374,6 +389,7 @@ class PublicLivePaperTest(TestCase):
         assert sorted(p.name for p in bundle.iterdir()) == [
             "claims.json",
             "dag.mmd",
+            "figz",
             "manuscript.tex",
         ]
 
@@ -401,11 +417,59 @@ class PublicLivePaperTest(TestCase):
         # Assert
         assert response.status_code == 404
 
-    def test_port_adapters_are_not_served(self):
+    def test_host_port_adapters_are_not_served(self):
         # Arrange
         client = self._as()
         # Act
-        response = client.get(f"/{OWNER}/showcase/live/api/port/figure/x")
+        response = client.get(f"/{OWNER}/showcase/live/api/port/snippet/x")
+        # Assert
+        assert response.status_code == 404
+
+    # ---- figures: the figure port reads the bundle's own figz/ -----------
+
+    def test_signed_out_visitor_opens_a_showcase_figure(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/port/figure/fig1")
+        # Assert
+        assert response.status_code == 200
+
+    def test_showcase_figure_carries_its_figure_id(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/port/figure/fig1")
+        # Assert
+        assert response.json()["figure_id"] == "fig1"
+
+    def test_signed_out_visitor_gets_404_for_a_private_figure(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/secret/live/api/port/figure/fig1")
+        # Assert
+        assert response.status_code == 404
+
+    def test_symlinked_figure_outside_the_project_is_refused(self):
+        # Arrange: as the owner, so only the symlink rule can refuse it.
+        outside = self.workdir / "outside-figure.png"
+        outside.write_bytes(PNG)
+        root = self.workdir / "linked-figure"
+        bundle = _write_bundle(root)
+        (bundle / "figz/fig1.png").unlink()
+        (bundle / "figz/fig1.png").symlink_to(outside)
+        Project.objects.create(
+            owner=self.owner,
+            name="Linked figure",
+            slug="linked-figure",
+            visibility="public",
+            local_path=str(root),
+        )
+        # Act
+        response = self._as(self.owner).get(
+            f"/{OWNER}/linked-figure/live/api/port/figure/fig1"
+        )
         # Assert
         assert response.status_code == 404
 

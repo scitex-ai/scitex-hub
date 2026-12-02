@@ -9,7 +9,10 @@ import pytest
 pytest.importorskip("scitex_live_paper", reason="scitex-live-paper not installed")
 
 from apps.workspace.live_paper_app.mount import bundle_directory  # noqa: E402
-from apps.workspace.live_paper_app.public import READ_ENDPOINTS  # noqa: E402
+from apps.workspace.live_paper_app.public import (  # noqa: E402
+    READ_ENDPOINTS,
+    is_read_endpoint,
+)
 
 
 @pytest.mark.parametrize(
@@ -25,13 +28,40 @@ def test_writing_and_reverifying_endpoints_are_not_read_endpoints(endpoint):
     assert included is False
 
 
-def test_no_port_adapter_is_a_read_endpoint():
+def test_no_port_adapter_is_listed_as_a_fixed_read_endpoint():
     # Arrange
     served = READ_ENDPOINTS
     # Act
     ports = [name for name in served if name.startswith("api/port")]
     # Assert
     assert ports == []
+
+
+def test_the_figure_port_is_served():
+    # Arrange
+    endpoint = "api/port/figure/fig1"
+    # Act
+    served = is_read_endpoint(endpoint)
+    # Assert
+    assert served is True
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "api/port/snippet/x",
+        "api/port/claim-graph/x",
+        "api/port/figure/",
+        "api/port/figure/a/b",
+        "api/port/figurex",
+    ],
+)
+def test_other_ports_and_malformed_figure_ids_are_not_served(endpoint):
+    # Arrange
+    # Act
+    served = is_read_endpoint(endpoint)
+    # Assert
+    assert served is False
 
 
 def test_template_bundle_location_wins_over_the_project_root(tmp_path):
