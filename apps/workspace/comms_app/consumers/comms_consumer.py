@@ -17,13 +17,13 @@ Server -> Client:
     {"type": "presence.update", "participant": {...}, "is_online": true}
 """
 
-import hashlib
 import json
 
+from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.utils import timezone
 
-from apps.infra.accounts_app.models import APIKey
+from apps.infra.accounts_app.auth import resolve_api_key
 from apps.workspace.comms_app.models import (
     Channel,
     ChannelMembership,
@@ -307,13 +307,14 @@ class CommsConsumer(AsyncWebsocketConsumer):
         return None
 
     async def _resolve_agent_participant(self, token):
-        """Look up Participant via APIKey token."""
-        key_hash = hashlib.sha256(token.encode()).hexdigest()
-        try:
-            api_key = await APIKey.objects.select_related("user").aget(
-                key_hash=key_hash, is_active=True
-            )
-        except APIKey.DoesNotExist:
+        """Look up Participant via APIKey token.
+
+        The key goes through the Hub's one validator, so a revoked or
+        expired key, or one whose owner is deactivated, is refused here
+        exactly as on every other API surface.
+        """
+        api_key, _reason = await database_sync_to_async(resolve_api_key)(token)
+        if api_key is None:
             return None
 
         try:
