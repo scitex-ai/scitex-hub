@@ -293,6 +293,30 @@
                        When SciTeX incorporates (2026-08-08) and if it ever has
                        officers or employees, reintroduce them DELIBERATELY, naming
                        only the ones that exist. {% endcomment %}
+                    {% comment %} The three sections below state, as terms, what the
+                       operator decided on 2026-12-02: security is described as the
+                       practice we follow, never as a guarantee; when a feature uses an
+                       external program or service (AI models and APIs, GitHub, Google,
+                       cloud or computing providers), that provider's own terms and
+                       privacy policy govern the use; and confidential data belongs on
+                       a self-hosted installation, not on the hosted platform. Do not
+                       reword "aligned with ISO/IEC 27001" into "compliant" or
+                       "certified" — SciTeX holds no certification. {% endcomment %}
+                    <h2 id="disclaimer-of-warranties">{% trans "Disclaimer of Warranties" %}</h2>
+                    <p>
+                        {% trans "The platform is provided “as is” and “as available”. We follow documented information-security practices aligned with ISO/IEC 27001 and review them regularly. These describe how we work; they are not a warranty. We do not guarantee that the platform is secure, free of errors, or available without interruption. SciTeX is not certified under ISO/IEC 27001." %}
+                    </p>
+                    <h2 id="third-party-services">{% trans "Third-Party Services and AI Models" %}</h2>
+                    <p>
+                        {% trans "Some features use external programs and services, such as AI models and their APIs, GitHub, Google sign-in, and cloud or computing providers. When you use such a feature, the content you send through it is processed by that provider, and the provider's own terms of use and privacy policy govern that processing. We do not control how a third-party provider handles data within its service." %}
+                    </p>
+                    <p>
+                        {% trans "If you connect your own account or API key for an external service, your agreement with that provider also governs that use." %}
+                    </p>
+                    <h2 id="confidential-data">{% trans "Confidential Data" %}</h2>
+                    <p>
+                        {% trans "The hosted platform is not intended for confidential data: data you are not permitted to share with a third party, such as data under a confidentiality agreement, export-controlled data, or sensitive personal information. Do not upload such data to the hosted platform; if you do, you do so at your own responsibility. For confidential projects, run SciTeX on your own infrastructure and leave external AI features unconfigured, or point them at a model you operate." %}
+                    </p>
                     <h2 id="limitation-of-liability">{% trans "Limitation of Liability" %}</h2>
                     <p>
                         {% trans "In no event will we be liable to you or any third party for any direct, indirect, consequential, exemplary, incidental, special, or punitive damages, including lost profit, lost revenue, loss of data, or other damages arising from your use of the platform, even if we have been advised of the possibility of such damages." %}
@@ -360,7 +384,7 @@
             <div class="policy-meta">
                 <p>
                     <strong>{% trans "Last Updated:" %}</strong>
-                    <time datetime="2026-01-22">{% trans "January 22, 2026" %}</time>
+                    <time datetime="2026-12-03">{% trans "December 3, 2026" %}</time>
                 </p>
             </div>
         </div>
