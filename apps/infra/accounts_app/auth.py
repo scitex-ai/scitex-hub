@@ -52,15 +52,26 @@ def _failure_cache_key(client_ip: str) -> str:
     return f"api_key_failures:{client_ip}"
 
 
+def _countable(client_ip: Optional[str]) -> bool:
+    """An address failures can be counted against.
+
+    ``"unknown"`` (no parseable peer) is not one: every such request would
+    share a single bucket, and one client could lock all the others out.
+    """
+    from apps.client_ip import UNKNOWN_IP
+
+    return bool(client_ip) and client_ip != UNKNOWN_IP
+
+
 def _is_throttled(client_ip: Optional[str]) -> bool:
-    if not client_ip:
+    if not _countable(client_ip):
         return False
     return int(cache.get(_failure_cache_key(client_ip), 0)) >= _limit()
 
 
 def _record_failure(client_ip: Optional[str], reason: str, prefix: str = "") -> None:
     count = None
-    if client_ip:
+    if _countable(client_ip):
         key = _failure_cache_key(client_ip)
         # add() starts the window only once; incr() never extends it.
         cache.add(key, 0, timeout=_window())

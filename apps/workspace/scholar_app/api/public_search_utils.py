@@ -35,7 +35,7 @@ def get_api_key(request: HttpRequest) -> str | None:
     return request.GET.get("api_key")
 
 
-def validate_api_key(api_key: str) -> tuple[bool, str]:
+def validate_api_key(api_key: str, client_ip: str | None = None) -> tuple[bool, str]:
     """Validate API key against database or environment."""
     from django.conf import settings
 
@@ -53,7 +53,7 @@ def validate_api_key(api_key: str) -> tuple[bool, str]:
     # The Hub's one validator: revoked, expired and deactivated-owner keys
     # are refused here exactly as on every other API surface. A database
     # error propagates instead of turning into "invalid key".
-    key_obj, _reason = resolve_api_key(api_key)
+    key_obj, _reason = resolve_api_key(api_key, client_ip)
     if key_obj is None:
         return False, "invalid"
     APIKey.objects.filter(pk=key_obj.pk).update(last_used_at=timezone.now())
@@ -69,7 +69,7 @@ def rate_limit(func: Callable) -> Callable:
         key_type = "anonymous"
 
         if api_key:
-            is_valid, key_type = validate_api_key(api_key)
+            is_valid, key_type = validate_api_key(api_key, get_client_ip(request))
             if not is_valid:
                 return JsonResponse({"error": "Invalid API key"}, status=401)
 

@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import override_settings
 
+from apps.client_ip import UNKNOWN_IP, get_scope_client_ip
 from apps.infra.accounts_app.auth import (
     KEY_INVALID,
     KEY_THROTTLED,
@@ -101,3 +102,31 @@ def test_failure_log_names_reason_and_address_but_not_the_key(caplog):
         True,
         False,
     )
+
+
+@override_settings(API_KEY_FAILED_LIMIT=LIMIT)
+def test_unknown_address_is_never_throttled(usable_key):
+    # Arrange: requests without a parseable peer must not share one bucket
+    _exhaust(UNKNOWN_IP)
+    # Act
+    key, _reason = resolve_api_key(usable_key, UNKNOWN_IP)
+    # Assert
+    assert key is not None
+
+
+def test_websocket_scope_address_uses_the_peer():
+    # Arrange: an untrusted peer cannot choose its bucket with a header
+    scope = {"client": (ATTACKER, 5000), "headers": [(b"x-real-ip", b"10.9.9.9")]}
+    # Act
+    address = get_scope_client_ip(scope)
+    # Assert
+    assert address == ATTACKER
+
+
+def test_websocket_scope_address_honours_a_trusted_proxy():
+    # Arrange
+    scope = {"client": ("127.0.0.1", 5000), "headers": [(b"x-real-ip", BYSTANDER.encode())]}
+    # Act
+    address = get_scope_client_ip(scope)
+    # Assert
+    assert address == BYSTANDER
