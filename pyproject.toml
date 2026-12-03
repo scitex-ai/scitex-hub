@@ -90,8 +90,10 @@ dependencies = [
     # 2.45.2 (2026-11-27): /apps/writer/ is served by the generic plugin mount
     # alone (the hub-side wrapper is retired); this floor is also enforced at
     # mount time (plugin_apps._version_incompatibility), and 2.45.2 declares
-    # mount_policy.requires_project for the project-less redirect.
-    "scitex-writer>=2.48.0",
+    # mount_policy.requires_project for the project-less redirect. 2.49.5 hands
+    # compile jobs to the sandboxed workers' uid (SCITEX_WRITER_COMPILE_SPOOL_OWNER)
+    # and exposes the worker parser the compose test checks its args against.
+    "scitex-writer>=2.49.5",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -118,8 +120,9 @@ dependencies = [
     # bottom border (no accent separator under the global header, operator
     # rule). Without this floor the fresh image fails the sibling-floor
     # preflight and the rebuild is refused. 0.5.6 is the PDF reader line with
-    # hub file links, clickable figures and the evidence claim pane.
-    "scitex-live-paper>=0.5.6",
+    # hub file links, clickable figures and the evidence claim pane. 0.5.7 adds
+    # the not-peer-reviewed stage notice (#162) and live-paper contract 1.4.0.
+    "scitex-live-paper>=0.5.7",
     # THE FOUR SIBLINGS HUB IMPORTS BUT NEVER DECLARED — measured 2026-09-03/04
     # inside the dev image built from `.[all]` (sha256:70be677c04bf): hub's
     # `all` extra pulls the umbrella BARE (`scitex>=2.29.3`, below), whose base

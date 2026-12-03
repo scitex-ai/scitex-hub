@@ -176,6 +176,9 @@ services:
       # scitex.writer specific
       - SCITEX_WRITER_CACHE_DIR=/app/.cache
       - SCITEX_WRITER_COMPILE_SPOOL=/var/spool/scitex-writer-compiles
+      # django runs as root in dev; the compile workers as uid 1000 (see
+      # writer_compile_public). Each job is handed to them before enqueue.
+      - SCITEX_WRITER_COMPILE_SPOOL_OWNER=1000:1000
       # SAC registry: the host fleet is bind-mounted at
       # /home/user/.scitex/agent-container (see volumes above) but SAC
       # resolves its registry HOME-relative by default, which inside this
@@ -254,14 +257,33 @@ services:
   # pids/memory/cpus. Only the spool is writable. The worker is stdlib-only
   # (scitex_writer/_rest/_pool.py), read from the mounted source. Two
   # containers = the 2 public slots; one member/paid worker.
+  #
+  # The image's ENTRYPOINT already runs a worker file, so the mounted one is
+  # set as `entrypoint:` and `command:` carries ONLY its arguments
+  # (tests/deployment/test_compile_worker_compose.py checks them against the
+  # worker's argparse). The workers run as uid 1000: the spool volume is
+  # handed to that uid once by writer_compile_spool_init, and django (root
+  # here) hands each job to it via SCITEX_WRITER_COMPILE_SPOOL_OWNER.
   # ------------------------------------------------------------------
+  writer_compile_spool_init:
+    image: scitex-writer-compile-worker:latest
+    entrypoint: ["sh", "-c", "chown 1000:1000 /spool && chmod 0755 /spool"]
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - writer_compile_spool:/spool
+    restart: "no"
+
   writer_compile_public: &writer_compile
     build:
       context: ../../../../scitex-writer
       dockerfile: scripts/containers/Dockerfile.compile-worker
     image: scitex-writer-compile-worker:latest
-    command: ["python3", "/scitex-writer/src/scitex_writer/_rest/_pool.py",
-              "--spool", "/spool", "--pool", "public"]
+    entrypoint: ["python3", "/scitex-writer/src/scitex_writer/_rest/_pool.py"]
+    command: ["--spool", "/spool", "--pool", "public"]
+    depends_on:
+      writer_compile_spool_init:
+        condition: service_completed_successfully
     network_mode: none
     read_only: true
     tmpfs:
@@ -281,8 +303,7 @@ services:
 
   writer_compile_member:
     <<: *writer_compile
-    command: ["python3", "/scitex-writer/src/scitex_writer/_rest/_pool.py",
-              "--spool", "/spool", "--pool", "member"]
+    command: ["--spool", "/spool", "--pool", "member"]
     deploy:
       replicas: 1
 
