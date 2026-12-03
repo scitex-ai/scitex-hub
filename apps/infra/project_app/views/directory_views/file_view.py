@@ -56,8 +56,10 @@ def project_file_view(request, username, slug, file_path):
 
     # Check access
     if not check_project_read_access(request, project):
-        messages.error(request, "You don't have permission to access this file.")
-        return redirect("project_app:detail", username=username, slug=slug)
+        # The same 404 as a missing project or file, in every mode: a file
+        # page of a project this visitor may not read reveals nothing, not
+        # even that the project exists (no redirect to the project page).
+        raise Http404("File not found")
 
     # In a project that has files on disk, a path that is not one of them (or
     # that this visitor may not read) is a 404 in every mode: a guessed path
