@@ -225,7 +225,8 @@ jobs:
         # (measured 2026-10-15: base-red family F1).
         run: |
           set -euo pipefail
-          npm install
+          # Exactly package-lock.json; fails if package.json disagrees.
+          npm ci --no-audit --no-fund
           npm run build
           # Same staging as screenshots.yml: DEBUG serving reads FINDERS
           # (STATICFILES_DIRS + app dirs), never STATIC_ROOT where the build

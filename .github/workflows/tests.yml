@@ -135,8 +135,17 @@ jobs:
         with:
           node-version: '20'
 
+      # npm ci installs exactly package-lock.json and fails if package.json
+      # disagrees with it, so a new upstream release cannot enter CI unseen
+      # (wasm-graphviz 1.32.0 did, through plain `npm install`). The lock is
+      # npm 11's; the node 20 runner's bundled npm 10 is upgraded first.
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Build with Vite
         run: npm run build
@@ -209,8 +218,16 @@ jobs:
         with:
           node-version: '20'
 
+      # No sibling checkouts here: npm ci links @scitex/ui and figrecipe-editor
+      # to the absent ../ paths exactly as `npm install` did, and the tests
+      # resolve the SDK through SCITEX_SDK_ROOT above.
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Run tests
         run: npm run test:run

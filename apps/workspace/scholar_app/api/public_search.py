@@ -20,7 +20,8 @@ Rate Limits:
 
 API Key Usage:
     Header: X-SCITEX-API-KEY: <your-key>
-    Or query param: ?api_key=<your-key>
+    Or header: Authorization: Bearer <your-key>
+    (A key in the URL, ?api_key=..., is refused with 400: URLs are logged.)
 
 Example Usage:
     curl "https://scitex.ai/api/v1/scholar/search/?q=neural+networks&limit=10"
@@ -226,7 +227,8 @@ def info(request: HttpRequest) -> HttpResponse:
             },
             "authentication": {
                 "header": "X-SCITEX-API-KEY: <your-key>",
-                "query_param": "?api_key=<your-key>",
+                "bearer": "Authorization: Bearer <your-key>",
+                "url": "refused (400): keys in URLs end up in logs",
                 "note": "API keys available at https://scitex.ai/accounts/api-keys/",
             },
             "response_fields": {

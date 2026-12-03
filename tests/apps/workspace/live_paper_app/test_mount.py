@@ -182,7 +182,10 @@ def test_explicit_project_resource_read_preserves_committed_selection(tmp_path):
         request.live_paper_evidence_links(Path("README.md")),
         preference.read_bytes(),
     ) == (
-        selected, "project", "selected", "/bundle-reader/selected/",
+        selected,
+        "project",
+        "selected",
+        "/bundle-reader/selected/",
         {
             "file": "/bundle-reader/selected/blob/data/run%20%231.py",
             "folder": "/bundle-reader/selected/data/",
@@ -219,3 +222,49 @@ def test_shared_project_uses_only_its_authorized_storage_root(tmp_path, monkeypa
         access = host.ProjectAccess("bundle-owner/shared", "Shared", alias, False)
         with pytest.raises(BundleAccessDenied):
             hub_resolver(request)
+
+
+@pytest.mark.django_db
+def test_viewed_project_names_the_selected_project_for_the_tab_title():
+    # Arrange
+    from django.contrib.auth.models import User
+
+    from apps.infra.project_app.models import Project
+    from apps.workspace.live_paper_app.mount import viewed_project
+
+    owner = User.objects.create_user(username="lp-title-owner", password="x-pw-title")
+    project = Project.objects.create(
+        owner=owner, name="Paper Title", slug="paper-title", visibility="private"
+    )
+    # Act
+    found = viewed_project("lp-title-owner/paper-title")
+    # Assert
+    assert found == project
+
+
+@pytest.mark.django_db
+def test_viewed_project_uses_the_requester_for_an_unqualified_selection():
+    # Arrange
+    from django.contrib.auth.models import User
+
+    from apps.infra.project_app.models import Project
+    from apps.workspace.live_paper_app.mount import viewed_project
+
+    owner = User.objects.create_user(username="lp-title-self", password="x-pw-self")
+    project = Project.objects.create(
+        owner=owner, name="Own Paper", slug="own-paper", visibility="private"
+    )
+    # Act
+    found = viewed_project("own-paper", "lp-title-self")
+    # Assert
+    assert found == project
+
+
+def test_viewed_project_is_none_for_a_selection_without_a_slug():
+    # Arrange
+    from apps.workspace.live_paper_app.mount import viewed_project
+
+    # Act
+    found = viewed_project("", "")
+    # Assert
+    assert found is None

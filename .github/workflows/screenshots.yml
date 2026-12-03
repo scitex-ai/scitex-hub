@@ -102,10 +102,16 @@ jobs:
         # present before `npm install`.
         run: bash scripts/apps/install_apps.sh
 
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install Node dependencies & build
         run: |
           set -euo pipefail
-          npm install
+          # Exactly package-lock.json; fails if package.json disagrees.
+          npm ci --no-audit --no-fund
           npm run build
 
           # PUT THE BUILT BUNDLE WHERE DEBUG STATIC SERVING CAN SEE IT.
