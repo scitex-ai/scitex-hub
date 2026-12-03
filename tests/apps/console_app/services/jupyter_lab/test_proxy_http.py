@@ -409,6 +409,25 @@ def test_row_pointing_outside_the_port_range_is_refused(
     assert response.status_code == 503
 
 
+def test_refusal_log_names_the_project_id_not_the_url_path(
+    proxy, settings, project, owner, upstream, caplog
+):
+    # Arrange
+    make_service(project, upstream.port)
+    settings.SCITEX_HUB_JUPYTER_PORT_MIN = upstream.port + 1
+    settings.SCITEX_HUB_JUPYTER_PORT_MAX = upstream.port + 1
+    client = _client(owner)
+    # Act
+    with caplog.at_level("WARNING"):
+        client.get(URL)
+    # Assert
+    assert [
+        r.getMessage().split(":")[0]
+        for r in caplog.records
+        if "refused" in r.getMessage()
+    ] == [f"JupyterLab proxy refused for project {project.pk}"]
+
+
 def test_unconfigured_hub_is_refused(proxy, settings, running, owner):
     # Arrange
     settings.SCITEX_HUB_JUPYTER_NODE = ""

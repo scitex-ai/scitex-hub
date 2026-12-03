@@ -206,7 +206,8 @@ def jupyter_proxy(request, username: str, slug: str, rest: str = ""):
             raise JupyterUnavailable("request path is not this service's base_url")
         path = upstream_path(target.base_url, rest)
     except JupyterUnavailable as exc:
-        logger.warning("JupyterLab proxy refused for %s/%s: %s", username, slug, exc)
+        # Log the resolved project id, never the URL-supplied owner/slug (log injection).
+        logger.warning("JupyterLab proxy refused for project %s: %s", project.pk, exc)
         return _unavailable(rest, "JupyterLab is not reachable for this project.")
     except ValueError:
         return HttpResponse("Bad path", status=400)
