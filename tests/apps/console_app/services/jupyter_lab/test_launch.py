@@ -256,8 +256,19 @@ def test_starting_again_does_not_submit_a_second_job(launch, owner, project):
     assert len(launch.calls("sbatch")) == 1
 
 
-def test_member_may_start_the_projects_jupyter(launch, member, project):
+def test_member_may_not_start_while_owner_only_is_on_by_default(
+    launch, member, project
+):
     # Arrange
+    # Act
+    # Assert
+    with pytest.raises(PermissionDenied):
+        _start(member, project)
+
+
+def test_member_may_start_when_owner_only_is_off(settings, launch, member, project):
+    # Arrange
+    settings.SCITEX_HUB_JUPYTER_OWNER_ONLY = False
     # Act
     service = _start(member, project)
     # Assert

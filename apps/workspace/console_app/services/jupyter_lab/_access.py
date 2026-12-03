@@ -42,13 +42,37 @@ def base_url_for(project) -> str:
     return f"/{project.owner.username}/{project.slug}/jupyter/"
 
 
+def owner_only() -> bool:
+    """``SCITEX_HUB_JUPYTER_OWNER_ONLY`` (Django setting, then env); default ON.
+
+    A JupyterLab is code execution as the owner's compute uid on the node. Until
+    job-uid sandboxing (network egress to the host's internal services,
+    filesystem reach) has been reviewed, members get no JupyterLab: only an
+    explicit false value (``0``/``false``/``no``/``off``) admits them.
+    """
+    import os
+
+    from django.conf import settings
+
+    raw = getattr(settings, "SCITEX_HUB_JUPYTER_OWNER_ONLY", None)
+    if raw is None:
+        raw = os.environ.get("SCITEX_HUB_JUPYTER_OWNER_ONLY", "")
+    if isinstance(raw, bool):
+        return raw
+    return str(raw).strip().lower() not in ("0", "false", "no", "off")
+
+
 def has_project_access(user, project) -> bool:
-    """Owner or member only. Public visibility and staff grant nothing here:
-    a JupyterLab is a shell on the compute node, not a page to read."""
+    """Owner only by default; owner or member when OWNER_ONLY is off.
+
+    Public visibility and staff grant nothing here: a JupyterLab is a shell on
+    the compute node, not a page to read."""
     if not getattr(user, "is_authenticated", False):
         return False
     if project.owner_id == user.pk:
         return True
+    if owner_only():
+        return False
     return project.memberships.filter(user=user).exists()
 
 

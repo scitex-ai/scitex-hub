@@ -141,8 +141,27 @@ def test_owner_gets_jupyters_body(running, owner):
     assert b"".join(response.streaming_content) == b'{"started": "now"}'
 
 
-def test_member_reaches_jupyter(running, member):
+def test_member_gets_404_while_owner_only_is_on_by_default(running, member):
     # Arrange
+    client = _client(member)
+    # Act
+    response = client.get(URL)
+    # Assert
+    assert response.status_code == 404
+
+
+def test_member_never_reaches_jupyter_while_owner_only(running, member, upstream):
+    # Arrange
+    client = _client(member)
+    # Act
+    client.get(URL)
+    # Assert
+    assert upstream.requests == []
+
+
+def test_member_reaches_jupyter_when_owner_only_is_off(settings, running, member):
+    # Arrange
+    settings.SCITEX_HUB_JUPYTER_OWNER_ONLY = False
     client = _client(member)
     # Act
     response = client.get(URL)

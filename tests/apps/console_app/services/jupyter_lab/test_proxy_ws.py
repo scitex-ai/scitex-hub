@@ -140,8 +140,29 @@ async def test_owner_is_connected(ws_proxy, owner):
     assert connected is True
 
 
-async def test_member_is_connected(ws_proxy, member):
+async def test_member_is_refused_while_owner_only_is_on_by_default(ws_proxy, member):
     # Arrange
+    user = member
+    # Act
+    connected = await _connected(user)
+    # Assert
+    assert connected is False
+
+
+async def test_member_never_reaches_jupyter_while_owner_only(
+    ws_proxy, member, ws_upstream
+):
+    # Arrange
+    user = member
+    # Act
+    await _connected(user)
+    # Assert
+    assert ws_upstream.handshakes == []
+
+
+async def test_member_is_connected_when_owner_only_is_off(settings, ws_proxy, member):
+    # Arrange
+    settings.SCITEX_HUB_JUPYTER_OWNER_ONLY = False
     user = member
     # Act
     connected = await _connected(user)

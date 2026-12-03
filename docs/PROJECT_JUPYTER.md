@@ -94,6 +94,7 @@ Read from Django settings, then the environment, then the default.
 | `SCITEX_HUB_JUPYTER_TIME` | `60` | `59` | minutes (`--time`) |
 | `SCITEX_HUB_JUPYTER_MAX_PER_PROJECT` | `1` | `1` | active services (any type) per project; a second start returns the active JupyterLab |
 | `SCITEX_HUB_JUPYTER_MAX_TOTAL` | `2` | `2` | active JupyterLabs across all projects; over it: "capacity reached", nothing submitted |
+| `SCITEX_HUB_JUPYTER_OWNER_ONLY` | on | on | only the project OWNER may start or open JupyterLab; members get the same 404/4404 as strangers. A JupyterLab is code execution as the owner's compute uid on the node, so members stay out until job-uid sandboxing (egress to the host's internal services, filesystem reach) is reviewed. Only an explicit `0`/`false`/`no`/`off` admits members. |
 | `SCITEX_HUB_JUPYTER_MAX_BODY_BYTES` | 64 MiB | default | HTTP request/response cap (fail closed) |
 | `SCITEX_HUB_JUPYTER_WS_MAX_MESSAGE_BYTES` | 64 MiB | default | WebSocket message cap (close 1009) |
 | `SCITEX_HUB_JUPYTER_PROXY_TIMEOUT` | `60` | default | seconds |
