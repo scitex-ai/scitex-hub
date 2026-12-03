@@ -194,6 +194,22 @@ class PublishedPapersTest(TestCase):
         # Assert
         assert response.status_code in (403, 405)
 
+    def test_published_folder_opens_for_a_visitor(self):
+        # Arrange (positive control for the 404 below)
+        client = Client()
+        # Act
+        response = client.get(f"/{OWNER}/paper-latest/data/")
+        # Assert
+        assert response.status_code == 200
+
+    def test_folder_outside_the_published_files_is_404(self):
+        # Arrange
+        client = Client()
+        # Act
+        response = client.get(f"/{OWNER}/paper-latest/data/cohort_b_heldout/")
+        # Assert
+        assert response.status_code == 404
+
     def test_published_file_opens_for_a_visitor(self):
         # Arrange (positive control for the 404 below)
         client = Client()

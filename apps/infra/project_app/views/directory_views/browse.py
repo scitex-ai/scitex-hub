@@ -81,9 +81,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
     try:
         full_directory_path = full_directory_path.resolve()
         if not validate_path_in_project(project_path, full_directory_path):
-            logger.warning(
-                "Rejected out-of-project directory: %s", full_directory_path
-            )
+            logger.warning("Rejected out-of-project directory: %s", full_directory_path)
             messages.error(request, "Invalid directory path.")
             return redirect("project_app:detail", username=username, slug=slug)
     except (OSError, RuntimeError):
@@ -93,10 +91,10 @@ def project_directory_dynamic(request, username, slug, directory_path):
         messages.error(request, "Invalid directory path.")
         return redirect("project_app:detail", username=username, slug=slug)
 
-    # Check if directory exists
-    if not full_directory_path.exists():
-        messages.error(request, f"Directory '{directory_path}' not found.")
-        return redirect("project_app:detail", username=username, slug=slug)
+    # A directory that is not there is a 404, like a missing file: a guessed
+    # path answers the same whether it never existed or was never published.
+    if not full_directory_path.is_dir():
+        raise Http404("Directory not found")
 
     # Get directory contents
     contents = []
@@ -246,9 +244,7 @@ def project_directory(request, username, slug, directory, subpath=None):
             messages.error(request, "Invalid directory path.")
             return redirect("project_app:detail", username=username, slug=slug)
     except (OSError, RuntimeError):
-        logger.warning(
-            "Failed to resolve directory: %s", directory_path, exc_info=True
-        )
+        logger.warning("Failed to resolve directory: %s", directory_path, exc_info=True)
         messages.error(request, "Invalid directory path.")
         return redirect("project_app:detail", username=username, slug=slug)
 
