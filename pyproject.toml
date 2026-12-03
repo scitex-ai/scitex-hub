@@ -379,7 +379,9 @@ all = [
     "scitex-sdk[gui]>=0.5.5",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
-    "scitex-clew[gui]>=0.42.0",
+    # 0.42.1 adds the [graph] extra, which carries the drawing engine
+    # (figrecipe>=0.47.2).
+    "scitex-clew[gui,graph]>=0.42.1",
     "scitex-agent-container>=0.42.1",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -695,7 +697,9 @@ dev = [
     "scitex-sdk[gui]>=0.5.5",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
-    "scitex-clew[gui]>=0.42.0",
+    # 0.42.1 adds the [graph] extra, which carries the drawing engine
+    # (figrecipe>=0.47.2).
+    "scitex-clew[gui,graph]>=0.42.1",
     "scitex-agent-container>=0.42.1",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
