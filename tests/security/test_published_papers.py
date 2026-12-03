@@ -21,6 +21,7 @@ One assertion per test (STX-TQ007).
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -39,7 +40,9 @@ pytest.importorskip("scitex_live_paper", reason="scitex-live-paper not installed
 
 pytestmark = [pytest.mark.security]
 
-OWNER = "papers-owner"
+#: One owner per test process: parallel workers (pytest-xdist) each create
+#: this owner's project directories on disk, so they must not share them.
+OWNER = f"papers-owner-{os.getpid()}"
 PUBLISHED = (
     f"paper={OWNER}/paper-latest, paper/v0.1={OWNER}/paper-v0-1, "
     f"hidden={OWNER}/paper-private"
