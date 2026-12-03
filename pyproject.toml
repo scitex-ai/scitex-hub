@@ -91,7 +91,7 @@ dependencies = [
     # alone (the hub-side wrapper is retired); this floor is also enforced at
     # mount time (plugin_apps._version_incompatibility), and 2.45.2 declares
     # mount_policy.requires_project for the project-less redirect.
-    "scitex-writer>=2.47.0",
+    "scitex-writer>=2.48.0",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -378,7 +378,10 @@ all = [
     "scitex-agentic-journal>=0.1.0a4",
     # 0.44.1 first publishes the scope capability declarations required by
     # the SDK's fail-closed project-jail admission.
-    "figrecipe[app,editor]>=0.45.1",
+    "figrecipe[app,editor]>=0.46.2",
+    # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
+    # that the public light compute tier serves (settings_api_tier).
+    "scitex-stats[server]>=1.2.0",
     # --- Django stack (web framework + DRF + auth + ORM + ASGI) ---
     "Django>=5.2.11",
     "djangorestframework>=3.16",
@@ -682,7 +685,10 @@ dev = [
     "scitex-agentic-journal>=0.1.0a4",
     # 0.44.1 first publishes the scope capability declarations required by
     # the SDK's fail-closed project-jail admission.
-    "figrecipe[app,editor]>=0.45.1",
+    "figrecipe[app,editor]>=0.46.2",
+    # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
+    # that the public light compute tier serves (settings_api_tier).
+    "scitex-stats[server]>=1.2.0",
     # Same floor as [all], and it must STAY the same — the two are swept
     # together by tests/config/test_shell_pane_contract_floor.py, which reads
     # every dependency group rather than one, precisely so the copies cannot
