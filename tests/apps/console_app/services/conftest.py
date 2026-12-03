@@ -37,7 +37,13 @@ if name == "sbatch":
         sys.exit(1)
     print(job_id if "--parsable" in argv else f"Submitted batch job {{job_id}}")
 elif name == "squeue":
-    print("RUNNING" if "--job" in argv else "")
+    # FAKE_SQUEUE_STATE: the state reported for --job (default RUNNING);
+    # "GONE" answers like SLURM for a job it no longer knows.
+    state = cfg.get("FAKE_SQUEUE_STATE", "RUNNING")
+    if "--job" in argv and state == "GONE":
+        sys.stderr.write("slurm_load_jobs error: Invalid job id specified\n")
+        sys.exit(1)
+    print(state if "--job" in argv else "")
 elif name == "sinfo":
     print("node01 idle")
 elif name == "srun":

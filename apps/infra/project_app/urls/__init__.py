@@ -67,6 +67,28 @@ def _public_live_paper_patterns():
     ]
 
 
+def _project_jupyter_patterns():
+    """``<slug>/jupyter/`` proxy to the project's JupyterLab (SLURM job).
+
+    Owner/member only; see apps/workspace/console_app/services/jupyter_lab.
+    [] when the console app is not installed.
+    """
+    try:
+        from apps.workspace.console_app.services.jupyter_lab._proxy_http import (
+            jupyter_proxy,
+        )
+    except ImportError:
+        return []
+    return [
+        path("<slug:slug>/jupyter/", jupyter_proxy, name="project_jupyter"),
+        path(
+            "<slug:slug>/jupyter/<path:rest>",
+            jupyter_proxy,
+            name="project_jupyter_path",
+        ),
+    ]
+
+
 def project_wrapper_with_feature(feature_urls):
     """
     Helper to create URL patterns that include slug parameter
@@ -133,6 +155,8 @@ urlpatterns = [
     # private one unless the caller is a member). Before the "<slug>/"
     # includes: their directory catch-all would read "live/" as a folder.
     *_public_live_paper_patterns(),
+    # Before the "<slug>/" includes for the same reason (directory catch-all).
+    *_project_jupyter_patterns(),
     # Pull Requests feature - /pulls/ prefix
     path("<slug:slug>/pulls/", include("apps.infra.project_app.urls.pull_requests")),
     # Pull Request compare (separate from /pulls/ - GitHub pattern)

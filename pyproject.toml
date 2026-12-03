@@ -421,6 +421,10 @@ all = [
     # --- HTTP / async server / API ---
     "fastapi>=0.109",
     "uvicorn[standard]>=0.27",
+    # Upstream WebSocket client of the project JupyterLab proxy
+    # (services/jupyter_lab/_proxy_ws.py). Was transitive via uvicorn[standard];
+    # >=15.0 for the asyncio client's `proxy=` argument (set to None there).
+    "websockets>=15.0",
     "python-multipart>=0.0.31",
     # `requests` moved to [project.dependencies] — it is a top-level import of
     # the shipped CLI, not an optional extra. See the comment there.
@@ -638,6 +642,7 @@ dev = [
     # unguarded, so a fresh `pip install -e .[dev]` must include them too
     # to be self-sufficient (no `pytest.importorskip` dance).
     "channels>=4.3",
+    "websockets>=15.0",
     "celery[redis]>=5.4,<5.6",
     "fastmcp>=2.14.5",
     "paramiko>=3.4",
