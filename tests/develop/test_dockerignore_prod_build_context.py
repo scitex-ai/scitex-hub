@@ -340,6 +340,30 @@ def test_nested_env_files_are_excluded_from_the_build_context(matcher, path):
     )
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "GITIGNORED",
+        "GITIGNORED/logs/fig-preview-rollback-a9e575e4/x.log",
+        "GITIGNORED/security/report.md",
+    ],
+)
+def test_local_gitignored_state_is_excluded_from_the_build_context(matcher, path):
+    """Untracked local state is bind-mounted at runtime, never built in."""
+    # Arrange
+    reason = "a root-owned 0700 dir under GITIGNORED/logs failed the dev build"
+
+    # Act
+    excluded = matcher.is_excluded(path)
+
+    # Assert
+    assert excluded, (
+        f"{path} still reaches the build context ({reason}: 'error from "
+        "sender: open ...: permission denied', 2026-12-03). Containers only "
+        "bind-mount GITIGNORED/logs; add 'GITIGNORED/' to .dockerignore."
+    )
+
+
 @pytest.mark.parametrize("path", LIVE_LANDING_DEMOS)
 def test_live_landing_demo_videos_are_still_included(matcher, path):
     """The positive control — and the outage this file exists to prevent."""
