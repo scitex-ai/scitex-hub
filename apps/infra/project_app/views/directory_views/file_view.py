@@ -59,6 +59,15 @@ def project_file_view(request, username, slug, file_path):
         messages.error(request, "You don't have permission to access this file.")
         return redirect("project_app:detail", username=username, slug=slug)
 
+    # In a project that has files on disk, a path that is not one of them (or
+    # that this visitor may not read) is a 404 in every mode: a guessed path
+    # answers the same whether it never existed or was never published, never
+    # "200 with an empty viewer". A project with no directory yet keeps the
+    # empty tree for a plain link.
+    result = get_file_context(request, username, slug, file_path)
+    if result is None and _has_project_directory(project):
+        raise Http404("File not found")
+
     # A plain /blob/<path> link opens the file-tree Project UI with the file
     # open in the viewer (operator 2026-09-14: one Project UI on every entry
     # point). Explicit modes (?mode=raw|download|edit|blame) and
@@ -74,8 +83,6 @@ def project_file_view(request, username, slug, file_path):
             repository_view_url=f"/{username}/{slug}/blob/{file_path}?view=repository",
         )
 
-    # Get file context
-    result = get_file_context(request, username, slug, file_path)
     if result is None:
         if mode in ("raw", "download"):
             raise Http404
@@ -227,6 +234,14 @@ def _read_and_render_file(full_file_path, file_ext, file_name, file_size):
 
     except UnicodeDecodeError:
         return "binary", f"Binary file ({file_size:,} bytes)", None, None
+
+
+def _has_project_directory(project) -> bool:
+    from apps.infra.project_app.services.project_filesystem import (
+        get_project_filesystem_manager,
+    )
+
+    return get_project_filesystem_manager(project.owner).get_project_root_path(project) is not None
 
 
 # EOF

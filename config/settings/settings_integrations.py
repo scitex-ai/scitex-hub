@@ -208,5 +208,14 @@ SCITEX_HUB_SHOWCASE_PROJECT = (
     or ""
 ).strip()
 
+# Papers this deployment publishes under /papers/<alias>/ ("alias=owner/slug",
+# comma-separated; an alias may carry a version, e.g.
+# "clew=me/clew-paper, clew/v0.1=me/clew-paper-v0-1"). A named project that is
+# PUBLIC is readable read-only by visitors through its Live Paper, like the
+# showcase. Empty publishes nothing.
+SCITEX_HUB_PUBLISHED_PAPERS = (
+    _getenv_alias("SCITEX_HUB_PUBLISHED_PAPERS", "") or ""
+).strip()
+
 
 # EOF
