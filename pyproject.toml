@@ -90,8 +90,10 @@ dependencies = [
     # 2.45.2 (2026-11-27): /apps/writer/ is served by the generic plugin mount
     # alone (the hub-side wrapper is retired); this floor is also enforced at
     # mount time (plugin_apps._version_incompatibility), and 2.45.2 declares
-    # mount_policy.requires_project for the project-less redirect.
-    "scitex-writer>=2.48.0",
+    # mount_policy.requires_project for the project-less redirect. 2.49.5 hands
+    # compile jobs to the sandboxed workers' uid (SCITEX_WRITER_COMPILE_SPOOL_OWNER)
+    # and exposes the worker parser the compose test checks its args against.
+    "scitex-writer>=2.49.5",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
