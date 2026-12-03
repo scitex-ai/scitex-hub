@@ -115,10 +115,16 @@ def build_batch_script(
         ]
     )
     log_dir = str(PurePosixPath(log_path).parent)
+    # A root broker submits with --uid, and the job inherits the hub's HOME
+    # (/root), which the job uid cannot write: JupyterLab then fails writing
+    # its runtime/kernel files under ~/.local. Give the job a private HOME it
+    # owns, next to its log.
+    job_home = str(PurePosixPath(log_dir) / "home")
     return (
         "#!/bin/bash\n"
         "set -u\n"
         f"mkdir -p -m 700 {q(log_dir)} && exec >>{q(log_path)} 2>&1\n"
+        f"mkdir -p -m 700 {q(job_home)} && export HOME={q(job_home)}\n"
         'echo "scitex-hub jupyter: job ${SLURM_JOB_ID:-?} on $(hostname)'
         f' port {int(port)}"\n'
         f"export JUPYTER_TOKEN={q(token)}\n"

@@ -174,6 +174,23 @@ def test_script_serves_under_the_project_base_url(launch, owner, project):
     assert "--ServerApp.base_url=/alice/eeg/jupyter/" in _script(launch)
 
 
+def test_script_gives_the_job_a_private_home_next_to_its_log(launch, owner, project):
+    # Arrange
+    # Act
+    service = _start(owner, project)
+    # Assert
+    home = service.config["log_path"].rsplit("/", 1)[0] + "/home"
+    assert f"export HOME={home}" in _script(launch)
+
+
+def test_script_never_leaves_the_hubs_root_home_to_the_job(launch, owner, project):
+    # Arrange
+    # Act
+    _start(owner, project)
+    # Assert
+    assert "export HOME=/root" not in _script(launch)
+
+
 def test_script_refuses_to_move_to_another_port(launch, owner, project):
     # Arrange
     # Act
