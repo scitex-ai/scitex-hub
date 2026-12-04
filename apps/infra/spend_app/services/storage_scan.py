@@ -1,0 +1,88 @@
+"""How much storage a user OWNS — the one measurement the quota enforces.
+
+Measured root: the user's workspace jail ``data/users/<username>/`` (projects
+under ``proj/`` plus the home the terminal and the Files app write to). The
+quota gate (:func:`gate.check_storage_quota`), Spend controls and the profile
+page all read this figure, so what is shown is what is enforced.
+
+What does NOT count (platform-owned, or counted elsewhere):
+
+* **symlinks are never followed.** A link to a shared image, a shared cache or
+  another tree costs the user nothing; the link itself is a few bytes and is
+  ignored. (Following them let one ``ln -s`` to a platform SIF fill a quota.)
+* **hard links count once.** The same inode reached by two names is one file.
+* **platform-owned directories** named in
+  ``config/settings/quotas.py`` ``STORAGE_PLATFORM_OWNED_DIRS`` (the Apptainer /
+  Singularity image caches the runtime fills when it pulls the shared images),
+  relative to the workspace root.
+* backup snapshots and per-user container builds live outside the root
+  (``$BASE_DIR/backups``, ``MEDIA_ROOT/user_containers``); the latter has its
+  own ceiling, ``USER_CONTAINER_MAX_SIZE_GB``.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from django.conf import settings
+
+
+def workspace_root(user) -> Path:
+    """``data/users/<username>/`` — the tree the user can write."""
+    return Path(settings.BASE_DIR) / "data" / "users" / user.username
+
+
+def platform_owned_dirs() -> tuple[str, ...]:
+    from config.settings.quotas import STORAGE_PLATFORM_OWNED_DIRS
+
+    return tuple(STORAGE_PLATFORM_OWNED_DIRS)
+
+
+def tree_bytes(root: Path, *, skip: tuple[str, ...] = ()) -> int:
+    """Bytes of the regular files under ``root``.
+
+    Never follows symlinks, counts each inode once, and skips the ``skip``
+    paths (relative to ``root``). An unreadable entry is skipped, not fatal.
+    """
+    root = Path(root)
+    if root.is_symlink() or not root.is_dir():
+        return 0
+    skipped = {os.path.normpath(os.path.join(root, s)) for s in skip}
+    seen: set[tuple[int, int]] = set()
+    total = 0
+    stack = [str(root)]
+    while stack:
+        directory = stack.pop()
+        try:
+            entries = list(os.scandir(directory))
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                if entry.is_symlink():
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    if os.path.normpath(entry.path) not in skipped:
+                        stack.append(entry.path)
+                    continue
+                if not entry.is_file(follow_symlinks=False):
+                    continue
+                st = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if st.st_nlink > 1:
+                key = (st.st_dev, st.st_ino)
+                if key in seen:
+                    continue
+                seen.add(key)
+            total += st.st_size
+    return total
+
+
+def user_storage_bytes(user) -> int:
+    """The bytes ``user`` owns, as the storage quota counts them."""
+    return tree_bytes(workspace_root(user), skip=platform_owned_dirs())
+
+
+__all__ = ["platform_owned_dirs", "tree_bytes", "user_storage_bytes", "workspace_root"]

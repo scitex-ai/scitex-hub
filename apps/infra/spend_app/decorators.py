@@ -34,6 +34,13 @@ def refusal_response(request, exc: gate.Refused):
     return HttpResponse(exc.message, status=exc.http_status, content_type="text/plain")
 
 
+def _body_bytes(request) -> int:
+    try:
+        return max(0, int(request.META.get("CONTENT_LENGTH") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def storage_write(view):
     """Refuse a WRITE when storage is read-only (cap reached / restricted) or
     the upload would break the storage quota. Reads and deletes are never
@@ -43,6 +50,10 @@ def storage_write(view):
     def wrapper(request, *args, **kwargs):
         if request.method in ("POST", "PUT", "PATCH"):
             sizes = [f.size for files in request.FILES.lists() for f in files[1]]
+            if not sizes:
+                # A JSON / text save carries its content in the body: count it,
+                # so a quota cannot be filled one "save" at a time.
+                sizes = [_body_bytes(request)]
             try:
                 gate.require_storage_write(
                     getattr(request, "user", None), incoming_sizes=sizes
