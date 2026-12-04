@@ -198,8 +198,8 @@ def scitex_api_keys(request):
                     name=name,
                     scopes=["scholar:read", "scholar:write"],  # Default scopes
                 )
-            except APIKeyLimitReached as exc:
-                messages.error(request, str(exc))
+            except APIKeyLimitReached:
+                messages.error(request, APIKey.limit_message(request.user))
                 return redirect("public_app:scitex_api_keys")
 
             # Store the full key in session to show once

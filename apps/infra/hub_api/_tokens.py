@@ -186,8 +186,10 @@ def create_token(call) -> dict:
         key, secret = APIKey.create_key(
             user=user_of(call), name=name, scopes=scopes, expires_at=expires_at
         )
-    except APIKeyLimitReached as exc:
-        raise ApiProblem(409, "hub.token_limit", str(exc)) from None
+    except APIKeyLimitReached:
+        raise ApiProblem(
+            409, "hub.token_limit", APIKey.limit_message(user_of(call))
+        ) from None
     return serialize(key, secret)
 
 

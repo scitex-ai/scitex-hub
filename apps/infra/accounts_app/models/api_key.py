@@ -75,14 +75,22 @@ class APIKey(models.Model):
     def check_quota(cls, user) -> None:
         """Refuse a new key past ``max_api_keys`` (config/settings/quotas.py,
         per-user override in console_app.UserQuota)."""
+        if cls.live_count(user) >= cls.key_limit(user):
+            raise APIKeyLimitReached(cls.limit_message(user))
+
+    @classmethod
+    def key_limit(cls, user) -> int:
         from config.settings.quotas import get_user_quotas
 
-        limit = int(get_user_quotas(user)["project"]["max_api_keys"])
-        if cls.live_count(user) >= limit:
-            raise APIKeyLimitReached(
-                f"You already have {limit} active API keys, the limit. Revoke or "
-                "delete one in Settings > API keys to create another."
-            )
+        return int(get_user_quotas(user)["project"]["max_api_keys"])
+
+    @classmethod
+    def limit_message(cls, user) -> str:
+        """The user-facing refusal text (mint sites send this, never ``str(exc)``)."""
+        return (
+            f"You already have {cls.key_limit(user)} active API keys, the limit. "
+            "Revoke or delete one in Settings > API keys to create another."
+        )
 
     @classmethod
     def generate_key(cls):

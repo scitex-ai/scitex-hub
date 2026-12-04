@@ -125,8 +125,11 @@ def create_api_key(request):
                 scopes=scopes,
                 expires_at=expires_at,
             )
-        except APIKeyLimitReached as exc:
-            return JsonResponse({"success": False, "error": str(exc)}, status=409)
+        except APIKeyLimitReached:
+            return JsonResponse(
+                {"success": False, "error": APIKey.limit_message(request.user)},
+                status=409,
+            )
 
         return JsonResponse(
             {

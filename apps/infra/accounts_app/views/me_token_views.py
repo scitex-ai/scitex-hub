@@ -207,9 +207,10 @@ def api_me_token_mint(request):
             name=name,
             scopes=requested_scopes,
         )
-    except APIKeyLimitReached as exc:
+    except APIKeyLimitReached:
         return Response(
-            {"success": False, "error": str(exc)}, status=status.HTTP_409_CONFLICT
+            {"success": False, "error": APIKey.limit_message(user)},
+            status=status.HTTP_409_CONFLICT,
         )
     logger.info(
         "account_token_mint ok: username=%r ok=True scopes=%s",

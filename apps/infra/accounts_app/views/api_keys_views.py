@@ -47,8 +47,8 @@ def handle_create_api_key(request):
             # API-A005: a key nobody scoped reads, and writes nothing.
             scopes=scopes or list(DEFAULT_SCOPES),
         )
-    except APIKeyLimitReached as exc:
-        messages.error(request, str(exc))
+    except APIKeyLimitReached:
+        messages.error(request, APIKey.limit_message(request.user))
         return None
     messages.success(request, f'API key "{name}" created successfully!')
     return full_key
