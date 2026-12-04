@@ -17,6 +17,8 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import messages
 
+from .create_helpers import report_creation_failure
+
 logger = logging.getLogger(__name__)
 
 TEMPLATE_LABELS = {"minimal": "SciTeX Minimal", "research": "SciTeX Full"}
@@ -100,8 +102,7 @@ def handle_gitea_creation(request, project):
                 f'Repository "{project.name}" already exists in Gitea. Please choose a different name.',
             )
         else:
-            messages.error(request, f"Failed to create repository: {error_msg}")
-        logger.error(f"Gitea creation failed for {project.slug}: {e}")
+            report_creation_failure(request, "The repository could not be created.", e)
         return False
 
 
@@ -126,7 +127,7 @@ def handle_github_import(request, project, manager, git_url):
             return False
 
     except Exception as e:
-        messages.error(request, f"Failed to import from Git: {str(e)}")
+        report_creation_failure(request, "Importing from Git failed.", e)
         return False
 
 
@@ -249,8 +250,7 @@ def handle_app_template_creation(request, project, manager):
         )
         logger.info("Scaffolded %d files for app %s", len(created), app_name)
     except Exception as e:
-        logger.exception("App scaffold failed for %s", app_name)
-        messages.error(request, f"Could not create the app scaffold: {e}")
+        report_creation_failure(request, "Could not create the app scaffold.", e)
         return False
 
     if not _publish(request, project_dir, "Initialize SciTeX app scaffold", "app"):

@@ -1,6 +1,6 @@
 <!-- Create Form Actions Partial -->
 <div class="form-actions">
     <button type="submit" class="btn btn-success">Create Repository</button>
-    <a href="/{{ user.username }}/projects/"
+    <a href="{% url 'my_projects_app:index' %}"
        class="btn btn-outline-secondary">Cancel</a>
 </div>
