@@ -1,6 +1,6 @@
 """Hand a signed-in user over to their own JupyterLab on the notebook site (design 6.2).
 
-``POST /apps/console/api/services/<owner>/<slug>/jupyter/open/`` (hub CSRF,
+``POST /apps/console/services/<owner>/<slug>/jupyter/open/`` (hub CSRF,
 same origin). The answer is a small page that form-POSTs a 60-second,
 single-use token to ``https://<label>.<NB_DOMAIN>/_scitex/handoff``. A form
 POST keeps the token out of URLs, browser history and Referer headers. Only

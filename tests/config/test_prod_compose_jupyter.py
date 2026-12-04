@@ -144,10 +144,11 @@ def test_the_gateway_mounts_only_the_session_sockets(base):
     ]
 
 
-def test_publicsuffixlist_is_pinned_exactly():
-    # Arrange
+def test_publicsuffixlist_has_a_dated_floor_and_an_upper_bound():
+    # Arrange: package metadata takes ranges, never == (scitex-dev PS-237); the
+    # floor fixes the oldest list data the guard may run with.
     text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
     # Act
     specs = re.findall(r'"publicsuffixlist([^"]*)"', text)
     # Assert
-    assert specs and all(s.startswith("==") for s in specs)
+    assert specs and all(re.fullmatch(r">=1\.1\.2\.2026\d{4},<1\.2", s) for s in specs)

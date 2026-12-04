@@ -33,9 +33,11 @@ urlpatterns = [
         name="api_service_start",
     ),
     path(
-        "api/services/<str:username>/<str:project_slug>/jupyter/open/",
+        # Not an API: a top-level browser navigation that answers an HTML page
+        # auto-posting the hand-off token to the notebook site (design 6.2).
+        "services/<str:username>/<str:project_slug>/jupyter/open/",
         service_api_jupyter_open.jupyter_open,
-        name="api_service_jupyter_open",
+        name="service_jupyter_open",
     ),
     path(
         "api/services/<str:service_id>/stop/",
