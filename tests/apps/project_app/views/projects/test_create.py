@@ -136,17 +136,21 @@ def test_creating_from_each_tab_opens_the_project(client, new_user, tab):
         (root / SCAFFOLD_MARKERS[tab]).exists() if root else None,
         _git(root, "status", "--porcelain") if root else None,
         (
-            _git(root, "rev-parse", "HEAD")
-            == _gitea_branch_sha(new_user.username, project.slug)
-        )
-        if root
-        else None,
-        client.get(f"/{new_user.username}/{project.slug}/").status_code
-        if project
-        else None,
+            (
+                _git(root, "rev-parse", "HEAD")
+                == _gitea_branch_sha(new_user.username, project.slug)
+            )
+            if root
+            else None
+        ),
+        (
+            client.get(f"/{new_user.username}/{project.slug}/").status_code
+            if project
+            else None
+        ),
     ) == (
         302,
-        f"/{new_user.username}/{project.slug if project else '?'}/",
+        f"/{new_user.username}/{project.slug if project else '?'}/get-started/",
         True,
         "",
         True,
