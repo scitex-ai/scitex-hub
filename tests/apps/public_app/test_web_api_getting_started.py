@@ -177,12 +177,13 @@ def test_examples_use_the_requesting_host_not_production(db):
     # Act
     html = client.get(DOCS).content.decode()
     examples = _parse(html).examples
+    origins = {
+        (urlsplit(url).scheme, urlsplit(url).hostname)
+        for _status, text in examples
+        for url in [_curl(text, "unused")["url"]]
+    }
     # Assert
-    assert (
-        bool(examples),
-        all("http://dev.example.org/" in text for _status, text in examples),
-        any("scitex.ai" in text for _status, text in examples),
-    ) == (True, True, False)
+    assert (bool(examples), origins) == (True, {("http", "dev.example.org")})
 
 
 def test_every_documented_request_answers_json_with_the_documented_status(
