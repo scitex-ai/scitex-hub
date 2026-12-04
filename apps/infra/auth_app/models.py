@@ -513,7 +513,7 @@ class LoginHistory(models.Model):
 import logging
 
 from django.contrib.auth.signals import user_logged_in
-from django.db.models.signals import post_save, pre_delete
+from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 logger = logging.getLogger(__name__)
@@ -533,19 +533,13 @@ def save_user_profile(sender, instance, **kwargs):
         instance.auth_profile.save()
 
 
-@receiver(pre_delete, sender=User)
-def delete_gitea_user(sender, instance, **kwargs):
-    """Delete corresponding Gitea user when Django user is deleted"""
-    try:
-        from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
-
-        client = GiteaClient()
-        client.delete_user(instance.username)
-        logger.info(f"Deleted Gitea user: {instance.username}")
-    except GiteaAPIError as e:
-        logger.warning(f"Failed to delete Gitea user {instance.username}: {e}")
-    except Exception as e:
-        logger.error(f"Error deleting Gitea user {instance.username}: {e}")
+# Gitea / workspace / store cleanup on user deletion is NOT a signal any more:
+# the old pre_delete receiver called DELETE /admin/users/<name> without purge,
+# which Gitea refuses for a user who owns repositories, and only logged a
+# warning -- so every deleted user with a project kept their Gitea account
+# (UX audit M11). Deletion goes through
+# apps.infra.accounts_app.services.account_deletion.delete_user_account, which
+# records each artifact's outcome and fails loud.
 
 
 @receiver(user_logged_in)
