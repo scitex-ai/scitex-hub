@@ -44,8 +44,8 @@ PRICING_CARD_NOTE = {
 
 # The signup line is the shared plan story (settings.CLOUD_PLAN, 2026-12-04).
 SIGNUP_CARD_NOTE = {
-    "en": "There is no subscription and no card is needed to sign up.",
-    "ja": "サブスクリプションはなく、登録時にカードは不要です。",
+    "en": "no card is needed to sign up.",
+    "ja": "登録にカードは不要です。",
 }
 
 RETIRED_ACADEMIC_BENEFITS = (
