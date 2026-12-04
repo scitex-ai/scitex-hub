@@ -98,7 +98,9 @@ dependencies = [
     # request); with no store it refuses clearly instead of StoreTargetError.
     # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
     # store through their own env; the server's store is never inherited.
-    "scitex-writer>=2.49.8",
+    # 2.49.10: a refused/failed compile says why (status `failure` field, reason
+    # beside the lamp); api/annotations never 500s when its store is unavailable.
+    "scitex-writer>=2.49.10",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
