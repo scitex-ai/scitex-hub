@@ -115,7 +115,7 @@ def parse_request(raw: bytes) -> tuple[str, dict]:
         raise ProtocolError("bad_encoding")
     try:
         obj = json.loads(text)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         raise ProtocolError("bad_json") from None
     if not isinstance(obj, dict):
         raise ProtocolError("bad_json", "not an object")

@@ -6,15 +6,20 @@
 * project deleted: all its active sessions stop before the rows cascade away.
 
 Stops go through ``stop_service``, so isolated sessions are cancelled by the
-host helper (the hub uid cannot scancel another uid's job). Errors are
-logged and never block the membership change itself.
+host helper (the hub uid cannot scancel another uid's job). A cancel that
+cannot be confirmed leaves the row ``stopping`` (retried, CRITICAL alarm)
+and never blocks the membership change itself.
+
+Also (review M5): deleting a session row (for example through a user-delete
+cascade) cancels its job first and is REFUSED if that cannot be confirmed;
+an ownership transfer stops the previous owner's sessions.
 """
 
 from __future__ import annotations
 
 import logging
 
-from django.db.models.signals import post_delete, post_save, pre_delete
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
 from apps.infra.project_app.models import Project, ProjectMembership
@@ -78,3 +83,50 @@ def stop_rw_on_downgrade(sender, instance, created, **kwargs):
 @receiver(pre_delete, sender=Project, dispatch_uid="jupyter_stop_on_project_deleted")
 def stop_on_project_deleted(sender, instance, **kwargs):
     _stop(_active(instance.pk))
+
+
+# -- review M5: account deletion and ownership transfer --------------------------
+
+
+class JupyterCancelUnconfirmed(Exception):
+    """A running JupyterLab job could not be cancelled; the deletion is refused."""
+
+
+@receiver(
+    pre_delete, sender=ProjectService, dispatch_uid="jupyter_cancel_before_row_delete"
+)
+def cancel_before_row_delete(sender, instance, **kwargs):
+    """Every path that deletes a session row (user delete cascade, project
+    delete, admin) cancels its job first. If the cancel cannot be confirmed,
+    the deletion is refused: a job must never outlive the row that tracks it."""
+    from ._isolation import is_isolated_row
+    from ._status import STOPPING, _cancel
+
+    if instance.status not in (*ACTIVE, STOPPING) or not is_isolated_row(instance):
+        return
+    if not (instance.config or {}).get("slurm_job_id"):
+        return  # never submitted (e.g. the launcher's failed-submit cleanup)
+    if not _cancel(instance):
+        raise JupyterCancelUnconfirmed(
+            f"JupyterLab session {instance.service_id} could not be cancelled; "
+            "deletion refused (retry when the host helper is reachable)"
+        )
+
+
+@receiver(pre_save, sender=Project, dispatch_uid="jupyter_remember_owner")
+def remember_owner(sender, instance, **kwargs):
+    instance._jupyter_prev_owner_id = (
+        Project.objects.filter(pk=instance.pk)
+        .values_list("owner_id", flat=True)
+        .first()
+        if instance.pk
+        else None
+    )
+
+
+@receiver(post_save, sender=Project, dispatch_uid="jupyter_stop_on_owner_transfer")
+def stop_on_owner_transfer(sender, instance, created, **kwargs):
+    prev = getattr(instance, "_jupyter_prev_owner_id", None)
+    if created or prev is None or prev == instance.owner_id:
+        return
+    _stop(_active(instance.pk, user_id=prev))

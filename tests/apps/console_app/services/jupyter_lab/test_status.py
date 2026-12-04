@@ -186,7 +186,7 @@ def test_stop_cancels_a_legacy_rows_slurm_job(slurm, owner, project, upstream):
 
 def test_stop_marks_the_service_stopped(slurm, owner, project, upstream):
     # Arrange
-    service = make_service(project, upstream.port)
+    service = make_service(project, upstream.port, isolation=None)
     # Act
     ProjectServiceManager().stop_service(owner, str(service.service_id))
     # Assert
@@ -195,7 +195,7 @@ def test_stop_marks_the_service_stopped(slurm, owner, project, upstream):
 
 def test_stop_closes_the_workload_as_a_user_stop(slurm, owner, project, upstream):
     # Arrange
-    service = make_service(project, upstream.port)
+    service = make_service(project, upstream.port, isolation=None)
     row = _with_workload(service)
     # Act
     ProjectServiceManager().stop_service(owner, str(service.service_id))
@@ -217,7 +217,7 @@ def test_idle_cleanup_cancels_a_legacy_rows_slurm_job(slurm, project, upstream):
 
 def test_idle_cleanup_closes_the_workload_as_idle(slurm, project, upstream):
     # Arrange
-    service = make_service(project, upstream.port)
+    service = make_service(project, upstream.port, isolation=None)
     row = _with_workload(service)
     ProjectService.objects.filter(pk=service.pk).update(
         last_accessed=service.started_at.replace(year=2000)

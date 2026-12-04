@@ -14,6 +14,7 @@ import logging
 import os
 import socket
 import struct
+import threading
 import time
 
 from . import __version__, accounts, jobs, projects, sif
@@ -25,6 +26,7 @@ from .system import HostCommandError
 
 logger = logging.getLogger("scitex_jupyter_helper")
 READ_TIMEOUT = 5.0
+MAX_CONCURRENT = 16
 
 
 def peer_uid_pid(conn: socket.socket) -> tuple[int, int]:
@@ -111,6 +113,10 @@ def handle(cfg: Config, state: State, conn: socket.socket) -> None:
         entry["outcome"] = "io_error"
         logger.error("io error: %s", exc)
         reply = encode_reply(False, error="io_error")
+    except Exception:  # anything else: still audited and answered (review I4)
+        entry["outcome"] = "internal_error"
+        logger.exception("internal error")
+        reply = encode_reply(False, error="internal_error")
     # Audit BEFORE replying: the record of an action must exist by the time
     # the caller learns its outcome (and a client can then rely on it).
     _audit(cfg, entry)
@@ -135,10 +141,20 @@ def serve(cfg: Config, socket_path: str) -> None:
     os.chmod(socket_path, 0o660)
     srv.listen(16)
     logger.info("listening on %s (hub uid %s)", socket_path, cfg.hub_uid)
+    # One thread per connection, at most MAX_CONCURRENT at once, so a slow or
+    # idle caller (or a long relabel) never stalls a cancel (review M4).
+    slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+
+    def worker(conn):
+        try:
+            with conn:
+                handle(cfg, state, conn)
+        except Exception:  # never let one request stop the service
+            logger.exception("unhandled error")
+        finally:
+            slots.release()
+
     while True:
         conn, _ = srv.accept()
-        with conn:
-            try:
-                handle(cfg, state, conn)
-            except Exception:  # never let one request stop the service
-                logger.exception("unhandled error")
+        slots.acquire()
+        threading.Thread(target=worker, args=(conn,), daemon=True).start()

@@ -46,7 +46,9 @@ class JobSpec:
     apptainer: Path
     token: str
     max_pids: int
-    mode: str  # "rw" | "ro"
+    mode: str
+    max_log_mb: int = 50
+    max_file_mb: int = 4096  # "rw" | "ro"
 
 
 def render(spec: JobSpec) -> str:
@@ -71,7 +73,9 @@ def render(spec: JobSpec) -> str:
         "#!/bin/bash",
         "set -euo pipefail",
         "umask 007",
-        f"exec >>{q(str(sess / 'log'))} 2>&1",
+        # The log is capped: everything goes through head -c, which stops
+        # writing at max_log_mb (review M3).
+        f"exec > >(head -c {int(spec.max_log_mb) * 1024 * 1024} >>{q(str(sess / 'log'))}) 2>&1",
         'echo "scitex-jupyter: job ${SLURM_JOB_ID:-?} on $(hostname)'
         ' uid $(id -u) gid $(id -g) groups $(id -G)"',
         # SLURM adds the account's primary (private, memberless) group to the
@@ -87,6 +91,8 @@ def render(spec: JobSpec) -> str:
         # fails with EINVAL whenever the inherited soft limit is above N.
         f"ulimit -u {int(spec.max_pids)}",
         "ulimit -Hc 0",
+        # No single file may exceed max_file_mb (RLIMIT_FSIZE, 1 KiB blocks).
+        f"ulimit -f {int(spec.max_file_mb) * 1024}",
         f"export APPTAINERENV_JUPYTER_TOKEN={q(spec.token)}",
         " ".join(
             [
