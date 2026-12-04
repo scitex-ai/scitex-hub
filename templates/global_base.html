@@ -28,6 +28,7 @@
         {% include 'global_base_partials/global_head_meta.html' %}
         {% include 'global_base_partials/global_head_styles.html' %}
         <!-- Umami Analytics (privacy-focused, no cookies) -->
+        {# The ONLY Umami include: no partial or leaf shell may add another (pageviews double-count). #}
         {% if UMAMI_WEBSITE_ID %}
             <script defer
                     src="{{ UMAMI_SCRIPT_URL }}"

@@ -5,6 +5,12 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
+# Re-exported for existing ``from apps.infra.auth_app.models import ...`` users.
+from apps.infra.auth_app.academic_domains import (  # noqa: F401
+    JAPANESE_ACADEMIC_DOMAINS,
+    is_japanese_academic_email,
+)
+
 # Account-linking tables (scitex.ai identity: one verified address -> one
 # human -> many provider identities). They live in their own package next to
 # the logic that uses them; re-exported here because Django's app registry
@@ -15,49 +21,11 @@ from apps.infra.auth_app.account_linking.models import (  # noqa: F401
     VerifiedEmail,
 )
 
-# Japanese Academic domains to recognize
-JAPANESE_ACADEMIC_DOMAINS = [
-    # Japanese Academic (.ac.jp) - All academic institutions
-    ".ac.jp",
-    ".u-tokyo.ac.jp",
-    ".kyoto-u.ac.jp",
-    ".osaka-u.ac.jp",
-    ".tohoku.ac.jp",
-    ".nagoya-u.ac.jp",
-    ".kyushu-u.ac.jp",
-    ".hokudai.ac.jp",
-    ".tsukuba.ac.jp",
-    ".hiroshima-u.ac.jp",
-    ".kobe-u.ac.jp",
-    ".waseda.jp",
-    ".keio.ac.jp",
-    # Government Research Institutions (.go.jp)
-    ".go.jp",  # Broader government research support
-    ".riken.jp",
-    ".aist.go.jp",
-    ".nict.go.jp",
-    ".jaxa.jp",
-    ".jst.go.jp",
-    ".nims.go.jp",
-    ".nies.go.jp",
-]
-
-
-def is_japanese_academic_email(email):
-    """Check if email belongs to Japanese academic institution"""
-    if not email:
-        return False
-    try:
-        domain = email.lower().split("@")[1]
-        # Check if domain matches exactly or ends with the academic domain
-        for academic_domain in JAPANESE_ACADEMIC_DOMAINS:
-            # Remove leading dot for exact matching
-            clean_domain = academic_domain.lstrip(".")
-            if domain == clean_domain or domain.endswith(academic_domain):
-                return True
-        return False
-    except (IndexError, AttributeError):
-        return False
+# Its own module, next to the code that writes it; re-exported so Django's app
+# registry (which only auto-imports ``<app>.models``) sees the table.
+from apps.infra.auth_app.mail_delivery_record import (  # noqa: F401
+    MailDeliveryAttempt,
+)
 
 
 class UserProfile(models.Model):
@@ -508,62 +476,3 @@ class LoginHistory(models.Model):
             success=success,
             failure_reason=failure_reason,
         )
-
-
-import logging
-
-from django.contrib.auth.signals import user_logged_in
-from django.db.models.signals import post_save
-from django.dispatch import receiver
-
-logger = logging.getLogger(__name__)
-
-
-@receiver(post_save, sender=User)
-def create_user_profile(sender, instance, created, **kwargs):
-    """Automatically create UserProfile when User is created"""
-    if created:
-        UserProfile.objects.create(user=instance)
-
-
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save UserProfile when User is saved"""
-    if hasattr(instance, "auth_profile"):
-        instance.auth_profile.save()
-
-
-# Gitea / workspace / store cleanup on user deletion is NOT a signal any more:
-# the old pre_delete receiver called DELETE /admin/users/<name> without purge,
-# which Gitea refuses for a user who owns repositories, and only logged a
-# warning -- so every deleted user with a project kept their Gitea account
-# (UX audit M11). Deletion goes through
-# apps.infra.accounts_app.services.account_deletion.delete_user_account, which
-# records each artifact's outcome and fails loud.
-
-
-@receiver(user_logged_in)
-def log_user_login(sender, request, user, **kwargs):
-    """Automatically log when a user logs in"""
-    try:
-        # Determine login method
-        method = "email"  # Default
-        if hasattr(request, "session"):
-            # Check if this was a social login
-            sociallogin = request.session.get("socialaccount_sociallogin")
-            if sociallogin:
-                provider = sociallogin.get("account", {}).get("provider", "")
-                if provider in ["google", "github"]:
-                    method = provider
-
-        LoginHistory.log_login(user, request, method=method)
-
-        # Also update UserProfile login tracking
-        if hasattr(user, "auth_profile"):
-            user.auth_profile.last_login_at = timezone.now()
-            user.auth_profile.total_login_count += 1
-            user.auth_profile.save(update_fields=["last_login_at", "total_login_count"])
-
-        logger.info(f"Login recorded: {user.username} via {method}")
-    except Exception as e:
-        logger.error(f"Failed to log login for {user.username}: {e}")

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 
-from .models import EmailVerification, LoginHistory, UserProfile
+from .models import EmailVerification, LoginHistory, MailDeliveryAttempt, UserProfile
 
 
 class UserProfileInline(admin.StackedInline):
@@ -135,3 +135,27 @@ class LoginHistoryAdmin(admin.ModelAdmin):
 # Re-register UserAdmin
 admin.site.unregister(User)
 admin.site.register(User, UserAdmin)
+
+
+@admin.register(MailDeliveryAttempt)
+class MailDeliveryAttemptAdmin(admin.ModelAdmin):
+    """Read-only: rows are written by apps.infra.auth_app.mail_delivery."""
+
+    list_display = (
+        "created_at",
+        "purpose",
+        "ok",
+        "reason",
+        "smtp_code",
+        "tries",
+        "recipient_domain",
+    )
+    list_filter = ("ok", "purpose", "reason")
+    date_hierarchy = "created_at"
+    readonly_fields = list_display
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

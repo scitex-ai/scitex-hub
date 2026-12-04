@@ -691,13 +691,18 @@ RUN uv pip install --system --no-cache \
     # 2.43.19 was the qualified public plugin/section implementation.
     # 2.45.2 (2026-11-27): mounted by the GENERIC plugin mount (hub-side
     # writer wrapper retired); manifest declares mount_policy.requires_project.
-    "scitex-writer==2.45.2" \
+    # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
+    # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
+    # 2.49.8: its engine subprocesses get the same store via their own env.
+    "scitex-writer==2.49.8" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
     # published wheel: clone_template / clone_scitex_minimal /
     # clone_template_result / CloneOutcome all exported.
-    "scitex-template==0.7.1" \
+    # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
+    # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
+    "scitex-template==0.7.4" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.

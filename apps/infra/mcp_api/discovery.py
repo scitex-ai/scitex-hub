@@ -73,6 +73,12 @@ def _tool_name_to_url_path(name: str) -> str:
 
 def _is_excluded(name: str) -> bool:
     """Return True if this tool should NOT be exposed as REST."""
+    from .store_bound import is_store_bound
+
+    # Opens the process environment's claim store, never a tenant's
+    # (store_bound.py); per-project claim work has scoped leaf APIs.
+    if is_store_bound(name):
+        return True
     names = [name]
     # Current and legacy Hub mount names must retain the same deny rules.
     if name.startswith(("cloud_", "hub_")):

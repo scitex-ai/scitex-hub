@@ -10478,3 +10478,12 @@ msgstr "リポジトリ、原稿ワークスペース、サンプルを準備し
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "seconds"
 msgstr "秒"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+msgid "6-digit verification code"
+msgstr "6 桁の確認コード"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+#, python-format
+msgid "Digit %(n)s of 6"
+msgstr "6 桁中 %(n)s 桁目"
