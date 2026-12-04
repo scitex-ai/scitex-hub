@@ -201,6 +201,28 @@ def test_a_cookie_domain_in_the_same_registrable_domain_is_refused(settings):
         _isolated.require_notebook_domain()
 
 
+def test_n5_a_wildcard_allowed_hosts_still_compares_against_the_hub_origin(settings):
+    # Arrange: dev settings leave only "*" in ALLOWED_HOSTS.
+    settings.ALLOWED_HOSTS = ["*"]
+    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = "https://scitex.ai"
+    settings.SCITEX_HUB_JUPYTER_NB_DOMAIN = "nb.scitex.ai"
+    # Act
+    # Assert
+    with pytest.raises(ValidationError, match="registrable domain"):
+        _isolated.require_notebook_domain()
+
+
+def test_n5_no_concrete_hub_host_refuses(settings):
+    # Arrange: "*" only and no hub origin: nothing to compare against.
+    settings.ALLOWED_HOSTS = ["*"]
+    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = ""
+    settings.SCITEX_HUB_JUPYTER_NB_DOMAIN = "scitexusercontent.com"
+    # Act
+    # Assert
+    with pytest.raises(ValidationError, match="HUB_ORIGIN"):
+        _isolated.require_notebook_domain()
+
+
 def test_a_separate_registrable_domain_is_accepted(settings):
     # Arrange
     settings.ALLOWED_HOSTS = ["scitex.ai", "localhost", "127.0.0.1"]

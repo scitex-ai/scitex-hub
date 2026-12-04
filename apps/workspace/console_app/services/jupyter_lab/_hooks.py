@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 
+from django.contrib.auth.signals import user_logged_out
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
@@ -130,3 +131,21 @@ def stop_on_owner_transfer(sender, instance, created, **kwargs):
     if created or prev is None or prev == instance.owner_id:
         return
     _stop(_active(instance.pk, user_id=prev))
+
+
+# -- review L6: logout revokes notebook cookies -----------------------------------
+
+
+@receiver(user_logged_out, dispatch_uid="jupyter_bump_cookie_gen_on_logout")
+def bump_cookie_gen_on_logout(sender, request, user, **kwargs):
+    """Every notebook cookie of this user stops working (the gateway compares
+    the cookie's generation with the row's)."""
+    if user is None or user.pk is None:
+        # Account deletion logs the user out after the row is gone; its
+        # sessions were already cancelled by the deletion hooks (review M5).
+        return
+    from ._row import update_service
+
+    for service in ProjectService.objects.filter(user=user, status__in=ACTIVE):
+        # Incremented under the row lock, never a stale whole-config save (review N1).
+        update_service(service, bump=["cookie_gen"])
