@@ -175,9 +175,9 @@ def test_row_without_a_slurm_job_is_closed_as_stopped(slurm, project, upstream):
     assert status == "stopped"
 
 
-def test_stop_cancels_the_slurm_job(slurm, owner, project, upstream):
-    # Arrange
-    service = make_service(project, upstream.port)
+def test_stop_cancels_a_legacy_rows_slurm_job(slurm, owner, project, upstream):
+    # Arrange: rows not started by the helper are cancelled with scancel.
+    service = make_service(project, upstream.port, isolation=None)
     # Act
     ProjectServiceManager().stop_service(owner, str(service.service_id))
     # Assert
@@ -203,9 +203,9 @@ def test_stop_closes_the_workload_as_a_user_stop(slurm, owner, project, upstream
     assert WorkloadSession.objects.get(pk=row.pk).stop_reason == "user"
 
 
-def test_idle_cleanup_cancels_the_slurm_job(slurm, project, upstream):
-    # Arrange
-    service = make_service(project, upstream.port)
+def test_idle_cleanup_cancels_a_legacy_rows_slurm_job(slurm, project, upstream):
+    # Arrange: rows not started by the helper are cancelled with scancel.
+    service = make_service(project, upstream.port, isolation=None)
     ProjectService.objects.filter(pk=service.pk).update(
         last_accessed=service.started_at.replace(year=2000)
     )

@@ -61,7 +61,7 @@ def test_owner_start_is_refused_until_the_isolated_launcher_exists(
     # Arrange
     # Act
     # Assert
-    with pytest.raises(JupyterNotIsolated, match="isolated container"):
+    with pytest.raises(JupyterNotIsolated, match="JupyterLab is disabled"):
         _start(owner, project, as_root=as_root)
 
 

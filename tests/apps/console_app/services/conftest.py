@@ -43,7 +43,11 @@ elif name == "squeue":
     if "--job" in argv and state == "GONE":
         sys.stderr.write("slurm_load_jobs error: Invalid job id specified\n")
         sys.exit(1)
-    print(state if "--job" in argv else "")
+    if "--format=%U" in argv:
+        # FAKE_SQUEUE_UID: the numeric uid reported for the job.
+        print(cfg.get("FAKE_SQUEUE_UID", ""))
+    else:
+        print(state if "--job" in argv else "")
 elif name == "sinfo":
     print("node01 idle")
 elif name == "srun":

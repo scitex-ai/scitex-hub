@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import http.client
 import logging
+import re
+import socket
 import subprocess
 import time
 
@@ -27,11 +29,13 @@ from apps.workspace.console_app.models import WorkloadSession
 
 from ..user_process_env import user_process_env
 from ._access import ACTIVE, JupyterUnavailable, target_for
+from ._isolation import is_isolated_row
 from ._settings import JupyterSettings, load_settings
 
 logger = logging.getLogger(__name__)
 
 SLURM_TIMEOUT = 10
+_SOCKET_PATH_RE = re.compile(r"\A/[A-Za-z0-9._/-]{1,300}/run/jupyter\.sock\Z")
 GONE = "GONE"
 #: squeue states after which the job will never serve again.
 ENDED = frozenset(
@@ -76,8 +80,59 @@ def squeue_state(job_id: str) -> str | None:
     return lines[0].upper() if lines else GONE
 
 
+class _UnixHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, path: str, timeout: float):
+        super().__init__("localhost", timeout=timeout)
+        self._path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self._path)
+
+
+def _probe_isolated(service, cfg: JupyterSettings) -> bool:
+    """Isolated rows: Jupyter listens on a Unix socket in its session dir."""
+    config = service.config or {}
+    path, token = config.get("socket_path"), config.get("token")
+    if not isinstance(path, str) or not _SOCKET_PATH_RE.match(path):
+        return False
+    if not isinstance(token, str) or len(token) < 32:
+        return False
+    conn = _UnixHTTPConnection(path, cfg.probe_timeout)
+    try:
+        conn.request("GET", "/api/status", headers={"Authorization": f"token {token}"})
+        response = conn.getresponse()
+        response.read(4096)
+        return response.status == 200
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        conn.close()
+
+
+def squeue_uid(job_id: str) -> int | None:
+    """The numeric uid SLURM runs the job as, or None if it cannot be read."""
+    try:
+        result = subprocess.run(
+            ["squeue", "--job", str(job_id), "--noheader", "--format=%U"],
+            capture_output=True,
+            text=True,
+            timeout=SLURM_TIMEOUT,
+            env=user_process_env(),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    value = result.stdout.strip()
+    return int(value) if result.returncode == 0 and value.isdigit() else None
+
+
 def probe(service, cfg: JupyterSettings) -> bool:
     """True when Jupyter answers its status API with the service token."""
+    # Sessions started by the helper listen on a Unix socket in their
+    # session dir; only those rows carry socket_path.
+    if (service.config or {}).get("socket_path"):
+        return _probe_isolated(service, cfg)
     try:
         target = target_for(service, cfg)
     except JupyterUnavailable as exc:
@@ -152,6 +207,17 @@ def refresh_status(service, cfg: JupyterSettings | None = None, *, max_age: int 
         reason = StopReason.EXPIRED if state == "TIMEOUT" else StopReason.COMPLETED
         _finish(service, "stopped" if healthy else "error", reason)
         return service.status
+    if state == "RUNNING" and is_isolated_row(service):
+        # Defence in depth: the job must run as the uid this row was started for.
+        uid = squeue_uid(job_id)
+        if uid is not None and uid != config.get("uid"):
+            logger.error(
+                "JupyterLab %s job %s runs as uid %s, expected %s: cancelling",
+                service.service_id, job_id, uid, config.get("uid"),
+            )  # fmt: skip
+            _cancel(service)
+            _finish(service, "error", StopReason.LOST)
+            return service.status
     new = "starting"
     if state == "RUNNING" and cfg is not None and probe(service, cfg):
         new = "running"
@@ -179,9 +245,24 @@ def cancel_job(job_id: str) -> bool:
     return result.returncode == 0
 
 
-def stop_service(service, reason: str) -> None:
-    """``scancel`` the job (if any), mark the row stopped, close its workload."""
+def _cancel(service) -> None:
+    """Cancel the row's job: isolated rows through the helper (the hub uid
+    cannot scancel another uid's job), older rows with scancel."""
+    if is_isolated_row(service):
+        from ._helper_client import HelperError
+        from ._isolated import IsolatedLauncher
+
+        try:
+            IsolatedLauncher.from_settings().cancel(service)
+        except (HelperError, ValidationError) as exc:
+            logger.error("JupyterLab %s: helper cancel failed: %s", service.service_id, exc)
+        return
     job_id = (service.config or {}).get("slurm_job_id")
     if job_id:
         cancel_job(job_id)
+
+
+def stop_service(service, reason: str) -> None:
+    """Cancel the job (if any), mark the row stopped, close its workload."""
+    _cancel(service)
     _finish(service, "stopped", reason)

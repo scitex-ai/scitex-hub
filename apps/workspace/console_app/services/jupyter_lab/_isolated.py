@@ -1,0 +1,281 @@
+"""The isolated launcher: a JupyterLab per (project, user), started only through the host helper.
+
+Design (scitex-hub GITIGNORED/design/jupyter-isolation-20261204.md, 5.1-5.3):
+
+* the job runs as the STARTING user's compute uid (never the hub's, never
+  another member's), with the project's group as its only shared group,
+  inside host Apptainer with no network: all enforced by the root helper;
+* each member starts and reaches only their own session; members with read
+  permission get the project mounted read-only;
+* the hub keeps no TCP target: Jupyter listens on a Unix socket in the
+  session dir, and the browser path is the own-origin gateway (phase 3).
+  Until then the hub proxy refuses these rows (no gateway_host), so starting
+  a session does not expose it on the hub origin.
+
+Every precondition is checked before anything is written. A helper refusal
+leaves no service row and no workload row.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import secrets
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from apps.workspace.console_app.models import ProjectService, WorkloadSession
+
+from ..slurm.tags import SlurmTags
+from ._access import ACTIVE, SERVICE_TYPE
+from ._helper_client import HelperClient, HelperError
+from ._isolation import ISOLATION_MARKER, JupyterNotIsolated
+from ._settings import JupyterSettings, _raw, load_settings
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_PROJECT_GID_BASE = 1_000_000
+_DOMAIN_RE = re.compile(
+    r"\A(?=.{1,253}\Z)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\Z"
+)
+_SOCKET_RE = re.compile(r"\A/[A-Za-z0-9._/-]{1,200}\Z")
+WRITE_LEVELS = ("write", "admin")
+WRITE_ROLES = ("owner", "admin")
+
+
+def project_gid(project) -> int:
+    """The project's group id on the compute host: base + primary key.
+
+    Deterministic, so no allocation table is needed. The helper records
+    project id -> (gid, path) on first use and refuses any later mismatch,
+    which covers a restored database that reuses primary keys.
+    """
+    raw = getattr(settings, "SCITEX_HUB_PROJECT_GID_BASE", None)
+    if raw is None:
+        raw = os.environ.get("SCITEX_HUB_PROJECT_GID_BASE", "")
+    base = int(raw) if str(raw).strip() else DEFAULT_PROJECT_GID_BASE
+    return base + int(project.pk)
+
+
+def _helper_socket() -> str:
+    path = _raw("HELPER_SOCKET")
+    if not path:
+        raise JupyterNotIsolated(
+            "JupyterLab is disabled: SCITEX_HUB_JUPYTER_HELPER_SOCKET is not set "
+            "(no isolated launcher on this server)"
+        )
+    if not _SOCKET_RE.match(path):
+        raise JupyterNotIsolated(
+            "SCITEX_HUB_JUPYTER_HELPER_SOCKET has an invalid value"
+        )
+    return path
+
+
+def _hub_hosts() -> list[str]:
+    hosts = [
+        h.lstrip(".").lower()
+        for h in getattr(settings, "ALLOWED_HOSTS", [])
+        if h != "*"
+    ]
+    for name in ("SESSION_COOKIE_DOMAIN", "CSRF_COOKIE_DOMAIN"):
+        value = getattr(settings, name, None)
+        if value:
+            hosts.append(str(value).lstrip(".").lower())
+    return hosts
+
+
+def require_notebook_domain() -> str:
+    """The separate site notebooks are served from (design 6.4), or refuse.
+
+    It must be set, look like a DNS name, and must not be any hub host or
+    a parent of one: hub cookies must never be sent to notebook pages.
+    """
+    domain = _raw("NB_DOMAIN").lower()
+    if not domain:
+        raise JupyterNotIsolated(
+            "JupyterLab is disabled: SCITEX_HUB_JUPYTER_NB_DOMAIN (the notebook site) is not set"
+        )
+    if not _DOMAIN_RE.match(domain):
+        raise JupyterNotIsolated("SCITEX_HUB_JUPYTER_NB_DOMAIN is not a valid domain")
+    for host in _hub_hosts():
+        if host == domain or host.endswith("." + domain):
+            raise JupyterNotIsolated(
+                "SCITEX_HUB_JUPYTER_NB_DOMAIN must not be the hub's host or a parent of it"
+            )
+    return domain
+
+
+def session_mode(user, project) -> str:
+    """``rw`` for the owner and write/admin members, ``ro`` for read members."""
+    if project.owner_id == user.pk:
+        return "rw"
+    membership = project.memberships.filter(user=user).first()
+    if membership is None:
+        raise ValidationError("JupyterLab: not a member of this project")
+    if membership.permission_level in WRITE_LEVELS or membership.role in WRITE_ROLES:
+        return "rw"
+    return "ro"
+
+
+def _pick_slot(cfg: JupyterSettings, project) -> int:
+    """A per-project slot number for the row (``port`` column; no TCP port is used)."""
+    used = set(
+        ProjectService.objects.filter(project=project).values_list("port", flat=True)
+    )
+    for slot in range(cfg.port_min, cfg.port_max + 1):
+        if slot not in used:
+            return slot
+    raise ValidationError("JupyterLab capacity reached for this project")
+
+
+class IsolatedLauncher:
+    def __init__(self, client: HelperClient):
+        self.client = client
+
+    @classmethod
+    def from_settings(cls) -> "IsolatedLauncher":
+        """Build the launcher, or raise :class:`JupyterNotIsolated` (fail closed)."""
+        require_notebook_domain()
+        client = HelperClient(_helper_socket())
+        try:
+            health = client.health()
+        except HelperError as exc:
+            raise JupyterNotIsolated(
+                f"JupyterLab is disabled: the isolated launcher is not available ({exc.code})"
+            )
+        if health.get("sif_verified") is not True:
+            raise JupyterNotIsolated(
+                "JupyterLab is disabled: the container image failed its checksum"
+            )
+        return cls(client)
+
+    # -- start ---------------------------------------------------------------
+
+    def start(self, user, project, identity) -> ProjectService:
+        from ..workload_sessions import abandon_workload, begin_workload, bind_job
+        from ._status import refresh_status
+
+        cfg = load_settings()
+        mode = session_mode(user, project)
+        existing = (
+            ProjectService.objects.filter(
+                project=project, user=user, service_type=SERVICE_TYPE, status__in=ACTIVE
+            )
+            .order_by("-started_at")
+            .first()
+        )
+        if (
+            existing is not None
+            and (existing.config or {}).get("isolation") == ISOLATION_MARKER
+        ):
+            refresh_status(existing, cfg)
+            if existing.status in ACTIVE:
+                return existing
+        active_in_project = ProjectService.objects.filter(
+            project=project, status__in=ACTIVE
+        )
+        if active_in_project.count() >= cfg.max_per_project:
+            raise ValidationError(
+                f"Service limit reached: at most {cfg.max_per_project} per project"
+            )
+        if (
+            ProjectService.objects.filter(
+                service_type=SERVICE_TYPE, status__in=ACTIVE
+            ).count()
+            >= cfg.max_total
+        ):
+            raise ValidationError("JupyterLab capacity reached; try again later")
+
+        gid = project_gid(project)
+        try:
+            self.client.ensure_identity(identity.uid, user.username)
+            self.client.ensure_project(
+                project_id=project.pk,
+                gid=gid,
+                owner=project.owner.username,
+                slug=project.slug,
+                relabel=not active_in_project.exists(),
+            )
+        except HelperError as exc:
+            raise ValidationError(
+                f"JupyterLab could not prepare the project: {exc.code}"
+            )
+
+        token = secrets.token_urlsafe(32)
+        with transaction.atomic():
+            service = ProjectService.objects.create(
+                project=project,
+                user=user,
+                service_type=SERVICE_TYPE,
+                port=_pick_slot(cfg, project),
+                status="starting",
+                config={
+                    "isolation": ISOLATION_MARKER,
+                    "mode": mode,
+                    "uid": identity.uid,
+                    "gid": gid,
+                    "token": token,
+                    "origin_label": secrets.token_hex(13),
+                },
+            )
+        row = begin_workload(
+            user_id=user.pk,
+            tags=SlurmTags.for_project(project.pk),
+            workload=WorkloadSession.WORKLOAD_SERVICE,
+            extra_tags={"scitex.service": str(service.service_id)},
+            cpus=cfg.cpus,
+            memory_gb=cfg.mem_gb,
+            max_seconds=cfg.time_minutes * 60,
+            label=SERVICE_TYPE,
+        )
+        try:
+            out = self.client.submit(
+                service_id=str(service.service_id),
+                project_id=project.pk,
+                uid=identity.uid,
+                token=token,
+                mode=mode,
+                cpus=cfg.cpus,
+                mem_gb=cfg.mem_gb,
+                time_min=cfg.time_minutes,
+            )
+        except HelperError as exc:
+            logger.error(
+                "JupyterLab submit refused for project %s: %s", project.pk, exc.code
+            )
+            abandon_workload(row)
+            service.delete()
+            raise ValidationError(f"JupyterLab could not be started: {exc.code}")
+        bind_job(row, out["job_id"])
+        service.config = {
+            **service.config,
+            "slurm_job_id": str(out["job_id"]),
+            "socket_path": out["socket_path"],
+            "log_path": out["log_path"],
+        }
+        service.save(update_fields=["config"])
+        logger.info(
+            "JupyterLab %s submitted: job %s as uid %s (%s)",
+            service.service_id, out["job_id"], identity.uid, mode,
+        )  # fmt: skip
+        return service
+
+    # -- stop ----------------------------------------------------------------
+
+    def cancel(self, service) -> None:
+        try:
+            self.client.cancel(str(service.service_id))
+        except HelperError as exc:
+            if exc.code != "unknown_session":
+                raise
+
+
+def launcher_or_none() -> IsolatedLauncher | None:
+    """The launcher if the host helper is configured and healthy; else None (no raise)."""
+    try:
+        return IsolatedLauncher.from_settings()
+    except JupyterNotIsolated:
+        return None
