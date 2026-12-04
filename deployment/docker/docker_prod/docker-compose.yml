@@ -224,6 +224,56 @@ services:
       timeout: 3s
       retries: 5
 
+  # Per-project Clew store (docs/deployment/clew-project-store.md).
+  #
+  # A DEDICATED PostgreSQL, separate from the app database above: it holds one
+  # row-level-security tenant namespace per project owner, reached by that
+  # owner's own unprivileged login, and nothing else. The Hub's provisioner
+  # connection (SCITEX_HUB_STORE_PROVISIONER_DSN -> this service) creates
+  # tenants and per-project scopes on first use; scitex_sdk.host.store_access
+  # then hands each request its project's tenant DSN + scope, which the writer
+  # editor compile and the Clew app use. Without it every project with Clew
+  # records is refused ("Clew records are not configured for this project yet")
+  # and the editor compile refuses manuscripts with registered claims.
+  #
+  # Opt-in by profile until the deployment has generated its secrets:
+  #   COMPOSE_PROFILES=clew-store   (in ../envs/.env.prod)
+  # The `${...:-}` defaults (not `:?`) keep every OTHER service parseable on a
+  # host that has not rolled this out yet (compose interpolates the whole file,
+  # profiles included); the image and bootstrap.sh refuse empty secrets, so a
+  # half-configured store never comes up.
+  #
+  # No `ports:`: only containers on scitex-network reach it.
+  clew_store:
+    image: postgres:15.15-alpine@sha256:aa7b1ef595e165f0b780162e3a41edd0a7ed3ea672eb8a0f81615ba725e62bc5
+    profiles: ["clew-store"]
+    volumes:
+      - clew_store_data:/var/lib/postgresql/data
+      # Runs once on the volume's first initialisation; re-run by hand with
+      #   scripts/deploy/compose.sh prod exec clew_store clew-store-bootstrap
+      - ./clew-store/bootstrap.sh:/docker-entrypoint-initdb.d/10-clew-store-bootstrap.sh:ro
+      - ./clew-store/bootstrap.sh:/usr/local/bin/clew-store-bootstrap:ro
+    shm_size: 128mb
+    # Deliberately NO env_file: this container gets only the keys it uses, not
+    # every app secret in .env.prod. An empty superuser password makes the
+    # postgres image refuse to initialise; bootstrap.sh refuses empty roles.
+    environment:
+      - POSTGRES_DB=${SCITEX_HUB_CLEW_STORE_DB:-scitex_clew_store}
+      - POSTGRES_USER=${SCITEX_HUB_CLEW_STORE_SUPERUSER:-clew_store_admin}
+      - POSTGRES_PASSWORD=${SCITEX_HUB_CLEW_STORE_SUPERUSER_PASSWORD:-}
+      - SCITEX_HUB_STORE_OWNER_ROLE=${SCITEX_HUB_STORE_OWNER_ROLE:-scitex_cloud_owner}
+      - SCITEX_HUB_STORE_PROVISIONER_ROLE=${SCITEX_HUB_STORE_PROVISIONER_ROLE:-scitex_hub_store_provisioner}
+      - SCITEX_HUB_STORE_PROVISIONER_PASSWORD=${SCITEX_HUB_STORE_PROVISIONER_PASSWORD:-}
+    command: postgres -c max_connections=100 -c shared_buffers=64MB
+    restart: always
+    networks:
+      - scitex-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   # PgBouncer connection pooler - prevents "too many clients" errors
   pgbouncer:
     image: edoburu/pgbouncer:v1.25.1-p0@sha256:c7bfcaa24de830e29588bb9ad1eb39cebaf07c27149e1974445899b695634bb4
@@ -861,6 +911,10 @@ volumes:
   # `external: true` (which would require them to be pre-created by hand
   # before the next `up`, hard-failing the deploy otherwise).
   apps_volume:
+    driver: local
+  # The per-project Clew store's data (clew_store). New, so auto-created; never
+  # the app database's volume.
+  clew_store_data:
     driver: local
   uv_cache_volume:
     driver: local

@@ -93,7 +93,12 @@ dependencies = [
     # mount_policy.requires_project for the project-less redirect. 2.49.5 hands
     # compile jobs to the sandboxed workers' uid (SCITEX_WRITER_COMPILE_SPOOL_OWNER)
     # and exposes the worker parser the compose test checks its args against.
-    "scitex-writer>=2.49.5",
+    # 2.49.7 (2026-12-04): the editor compile renders claims from the project's
+    # own store (claims_store=, resolved via scitex_sdk.host.store_access in the
+    # request); with no store it refuses clearly instead of StoreTargetError.
+    # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
+    # store through their own env; the server's store is never inherited.
+    "scitex-writer>=2.49.8",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -381,7 +386,9 @@ all = [
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
     # (figrecipe>=0.47.2).
-    "scitex-clew[gui,graph]>=0.42.1",
+    # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
+    # store writer's editor compile renders claims through.
+    "scitex-clew[gui,graph]>=0.42.2",
     "scitex-agent-container>=0.42.1",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -699,7 +706,9 @@ dev = [
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
     # (figrecipe>=0.47.2).
-    "scitex-clew[gui,graph]>=0.42.1",
+    # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
+    # store writer's editor compile renders claims through.
+    "scitex-clew[gui,graph]>=0.42.2",
     "scitex-agent-container>=0.42.1",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
