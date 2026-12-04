@@ -44,7 +44,7 @@ def capture(store_settings):
     logger = logging.getLogger(f"tests.errors_app.{time.monotonic_ns()}")
     logger.propagate = False
     logger.setLevel(logging.DEBUG)
-    handler = ErrorStoreHandler(synchronous=True)
+    handler = ErrorStoreHandler(synchronous=True, enabled=True)
     logger.addHandler(handler)
     yield logger
     logger.removeHandler(handler)

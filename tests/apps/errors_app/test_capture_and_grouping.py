@@ -174,9 +174,27 @@ def test_the_handler_never_raises_into_the_caller(store_settings):
         (),
         None,
     )
-    handler = ErrorStoreHandler(synchronous=True)
+    handler = ErrorStoreHandler(synchronous=True, enabled=True)
     # Act
     handler.handle(record)
+    # Assert
+    assert _groups() == []
+
+
+def test_the_master_switch_turns_capture_off(store_settings):
+    # Arrange
+    from apps.infra.errors_app.handler import ErrorStoreHandler
+
+    store_settings.ERRORS_STORE_ENABLED = False
+    logger = logging.getLogger("tests.errors_app.switched_off")
+    logger.propagate = False
+    handler = ErrorStoreHandler(synchronous=True)
+    logger.addHandler(handler)
+    # Act
+    try:
+        logger.error("must not be stored")
+    finally:
+        logger.removeHandler(handler)
     # Assert
     assert _groups() == []
 
@@ -191,7 +209,7 @@ def test_the_writer_thread_stores_events_off_the_callers_thread(store_settings):
 
     logger = logging.getLogger("tests.errors_app.threaded")
     logger.propagate = False
-    handler = ErrorStoreHandler(synchronous=False)
+    handler = ErrorStoreHandler(synchronous=False, enabled=True)
     logger.addHandler(handler)
     # Act
     try:

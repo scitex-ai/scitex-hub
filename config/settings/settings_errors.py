@@ -15,6 +15,16 @@ def _int(key: str, default: int) -> int:
     return int(os.getenv(key, str(default)) or default)
 
 
+# Master switch for capture. On in every deployment; tests/conftest.py turns it
+# off so expected errors logged by the suite do not leak committed rows from
+# the asynchronous writer across tests.
+ERRORS_STORE_ENABLED = os.getenv(
+    "SCITEX_HUB_ERRORS_STORE_ENABLED", "1"
+).strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
 # Events and groups older than this are deleted daily (operator: 90 days).
 ERRORS_RETENTION_DAYS = _int("SCITEX_HUB_ERRORS_RETENTION_DAYS", 90)
 # Storm protection (see apps/infra/errors_app/ingest.py).

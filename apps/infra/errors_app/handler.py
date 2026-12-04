@@ -119,10 +119,12 @@ class ErrorStoreHandler(logging.Handler):
         synchronous: bool | None = None,
         degraded_mail_window_seconds: int = 3_600,
         cache_alias: str | None = "default",
+        enabled: bool | None = None,
     ):
         super().__init__(level)
         self.queue_size = queue_size
         self._synchronous = synchronous
+        self._enabled = enabled
         self.degraded_mail_window_seconds = degraded_mail_window_seconds
         self.cache_alias = cache_alias
         self._writer: _Writer | None = None
@@ -135,6 +137,8 @@ class ErrorStoreHandler(logging.Handler):
         if getattr(_guard, "active", False) or record.name.startswith(
             _IGNORED_PREFIXES
         ):
+            return
+        if not self._is_enabled():
             return
         _guard.active = True
         try:
@@ -151,6 +155,23 @@ class ErrorStoreHandler(logging.Handler):
             pass
         finally:
             _guard.active = False
+
+    def _is_enabled(self) -> bool:
+        """``settings.ERRORS_STORE_ENABLED`` (default True) unless forced.
+
+        The test suite turns the store off: thousands of tests log expected
+        errors, and an asynchronous writer would commit them OUTSIDE each
+        test's rolled-back transaction, leaking rows between tests. The
+        error-store tests construct their own handler with ``enabled=True``.
+        """
+        if self._enabled is not None:
+            return self._enabled
+        try:
+            from django.conf import settings
+
+            return bool(getattr(settings, "ERRORS_STORE_ENABLED", True))
+        except Exception:
+            return True
 
     def _is_synchronous(self) -> bool:
         if self._synchronous is not None:
