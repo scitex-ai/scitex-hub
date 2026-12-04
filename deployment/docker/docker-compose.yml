@@ -156,7 +156,10 @@ services:
     env_file:
       - ./envs/.env.${SCITEX_ENV:-dev}
     environment:
-      DATABASE_URL: postgresql://${SCITEX_HUB_POSTGRES_USER:-scitex}:${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_2025}@postgres:5432/umami
+      # Umami connects with its own least-privilege role (owns only the umami DB;
+      # see deployment/docker/common/postgres/umami-least-privilege-role.sql).
+      # Without SCITEX_HUB_UMAMI_DB_USER it falls back to the shared role (dev).
+      DATABASE_URL: postgresql://${SCITEX_HUB_UMAMI_DB_USER:-${SCITEX_HUB_POSTGRES_USER:-scitex}}:${SCITEX_HUB_UMAMI_DB_PASSWORD:-${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_2025}}@postgres:5432/umami
       DATABASE_TYPE: postgresql
       APP_SECRET: ${SCITEX_HUB_UMAMI_APP_SECRET:?required — set a long random value in the env file}
       DISABLE_TELEMETRY: 1
