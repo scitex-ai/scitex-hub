@@ -155,6 +155,26 @@ def test_creating_from_each_tab_opens_the_project(client, new_user, tab):
 
 
 @pytest.mark.guards(
+    defect="FigRecipe said 'No figures yet' in a Recommended project that ships one"
+)
+def test_recommended_project_sample_figure_is_listed_by_figrecipe(client, new_user):
+    # Arrange: the Recommended tab seeds figures/sample_plot.yaml.
+    client.post("/new/", _form_for("minimal", "figure-project"))
+    project = Project.objects.filter(owner=new_user, name="figure-project").first()
+    scope = f"{new_user.username}/{project.slug}" if project else "?"
+
+    # Act: what the FigRecipe editor reads to offer the project's figures.
+    response = client.get("/apps/figrecipe/api/files", {"project": scope})
+
+    # Assert
+    files = response.json().get("files", []) if response.status_code == 200 else []
+    assert (
+        response.status_code,
+        "figures/sample_plot.yaml" in [f["path"] for f in files],
+    ) == (200, True)
+
+
+@pytest.mark.guards(
     defect="a failed creation deleted the row but left the folder and lost the form"
 )
 def test_failed_creation_leaves_nothing_and_keeps_the_form(client, new_user, settings):
