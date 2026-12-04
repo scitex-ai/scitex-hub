@@ -25,8 +25,10 @@ from __future__ import annotations
 import dataclasses
 import logging
 
-from apps.infra.spend_app.credits import gate, promotion
 from scitex_sdk.app.api_exec import ApiProblem
+
+from apps.infra.spend_app.credits import gate, promotion
+from apps.infra.spend_app.services import anon_compile
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +41,13 @@ class ApiAdmission:
     """``admit(decision, op, caller, request) -> TierDecision | None``."""
 
     def admit(self, decision, op, caller, request):
+        if anon_compile.covers(op.operation_id):
+            # The anonymous compile pool: anonymous callers within its caps
+            # stay sponsored; a member is re-rated to their own credit.
+            decision = anon_compile.admit(decision, op, caller) or decision
+            if decision.payer == "caller" and op.compute_cost in GATED_COSTS:
+                self._require_credit(caller, op)
+            return decision
         if decision.sponsored:
             return self._sponsored(decision, op)
         if decision.payer == "caller" and op.compute_cost in GATED_COSTS:
