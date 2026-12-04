@@ -1,0 +1,47 @@
+# Root helper that submits project JupyterLab jobs as per-user compute uids.
+# Design: scitex-hub GITIGNORED/design/jupyter-isolation-20261204.md (section 4).
+# Installed only after design review; each install is an ISMS change-log row.
+[Unit]
+Description=SciTeX JupyterLab submit helper (per-user uid, host Apptainer)
+After=network-online.target slurmctld.service munge.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/python3 -I -m scitex_jupyter_helper check-config
+ExecStart=/usr/bin/python3 -I -m scitex_jupyter_helper serve
+WorkingDirectory=/usr/local/libexec/scitex-jupyter-helper
+Environment=PYTHONPATH=/usr/local/libexec/scitex-jupyter-helper
+RuntimeDirectory=scitex-jupyter-helper
+RuntimeDirectoryMode=0755
+StateDirectory=scitex-jupyter-helper
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+# Sandboxing. NoNewPrivileges cannot be set: the helper runs sbatch as root.
+ProtectSystem=strict
+# useradd/groupadd write lock and temp files in /etc and rename them into place.
+ReadWritePaths=/etc
+ReadWritePaths=/opt/scitex/jupyter-sessions -/opt/scitex/data/users
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=no
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @chown
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,103 @@
+"""The fixed job script: identity check first, Apptainer isolation flags, no network."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from scitex_jupyter_helper.template import IDENTITY_MISMATCH_EXIT, JobSpec, render
+
+TOKEN = "B" * 43
+
+
+def _spec(**overrides) -> JobSpec:
+    values = dict(
+        uid=20001,
+        gid=1_000_007,
+        project_dir=Path("/opt/scitex/data/users/alice/proj/eeg"),
+        dataset_root=Path("/opt/scitex/datasets"),
+        session_dir=Path(
+            "/opt/scitex/jupyter-sessions/0b3f6f7e-1a2b-4c3d-8e9f-0123456789ab"
+        ),
+        sif_path=Path("/opt/scitex/jupyter/sif/jupyter-1.sif"),
+        apptainer=Path("/usr/bin/apptainer"),
+        token=TOKEN,
+        mode="rw",
+    )
+    values.update(overrides)
+    return JobSpec(**values)
+
+
+def _exec_line(script: str) -> str:
+    return next(
+        ln for ln in script.splitlines() if ln.startswith("exec /usr/bin/apptainer")
+    )
+
+
+def test_the_identity_check_runs_before_apptainer():
+    # Arrange
+    script = render(_spec())
+    # Act
+    check = script.index('"$(id -G)" != "1000007"')
+    start = script.index("exec /usr/bin/apptainer")
+    # Assert
+    assert check < start and f"exit {IDENTITY_MISMATCH_EXIT}" in script
+
+
+@pytest.mark.parametrize(
+    "flag", ["--containall", "--no-home", "--cleanenv", "--net --network none"]
+)
+def test_apptainer_runs_with_every_isolation_flag(flag):
+    # Arrange
+    # Act
+    line = _exec_line(render(_spec()))
+    # Assert
+    assert flag in line
+
+
+def test_only_the_project_datasets_and_session_dirs_are_bound():
+    # Arrange
+    line = _exec_line(render(_spec()))
+    # Act
+    binds = [tok for tok in line.split() if ":" in tok and tok.startswith("/")]
+    # Assert
+    assert binds == [
+        "/opt/scitex/data/users/alice/proj/eeg:/project:rw",
+        "/opt/scitex/datasets:/datasets:ro",
+        "/opt/scitex/jupyter-sessions/0b3f6f7e-1a2b-4c3d-8e9f-0123456789ab/home:/home/jovyan",
+        "/opt/scitex/jupyter-sessions/0b3f6f7e-1a2b-4c3d-8e9f-0123456789ab/run:/run/jupyter",
+    ]
+
+
+def test_read_only_mode_binds_the_project_read_only():
+    # Arrange
+    # Act
+    line = _exec_line(render(_spec(mode="ro")))
+    # Assert
+    assert "/opt/scitex/data/users/alice/proj/eeg:/project:ro" in line
+
+
+def test_jupyter_listens_on_a_unix_socket_not_tcp():
+    # Arrange
+    # Act
+    line = _exec_line(render(_spec()))
+    # Assert
+    assert "--ServerApp.sock=/run/jupyter/jupyter.sock" in line and "--ip" not in line
+
+
+def test_the_token_is_exported_not_passed_in_argv():
+    # Arrange
+    script = render(_spec())
+    # Act
+    line = _exec_line(script)
+    # Assert
+    assert TOKEN not in line and f"export APPTAINERENV_JUPYTER_TOKEN={TOKEN}" in script
+
+
+def test_a_bind_path_with_a_comma_is_refused():
+    # Arrange
+    spec = _spec(project_dir=Path("/opt/a,b"))
+    # Act
+    # Assert
+    with pytest.raises(ValueError):
+        render(spec)

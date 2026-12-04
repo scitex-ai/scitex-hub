@@ -1,0 +1,81 @@
+"""The ONE job script the helper ever submits; values are validated ids and fixed paths.
+
+The script re-checks its own credentials before anything runs: if SLURM did
+not give it exactly uid U, gid P and groups {P}, it exits 90 without starting
+JupyterLab. Jupyter listens on a Unix socket inside the session dir, and the
+container has no network (``--net --network none``).
+"""
+
+from __future__ import annotations
+
+import shlex
+from dataclasses import dataclass
+from pathlib import Path
+
+IDENTITY_MISMATCH_EXIT = 90
+CONTAINER_PROJECT = "/project"
+CONTAINER_DATASETS = "/datasets"
+CONTAINER_HOME = "/home/jovyan"
+CONTAINER_RUN = "/run/jupyter"
+SOCKET_NAME = "jupyter.sock"
+
+
+@dataclass(frozen=True)
+class JobSpec:
+    uid: int
+    gid: int
+    project_dir: Path
+    dataset_root: Path
+    session_dir: Path
+    sif_path: Path
+    apptainer: Path
+    token: str
+    mode: str  # "rw" | "ro"
+
+
+def render(spec: JobSpec) -> str:
+    q = shlex.quote
+    if spec.mode not in ("rw", "ro"):
+        raise ValueError("mode must be rw or ro")
+    sess = spec.session_dir
+    binds = [
+        f"{spec.project_dir}:{CONTAINER_PROJECT}:{spec.mode}",
+        f"{spec.dataset_root}:{CONTAINER_DATASETS}:ro",
+        f"{sess / 'home'}:{CONTAINER_HOME}",
+        f"{sess / 'run'}:{CONTAINER_RUN}",
+    ]
+    for bind in binds:
+        if "," in bind:
+            raise ValueError("bind path must not contain a comma")
+    lines = [
+        "#!/bin/bash",
+        "set -euo pipefail",
+        "umask 007",
+        f"exec >>{q(str(sess / 'log'))} 2>&1",
+        'echo "scitex-jupyter: job ${SLURM_JOB_ID:-?} on $(hostname)'
+        ' uid $(id -u) gid $(id -g) groups $(id -G)"',
+        f'if [ "$(id -u)" != "{spec.uid}" ] || [ "$(id -g)" != "{spec.gid}" ]'
+        f' || [ "$(id -G)" != "{spec.gid}" ]; then',
+        '    echo "scitex-jupyter: IDENTITY MISMATCH, refusing to start"',
+        f"    exit {IDENTITY_MISMATCH_EXIT}",
+        "fi",
+        f"export APPTAINERENV_JUPYTER_TOKEN={q(spec.token)}",
+        " ".join(
+            [
+                "exec",
+                q(str(spec.apptainer)),
+                "exec --containall --no-home --cleanenv --net --network none",
+                f"--pwd {CONTAINER_PROJECT}",
+                *[f"--bind {q(b)}" for b in binds],
+                f"--env HOME={CONTAINER_HOME}",
+                f"--env SCITEX_DATASETS={CONTAINER_DATASETS}",
+                q(str(spec.sif_path)),
+                "jupyter lab --no-browser",
+                f"--ServerApp.sock={CONTAINER_RUN}/{SOCKET_NAME}",
+                "--ServerApp.sock_mode=0666",
+                f"--ServerApp.root_dir={CONTAINER_PROJECT}",
+                "--ServerApp.base_url=/",
+            ]
+        ),
+    ]
+    return "\n".join(lines) + "\n"
