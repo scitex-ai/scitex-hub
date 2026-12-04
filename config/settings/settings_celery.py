@@ -184,6 +184,15 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 3600.0,  # stx-allow: STX-NL001
         "options": {"expire_seconds": 3300},  # stx-allow: STX-NL001
     },
+    # Mail delivery probe (scitex-hub#1234 follow-up): connect + STARTTLS +
+    # login, sends nothing, records a MailDeliveryAttempt row and logs CRITICAL
+    # when refused. A refused SMTP login silently blocked every sign-up
+    # verification from 2026-08 to 2026-11; hourly bounds that to one hour.
+    "probe-mail-delivery": {
+        "task": "apps.infra.auth_app.tasks.probe_mail_delivery",
+        "schedule": 3600.0,  # stx-allow: STX-NL001
+        "options": {"expire_seconds": 3300},  # stx-allow: STX-NL001
+    },
     # End-to-end queue-liveness beacons — the watchdog for wedged workers.
     #
     # Prod workers intermittently stop dispatching while every control-plane
