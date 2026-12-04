@@ -404,6 +404,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-pictures \
     texlive-plain-generic \
     texlive-publishers \
+    # texcount is a REQUIRED tool of scitex-writer's compile (its dependency
+    # check refuses to start without it); csv2latex is required whenever a
+    # manuscript has table sources. Without them every editor compile on prod
+    # stopped at "Missing required tools" (2026-12-04). The smoke test below
+    # and tests/config/test_prod_image_writer_tools.py keep this list in step
+    # with writer's own check_dependancy_commands.sh.
+    texlive-extra-utils \
+    csv2latex \
     latexdiff \
     latexmk \
     ghostscript \
@@ -787,6 +795,15 @@ RUN pdflatex --version && \
     convert --version && \
     yq --version && \
     python --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh):
+    # a missing one fails every editor compile, so it must fail the build.
+    # tests/config/test_prod_image_writer_tools.py checks this list against
+    # the installed writer's own dependency check.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     # Tools/extract-pdf: poppler pulls the text layer and the embedded
     # figures; tesseract is what makes a SCANNED page readable at all.
     pdftotext -v && \
