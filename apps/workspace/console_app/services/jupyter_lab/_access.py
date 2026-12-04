@@ -19,6 +19,7 @@ from django.http import Http404
 
 from apps.workspace.console_app.models import ProjectService
 
+from ._isolation import is_isolated_row
 from ._settings import JupyterSettings
 
 SERVICE_TYPE = "jupyter"
@@ -110,6 +111,9 @@ def target_for(service, cfg: JupyterSettings) -> Target:
     again here against the CURRENT configuration, so a stale or tampered row
     can never point the hub anywhere but the configured gateway and range.
     """
+    if not is_isolated_row(service):
+        # Rows of the removed launcher ran as the hub's own uid: never again.
+        raise JupyterUnavailable("service was not started by the isolated launcher")
     config = service.config or {}
     host = config.get("gateway_host")
     if host != cfg.gateway_host:

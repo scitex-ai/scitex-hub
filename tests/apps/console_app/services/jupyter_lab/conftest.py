@@ -18,11 +18,13 @@ from django.contrib.auth.models import User
 
 from apps.infra.project_app.models import Project, ProjectMembership
 from apps.workspace.console_app.models import ProjectService
+from apps.workspace.console_app.services.jupyter_lab._isolation import (
+    ISOLATION_MARKER,
+)
 
 TOKEN = "t" * 43
 NODE = "node01"
 BIND_IP = "172.17.0.1"
-PYTHON = "/opt/scitex/envs/test/venv/bin/python"
 
 
 class _JupyterHandler(BaseHTTPRequestHandler):
@@ -130,7 +132,6 @@ def jupyter_settings(settings, ports, **overrides):
     values = {
         "SCITEX_HUB_JUPYTER_NODE": NODE,
         "SCITEX_HUB_JUPYTER_BIND_IP": BIND_IP,
-        "SCITEX_HUB_JUPYTER_PYTHON": PYTHON,
         "SCITEX_HUB_JUPYTER_GATEWAY_HOST": "127.0.0.1",
         "SCITEX_HUB_JUPYTER_PORT_MIN": min(ports),
         "SCITEX_HUB_JUPYTER_PORT_MAX": max(ports),
@@ -148,8 +149,9 @@ def jupyter_settings(settings, ports, **overrides):
 
 
 def make_service(project, port, *, status="running", fresh=True, **config):
-    """A ProjectService row as the launcher writes it (job id 4242)."""
+    """A ProjectService row as the isolated launcher writes it (job id 4242)."""
     values = {
+        "isolation": ISOLATION_MARKER,
         "node": NODE,
         "bind_ip": BIND_IP,
         "gateway_host": "127.0.0.1",
