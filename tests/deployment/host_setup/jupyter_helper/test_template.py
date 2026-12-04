@@ -38,7 +38,7 @@ def test_the_identity_check_runs_before_apptainer():
     # Arrange
     script = render(_spec())
     # Act
-    check = script.index('"$(id -G)" != "1000007"')
+    check = script.index('!= "20001 1000007 " ]')
     start = script.index("exec /usr/bin/apptainer")
     # Assert
     assert check < start and f"exit {IDENTITY_MISMATCH_EXIT}" in script
@@ -112,3 +112,47 @@ def test_per_user_state_goes_to_the_session_home_not_the_host_home(name):
     line = _exec_line(render(_spec()))
     # Assert
     assert f"--env {name}=/home/jovyan/" in line and "--env HOME=" not in line
+
+
+def _identity_block(script: str) -> str:
+    lines = script.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.startswith('if [ "$(id -u)"'))
+    end = next(i for i in range(start, len(lines)) if lines[i] == "fi")
+    return "\n".join(lines[start : end + 1])
+
+
+@pytest.mark.parametrize(
+    "uid, gid, groups, expected_exit",
+    [
+        ("20001", "1000007", "1000007 20001", 0),  # what SLURM gives: P + private group
+        ("20001", "1000007", "20001 1000007", 0),  # order does not matter
+        ("20001", "1000007", "1000007", 90),  # private group missing: mismatch too
+        ("20001", "1000007", "1000007 20001 998", 90),  # an extra group (e.g. docker)
+        ("20001", "1000007", "1000007 20001 1000008", 90),  # a second project group
+        ("1000", "1000007", "1000007 20001", 90),  # the hub uid
+        ("20001", "20001", "20001", 90),  # no project gid
+    ],
+)
+def test_the_rendered_identity_check_admits_exactly_p_and_the_private_group(
+    tmp_path, uid, gid, groups, expected_exit
+):
+    # Arrange: run the script's real identity block with an emulated `id`.
+    import subprocess
+
+    fake = tmp_path / "id"
+    fake.write_text(
+        '#!/bin/bash\ncase "$1" in -u) echo %s;; -g) echo %s;; -G) echo %s;; esac\n'
+        % (uid, gid, groups)
+    )
+    fake.chmod(0o755)
+    block = _identity_block(render(_spec()))
+    # Act
+    proc = subprocess.run(
+        ["bash", "-c", block + "\nexit 0"],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    # Assert
+    assert proc.returncode == expected_exit

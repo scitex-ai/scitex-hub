@@ -62,6 +62,8 @@ def render(spec: JobSpec) -> str:
     for bind in binds:
         if "," in bind:
             raise ValueError("bind path must not contain a comma")
+    # The account's private group has the uid as gid (accounts.py).
+    expected_groups = " ".join(str(g) for g in sorted({spec.gid, spec.uid}))
     lines = [
         "#!/bin/bash",
         "set -euo pipefail",
@@ -69,8 +71,10 @@ def render(spec: JobSpec) -> str:
         f"exec >>{q(str(sess / 'log'))} 2>&1",
         'echo "scitex-jupyter: job ${SLURM_JOB_ID:-?} on $(hostname)'
         ' uid $(id -u) gid $(id -g) groups $(id -G)"',
+        # SLURM adds the account's primary (private, memberless) group to the
+        # requested --gid, so the job must hold exactly {P, U's private group}.
         f'if [ "$(id -u)" != "{spec.uid}" ] || [ "$(id -g)" != "{spec.gid}" ]'
-        f' || [ "$(id -G)" != "{spec.gid}" ]; then',
+        f' || [ "$(id -G | tr " " "\\n" | sort -n | tr "\\n" " ")" != "{expected_groups} " ]; then',
         '    echo "scitex-jupyter: IDENTITY MISMATCH, refusing to start"',
         f"    exit {IDENTITY_MISMATCH_EXIT}",
         "fi",
