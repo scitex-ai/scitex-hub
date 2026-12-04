@@ -263,7 +263,9 @@ def compile_api(request, project_id):
     except Exception as e:
         logger.error(f"Error compiling: {e}", exc_info=True)
         # Never echo exception text to the caller (py/stack-trace-exposure).
-        return JsonResponse({"success": False, "error": "Compilation failed."}, status=500)
+        return JsonResponse(
+            {"success": False, "error": "Compilation failed."}, status=500
+        )
 
 
 @login_required
@@ -296,6 +298,45 @@ def compilation_status_api(request):
         return JsonResponse(
             {"success": False, "error": "Failed to get compilation status."}, status=500
         )
+
+
+def _compile_admission(user, requested_timeout, *, visitor=False):
+    """The free-usage caps on a full compile (config/settings/quotas.py).
+
+    A compile is new compute in the user's allocation: spend standing and the
+    CPU-hour caps (``gate.require_compute``), at most ``max_concurrent_compiles``
+    in flight per user (in this process), and the caller's ``timeout`` clamped
+    to ``compile_max_seconds``. Returns ``(timeout, refusal_response_or_None)``.
+    A guided-demo visitor account is shared, so it gets the concurrency and
+    timeout caps but is not refused for the pool's spend.
+    """
+    from apps.infra.spend_app.services import gate
+
+    if not visitor:
+        try:
+            gate.require_compute(user)
+        except gate.Refused as exc:
+            return None, gate.refusal_json(exc)
+    q = gate.effective_quotas(user)["slurm"]
+    in_flight = sum(
+        1
+        for job in list(COMPILATION_JOBS.values())
+        if job.get("user_id") == user.id and job.get("status") in ("pending", "running")
+    )
+    if in_flight >= int(q["max_concurrent_compiles"]):
+        exc = gate.Refused(
+            "quota_exceeded",
+            f"You already have {in_flight} compile(s) running; the limit is "
+            f"{q['max_concurrent_compiles']}. Wait for it to finish.",
+            http_status=429,
+            link=gate.spend_settings_url(),
+        )
+        return None, gate.refusal_json(exc)
+    try:
+        timeout = int(requested_timeout)
+    except (TypeError, ValueError):
+        timeout = 300
+    return max(1, min(timeout, int(q["compile_max_seconds"]))), None
 
 
 @api_login_optional
@@ -353,11 +394,16 @@ def compile_full_view(request, project_id):
                 {"success": False, "error": "Invalid session"}, status=403
             )
 
+        timeout, refused = _compile_admission(user, timeout, visitor=is_visitor)
+        if refused is not None:
+            return refused
+
         # Create job ID for tracking
         job_id = str(uuid.uuid4())
 
         # Initialize job
         COMPILATION_JOBS[job_id] = {
+            "user_id": user.id,
             "status": "pending",
             "progress": 0,
             "step": "Initializing...",
@@ -389,7 +435,9 @@ def compile_full_view(request, project_id):
         logger.error(f"[CompileFullAPI] Error: {e}", exc_info=True)
         # Never echo exception text to the caller (py/stack-trace-exposure):
         # messages can carry paths and backend internals.
-        return JsonResponse({"success": False, "error": "Compilation failed."}, status=500)
+        return JsonResponse(
+            {"success": False, "error": "Compilation failed."}, status=500
+        )
 
 
 @api_login_optional

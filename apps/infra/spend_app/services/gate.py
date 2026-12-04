@@ -221,6 +221,10 @@ def check_job_quota(
     from apps.workspace.console_app.models import WorkloadSession
 
     q = effective_quotas(user)["slurm"]
+    if int(cpus) > int(q["max_cpus_per_job"]):
+        raise _quota_refusal(
+            f"A job may use at most {q['max_cpus_per_job']} CPUs (requested {cpus})."
+        )
     if int(memory_gb) > int(q["max_memory_gb_per_job"]):
         raise _quota_refusal(
             f"A job may use at most {q['max_memory_gb_per_job']} GB of memory "
@@ -255,12 +259,46 @@ def check_job_quota(
             f"You already have {running} job(s) running; the limit is "
             f"{q['max_concurrent_jobs']}."
         )
+    check_queue_quota(user, extra=running)
+    check_cpu_hours(user, status=status)
+
+
+def check_queue_quota(user, *, extra: int = 0) -> None:
+    """``max_queued_jobs``: background jobs waiting or running (PlatformJob
+    queued/running rows, plus ``extra`` SLURM jobs the caller counted)."""
+    from apps.infra.platform_app.models import PlatformJob
+
+    limit = int(effective_quotas(user)["slurm"]["max_queued_jobs"])
+    pending = (
+        extra
+        + PlatformJob.objects.filter(
+            owner=user,
+            status__in=[PlatformJob.Status.QUEUED, PlatformJob.Status.RUNNING],
+        ).count()
+    )
+    if pending >= limit:
+        raise _quota_refusal(
+            f"You already have {pending} job(s) queued or running; the limit is "
+            f"{limit}. Wait for one to finish."
+        )
+
+
+def check_cpu_hours(user, *, status: AccountStatus | None = None) -> None:
+    """The monthly and daily CPU-hour caps, for every new compute start."""
+    q = effective_quotas(user)["slurm"]
     status = status or account_status(user)
     monthly = Decimal(q["max_cpu_hours_monthly"])
     if status.snapshot.cpu_hours >= monthly:
         raise _quota_refusal(
             f"You have used {status.snapshot.cpu_hours:.1f} of your "
             f"{monthly} CPU-hours this month."
+        )
+    daily = Decimal(q["max_cpu_hours_daily"])
+    today = usage.cpu_hours_today(user)
+    if today >= daily:
+        raise _quota_refusal(
+            f"You have used {today:.1f} of your {daily} CPU-hours today; "
+            "new compute resumes tomorrow (UTC)."
         )
 
 
@@ -309,8 +347,36 @@ def check_project_quota(user) -> None:
         raise _quota_refusal(f"You can own at most {limit} projects.")
 
 
+def check_collaborator_quota(project, *, pending_invites: bool = False) -> None:
+    """``max_collaborators_per_project`` of the project OWNER's quota.
+
+    Counts members, plus pending invitations when ``pending_invites`` (the
+    invite step, so a flood of invitations cannot bypass the cap).
+    """
+    from apps.infra.project_app.models import ProjectInvitation, ProjectMembership
+
+    limit = int(
+        effective_quotas(project.owner)["project"]["max_collaborators_per_project"]
+    )
+    count = ProjectMembership.objects.filter(project=project).count()
+    if pending_invites:
+        count += ProjectInvitation.objects.filter(
+            project=project, status="pending"
+        ).count()
+    if count >= limit:
+        raise _quota_refusal(
+            f"A project may have at most {limit} collaborators (including "
+            "pending invitations)."
+        )
+
+
 def require_compute(user) -> AccountStatus | None:
-    return require(user, Action.START_COMPUTE)
+    """New interactive compute (terminal allocation, Jupyter, a compile):
+    spend standing, then the CPU-hour caps."""
+    status = require(user, Action.START_COMPUTE)
+    if status is not None:
+        check_cpu_hours(user, status=status)
+    return status
 
 
 def require_job(user, *, cpus, memory_gb, time_limit_seconds, partition) -> None:
@@ -363,7 +429,10 @@ __all__ = [
     "Refused",
     "account_status",
     "check",
+    "check_collaborator_quota",
+    "check_cpu_hours",
     "check_job_quota",
+    "check_queue_quota",
     "check_project_quota",
     "check_storage_quota",
     "storage_quota_message",

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import socket
 import sys
 import traceback
@@ -24,6 +25,26 @@ from .context import current_request
 from .scrub import scrub_text
 
 SCHEMA = "scitex.error-event/v1"
+
+#: One line of a traceback, logged as its own record. Some libraries log a
+#: traceback LINE BY LINE at ERROR (paramiko's transport does, for every SSH
+#: scanner that hits the gateway): each line would otherwise become its own
+#: group -- 17 groups and ~1,600 events in 75 minutes on dev. These records
+#: are folded into one group per logger and calling function.
+_TRACEBACK_FRAGMENT = re.compile(
+    r"^(?:Traceback \(most recent call last\):"
+    r'|\s*File ".*", line \d+'
+    r"|During handling of the above exception"
+    r"|The above exception was the direct cause"
+    r"|\s*[~^]+\s*$"
+    r"|\s+\S"
+    r"|\s*$)"
+)
+FOLDED_TITLE = "traceback logged line by line (one record per line)"
+
+
+def is_traceback_fragment(message: str) -> bool:
+    return bool(_TRACEBACK_FRAGMENT.match(message.split("\n", 1)[0]))
 MESSAGE_LIMIT = 4096
 STACK_LIMIT = 32768
 
@@ -149,7 +170,10 @@ def build_event(record: logging.LogRecord) -> dict:
 
     role = process_role()
     source = classify_source(record.name, role)
-    if exc_type:
+    if not exc_type and is_traceback_fragment(message):
+        fp_message = FOLDED_TITLE
+        title = f"{record.name}: {FOLDED_TITLE}"
+    elif exc_type:
         short = exc_type.rsplit(".", 1)[-1]
         title = f"{short}: {fp_message.splitlines()[0] if fp_message else ''}"
     else:

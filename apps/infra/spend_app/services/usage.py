@@ -324,6 +324,17 @@ def _scan_storage_bytes(user) -> int:
     return total
 
 
+def cpu_hours_today(user, *, now: datetime | None = None) -> Decimal:
+    """Core-hours allocated to ``user`` since 00:00 UTC (the daily CPU-hour
+    cap), measured exactly as the monthly figure is."""
+    now = (now or timezone.now()).astimezone(dt_timezone.utc)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    _usd, hours, _n = ProvisionalUsageSource()._compute(
+        user, start, now, catalog.rates()
+    )
+    return hours
+
+
 def get_usage_source() -> UsageSource:
     """The one place the usage source is chosen. #1232 swaps this line."""
     return ProvisionalUsageSource()
@@ -359,6 +370,7 @@ __all__ = [
     "UsageLine",
     "UsageSnapshot",
     "UsageSource",
+    "cpu_hours_today",
     "cached_storage_bytes",
     "current_snapshot",
     "get_usage_source",

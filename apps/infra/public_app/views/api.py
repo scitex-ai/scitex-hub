@@ -186,7 +186,7 @@ def scitex_api_keys(request):
     Allows users to create, view, and manage their SciTeX API keys
     for programmatic access to Scholar, Code, Viz, and Writer services.
     """
-    from apps.infra.accounts_app.models import APIKey
+    from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 
     # Handle POST requests (create new API key)
     if request.method == "POST":
@@ -199,11 +199,15 @@ def scitex_api_keys(request):
                 return redirect("public_app:scitex_api_keys")
 
             # Create new API key
-            api_key, full_key = APIKey.create_key(
-                user=request.user,
-                name=name,
-                scopes=["scholar:read", "scholar:write"],  # Default scopes
-            )
+            try:
+                api_key, full_key = APIKey.create_key(
+                    user=request.user,
+                    name=name,
+                    scopes=["scholar:read", "scholar:write"],  # Default scopes
+                )
+            except APIKeyLimitReached:
+                messages.error(request, APIKey.limit_message(request.user))
+                return redirect("public_app:scitex_api_keys")
 
             # Store the full key in session to show once
             request.session["new_api_key"] = full_key
