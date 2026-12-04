@@ -10478,3 +10478,19 @@ msgstr "リポジトリ、原稿ワークスペース、サンプルを準備し
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "seconds"
 msgstr "秒"
+
+#: config/branding_public_pages.py
+msgid "Verify email"
+msgstr "メール確認"
+
+#: config/branding_public_pages.py
+msgid "Reset password"
+msgstr "パスワード再設定"
+
+#: config/branding_public_pages.py
+msgid "Security"
+msgstr "セキュリティ"
+
+#: apps/infra/auth_app/templates/auth_app/signin.html
+msgid "Show password"
+msgstr "パスワードを表示"
