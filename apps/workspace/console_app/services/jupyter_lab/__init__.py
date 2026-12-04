@@ -2,8 +2,9 @@
 
 See docs/PROJECT_JUPYTER.md for the design and the security model.
 
-* ``_settings``  ``SCITEX_HUB_JUPYTER_*`` (NODE, BIND_IP, PYTHON required)
-* ``_launch``    ``sbatch`` on the pinned node, per-service token
+* ``_settings``  ``SCITEX_HUB_JUPYTER_*`` (NODE, BIND_IP required; legacy PYTHON refused)
+* ``_isolation`` fail-closed guard: per-user compute uid inside host Apptainer only
+* ``_launch``    start: refused unless the isolated launcher exists (not yet installed)
 * ``_status``    honest status (SLURM RUNNING + health probe), stop
 * ``_access``    owner/member check and the only place a target is chosen
 * ``_proxy_http`` / ``_proxy_ws``  the authenticated, project-scoped proxy

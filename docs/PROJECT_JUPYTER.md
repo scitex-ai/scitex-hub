@@ -2,6 +2,21 @@
 
 Web JupyterLab for a hub project at `https://<host>/<owner>/<slug>/jupyter/`.
 
+> **Status (2026-12-04): start is refused (fail closed).** The launcher
+> described under "Architecture" below submitted `sbatch` from the hub. A
+> non-root hub (prod runs as uid 1000, which owns every tenant's data) cannot
+> pass `--uid`, so jobs ran as the hub's own uid. That launcher is **removed**.
+> `start_jupyter` now refuses unless the isolated launcher exists: the user's
+> own compute uid (`>= SCITEX_HUB_COMPUTE_UID_BASE`, never the hub's uid), host
+> Apptainer `--containall --no-home --cleanenv`, submitted by a privileged host
+> helper with a fixed job script. That helper is not installed in this
+> release, so no JupyterLab can start, nothing is submitted, and no row is
+> written. The proxy refuses any row without `config.isolation ==
+> "apptainer-helper-v1"`. A leftover `SCITEX_HUB_JUPYTER_PYTHON` makes the
+> settings refuse to load. Code: `jupyter_lab/_isolation.py`. The sections
+> below describe the removed launcher and the proxy, which is unchanged; they
+> will be rewritten when the isolated launcher and its own-origin gateway land.
+
 This replaces the removed `?port=` localhost proxy (formerly documented here as
 `CODE_WORKSPACE_PORT_PROXY.md`). That proxy let any signed-in tenant reach
 another tenant's localhost Jupyter by choosing a port (CodeQL #9385) and ran
@@ -85,7 +100,7 @@ Read from Django settings, then the environment, then the default.
 |---|---|---|---|
 | `SCITEX_HUB_JUPYTER_NODE` | none: start refused | `DXP480TPLUS-994` | `--nodelist`; dev: `scitex-compute-03` |
 | `SCITEX_HUB_JUPYTER_BIND_IP` | none: start refused | `172.17.0.1` | `--ip=` on the node; unicast IP only (`0.0.0.0`, `::`, multicast refused) |
-| `SCITEX_HUB_JUPYTER_PYTHON` | none: start refused | `/opt/scitex/envs/aist-demo/venv/bin/python` | venv with jupyterlab 4.6.6, jupyterlab-code-formatter 3.1.0, ruff 0.17.6 (Python 3.11.2); same path on dev |
+| `SCITEX_HUB_JUPYTER_PYTHON` | **removed**: any value makes the settings refuse to load | unset | belonged to the removed launcher (host venv, ran as the hub uid) |
 | `SCITEX_HUB_JUPYTER_GATEWAY_HOST` | `host.docker.internal` | default | where django connects |
 | `SCITEX_HUB_JUPYTER_PORT_MIN` / `_PORT_MAX` | `18800` / `18899` | default | port range on the node |
 | `SCITEX_HUB_JUPYTER_PARTITION` | empty (cluster default) | `express` | |
