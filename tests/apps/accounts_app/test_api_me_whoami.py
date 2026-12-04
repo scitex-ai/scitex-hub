@@ -33,6 +33,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
+from django.conf import settings
 from django.test import Client, override_settings
 from django.utils import timezone
 
@@ -169,7 +170,7 @@ def test_anonymous_request_is_401_missing_not_200():
 
 # 6 ---------------------------------------------------------------------------
 @pytest.mark.django_db
-def test_session_logged_in_user_gets_200_with_null_key_fields():
+def test_session_logged_in_user_gets_200_with_free_plan_and_null_key_fields():
     # Arrange
     user = _user("whoami-session")
     client = Client()
@@ -179,7 +180,7 @@ def test_session_logged_in_user_gets_200_with_null_key_fields():
         "username": "whoami-session",
         "is_staff": False,
         "is_superuser": False,
-        "plan": None,
+        "plan": settings.CLOUD_PLAN["id"],
         "key_id": None,
         "expires_at": None,
     }
@@ -193,7 +194,7 @@ def test_session_logged_in_user_gets_200_with_null_key_fields():
 
 # 7 ---------------------------------------------------------------------------
 @pytest.mark.django_db
-def test_user_without_active_plan_has_plan_key_present_and_null():
+def test_user_without_active_subscription_reports_the_cloud_plan_not_null():
     # Arrange — a lapsed subscription is not an active plan
     user = _user("whoami-noplan")
     _subscribe(user, "free", -timedelta(days=30))
@@ -202,8 +203,8 @@ def test_user_without_active_plan_has_plan_key_present_and_null():
     # Act
     body = Client().get(URL, **_bearer(full_key)).json()
 
-    # Assert — null is not the same as missing
-    assert ("plan" in body, body.get("plan", "MISSING")) == (True, None)
+    # Assert — a lapsed subscription falls back to the Cloud plan, never null
+    assert body.get("plan", "MISSING") == settings.CLOUD_PLAN["id"]
 
 
 # 8 ---------------------------------------------------------------------------

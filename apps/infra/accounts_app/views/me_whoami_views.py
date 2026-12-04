@@ -98,8 +98,14 @@ def _resolve_jwt(raw_token: str):
 
 
 def _active_plan_id(user):
-    """The user's active plan id (``SubscriptionPlan.plan_type``) or ``None``."""
+    """The user's plan id: an active paid subscription's, else the Cloud plan's.
+
+    Every account is on the SciTeX Cloud plan (settings.CLOUD_PLAN, "free")
+    unless a legacy subscription row is active; ``None`` read as "no plan"
+    and contradicted every page that says the account is on the free plan.
+    """
     from apps.infra.public_app.models import Subscription
+    from apps.infra.public_app.plan_facts import plan_facts
 
     subscription = (
         Subscription.objects.filter(
@@ -111,7 +117,7 @@ def _active_plan_id(user):
         .order_by("-created_at")
         .first()
     )
-    return subscription.plan.plan_type if subscription else None
+    return subscription.plan.plan_type if subscription else plan_facts(user).id
 
 
 def _identity_payload(user, api_key: APIKey | None) -> dict:
