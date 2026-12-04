@@ -10575,3 +10575,22 @@ msgstr "6 桁の確認コード"
 #, python-format
 msgid "Digit %(n)s of 6"
 msgstr "6 桁中 %(n)s 桁目"
+
+#: apps/infra/spend_app/templates/spend_app/partials/storage_banner.html
+#, python-format
+msgid "Your plan now includes %(gb)s GB of storage."
+msgstr "現在のプランのストレージは %(gb)s GB です。"
+
+#, python-format
+msgid "You keep your previous %(kept)s GB until %(until)s. After that, uploads pause while you are above %(gb)s GB; you can always read, download and delete. Nothing is deleted automatically."
+msgstr "%(until)s までは従来の %(kept)s GB をそのままご利用いただけます。その後は %(gb)s GB を超えている間アップロードが停止しますが、閲覧・ダウンロード・削除はいつでも可能です。自動で削除されることはありません。"
+
+msgid "View storage"
+msgstr "ストレージを確認"
+
+msgid "Storage full."
+msgstr "ストレージが上限に達しています。"
+
+#, python-format
+msgid "%(used)s GB of %(gb)s GB used. Uploads and new projects are paused; you can still read, download and delete files. Nothing is deleted automatically."
+msgstr "%(gb)s GB 中 %(used)s GB を使用中です。アップロードと新規プロジェクトの作成は停止中ですが、ファイルの閲覧・ダウンロード・削除は可能です。自動で削除されることはありません。"

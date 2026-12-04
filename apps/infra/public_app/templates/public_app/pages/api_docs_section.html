@@ -4,7 +4,7 @@
 
 {% block title %}{{ section_title }} - Web API Documentation - SciTeX{% endblock %}
 {% block meta_description %}
-    {{ section_title }} - Installed provider declarations, interface contracts and explicit availability gaps.
+    {{ section_title }} - Create an API key, make your first call and connect an agent over MCP; then the installed provider reference.
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'shared/css/components/minimal-hero.css' %}" />
@@ -22,13 +22,6 @@
                 </div>
             </div>
         </header>
-        <!-- Alpha Notice -->
-        <div class="api-alpha-notice" style="margin-top: 0.5rem">
-            <i class="fas fa-flask"></i>
-            <div>
-                Installed provider metadata is read-only. Registration does not grant access or prove an enabled endpoint.
-            </div>
-        </div>
     </div>
     <div class="container py-2">
         <div class="api-layout">
@@ -36,6 +29,10 @@
             <main class="api-main">
                 <h1 class="api-section-title">{{ section_title }}</h1>
                 {% include section_template %}
+                {% if show_reference %}
+                    <h1 id="reference" class="api-section-title">Reference: {{ interfaces.text|lower }}</h1>
+                    {% include interfaces.template %}
+                {% endif %}
             </main>
         </div>
     </div>

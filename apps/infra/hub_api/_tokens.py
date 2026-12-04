@@ -25,7 +25,7 @@ from scitex_sdk.app.api_exec import ApiPage, ApiProblem
 from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
-from apps.infra.accounts_app.models.api_key import APIKey
+from apps.infra.accounts_app.models.api_key import APIKey, APIKeyLimitReached
 from apps.infra.accounts_app.services.api_scopes import (
     DEFAULT_SCOPES,
     covers,
@@ -73,7 +73,12 @@ OPERATIONS = (
             ),
         ),
         errors=_SCOPE_ERRORS
-        + (ApiError("hub.invalid_expiry", 400, "expires_at is not in the future"),),
+        + (
+            ApiError("hub.invalid_expiry", 400, "expires_at is not in the future"),
+            ApiError(
+                "hub.token_limit", 409, "The caller holds max_api_keys live tokens"
+            ),
+        ),
         secret_fields=SECRET_FIELDS,
     ),
     ApiOperation(
@@ -177,9 +182,14 @@ def create_token(call) -> dict:
             raise ApiProblem(
                 400, "hub.invalid_expiry", "expires_at must be in the future"
             )
-    key, secret = APIKey.create_key(
-        user=user_of(call), name=name, scopes=scopes, expires_at=expires_at
-    )
+    try:
+        key, secret = APIKey.create_key(
+            user=user_of(call), name=name, scopes=scopes, expires_at=expires_at
+        )
+    except APIKeyLimitReached:
+        raise ApiProblem(
+            409, "hub.token_limit", APIKey.limit_message(user_of(call))
+        ) from None
     return serialize(key, secret)
 
 

@@ -210,7 +210,8 @@
                 </details>
                 <p class="api-docs-link">
                     {% url 'public_app:api_docs' as api_docs_url %}
-                    {% blocktrans trimmed %}See <a href="{{ api_docs_url }}">Web API docs</a> for usage examples.{% endblocktrans %}
+                    <a href="{{ api_docs_url }}#getting-started" class="btn btn-outline-primary btn-sm"><i class="fas fa-book" aria-hidden="true"></i> {% trans "Getting Started: your first API call" %}</a>
+                    <span>{% trans "Create a key, check it with one curl, then search papers or connect an agent over MCP." %}</span>
                 </p>
             </main>
         </div>

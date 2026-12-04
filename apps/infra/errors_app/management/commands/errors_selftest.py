@@ -11,8 +11,9 @@ test-only secret-shaped values. It then waits for the writer and reports:
 * whether a mail went out (new group, ERRORS_NOTIFY_ENABLED) or was gated.
 
 The planted values are generated per run and are not credentials. Each run
-uses a fresh marker, so it creates a new group named "errors_selftest ...";
-resolve or ignore it on the staff page afterwards. Exit status 1 if nothing
+is the same bug, so the first run creates one "errors_selftest ..." group
+and later runs increase its count (a resolved group reopens as a
+regression, which also exercises that mail). Exit status 1 if nothing
 was stored or a planted value leaked.
 """
 
@@ -59,6 +60,15 @@ class Command(BaseCommand):
                 "No enabled error_store handler on 'scitex.errors' (check LOGGING "
                 "and ERRORS_STORE_ENABLED)."
             )
+        # Every run is the SAME bug (same type, same normalised message, same
+        # frames), so after the first run it lands in the existing group rather
+        # than a new one: find it by its count going up, not by title.
+        exc_name = ErrorsSelftestFailure.__qualname__
+        before = dict(
+            ErrorGroup.objects.filter(exc_type__endswith=exc_name).values_list(
+                "pk", "count"
+            )
+        )
         marker = secrets.token_hex(4)
         planted = {
             "password": "selftest-pw-" + secrets.token_hex(6),
@@ -76,14 +86,24 @@ class Command(BaseCommand):
         for handler in handlers:
             handler.flush()
 
-        group = ErrorGroup.objects.filter(
-            title__contains=f"errors_selftest {marker}"
-        ).first()
+        group = next(
+            (
+                g
+                for g in ErrorGroup.objects.filter(exc_type__endswith=exc_name)
+                if g.count > before.get(g.pk, 0)
+            ),
+            None,
+        )
         if group is None:
             raise CommandError(
                 "No group was stored. Is the 'error_store' handler attached to "
                 "'scitex.errors' in LOGGING, and is the database reachable?"
             )
+        recorded = (
+            "new group"
+            if group.pk not in before
+            else f"existing group, count {before[group.pk]} -> {group.count}"
+        )
         stored = [
             str(v)
             for v in ErrorGroup.objects.filter(pk=group.pk).values().first().values()
@@ -94,7 +114,7 @@ class Command(BaseCommand):
         leaked = [name for name, value in planted.items() if value in text]
 
         self.stdout.write(
-            f"group      {group.pk} count={group.count} status={group.status}"
+            f"group      {group.pk} ({recorded}) status={group.status}"
         )
         self.stdout.write(f"url        {notify.group_url(group)}")
         self.stdout.write(

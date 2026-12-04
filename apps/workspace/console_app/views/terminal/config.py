@@ -36,22 +36,15 @@ USER_DATA_ROOT = Path(getattr(settings, "USER_DATA_ROOT", None) or "/app/data/us
 # SLURM Configuration
 # =============================================================================
 
-# SLURM settings for interactive sessions (from env vars)
-# Support both new (SCITEX_HUB_*) and legacy (SCITEX_HUB_QUOTA_*) names
-SLURM_PARTITION = os.environ.get(
-    "SCITEX_HUB_SLURM_INTERACTIVE_PARTITION"
-) or os.environ.get("SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_PARTITION", "compute")
-SLURM_TIME_LIMIT = os.environ.get(
-    "SCITEX_HUB_SLURM_INTERACTIVE_TIME_LIMIT"
-) or os.environ.get("SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_TIME_LIMIT", "04:00:00")
-SLURM_CPUS = int(
-    os.environ.get("SCITEX_HUB_SLURM_INTERACTIVE_CPUS")
-    or os.environ.get("SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_CPUS", 2)
-)
-SLURM_MEMORY_GB = int(
-    os.environ.get("SCITEX_HUB_SLURM_INTERACTIVE_MEMORY_GB")
-    or os.environ.get("SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_MEMORY_GB", 4)
-)
+# SLURM settings for interactive sessions: ONE place, config/settings/quotas.py
+# SLURM_QUOTAS (both the SCITEX_HUB_SLURM_INTERACTIVE_* and the legacy
+# SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_* env names are read there).
+from config.settings.quotas import SLURM_QUOTAS as _SLURM_QUOTAS  # noqa: E402
+
+SLURM_PARTITION = _SLURM_QUOTAS["interactive_partition"]
+SLURM_TIME_LIMIT = _SLURM_QUOTAS["interactive_time_limit"]
+SLURM_CPUS = int(_SLURM_QUOTAS["interactive_cpus"])
+SLURM_MEMORY_GB = int(_SLURM_QUOTAS["interactive_memory_gb"])
 
 # SLURM host paths - jobs run on compute nodes, not inside Docker
 # These paths must be accessible from the SLURM compute nodes

@@ -5,7 +5,7 @@ Exports all models for backward compatibility:
     from apps.infra.accounts_app.models import UserProfile, APIKey, ...
 """
 
-from .api_key import APIKey
+from .api_key import APIKey, APIKeyLimitReached
 from .deletion import AccountDeletion
 from .profile import (
     JAPANESE_ACADEMIC_DOMAINS,
@@ -23,6 +23,7 @@ __all__ = [
     "WorkspaceSSHKey",
     # api_key.py
     "APIKey",
+    "APIKeyLimitReached",
     # deletion.py
     "AccountDeletion",
 ]
