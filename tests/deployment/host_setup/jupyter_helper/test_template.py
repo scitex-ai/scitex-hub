@@ -101,3 +101,14 @@ def test_a_bind_path_with_a_comma_is_refused():
     # Assert
     with pytest.raises(ValueError):
         render(spec)
+
+
+@pytest.mark.parametrize(
+    "name", ["JUPYTER_RUNTIME_DIR", "JUPYTER_DATA_DIR", "IPYTHONDIR", "MPLCONFIGDIR"]
+)
+def test_per_user_state_goes_to_the_session_home_not_the_host_home(name):
+    # Arrange: apptainer ignores --env HOME, so each tool is pointed explicitly.
+    # Act
+    line = _exec_line(render(_spec()))
+    # Assert
+    assert f"--env {name}=/home/jovyan/" in line and "--env HOME=" not in line

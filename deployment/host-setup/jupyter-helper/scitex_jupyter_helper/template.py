@@ -19,6 +19,21 @@ CONTAINER_HOME = "/home/jovyan"
 CONTAINER_RUN = "/run/jupyter"
 SOCKET_NAME = "jupyter.sock"
 
+#: Apptainer refuses to let --env override HOME, and --no-home leaves HOME
+#: pointing at the (unmounted, read-only) host home path. Every tool that
+#: writes per-user state is pointed at the session home instead (T0, 2026-12-04).
+HOME_ENV = (
+    ("JUPYTER_CONFIG_DIR", f"{CONTAINER_HOME}/.jupyter"),
+    ("JUPYTER_DATA_DIR", f"{CONTAINER_HOME}/.local/share/jupyter"),
+    ("JUPYTER_RUNTIME_DIR", f"{CONTAINER_HOME}/.local/share/jupyter/runtime"),
+    ("IPYTHONDIR", f"{CONTAINER_HOME}/.ipython"),
+    ("MPLCONFIGDIR", f"{CONTAINER_HOME}/.config/matplotlib"),
+    ("XDG_CONFIG_HOME", f"{CONTAINER_HOME}/.config"),
+    ("XDG_CACHE_HOME", f"{CONTAINER_HOME}/.cache"),
+    ("XDG_DATA_HOME", f"{CONTAINER_HOME}/.local/share"),
+    ("PYTHONUSERBASE", f"{CONTAINER_HOME}/.local"),
+)
+
 
 @dataclass(frozen=True)
 class JobSpec:
@@ -67,7 +82,7 @@ def render(spec: JobSpec) -> str:
                 "exec --containall --no-home --cleanenv --net --network none",
                 f"--pwd {CONTAINER_PROJECT}",
                 *[f"--bind {q(b)}" for b in binds],
-                f"--env HOME={CONTAINER_HOME}",
+                *[f"--env {name}={value}" for name, value in HOME_ENV],
                 f"--env SCITEX_DATASETS={CONTAINER_DATASETS}",
                 q(str(spec.sif_path)),
                 "jupyter lab --no-browser",
