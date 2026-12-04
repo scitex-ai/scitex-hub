@@ -41,6 +41,7 @@ SUBSCRIPTION_EVENT_TYPES = (
 
 INVOICE_FAILED_EVENT_TYPES = ("invoice.payment_failed",)
 INVOICE_PAID_EVENT_TYPES = ("invoice.paid", "invoice.payment_succeeded")
+CREDIT_PACK_AFTERCARE_EVENT_TYPES = ("charge.refunded", "charge.dispute.created")
 
 
 def verify_stripe_signature(
@@ -155,6 +156,18 @@ class StripeBillingProvider:
 
     def handle_event(self, event):
         event_type = event.get("type", "")
+        if event_type in CREDIT_PACK_AFTERCARE_EVENT_TYPES:
+            # A refund removes the refunded share of a pack's credit; a dispute
+            # is logged loudly for the operator. Both are no-ops for charges
+            # that are not credit packs.
+            from apps.infra.spend_app.credits import purchase
+
+            obj = _field(_field(event, "data"), "object")
+            if event_type == "charge.refunded":
+                purchase.apply_refund(obj)
+            else:
+                purchase.note_dispute(obj)
+            return
         if event_type == "checkout.session.completed":
             session = _field(_field(event, "data"), "object")
             if _field(session, "mode") == "payment":

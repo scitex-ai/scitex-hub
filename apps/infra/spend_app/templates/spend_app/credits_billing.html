@@ -66,7 +66,7 @@
                                     {% csrf_token %}
                                     <input type="hidden" name="pack" value="{{ pack.id }}">
                                     <button type="submit" class="btn btn-primary" data-credit-pack="{{ pack.id }}">
-                                        {% blocktrans with credit=pack.credit_usd price=pack.price_usd %}${{ credit }} credit — pay ${{ price }}{% endblocktrans %}
+                                        {% blocktrans with credit=pack.credit_usd price=pack.price_text %}${{ credit }} credit — pay {{ price }} (tax included){% endblocktrans %}
                                     </button>
                                 </form>
                             {% endfor %}

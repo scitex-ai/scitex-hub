@@ -34,6 +34,12 @@
 > - the signed `checkout.session.completed` webhook;
 > - the browser's return, read back from Stripe. Dev needs this path because Stripe cannot reach it.
 >
+> Packs are priced in JPY (`{"id": ..., "credit_usd": "6.00", "price_jpy": 1000}`; JPY has no minor unit and Stripe's minimum is 50 yen) or, for legacy rows, `price_usd`. The amount AND currency Stripe collected must match the server's price, or nothing is credited. A payment page is card-only, asks for 3D Secure on every payment, expires after 30 minutes, and opens only for a signed-in, email-verified account within the limits in `CREDITS["checkout_limits"]` (default 5 per account per hour, 10 per day, 10 per IP per hour).
+>
+> After the sale: `charge.refunded` removes the refunded share of the pack's credit (never below zero; a shortfall is recorded), and `charge.dispute.created` is logged as an error for the operator.
+>
+> A paid API's per-call price is `CREDITS["operation_fees_usd"][operation_id]` (`SCITEX_HUB_CREDITS_OPERATION_FEES_USD`). It is charged only to the caller, only for a 2xx call, and once per request (never on the job-finished event, never to the promotion budget).
+>
 > **Every amount is a placeholder for the operator to confirm**, and every one is in `CREDITS` in `config/settings/settings_commerce.py`: the grant, the promotion budget, the packs and the per-operation fees.
 
 Goal: the paid journey (sign up, add card, trial, choose plan, cancel) works in
@@ -106,6 +112,8 @@ Events to send:
 - `checkout.session.completed` (marks the card usable; required)
 - `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` (mirror plan status; required)
 - `setup_intent.succeeded`, `invoice.paid`, `invoice.payment_failed` (recorded in `BillingEvent` for audit; plan status follows from the subscription events)
+- `charge.refunded` (removes refunded credit-pack credit; required once packs are sold)
+- `charge.dispute.created` (logged as an error for the operator; required once packs are sold)
 
 The endpoint needs no login and no CSRF token (it is `csrf_exempt`; the
 signature is its only authentication), and no middleware redirects it.

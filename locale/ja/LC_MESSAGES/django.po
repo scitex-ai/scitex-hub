@@ -10415,8 +10415,8 @@ msgstr "領収書"
 msgid "No purchases yet."
 msgstr "購入履歴はまだありません。"
 
-msgid "$%(credit)s credit — pay $%(price)s"
-msgstr "$%(credit)s のクレジット — 支払額 $%(price)s"
+msgid "$%(credit)s credit — pay %(price)s (tax included)"
+msgstr "$%(credit)s のクレジット — 支払額 %(price)s（税込）"
 
 msgid "Usage this month (%(period)s) by API key"
 msgstr "今月（%(period)s）の API キー別利用量"
