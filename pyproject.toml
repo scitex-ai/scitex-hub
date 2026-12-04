@@ -328,7 +328,9 @@ dependencies = [
     # 0.4.2 serves hosted MCP for user keys at /api/v1/mcp (api_mcp_http).
     # 0.5.5 adds the manifest "opens" declaration (scitex_sdk.app.embed.normalize_opens)
     # behind the "Open with" menu.
-    "scitex-sdk>=0.5.5",
+    # 0.5.6 makes host.store_access refuse a non-str project reference with a
+    # clear TypeError (the reference is "owner/slug"), instead of crashing.
+    "scitex-sdk>=0.5.6",
     "gitpython>=3.1.51",
 ]
 
@@ -381,7 +383,7 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.5",
+    "scitex-sdk[gui]>=0.5.6",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -709,7 +711,7 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.5",
+    "scitex-sdk[gui]>=0.5.6",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
