@@ -393,7 +393,7 @@ all = [
     # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
     # store writer's editor compile renders claims through.
     "scitex-clew[gui,graph]>=0.42.2",
-    "scitex-agent-container>=0.42.1",
+    "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
     # Dataset app at /apps/dataset/ (hub #1226): generic plugin mount from the
@@ -724,7 +724,7 @@ dev = [
     # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
     # store writer's editor compile renders claims through.
     "scitex-clew[gui,graph]>=0.42.2",
-    "scitex-agent-container>=0.42.1",
+    "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
     # Dataset app at /apps/dataset/ (hub #1226): generic plugin mount from the
