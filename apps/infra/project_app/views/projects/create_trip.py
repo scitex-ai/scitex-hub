@@ -17,6 +17,7 @@ from django.utils.html import format_html
 
 from ...models import Project, RemoteCredential
 from ...ssh_safety import validate_remote_path
+from .create_helpers import report_creation_failure
 
 logger = logging.getLogger(__name__)
 
@@ -212,8 +213,7 @@ def _create_trip_project_db(request, name, description, credential, remote_path,
         )
 
     except Exception as e:
-        logger.error(f"Failed to create TRIP project: {e}")
-        messages.error(request, f"Failed to create TRIP project: {e}")
+        report_creation_failure(request, "Failed to create the TRIP project.", e)
         return redirect("project_create")
 
 

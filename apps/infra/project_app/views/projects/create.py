@@ -42,6 +42,7 @@ from .create_helpers import (
     SCAFFOLD_TEMPLATES,
     generate_unique_slug,
     get_template_map,
+    report_creation_failure,
     validate_project_name,
     verify_gitea_availability,
 )
@@ -126,8 +127,7 @@ def _create_local_project(request, manager, fields):
         else:
             ok = handle_empty_creation(request, project, manager)
     except Exception as exc:
-        logger.exception("Creating project %s/%s failed", request.user, project.slug)
-        messages.error(request, f"Project creation failed: {exc}")
+        report_creation_failure(request, "Project creation failed.", exc)
         ok = False
     return project, ok
 
