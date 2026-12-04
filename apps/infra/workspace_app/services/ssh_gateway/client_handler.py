@@ -68,13 +68,13 @@ def handle_client(client: socket.socket, addr: tuple, host_key: paramiko.RSAKey)
 
 def _start_shell_session(channel: paramiko.Channel, server: SSHGateway):
     """Set up workspace and start a shell session via Terminal Broker."""
+    from apps.infra.project_app.models import Project
     from apps.workspace.console_app.views.terminal.config import USER_DATA_ROOT
     from apps.workspace.console_app.views.terminal.execution import (
         ContainerNotFoundError,
         select_container,
     )
     from apps.workspace.console_app.views.terminal.workspace import ensure_workspace
-    from apps.infra.project_app.models import Project
 
     username = server.username
     logger.info(f"Shell session starting for user: {username}")
@@ -113,7 +113,7 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway):
     try:
         container_path = select_container(user_data_dir, project_dir)
     except ContainerNotFoundError as e:
-        channel.send(f"\x1b[1;31m{e}\x1b[0m\r\n".encode())
+        channel.send(f"\x1b[1;33m{e.user_message}\x1b[0m\r\n".encode())
         channel.close()
         return
 
