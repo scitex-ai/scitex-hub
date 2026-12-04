@@ -161,24 +161,28 @@ class EmailService:
             This is an automated message from SciTeX Hub.
             """
 
-            # Send email
-            result = send_mail(
-                subject=subject,
-                message=plain_message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                html_message=html_message,
-                fail_silently=False,
+            # Send with a retry on transient failures, and record the outcome
+            # durably (scitex-hub#1234 follow-up): a code that never left the
+            # building must be countable after the log files are gone.
+            from apps.infra.auth_app.mail_delivery import deliver
+
+            result = deliver(
+                lambda: send_mail(
+                    subject=subject,
+                    message=plain_message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[email],
+                    html_message=html_message,
+                    fail_silently=False,
+                ),
+                purpose=verification_type,
+                recipient=email,
             )
 
-            if result:
-                logger.info(
-                    f"OTP email sent successfully to {email} for {verification_type}"
-                )
+            if result.ok:
+                logger.info(f"OTP email sent for {verification_type}")
                 return True, "Verification email sent successfully"
-            else:
-                logger.error(f"Failed to send OTP email to {email}")
-                return False, "Failed to send verification email"
+            return False, f"Failed to send verification email ({result.reason})"
 
         except Exception as e:
             logger.error(f"Error sending OTP email to {email}: {str(e)}")

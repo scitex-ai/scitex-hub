@@ -1,0 +1,36 @@
+<!-- hook-bypass: inline-script — the full page must not wait on a cold discovery; this pane fetches its items as a partial -->
+{% load i18n %}
+<div class="ai-setup-loading"
+     data-ai-setup-deferred="{{ deferred_url }}"
+     role="status"
+     aria-live="polite">
+    <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> {% trans "Loading..." %}
+</div>
+<script>
+(function () {
+  var pane = document.getElementById('ai-setup-content');
+  var marker = pane && pane.querySelector('[data-ai-setup-deferred]');
+  if (!marker) return;
+  var url = marker.getAttribute('data-ai-setup-deferred');
+  fetch(url, { headers: { 'X-Workspace-Shell': '1' }, credentials: 'same-origin' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function (html) {
+      pane.innerHTML = html;
+      // innerHTML never runs scripts; the partial wires its item clicks inline.
+      pane.querySelectorAll('script').forEach(function (old) {
+        var s = document.createElement('script');
+        s.textContent = old.textContent;
+        old.replaceWith(s);
+      });
+    })
+    .catch(function () {
+      var box = document.createElement('div');
+      box.className = 'stx-app-miller__detail-empty';
+      box.textContent = '{% trans "Could not load this section. Reload to retry." as failed_label %}{{ failed_label|escapejs }}';
+      pane.replaceChildren(box);
+    });
+})();
+</script>

@@ -10494,3 +10494,16 @@ msgstr "セキュリティ"
 #: apps/infra/auth_app/templates/auth_app/signin.html
 msgid "Show password"
 msgstr "パスワードを表示"
+
+#: apps/infra/accounts_app/templates/accounts_app/ai_setup_section_deferred.html
+msgid "Could not load this section. Reload to retry."
+msgstr "このセクションを読み込めませんでした。再読み込みしてください。"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+msgid "6-digit verification code"
+msgstr "6 桁の確認コード"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+#, python-format
+msgid "Digit %(n)s of 6"
+msgstr "6 桁中 %(n)s 桁目"

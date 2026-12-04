@@ -53,6 +53,8 @@ import logging
 import re
 from functools import lru_cache
 
+from .plugin_project_picker import pick_project_response, project_resolves
+
 logger = logging.getLogger(__name__)
 
 #: Non-mutating methods never need the write gate.
@@ -72,6 +74,9 @@ _CONVERTER_RES = {
 
 _MOUNT_POLICY_KEY = "mount_policy"
 
+#: Manifest ``scope`` of apps that work inside one Hub project.
+_PROJECT_SCOPE = "project"
+
 
 def _configs() -> list:
     try:
@@ -85,10 +90,26 @@ def _configs() -> list:
         return []
 
 
-def _policy_of(config) -> dict:
-    manifest = getattr(config, "manifest", None) or {}
+def policy_from_manifest(manifest: dict) -> dict:
+    """The mount policy a leaf manifest declares, as the guard enforces it.
+
+    A project-scope app (``scope: "project"``, the manifest fact the
+    launcher already reads to append ``?project=``) cannot open without a
+    project, so it requires one unless it says otherwise: every such app
+    gets the hub's picker on a project-less page navigation, never the
+    leaf's bare JSON 404. Only a declared policy is completed; a manifest
+    without one stays ungoverned.
+    """
     policy = manifest.get(_MOUNT_POLICY_KEY, {})
-    return policy if isinstance(policy, dict) else {}
+    if not isinstance(policy, dict) or not policy:
+        return {}
+    if manifest.get("scope") == _PROJECT_SCOPE and "requires_project" not in policy:
+        return {**policy, "requires_project": True}
+    return policy
+
+
+def _policy_of(config) -> dict:
+    return policy_from_manifest(getattr(config, "manifest", None) or {})
 
 
 def _route_of(config) -> str:
@@ -312,17 +333,6 @@ def _wants_html(request) -> bool:
     return "text/html" in accept and "application/json" not in accept
 
 
-#: Where a project-less user is sent from a ``requires_project`` app page.
-_NEW_PROJECT_URL = "/new/"
-
-
-def _current_project(request):
-    """The requester's current hub project, or ``None`` when they have none."""
-    from apps.infra.project_app.services.project_utils import get_current_project
-
-    return get_current_project(request, user=request.user)
-
-
 def _plugin_mount_rejection(request, mount_path: str):
     """Reject or prepare a request using the existing mount policy.
 
@@ -367,11 +377,11 @@ def _plugin_mount_rejection(request, mount_path: str):
         policy.get("requires_project")
         and request.method in _SAFE_METHODS
         and _wants_html(request)
-        and _current_project(request) is None
+        and not project_resolves(request)
     ):
-        from django.shortcuts import redirect
-
-        return redirect(_NEW_PROJECT_URL)
+        # A navigation with no resolvable project gets the in-shell picker
+        # (or /new/ with nothing to pick); fetches keep the leaf's JSON.
+        return pick_project_response(request, label)
 
     tenant_store = policy.get("tenant_store", "")
     tenant_attr = policy.get("tenant_attribute", "")
