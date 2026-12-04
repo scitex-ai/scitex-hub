@@ -57,3 +57,14 @@ def test_a_config_writable_by_others_is_refused_when_checked(host, tmp_path):
     # Assert
     with pytest.raises(config_mod.ConfigError, match="root"):
         config_mod.load(path, check_owner=True)
+
+
+
+def test_a_missing_pids_cap_is_refused(host):
+    # Arrange
+    data = host.config_dict()
+    del data["caps"]["max_pids"]
+    # Act
+    # Assert
+    with pytest.raises(config_mod.ConfigError, match="max_pids"):
+        config_mod.parse(data)

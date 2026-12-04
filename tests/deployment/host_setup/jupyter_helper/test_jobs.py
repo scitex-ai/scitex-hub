@@ -188,3 +188,42 @@ def test_cancel_refuses_when_the_live_job_has_another_owner(ready):
     assert code == "job_identity_mismatch" and not any(
         c.startswith("scancel") for c in ready.calls()
     )
+
+
+
+def test_submit_caps_processes_from_the_config(ready):
+    # Arrange
+    # Act
+    jobs.submit(ready.cfg, ready.state(), _req())
+    # Assert
+    _, script = ready.sbatch()
+    assert "ulimit -u 256" in script
+
+
+def test_kill_all_cancels_every_live_recorded_job(ready):
+    # Arrange
+    jobs.submit(ready.cfg, ready.state(), _req())
+    ready.set_squeue([("4242", ME, jobs.job_name(SID))])
+    # Act
+    out = jobs.kill_all(ready.cfg, ready.state())
+    # Assert
+    assert out == {"cancelled": ["4242"], "mismatched": []} and "scancel 4242" in ready.calls()
+
+
+def test_kill_all_never_cancels_a_job_that_changed_owner(ready):
+    # Arrange
+    jobs.submit(ready.cfg, ready.state(), _req())
+    ready.set_squeue([("4242", 20555, "someone-elses-job")])
+    # Act
+    out = jobs.kill_all(ready.cfg, ready.state())
+    # Assert
+    assert out["mismatched"] == ["4242"] and not any(c.startswith("scancel") for c in ready.calls())
+
+
+def test_kill_all_with_nothing_live_cancels_nothing(ready):
+    # Arrange
+    jobs.submit(ready.cfg, ready.state(), _req())
+    # Act
+    out = jobs.kill_all(ready.cfg, ready.state())
+    # Assert
+    assert out == {"cancelled": [], "mismatched": []}

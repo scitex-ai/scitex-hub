@@ -131,3 +131,13 @@ def test_malformed_input_is_refused_with_a_code(raw, expected):
     code = _code(raw)
     # Assert
     assert code == expected
+
+
+
+def test_kill_all_takes_no_fields():
+    # Arrange
+    raw = json.dumps({"verb": "kill_all", "uid": 1}).encode()
+    # Act
+    code = _code(raw)
+    # Assert
+    assert code == "unknown_field"

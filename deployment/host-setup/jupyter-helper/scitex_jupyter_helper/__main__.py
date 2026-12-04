@@ -11,6 +11,7 @@ from pathlib import Path
 from . import config as config_mod
 from .server import serve
 from .state import State
+from .jobs import kill_all
 from .sweep import sweep
 
 DEFAULT_SOCKET = "/run/scitex-jupyter-helper/helper.sock"
@@ -18,7 +19,7 @@ DEFAULT_SOCKET = "/run/scitex-jupyter-helper/helper.sock"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scitex-jupyter-helper")
-    parser.add_argument("command", choices=("serve", "sweep", "check-config"))
+    parser.add_argument("command", choices=("serve", "sweep", "check-config", "kill-all"))
     parser.add_argument("--config", type=Path, default=config_mod.DEFAULT_PATH)
     parser.add_argument("--socket", default=DEFAULT_SOCKET)
     args = parser.parse_args(argv)
@@ -30,6 +31,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.command == "check-config":
         print("config ok")
+        return 0
+    if args.command == "kill-all":
+        # Root-only kill switch on the host: works even if the hub is down.
+        print(json.dumps(kill_all(cfg, State(cfg.state_dir))))
         return 0
     if args.command == "sweep":
         print(json.dumps(sweep(cfg, State(cfg.state_dir))))

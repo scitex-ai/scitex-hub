@@ -31,6 +31,7 @@ class Caps:
     max_time_min: int
     max_active: int
     max_per_uid: int
+    max_pids: int
 
 
 @dataclass(frozen=True)
@@ -131,6 +132,7 @@ def parse(data: dict) -> Config:
         max_time_min=_int(caps_t, "max_time_min", 1, 7 * 24 * 60),
         max_active=_int(caps_t, "max_active", 1, 10_000),
         max_per_uid=_int(caps_t, "max_per_uid", 1, 100),
+        max_pids=_int(caps_t, "max_pids", 64, 65536),
     )
     bin_t = data.get("bin")
     if not isinstance(bin_t, dict) or set(bin_t) != set(BINARIES):

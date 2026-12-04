@@ -22,6 +22,7 @@ def _spec(**overrides) -> JobSpec:
         sif_path=Path("/opt/scitex/jupyter/sif/jupyter-1.sif"),
         apptainer=Path("/usr/bin/apptainer"),
         token=TOKEN,
+        max_pids=256,
         mode="rw",
     )
     values.update(overrides)
@@ -156,3 +157,39 @@ def test_the_rendered_identity_check_admits_exactly_p_and_the_private_group(
     )
     # Assert
     assert proc.returncode == expected_exit
+
+
+
+def test_the_pids_cap_is_set_after_the_identity_check_and_before_apptainer():
+    # Arrange
+    script = render(_spec())
+    # Act
+    check = script.index("IDENTITY MISMATCH")
+    cap = script.index("ulimit -u 256")
+    start = script.index("exec /usr/bin/apptainer")
+    # Assert
+    assert check < cap < start and "ulimit -Hc 0" in script
+
+
+def test_the_rendered_pids_cap_really_limits_the_shell(tmp_path):
+    # Arrange: run the script's ulimit line in bash and read the limit back.
+    import subprocess
+
+    line = next(ln for ln in render(_spec()).splitlines() if ln.startswith("ulimit -u "))
+    # Act
+    proc = subprocess.run(
+        ["bash", "-c", line + " && ulimit -Hu && ulimit -Su"],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    # Assert
+    assert proc.stdout.split() == ["256", "256"]
+
+
+@pytest.mark.parametrize("pids", [0, 63, 65537])
+def test_a_pids_cap_out_of_range_is_refused(pids):
+    # Arrange
+    spec = _spec(max_pids=pids)
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="max_pids"):
+        render(spec)

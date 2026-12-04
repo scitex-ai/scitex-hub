@@ -136,6 +136,7 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
                 sif_path=cfg.sif_path,
                 apptainer=cfg.bin["apptainer"],
                 token=req["token"],
+                max_pids=caps.max_pids,
                 mode=req["mode"],
             )
         )
@@ -200,3 +201,28 @@ def cancel(cfg: Config, state: State, service_id: str) -> dict:
             run_ok(cfg, "scancel", [record["job_id"]])
         record["active"] = False
     return {"job_id": record["job_id"], "was_live": live is not None}
+
+
+def kill_all(cfg: Config, state: State) -> dict:
+    """Kill switch: scancel every live job this helper submitted.
+
+    Only recorded jobs are touched, and each one only after squeue confirms
+    its owner and name still match the record (as in :func:`cancel`). A
+    mismatch is reported, not cancelled. Available to the hub (verb
+    ``kill_all``) and to root on the host (``scitex-jupyter-helper kill-all``).
+    """
+    cancelled, mismatched = [], []
+    with state.locked() as data:
+        active = {sid: r for sid, r in data["jobs"].items() if r.get("active")}
+        live = live_jobs(cfg, [r["job_id"] for r in active.values()])
+        for sid, record in active.items():
+            found = live.get(record["job_id"])
+            if found is None:
+                record["active"] = False
+            elif found != (record["uid"], job_name(sid)):
+                mismatched.append(record["job_id"])
+            else:
+                run_ok(cfg, "scancel", [record["job_id"]])
+                record["active"] = False
+                cancelled.append(record["job_id"])
+    return {"cancelled": sorted(cancelled), "mismatched": sorted(mismatched)}

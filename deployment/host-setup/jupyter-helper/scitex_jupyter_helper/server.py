@@ -75,6 +75,8 @@ def dispatch(cfg: Config, state: State, verb: str, req: dict) -> dict:
         return jobs.submit(cfg, state, req)
     if verb == "cancel":
         return jobs.cancel(cfg, state, req["service_id"])
+    if verb == "kill_all":
+        return jobs.kill_all(cfg, state)
     raise HelperError("unknown_verb")
 
 

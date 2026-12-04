@@ -152,6 +152,7 @@ class Host:
                 "max_time_min": 120,
                 "max_active": 3,
                 "max_per_uid": 1,
+                "max_pids": 256,
             },
             "bin": {name: str(self.bin / name) for name in config_mod.BINARIES},
         }

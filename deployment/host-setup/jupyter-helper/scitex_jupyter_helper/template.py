@@ -45,11 +45,14 @@ class JobSpec:
     sif_path: Path
     apptainer: Path
     token: str
+    max_pids: int
     mode: str  # "rw" | "ro"
 
 
 def render(spec: JobSpec) -> str:
     q = shlex.quote
+    if not 64 <= int(spec.max_pids) <= 65536:
+        raise ValueError("max_pids out of range")
     if spec.mode not in ("rw", "ro"):
         raise ValueError("mode must be rw or ro")
     sess = spec.session_dir
@@ -78,6 +81,12 @@ def render(spec: JobSpec) -> str:
         '    echo "scitex-jupyter: IDENTITY MISMATCH, refusing to start"',
         f"    exit {IDENTITY_MISMATCH_EXIT}",
         "fi",
+        # Process/thread cap for the job uid (kernel RLIMIT_NPROC; works unprivileged).
+        # One session per uid, so this caps the whole session. No core dumps.
+        # `ulimit -u N` sets soft and hard together; setting the hard limit first
+        # fails with EINVAL whenever the inherited soft limit is above N.
+        f"ulimit -u {int(spec.max_pids)}",
+        "ulimit -Hc 0",
         f"export APPTAINERENV_JUPYTER_TOKEN={q(spec.token)}",
         " ".join(
             [

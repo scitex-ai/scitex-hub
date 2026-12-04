@@ -23,6 +23,7 @@ max_mem_gb = 4
 max_time_min = 120
 max_active = 4
 max_per_uid = 1
+max_pids = 512          # RLIMIT_NPROC of the job uid (processes + threads)
 
 [bin]
 sbatch = "/usr/bin/sbatch"

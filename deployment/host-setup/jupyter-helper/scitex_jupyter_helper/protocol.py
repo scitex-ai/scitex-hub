@@ -99,6 +99,7 @@ SCHEMAS = {
     "cancel": {
         "service_id": _service_id,
     },
+    "kill_all": {},
 }
 
 
