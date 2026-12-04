@@ -72,6 +72,10 @@ class ProjectServiceManager:
             return False
         if not self._has_project_access(user, service.project):
             raise PermissionDenied("You don't have access to this service")
+        # Each member runs their own session: only its user or the project
+        # owner may stop it.
+        if service.user_id != user.pk and service.project.owner_id != user.pk:
+            raise PermissionDenied("You don't have access to this service")
         jupyter_lab.stop_service(service, WorkloadSession.StopReason.USER)
         return True
 

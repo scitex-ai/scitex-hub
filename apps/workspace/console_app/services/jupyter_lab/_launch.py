@@ -10,7 +10,8 @@ A JupyterLab now starts only through the isolated launcher
 (:func:`._isolation.require_isolated_launcher`): the user's own compute uid
 (``>= COMPUTE_UID_BASE``), host Apptainer with ``--containall --no-home
 --cleanenv``, submitted by a privileged host helper that renders a fixed job
-script. Until that helper is installed, every start is refused before
+script (``_isolated.IsolatedLauncher``). Without a configured, healthy
+helper and a separate notebook domain, every start is refused before
 anything is written or submitted.
 
 Design: scitex-hub GITIGNORED/design/jupyter-isolation-20261204.md (cards

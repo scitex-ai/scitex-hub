@@ -67,7 +67,7 @@ def test_there_is_no_isolated_launcher_in_this_release():
     # Arrange
     # Act
     # Assert
-    with pytest.raises(JupyterNotIsolated, match="not installed"):
+    with pytest.raises(JupyterNotIsolated, match="JupyterLab is disabled"):
         require_isolated_launcher()
 
 

@@ -12,10 +12,12 @@ The only launch this module accepts is one that runs:
 * inside host Apptainer (``--containall --no-home --cleanenv``), submitted
   by the privileged host helper that renders a fixed job script.
 
-That helper does not exist yet in this release, so :func:`require_isolated_launcher`
-always refuses and no JupyterLab can start. The proxy also refuses any row
-that was not written by the isolated launcher (:data:`ISOLATION_MARKER`), so a
-row left over from the removed launcher can never be reached again.
+:func:`require_isolated_launcher` returns that launcher only when the host
+helper socket and the separate notebook domain are configured and the helper
+answers ``health`` with a verified image; otherwise it refuses. The proxy also
+refuses any row that was not written by the isolated launcher
+(:data:`ISOLATION_MARKER`), so a row left over from the removed launcher can
+never be reached again.
 """
 
 from __future__ import annotations
@@ -60,14 +62,13 @@ def require_isolated_identity(uid, *, hub_uid: int | None = None) -> int:
 def require_isolated_launcher():
     """Return the isolated launcher, or raise :class:`JupyterNotIsolated`.
 
-    No isolated launcher exists in this release (the privileged host helper
-    is still in review), so this always refuses. There is deliberately no
-    setting that bypasses it.
+    Refuses unless the notebook domain is set (and is not a hub host), the
+    helper socket is set, and the helper answers ``health`` with a verified
+    image. There is deliberately no setting that bypasses it.
     """
-    raise JupyterNotIsolated(
-        "JupyterLab is disabled: it can run only as your own compute uid inside "
-        "an isolated container, and that launcher is not installed on this server"
-    )
+    from ._isolated import IsolatedLauncher
+
+    return IsolatedLauncher.from_settings()
 
 
 def is_isolated_row(service) -> bool:
