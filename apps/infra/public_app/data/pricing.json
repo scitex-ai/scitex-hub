@@ -79,7 +79,7 @@
           "scope": "usage beyond the plan fee"
         }
       },
-      "description": "For trying SciTeX. No credit card required; limited workspace."
+      "description": "The SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
     },
     {
       "id": "subscription-student",
@@ -262,7 +262,7 @@
         "subscription-student",
         "subscription-general"
       ],
-      "description": "Start on the Free plan: metered compute, storage and transfer are paid from credit, starting with a free monthly credit. The Pro plans are announced and not on sale yet."
+      "description": "One free plan. Usage beyond the free allowance is paid from prepaid credit, starting with a free monthly credit. No subscription."
     },
     {
       "id": "selfhosted",
@@ -311,7 +311,7 @@
         "name": "Cool",
         "meaning": "Default user storage",
         "amount": 0.03,
-        "note": "32 GB included with paid Cloud plans",
+        "note": "The SciTeX Cloud free storage allowance is on this tier",
         "reference_speed": "Cool (read ~550 MB/s, write ~200 MB/s; network-storage reference, varies by workload, network and case)"
       },
       {

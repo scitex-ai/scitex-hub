@@ -624,12 +624,15 @@ services:
 
   # Umami - Privacy-focused web analytics
   umami:
-    image: ghcr.io/umami-software/umami@sha256:28f263fe06f79ebffa5a6a6e9bd33b7a278e9342a88e0bdac812416c9f9e4361
+    image: ghcr.io/umami-software/umami@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0  # 3.5.1 (index digest)
     ports:
       # Loopback only: visitors reach umami through nginx (umami:3000).
       - "127.0.0.1:${SCITEX_HUB_UMAMI_PORT_PROD:-3300}:3000"
     environment:
-      - DATABASE_URL=postgresql://${SCITEX_HUB_POSTGRES_USER:?required — pass --env-file ../envs/.env.prod}:${SCITEX_HUB_POSTGRES_PASSWORD:?required — pass --env-file ../envs/.env.prod}@postgres:5432/umami
+      # Umami's own least-privilege role (owns only the umami DB, no superuser,
+      # no access to other databases); never the shared hub superuser.
+      # Setup: deployment/docker/common/postgres/umami-least-privilege-role.sql
+      - DATABASE_URL=postgresql://${SCITEX_HUB_UMAMI_DB_USER:?required — umami least-privilege role, pass --env-file ../envs/.env.prod}:${SCITEX_HUB_UMAMI_DB_PASSWORD:?required — umami least-privilege role, pass --env-file ../envs/.env.prod}@postgres:5432/umami
       - DATABASE_TYPE=postgresql
       - APP_SECRET=${SCITEX_HUB_UMAMI_APP_SECRET:?required — set a long random value in the env file}
       - DISABLE_TELEMETRY=1

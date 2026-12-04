@@ -1,0 +1,21 @@
+{% load i18n plan_facts %}
+{% comment %}
+   The SciTeX Cloud plan story in one sentence set, from settings.CLOUD_PLAN
+   (apps/infra/public_app/plan_facts.py). Included by every surface that
+   talks about the plan: landing, signup, pricing, Billing and Spend controls.
+   Never restate the plan name, an allowance or the payment state in a
+   template: include this, or read {% get_cloud_plan as cloud_plan %}.
+   Operator decision 2026-12-04: one free plan plus prepaid credits, no
+   subscriptions, card payment not live yet.
+{% endcomment %}
+{% get_cloud_plan as cloud_plan %}
+<span class="cloud-plan-story" data-cloud-plan="{{ cloud_plan.id }}" data-plan-storage-gb="{{ cloud_plan.storage_gb }}" data-plan-credit-usd="{{ cloud_plan.compute_credit_usd|floatformat:2 }}" data-payment-live="{{ cloud_plan.payment_live|yesno:'true,false' }}">
+    {% blocktrans trimmed with plan=cloud_plan.name gb=cloud_plan.storage_gb credit=cloud_plan.compute_credit_usd|floatformat:2 %}
+        {{ plan }} is free: {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included. Usage beyond that is paid from prepaid credit. There is no subscription and no card is needed to sign up.
+    {% endblocktrans %}
+    {% if not cloud_plan.payment_live %}
+        <span data-payment-state="coming-soon">{% blocktrans trimmed with contact=cloud_plan.contact_url %}
+            Buying credit by card is coming soon; until then, <a href="{{ contact }}">contact us</a> if you need more.
+        {% endblocktrans %}</span>
+    {% endif %}
+</span>

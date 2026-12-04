@@ -5,14 +5,16 @@
    unbuilt features (compute credit, spending cap) already carry the
    coming-soon label in their text. Context: cloud_included.
 
-   Card rule (operator 2026-09-14, 「はい、カード登録必須です」): a credit/debit
-   card is registered at signup, exactly as /tokushoho/ states. Billing terms
-   are NOT restated here — the note links to the disclosure instead.
+   Superseded card rule: the 2026-09-14 "card registered at signup" rule was
+   replaced by the free plan + prepaid credits (operator 2026-11-29 /
+   2026-12-04); no card is asked for at signup. The plan name comes from
+   settings.CLOUD_PLAN. Billing terms link to the disclosure.
 {% endcomment %}
 {% if cloud_included %}
+{% load plan_facts %}{% get_cloud_plan as cloud_plan %}
 {% tokushoho_url as tokushoho_href %}
 <div class="pricing-included" id="included">
-    <h3 class="pricing-rate-card-title">{% trans "Included with SciTeX Cloud (Academic and Standard)" %}</h3>
+    <h3 class="pricing-rate-card-title">{% blocktrans with plan=cloud_plan.name %}Included with {{ plan }}{% endblocktrans %}</h3>
     <ul class="pricing-policy-list">
         {% for item in cloud_included %}
         <li>{{ item }}</li>

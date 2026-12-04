@@ -109,11 +109,15 @@ jobs:
         # Random host port: only the hosted (no-container) path uses it.
         ports:
           - 5432
+        # A loaded self-hosted runner (scitex-compute-04, 2026-12-04) needed
+        # more than the 50 s retry budget just for initdb, so the job failed
+        # before any test ran. The start period does not count those probes.
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+          --health-start-period 120s
     steps:
       # Backstop for the runs-on predicate: never check out fork code on our hardware.
       - name: Refuse to run fork-authored code on self-hosted infrastructure

@@ -276,6 +276,36 @@ def _credits_flag(name: str) -> bool:
 # by operator direction 2026-11-29; see billing_provider.subscriptions_enabled.
 SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 
+# ---------------------------------------
+# SciTeX Cloud plan facts — THE single source of truth for the plan story
+# ---------------------------------------
+# Operator decision 2026-12-04 (card hub-ux-pricing-story-inconsistent-20261204):
+# SciTeX Cloud is ONE free plan plus prepaid credits. Usage beyond the free
+# allowance is paid from prepaid credit; there are no subscriptions, and card
+# payment is not live yet ("coming soon", contact us meanwhile).
+#
+# Every user-facing surface (landing, signup, pricing, Billing, Spend controls,
+# the first-login welcome, the 特商法 pages, /api/me) reads the plan through
+# apps.infra.public_app.plan_facts.plan_facts(), exposed to templates as
+# ``cloud_plan`` by the context processor of the same module. No template
+# hard-codes the plan name, an allowance or the payment state.
+#
+# The two allowances are NOT restated here, because each already has an owner
+# that enforces it, and a second copy is how the story drifted apart:
+#   * free storage = the ENFORCED storage quota (config/settings/quotas.py,
+#     STORAGE_QUOTAS["total_gb"], per-user overrides in console_app.UserQuota);
+#   * free monthly compute credit = CREDITS["free_monthly_grant_usd"] below
+#     (unset = the catalog's Free-plan included_compute_credit).
+CLOUD_PLAN = {
+    # Stable id reported by /api/me ("plan") and used in data-* markers.
+    "id": "free",
+    "name": "SciTeX Cloud Free",
+    # How usage beyond the free allowance is paid.
+    "credit_model": "prepaid",
+    # Where to go while card payment is not live.
+    "contact_url_name": "public_app:contact",
+}
+
 CREDITS = {
     # Monthly free grant for an email-verified Free account, in USD of credit.
     # None = the catalog's Free-plan included_compute_credit (pricing.json).

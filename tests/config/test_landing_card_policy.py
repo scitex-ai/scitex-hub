@@ -1,14 +1,14 @@
 """Rendered policy guard for the landing-page signup funnel.
 
-POLICY CHANGE, lead decision 2026-09-30 (Free-on-Cool STANDS): the Free tier
-needs NO card (pricing.json: subscription-free has no_card_required=true with
-2 GB Cool included_storage), and the landing pricing card is the unified
-compare-plans table (operator-authored commit 662f236fc): four columns
-(SciTeX® Cloud Free / SciTeX® Cloud Pro, recommended / SciTeX® Self-Hosted
-AGPL / Enterprise), one CTA per column, Pro recommended, academic pricing
-in-cell — never a hand-written copy. The card therefore shows generic signup
-CTAs ("Create a free account", "Start with Pro") and NO card-required copy:
-live render shows 'Create a free account'x1, 'Card required'x0.
+POLICY CHANGE, operator decision 2026-12-04 (card
+hub-ux-pricing-story-inconsistent-20261204): SciTeX Cloud is ONE free plan plus
+prepaid credits, no subscriptions, card payment not live yet. The landing
+pricing card is the unified compare-plans table (operator-authored commit
+662f236fc) WITHOUT the paid Cloud column while subscriptions are off: the free
+Cloud plan (name and storage from settings.CLOUD_PLAN / the enforced quota)
+and the two Self-Hosted licenses, one CTA per column — never a hand-written
+copy. The card shows one generic signup CTA ("Create a free account") and NO
+card-required copy.
 
 The previous policy pinned here (Cloud 30-day-trial funnel entry, "Card
 required at signup", Free pane dropped) contradicted the SSoT and is retired.
@@ -43,42 +43,42 @@ from apps.infra.public_app.pricing import (
 
 REPO = Path(__file__).resolve().parents[2]
 
-EXPECTED_UNIFIED_TABLE = {
-    # Unified compare-plans table (operator 662f236fc): four columns —
-    # SciTeX® Cloud Free / SciTeX® Cloud Pro (recommended) / SciTeX®
-    # Self-Hosted AGPL / Enterprise — one CTA per column, academic pricing
-    # in the Pro price cell, Free-on-Cool storage (Free 2 GB, Pro 32 GB).
-    # Prices are USD (always) on the marketing card; JPY lives on /tokushoho/.
-    "en": (
-        "SciTeX® Cloud Free",
-        "SciTeX® Cloud Pro",
-        "Recommended",
-        "Create a free account",
-        "Start with Pro",
-        "Get the source",
-        "Contact us",
-        "$39/mo",
-        "$19/mo",
-        "academic (50% off)",
-        "2 GB included",
-        "32 GB included",
-    ),
-    "ja": (
-        "SciTeX® Cloud Free",
-        "SciTeX® Cloud Pro",
-        "おすすめ",
+def _expected_unified_table(language: str) -> tuple:
+    """Unified compare-plans table (operator 662f236fc) without the paid
+    Cloud column: the free Cloud plan, then Self-Hosted AGPL / Enterprise.
+    Name and storage come from the plan story's SSOT (plan_facts)."""
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    with translation.override(language):
+        facts = plan_facts()
+    if language == "en":
+        return (
+            facts.name,
+            "Create a free account",
+            "Get the source",
+            "Contact us",
+            f"{facts.storage_gb} GB included",
+        )
+    return (
+        facts.name,
         "無料アカウントを作成",
-        "Pro で始める",
         "ソースを取得",
         "お問い合わせ",
         "無料",
-        "$39/mo",
-        "$19/mo",
-        "アカデミック (50% オフ)",
-        "2 GB 込み",
-        "32 GB 込み",
-    ),
-}
+        f"{facts.storage_gb} GB 込み",
+    )
+
+
+# The paid Cloud column, retired with subscriptions (2026-11-29 / 2026-12-04).
+RETIRED_PAID_PLAN_COPY = (
+    "SciTeX® Cloud Pro",
+    "Start with Pro",
+    "Pro で始める",
+    "$39/mo",
+    "$19/mo",
+    "academic (50% off)",
+    "アカデミック (50% オフ)",
+)
 
 EXPECTED_FREE_SIGNUP_CTA = {
     "en": "Create a free account",
@@ -251,11 +251,21 @@ def _section(html: str, section_id: str) -> str:
 def test_complete_landing_keeps_the_unified_table_visible(language):
     """Deletion-sensitive: columns, CTAs, prices, and storage must exist."""
     # Arrange
-    expected = EXPECTED_UNIFIED_TABLE[language]
+    expected = _expected_unified_table(language)
     # Act
     visible = _visible_text(_rendered_landing(language))
     # Assert
     assert [value for value in expected if value not in visible] == []
+
+
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_complete_landing_has_no_paid_cloud_plan_column(language):
+    # Arrange
+    retired = RETIRED_PAID_PLAN_COPY
+    # Act
+    visible = _visible_text(_rendered_landing(language))
+    # Assert
+    assert [value for value in retired if value in visible] == []
 
 
 @pytest.mark.parametrize("language", ["en", "ja"])
@@ -267,8 +277,7 @@ def test_landing_pricing_states_no_card_requirement(language):
     pricing = _visible_text(_section(_rendered_landing(language), "pricing"))
     whole = _visible_text(_rendered_landing(language))
     # Assert
-    assert expected in pricing
-    assert CARD_REQUIRED_NEEDLE not in whole
+    assert (expected in pricing, CARD_REQUIRED_NEEDLE in whole) == (True, False)
 
 
 @pytest.mark.parametrize("language", ["en", "ja"])
@@ -282,33 +291,37 @@ def test_landing_pricing_drops_the_card_required_copy(language):
 
 
 def test_pricing_ctas_are_generic_signup_not_paid_activation():
-    # Arrange: the unified table carries one CTA per column; both Cloud CTAs
-    # (Free "Create a free account", Pro "Start with Pro") are the generic
-    # /auth/signup/, never a paid-activation or trial-start URL.
+    # Arrange: the unified table carries one CTA per column; the one Cloud
+    # CTA ("Create a free account") is the generic /auth/signup/, never a
+    # paid-activation or trial-start URL.
     pattern = r'<a href="([^"]+)"[^>]*class="btn[^"]*btn-block">'
     # Act
     section = _section(_rendered_landing("en"), "pricing")
     hrefs = re.findall(pattern, section)
     visible = _visible_text(section)
     # Assert
-    assert hrefs.count("/auth/signup/") == 2
-    assert "Create a free account" in visible
-    assert "Start with Pro" in visible
+    assert (hrefs.count("/auth/signup/"), "Create a free account" in visible) == (
+        1,
+        True,
+    )
 
 
 @pytest.mark.parametrize(
-    ("language", "expected", "forbidden"),
+    ("language", "template", "forbidden"),
     [
-        ("en", "32 GB Cool storage included", "ストレージ"),
-        ("ja", "Cool ストレージ 32 GB 込み", "storage"),
+        ("en", "{gb} GB Cool storage included", "ストレージ"),
+        ("ja", "Cool ストレージ {gb} GB 込み", "storage"),
     ],
 )
 def test_runtime_pricing_values_follow_the_active_language(
-    language, expected, forbidden
+    language, template, forbidden
 ):
     """Call-time localization in published_price_rows() (2026-09-11)."""
     # Arrange
-    row_id = "subscription-student"
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    row_id = "subscription-free"
+    expected = template.format(gb=plan_facts().storage_gb)
     # Act
     with translation.override(language):
         rendered = [
@@ -330,16 +343,13 @@ def test_english_pricing_has_no_japanese_literals():
 def test_japanese_landing_renders_the_japanese_pricing_strings():
     """The JA landing shows the Japanese renderings of the EN-source SSoT."""
     # Arrange
+    from apps.infra.public_app.plan_facts import plan_facts
+
     expected = (
-        "おすすめ",
         "無料アカウントを作成",
-        "Pro で始める",
         "ソースを取得",
         "お問い合わせ",
-        "$19/mo",
-        "アカデミック (50% オフ)",
-        "2 GB 込み",
-        "32 GB 込み",
+        f"{plan_facts().storage_gb} GB 込み",
         "セルフホスト",
     )
     # Act

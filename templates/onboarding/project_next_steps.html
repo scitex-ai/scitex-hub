@@ -1,0 +1,25 @@
+{% load i18n %}
+{# Next steps in one project — shared by the project's get-started page and   #}
+{# the home "Continue with <project>" card (UX audit M2). Same panel classes   #}
+{# as the first-login welcome (static/shared/css/components/                   #}
+{# first-login-welcome.css), so it stays in the existing design system.        #}
+{#                                                                              #}
+{# Context: project, steps (services/next_steps.project_next_steps), eyebrow,   #}
+{# title, lead, surface ("get-started" | "continue").                           #}
+<section class="first-login" data-project-next-steps="{{ surface }}" aria-labelledby="next-steps-title-{{ surface }}">
+    <div class="first-login-panel">
+        <p class="first-login-eyebrow">{{ eyebrow }}</p>
+        <h1 class="first-login-title" id="next-steps-title-{{ surface }}">{{ title }}</h1>
+        {% if lead %}<p class="first-login-lead">{{ lead }}</p>{% endif %}
+        <div class="first-login-actions" role="group" aria-label="{% trans 'Next steps' %}">
+            {% for step in steps %}
+                <a class="first-login-action{% if step.is_primary %} first-login-action--primary{% endif %}"
+                   href="{{ step.href }}"
+                   data-action="{{ step.key }}"
+                   data-primary="{% if step.is_primary %}true{% else %}false{% endif %}">
+                    <span><i class="{{ step.icon }}" aria-hidden="true"></i> {{ step.label }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>

@@ -98,7 +98,9 @@ dependencies = [
     # request); with no store it refuses clearly instead of StoreTargetError.
     # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
     # store through their own env; the server's store is never inherited.
-    "scitex-writer>=2.49.8",
+    # 2.49.10: a refused/failed compile says why (status `failure` field, reason
+    # beside the lamp); api/annotations never 500s when its store is unavailable.
+    "scitex-writer>=2.49.10",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -400,7 +402,10 @@ all = [
     # the SDK's fail-closed project-jail admission.
     # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
     # with; fan-in arrows leave their own box, labels fit their boxes.
-    "figrecipe[app,editor]>=0.47.2",
+    # 0.47.3: empty editor states offer the project's own recipes (a
+    # Recommended-template project showed "No figures yet"; card
+    # hub-ux-figrecipe-template-figures-20261204).
+    "figrecipe[app,editor]>=0.47.3",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
@@ -728,7 +733,10 @@ dev = [
     # the SDK's fail-closed project-jail admission.
     # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
     # with; fan-in arrows leave their own box, labels fit their boxes.
-    "figrecipe[app,editor]>=0.47.2",
+    # 0.47.3: empty editor states offer the project's own recipes (a
+    # Recommended-template project showed "No figures yet"; card
+    # hub-ux-figrecipe-template-figures-20261204).
+    "figrecipe[app,editor]>=0.47.3",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",

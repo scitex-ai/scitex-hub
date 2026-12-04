@@ -70,22 +70,6 @@ LOGGING = {
         "require_debug_false": {
             "()": "django.utils.log.RequireDebugFalse",
         },
-        # Keeps the admin mailbox readable: the first of each distinct error
-        # goes out, its repeats are dropped for the window and counted into
-        # the next message. Without it, one crash-looping view delivers
-        # hundreds of identical emails and the operator mutes the channel.
-        #
-        # The window is shared across every worker through the default cache
-        # and defaults to one hour: the same subject reaches the inbox at most
-        # once per hour (operator, 2026-11-27).
-        "suppress_repeated_errors": {
-            "()": "config.settings._suppress_repeated_errors.SuppressRepeatedErrors",
-            "window_seconds": int(
-                os.getenv("SCITEX_HUB_ADMIN_MAIL_REPEAT_WINDOW_SECONDS", "3600")
-                or "3600"
-            ),
-            "cache_alias": "default",
-        },
     },
     "handlers": {
         "console": {
@@ -96,19 +80,28 @@ LOGGING = {
         },
         # THE OPERATOR NOTIFICATION RAIL. Every logger below that can carry an
         # operational failure attaches this, so a failure reaches a person and
-        # not only a rotating file nobody opens. It was defined here and
-        # referenced by NO logger until 2026-08-15, which is why the visitor
-        # pool sat 14/16 quarantined for four days: the error WAS logged, to
-        # errors.log, and nowhere else.
+        # not only a rotating file nobody opens. (Until 2026-08-15 the rail was
+        # defined and referenced by NO logger, which is why the visitor pool
+        # sat 14/16 quarantined for four days.)
         #
-        # Recipients come from ADMINS (settings_shared). require_debug_false
-        # keeps it off developer machines; suppress_repeated_errors keeps one
-        # looping failure from burying every other message.
-        "mail_admins": {
+        # Since 2026-12-04 the rail is the hub's own error store
+        # (apps/infra/errors_app), not django's AdminEmailHandler: one mail per
+        # error had become 289 identical mails an hour. Errors are scrubbed,
+        # fingerprinted and grouped in the DB (staff page /staff/errors/), and
+        # ADMINS get mail only for a NEW group or a REGRESSION, plus a daily
+        # digest. No debug filter: storing is harmless on a developer machine,
+        # and whether a machine MAILS has one gate, ERRORS_NOTIFY_ENABLED
+        # (default: not DEBUG). If the store itself cannot be written, one
+        # "error store degraded" mail per window goes out through
+        # SuppressRepeatedErrors (window shared through the default cache).
+        "error_store": {
             "level": "ERROR",
-            "filters": ["require_debug_false", "suppress_repeated_errors"],
-            "class": "django.utils.log.AdminEmailHandler",
-            "formatter": "verbose",
+            "class": "apps.infra.errors_app.handler.ErrorStoreHandler",
+            "degraded_mail_window_seconds": int(
+                os.getenv("SCITEX_HUB_ADMIN_MAIL_REPEAT_WINDOW_SECONDS", "3600")
+                or "3600"
+            ),
+            "cache_alias": "default",
         },
         "null": {
             "class": "logging.NullHandler",
@@ -195,79 +188,87 @@ LOGGING = {
     "loggers": {
         # Django framework
         "django": {
-            "handlers": ["django_file", "console"],
+            "handlers": ["django_file", "console", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         "django.request": {
-            "handlers": ["django_file", "error_file", "mail_admins"],
+            "handlers": ["django_file", "error_file", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         "django.security": {
-            "handlers": ["error_file", "mail_admins"],
+            "handlers": ["error_file", "error_store"],
             "level": "ERROR",
             "propagate": False,
         },
         # Celery tasks
         "celery": {
-            "handlers": ["celery_file", "console"],
+            "handlers": ["celery_file", "console", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         "celery.task": {
-            "handlers": ["celery_file"],
+            "handlers": ["celery_file", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         # SLURM jobs
         "scitex.slurm": {
-            "handlers": ["slurm_file", "console"],
+            "handlers": ["slurm_file", "console", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         # Git operations
         "scitex.git": {
-            "handlers": ["git_file"],
+            "handlers": ["git_file", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         # SciTeX app (general)
         "scitex": {
-            "handlers": ["django_file", "console"],
+            "handlers": ["django_file", "console", "error_store"],
             "level": "INFO",
             "propagate": False,
         },
         # All errors
         "scitex.errors": {
-            "handlers": ["error_file", "console", "mail_admins"],
+            "handlers": ["error_file", "console", "error_store"],
             "level": "ERROR",
             "propagate": False,
         },
         # App-specific loggers. These sit at DEBUG so their files stay
-        # detailed; mail_admins is itself level ERROR, so only failures leave
+        # detailed; error_store is itself level ERROR, so only failures leave
         # the machine. apps.infra.project_app carries the visitor-pool and
         # template-clone path whose four-day silent failure motivated this.
         "apps.workspace.writer_app": {
-            "handlers": ["writer_app_file", "console", "mail_admins"],
+            "handlers": ["writer_app_file", "console", "error_store"],
             "level": "DEBUG",
             "propagate": False,
         },
         "apps.workspace.scholar_app": {
-            "handlers": ["scholar_app_file", "console", "mail_admins"],
+            "handlers": ["scholar_app_file", "console", "error_store"],
             "level": "DEBUG",
             "propagate": False,
         },
         "apps.workspace.console_app": {
-            "handlers": ["console_app_file", "console", "mail_admins"],
+            "handlers": ["console_app_file", "console", "error_store"],
             "level": "DEBUG",
             "propagate": False,
         },
         "apps.infra.project_app": {
-            "handlers": ["project_app_file", "console", "mail_admins"],
+            "handlers": ["project_app_file", "console", "error_store"],
             "level": "DEBUG",
             "propagate": False,
         },
+    },
+    # Root catches every logger nobody enumerated -- e.g. apps.infra.spend_app,
+    # which propagates. It is on the rail now that the rail groups instead of
+    # mailing: an unbounded message set costs a counter per group, the
+    # new-group cap bounds the table, and only new groups mail (capped/hour).
+    "root": {
+        "handlers": ["error_file", "error_store"],
+        "level": "WARNING",
     },
 }
 
