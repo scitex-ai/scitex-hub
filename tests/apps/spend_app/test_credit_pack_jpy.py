@@ -512,7 +512,7 @@ def test_stripe_test_mode_opens_a_yen_card_checkout_and_an_unpaid_return_credits
     jpy_credits, django_user_model
 ):
     # Arrange: the real Stripe API in test mode; no money can move with a test key
-    import stripe
+    stripe = pytest.importorskip("stripe", reason="the stripe SDK is not installed")
 
     from apps.infra.spend_app.credits import ledger, purchase
 
