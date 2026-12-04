@@ -95,12 +95,32 @@ CELERY_QUOTAS = {
 # Storage Quotas
 # =============================================================================
 
+# The Free plan's storage: 16 GB (operator decision 2026-12-04). ENFORCED by
+# apps/infra/spend_app/services/gate.py at every write boundary, measured by
+# apps/infra/spend_app/services/storage_scan.py, and shown on every plan page
+# through apps/infra/public_app/plan_facts.py — never restate the number.
 STORAGE_QUOTAS = {
-    "total_gb": get_int("SCITEX_HUB_QUOTA_STORAGE_TOTAL_GB", 50),
+    "total_gb": get_int("SCITEX_HUB_QUOTA_STORAGE_TOTAL_GB", 16),
     "project_max_gb": get_int("SCITEX_HUB_QUOTA_STORAGE_PROJECT_MAX_GB", 10),
     "file_upload_mb": get_int("SCITEX_HUB_QUOTA_STORAGE_FILE_UPLOAD_MB", 100),
     "temp_gb": get_int("SCITEX_HUB_QUOTA_STORAGE_TEMP_GB", 5),
 }
+
+# Directories under a user's workspace root (data/users/<username>/) that the
+# PLATFORM fills, not the user: the Apptainer/Singularity caches of the shared
+# images. They never count against the user's storage quota. Symlinks are never
+# followed and hard links count once (storage_scan.tree_bytes).
+STORAGE_PLATFORM_OWNED_DIRS = (
+    ".singularity/cache",
+    ".apptainer/cache",
+)
+
+# Accounts above a LOWERED quota are never cut off or cleaned up: the
+# ``grandfather_storage`` command records their current size as a grandfathered
+# allowance (console_app.UserQuota.storage_grandfathered_gb) until this many
+# days from the change. Past it they can still read, download and delete; only
+# growth is refused while they are over. Nothing is ever deleted automatically.
+STORAGE_GRACE_DAYS = get_int("SCITEX_HUB_QUOTA_STORAGE_GRACE_DAYS", 90)
 
 
 # =============================================================================

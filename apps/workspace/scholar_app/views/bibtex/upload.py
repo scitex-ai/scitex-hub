@@ -23,12 +23,14 @@ from django.views.decorators.http import require_http_methods
 from apps.workspace.scholar_app.api_auth import api_key_optional
 
 from ...models import BibTeXEnrichmentJob
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
 
 @require_http_methods(["POST"])
 @api_key_optional
+@storage_write
 def bibtex_upload(request):
     """Handle BibTeX file upload and start enrichment job (supports API key auth)."""
 
@@ -170,7 +172,6 @@ def bibtex_upload(request):
     if project and project.git_clone_path:
         try:
             from datetime import datetime
-
 
             # Create bib_files directory in project
             project_bib_dir = (

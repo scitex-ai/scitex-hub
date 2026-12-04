@@ -29,6 +29,7 @@ from .policy import Action, CapLevel, Standing
 logger = logging.getLogger("scitex")
 
 SECONDS_PER_HOUR = 3_600
+GIB = 1_073_741_824
 
 
 class Refused(Exception):
@@ -301,7 +302,30 @@ def check_cpu_hours(user, *, status: AccountStatus | None = None) -> None:
         )
 
 
+def storage_quota_message(used_bytes: int, total_gb: int) -> str:
+    """The refusal text for a write that would grow storage past the quota."""
+    used_gb = used_bytes / GIB
+    if used_bytes > total_gb * GIB:
+        return (
+            f"Your storage is over its {total_gb} GB quota ({used_gb:.1f} GB used), "
+            "so it cannot grow: you can still read, download and delete files, and "
+            f"uploads resume once you are under {total_gb} GB. "
+            "Nothing is deleted automatically."
+        )
+    return (
+        f"This upload would exceed your {total_gb} GB storage quota "
+        f"({used_gb:.1f} GB used). "
+        "Delete files to make room; nothing is deleted automatically."
+    )
+
+
 def check_storage_quota(user, *, incoming_sizes: list[int]) -> None:
+    """Refuse a write that would take ``user`` past the storage quota.
+
+    An account already over its quota (a lowered default, an expired grace) is
+    refused every growing write, even an empty one, and nothing else: reads
+    and deletes never come through here.
+    """
     q = effective_quotas(user)["storage"]
     per_file = int(q["file_upload_mb"]) * 1_048_576
     for size in incoming_sizes:
@@ -310,12 +334,9 @@ def check_storage_quota(user, *, incoming_sizes: list[int]) -> None:
                 f"A single upload may be at most {q['file_upload_mb']} MB."
             )
     used = usage.current_snapshot(user).storage_bytes
-    limit = int(q["total_gb"]) * 1_073_741_824
-    if used + sum(incoming_sizes) > limit:
-        raise _quota_refusal(
-            f"This upload would exceed your {q['total_gb']} GB storage quota. "
-            "Delete files to make room; nothing is deleted automatically."
-        )
+    total_gb = int(q["total_gb"])
+    if used + sum(incoming_sizes) > total_gb * GIB:
+        raise _quota_refusal(storage_quota_message(used, total_gb))
 
 
 def check_project_quota(user) -> None:
@@ -377,6 +398,16 @@ def require_storage_write(user, *, incoming_sizes: list[int] | None = None) -> N
         check_storage_quota(user, incoming_sizes=incoming_sizes)
 
 
+def require_new_project(user) -> None:
+    """Every project-creation path (web page, /api/v1/hub/projects, the CLI
+    route): the project-count quota, spend standing, and the storage quota —
+    an account over its storage cannot grow, so it cannot add a project."""
+    if not has_account(user):
+        return
+    check_project_quota(user)
+    require_storage_write(user, incoming_sizes=[])
+
+
 def refusal_payload(exc: Refused) -> dict:
     return {
         "success": False,
@@ -404,6 +435,7 @@ __all__ = [
     "check_queue_quota",
     "check_project_quota",
     "check_storage_quota",
+    "storage_quota_message",
     "effective_cap",
     "effective_quotas",
     "has_account",
@@ -413,6 +445,7 @@ __all__ = [
     "require",
     "require_compute",
     "require_job",
+    "require_new_project",
     "require_storage_write",
     "standing_for",
 ]

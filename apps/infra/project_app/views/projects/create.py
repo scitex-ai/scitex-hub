@@ -143,8 +143,7 @@ def project_create(request):
         from apps.infra.spend_app.services import gate
 
         try:
-            gate.check_project_quota(request.user)
-            gate.require(request.user, gate.Action.WRITE_STORAGE)
+            gate.require_new_project(request.user)
         except gate.Refused as exc:
             return refusal_response(request, exc)
 

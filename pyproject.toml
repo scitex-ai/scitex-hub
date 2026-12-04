@@ -98,6 +98,8 @@ dependencies = [
     # request); with no store it refuses clearly instead of StoreTargetError.
     # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
     # store through their own env; the server's store is never inherited.
+    # 2.49.9: public claims_store_scope(), which the Hub's MCP middleware uses
+    # to run writer's claim/compile tools against the caller's project store.
     # 2.49.10: a refused/failed compile says why (status `failure` field, reason
     # beside the lamp); api/annotations never 500s when its store is unavailable.
     "scitex-writer>=2.49.10",
