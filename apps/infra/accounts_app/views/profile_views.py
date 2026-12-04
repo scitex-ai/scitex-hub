@@ -1,8 +1,5 @@
 """Profile management views."""
 
-import os
-from pathlib import Path
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -11,33 +8,14 @@ from apps.infra.accounts_app.models import UserProfile
 
 
 def calculate_storage_usage(user):
-    """Calculate storage usage for user's local projects."""
-    from apps.infra.project_app.models import Project
+    """The bytes the storage quota counts for ``user`` (one measurement:
+    ``spend_app.services.storage_scan``), so the profile shows what is enforced."""
+    from apps.infra.spend_app.services.storage_scan import user_storage_bytes
 
-    total_storage_bytes = 0
     try:
-        # Project's FK to the user is `owner` (there is no `user` field); the
-        # old `user=user` filter raised FieldError, which the except below
-        # swallowed, so storage always read 0 B.
-        for project in Project.objects.filter(owner=user, project_type="local"):
-            project_path = (
-                Path(project.git_clone_path)
-                if hasattr(project, "git_clone_path") and project.git_clone_path
-                else None
-            )
-            if project_path and project_path.exists():
-                for root, dirs, files in os.walk(project_path):
-                    for file in files:
-                        try:
-                            file_path = os.path.join(root, file)
-                            if os.path.exists(file_path):
-                                total_storage_bytes += os.path.getsize(file_path)
-                        except (OSError, FileNotFoundError):
-                            pass
-    except Exception:
-        pass
-
-    return total_storage_bytes
+        return user_storage_bytes(user)
+    except OSError:
+        return 0
 
 
 def human_readable_size(bytes_size):

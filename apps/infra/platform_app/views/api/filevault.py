@@ -20,6 +20,7 @@ from django.views.decorators.http import require_http_methods
 from apps.infra.platform_app.services.filevault import FileVault
 from apps.infra.platform_app.services.filevault.storage import FileVaultError
 from apps.infra.project_app.models import Project
+from apps.infra.spend_app.decorators import storage_write
 
 
 def _get_vault(request, app: str) -> FileVault:
@@ -63,6 +64,7 @@ def filevault_root(request, app: str) -> JsonResponse:
 
 
 @login_required
+@storage_write
 def filevault_file(request, app: str, file_path: str) -> HttpResponse:
     """Single-file endpoint: GET read, POST upload, DELETE delete.
 

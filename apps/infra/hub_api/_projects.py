@@ -228,6 +228,21 @@ def get_project(call) -> dict:
     return serialize(find(call.id, user_of(call)), user_of(call))
 
 
+def _creation_gate(user) -> None:
+    """The web page's checks for a new project (``gate.require_new_project``),
+    as the SDK's storage problem (``host.<code>`` with ``link``)."""
+    from scitex_sdk.host import StorageRefused
+
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.require_new_project(user)
+    except gate.Refused as exc:
+        raise StorageRefused(
+            exc.message, exc.http_status, code=exc.code, link=exc.link or None
+        ) from None
+
+
 def create_project(call) -> dict:
     user = user_of(call)
     name = call.params["name"].strip()
@@ -236,6 +251,7 @@ def create_project(call) -> dict:
         raise ApiProblem(400, "hub.invalid_name", message)
     if reason is not None:
         raise ApiProblem(409, "hub.project_exists", message)
+    _creation_gate(user)
     project = Project.objects.create(
         name=name,
         slug=Project.generate_unique_slug(name, owner=user),

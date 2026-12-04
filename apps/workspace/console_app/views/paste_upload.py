@@ -11,6 +11,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,7 @@ USER_DATA_ROOT = Path("/app/data/users")
 
 @login_required
 @require_POST
+@storage_write
 def api_paste_upload(request):
     """Upload pasted/dropped files to project's scitex/downloads/ directory.
 

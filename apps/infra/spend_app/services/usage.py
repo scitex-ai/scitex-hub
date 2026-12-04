@@ -19,7 +19,9 @@ compute    ``console_app.WorkloadSession`` rows        allocation x wall time
            bundled); concurrent terminal rows of a     charged to its time limit
            user share one allocation, billed once
 storage    on-demand scan of the user's data root      point-in-time size held
-           (``filesystem.get_storage_usage``), cached  constant for the month
+           (``storage_scan.user_storage_bytes``),      constant for the month;
+           cached; symlinks not followed, hard links
+           once, platform image caches excluded;
            backup snapshots live outside that root,
            so they are never counted (decision b)
 egress     not measured anywhere yet                   always 0 until the
@@ -294,18 +296,27 @@ class ProvisionalUsageSource:
         return total, core_hours, count
 
 
+def _storage_key(user_id: int) -> str:
+    return f"spend:storage-bytes:{user_id}"
+
+
+def cached_storage_bytes(user) -> int | None:
+    """The last storage scan of ``user`` if one is cached, else None (no scan:
+    for per-page callers such as the site banner)."""
+    cached = cache.get(_storage_key(user.pk))
+    return None if cached is None else int(cached)
+
+
 def _scan_storage_bytes(user) -> int:
     """PROVISIONAL storage figure: a scan of the user's data root, cached."""
-    key = f"spend:storage-bytes:{user.pk}"
+    key = _storage_key(user.pk)
     cached = cache.get(key)
     if cached is not None:
         return int(cached)
     try:
-        from apps.infra.project_app.services.filesystem.operations import (
-            get_storage_usage,
-        )
+        from .storage_scan import user_storage_bytes
 
-        total = int(get_storage_usage(user).get("total_size", 0))
+        total = int(user_storage_bytes(user))
     except Exception:
         logger.exception("spend: storage scan failed for user %s", user.pk)
         raise
@@ -348,6 +359,7 @@ __all__ = [
     "UsageLine",
     "UsageSnapshot",
     "UsageSource",
+    "cached_storage_bytes",
     "current_snapshot",
     "get_usage_source",
     "invalidate",
