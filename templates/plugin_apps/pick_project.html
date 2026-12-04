@@ -1,0 +1,57 @@
+{% extends "global_base.html" %}
+{% load i18n %}
+{% comment %}
+Project picker for project-scope plugin apps.
+
+Rendered by the generic mount-policy guard (plugin_project_picker.py) when a
+signed-in user navigates to a project-scope app with no resolvable project,
+e.g. the "All Projects" selection. Each choice re-opens the same app URL with
+?project=<owner>/<slug>. Lists only the user's own accessible projects.
+{% endcomment %}
+{% block content %}
+    <main class="pick-project" data-pick-project="true">
+        <div class="pick-project__card">
+            <i class="fas fa-folder-open pick-project__icon" aria-hidden="true"></i>
+            <h1 class="pick-project__title">{% translate "Pick a project" %}</h1>
+            <p class="pick-project__lead">
+                {% blocktranslate with app=app_label %}{{ app }} works inside one project. Choose which project to open.{% endblocktranslate %}
+            </p>
+            <ul class="pick-project__list">
+                {% for choice in choices %}
+                    <li>
+                        <a class="pick-project__choice"
+                           href="{{ choice.href }}"
+                           data-project="{{ choice.key }}">
+                            <i class="fas fa-folder" aria-hidden="true"></i>
+                            <span class="pick-project__name">{{ choice.name }}</span>
+                            <span class="pick-project__key">{{ choice.key }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            <a class="btn btn-primary"
+               href="{{ new_project_url }}"
+               data-action="create_project">
+                <i class="fas fa-plus" aria-hidden="true"></i> {% translate "Create project" %}
+            </a>
+        </div>
+    </main>
+    <style>
+        .pick-project { display: flex; justify-content: center; padding: 3rem 1rem 6rem; }
+        .pick-project__card { max-width: 32rem; width: 100%; text-align: center; padding: 2rem; }
+        .pick-project__icon { font-size: 2rem; margin-bottom: 1rem; }
+        .pick-project__title { font-size: 1.5rem; margin-bottom: .5rem; }
+        .pick-project__lead { margin-bottom: 1.5rem; opacity: .85; }
+        .pick-project__list { list-style: none; padding: 0; margin: 0 0 1.5rem; text-align: left; }
+        .pick-project__choice {
+            display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem;
+            border: 1px solid var(--color-border-default, rgba(127, 127, 127, .3));
+            border-radius: 8px; margin-bottom: .5rem; text-decoration: none; color: inherit;
+        }
+        .pick-project__choice:hover, .pick-project__choice:focus-visible {
+            border-color: var(--color-accent-fg, currentColor);
+        }
+        .pick-project__name { font-weight: 600; }
+        .pick-project__key { margin-left: auto; opacity: .6; font-size: .85rem; }
+    </style>
+{% endblock %}
