@@ -59,11 +59,12 @@ def active_project_ids(cfg: Config, state: State) -> set[int]:
         return {r["project_id"] for r in data["jobs"].values() if r.get("active")}
 
 
-def _mkdir_owned(parent_fd: int, name: str, uid: int, mode: int) -> int:
-    """Create ``name`` under ``parent_fd`` owned by ``uid:uid``; return its fd."""
+def _mkdir_owned(parent_fd: int, name: str, uid: int, mode: int, gid: int | None = None) -> int:
+    """Create ``name`` under ``parent_fd`` owned by ``uid:gid`` (default the
+    uid's private group); return its fd."""
     os.mkdir(name, 0o700, dir_fd=parent_fd)
     fd = os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
-    os.fchown(fd, uid, uid)
+    os.fchown(fd, uid, uid if gid is None else gid)
     os.fchmod(fd, mode)
     return fd
 
@@ -77,12 +78,14 @@ def _make_session_dir(cfg: Config, service_id: str, uid: int):
     root = os.open(cfg.sessions_root, _DIR_FLAGS)
     try:
         try:
-            sess = _mkdir_owned(root, service_id, uid, 0o711)
+            # Only the job uid and the hub group may traverse to the socket
+            # (review L5): U:hub_gid 0710 on the session and run dirs.
+            sess = _mkdir_owned(root, service_id, uid, 0o710, cfg.hub_gid)
         except FileExistsError:
             raise HelperError("session_exists", service_id) from None
         try:
-            for sub, mode in (("home", 0o700), ("run", 0o711)):
-                os.close(_mkdir_owned(sess, sub, uid, mode))
+            os.close(_mkdir_owned(sess, "home", uid, 0o700))
+            os.close(_mkdir_owned(sess, "run", uid, 0o710, cfg.hub_gid))
             log = os.open(
                 "log",
                 os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
@@ -137,6 +140,8 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
                 apptainer=cfg.bin["apptainer"],
                 token=req["token"],
                 max_pids=caps.max_pids,
+                max_log_mb=caps.max_log_mb,
+                max_file_mb=caps.max_file_mb,
                 mode=req["mode"],
             )
         )

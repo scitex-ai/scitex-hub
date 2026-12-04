@@ -18,6 +18,7 @@ leaves no service row and no workload row.
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import re
@@ -87,11 +88,29 @@ def _hub_hosts() -> list[str]:
     return hosts
 
 
-def require_notebook_domain() -> str:
-    """The separate site notebooks are served from (design 6.4), or refuse.
+@functools.lru_cache(maxsize=1)
+def _psl():
+    from publicsuffixlist import PublicSuffixList
 
-    It must be set, look like a DNS name, and must not be any hub host or
-    a parent of one: hub cookies must never be sent to notebook pages.
+    return PublicSuffixList()
+
+
+def registrable_domain(host: str) -> str | None:
+    """eTLD+1 of ``host`` by the Public Suffix List; None for IPs/single labels."""
+    host = host.strip(".").lower()
+    if not host or "." not in host or host.replace(".", "").isdigit() or ":" in host:
+        return None
+    return _psl().privatesuffix(host)
+
+
+def require_notebook_domain() -> str:
+    """The separate SITE notebooks are served from (design 6.4), or refuse.
+
+    It must be set and look like a DNS name, and its registrable domain
+    (eTLD+1, Public Suffix List) must differ from that of every hub host and
+    hub cookie domain (review H2). A subdomain of the hub's site
+    (``nb.scitex.ai``) is same-site with the hub: notebook pages could then
+    toss cookies onto the hub and drive same-site requests, so it is refused.
     """
     domain = _raw("NB_DOMAIN").lower()
     if not domain:
@@ -100,10 +119,18 @@ def require_notebook_domain() -> str:
         )
     if not _DOMAIN_RE.match(domain):
         raise JupyterNotIsolated("SCITEX_HUB_JUPYTER_NB_DOMAIN is not a valid domain")
+    nb_site = registrable_domain(domain)
     for host in _hub_hosts():
-        if host == domain or host.endswith("." + domain):
+        if host == domain or host.endswith("." + domain) or domain.endswith("." + host):
             raise JupyterNotIsolated(
-                "SCITEX_HUB_JUPYTER_NB_DOMAIN must not be the hub's host or a parent of it"
+                "SCITEX_HUB_JUPYTER_NB_DOMAIN must not be the hub's host, a parent or "
+                "a subdomain of it, nor share its registrable domain"
+            )
+        hub_site = registrable_domain(host)
+        if hub_site is not None and hub_site == nb_site:
+            raise JupyterNotIsolated(
+                f"SCITEX_HUB_JUPYTER_NB_DOMAIN shares the registrable domain {hub_site!r} "
+                "with the hub; notebooks need a separate site"
             )
     return domain
 
@@ -266,14 +293,9 @@ class IsolatedLauncher:
         )  # fmt: skip
         return service
 
-    # -- stop ----------------------------------------------------------------
 
-    def cancel(self, service) -> None:
-        try:
-            self.client.cancel(str(service.service_id))
-        except HelperError as exc:
-            if exc.code != "unknown_session":
-                raise
+# Stopping is NOT a launcher method: cancels go through a bare helper client
+# in _status._cancel, so revocation never depends on the start-time checks.
 
 
 def launcher_or_none() -> IsolatedLauncher | None:

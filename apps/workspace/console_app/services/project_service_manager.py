@@ -80,7 +80,14 @@ class ProjectServiceManager:
         return True
 
     def cleanup_idle_services(self, idle_hours: int = 4) -> int:
-        """``scancel`` services not accessed for ``idle_hours``; return the count."""
+        """Retry unconfirmed cancels, then stop services idle for ``idle_hours``.
+
+        Returns the number of idle services stopped. Runs from the beat task
+        ``jupyter_service_maintenance``.
+        """
+        from .jupyter_lab._status import retry_pending_cancels
+
+        retry_pending_cancels()
         cutoff_time = timezone.now() - timedelta(hours=idle_hours)
         idle_services = ProjectService.objects.filter(
             status__in=["starting", "running"], last_accessed__lt=cutoff_time

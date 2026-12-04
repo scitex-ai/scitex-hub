@@ -24,6 +24,11 @@ def account_name(uid: int) -> str:
 def _in_range(cfg: Config, uid: int) -> None:
     if not cfg.uid_min <= uid <= cfg.uid_max or uid in (0, cfg.hub_uid):
         raise HelperError("uid_out_of_range", str(uid))
+    # A host account whose subuid range covers uid could become it in a
+    # user namespace.
+    for start, end in etc.subid_ranges(cfg.etc_dir):
+        if start <= uid < end:
+            raise HelperError("uid_in_subid_range", str(uid))
 
 
 def _is_locked(cfg: Config, name: str) -> bool:

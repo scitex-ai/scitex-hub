@@ -96,7 +96,7 @@ def _owner_allowed(cfg: Config, uid: int) -> bool:
     return uid == cfg.hub_uid or cfg.uid_min <= uid <= cfg.uid_max
 
 
-def relabel(cfg: Config, top_fd: int, gid: int) -> dict:
+def relabel(cfg: Config, top_fd: int, gid: int, max_entries: int | None = None) -> dict:
     """Give every dir and regular file under ``top_fd`` the project group.
 
     Symlinks, devices, FIFOs and sockets are skipped. So are files owned by
@@ -108,6 +108,8 @@ def relabel(cfg: Config, top_fd: int, gid: int) -> dict:
         ".", dir_fd=top_fd, follow_symlinks=False
     ):
         for name in dirnames + filenames:
+            if max_entries is not None and sum(counts.values()) >= max_entries:
+                raise HelperError("project_too_large", f"more than {max_entries} entries")
             try:
                 lst = os.stat(name, dir_fd=dirfd, follow_symlinks=False)
             except FileNotFoundError:
@@ -159,7 +161,7 @@ def ensure_project(
         fd, path = open_project_dir(cfg, owner, slug)
         try:
             record = data["projects"].get(str(project_id))
-            if record is not None and record != {"gid": gid, "path": path}:
+            if record is not None and (record.get("gid"), record.get("path")) != (gid, path):
                 raise HelperError("project_mapping_mismatch", str(project_id))
             for other_id, other in data["projects"].items():
                 if other_id != str(project_id) and (
@@ -170,8 +172,22 @@ def ensure_project(
                 raise HelperError("project_has_active_session", str(project_id))
             _ensure_group(cfg, project_id, gid)
             _label_dir(cfg, fd, gid)
-            counts = relabel(cfg, fd, gid) if relabel_tree else {}
-            data["projects"][str(project_id)] = {"gid": gid, "path": path}
-        finally:
+            done = bool(record and record.get("relabelled"))
+            data["projects"][str(project_id)] = {"gid": gid, "path": path, "relabelled": done}
+        except BaseException:
             os.close(fd)
+            raise
+    # The tree walk runs OUTSIDE the global state lock, so cancel/kill_all for
+    # other projects never wait behind it (review M4). It runs once per
+    # project; later files inherit the group (setgid) and the default ACL.
+    try:
+        if not relabel_tree:
+            return {"path": path, "group": group_name(project_id)}
+        if done:
+            return {"path": path, "group": group_name(project_id), "relabel": "already_done"}
+        counts = relabel(cfg, fd, gid, max_entries=cfg.caps.max_relabel_entries)
+    finally:
+        os.close(fd)
+    with state.locked() as data:
+        data["projects"][str(project_id)]["relabelled"] = True
     return {"path": path, "group": group_name(project_id), **counts}
