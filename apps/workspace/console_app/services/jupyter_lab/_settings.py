@@ -1,12 +1,17 @@
 """Settings for project JupyterLab (``SCITEX_HUB_JUPYTER_*``).
 
 Each value is read from Django settings first, then from the environment,
-then from the default below. ``NODE``, ``BIND_IP`` and ``PYTHON`` have NO default: a hub
-that does not name the SLURM node and the job's Python refuses to start a
-JupyterLab (fail closed) instead of guessing a path or a host.
+then from the default below. ``NODE`` and ``BIND_IP`` have NO default: a hub
+that does not name them refuses to start a JupyterLab (fail closed) instead
+of guessing a host.
 
-Every value is validated here, because several of them land in ``sbatch``
-argv, in a batch script, or in the address the proxy connects to.
+``PYTHON`` belonged to the removed launcher, which ran JupyterLab from a host
+venv as the hub's own uid. If it is still set (a stale ``.env``), loading the
+settings is refused, so an old configuration fails visibly instead of being
+silently ignored.
+
+Every value is validated here, because several of them land in the address
+the proxy connects to.
 """
 
 from __future__ import annotations
@@ -25,8 +30,8 @@ PREFIX = "SCITEX_HUB_JUPYTER_"
 _NAME_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z")
 #: A host name or IPv4 address the hub connects to.
 _HOST_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9.-]{0,252}\Z")
-#: An absolute interpreter path with no shell-significant characters.
-_PYTHON_RE = re.compile(r"\A/[A-Za-z0-9._/+-]{1,4095}\Z")
+#: Settings of the removed launcher; any non-empty value is refused.
+LEGACY_NAMES = ("PYTHON",)
 
 MIB = 1 << 20
 GIB = 1 << 30
@@ -66,7 +71,6 @@ class JupyterSettings:
     gateway_host: str
     port_min: int
     port_max: int
-    python: str
     partition: str
     time_minutes: int
     cpus: int
@@ -140,8 +144,18 @@ def _bind_ip() -> str:
     return str(addr)
 
 
+def _refuse_legacy() -> None:
+    for name in LEGACY_NAMES:
+        if _raw(name):
+            raise JupyterNotConfigured(
+                f"{PREFIX}{name} is set, but the launcher that used it was removed "
+                "(it ran JupyterLab as the hub's own uid); unset it"
+            )
+
+
 def load_settings() -> JupyterSettings:
     """Return the validated settings, or raise :class:`JupyterNotConfigured`."""
+    _refuse_legacy()
     port_min = _int("PORT_MIN", PORT_LOW, PORT_HIGH)
     port_max = _int("PORT_MAX", PORT_LOW, PORT_HIGH)
     if port_min > port_max:
@@ -152,7 +166,6 @@ def load_settings() -> JupyterSettings:
         gateway_host=_match("GATEWAY_HOST", _HOST_RE, required=True),
         port_min=port_min,
         port_max=port_max,
-        python=_match("PYTHON", _PYTHON_RE, required=True),
         partition=_match("PARTITION", _NAME_RE, required=False),
         time_minutes=_int("TIME", 1, WEEK_MINUTES),
         cpus=_int("CPUS", 1, 256),
