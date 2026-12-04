@@ -10478,3 +10478,71 @@ msgstr "リポジトリ、原稿ワークスペース、サンプルを準備し
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "seconds"
 msgstr "秒"
+
+#: apps/infra/public_app/pricing_attributes.py
+msgid "No card needed"
+msgstr "カードは不要"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "No card needed."
+msgstr "カードは不要です。"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "One free plan, plus prepaid credit"
+msgstr "無料プラン + 前払いクレジット"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_plan_story.html
+msgid "%(plan)s is free: %(gb)s GB of storage and $%(credit)s of compute credit each month are included. Usage beyond that is paid from prepaid credit. There is no subscription and no card is needed to sign up."
+msgstr "%(plan)s は無料です。ストレージ %(gb)s GB と、毎月 $%(credit)s 分のコンピュートクレジットが含まれます。それを超える利用分は前払いのクレジットから支払われます。サブスクリプションはなく、登録時にカードは不要です。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_plan_story.html
+msgid "Buying credit by card is coming soon; until then, <a href=\"%(contact)s\">contact us</a> if you need more."
+msgstr "クレジットのカード購入は近日提供予定です。それまでに追加が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_included.html
+msgid "Included with %(plan)s"
+msgstr "%(plan)s に含まれるもの"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "SciTeX pricing in USD: the SciTeX Cloud free plan with prepaid credit, SciTeX Self-Hosted licenses, professional services, and the storage, network and compute rate card."
+msgstr "SciTeX の料金(USD): 前払いクレジット付きの SciTeX Cloud 無料プラン、SciTeX Self-Hosted ライセンス、プロフェッショナルサービス、ストレージ・ネットワーク・コンピュートの料金表。"
+
+#: apps/infra/auth_app/templates/auth_app/signup.html
+msgid "Academic email recognized."
+msgstr "学術機関のメールアドレスとして認識されました。"
+
+#: apps/infra/public_app/pricing_pages.py
+msgid "Internet egress included per month"
+msgstr "月あたりの無料インターネット送信量"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "One free plan. Usage beyond the free allowance is paid from prepaid credit, starting with a free monthly credit. No subscription."
+msgstr "無料プランは 1 つです。無料枠を超える利用分は、毎月の無料クレジットから順に前払いクレジットで支払います。サブスクリプションはありません。"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "The SciTeX Cloud free storage allowance is on this tier"
+msgstr "SciTeX Cloud の無料ストレージ枠はこの階層にあります"
+
+#: apps/infra/spend_app/templates/spend_app/credits_billing.html
+msgid "Card payment is coming soon."
+msgstr "カード決済は近日提供予定です。"
+
+#: apps/infra/spend_app/templates/spend_app/credits_billing.html
+msgid "For now every account runs on the free monthly credit. If you need more, <a href=\"%(contact)s\">contact us</a>."
+msgstr "現在、すべてのアカウントは毎月の無料クレジットで利用できます。追加が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Free monthly credit"
+msgstr "毎月の無料クレジット"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Nothing is charged on your plan yet, so there is nothing to cap. Usage beyond the free allowance will be paid from prepaid credit; see <a href=\"%(billing_href)s\">Billing</a>."
+msgstr "現在のプランでは何も課金されないため、上限を設定する対象はありません。無料枠を超える利用分は前払いクレジットから支払われます。<a href=\"%(billing_href)s\">お支払い</a>をご覧ください。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted."
+msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100% でお知らせし、100% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "The SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
+msgstr "SciTeX Cloud のプランです。カードは不要で、無料枠を超える利用分は前払いクレジットから支払います。"
