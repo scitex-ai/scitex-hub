@@ -423,7 +423,7 @@ LOGGING = merge_logging(
             # Loggers redefined for development. Every logger NOT named here
             # keeps the base's handlers.
             "django": {
-                "handlers": ["console", "django_file"],
+                "handlers": ["console", "django_file", "error_store"],
                 "level": "INFO",
                 "propagate": True,
             },
@@ -438,7 +438,7 @@ LOGGING = merge_logging(
             # also means a developer debugging with DEBUG=False sees the real
             # production behaviour rather than a quieter imitation of it.
             "django.request": {
-                "handlers": ["file_requests", "mail_admins"],
+                "handlers": ["file_requests", "error_store"],
                 "level": "ERROR",  # Only log errors, not 404s for __reload__
                 "propagate": True,
             },
@@ -455,7 +455,7 @@ LOGGING = merge_logging(
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["console_debug", "file_app"],
+                "handlers": ["console_debug", "file_app", "error_store"],
                 "level": "DEBUG",
                 "propagate": True,
             },
