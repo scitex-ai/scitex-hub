@@ -24,7 +24,7 @@ UMask=0077
 ProtectSystem=strict
 # useradd/groupadd write lock and temp files in /etc and rename them into place.
 ReadWritePaths=/etc
-ReadWritePaths=/opt/scitex/jupyter-sessions -/opt/scitex/data/users
+ReadWritePaths=/var/lib/scitex-jupyter -/opt/scitex/data/users
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

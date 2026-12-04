@@ -24,16 +24,17 @@ Design and threat model: scitex-hub `GITIGNORED/design/jupyter-isolation-2026120
 ## Install (only after design review; each step is an ISMS change-log row)
 
 ```bash
-sudo install -d -m 0755 /usr/local/libexec/scitex-jupyter-helper
-sudo cp -r scitex_jupyter_helper /usr/local/libexec/scitex-jupyter-helper/
-sudo chown -R root:root /usr/local/libexec/scitex-jupyter-helper
-sudo install -d -m 0755 /etc/scitex-jupyter-helper
-sudo install -m 0644 config.example.toml /etc/scitex-jupyter-helper/config.toml   # then edit
-sudo install -d -m 0711 /opt/scitex/jupyter-sessions
-sudo install -m 0644 systemd/*.service systemd/*.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now scitex-jupyter-helper.service scitex-jupyter-helper-sweep.timer
+cd sif && ./build.sh 1.0.0 /some/outdir        # prints the SIF sha256 -> config sif_sha256
+sudo ./install.sh /path/to/config.toml /some/outdir/jupyter-1.0.0.sif
 ```
+
+`install.sh` is idempotent. It installs the package root-owned under `/usr/local/libexec`, the config
+under `/etc`, the SIF and sessions dir under the root-owned `/var/lib/scitex-jupyter`, and the
+systemd units, then runs `check-config` and (re)starts the service. It creates no accounts, groups or
+labels; the helper does that per request, with its own checks.
+
+The SIF `%post` must never touch host paths: in an unprivileged build, `/tmp` is the host's `/tmp`
+(incident 2026-12-04).
 
 ## Tests
 
