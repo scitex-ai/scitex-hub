@@ -111,12 +111,14 @@ def handle(cfg: Config, state: State, conn: socket.socket) -> None:
         entry["outcome"] = "io_error"
         logger.error("io error: %s", exc)
         reply = encode_reply(False, error="io_error")
+    # Audit BEFORE replying: the record of an action must exist by the time
+    # the caller learns its outcome (and a client can then rely on it).
+    _audit(cfg, entry)
+    logger.info("%s", json.dumps(entry, sort_keys=True))
     try:
         conn.sendall(reply)
     except OSError:
         pass
-    _audit(cfg, entry)
-    logger.info("%s", json.dumps(entry, sort_keys=True))
 
 
 def serve(cfg: Config, socket_path: str) -> None:
