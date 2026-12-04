@@ -43,6 +43,7 @@ def isolated(settings, fake_slurm, helper, project):
     jupyter_settings(settings, [18800, 18809], SCITEX_HUB_JUPYTER_MAX_PER_PROJECT=3)
     settings.SCITEX_HUB_JUPYTER_HELPER_SOCKET = helper.socket_path
     settings.SCITEX_HUB_JUPYTER_NB_DOMAIN = NB
+    settings.SCITEX_HUB_JUPYTER_HANDOFF_KEY = "k" * 40
     settings.SCITEX_HUB_JUPYTER_OWNER_ONLY = False
     # The project gid must be a group this non-root test belongs to.
     settings.SCITEX_HUB_PROJECT_GID_BASE = MY_GID - project.pk
@@ -69,6 +70,7 @@ def _refusal(user, project) -> str:
         ("SCITEX_HUB_JUPYTER_NB_DOMAIN", "", "NB_DOMAIN"),
         ("SCITEX_HUB_JUPYTER_NB_DOMAIN", "not a domain", "valid domain"),
         ("SCITEX_HUB_JUPYTER_HELPER_SOCKET", "", "HELPER_SOCKET"),
+        ("SCITEX_HUB_JUPYTER_HANDOFF_KEY", "short", "HANDOFF_KEY"),
         ("SCITEX_HUB_JUPYTER_HELPER_SOCKET", "/no/such/helper.sock", "not available"),
     ],
 )
