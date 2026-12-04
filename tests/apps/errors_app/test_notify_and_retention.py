@@ -159,7 +159,7 @@ def test_the_degraded_alert_fires_once_per_window(store_settings):
 
     from apps.infra.errors_app.handler import ErrorStoreHandler
 
-    handler = ErrorStoreHandler(synchronous=True)
+    handler = ErrorStoreHandler(synchronous=True, enabled=True)
     # Act
     for _ in range(5):
         handler._degraded_alert(ConnectionError("db down"), 1)
