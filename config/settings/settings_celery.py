@@ -127,6 +127,13 @@ CELERY_BEAT_SCHEDULE = {
     # PeriodicTask row was disabled by hand (enabled=False) on 2026-07-30, and
     # removing the entry here is what stops a future deploy from reseeding and
     # re-enabling it.
+    # JupyterLab: re-cancel sessions whose cancel the host helper could not
+    # confirm (rows left "stopping"; review M1) and stop idle sessions.
+    "jupyter-service-maintenance": {
+        "task": "apps.workspace.console_app.tasks.jupyter_service_maintenance",
+        "schedule": 120.0,
+        "options": {"expire_seconds": 110},
+    },
     # Check site health every 1 minute and notify on failures
     "check-site-health": {
         "task": "apps.infra.public_app.tasks.check_site_health",

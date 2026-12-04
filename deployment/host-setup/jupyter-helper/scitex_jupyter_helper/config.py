@@ -32,6 +32,9 @@ class Caps:
     max_active: int
     max_per_uid: int
     max_pids: int
+    max_relabel_entries: int = 200_000
+    max_log_mb: int = 50
+    max_file_mb: int = 4096
 
 
 @dataclass(frozen=True)
@@ -133,6 +136,9 @@ def parse(data: dict) -> Config:
         max_active=_int(caps_t, "max_active", 1, 10_000),
         max_per_uid=_int(caps_t, "max_per_uid", 1, 100),
         max_pids=_int(caps_t, "max_pids", 64, 65536),
+        **{k: _int(caps_t, k, lo, hi) for k, lo, hi in (
+            ("max_relabel_entries", 1, 10_000_000), ("max_log_mb", 1, 10_240),
+            ("max_file_mb", 1, 1_048_576)) if k in caps_t},
     )
     bin_t = data.get("bin")
     if not isinstance(bin_t, dict) or set(bin_t) != set(BINARIES):

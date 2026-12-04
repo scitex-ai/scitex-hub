@@ -30,6 +30,7 @@ from apps.workspace.console_app.models import WorkloadSession
 from ..user_process_env import user_process_env
 from ._access import ACTIVE, JupyterUnavailable, target_for
 from ._isolation import is_isolated_row
+from ._safe_socket import open_session_socket
 from ._settings import JupyterSettings, load_settings
 
 logger = logging.getLogger(__name__)
@@ -81,14 +82,15 @@ def squeue_state(job_id: str) -> str | None:
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):
-    def __init__(self, path: str, timeout: float):
+    """HTTP over the session's own socket; never follows a planted symlink (review H1)."""
+
+    def __init__(self, path: str, uid: int, timeout: float):
         super().__init__("localhost", timeout=timeout)
         self._path = path
+        self._uid = uid
 
     def connect(self):
-        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.sock.settimeout(self.timeout)
-        self.sock.connect(self._path)
+        self.sock = open_session_socket(self._path, self._uid, timeout=self.timeout)
 
 
 def _probe_isolated(service, cfg: JupyterSettings) -> bool:
@@ -99,7 +101,10 @@ def _probe_isolated(service, cfg: JupyterSettings) -> bool:
         return False
     if not isinstance(token, str) or len(token) < 32:
         return False
-    conn = _UnixHTTPConnection(path, cfg.probe_timeout)
+    uid = config.get("uid")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        return False
+    conn = _UnixHTTPConnection(path, uid, cfg.probe_timeout)
     try:
         conn.request("GET", "/api/status", headers={"Authorization": f"token {token}"})
         response = conn.getresponse()
@@ -215,8 +220,10 @@ def refresh_status(service, cfg: JupyterSettings | None = None, *, max_age: int 
                 "JupyterLab %s job %s runs as uid %s, expected %s: cancelling",
                 service.service_id, job_id, uid, config.get("uid"),
             )  # fmt: skip
-            _cancel(service)
-            _finish(service, "error", StopReason.LOST)
+            if _cancel(service):
+                _finish(service, "error", StopReason.LOST)
+            else:
+                _mark_stopping(service)
             return service.status
     new = "starting"
     if state == "RUNNING" and cfg is not None and probe(service, cfg):
@@ -245,24 +252,80 @@ def cancel_job(job_id: str) -> bool:
     return result.returncode == 0
 
 
-def _cancel(service) -> None:
-    """Cancel the row's job: isolated rows through the helper (the hub uid
-    cannot scancel another uid's job), older rows with scancel."""
+STOPPING = "stopping"
+
+
+def _cancel(service) -> bool:
+    """Cancel the row's job; return True only when the cancel is confirmed.
+
+    Isolated rows go through the helper with a bare client: revocation must
+    not depend on the start-time checks (notebook domain, hand-off key,
+    image health), which belong to start only (review M1). The hub uid
+    cannot scancel another uid's job, so the helper is the only path.
+    ``unknown_session`` means the helper has nothing to cancel: confirmed.
+    """
     if is_isolated_row(service):
-        from ._helper_client import HelperError
-        from ._isolated import IsolatedLauncher
+        from ._helper_client import HelperClient, HelperError
+        from ._isolated import _helper_socket
 
         try:
-            IsolatedLauncher.from_settings().cancel(service)
-        except (HelperError, ValidationError) as exc:
-            logger.error("JupyterLab %s: helper cancel failed: %s", service.service_id, exc)
-        return
+            HelperClient(_helper_socket()).cancel(str(service.service_id))
+            return True
+        except HelperError as exc:
+            if exc.code == "unknown_session":
+                return True
+            logger.critical(
+                "JupyterLab %s: cancel NOT confirmed (%s); job may still run, will retry",
+                service.service_id, exc.code,
+            )  # fmt: skip
+            return False
+        except ValidationError as exc:  # helper socket not configured
+            logger.critical(
+                "JupyterLab %s: cancel NOT confirmed (%s); job may still run, will retry",
+                service.service_id, exc.messages[0],
+            )  # fmt: skip
+            return False
     job_id = (service.config or {}).get("slurm_job_id")
     if job_id:
-        cancel_job(job_id)
+        return cancel_job(job_id)
+    return True
 
 
-def stop_service(service, reason: str) -> None:
-    """Cancel the job (if any), mark the row stopped, close its workload."""
-    _cancel(service)
-    _finish(service, "stopped", reason)
+def _mark_stopping(service) -> None:
+    """Revoked but not confirmed: the row leaves ACTIVE (the gateway refuses it)
+    and stays visible to :func:`retry_pending_cancels`."""
+    service.status = STOPPING
+    service.save(update_fields=["status"])
+
+
+def stop_service(service, reason: str) -> bool:
+    """Cancel the job; mark the row stopped only when the cancel is confirmed.
+
+    Otherwise the row becomes ``stopping`` and is retried (review M1).
+    Returns True when stopped.
+    """
+    if _cancel(service):
+        _set_config(service, stop_reason=reason)
+        _finish(service, "stopped", reason)
+        return True
+    _set_config(service, stop_reason=reason)
+    service.save(update_fields=["config"])
+    _mark_stopping(service)
+    return False
+
+
+def retry_pending_cancels() -> int:
+    """Re-cancel every ``stopping`` row; return how many are now stopped.
+
+    Called from the periodic service cleanup. A cancel that still cannot be
+    confirmed logs CRITICAL again on every pass (the alarm).
+    """
+    from apps.workspace.console_app.models import ProjectService
+
+    done = 0
+    for service in ProjectService.objects.filter(status=STOPPING):
+        if _cancel(service):
+            reason = (service.config or {}).get("stop_reason") or StopReason.USER
+            _finish(service, "stopped", reason)
+            done += 1
+    return done
