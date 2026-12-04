@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import tempfile
 import time
+from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
 from asgiref.testing import ApplicationCommunicator
+from django.contrib.auth.models import User
 from django.core import signing
 
 from apps.infra.project_app.models import ProjectMembership
@@ -24,6 +28,8 @@ LABEL_A = "a" * 26
 LABEL_B = "b" * 26
 HOST_A = f"{LABEL_A}.{NB}"
 ORIGIN_A = f"https://{HOST_A}"
+HUB_ORIGIN = "https://scitex.ai"
+ME = os.getuid()
 raw_headers: list = []
 
 
@@ -39,6 +45,7 @@ def nb(settings):
     jupyter_settings(settings, [18800, 18809])
     settings.SCITEX_HUB_JUPYTER_NB_DOMAIN = NB
     settings.SCITEX_HUB_JUPYTER_HANDOFF_KEY = "k" * 40
+    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = HUB_ORIGIN
     settings.SCITEX_HUB_JUPYTER_OWNER_ONLY = False
     settings.CACHES = {
         "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
@@ -49,7 +56,7 @@ def _session(project, user, upstream, label=LABEL_A, status="running"):
     return ProjectService.objects.create(
         project=project, user=user, service_type="jupyter", port=18800 + (label == LABEL_B),
         status=status,
-        config={"isolation": ISOLATION_MARKER, "origin_label": label, "uid": 20001,
+        config={"isolation": ISOLATION_MARKER, "origin_label": label, "uid": ME,
                 "token": "t" * 43, "socket_path": upstream.socket_path, "mode": "rw"},
     )  # fmt: skip
 
@@ -79,7 +86,7 @@ def _http(method, path, host=HOST_A, headers=(), body=b""):
     return asyncio.run(run())
 
 
-def _handoff(token, origin=ORIGIN_A, host=HOST_A):
+def _handoff(token, origin=HUB_ORIGIN, host=HOST_A):
     form = urlencode({"token": token}).encode()
     headers = [
         (b"origin", origin.encode()),
@@ -322,3 +329,197 @@ def test_jupyters_own_csp_is_replaced_by_exactly_one_gateway_csp(opened, upstrea
     # Assert
     csp = [v for k, v in raw_headers if k == b"content-security-policy"]
     assert csp == [b"frame-ancestors 'none'"]
+
+
+# -- review fixes (2026-12-04) ------------------------------------------------------
+
+
+def _session_at(project, user, socket_path, uid, label=LABEL_A):
+    return ProjectService.objects.create(
+        project=project, user=user, service_type="jupyter", port=18800 + (label == LABEL_B),
+        status="running",
+        config={"isolation": ISOLATION_MARKER, "origin_label": label, "uid": uid,
+                "token": "t" * 43, "socket_path": socket_path, "mode": "rw"},
+    )  # fmt: skip
+
+
+def _open(project, user, socket_path, uid):
+    service = _session_at(project, user, socket_path, uid)
+    _, headers, _ = _handoff(_origin.mint_handoff(service, user))
+    return service, _cookie_header(headers[b"set-cookie"])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_h1_a_planted_symlink_at_the_session_socket_is_refused(
+    nb, owner, project, upstream
+):
+    # Arrange: the session's run/jupyter.sock is a symlink to another socket.
+    evil = UnixUpstream()
+    link_dir = upstream.root / "planted"
+    link_dir.mkdir()
+    link = link_dir / "jupyter.sock"
+    os.symlink(evil.socket_path, link)
+    service = _session_at(project, owner, str(link), ME)
+    # A valid cookie minted directly, so this test does not depend on the hand-off.
+    value, _ = _origin.mint_cookie(
+        {"sid": str(service.service_id), "uid": owner.pk, "label": LABEL_A}, 3600
+    )
+    cookie = (b"cookie", f"{_origin.COOKIE_NAME}={value}".encode())
+    # Act
+    status, _, _ = _http("GET", "/api/status", headers=[cookie])
+    evil.stop()
+    # Assert
+    assert (status, evil.requests) == (403, [])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_h1_a_socket_owned_by_another_uid_is_refused(nb, owner, project, upstream):
+    # Arrange
+    _, cookie = _open(project, owner, upstream.socket_path, ME + 1)
+    # Act
+    status, _, _ = _http("GET", "/api/status", headers=[cookie])
+    # Assert
+    assert status == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l1_a_handoff_from_the_session_origin_is_refused(nb, owner, project, upstream):
+    # Arrange: only the configured hub origin may submit the hand-off.
+    token = _origin.mint_handoff(_session(project, owner, upstream), owner)
+    # Act
+    status, _, _ = _handoff(token, origin=ORIGIN_A)
+    # Assert
+    assert status == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l1_a_handoff_with_a_null_origin_is_refused(nb, owner, project, upstream):
+    # Arrange
+    token = _origin.mint_handoff(_session(project, owner, upstream), owner)
+    # Act
+    status, _, _ = _handoff(token, origin="null")
+    # Assert
+    assert status == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l1_without_a_configured_hub_origin_every_handoff_is_refused(
+    settings, nb, owner, project, upstream
+):
+    # Arrange
+    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = ""
+    token = _origin.mint_handoff(_session(project, owner, upstream), owner)
+    # Act
+    status, _, _ = _handoff(token)
+    # Assert
+    assert status == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l2_a_protocol_relative_redirect_is_dropped(opened, upstream):
+    # Arrange: upstream answers 302 Location: //evil.example/x
+    # Act
+    status, headers, _ = _http("GET", "/redir//evil.example/x", headers=[opened])
+    # Assert
+    assert (status, b"location" in headers) == (302, False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l2_a_relative_redirect_is_kept(opened, upstream):
+    # Arrange
+    # Act
+    _, headers, _ = _http("GET", "/redir/lab/tree", headers=[opened])
+    # Assert
+    assert headers.get(b"location") == b"/lab/tree"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l3_requests_beyond_the_per_session_cap_are_refused(
+    nb, owner, project, upstream
+):
+    # Arrange: every slot of this session is taken.
+    from apps.workspace.console_app.services.jupyter_lab import gateway
+
+    service, cookie = _open(project, owner, upstream.socket_path, ME)
+    slots = gateway._slots(str(service.service_id))
+    for _ in range(gateway.MAX_CONCURRENT_PER_SESSION):
+        slots._value -= 1  # occupy the slots without an event loop
+    # Act
+    status, _, _ = _http("GET", "/api/status", headers=[cookie])
+    # Assert
+    assert status == 429
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l6_a_deactivated_user_is_refused(opened, owner, upstream):
+    # Arrange
+    User.objects.filter(pk=owner.pk).update(is_active=False)
+    # Act
+    status, _, _ = _http("GET", "/api/status", headers=[opened])
+    # Assert
+    assert status == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_l6_logout_revokes_the_notebook_cookie(opened, owner, upstream):
+    # Arrange
+    from django.contrib.auth.signals import user_logged_out
+
+    user_logged_out.send(sender=User, request=None, user=owner)
+    # Act
+    status, _, _ = _http("GET", "/api/status", headers=[opened])
+    # Assert
+    assert status == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_m2_an_open_websocket_is_closed_when_the_session_is_revoked(
+    settings, nb, owner, project
+):
+    # Arrange: a real WebSocket upstream on a Unix socket; recheck every 0.3 s.
+    import threading
+
+    from asgiref.sync import sync_to_async
+    from websockets.asyncio.server import unix_serve
+
+    settings.SCITEX_HUB_JUPYTER_WS_RECHECK = "0.3"
+    root = Path(tempfile.mkdtemp(prefix="ws", dir="/tmp"))
+    sock_path = str(root / "jupyter.sock")
+    ready = threading.Event()
+
+    async def echo(ws):
+        async for message in ws:
+            await ws.send(message)
+
+    def run_server():
+        async def main():
+            async with unix_serve(echo, sock_path):
+                ready.set()
+                await asyncio.Future()
+
+        asyncio.run(main())
+
+    threading.Thread(target=run_server, daemon=True).start()
+    ready.wait(5)
+    service, cookie = _open(project, owner, sock_path, ME)
+    scope = {"type": "websocket", "path": "/api/kernels/x/channels", "raw_path": b"/api/kernels/x/channels",
+             "query_string": b"", "subprotocols": [],
+             "headers": [(b"host", HOST_A.encode()), (b"origin", ORIGIN_A.encode()), cookie]}  # fmt: skip
+
+    async def run():
+        comm = ApplicationCommunicator(JupyterGateway(), scope)
+        await comm.send_input({"type": "websocket.connect"})
+        accepted = await comm.receive_output(timeout=10)
+        await sync_to_async(ProjectService.objects.filter(pk=service.pk).update)(
+            status="stopped"
+        )
+        closed = await comm.receive_output(timeout=10)
+        return accepted["type"], closed
+
+    # Act
+    accepted, closed = asyncio.run(run())
+    # Assert
+    assert (accepted, closed) == (
+        "websocket.accept",
+        {"type": "websocket.close", "code": 4403},
+    )

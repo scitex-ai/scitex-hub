@@ -58,14 +58,17 @@ def jupyter_open(request, username: str, project_slug: str):
     action = f"{_scheme()}://{session_host(service.config['origin_label'], nb_domain)}/_scitex/handoff"
     body = (
         "<!doctype html><html><head><meta charset=utf-8>"
-        '<meta name="referrer" content="no-referrer"><title>Opening JupyterLab</title></head>'
+        '<meta name="referrer" content="strict-origin"><title>Opening JupyterLab</title></head>'
         f'<body><form method="post" action="{escape(action)}">'
         f'<input type="hidden" name="token" value="{escape(token)}">'
         '<button type="submit">Open JupyterLab</button></form>'
         "<script>document.forms[0].submit()</script></body></html>"
     )
     response = HttpResponse(body)
-    response["Referrer-Policy"] = "no-referrer"
+    # strict-origin: the browser sends the real hub Origin with the form POST
+    # (no-referrer would send Origin: null); the gateway accepts only that
+    # exact origin (review L1).
+    response["Referrer-Policy"] = "strict-origin"
     response["Cache-Control"] = "no-store"
     response["X-Frame-Options"] = "DENY"
     return response

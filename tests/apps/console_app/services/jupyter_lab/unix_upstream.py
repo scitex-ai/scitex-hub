@@ -19,6 +19,13 @@ from pathlib import Path
 
 class _Handler(BaseHTTPRequestHandler):
     def _answer(self):
+        if self.path.startswith("/redir"):
+            self.server.requests.append({"method": self.command, "path": self.path, "headers": {}})
+            self.send_response(302)
+            self.send_header("Location", self.path[len("/redir"):])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         length = int(self.headers.get("Content-Length") or 0)
         if length:
             self.rfile.read(length)

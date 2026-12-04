@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
+from django.contrib.auth.signals import user_logged_out
 from django.dispatch import receiver
 
 from apps.infra.project_app.models import Project, ProjectMembership
@@ -130,3 +131,19 @@ def stop_on_owner_transfer(sender, instance, created, **kwargs):
     if created or prev is None or prev == instance.owner_id:
         return
     _stop(_active(instance.pk, user_id=prev))
+
+
+# -- review L6: logout revokes notebook cookies -----------------------------------
+
+
+@receiver(user_logged_out, dispatch_uid="jupyter_bump_cookie_gen_on_logout")
+def bump_cookie_gen_on_logout(sender, request, user, **kwargs):
+    """Every notebook cookie of this user stops working (the gateway compares
+    the cookie's generation with the row's)."""
+    if user is None:
+        return
+    for service in ProjectService.objects.filter(user=user, status__in=ACTIVE):
+        config = dict(service.config or {})
+        config["cookie_gen"] = int(config.get("cookie_gen", 0)) + 1
+        service.config = config
+        service.save(update_fields=["config"])

@@ -26,10 +26,12 @@ from asgiref.sync import sync_to_async
 
 from ._isolated import require_notebook_domain
 from ._isolation import JupyterNotIsolated
+from ._safe_socket import UnsafeSocket, session_socket_path
 from ._origin import (
     COOKIE_NAME,
     OriginRefused,
     check_session,
+    hub_origin,
     label_from_host,
     mint_cookie,
     read_cookie,
@@ -40,6 +42,8 @@ from ._settings import _raw
 logger = logging.getLogger(__name__)
 
 MAX_FORM_BYTES = 8 * 1024
+MAX_BODY_BYTES = 64 * 1024 * 1024
+MAX_CONCURRENT_PER_SESSION = 8  # review L3
 MAX_WS_MESSAGE = 64 * 1024 * 1024
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 # Upstream headers never relayed: hop-by-hop, Jupyter's cookies, and every
@@ -80,6 +84,30 @@ def _cookie(headers: dict[str, str]) -> str | None:
     return morsel.value if morsel else None
 
 
+def _ws_recheck_seconds() -> float:
+    """How often an open WebSocket re-checks its session (review M2)."""
+    try:
+        return max(0.2, float(_raw("WS_RECHECK") or "10"))
+    except ValueError:
+        return 10.0
+
+
+_session_slots: dict[str, asyncio.Semaphore] = {}
+
+
+def _slots(sid: str) -> asyncio.Semaphore:
+    return _session_slots.setdefault(sid, asyncio.Semaphore(MAX_CONCURRENT_PER_SESSION))
+
+
+class _TooLarge(Exception):
+    pass
+
+
+def _safe_location(value: bytes) -> bool:
+    """Only same-origin relative redirects; never //host or /\\host (review L2)."""
+    return value.startswith(b"/") and not value.startswith((b"//", b"/\\"))
+
+
 def _cookie_max_age() -> int:
     try:
         return int(_raw("TIME") or "60") * 60 + 300
@@ -88,7 +116,7 @@ def _cookie_max_age() -> int:
 
 
 @sync_to_async
-def _load_and_check(sid: str, uid: int, label: str):
+def _load_and_check(sid: str, uid: int, label: str, gen: int | None = None):
     from apps.workspace.console_app.models import ProjectService
 
     service = (
@@ -96,7 +124,7 @@ def _load_and_check(sid: str, uid: int, label: str):
         .filter(service_id=sid)
         .first()
     )
-    return check_session(service, uid, label)
+    return check_session(service, uid, label, gen)
 
 
 @sync_to_async
@@ -154,15 +182,28 @@ class JupyterGateway:
 
     async def http(self, scope, receive, send, headers, label, origin):
         method = scope["method"].upper()
+        if scope["path"] == "/_scitex/handoff":
+            # The hand-off POST comes from the hub's page, so it must carry
+            # exactly the configured hub origin, and nothing else (review L1).
+            try:
+                allowed = hub_origin()
+            except OriginRefused:
+                allowed = None
+            if allowed is None or headers.get("origin") != allowed:
+                await _plain(
+                    send, 403, "Forbidden: the hand-off must come from the hub"
+                )
+                return
+            await self.handoff(scope, receive, send, label, method)
+            return
         if method in UNSAFE and headers.get("origin") != origin:
             await _plain(send, 403, "Forbidden: cross-origin request")
             return
-        if scope["path"] == "/_scitex/handoff":
-            await self.handoff(scope, receive, send, label, method)
-            return
         try:
             data = read_cookie(_cookie(headers) or "", label, _cookie_max_age())
-            target = await _load_and_check(data["sid"], data["uid"], label)
+            target = await _load_and_check(
+                data["sid"], data["uid"], label, data.get("gen", 0)
+            )
         except OriginRefused:
             await _plain(
                 send,
@@ -170,48 +211,82 @@ class JupyterGateway:
                 "Forbidden: open JupyterLab from your project page on the hub",
             )
             return
-        body = await _read_body(receive, 64 * 1024 * 1024)
-        if body is None:
-            await _plain(send, 413, "Request too large")
+        slots = _slots(target.service_id)
+        if slots.locked():
+            await _plain(send, 429, "Too many concurrent requests for this session")
             return
+        async with slots:
+            await self._relay(scope, receive, send, headers, method, target)
+
+    async def _relay(self, scope, receive, send, headers, method, target):
+        async def body_stream():
+            # Stream the request body upstream instead of buffering it (review L3).
+            total = 0
+            while True:
+                message = await receive()
+                chunk = message.get("body", b"")
+                total += len(chunk)
+                if total > MAX_BODY_BYTES:
+                    raise _TooLarge()
+                if chunk:
+                    yield chunk
+                if not message.get("more_body"):
+                    return
+
         upstream_headers = {k: v for k, v in headers.items() if k not in DROP_REQUEST}
         upstream_headers["authorization"] = f"token {target.token}"
         path = scope.get("raw_path") or scope["path"].encode()
         url = "http://localhost" + path.decode("latin-1")
         if scope.get("query_string"):
             url += "?" + scope["query_string"].decode("latin-1")
-        transport = httpx.AsyncHTTPTransport(uds=target.socket_path)
-        async with httpx.AsyncClient(transport=transport, timeout=60.0) as client:
-            try:
-                async with client.stream(
-                    method, url, headers=upstream_headers, content=body
-                ) as resp:
-                    out = [
-                        (k.lower(), v)
-                        for k, v in resp.headers.raw
-                        if k.lower() not in HOP_BY_HOP
-                    ]
-                    if resp.status_code in (301, 302, 303, 307, 308):
+        started = False
+        try:
+            # Connect only to the session's own socket (review H1).
+            with session_socket_path(target.socket_path, target.uid) as uds:
+                transport = httpx.AsyncHTTPTransport(uds=uds)
+                async with httpx.AsyncClient(
+                    transport=transport, timeout=60.0
+                ) as client:
+                    async with client.stream(method, url, headers=upstream_headers,
+                                             content=body_stream()) as resp:  # fmt: skip
+                        out = [
+                            (k.lower(), v)
+                            for k, v in resp.headers.raw
+                            if k.lower() not in HOP_BY_HOP
+                        ]
                         out = [
                             (k, v)
                             for k, v in out
-                            if k != b"location" or v.startswith(b"/")
+                            if k != b"location" or _safe_location(v)
                         ]
-                    await send({"type": "http.response.start", "status": resp.status_code,
-                                "headers": out + SECURITY_HEADERS})  # fmt: skip
-                    async for chunk in resp.aiter_raw():
-                        await send(
-                            {
-                                "type": "http.response.body",
-                                "body": chunk,
-                                "more_body": True,
-                            }
-                        )
-                    await send({"type": "http.response.body", "body": b""})
-            except httpx.HTTPError as exc:
-                logger.warning(
-                    "JupyterLab %s upstream error: %s", target.service_id, exc
+                        await send({"type": "http.response.start", "status": resp.status_code,
+                                    "headers": out + SECURITY_HEADERS})  # fmt: skip
+                        started = True
+                        async for chunk in resp.aiter_raw():
+                            await send(
+                                {
+                                    "type": "http.response.body",
+                                    "body": chunk,
+                                    "more_body": True,
+                                }
+                            )
+                        await send({"type": "http.response.body", "body": b""})
+        except UnsafeSocket as exc:
+            logger.warning(
+                "JupyterLab %s: refused an unsafe upstream socket: %s",
+                target.service_id,
+                exc,
+            )
+            if not started:
+                await _plain(
+                    send, 403, "Forbidden: the session socket is not the session's own"
                 )
+        except _TooLarge:
+            if not started:
+                await _plain(send, 413, "Request too large")
+        except httpx.HTTPError as exc:
+            logger.warning("JupyterLab %s upstream error: %s", target.service_id, exc)
+            if not started:
                 await _plain(send, 502, "JupyterLab is not answering")
 
     async def handoff(self, scope, receive, send, label, method):
@@ -222,11 +297,11 @@ class JupyterGateway:
         token = (parse_qs((body or b"").decode("latin-1")).get("token") or [""])[0]
         try:
             payload = await _redeem(token, label)
-            await _load_and_check(payload["sid"], payload["uid"], label)
+            target = await _load_and_check(payload["sid"], payload["uid"], label)
         except OriginRefused as exc:
             await _plain(send, 403, f"Forbidden: {exc}")
             return
-        value, max_age = mint_cookie(payload, _cookie_max_age())
+        value, max_age = mint_cookie(payload, _cookie_max_age(), target.gen)
         cookie = (f"{COOKIE_NAME}={value}; Path=/; Max-Age={max_age}; HttpOnly; Secure; "
                   "SameSite=Lax").encode()  # fmt: skip
         await _plain(
@@ -244,7 +319,9 @@ class JupyterGateway:
             return
         try:
             data = read_cookie(_cookie(headers) or "", label, _cookie_max_age())
-            target = await _load_and_check(data["sid"], data["uid"], label)
+            target = await _load_and_check(
+                data["sid"], data["uid"], label, data.get("gen", 0)
+            )
         except OriginRefused:
             await send({"type": "websocket.close", "code": 4403})
             return
@@ -253,13 +330,23 @@ class JupyterGateway:
             path += "?" + scope["query_string"].decode("latin-1")
         subprotocols = scope.get("subprotocols") or None
         try:
-            upstream = await unix_connect(
-                target.socket_path,
-                uri="ws://localhost" + path,
-                additional_headers={"Authorization": f"token {target.token}"},
-                subprotocols=subprotocols,
-                max_size=MAX_WS_MESSAGE,
+            # Connect only to the session's own socket (review H1).
+            with session_socket_path(target.socket_path, target.uid) as uds:
+                upstream = await unix_connect(
+                    uds,
+                    uri="ws://localhost" + path,
+                    additional_headers={"Authorization": f"token {target.token}"},
+                    subprotocols=subprotocols,
+                    max_size=MAX_WS_MESSAGE,
+                )
+        except UnsafeSocket as exc:
+            logger.warning(
+                "JupyterLab %s: refused an unsafe upstream socket: %s",
+                target.service_id,
+                exc,
             )
+            await send({"type": "websocket.close", "code": 4403})
+            return
         except Exception as exc:  # upstream refused or gone
             logger.warning(
                 "JupyterLab %s websocket upstream failed: %s", target.service_id, exc
@@ -288,10 +375,21 @@ class JupyterGateway:
                 await send({"type": "websocket.send", key: payload})
             await send({"type": "websocket.close", "code": 1000})
 
-        tasks = [
-            asyncio.ensure_future(client_to_upstream()),
-            asyncio.ensure_future(upstream_to_client()),
-        ]
+        async def recheck():
+            # Authorization is re-checked while the socket is open (review M2):
+            # revocation, logout, deactivation or stop close it with 4403.
+            while True:
+                await asyncio.sleep(_ws_recheck_seconds())
+                try:
+                    await _load_and_check(
+                        data["sid"], data["uid"], label, data.get("gen", 0)
+                    )
+                except OriginRefused:
+                    await send({"type": "websocket.close", "code": 4403})
+                    return
+
+        tasks = [asyncio.ensure_future(client_to_upstream()), asyncio.ensure_future(upstream_to_client()),
+                 asyncio.ensure_future(recheck())]  # fmt: skip
         done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in pending:
             task.cancel()
