@@ -30,6 +30,7 @@ import logging
 import os
 import queue
 import threading
+import time
 
 _guard = threading.local()
 
@@ -41,6 +42,7 @@ _IGNORED_PREFIXES = ("apps.infra.errors_app", "django.db.backends")
 DEFAULT_QUEUE_SIZE = 1000
 BATCH_MAX = 500
 FLUSH_SECONDS = 2.0
+FLUSH_TIMEOUT_SECONDS = 5.0
 
 
 class _Writer:
@@ -86,7 +88,25 @@ class _Writer:
                 if dropped:
                     _ingest([], dropped, self._on_failure)
                 continue
-            _ingest(self._drain(first), self.take_dropped(), self._on_failure)
+            batch = self._drain(first)
+            try:
+                _ingest(batch, self.take_dropped(), self._on_failure)
+            finally:
+                for _ in batch:
+                    self.queue.task_done()
+
+    def flush(self, timeout: float = FLUSH_TIMEOUT_SECONDS) -> bool:
+        """Wait until every queued event is stored (or ``timeout`` passes).
+
+        Called by ``logging.shutdown()`` at interpreter exit through
+        ``ErrorStoreHandler.flush``: the writer is a daemon thread, so without
+        this a short-lived process -- a management command, a cron script --
+        would lose the error it logged just before exiting.
+        """
+        deadline = time.monotonic() + timeout
+        while self.queue.unfinished_tasks and time.monotonic() < deadline:
+            time.sleep(0.05)
+        return not self.queue.unfinished_tasks
 
 
 def _ingest(events: list, dropped: int, on_failure, own_thread: bool = True) -> None:
@@ -192,6 +212,12 @@ class ErrorStoreHandler(logging.Handler):
                     writer = _Writer(self.queue_size, self._degraded_alert)
                     self._writer = writer
         return writer
+
+    def flush(self) -> None:
+        """Drain this process's writer (bounded); see ``_Writer.flush``."""
+        writer = self._writer
+        if writer is not None and writer.pid == os.getpid():
+            writer.flush()
 
     # -- degraded path -----------------------------------------------------------
 
