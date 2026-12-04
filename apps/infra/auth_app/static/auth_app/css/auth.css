@@ -367,3 +367,36 @@
   border-color: var(--color-primary-active, #c49868);
   color: var(--color-on-primary, #1a2a40);
 }
+
+/* ---------------------------------------------------------------------------
+ * Email-verification code boxes (auth_app/email_verification.html).
+ *
+ * Six columns that SHRINK to the card instead of a fixed 6 x 50 px row plus
+ * 5 x 10 px gaps (350 px). On a 390 px phone the card body is narrower than
+ * that, so the last two boxes were clipped and the form read as a 4-digit
+ * code (UX audit 2026-12-04, M13). minmax(0, 50px) caps a box at its old
+ * desktop size and lets it give up width down to 320 px viewports.
+ * ------------------------------------------------------------------------- */
+.otp-input-container {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 50px));
+  justify-content: center;
+  gap: clamp(4px, 2vw, 10px);
+}
+
+.otp-input-container .otp-digit {
+  width: 100%;
+  min-width: 0;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-size: clamp(1.25rem, 6vw, 2rem);
+  font-weight: bold;
+  border: 2px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.otp-input-container .otp-digit:focus {
+  border-color: var(--color-accent-fg);
+}
