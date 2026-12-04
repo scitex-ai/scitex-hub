@@ -139,6 +139,9 @@ class IsolatedLauncher:
     def from_settings(cls) -> "IsolatedLauncher":
         """Build the launcher, or raise :class:`JupyterNotIsolated` (fail closed)."""
         require_notebook_domain()
+        from ._origin import handoff_key
+
+        handoff_key()  # no own-origin hand-off possible without it
         client = HelperClient(_helper_socket())
         try:
             health = client.health()

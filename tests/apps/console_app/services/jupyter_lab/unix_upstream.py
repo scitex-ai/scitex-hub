@@ -1,0 +1,73 @@
+"""A real HTTP server on a Unix socket, standing in for a session's JupyterLab.
+
+It records what reached it (method, path, headers) and answers 200 JSON with
+a Set-Cookie header, so tests can check what the gateway forwards and what
+it strips. It is a real server, not a patch of the code under test.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socketserver
+import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def _answer(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length:
+            self.rfile.read(length)
+        self.server.requests.append(
+            {
+                "method": self.command,
+                "path": self.path,
+                "headers": dict(self.headers.items()),
+            }
+        )
+        body = json.dumps({"ok": True}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Set-Cookie", "_xsrf=abc; Path=/")
+        # JupyterLab sends its own CSP; the gateway must replace it.
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    do_GET = do_POST = do_PUT = do_DELETE = _answer
+
+    def address_string(self):
+        return "unix"
+
+    def log_message(self, *args):
+        return
+
+
+class _Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+
+class UnixUpstream:
+    def __init__(self):
+        self.root = Path(tempfile.mkdtemp(prefix="uu", dir="/tmp"))
+        run = self.root / "run"
+        run.mkdir()
+        self.socket_path = str(run / "jupyter.sock")
+        self.server = _Server(self.socket_path, _Handler)
+        self.server.requests = []
+        os.chmod(self.socket_path, 0o666)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    @property
+    def requests(self):
+        return self.server.requests
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+        shutil.rmtree(self.root, ignore_errors=True)

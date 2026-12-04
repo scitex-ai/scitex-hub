@@ -13,7 +13,7 @@ from django.urls import path
 
 from ..views import on_site as on_site_views
 from ..views import paste_upload as paste_upload_views
-from ..views import service_api_lifecycle, service_api_list
+from ..views import service_api_jupyter_open, service_api_lifecycle, service_api_list
 
 urlpatterns = [
     # Project Service API (TensorBoard, Jupyter, etc.)
@@ -31,6 +31,11 @@ urlpatterns = [
         "api/services/<str:username>/<str:project_slug>/start/",
         service_api_lifecycle.ServiceStartAPI.as_view(),
         name="api_service_start",
+    ),
+    path(
+        "api/services/<str:username>/<str:project_slug>/jupyter/open/",
+        service_api_jupyter_open.jupyter_open,
+        name="api_service_jupyter_open",
     ),
     path(
         "api/services/<str:service_id>/stop/",
