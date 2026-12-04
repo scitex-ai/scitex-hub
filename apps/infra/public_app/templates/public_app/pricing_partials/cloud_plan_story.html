@@ -15,7 +15,7 @@
     <span class="cloud-plan" data-plan="{{ plan.id }}" data-plan-price="{% if plan.price_tba %}tba{% else %}{{ plan.price_usd_month }}{% endif %}" data-plan-trial-days="{{ plan.trial_days }}">
         {% if plan.is_free %}
             {% blocktrans trimmed with plan=plan.name gb=plan.storage_gb credit=plan.included_credit_usd|floatformat:2 %}
-                {{ plan }} is free: {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included. Free usage stops at the included credit, so nothing is ever charged, and no card is needed to sign up.
+                {{ plan }} is free: {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included. Usage beyond that is paid from prepaid credit, and no card is needed to sign up.
             {% endblocktrans %}
         {% else %}
             {% blocktrans trimmed with plan=plan.name price=plan.price_text storage=plan.storage_text credit=plan.credit_text %}

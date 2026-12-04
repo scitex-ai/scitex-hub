@@ -47,7 +47,7 @@ class Plan:
     included_credit_usd: Decimal | None
     trial_days: int
     cancel_anytime: bool
-    overage: str  # "none" (stops at the allowance) | "metered"
+    overage: str  # "prepaid" (paid from prepaid credit) | "metered" | "none"
 
     @property
     def is_free(self) -> bool:
@@ -97,6 +97,56 @@ class Plan:
 
 
 @dataclass(frozen=True)
+class CreditPackFact:
+    """A prepaid credit pack as pages state it (settings.CREDITS["packs"])."""
+
+    id: str
+    credit_usd: Decimal
+    price_jpy: int | None
+    price_usd: Decimal | None
+
+    @property
+    def price_text(self) -> str:
+        if self.price_jpy is not None:
+            return f"¥{self.price_jpy:,}"
+        return f"${self.price_usd:.2f}"
+
+    @property
+    def credit_text(self) -> str:
+        return f"${self.credit_usd:.2f}"
+
+
+def credit_packs() -> tuple[CreditPackFact, ...]:
+    """The packs from the ONE place they are set (settings.CREDITS["packs"])."""
+    rows = (getattr(settings, "CREDITS", {}) or {}).get("packs") or ()
+    return tuple(
+        CreditPackFact(
+            id=row["id"],
+            credit_usd=Decimal(str(row["credit_usd"])),
+            price_jpy=(
+                int(row["price_jpy"]) if row.get("price_jpy") is not None else None
+            ),
+            price_usd=(
+                Decimal(str(row["price_usd"]))
+                if row.get("price_usd") is not None
+                else None
+            ),
+        )
+        for row in rows
+    )
+
+
+#: The operation a PDF compile is charged under (settings.CREDITS fees).
+COMPILE_OPERATION = "writer.compiles.create"
+
+
+def compile_fee_usd() -> Decimal | None:
+    fees = (getattr(settings, "CREDITS", {}) or {}).get("operation_fees_usd") or {}
+    fee = fees.get(COMPILE_OPERATION)
+    return None if fee in (None, "") else Decimal(str(fee))
+
+
+@dataclass(frozen=True)
 class PlanFacts:
     id: str
     name: str
@@ -107,6 +157,8 @@ class PlanFacts:
     subscriptions: bool
     contact_url: str
     plans: tuple[Plan, ...] = ()
+    packs: tuple[CreditPackFact, ...] = ()
+    compile_fee_usd: Decimal | None = None
 
     @property
     def free(self) -> Plan:
@@ -216,6 +268,8 @@ def plan_facts(user=None) -> PlanFacts:
         subscriptions=subscriptions_enabled(),
         contact_url=reverse(plan["contact_url_name"]),
         plans=plans,
+        packs=credit_packs(),
+        compile_fee_usd=compile_fee_usd(),
     )
 
 

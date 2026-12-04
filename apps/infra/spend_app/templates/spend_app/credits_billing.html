@@ -52,6 +52,7 @@
 
                 <div class="settings-card" data-billing-section="add-credit">
                     <h2>{% trans "Add credit" %}</h2>
+                    <p data-billing-packs>{% include "public_app/pricing_partials/credit_packs_story.html" %}</p>
                     {% if purchases_enabled %}
                         <div class="alert-banner alert-banner-warning mb-3" data-billing-mode="test">
                             {% trans "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves." %}

@@ -1,0 +1,17 @@
+{% load i18n plan_facts %}
+{% comment %}
+   Prepaid credit packs and the PDF compile fee, from settings.CREDITS through
+   plan_facts (credit_packs(), compile_fee_usd()). Pack sizes and prices are
+   set in ONE place; never write a pack price or the fee in a template.
+   Operator 2026-12-04 (uid 415, 417): purchased credit never expires and is
+   non-refundable except where the law requires a refund. Card payment is not
+   live yet. Inline markup only: it sits in <p>.
+{% endcomment %}
+{% get_cloud_plan as cloud_plan %}
+<span class="credit-packs-story" data-credit-packs="{% for pack in cloud_plan.packs %}{{ pack.id }}={{ pack.price_text }}:{{ pack.credit_text }}{% if not forloop.last %},{% endif %}{% endfor %}" data-compile-fee-usd="{{ cloud_plan.compile_fee_usd|default_if_none:'' }}">
+    {% trans "Usage beyond the free allowance is paid from prepaid credit:" %}
+    {% for pack in cloud_plan.packs %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }} for {{ credit }} of credit{% endblocktrans %}{% if not forloop.last %}{% trans " or " %}{% endif %}{% endfor %}{% trans " (tax included)." %}
+    {% trans "Purchased credit never expires and is non-refundable, except where a refund is required by law (for example, if the service is defective or not provided)." %}
+    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_usd|floatformat:2 %}The PDF compile API costs ${{ fee }} of credit per accepted compile; failed or refused calls are free.{% endblocktrans %}{% endif %}
+    {% if not cloud_plan.payment_live %}<span data-payment-state="coming-soon">{% trans "Buying credit by card is coming soon." %}</span>{% endif %}
+</span><!--/credit-packs-story-->

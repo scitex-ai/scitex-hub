@@ -34,6 +34,7 @@ PUBLIC = {
     "pricing": "/pricing/",
     "tokushoho": "/tokushoho/",
     "tokushoho_en": "/tokushoho-en/",
+    "terms": "/terms/",
 }
 SIGNED_IN = {
     "billing": "/accounts/settings/billing/",
@@ -51,6 +52,15 @@ BANNED = {
     "$39": re.compile(r"\$\s?39(?:\.00)?\b"),
     "30-day trial": re.compile(r"30-day", re.I),
     "card required": re.compile(r"card required", re.I),
+    # Operator 2026-12-04 (uid 417): purchased credit is non-refundable (except
+    # where the law requires) and never expires. No page may promise a refund
+    # window or an expiry.
+    "refund window": re.compile(r"refundable within \d+\s*days", re.I),
+    "返金期間": re.compile(r"\d+\s*日以内[^。]{0,30}返金"),
+    "credit expiry": re.compile(
+        r"credit (?:expires|will expire|is valid for|is valid until)", re.I
+    ),
+    "有効期限あり": re.compile(r"有効期限(?:は\s*\d|があります)"),
 }
 
 #: A storage ALLOWANCE stated in prose ("16 GB of storage", "storage 16 GB",
@@ -106,7 +116,9 @@ def _free_verified_user(django_user_model, username):
     from apps.infra.auth_app.onboarding import begin_social_signup, mark_activated
 
     user = django_user_model.objects.create_user(
-        username=username, password="x-plan-1", email=f"{username}@example.com"  # pragma: allowlist secret
+        username=username,
+        password="x-plan-1",  # pragma: allowlist secret
+        email=f"{username}@example.com",
     )
     EmailVerification.objects.create(user=user, email=user.email, is_verified=True)
     begin_social_signup(user, "email")
@@ -319,3 +331,84 @@ def test_the_free_plan_allowances_are_never_restated_in_cloud_plan(settings):
     restated = {"storage_gb", "included_credit_usd"} & set(free)
     # Assert
     assert restated == set()
+
+
+# ------------------------------------------------- credit packs + compile fee
+
+#: Pages that state the prepaid credit packs and the PDF compile fee
+#: (settings.CREDITS through plan_facts). Terms state the fee only.
+PACK_PAGES = ("pricing", "billing", "tokushoho", "tokushoho_en")
+FEE_PAGES = PACK_PAGES + ("terms",)
+
+
+def _pack_misses(pages, facts) -> list:
+    fee = f"${facts.compile_fee_usd:.2f}"
+    misses = [
+        (name, value)
+        for name in PACK_PAGES
+        for pack in facts.packs
+        for value in (pack.price_text, pack.credit_text)
+        if value not in pages[name]
+    ]
+    misses += [(name, fee) for name in FEE_PAGES if fee not in pages[name]]
+    return misses
+
+
+@pytest.mark.django_db
+def test_credit_packs_and_compile_fee_render_from_the_ssot(
+    plan_defaults, django_user_model
+):
+    # Arrange
+    facts = plan_facts()
+    # Act
+    pages = _render_all(django_user_model, "plan-packs")
+    pages.pop("api_me")
+    # Assert
+    assert (_pack_misses(pages, facts), len(facts.packs) > 0) == ([], True)
+
+
+@pytest.mark.django_db
+def test_changing_the_packs_and_fee_changes_every_page_and_leaves_no_old_value(
+    plan_defaults, django_user_model
+):
+    # Arrange
+    old = plan_facts()
+    plan_defaults.CREDITS = {
+        **plan_defaults.CREDITS,
+        "packs": [{"id": "pack-test-2500", "credit_usd": "15.50", "price_jpy": 2500}],
+        "operation_fees_usd": {"writer.compiles.create": "0.25"},
+    }
+    new = plan_facts()
+    stale = [
+        re.compile(re.escape(text))
+        for pack in old.packs
+        for text in (pack.price_text, f"{pack.credit_text} of credit")
+    ]
+    # The old fee as a fee ("$0.10 of credit" / "$0.10 分"), not any $0.10
+    # elsewhere on the page (a storage rate may share the figure).
+    stale.append(
+        re.compile(re.escape(f"${old.compile_fee_usd:.2f}") + r"\s*(?:of [Cc]redit|分)")
+    )
+    # Act
+    pages = _render_all(django_user_model, "plan-packs-changed")
+    pages.pop("api_me")
+    # Assert
+    leftovers = sorted(
+        (name, pattern.pattern)
+        for name in FEE_PAGES
+        for pattern in stale
+        if pattern.search(pages[name])
+    )
+    assert (_pack_misses(pages, new), leftovers) == ([], [])
+
+
+def test_the_compile_fee_is_not_in_the_free_public_tier(settings):
+    # Arrange
+    tier = settings.SCITEX_API_PUBLIC_TIER
+    # Act
+    observed = (
+        "writer.compiles.create" in tier,
+        settings.CREDITS["operation_fees_usd"].get("writer.compiles.create"),
+    )
+    # Assert
+    assert observed == (False, "0.10")

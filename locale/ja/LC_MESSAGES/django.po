@@ -10591,8 +10591,8 @@ msgid "$%(usd)s per month"
 msgstr "$%(usd)s / 月"
 
 #, python-format
-msgid "%(plan)s is free: %(gb)s GB of storage and $%(credit)s of compute credit each month are included. Free usage stops at the included credit, so nothing is ever charged, and no card is needed to sign up."
-msgstr "%(plan)s は無料です。毎月 %(gb)s GB のストレージと $%(credit)s 分のコンピュートクレジットが含まれます。無料の利用は含まれるクレジットまでで停止するため料金は一切発生せず、登録にカードは不要です。"
+msgid "%(plan)s is free: %(gb)s GB of storage and $%(credit)s of compute credit each month are included. Usage beyond that is paid from prepaid credit, and no card is needed to sign up."
+msgstr "%(plan)s は無料です。毎月 %(gb)s GB のストレージと $%(credit)s 分のコンピュートクレジットが含まれます。それを超える利用は前払いクレジットから差し引かれ、登録にカードは不要です。"
 
 #, python-format
 msgid "%(plan)s: price %(price)s. Included each month: storage %(storage)s, usage credit %(credit)s."
@@ -10656,3 +10656,67 @@ msgstr "ストレージが上限に達しています。"
 #, python-format
 msgid "%(used)s GB of %(gb)s GB used. Uploads and new projects are paused; you can still read, download and delete files. Nothing is deleted automatically."
 msgstr "%(gb)s GB 中 %(used)s GB を使用中です。アップロードと新規プロジェクトの作成は停止中ですが、ファイルの閲覧・ダウンロード・削除は可能です。自動で削除されることはありません。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/credit_packs_story.html
+msgid "Usage beyond the free allowance is paid from prepaid credit:"
+msgstr "無料枠を超えた利用は前払いクレジットから差し引きます。クレジットは"
+
+#, python-format
+msgid "%(price)s for %(credit)s of credit"
+msgstr "%(price)s で %(credit)s 分"
+
+msgid " or "
+msgstr "、"
+
+msgid " (tax included)."
+msgstr "(税込)です。"
+
+msgid "Purchased credit never expires and is non-refundable, except where a refund is required by law (for example, if the service is defective or not provided)."
+msgstr "購入したクレジットに有効期限はなく、返金はいたしません。ただし、サービスに瑕疵がある場合やサービスが提供されなかった場合など、法令により返金が必要な場合を除きます。"
+
+#, python-format
+msgid "The PDF compile API costs $%(fee)s of credit per accepted compile; failed or refused calls are free."
+msgstr "PDF コンパイル API は、受付に成功したコンパイル 1 回につき $%(fee)s 分のクレジットです。失敗・拒否された呼び出しには課金しません。"
+
+msgid "Buying credit by card is coming soon."
+msgstr "クレジットのカード購入は近日開始予定です。"
+
+#: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
+msgid "Prepaid Credit"
+msgstr "前払いクレジット"
+
+msgid "You may buy prepaid credit (\"Credit\") by the method we provide. Credit pays only for the paid features of the SciTeX platform."
+msgstr "利用者は、当社所定の方法で前払いクレジット(以下「クレジット」)を購入できます。クレジットは本サービスの有料機能の利用料にのみ充当されます。"
+
+msgid "Fees are deducted from free credit first, then from purchased Credit."
+msgstr "利用料は、無料クレジット、購入クレジットの順に差し引かれます。"
+
+#, python-format
+msgid "The PDF compile API is charged $%(fee)s of Credit per accepted call."
+msgstr "PDF コンパイル API の利用料は、受付に成功した呼び出し 1 回ごとに $%(fee)s 分のクレジットが差し引かれます。"
+
+msgid "Credit does not expire. It cannot be transferred to anyone else or exchanged for cash or other property."
+msgstr "クレジットに有効期限はありません。クレジットは第三者に譲渡できず、現金その他の財産と交換できません。"
+
+msgid "Purchased Credit is non-refundable, except where a refund is required by law (for example, if the service is defective or not provided)."
+msgstr "購入したクレジットは返金いたしません。ただし、サービスに瑕疵がある場合やサービスが提供されなかった場合など、法令により返金が必要な場合を除きます。"
+
+msgid "Payments are processed by Stripe; we do not store card numbers. We may suspend the purchase or use of Credit if we suspect fraud."
+msgstr "決済は Stripe を通じて行い、当社はカード番号を保持しません。不正利用が疑われる場合、当社はクレジットの購入または利用を停止することがあります。"
+
+#: apps/infra/public_app/templates/public_app/legal/terms_of_use.html (operator 2026-12-04 uid 426)
+msgid "Service Availability and Changes"
+msgstr "サービスの提供と変更"
+
+msgid "The platform is provided as is. We do not guarantee that it is available 24 hours a day, 7 days a week; maintenance and outages may occur."
+msgstr "本サービスは現状有姿で提供されます。当社は 24 時間 365 日の稼働を保証しません。保守作業や障害により停止することがあります。"
+
+#, python-format
+msgid "Current status and the uptime record are on the <a href=\"%(status_href)s\">status page</a>."
+msgstr "現在の稼働状況と稼働記録は<a href=\"%(status_href)s\">ステータスページ</a>でご確認いただけます。"
+
+msgid "We may change or end all or part of the platform. Where possible, we will give advance notice."
+msgstr "当社は本サービスの全部または一部を変更または終了することがあります。可能な場合は事前にお知らせします。"
+
+msgid "If we end the platform, we will announce it on this site in advance with a notice period, during which you can continue to use your Credit."
+msgstr "本サービスを終了する場合は、本サイトで予告期間を設けて事前にお知らせします。予告期間中はクレジットを引き続きご利用いただけます。"

@@ -1,7 +1,7 @@
 {% extends "global_base.html" %}
 
 {% load static %}
-{% load i18n %}
+{% load i18n plan_facts %}
 
 {% block title %}{% trans "Terms of Use - SciTeX" %}{% endblock %}
 {% block extra_css %}
@@ -247,6 +247,26 @@
                         <li>
                             {% trans "Use any automated system, including scripts, bots, or scrapers to access the platform, except as explicitly permitted." %}
                         </li>
+                    </ol>
+                    {# Prepaid credit (operator 2026-12-04, uid 415 / 417). Fee and packs from settings.CREDITS via plan_facts. #}
+                    {% get_cloud_plan as cloud_plan %}
+                    <h2 id="prepaid-credit">{% trans "Prepaid Credit" %}</h2>
+                    <ol data-terms-prepaid-credit>
+                        <li>{% trans "You may buy prepaid credit (\"Credit\") by the method we provide. Credit pays only for the paid features of the SciTeX platform." %}</li>
+                        <li>{% trans "Fees are deducted from free credit first, then from purchased Credit." %}{% if cloud_plan.compile_fee_usd is not None %} {% blocktrans trimmed with fee=cloud_plan.compile_fee_usd|floatformat:2 %}The PDF compile API is charged ${{ fee }} of Credit per accepted call.{% endblocktrans %}{% endif %}</li>
+                        <li>{% trans "Credit does not expire. It cannot be transferred to anyone else or exchanged for cash or other property." %}</li>
+                        <li>{% trans "Purchased Credit is non-refundable, except where a refund is required by law (for example, if the service is defective or not provided)." %}</li>
+                        <li>{% trans "Payments are processed by Stripe; we do not store card numbers. We may suspend the purchase or use of Credit if we suspect fraud." %}</li>
+                    </ol>
+                    {# Standard availability / change clauses (operator 2026-12-04, uid 426). #}
+                    {% url 'public_app:public-status' as status_href %}
+                    <h2 id="service-availability">{% trans "Service Availability and Changes" %}</h2>
+                    <ol data-terms-service-availability>
+                        <li>{% trans "The platform is provided as is. We do not guarantee that it is available 24 hours a day, 7 days a week; maintenance and outages may occur." %}
+                            {% blocktrans trimmed %}Current status and the uptime record are on the <a href="{{ status_href }}">status page</a>.{% endblocktrans %}</li>
+                        <li>{% trans "We may change or end all or part of the platform. Where possible, we will give advance notice." %}</li>
+                        {# PENDING OPERATOR REVIEW: what happens to unused Credit when the service ends (neutral notice-period wording only). #}
+                        <li data-pending-operator-review="credit-at-termination">{% trans "If we end the platform, we will announce it on this site in advance with a notice period, during which you can continue to use your Credit." %}</li>
                     </ol>
                     <h2 id="subscription-terms">{% trans "Subscription Terms" %}</h2>
                     <h3 id="payment">{% trans "Payment" %}</h3>
