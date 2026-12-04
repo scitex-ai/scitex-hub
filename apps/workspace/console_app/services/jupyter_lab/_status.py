@@ -167,6 +167,19 @@ STOPPING = "stopping"
 LIVE = (*ACTIVE, STOPPING)
 
 
+# How long a new isolated row may lack its job id: the helper's submit runs
+# squeue and sbatch (each up to 20 s) plus account and project setup.
+SUBMIT_GRACE_SECONDS = 300
+
+
+def _submit_in_flight(service) -> bool:
+    started = getattr(service, "started_at", None)
+    return (
+        started is not None
+        and (timezone.now() - started).total_seconds() < SUBMIT_GRACE_SECONDS
+    )
+
+
 def _finish(service, status: str, reason: str, **config) -> None:
     from ..workload_sessions import close_workloads, mark_stopped_by_job
 
@@ -200,6 +213,11 @@ def refresh_status(service, cfg: JupyterSettings | None = None, *, max_age: int 
         if time.time() - float(config.get("checked_at") or 0) < max_age:
             return service.status
     job_id = config.get("slurm_job_id")
+    if not job_id and is_isolated_row(service) and _submit_in_flight(service):
+        # The launcher has not recorded the job id yet (sbatch can take
+        # seconds). Finishing the row now would leave the job it is about to
+        # record untracked (re-review 2, R1).
+        return service.status
     if not job_id:
         _finish(service, "stopped", StopReason.LOST)
         return service.status

@@ -293,18 +293,29 @@ class IsolatedLauncher:
             service.delete()
             raise ValidationError(f"JupyterLab could not be started: {exc.code}")
         bind_job(row, out["job_id"])
-        from ._row import update_service
-
-        update_service(service, config={
-            "slurm_job_id": str(out["job_id"]),
-            "socket_path": out["socket_path"],
-            "log_path": out["log_path"],
-        })  # fmt: skip
+        record_submit(service, out)
         logger.info(
             "JupyterLab %s submitted: job %s as uid %s (%s)",
             service.service_id, out["job_id"], identity.uid, mode,
         )  # fmt: skip
         return service
+
+
+def record_submit(service, out: dict) -> None:
+    """Write the helper's submit result onto the row, only while it is still
+    active (re-review 2, R1). If the row was stopped while sbatch ran, the job
+    exists: track it (``stopping``) and cancel it now; an unconfirmed cancel is
+    retried like any other. A job is never left untracked."""
+    from ._row import update_service
+    from ._status import STOPPING, StopReason, stop_service
+
+    job = {"slurm_job_id": str(out["job_id"]), "socket_path": out["socket_path"],
+           "log_path": out["log_path"]}  # fmt: skip
+    if update_service(service, config=job, status_in=ACTIVE):
+        return
+    update_service(service, config=job, status=STOPPING)
+    stop_service(service, StopReason.LOST)
+    raise ValidationError("JupyterLab start was cancelled: the session was stopped meanwhile")
 
 
 # Stopping is NOT a launcher method: cancels go through a bare helper client

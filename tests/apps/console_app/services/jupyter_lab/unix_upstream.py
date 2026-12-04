@@ -18,14 +18,23 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 
+# Redirects the tests ask for: a protocol-relative one the gateway must drop,
+# and a same-origin relative one it must keep.
+REDIRECTS = {
+    "/redir//evil.example/x": "//evil.example/x",
+    "/redir/lab/tree": "/lab/tree",
+}
+
+
 class _Handler(BaseHTTPRequestHandler):
     def _answer(self):
-        if self.path.startswith("/redir"):
+        if self.path in REDIRECTS:
             self.server.requests.append(
                 {"method": self.command, "path": self.path, "headers": {}}
             )
             self.send_response(302)
-            self.send_header("Location", self.path[len("/redir") :])
+            # Fixed targets only: the Location never echoes request input.
+            self.send_header("Location", REDIRECTS[self.path])
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
@@ -73,7 +82,7 @@ class UnixUpstream:
         self.socket_path = str(run / "jupyter.sock")
         self.server = _Server(self.socket_path, _Handler)
         self.server.requests = []
-        os.chmod(self.socket_path, 0o666)
+        os.chmod(self.socket_path, 0o600)  # the tests connect as the same uid
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     @property

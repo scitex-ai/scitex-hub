@@ -17,7 +17,7 @@ import shutil
 import time
 
 from .config import Config
-from .jobs import refresh_active
+from .jobs import refresh_active, retry_requested_cancels
 from .state import State
 
 SCRATCH_TTL = 3600
@@ -32,6 +32,7 @@ def sweep(cfg: Config, state: State, *, now: float | None = None) -> dict:
         raise RuntimeError("refusing to sweep: rmtree is not symlink-safe here")
     now = time.time() if now is None else now
     counts = {"scratch_removed": 0, "sessions_removed": 0}
+    retry_requested_cancels(cfg, state)  # unconfirmed scancels (re-review 2)
     refresh_active(cfg, state)  # squeue outside the lock
     with state.locked() as data:
         for entry in os.scandir(cfg.sessions_root):

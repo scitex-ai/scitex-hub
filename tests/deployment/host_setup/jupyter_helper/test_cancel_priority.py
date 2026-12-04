@@ -16,6 +16,7 @@ from scitex_jupyter_helper import jobs
 from scitex_jupyter_helper.errors import HelperError
 from scitex_jupyter_helper.system import HostCommandError
 
+from .conftest import ME
 from .test_jobs import SID, _req, ready  # noqa: F401  (ready is a fixture)
 
 SBATCH_SECONDS = 3
@@ -27,6 +28,7 @@ def cancel_during_slow_submit(ready):  # noqa: F811
 
     Returns (cancel_seconds, cancel_reply, submit_error, host)."""
     (ready.log / "slow-sbatch").write_text(str(SBATCH_SECONDS))
+    ready.set_squeue([("4242", ME, jobs.job_name(SID))])  # SLURM knows the new job
     errors: list[BaseException] = []
 
     def submit():
@@ -98,3 +100,70 @@ def test_a_failed_sbatch_releases_its_reservation(ready):  # noqa: F811
         reserved = SID in data["jobs"]
     # Assert
     assert reserved is False
+
+
+# -- re-review 2: never inactive while the job may run ------------------------------
+
+
+@pytest.fixture
+def cancel_whose_scancel_fails(ready):  # noqa: F811
+    """A cancel during sbatch, and the submit's own scancel then fails."""
+    ready.set_squeue([("4242", ME, jobs.job_name(SID))])
+    (ready.log / "scancel-fail").write_text("")
+    (ready.log / "slow-sbatch").write_text("1")
+    thread = threading.Thread(target=lambda: _quietly(jobs.submit, ready.cfg, ready.state(), _req()))
+    thread.start()
+    deadline = time.monotonic() + 5
+    while not (ready.log / "sbatch-0.argv").exists() and time.monotonic() < deadline:
+        time.sleep(0.02)
+    jobs.cancel(ready.cfg, ready.state(), SID)
+    thread.join(timeout=10)
+    return ready
+
+
+def _quietly(fn, *args):
+    try:
+        fn(*args)
+    except Exception:
+        pass
+
+
+def _record(host):
+    with host.state().locked() as data:
+        return dict(data["jobs"][SID])
+
+
+def test_a_failed_post_sbatch_scancel_keeps_the_record_active(cancel_whose_scancel_fails):
+    # Arrange
+    host = cancel_whose_scancel_fails
+    # Act
+    record = _record(host)
+    # Assert
+    assert (record["active"], record.get("cancel_requested")) == (True, True)
+
+
+def test_the_sweep_retries_an_unconfirmed_scancel(cancel_whose_scancel_fails):
+    # Arrange
+    from scitex_jupyter_helper.sweep import sweep
+
+    host = cancel_whose_scancel_fails
+    (host.log / "scancel-fail").unlink()
+    # Act
+    sweep(host.cfg, host.state())
+    # Assert
+    assert _record(host)["active"] is False
+
+
+def test_a_purged_job_in_the_list_does_not_hide_live_jobs(ready):  # noqa: F811
+    # Arrange: SLURM rejects the whole -j list when one id is purged.
+    sid2 = "1c4a7a8f-2b3c-4d4e-9f00-123456789abc"
+    ready.seed_state("jobs", {
+        SID: {"job_id": "4242", "uid": ME, "gid": 1, "project_id": 7, "active": True, "submitted_at": 1},
+        sid2: {"job_id": "9999", "uid": ME, "gid": 1, "project_id": 7, "active": True, "submitted_at": 1},
+    })  # fmt: skip
+    ready.set_squeue([("4242", ME, jobs.job_name(SID))])
+    (ready.etc / "squeue-strict").write_text("")
+    # Act
+    jobs.refresh_active(ready.cfg, ready.state())
+    # Assert
+    assert _record(ready)["active"] is True

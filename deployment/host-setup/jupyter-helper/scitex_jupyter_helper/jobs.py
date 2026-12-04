@@ -34,8 +34,19 @@ def live_jobs(cfg: Config, job_ids: list[str]) -> dict[str, tuple[int, str]]:
     result = run(
         cfg, "squeue", ["-h", "-o", "%i|%U|%j", "-j", ",".join(sorted(job_ids))]
     )
-    if result.returncode != 0 and "invalid job id" not in result.stderr.lower():
-        raise HelperError("squeue_failed", result.stderr.strip()[:200])
+    if result.returncode != 0:
+        if "invalid job id" not in result.stderr.lower():
+            raise HelperError("squeue_failed", result.stderr.strip()[:200])
+        if len(job_ids) > 1:
+            # Some SLURM versions reject the WHOLE list when one id is purged
+            # and print nothing, which would make every live job look gone
+            # (re-review 2). Ask per id instead: an unknown id then only
+            # means that one job is gone.
+            live = {}
+            for job_id in job_ids:
+                live.update(live_jobs(cfg, [job_id]))
+            return live
+        return {}
     live = {}
     for line in result.stdout.splitlines():
         parts = line.strip().split("|")
@@ -46,7 +57,9 @@ def live_jobs(cfg: Config, job_ids: list[str]) -> dict[str, tuple[int, str]]:
 
 def _submitted(data: dict) -> dict:
     """Active records that have a SLURM job (not a reservation still in sbatch)."""
-    return {sid: r for sid, r in data["jobs"].items() if r.get("active") and r.get("job_id")}
+    return {
+        sid: r for sid, r in data["jobs"].items() if r.get("active") and r.get("job_id")
+    }
 
 
 def refresh_active(cfg: Config, state: State) -> None:
@@ -62,7 +75,11 @@ def refresh_active(cfg: Config, state: State) -> None:
     with state.locked() as data:
         for sid, job_id in snapshot.items():
             record = data["jobs"].get(sid)
-            if record is not None and record.get("job_id") == job_id and job_id not in live:
+            if (
+                record is not None
+                and record.get("job_id") == job_id
+                and job_id not in live
+            ):
                 record["active"] = False
 
 
@@ -72,7 +89,9 @@ def active_project_ids(cfg: Config, state: State) -> set[int]:
         return {r["project_id"] for r in data["jobs"].values() if r.get("active")}
 
 
-def _mkdir_owned(parent_fd: int, name: str, uid: int, mode: int, gid: int | None = None) -> int:
+def _mkdir_owned(
+    parent_fd: int, name: str, uid: int, mode: int, gid: int | None = None
+) -> int:
     """Create ``name`` under ``parent_fd`` owned by ``uid:gid`` (default the
     uid's private group); return its fd."""
     os.mkdir(name, 0o700, dir_fd=parent_fd)
@@ -162,10 +181,11 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
         record = data["jobs"][sid]
         record["job_id"] = job_id
         cancelled = bool(record.get("cancel_requested"))
-        if cancelled:
-            record["active"] = False
     if cancelled:
-        run_ok(cfg, "scancel", [job_id])
+        # The record stays active (with cancel_requested) until the scancel is
+        # confirmed: if it fails, sweep and kill_all still see the job and the
+        # sweep retries (re-review 2). Never inactive while the job may run.
+        cancel(cfg, state, sid)
         raise HelperError("cancelled_during_submit", sid)
     sess = cfg.sessions_root / sid
     return {
@@ -187,7 +207,9 @@ def _submit_preconditions(data: dict, req: dict) -> dict:
     return project
 
 
-def _sbatch(cfg: Config, req: dict, uid: int, gid: int, project_path: str, sid: str) -> str:
+def _sbatch(
+    cfg: Config, req: dict, uid: int, gid: int, project_path: str, sid: str
+) -> str:
     """Create the session dir and submit; runs without the state lock."""
     caps = cfg.caps
     sess = _make_session_dir(cfg, sid, uid)
@@ -249,11 +271,11 @@ def cancel(cfg: Config, state: State, service_id: str) -> dict:
         record = data["jobs"].get(service_id)
         if record is None:
             raise HelperError("unknown_session", service_id)
+        record["cancel_requested"] = True
         if record.get("job_id") is None:
-            # Still in sbatch: the submit sees this mark, scancels its own job
-            # and fails, so no job of this session outlives the cancel.
-            record["cancel_requested"] = True
-            record["active"] = False
+            # Still in sbatch: the submit sees this mark and cancels its own
+            # job before replying; if that scancel fails, the record stays
+            # active and the sweep retries it.
             return {"job_id": None, "was_live": False, "cancelled_during_submit": True}
         live = live_jobs(cfg, [record["job_id"]]).get(record["job_id"])
         if live is not None:
@@ -276,8 +298,7 @@ def kill_all(cfg: Config, state: State) -> dict:
     with state.locked() as data:
         for record in data["jobs"].values():
             if record.get("active") and record.get("job_id") is None:
-                record["cancel_requested"] = True  # in sbatch: the submit scancels it
-                record["active"] = False
+                record["cancel_requested"] = True  # in sbatch: the submit cancels it
         active = _submitted(data)
         live = live_jobs(cfg, [r["job_id"] for r in active.values()])
         for sid, record in active.items():
@@ -291,3 +312,17 @@ def kill_all(cfg: Config, state: State) -> dict:
                 record["active"] = False
                 cancelled.append(record["job_id"])
     return {"cancelled": sorted(cancelled), "mismatched": sorted(mismatched)}
+
+
+def retry_requested_cancels(cfg: Config, state: State) -> list[str]:
+    """Re-cancel every job whose cancel was requested but not confirmed (the
+    record is still active). Run by the sweep timer; returns the retried ids."""
+    with state.locked() as data:
+        pending = [sid for sid, r in data["jobs"].items()
+                   if r.get("active") and r.get("cancel_requested") and r.get("job_id")]  # fmt: skip
+    for sid in pending:
+        try:
+            cancel(cfg, state, sid)
+        except Exception:  # retried on the next sweep; the record stays active
+            continue
+    return pending
