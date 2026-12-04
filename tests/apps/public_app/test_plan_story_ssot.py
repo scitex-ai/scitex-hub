@@ -20,6 +20,7 @@ import re
 
 import pytest
 from django.test import Client
+from django.utils import translation
 
 from apps.infra.public_app.plan_facts import plan_facts
 
@@ -63,6 +64,25 @@ def _paid_plan_prices() -> dict:
         for row in load_pricing()["published_prices"]
         if row.get("category") == "subscription" and (row.get("amount") or 0) > 0
     }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def compiled_catalogs():
+    """Compile locale/**/*.po -> .mo so the Japanese 特商法 page reads a real catalog."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3]
+    result = subprocess.run(
+        [sys.executable, str(root / "scripts" / "i18n" / "compile_catalogs.py")],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    translation.trans_real._translations.clear()
+    yield
 
 
 def _visible_text(html: str) -> str:
@@ -115,6 +135,9 @@ def test_every_plan_surface_states_the_ssot_and_no_retired_copy(
     facts = plan_facts()
     storage = f"{facts.storage_gb} GB"
     credit = f"${facts.compute_credit_usd:.2f}"
+    # /tokushoho/ is the Japanese legal page: the plan name renders in Japanese.
+    with translation.override("ja"):
+        ja_name = plan_facts().name
     # Act
     pages = _render_all(django_user_model, "plan-ssot")
     # Assert
@@ -123,7 +146,9 @@ def test_every_plan_surface_states_the_ssot_and_no_retired_copy(
         (name, value)
         for name, text in pages.items()
         for value in (
-            (storage,) if name == "home" else (facts.name, storage) + (credit,)
+            (storage,)
+            if name == "home"
+            else (ja_name if name == "tokushoho" else facts.name, storage, credit)
         )
         if value not in text
     ]

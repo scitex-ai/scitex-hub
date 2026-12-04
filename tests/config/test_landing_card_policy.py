@@ -49,7 +49,8 @@ def _expected_unified_table(language: str) -> tuple:
     Name and storage come from the plan story's SSOT (plan_facts)."""
     from apps.infra.public_app.plan_facts import plan_facts
 
-    facts = plan_facts()
+    with translation.override(language):
+        facts = plan_facts()
     if language == "en":
         return (
             facts.name,

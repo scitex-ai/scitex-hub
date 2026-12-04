@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.conf import settings
+from django.utils.translation import gettext
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,11 @@ def _cloud_plan() -> dict:
 
 def free_storage_gb(user=None) -> int:
     """The storage allowance: the ENFORCED quota for ``user`` (or the default)."""
-    if user is not None and getattr(user, "is_authenticated", False):
+    if (
+        user is not None
+        and getattr(user, "is_authenticated", False)
+        and getattr(user, "pk", None) is not None
+    ):
         from config.settings.quotas import get_user_quotas
 
         return int(get_user_quotas(user)["storage"]["total_gb"])
@@ -70,7 +75,8 @@ def plan_facts(user=None) -> PlanFacts:
     plan = _cloud_plan()
     return PlanFacts(
         id=plan["id"],
-        name=plan["name"],
+        # Translated at call time (EN source "SciTeX Cloud Free"; ja catalog).
+        name=gettext(plan["name"]),
         credit_model=plan["credit_model"],
         storage_gb=free_storage_gb(user),
         compute_credit_usd=credits.free_monthly_grant_usd(),

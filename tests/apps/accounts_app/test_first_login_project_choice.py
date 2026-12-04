@@ -160,7 +160,9 @@ def test_the_welcome_screen_states_the_workspace_facts_and_the_three_choices():
 
     # The workspace facts the user must be told before choosing.
     assert "NAS-02" in html
-    assert "32" in html and "GB" in html
+    from apps.infra.public_app.plan_facts import free_storage_gb
+
+    assert f"{free_storage_gb()} GB" in html
     assert "storage" in html.lower() and "not RAM" in html
 
     # No active project may be rendered for a user who has not chosen one.

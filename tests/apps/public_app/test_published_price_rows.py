@@ -322,8 +322,11 @@ def test_the_subscription_rows_state_what_they_include() -> None:
     )
     # Assert
     assert missing == []
-    assert "クレジットカードの登録は不要" in free_included
-    assert "Cool ストレージ 2 GB 込み" in free_included
+    from apps.infra.public_app.plan_facts import free_storage_gb
+
+    assert "カードは不要" in free_included
+    # Storage is the enforced quota (plan_facts), not a catalog figure.
+    assert f"Cool ストレージ {free_storage_gb()} GB 込み" in free_included
 
 
 @translation.override("ja")
@@ -547,7 +550,7 @@ def test_table_notes_come_from_the_ssot() -> None:
     assert "tier-speed" in hot_key and "tier-sub" in hot_key
     cols = comp["columns"]
     assert [c["label"] for c in cols] == [
-        "SciTeX® Cloud Free",
+        "SciTeX Cloud Free",
         "SciTeX® Cloud Pro",
         "SciTeX® Self-Hosted (AGPL)",
         "SciTeX® Self-Hosted (Enterprise)",
