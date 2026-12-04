@@ -20,7 +20,7 @@ from .pricing_format import coming_soon, format_amount, format_usd
 from .pricing_metered import _catalog, _metered_and_api_rows, _priority_cells
 
 
-def _merge_repeated_cells(spec: list[dict]) -> None:
+def _merge_repeated_cells(spec: list[dict], mergeable=(2, 3)) -> None:
     """Collapse vertical runs of identical cells with rowspan, in place.
 
     The self-hosted columns repeat one line ("Your own hardware", or "—"
@@ -35,7 +35,7 @@ def _merge_repeated_cells(spec: list[dict]) -> None:
     of dict lookups). ``cells`` stay plain strings (tests read them);
     the template consults the annotations.
     """
-    MERGEABLE_COLS = (2, 3)  # the two self-hosted plan columns
+    MERGEABLE_COLS = tuple(mergeable)  # the two self-hosted plan columns
     run_value: dict[int, str | None] = dict.fromkeys(MERGEABLE_COLS)
     run_start: dict[int, int] = {}
     labeled = [e for e in spec if "cells" in e]
@@ -139,21 +139,20 @@ def plan_comparison(today=None):
             "selfhosted-commercial",
         )
     }
-    need = (
-        "subscription-free",
-        "subscription-general",
-        "subscription-student",
-        "selfhosted-agpl",
-        "selfhosted-commercial",
-    )
+    need = ("subscription-free", "selfhosted-agpl", "selfhosted-commercial")
     if any(k not in rows for k in need):
         raise ValueError(
-            "plan_comparison needs Free, Pro, Academic, AGPL and Commercial rows published; "
+            "plan_comparison needs Free, AGPL and Commercial rows published; "
             f"found {sorted(rows)}"
         )
+    # The paid Cloud rows are published only while subscriptions are sold
+    # (pricing._offered). Without them the table has no paid-plan column: it is
+    # built with the Free row standing in for that column, which is then
+    # dropped whole (cells, CTA, coupon form) before anything renders.
+    paid = all(k in rows for k in ("subscription-general", "subscription-student"))
     free = rows["subscription-free"]
-    pro = rows["subscription-general"]
-    academic = rows["subscription-student"]
+    pro = rows["subscription-general"] if paid else free
+    academic = rows["subscription-student"] if paid else free
     agpl = rows["selfhosted-agpl"]
     commercial = rows["selfhosted-commercial"]
 
@@ -395,47 +394,79 @@ def plan_comparison(today=None):
         + license_rows
         + _metered_and_api_rows()
     )
-    _merge_repeated_cells(spec)
     from django.urls import reverse
 
+    from .plan_facts import plan_facts
+
+    columns = [
+        {
+            "label": _(plan_facts().name),
+            "recommended": False,
+            "cta_label": _("Create a free account"),
+            "cta_url": reverse("auth_app:signup"),
+            "cta_primary": not paid,
+        },
+        {
+            "label": _("SciTeX® Cloud Pro"),
+            "recommended": True,
+            "cta_label": _("Start with Pro"),
+            "cta_url": reverse("auth_app:signup"),
+            "cta_primary": True,
+        },
+        {
+            "label": _("SciTeX® Self-Hosted (AGPL)"),
+            "recommended": False,
+            "cta_label": _("Get the source"),
+            "cta_url": _catalog().load_pricing()["links"]["self_hosted_source"],
+            "cta_primary": False,
+            "cta_external": True,
+        },
+        {
+            "label": _("SciTeX® Self-Hosted (Enterprise)"),
+            "recommended": False,
+            "cta_label": _("Contact us"),
+            "cta_url": reverse("public_app:contact"),
+            "cta_primary": False,
+        },
+    ]
+    mergeable = (2, 3)
+    if not paid:
+        del columns[1]
+        for entry in spec:
+            if "cells" in entry:
+                entry["cells"] = entry["cells"][:1] + entry["cells"][2:]
+                entry.pop("coupon_input_col", None)
+        coupon_codes = []
+        mergeable = (1, 2)
+    _merge_repeated_cells(spec, mergeable)
+    for entry in spec:
+        if "cells" in entry:
+            entry["layout"] = _cell_layout(entry, columns)
     return {
-        "columns": [
-            {
-                "label": _("SciTeX® Cloud Free"),
-                "recommended": False,
-                "cta_label": _("Create a free account"),
-                "cta_url": reverse("auth_app:signup"),
-                "cta_primary": False,
-            },
-            {
-                "label": _("SciTeX® Cloud Pro"),
-                "recommended": True,
-                "cta_label": _("Start with Pro"),
-                "cta_url": reverse("auth_app:signup"),
-                "cta_primary": True,
-            },
-            {
-                "label": _("SciTeX® Self-Hosted (AGPL)"),
-                "recommended": False,
-                "cta_label": _("Get the source"),
-                "cta_url": _catalog().load_pricing()["links"]["self_hosted_source"],
-                "cta_primary": False,
-                "cta_external": True,
-            },
-            {
-                "label": _("SciTeX® Self-Hosted (Enterprise)"),
-                "recommended": False,
-                "cta_label": _("Contact us"),
-                "cta_url": reverse("public_app:contact"),
-                "cta_primary": False,
-            },
-        ],
+        "columns": columns,
         "rows": [
             ({"group": entry["group"]} if "group" in entry else entry) for entry in spec
         ],
         "notes": table_notes(),
         "coupon_codes": coupon_codes,
+        "paid_plans": paid,
     }
+
+
+def _cell_layout(entry: dict, columns: list[dict]) -> list[dict]:
+    """Per-cell render data, so the template needs no column arithmetic."""
+    return [
+        {
+            "index": i,
+            "text": cell,
+            "rowspan": entry.get(f"rs{i}"),
+            "skip": bool(entry.get(f"skip{i}")),
+            "recommended": bool(columns[i].get("recommended")),
+            "coupon_form": entry.get("code") == "coupons"
+            and entry.get("coupon_input_col") == i,
+        }
+        for i, cell in enumerate(entry["cells"])
+    ]
 
 
 cloud_plan_comparison = plan_comparison

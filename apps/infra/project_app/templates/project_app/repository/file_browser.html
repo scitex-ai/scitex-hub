@@ -10,7 +10,7 @@
     <div class="container-fluid">
         <!-- Breadcrumb -->
         <nav class="breadcrumb">
-            <a href="/{{ project.owner.username }}/projects/">{% if project.owner == user %}My Projects{% else %}Projects{% endif %}</a> /
+            {% include "project_app/shared/owner_projects_link.html" %} /
             <a href="/{{ project.owner.username }}/{{ project.slug }}/">{{ project.name }}</a>
             / Files
         </nav>

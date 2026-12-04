@@ -107,7 +107,54 @@ def load_pricing() -> dict[str, Any]:
             "entries, so /services/ and /tokushoho/ would both render an empty price "
             "list. Fix the data file; do not let a page claim there is nothing to buy."
         )
+    return _apply_plan_facts(data)
+
+
+#: The catalog row of the one SciTeX Cloud plan (free plan + prepaid credits).
+FREE_PLAN_ROW_ID = "subscription-free"
+
+
+def _apply_plan_facts(data: dict[str, Any]) -> dict[str, Any]:
+    """Make the Free row state the allowances the Hub ENFORCES (plan_facts).
+
+    The catalog said 2 GB while the upload gate enforced the quota in
+    config/settings/quotas.py and the welcome said a third number (UX audit
+    2026-12-04, M1). Storage is one number everywhere: the enforced quota.
+    The free monthly credit follows CREDITS when the operator configured it
+    (unset = the catalog's own figure, which the ledger already grants).
+    """
+    from django.conf import settings
+
+    from .plan_facts import free_storage_gb
+
+    for row in data["published_prices"]:
+        if row.get("id") != FREE_PLAN_ROW_ID:
+            continue
+        row["label"] = settings.CLOUD_PLAN["name"]
+        attrs = row.setdefault("attributes", {})
+        storage = dict(attrs.get("included_storage") or {"tier": "Cool"})
+        storage["amount"] = free_storage_gb()
+        attrs["included_storage"] = storage
+        grant = (getattr(settings, "CREDITS", {}) or {}).get("free_monthly_grant_usd")
+        if grant not in (None, ""):
+            credit = dict(attrs.get("included_compute_credit") or {})
+            credit["amount"] = float(grant)
+            attrs["included_compute_credit"] = credit
     return data
+
+
+def _offered(item: dict[str, Any]) -> bool:
+    """A paid subscription row is published only while subscriptions are sold.
+
+    Operator decision 2026-11-29 / 2026-12-04: one free plan plus prepaid
+    credits, no subscriptions. The paid rows stay in the catalog (and behind
+    SUBSCRIPTIONS_ENABLED in the billing code) but no page offers them.
+    """
+    if item.get("category") != "subscription" or item.get("id") == FREE_PLAN_ROW_ID:
+        return True
+    from .services.billing_provider import subscriptions_enabled
+
+    return subscriptions_enabled()
 
 
 def _published_price(item: dict[str, Any]) -> str:
@@ -143,6 +190,8 @@ def published_price_rows(today: date | None = None) -> list[dict[str, Any]]:
         if not available_from or available_from > this_month:
             continue
         if str(item.get("withheld", "")).strip():
+            continue
+        if not _offered(item):
             continue
         from_price = item.get("from_price", False)
         basis = item.get("basis", "")

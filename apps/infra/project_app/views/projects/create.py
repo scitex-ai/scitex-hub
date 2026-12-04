@@ -27,6 +27,7 @@ from ...services.project_creation import (
     move_leftover_aside,
     user_project_path,
 )
+from ...services.project_utils import set_current_project
 from .create_handlers import (
     handle_app_template_creation,
     handle_empty_creation,
@@ -41,6 +42,7 @@ from .create_helpers import (
     SCAFFOLD_TEMPLATES,
     generate_unique_slug,
     get_template_map,
+    report_creation_failure,
     validate_project_name,
     verify_gitea_availability,
 )
@@ -125,8 +127,7 @@ def _create_local_project(request, manager, fields):
         else:
             ok = handle_empty_creation(request, project, manager)
     except Exception as exc:
-        logger.exception("Creating project %s/%s failed", request.user, project.slug)
-        messages.error(request, f"Project creation failed: {exc}")
+        report_creation_failure(request, "Project creation failed.", exc)
         ok = False
     return project, ok
 
@@ -262,7 +263,13 @@ def project_create(request):
         if init_scitex:
             handle_scitex_initialization(request, project, manager)
 
-        return redirect(f"/{request.user.username}/{project.slug}/")
+        # Creating a project is choosing it: it becomes the active project
+        # (the same stores the home "Active project" picker writes), and the
+        # user lands on its next steps instead of a bare README (UX audit M2).
+        set_current_project(request, project)
+        return redirect(
+            "project_app:get_started", username=request.user.username, slug=project.slug
+        )
 
     # GET request - unified tabbed page (type= param selects initial tab via JS)
     template_map = get_template_map()

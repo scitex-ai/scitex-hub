@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 {% load static %}
-{% load i18n %}
+{% load i18n plan_facts %}
 
 {% block title %}{% trans "Billing - Settings - SciTeX Hub" %}{% endblock %}
 {% block extra_css %}
@@ -15,6 +15,7 @@
     </style>
 {% endblock %}
 {% block content %}
+    {% get_cloud_plan as cloud_plan %}
     <div class="settings-page">
         <div class="settings-layout">
             <aside class="settings-nav">
@@ -30,7 +31,8 @@
 
                 <div class="settings-card" data-billing-section="plan">
                     <h2>{% trans "Plan" %}</h2>
-                    <p data-billing-plan="free"><strong>{% trans "SciTeX Cloud Free" %}</strong></p>
+                    <p data-billing-plan="{{ cloud_plan.id }}"><strong>{{ cloud_plan.name }}</strong></p>
+                    <p>{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
                     {% if email_verified %}
                         <p>{% trans "Each month you receive free credit. Unused free credit does not roll over; credit you add never expires." %}</p>
                     {% else %}
@@ -70,7 +72,7 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <p data-billing-purchases="coming-soon"><strong>{% trans "Payments coming soon." %}</strong> {% trans "For now every account runs on the free monthly credit." %}</p>
+                        <p data-billing-purchases="coming-soon"><strong>{% trans "Card payment is coming soon." %}</strong> {% blocktrans trimmed with contact=cloud_plan.contact_url %}For now every account runs on the free monthly credit. If you need more, <a href="{{ contact }}">contact us</a>.{% endblocktrans %}</p>
                     {% endif %}
                 </div>
 

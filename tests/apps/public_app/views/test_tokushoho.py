@@ -395,21 +395,19 @@ class TestTokushohoPage:
                 assert item in content, (
                     f"{row['label']}: included item {item!r} not on the page"
                 )
-        # Assert — the 定期購入 disclosures business asked for (operator ruling
-        # 2026-09-10, trial model revision: 30-day trial; if continuing, the
-        # first 30 days are billed from the registration date; if not, the
-        # stored email+card are discarded in 7 days; one trial per
-        # email/card identity; no proration after billing starts).
+        # Assert — the disclosures for the free plan + prepaid credits
+        # (operator decision 2026-12-04, settings.CLOUD_PLAN). The 2026-09-10
+        # trial/subscription rows render only with SUBSCRIPTIONS_ENABLED.
         for needle in (
-            "登録後30日間が無料トライアル期間",
-            "初回30日分を登録日から遡って課金",
-            "7日後に破棄",
-            "30日間トライアルを一度しか利用できません",
-            "日割りの返金はありません",
-            "お支払い済みの期間の末日までご利用いただけます",
+            "サブスクリプション(定期課金)はなく",
+            "前払いのクレジットから差し引かれます",
+            "解約の手続きや解約料はありません",
+            "前払いクレジットの返金条件は",
             "個別対応します",
         ):
             assert needle in content, f"{needle!r} missing from the 特商法 page"
+        for retired in ("無料トライアル期間", "30日間トライアルを一度しか利用できません"):
+            assert retired not in content, f"{retired!r} is still on the 特商法 page"
         # The old "free 30 days then auto-bill on day 31" model is gone.
         assert "31日目に初回の月額課金が自動で始まり" not in content
         assert "メールのリンクは必要ありません" not in content

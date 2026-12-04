@@ -30,7 +30,7 @@
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Spend controls" %}</h1>
                     <p class="settings-subtitle">
-                        {% trans "A monthly cap on usage charges beyond your plan fee. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted." %}
+                        {% trans "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted." %}
                     </p>
                 </div>
 
@@ -102,7 +102,7 @@
                                 </tr>
                             {% endfor %}
                             {% if status.snapshot.compute_credit_usd %}
-                                <tr><td>{% trans "Included compute credit" %}</td><td></td><td class="num">−${{ status.snapshot.compute_credit_usd|floatformat:2 }}</td><td></td></tr>
+                                <tr><td>{% trans "Free monthly credit" %}</td><td></td><td class="num">−${{ status.snapshot.compute_credit_usd|floatformat:2 }}</td><td></td></tr>
                             {% endif %}
                         </tbody>
                     </table>
@@ -113,8 +113,9 @@
                     {% if not status.terms.max_cap_usd %}
                     {% url 'accounts_app:billing' as billing_href %}
                     <p data-spend-cap="not-applicable">
-                        {% blocktrans trimmed %}Your plan has no paid usage beyond the plan fee, so there is nothing to cap. To use more than your plan includes, choose a paid plan in <a href="{{ billing_href }}">Billing</a>; you can then set a monthly cap here.{% endblocktrans %}
+                        {% blocktrans trimmed %}Nothing is charged on your plan yet, so there is nothing to cap. Usage beyond the free allowance will be paid from prepaid credit; see <a href="{{ billing_href }}">Billing</a>.{% endblocktrans %}
                     </p>
+                    <p class="spend-note">{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
                     {% else %}
                     <p>
                         {% if status.cap_is_default %}

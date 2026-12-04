@@ -38,13 +38,14 @@ RETIRED_CARD_COPY = {
 }
 
 PRICING_CARD_NOTE = {
-    "en": "No card needed. Buying more credit is coming soon.",
-    "ja": "カードは不要です。追加クレジットの購入は近日提供予定です。",
+    "en": "No card needed.",
+    "ja": "カードは不要です。",
 }
 
+# The signup line is the shared plan story (settings.CLOUD_PLAN, 2026-12-04).
 SIGNUP_CARD_NOTE = {
-    "en": "Start free on SciTeX Cloud — no card needed. Metered work uses a free monthly credit.",
-    "ja": "SciTeX Cloud を無料で始められます（カード不要）。従量制の処理には毎月の無料クレジットが使われます。",
+    "en": "There is no subscription and no card is needed to sign up.",
+    "ja": "サブスクリプションはなく、登録時にカードは不要です。",
 }
 
 RETIRED_ACADEMIC_BENEFITS = (
@@ -155,11 +156,11 @@ def test_english_signup_translates_the_academic_email_hint(client):
     # Act
     visible = _visible(_get(client, "auth_app:signup", "en"))
     # Assert
-    assert (japanese_source in visible, "Academic email examples:" in visible) == (
-        False,
-        False,
-    )
-    assert "Academic email recognized" in visible
+    assert (
+        japanese_source in visible,
+        "Academic email examples:" in visible,
+        "Academic email recognized" in visible,
+    ) == (False, False, True)
 
 
 @pytest.mark.django_db

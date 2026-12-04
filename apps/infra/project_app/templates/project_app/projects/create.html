@@ -625,7 +625,7 @@
                     <div class="tab-fields" data-for-tab="blank" style="display: none"></div>
                     <!-- Form Actions -->
                     <div class="form-actions">
-                        <a href="/{{ user.username }}/projects/" class="btn btn-secondary">{% trans "Cancel" %}</a>
+                        <a href="{% url 'my_projects_app:index' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
                         <button type="submit" class="btn btn-primary" id="create-submit-btn">{% trans "Create project" %}</button>
                     </div>
                     <div class="create-progress"

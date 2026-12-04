@@ -12,6 +12,10 @@ MIDDLEWARE = [
     # anything else runs. Internal callers carry no edge header and pass.
     "config.security_headers.EdgeHttpsRedirectMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Exposes the current request to the error store's logging handler, so
+    # any ERROR logged during the view is stored with method, path (no query
+    # string), user id and app. Early, so it wraps every later middleware.
+    "apps.infra.errors_app.middleware.ErrorContextMiddleware",
     # CSP (report-only by default) + Permissions-Policy on every response.
     "config.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
