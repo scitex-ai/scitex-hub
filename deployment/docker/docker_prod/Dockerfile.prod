@@ -694,7 +694,8 @@ RUN uv pip install --system --no-cache \
     # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
     # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
     # 2.49.8: its engine subprocesses get the same store via their own env.
-    "scitex-writer==2.49.8" \
+    # 2.49.9: public claims_store_scope() (Hub MCP tools on the caller's store).
+    "scitex-writer==2.49.9" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
