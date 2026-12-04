@@ -533,6 +533,7 @@ from .settings_chat import *  # noqa: E402, F401, F403
 from .settings_commerce import *  # noqa: E402, F401, F403
 from .settings_integrations import *  # noqa: E402, F401, F403
 from .settings_logging import *  # noqa: E402, F401, F403
+from .settings_errors import *  # noqa: E402, F401, F403
 
 # SIMPLE_JWT requires SECRET_KEY defined above
 SIMPLE_JWT = get_simple_jwt_settings(SECRET_KEY)  # noqa: F405

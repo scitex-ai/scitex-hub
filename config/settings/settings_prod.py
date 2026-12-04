@@ -346,39 +346,38 @@ LOGGING = merge_logging(
         "loggers": {
             # Loggers redefined for production. Every logger NOT named here --
             # scitex.errors and the four app loggers among them -- keeps the
-            # base's handlers, mail_admins included.
+            # base's handlers, error_store included.
             "django": {
-                "handlers": ["django_file"],
+                "handlers": ["django_file", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
-            # mail_admins is re-listed because redefining a logger replaces its
+            # error_store is re-listed because redefining a logger replaces its
             # handler list. Dropping it here is the exact defect this file had:
             # a 500 reached error.log and nobody else.
             "django.request": {
-                "handlers": ["file_error", "mail_admins"],
+                "handlers": ["file_error", "error_store"],
                 "level": "ERROR",
                 "propagate": False,
             },
             "django.security": {
-                "handlers": ["file_security", "mail_admins"],
+                "handlers": ["file_security", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["file_app", "file_error"],
+                "handlers": ["file_app", "file_error", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
         },
-        # Root logger catches everything else. Deliberately NOT on the operator
-        # rail: root is the catch-all for loggers nobody enumerated, so its
-        # message set is unbounded and mostly third-party. Mailing an unbounded
-        # message set is how an operator learns to mute the channel, which is
-        # the same outcome as sending nothing. hub's own failure paths are the
-        # enumerated loggers above.
+        # Root logger catches everything else. On the operator rail since the
+        # rail became the grouped error store (2026-12-04): an unbounded message
+        # set now costs one counter per group and only NEW groups mail (capped
+        # per hour), so the old reason to keep root off it -- a mailbox the
+        # operator learns to mute -- no longer applies.
         "root": {
-            "handlers": ["file_error"],
+            "handlers": ["file_error", "error_store"],
             "level": "ERROR",
         },
     },
