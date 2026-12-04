@@ -215,7 +215,6 @@
     const form = document.getElementById("signup-form");
     const passwordInput = document.getElementById("id_password");
     const usernameInput = document.getElementById("id_username");
-    const successMessage = document.querySelector(".form-message.success");
     const errorMessage = document.getElementById("js-error-message");
     const errorText = document.getElementById("error-message");
     const usernamePreview = document.getElementById("username-preview");
@@ -390,8 +389,10 @@
 
     // Form submission validation
     form.addEventListener("submit", function (e) {
-      // Hide previous messages
-      successMessage.style.display = "none";
+      // Hide the previous message. (This handler used to hide a
+      // ".form-message.success" element first; the page has none, so the
+      // null lookup threw on EVERY submit, the checks below never ran and the
+      // form fell through to a native POST. UX audit 2026-12-04, m1.)
       errorMessage.style.display = "none";
 
       // Password strength validation
