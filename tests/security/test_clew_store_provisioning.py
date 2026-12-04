@@ -297,3 +297,120 @@ class HardenedStoreProvisioningTest(ClewStoreProvisioningTest):
             sql.SQL("DROP OWNED BY {}").format(sql.Identifier(provisioner))
         )
         self.admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(provisioner)))
+
+
+class BootstrapScriptProvisioningTest(ClewStoreProvisioningTest):
+    """The same first request, with roles made by the PROD bootstrap script.
+
+    ``deployment/docker/docker_prod/clew-store/bootstrap.sh`` is what a
+    production ``clew_store`` runs on first start. Running it here, against the
+    disposable cluster, proves the roles and grants it creates are enough for
+    provisioning and for the tenant login, rather than restating them by hand.
+    It needs ``psql`` (the server's own client in production).
+    """
+
+    SCRIPT = (
+        Path(__file__).resolve().parents[2]
+        / "deployment/docker/docker_prod/clew-store/bootstrap.sh"
+    )
+
+    def setUp(self):
+        super().setUp()
+        import shutil
+        import subprocess
+
+        if shutil.which("psql") is None:
+            raise SkipTest("bootstrap.sh needs the psql client on PATH")
+        database = self.admin.info.dbname
+        provisioner = "clew_test_bootstrap_" + uuid4().hex[:12]
+        password = uuid4().hex
+        selected = psycopg.conninfo.conninfo_to_dict(
+            os.environ["SCITEX_CLEW_TEST_ADMIN_DSN"]
+        )
+        environment = {
+            "PATH": os.environ["PATH"],
+            "PGHOST": selected.get("host", ""),
+            "PGPORT": str(selected.get("port", "")),
+            "PGPASSWORD": selected.get("password", ""),
+            "POSTGRES_USER": selected.get("user", ""),
+            "POSTGRES_DB": database,
+            "SCITEX_HUB_STORE_OWNER_ROLE": self.owner_role,
+            "SCITEX_HUB_STORE_PROVISIONER_ROLE": provisioner,
+            "SCITEX_HUB_STORE_PROVISIONER_PASSWORD": password,
+        }
+        self.addCleanup(self._unbootstrap, database, provisioner)
+        completed = subprocess.run(
+            ["sh", str(self.SCRIPT)],
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        if completed.returncode != 0:
+            self.fail(f"bootstrap.sh failed: {completed.stderr}")
+        selected.pop("user", None)
+        selected.pop("password", None)
+        name = selected.pop("dbname", database)
+        provisioner_dsn = (
+            f"postgresql://{provisioner}:{password}@/{name}?{urlencode(selected)}"
+        )
+        override = override_settings(SCITEX_STORE_PROVISIONER_SECRET=provisioner_dsn)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def _unbootstrap(self, database, provisioner):
+        """Undo the script's database-wide hardening on the shared test cluster."""
+        for statement in (
+            sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO PUBLIC").format(
+                sql.Identifier(database)
+            ),
+            sql.SQL("GRANT USAGE ON SCHEMA public TO PUBLIC"),
+        ):
+            self.admin.execute(statement)
+        for tenant in ProjectStoreTenant.objects.all():
+            self.admin.execute(
+                sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
+                    sql.Identifier(database),
+                    sql.Identifier(TenantScope(tenant.tenant_id).principal),
+                )
+            )
+        if self.admin.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname=%s", (provisioner,)
+        ).fetchone():
+            self.admin.execute(
+                sql.SQL("REVOKE ALL ON DATABASE {} FROM {} CASCADE").format(
+                    sql.Identifier(database), sql.Identifier(provisioner)
+                )
+            )
+            self.admin.execute(
+                sql.SQL("DROP OWNED BY {}").format(sql.Identifier(provisioner))
+            )
+            self.admin.execute(
+                sql.SQL("DROP ROLE {}").format(sql.Identifier(provisioner))
+            )
+
+
+class UnconfiguredStoreAccessTest(ClewStoreProvisioningTest):
+    """No provisioner, no hand-configured tenant: refused clearly at the SDK seam.
+
+    writer's editor compile maps this CapabilityUnavailable to its own
+    "no claim store is configured for this project on this server" refusal.
+    """
+
+    def test_store_access_raises_capability_unavailable_with_a_clear_message(self):
+        # Arrange
+        from scitex_sdk.host import CapabilityUnavailable
+
+        request = RequestFactory().get("/")
+        request.user = self.owner
+        unconfigured = override_settings(SCITEX_STORE_PROVISIONER_SECRET="")
+        # Act
+        with unconfigured, self.assertRaises(CapabilityUnavailable) as raised:
+            HubProjectStore().store_access(
+                f"{self.owner.username}/{self.project.slug}", request
+            )
+        # Assert
+        assert str(raised.exception) == (
+            "Clew records are not configured for this project yet"
+        )
