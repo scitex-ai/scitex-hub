@@ -53,6 +53,7 @@ exit 1
 n=$(ls "@LOG@" | grep -c '^sbatch-' || true)
 printf '%s\n' "$@" > "@LOG@/sbatch-$n.argv"
 cat > "@LOG@/sbatch-$n.stdin"
+if [ -e "@LOG@/slow-sbatch" ]; then sleep "$(cat "@LOG@/slow-sbatch")"; fi
 if [ -e "@LOG@/sbatch-fail" ]; then echo "sbatch: error: refused" >&2; exit 1; fi
 cat "@LOG@/sbatch-reply" 2>/dev/null || echo "4242"
 """,
@@ -60,10 +61,17 @@ cat "@LOG@/sbatch-reply" 2>/dev/null || echo "4242"
 ids=""
 while [ $# -gt 0 ]; do case "$1" in -j) ids="$2"; shift 2;; *) shift;; esac; done
 [ -e "@ETC@/squeue" ] || exit 0
+if [ -e "@ETC@/squeue-strict" ]; then
+  # Like some SLURM versions: one unknown id in -j rejects the whole list.
+  IFS=','; for id in $ids; do
+    grep -q "^$id|" "@ETC@/squeue" || { echo "slurm_load_jobs error: Invalid job id specified" >&2; exit 1; }
+  done
+fi
 IFS=','; for id in $ids; do grep "^$id|" "@ETC@/squeue" || true; done
 """,
     "scancel": r"""
 echo "scancel $*" >> "@LOG@/calls"
+if [ -e "@LOG@/scancel-fail" ]; then echo "scancel: error: refused" >&2; exit 1; fi
 """,
     "apptainer": "exit 0\n",
 }
