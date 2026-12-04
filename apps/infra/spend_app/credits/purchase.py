@@ -24,8 +24,13 @@ Account-safety measures (see the operator's Stripe readiness runbook):
 * card only, with 3D Secure requested on every payment (Japan's EMV 3-D
   Secure mandate, https://support.stripe.com/questions/3ds-mandate-in-japan);
   the page expires after 30 minutes, Stripe's minimum;
-* a refund (``charge.refunded``) removes the refunded share of the credit
-  (:func:`apply_refund`); a dispute is logged as an error (:func:`note_dispute`).
+* purchased credit is NOT refundable (operator 2026-12-04, uid 417). The money
+  can still go back through a chargeback (dispute) or a refund made against
+  fraud (e.g. after a Stripe early fraud warning); the credit it bought then
+  goes too. A dispute HOLDS the disputed share at once (:func:`apply_dispute`)
+  and gives it back if the dispute is won; a refund removes the refunded share
+  (:func:`apply_refund`). The balance never goes negative; a shortfall is
+  recorded instead.
 """
 
 from __future__ import annotations
@@ -257,97 +262,160 @@ def _purchase_for_intent(payment_intent_id: str):
     ).first()
 
 
-def apply_refund(charge):
-    """Remove the refunded share of a pack's credit (``charge.refunded``).
-
-    ``amount_refunded`` is cumulative, so each event reverses only what earlier
-    events did not: target = credit x amount_refunded / amount. If the customer
-    already spent the credit, what is left is removed and the rest recorded as
-    ``shortfall_usd`` (the balance never goes negative). Idempotent per
-    ``(charge, amount_refunded)``. Returns the new entry or ``None``.
-    """
-    from ..credit_models import CreditAccount
-
-    purchase_entry = _purchase_for_intent(_field(charge, "payment_intent") or "")
-    if purchase_entry is None:
-        return None
-    amount = int(_field(charge, "amount") or 0)
-    refunded = int(_field(charge, "amount_refunded") or 0)
-    if amount <= 0 or refunded <= 0:
-        return None
-    credit = purchase_entry.paid_delta_usd
-    target = (credit * min(refunded, amount) / amount).quantize(
+def _share(purchase_entry, part: int, whole: int) -> Decimal:
+    """The credit bought by ``part`` of a payment of ``whole`` (minor units)."""
+    return (purchase_entry.paid_delta_usd * min(part, whole) / whole).quantize(
         Decimal("0.000001"), rounding=ROUND_DOWN
     )
-    # Lock the account first, so two refund events for one charge serialise and
-    # the second one sees what the first reversed.
-    with transaction.atomic():
-        account = CreditAccount.objects.select_for_update().get(
-            pk=purchase_entry.account_id
-        )
-        return _reverse_locked(
-            account, purchase_entry, charge, target, refunded, amount
-        )
 
 
-def _reverse_locked(account, purchase_entry, charge, target, refunded, amount):
+def _taken_back_so_far(purchase_entry) -> Decimal:
+    """Credit of this purchase already taken back (holds and refunds, minus releases)."""
     from ..credit_models import CreditEntry
 
-    reversed_so_far = sum(
+    return sum(
         (
             Decimal(str(e.detail.get("reversed_usd", "0")))
             for e in CreditEntry.objects.filter(
-                account=purchase_entry.account,
+                account_id=purchase_entry.account_id,
                 kind=CreditEntry.Kind.ADJUSTMENT,
                 detail__refund_of=purchase_entry.idempotency_key,
             )
         ),
         Decimal("0"),
     )
-    to_reverse = target - reversed_so_far
-    if to_reverse <= 0:
-        return None
-    available = min(to_reverse, account.paid_balance_usd)
-    entry, created = ledger.append(
-        account,
-        kind=CreditEntry.Kind.ADJUSTMENT,
-        idempotency_key=f"refund:{_field(charge, 'id')}:{refunded}",
-        paid_delta=-available,
-        detail={
-            "refund_of": purchase_entry.idempotency_key,
-            "charge": _field(charge, "id"),
-            "amount_refunded": refunded,
-            "amount": amount,
-            "currency": _field(charge, "currency"),
-            "reversed_usd": str(to_reverse),
-            **(
-                {"shortfall_usd": str(to_reverse - available)}
-                if available < to_reverse
-                else {}
-            ),
-        },
-    )
+
+
+def _take_back(purchase_entry, *, target_total, idempotency_key, detail):
+    """Take back credit until ``target_total`` of this purchase has been taken back.
+
+    Runs under the account row lock, so concurrent events for one purchase
+    serialise. Never makes the balance negative: what the customer already
+    spent is recorded as ``shortfall_usd``. Returns the new entry or ``None``.
+    """
+    from ..credit_models import CreditAccount, CreditEntry
+
+    with transaction.atomic():
+        account = CreditAccount.objects.select_for_update().get(
+            pk=purchase_entry.account_id
+        )
+        to_take = target_total - _taken_back_so_far(purchase_entry)
+        if to_take <= 0:
+            return None
+        available = min(to_take, account.paid_balance_usd)
+        entry, created = ledger.append(
+            account,
+            kind=CreditEntry.Kind.ADJUSTMENT,
+            idempotency_key=idempotency_key,
+            paid_delta=-available,
+            detail={
+                **detail,
+                "refund_of": purchase_entry.idempotency_key,
+                "reversed_usd": str(to_take),
+                "removed_usd": str(available),
+                **(
+                    {"shortfall_usd": str(to_take - available)}
+                    if available < to_take
+                    else {}
+                ),
+            },
+        )
     if created:
-        logger.info(
-            "Refund on %s removed %s USD of credit from account %s",
-            _field(charge, "id"),
+        logger.warning(
+            "%s took back %s USD of credit from account %s",
+            idempotency_key,
             available,
             account.pk,
         )
     return entry
 
 
-def note_dispute(dispute) -> None:
-    """A chargeback was opened: tell the operator loudly (no automatic action)."""
+def apply_refund(charge):
+    """Take back the refunded share of a pack's credit (``charge.refunded``).
+
+    Purchased credit is not refundable, so a refund only happens against fraud
+    (or by Stripe itself); the credit must not outlive the money.
+    ``amount_refunded`` is cumulative: the target is credit x refunded / amount,
+    minus whatever a dispute hold or an earlier refund already took back.
+    Idempotent per ``(charge, amount_refunded)``.
+    """
+    purchase_entry = _purchase_for_intent(_field(charge, "payment_intent") or "")
+    amount = int(_field(charge, "amount") or 0)
+    refunded = int(_field(charge, "amount_refunded") or 0)
+    if purchase_entry is None or amount <= 0 or refunded <= 0:
+        return None
+    return _take_back(
+        purchase_entry,
+        target_total=_share(purchase_entry, refunded, amount),
+        idempotency_key=f"refund:{_field(charge, 'id')}:{refunded}",
+        detail={
+            "charge": _field(charge, "id"),
+            "amount_refunded": refunded,
+            "amount": amount,
+            "currency": _field(charge, "currency"),
+        },
+    )
+
+
+def apply_dispute(dispute, *, closed: bool = False):
+    """Hold the disputed share of a pack's credit; release it if the dispute is won.
+
+    ``charge.dispute.created``: Stripe withdraws the disputed amount at once,
+    so the credit it bought is held at once (and the operator is alerted).
+    ``charge.dispute.closed`` with status ``won``: what the hold removed comes
+    back. Lost: nothing more to do. Idempotent per dispute and step.
+    """
+    from ..credit_models import CreditEntry
+
+    status = _field(dispute, "status") or ""
     logger.error(
-        "Stripe dispute %s opened on charge %s (%s %s, reason %s): answer it in the "
-        "Stripe Dashboard before the deadline",
+        "Stripe dispute %s %s on charge %s (%s %s, reason %s, status %s)%s",
         _field(dispute, "id"),
+        "closed" if closed else "opened",
         _field(dispute, "charge"),
         _field(dispute, "amount"),
         _field(dispute, "currency"),
         _field(dispute, "reason"),
+        status,
+        "" if closed else ": answer it in the Stripe Dashboard before the deadline",
     )
+    purchase_entry = _purchase_for_intent(_field(dispute, "payment_intent") or "")
+    if purchase_entry is None:
+        return None
+    hold_key = f"dispute-hold:{_field(dispute, 'id')}"
+    if not closed:
+        whole = int((purchase_entry.detail or {}).get("amount_total") or 0)
+        if whole <= 0:
+            return None
+        disputed = _share(purchase_entry, int(_field(dispute, "amount") or 0), whole)
+        return _take_back(
+            purchase_entry,
+            target_total=_taken_back_so_far(purchase_entry) + disputed,
+            idempotency_key=hold_key,
+            detail={
+                "dispute": _field(dispute, "id"),
+                "charge": _field(dispute, "charge"),
+            },
+        )
+    if status != "won":
+        return None
+    hold = CreditEntry.objects.filter(idempotency_key=hold_key).first()
+    if hold is None:
+        return None
+    entry, _ = ledger.append(
+        hold.account,
+        kind=CreditEntry.Kind.ADJUSTMENT,
+        idempotency_key=f"dispute-release:{_field(dispute, 'id')}",
+        paid_delta=-hold.paid_delta_usd,
+        detail={
+            "dispute": _field(dispute, "id"),
+            "refund_of": purchase_entry.idempotency_key,
+            # Undo the hold in the taken-back total, so a later refund is exact.
+            "reversed_usd": str(-Decimal(str(hold.detail.get("reversed_usd", "0")))),
+            "released_usd": str(-hold.paid_delta_usd),
+        },
+    )
+    return entry
 
 
 def complete_from_return(user, session_id: str, *, stripe_client):
@@ -405,7 +473,7 @@ __all__ = [
     "apply_refund",
     "check_checkout_rate",
     "complete_from_return",
-    "note_dispute",
+    "apply_dispute",
     "receipts",
     "session_parameters",
     "start_checkout",

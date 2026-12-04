@@ -111,6 +111,26 @@ def _refund_event(user, event_id, *, refunded):
     }
 
 
+def _dispute_event(user, event_id, event_type, *, status="needs_response"):
+    return {
+        "id": event_id,
+        "type": event_type,
+        "livemode": False,
+        "data": {
+            "object": {
+                "id": f"dp_test_{user.pk}",
+                "object": "dispute",
+                "charge": f"ch_test_{user.pk}_jpy",
+                "payment_intent": f"pi_test_{user.pk}_jpy",
+                "amount": 1_000,
+                "currency": "jpy",
+                "reason": "fraudulent",
+                "status": status,
+            }
+        },
+    }
+
+
 def _deliver(server, event):
     body, headers = signed_webhook(event, WEBHOOK_SECRET)
     return requests.post(
@@ -224,7 +244,7 @@ def test_a_refund_after_the_credit_was_spent_records_a_shortfall_not_a_negative(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_dispute_is_accepted_and_changes_no_balance(
+def test_an_opened_dispute_holds_the_credit_once(
     real_http_server, jpy_credits, django_user_model
 ):
     # Arrange
@@ -232,28 +252,68 @@ def test_a_dispute_is_accepted_and_changes_no_balance(
 
     user = _verified(django_user_model, "jpy-dispute")
     _deliver(real_http_server, _paid_session_event(user, "evt_jpy_dispute_paid"))
-    dispute = {
-        "id": "evt_jpy_dispute",
-        "type": "charge.dispute.created",
-        "livemode": False,
-        "data": {
-            "object": {
-                "id": "dp_test_1",
-                "object": "dispute",
-                "charge": f"ch_test_{user.pk}_jpy",
-                "amount": 1_000,
-                "currency": "jpy",
-                "reason": "fraudulent",
-            }
-        },
-    }
+    opened = _dispute_event(user, "evt_jpy_dispute_open", "charge.dispute.created")
     # Act
-    response = _deliver(real_http_server, dispute)
+    first = _deliver(real_http_server, opened)
+    _deliver(real_http_server, opened)
     # Assert
-    assert (response.status_code, ledger.balance(user).paid_usd) == (
-        200,
-        Decimal("6.000000"),
+    assert (first.status_code, ledger.balance(user).paid_usd) == (200, Decimal("0"))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [("won", Decimal("6.000000")), ("lost", Decimal("0"))],
+    ids=["won-releases", "lost-keeps-held"],
+)
+def test_a_closed_dispute_releases_the_hold_only_if_won(
+    real_http_server, jpy_credits, django_user_model, status, expected
+):
+    # Arrange
+    from apps.infra.spend_app.credits import ledger
+
+    user = _verified(django_user_model, f"jpy-dispute-{status}")
+    _deliver(real_http_server, _paid_session_event(user, f"evt_jpy_dp_paid_{status}"))
+    _deliver(
+        real_http_server,
+        _dispute_event(user, f"evt_jpy_dp_open_{status}", "charge.dispute.created"),
     )
+    closed = _dispute_event(
+        user, f"evt_jpy_dp_close_{status}", "charge.dispute.closed", status=status
+    )
+    # Act
+    _deliver(real_http_server, closed)
+    _deliver(real_http_server, closed)
+    # Assert
+    assert (
+        ledger.balance(user).paid_usd,
+        ledger.verify_account(ledger.account_for(user)),
+    ) == (expected, [])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_refund_after_a_dispute_hold_takes_back_nothing_twice(
+    real_http_server, jpy_credits, django_user_model
+):
+    # Arrange
+    from apps.infra.spend_app.credit_models import CreditEntry
+    from apps.infra.spend_app.credits import ledger
+
+    user = _verified(django_user_model, "jpy-dispute-refund")
+    _deliver(real_http_server, _paid_session_event(user, "evt_jpy_dr_paid"))
+    _deliver(
+        real_http_server,
+        _dispute_event(user, "evt_jpy_dr_open", "charge.dispute.created"),
+    )
+    # Act
+    _deliver(real_http_server, _refund_event(user, "evt_jpy_dr_refund", refunded=1_000))
+    # Assert
+    assert (
+        CreditEntry.objects.filter(
+            account__user=user, kind=CreditEntry.Kind.ADJUSTMENT
+        ).count(),
+        ledger.balance(user).paid_usd,
+    ) == (1, Decimal("0"))
 
 
 # ------------------------------------------------- checkout construction
@@ -477,7 +537,10 @@ def test_stripe_test_mode_opens_a_yen_card_checkout_and_an_unpaid_return_credits
             session.livemode,
             session.currency,
             session.amount_total,
-            list(getattr(session, "allowed_payment_method_types", None) or session.payment_method_types),
+            list(
+                getattr(session, "allowed_payment_method_types", None)
+                or session.payment_method_types
+            ),
             session.payment_status,
             session.metadata["unit_amount"],
             entry,
