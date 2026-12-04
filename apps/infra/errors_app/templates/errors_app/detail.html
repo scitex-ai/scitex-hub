@@ -20,7 +20,7 @@
   <dl class="err-facts">
     <dt>Status</dt><dd>{{ group.status }}{% if group.regressed_at %} (regressed {{ group.regressed_at|date:'Y-m-d H:i' }}){% endif %}{% if group.resolved_at %} (resolved {{ group.resolved_at|date:'Y-m-d H:i' }}){% endif %}</dd>
     <dt>Count</dt><dd>{{ group.count }}</dd>
-    <dt>Affected users</dt><dd>{{ group.user_count }}</dd>
+    <dt>Affected users</dt><dd>{% if group.has_request %}{{ group.user_count }}{% else %}<span title="No request context: raised outside a web request">—</span>{% endif %}</dd>
     <dt>First seen</dt><dd>{{ group.first_seen|date:'Y-m-d H:i:s' }} ({{ group.first_release|default:'-' }})</dd>
     <dt>Last seen</dt><dd>{{ group.last_seen|date:'Y-m-d H:i:s' }} ({{ group.last_release|default:'-' }})</dd>
     <dt>Source</dt><dd>{{ group.source }} · {{ group.logger_name }}</dd>
@@ -29,9 +29,9 @@
   </dl>
   {% if can_change %}
   <div class="err-actions">
-    {% if group.status != 'resolved' %}<form method="post" action="{% url 'errors_app:action' group.pk 'resolve' %}">{% csrf_token %}<button type="submit">Resolve</button></form>{% endif %}
-    {% if group.status != 'ignored' %}<form method="post" action="{% url 'errors_app:action' group.pk 'ignore' %}">{% csrf_token %}<button type="submit">Ignore</button></form>{% endif %}
-    {% if group.status != 'open' %}<form method="post" action="{% url 'errors_app:action' group.pk 'reopen' %}">{% csrf_token %}<button type="submit">Reopen</button></form>{% endif %}
+    {% if group.status != 'resolved' %}<form method="post" action="{% url 'errors_app:action' group.pk 'resolve' %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Resolve</button></form>{% endif %}
+    {% if group.status != 'ignored' %}<form method="post" action="{% url 'errors_app:action' group.pk 'ignore' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary btn-sm">Ignore</button></form>{% endif %}
+    {% if group.status != 'open' %}<form method="post" action="{% url 'errors_app:action' group.pk 'reopen' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-primary btn-sm">Reopen</button></form>{% endif %}
   </div>
   {% endif %}
   {% if latest %}
