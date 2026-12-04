@@ -29,8 +29,16 @@ from django.conf import settings
 
 
 def workspace_root(user) -> Path:
-    """``data/users/<username>/`` — the tree the user can write."""
-    return Path(settings.BASE_DIR) / "data" / "users" / user.username
+    """``data/users/<username>/`` — the tree the user can write.
+
+    The username must name exactly one directory under ``data/users``; any
+    other shape (a separator, ``..``) is refused rather than scanned.
+    """
+    base = os.path.normpath(os.path.join(settings.BASE_DIR, "data", "users"))
+    root = os.path.normpath(os.path.join(base, str(user.username)))
+    if os.path.dirname(root) != base or not root.startswith(base + os.sep):
+        raise ValueError("username does not name a directory under data/users")
+    return Path(root)
 
 
 def platform_owned_dirs() -> tuple[str, ...]:
