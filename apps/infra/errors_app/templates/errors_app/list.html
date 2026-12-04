@@ -12,6 +12,15 @@
   .err-sub { color: var(--color-fg-muted, #57606a); font-size: 0.8rem; overflow-wrap: anywhere; }
   .err-badge { font-size: 0.75rem; padding: 0 6px; border-radius: 10px; border: 1px solid currentColor; }
   .err-table-scroll { overflow-x: auto; }
+  /* Phones: one card per group instead of a sideways-scrolling table. */
+  @media (max-width: 639.98px) {
+    .err-table thead { display: none; }
+    .err-table, .err-table tbody, .err-table tr, .err-table td { display: block; width: 100%; }
+    .err-table tr { border: 1px solid var(--color-border-muted, #d8dee4); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    .err-table td { border: 0; padding: 2px 0; text-align: left; }
+    .err-table td.num, .err-table td.when { display: inline-block; width: auto; margin-right: 14px; font-size: 0.8rem; color: var(--color-fg-muted, #57606a); }
+    .err-table td[data-label]::before { content: attr(data-label) " "; font-weight: 600; }
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -37,10 +46,10 @@
           {% if g.regressed_at %}<span class="err-badge">regressed</span>{% endif %}
           <div class="err-sub">{{ g.source }} · {{ g.culprit }} · {{ g.status }}</div>
         </td>
-        <td class="num">{{ g.count }}</td>
-        <td class="num">{{ g.user_count }}</td>
-        <td><time datetime="{{ g.last_seen|date:'c' }}">{{ g.last_seen|timesince }} ago</time></td>
-        <td><time datetime="{{ g.first_seen|date:'c' }}">{{ g.first_seen|date:'Y-m-d H:i' }}</time></td>
+        <td class="num" data-label="Count">{{ g.count }}</td>
+        <td class="num" data-label="Users">{% if g.has_request %}{{ g.user_count }}{% else %}—{% endif %}</td>
+        <td class="when" data-label="Last"><time datetime="{{ g.last_seen|date:'c' }}">{{ g.last_seen|timesince }} ago</time></td>
+        <td class="when" data-label="First"><time datetime="{{ g.first_seen|date:'c' }}">{{ g.first_seen|date:'Y-m-d H:i' }}</time></td>
       </tr>
     {% empty %}
       <tr><td colspan="5">No errors here.</td></tr>
