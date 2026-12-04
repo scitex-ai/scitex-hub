@@ -157,7 +157,9 @@ export class TreeRenderer {
                      style="padding-left: ${indent}px;">`;
 
     // Folder toggle button
-    html += `<button type="button" class="wft-folder-toggle" data-action="toggle" data-path="${this.escapeAttr(item.path)}">`;
+    // Icon-only button: name it for assistive tech (UX audit 2026-12-04, m4).
+    const toggleLabel = `${isExpanded ? "Collapse" : "Expand"} folder ${item.name}`;
+    html += `<button type="button" class="wft-folder-toggle" data-action="toggle" data-path="${this.escapeAttr(item.path)}" aria-label="${this.escapeAttr(toggleLabel)}" aria-expanded="${isExpanded ? "true" : "false"}">`;
     if (hasChildren) {
       html += `<span class="wft-chevron${isExpanded ? " expanded" : ""}"></span>`;
     } else {
@@ -384,6 +386,12 @@ export class TreeRenderer {
     }
     if (chevron) {
       chevron.classList.toggle("expanded", expanded);
+    }
+    const toggle = folderEl?.querySelector(".wft-folder-toggle");
+    if (toggle) {
+      const name = folderEl?.querySelector(".wft-name")?.firstChild?.textContent ?? path;
+      toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+      toggle.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} folder ${name}`);
     }
   }
 }

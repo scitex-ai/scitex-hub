@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import UserProfile
+
+from .models import AccountDeletion, UserProfile
 
 
 @admin.register(UserProfile)
@@ -70,3 +71,21 @@ class UserProfileAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+
+@admin.register(AccountDeletion)
+class AccountDeletionAdmin(admin.ModelAdmin):
+    """Read-only audit trail; retry failures with ``purge_deleted_user``."""
+
+    list_display = ("username", "user_id", "status", "source", "attempts", "created_at")
+    list_filter = ("status", "source")
+    search_fields = ("username",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
