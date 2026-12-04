@@ -197,7 +197,7 @@ class IsolatedLauncher:
 
     # -- start ---------------------------------------------------------------
 
-    def start(self, user, project, identity) -> ProjectService:
+    def start(self, user, project, identity, workload: str = "jupyter") -> ProjectService:
         from ..workload_sessions import abandon_workload, begin_workload, bind_job
         from ._status import refresh_status
 
@@ -262,6 +262,7 @@ class IsolatedLauncher:
                     "gid": gid,
                     "token": token,
                     "origin_label": secrets.token_hex(13),
+                    "workload": workload,
                 },
             )
         row = begin_workload(
@@ -284,6 +285,7 @@ class IsolatedLauncher:
                 cpus=cfg.cpus,
                 mem_gb=cfg.mem_gb,
                 time_min=cfg.time_minutes,
+                workload=workload,
             )
         except HelperError as exc:
             logger.error(

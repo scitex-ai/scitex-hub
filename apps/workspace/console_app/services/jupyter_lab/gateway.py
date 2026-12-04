@@ -29,6 +29,7 @@ from ._isolated import require_notebook_domain
 from ._isolation import JupyterNotIsolated
 from ._origin import (
     COOKIE_NAME,
+    LANDINGS,
     OriginRefused,
     check_session,
     hub_origin,
@@ -354,8 +355,9 @@ class JupyterGateway:
         value, max_age = mint_cookie(payload, _cookie_max_age(), target.gen)
         cookie = (f"{COOKIE_NAME}={value}; Path=/; Max-Age={max_age}; HttpOnly; Secure; "
                   "SameSite=Lax").encode()  # fmt: skip
+        landing = LANDINGS.get(payload.get("landing", "lab"), "/lab").encode()
         await _plain(
-            send, 303, "", extra=[(b"location", b"/lab"), (b"set-cookie", cookie)]
+            send, 303, "", extra=[(b"location", landing), (b"set-cookie", cookie)]
         )
 
     # -- WebSocket ------------------------------------------------------------------

@@ -23,6 +23,8 @@ from ._isolation import is_isolated_row
 from ._settings import JupyterSettings
 
 SERVICE_TYPE = "jupyter"
+#: Workloads of an isolated session (the helper's closed enum).
+WORKLOADS = ("jupyter", "terminal")
 ACTIVE = ("starting", "running")
 
 

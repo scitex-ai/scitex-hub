@@ -56,7 +56,14 @@ class ProjectServiceManager:
             )
         if service_type not in AVAILABLE_SERVICE_TYPES:
             raise ValidationError(f"Invalid service type: {service_type}")
-        return jupyter_lab.start_jupyter(user, project, as_root=self.as_root)
+        # The terminal is a workload of the same isolated session: the same
+        # JupyterLab with no kernels, landing on a terminal (operator 1A).
+        workload = (config or {}).get("workload", "jupyter")
+        if workload not in jupyter_lab.WORKLOADS:
+            raise ValidationError(f"Invalid workload: {workload}")
+        return jupyter_lab.start_jupyter(
+            user, project, as_root=self.as_root, workload=workload
+        )
 
     def refresh_status(self, service) -> str:
         return jupyter_lab.refresh_status(service)
