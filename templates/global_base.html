@@ -146,12 +146,13 @@
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
         <!-- Header: shown on non-workspace pages only (sidebar replaces it on workspace) -->
         {% if request.GET.embed != '1' %}{% include 'global_base_partials/global_header.html' %}{% endif %}
-        <!-- Django Messages (success hidden — only show errors/warnings) -->
+        <!-- Django Messages (success hidden — only show errors/warnings — unless
+             tagged "sticky": e.g. "account deleted" after a redirect) -->
         {% if messages %}
             <div class="container django-messages-container">
                 {% for message in messages %}
-                    {% if message.tags != 'success' %}
-                        <div class="django-alert alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}"
+                    {% if message.level_tag != 'success' or 'sticky' in message.extra_tags %}
+                        <div class="django-alert alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}"
                              role="alert">
                             {{ message }}
                             <button type="button" class="alert-close-btn" aria-label="Close">&times;</button>

@@ -1,6 +1,6 @@
 {% extends "global_base.html" %}
 
-{% load i18n static vite scitex_project_picker %}
+{% load i18n static vite scitex_project_picker project_next_steps_tags %}
 
 {% block title %}Home{% endblock %}
 {% block extra_css %}
@@ -64,6 +64,9 @@
         {% if first_login %}
             {# Ask which project to open — never open one for a new account. #}
             {% include "onboarding/first_login_welcome.html" with actions=first_login.actions workspace_host=first_login.workspace_host workspace_gb=first_login.workspace_gb active_project=first_login.active_project linux_username=first_login.linux_username %}
+        {% elif current_project and not is_guest_launcher %}
+            {# A chosen project: the welcome becomes "Continue with <project>". #}
+            {% continue_project_card current_project %}
         {% endif %}
         {% if first_run %}
             {% include "apps_app/partials/first_run_checklist.html" %}

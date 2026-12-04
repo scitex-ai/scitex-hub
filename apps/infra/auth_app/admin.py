@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
+
 from .models import EmailVerification, LoginHistory, MailDeliveryAttempt, UserProfile
 
 
@@ -52,6 +53,24 @@ class UserAdmin(BaseUserAdmin):
         if not obj:
             return list()
         return super().get_inline_instances(request, obj)
+
+    # Deleting a user in the admin removes every artifact (workspace, Gitea,
+    # Clew store, sessions) and leaves an AccountDeletion audit record,
+    # exactly like the self-service deletion; a plain row delete would orphan
+    # them. Failures are raised so the admin sees them, never swallowed.
+    def delete_model(self, request, obj):
+        from apps.infra.accounts_app.models import AccountDeletion
+        from apps.infra.accounts_app.services.account_deletion import (
+            delete_user_account,
+        )
+
+        delete_user_account(
+            obj, requested_by=request.user, source=AccountDeletion.Source.ADMIN
+        )
+
+    def delete_queryset(self, request, queryset):
+        for obj in queryset:
+            self.delete_model(request, obj)
 
 
 @admin.register(EmailVerification)
