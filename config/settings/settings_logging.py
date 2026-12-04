@@ -272,4 +272,21 @@ LOGGING = {
     },
 }
 
+# Secret scrubbing for EVERY handler (console, rotating files, error store).
+# WARNING+ records are rewritten in place before any handler formats them --
+# message, traceback and stack -- so stderr and errors.log never carry raw
+# secrets: those files get shipped, copied and read by agents. Records below
+# WARNING are untouched (no regex cost on INFO/DEBUG volume). Environment
+# modules get the same treatment from _logging_merge.merge_logging, and
+# check_logging_wiring refuses any handler without it. Kept self-contained
+# (no import) because tests load this module by path.
+LOGGING["filters"]["scrub_secrets"] = {
+    "()": "apps.infra.errors_app.scrub.ScrubSecretsFilter",
+    "min_level": "WARNING",
+}
+for _handler in LOGGING["handlers"].values():
+    _handler.setdefault("filters", [])
+    if "scrub_secrets" not in _handler["filters"]:
+        _handler["filters"].insert(0, "scrub_secrets")
+
 # EOF
