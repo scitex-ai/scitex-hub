@@ -113,3 +113,32 @@ ywatanabe,ywatanabe@scitex.ai,True,False,False,2025-11-01T12:34:56Z
 - The Django management command requires the container to be rebuilt to be available
 - The shell script (`./scripts/maintenance/list_users.sh`) works immediately without rebuild
 - Both methods query the same database and return the same information
+
+## Account deletion
+
+Self-service and admin deletions go through
+`apps.infra.accounts_app.services.account_deletion.delete_user_account`. It removes
+the workspace directories, the Gitea user with its repositories, the Clew store
+tenant, sessions and credentials, and writes an `AccountDeletion` audit record
+(read-only in the admin).
+
+### `purge_deleted_user` - finish deletions that failed part-way
+
+```bash
+python manage.py purge_deleted_user --all-failed --dry-run   # count only
+python manage.py purge_deleted_user --all-failed
+python manage.py purge_deleted_user <username>
+```
+
+Exits non-zero while any deletion is still incomplete.
+
+### `purge_orphaned_user_data` - artifacts of users deleted earlier
+
+```bash
+python manage.py purge_orphaned_user_data --dry-run   # counts and bytes only, no names
+python manage.py purge_orphaned_user_data             # remove (audited)
+```
+
+A Gitea account is removed only when it can be traced to a deleted hub user (an
+`AccountDeletion` record or a leftover `data/users/<name>` directory). Service,
+agent and admin accounts without a hub user are counted, never removed.
