@@ -4,6 +4,7 @@ Projects Feature URLs
 Handles project CRUD operations and settings.
 Patterns:
 - /new/ - Create new project (handled in main config/urls.py)
+- /<username>/<slug>/get-started/ - Next steps after creating the project
 - /<username>/<slug>/edit/ - Edit project
 - /<username>/<slug>/delete/ - Delete project
 - /<username>/<slug>/settings/ - Project settings
@@ -28,6 +29,7 @@ from ..views.projects import (
     project_edit,
 )
 from ..views.projects.archive import project_archive_zip
+from ..views.projects.get_started import project_get_started
 from ..views.settings_views import (
     project_settings,
 )
@@ -44,6 +46,8 @@ urlpatterns = [
         project_create_from_template,
         name="create_from_template",
     ),
+    # Next steps for a freshly created project (creation lands here)
+    path("get-started/", project_get_started, name="get_started"),
     # Download ZIP (no trailing slash: never a directory browse path)
     path("archive.zip", project_archive_zip, name="archive_zip"),
     # Settings URLs (GitHub-style /settings/ pattern)

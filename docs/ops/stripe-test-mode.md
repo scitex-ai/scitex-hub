@@ -1,5 +1,14 @@
 # Stripe test-mode setup + demo script
 
+> **SUPERSEDED for user-facing copy (2026-12-04, card
+> hub-ux-pricing-story-inconsistent-20261204).** The trial / subscription /
+> "card at signup" flow below is no longer what any page says. The plan story
+> is one free plan plus prepaid credits, no subscriptions, card payment not
+> live yet, and every surface reads it from `settings.CLOUD_PLAN`
+> (`config/settings/settings_commerce.py`) through
+> `apps/infra/public_app/plan_facts.py`. The Stripe code paths stay behind
+> `SCITEX_HUB_SUBSCRIPTIONS_ENABLED` / `SCITEX_HUB_CREDITS_PURCHASES_ENABLED`.
+
 > **Current model (operator direction 2026-11-29): Free plan + prepaid credits.
 > No subscriptions.** `SCITEX_HUB_SUBSCRIPTIONS_ENABLED` is off by default.
 > While it is off, card registration is closed and no plan is chargeable.

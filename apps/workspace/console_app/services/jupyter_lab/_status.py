@@ -30,6 +30,7 @@ from apps.workspace.console_app.models import WorkloadSession
 from ..user_process_env import user_process_env
 from ._access import ACTIVE, JupyterUnavailable, target_for
 from ._isolation import is_isolated_row
+from ._row import update_service
 from ._safe_socket import open_session_socket
 from ._settings import JupyterSettings, load_settings
 
@@ -161,16 +162,30 @@ def probe(service, cfg: JupyterSettings) -> bool:
         conn.close()
 
 
-def _set_config(service, **values) -> None:
-    service.config = {**(service.config or {}), **values}
+STOPPING = "stopping"
+# Rows that are not final yet: a stale caller never overwrites a final row.
+LIVE = (*ACTIVE, STOPPING)
 
 
-def _finish(service, status: str, reason: str) -> None:
+# How long a new isolated row may lack its job id: the helper's submit runs
+# squeue and sbatch (each up to 20 s) plus account and project setup.
+SUBMIT_GRACE_SECONDS = 300
+
+
+def _submit_in_flight(service) -> bool:
+    started = getattr(service, "started_at", None)
+    return (
+        started is not None
+        and (timezone.now() - started).total_seconds() < SUBMIT_GRACE_SECONDS
+    )
+
+
+def _finish(service, status: str, reason: str, **config) -> None:
     from ..workload_sessions import close_workloads, mark_stopped_by_job
 
-    service.status = status
-    service.stopped_at = timezone.now()
-    service.save(update_fields=["status", "stopped_at", "config"])
+    if not update_service(service, status=status, stopped_at=timezone.now(),
+                          config=config or None, status_in=LIVE):  # fmt: skip
+        return  # someone else already finished it (and closed its workloads)
     job_id = (service.config or {}).get("slurm_job_id")
     if job_id:
         mark_stopped_by_job(job_id, reason=reason)
@@ -198,6 +213,11 @@ def refresh_status(service, cfg: JupyterSettings | None = None, *, max_age: int 
         if time.time() - float(config.get("checked_at") or 0) < max_age:
             return service.status
     job_id = config.get("slurm_job_id")
+    if not job_id and is_isolated_row(service) and _submit_in_flight(service):
+        # The launcher has not recorded the job id yet (sbatch can take
+        # seconds). Finishing the row now would leave the job it is about to
+        # record untracked (re-review 2, R1).
+        return service.status
     if not job_id:
         _finish(service, "stopped", StopReason.LOST)
         return service.status
@@ -225,13 +245,13 @@ def refresh_status(service, cfg: JupyterSettings | None = None, *, max_age: int 
             else:
                 _mark_stopping(service)
             return service.status
-    new = "starting"
     if state == "RUNNING" and cfg is not None and probe(service, cfg):
-        new = "running"
-        _set_config(service, healthy=True, checked_at=time.time())
-    if new != service.status or new == "running":
-        service.status = new
-        service.save(update_fields=["status", "config"])
+        # Merge only our keys into the row's current config (review N1), and
+        # only while the row is still active.
+        update_service(service, status="running", status_in=ACTIVE,
+                       config={"healthy": True, "checked_at": time.time()})  # fmt: skip
+    elif service.status != "starting":
+        update_service(service, status="starting", status_in=ACTIVE)
     return service.status
 
 
@@ -250,9 +270,6 @@ def cancel_job(job_id: str) -> bool:
     if result.returncode != 0:
         logger.error("scancel %s: %s", job_id, result.stderr.strip())
     return result.returncode == 0
-
-
-STOPPING = "stopping"
 
 
 def _cancel(service) -> bool:
@@ -294,8 +311,7 @@ def _cancel(service) -> bool:
 def _mark_stopping(service) -> None:
     """Revoked but not confirmed: the row leaves ACTIVE (the gateway refuses it)
     and stays visible to :func:`retry_pending_cancels`."""
-    service.status = STOPPING
-    service.save(update_fields=["status"])
+    update_service(service, status=STOPPING, status_in=LIVE)
 
 
 def stop_service(service, reason: str) -> bool:
@@ -305,12 +321,11 @@ def stop_service(service, reason: str) -> bool:
     Returns True when stopped.
     """
     if _cancel(service):
-        _set_config(service, stop_reason=reason)
-        _finish(service, "stopped", reason)
+        _finish(service, "stopped", reason, stop_reason=reason)
         return True
-    _set_config(service, stop_reason=reason)
-    service.save(update_fields=["config"])
-    _mark_stopping(service)
+    update_service(
+        service, status=STOPPING, config={"stop_reason": reason}, status_in=LIVE
+    )
     return False
 
 

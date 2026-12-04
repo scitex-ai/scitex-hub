@@ -1,0 +1,13 @@
+{% extends "global_base.html" %}
+{% load static %}
+{% comment %}
+Where a freshly created project lands (UX audit M2): the project's name and
+its next steps. The panel is the shared onboarding partial, so it matches the
+home "Continue with <project>" card.
+{% endcomment %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'shared/css/components/first-login-welcome.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    {% include "onboarding/project_next_steps.html" with surface="get-started" %}
+{% endblock %}

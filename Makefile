@@ -201,6 +201,12 @@ ifdef ENV
     # a target does not cd into DOCKER_DIR first. Mirrors compose_env.sh
     # (card hub-make-rebuild-drops-env-file).
     COMPOSE_CMD := docker compose --env-file $(CURDIR)/$(DOCKER_BASE_DIR)/envs/.env.prod
+    # JupyterLab, in the prod window only: JUPYTER=1 adds the helper-socket
+    # override for django/celery_worker and starts the `jupyter` profile
+    # (docker_prod/docker-compose.jupyter.yml, review N4). Mirrors compose_env.sh.
+    ifeq ($(JUPYTER),1)
+      COMPOSE_CMD := $(COMPOSE_CMD) -f docker-compose.yml -f docker-compose.jupyter.yml --profile jupyter
+    endif
   endif
   # Export SCITEX_ENV for docker-compose to use in env_file selection
   export SCITEX_ENV := $(ENV)

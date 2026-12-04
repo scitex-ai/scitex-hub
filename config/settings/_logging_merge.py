@@ -50,7 +50,7 @@ from django.core.exceptions import ImproperlyConfigured
 _SECTIONS_KEYED_BY_NAME = ("formatters", "filters", "handlers", "loggers")
 
 # The handler that carries a failure out of the machine and to a person.
-OPERATOR_RAIL_HANDLER = "mail_admins"
+OPERATOR_RAIL_HANDLER = "error_store"
 
 # A handler may legitimately be referenced by no logger ONLY when something
 # attaches it by name at runtime. Each entry needs a written reason; this is
