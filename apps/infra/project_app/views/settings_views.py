@@ -3,14 +3,27 @@ Settings Views
 Handles project settings and configuration.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.contrib.auth.models import User
-from apps.infra.project_app.models import Project, ProjectMembership, ProjectInvitation
 import logging
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404, redirect, render
+
+from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
+
 logger = logging.getLogger(__name__)
+
+
+def _collaborator_cap_message(project) -> str:
+    """The refusal text when inviting would pass the collaborator cap, else ''."""
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.check_collaborator_quota(project, pending_invites=True)
+    except gate.Refused as exc:
+        return exc.message
+    return ""
 
 
 @login_required
@@ -30,7 +43,7 @@ def project_settings(request, username, slug):
 
     if request.method == "POST":
         action = request.POST.get("action")
-        logger.info(f"[Settings POST] ===== POST RECEIVED =====")
+        logger.info("[Settings POST] ===== POST RECEIVED =====")
         logger.info(f"[Settings POST] Action: '{action}'")
         logger.info(f"[Settings POST] User: {request.user.username}")
         logger.info(f"[Settings POST] Project: {project.slug}")
@@ -54,9 +67,7 @@ def project_settings(request, username, slug):
             is_valid, error_message = Project.validate_repository_name(new_name)
             if not is_valid:
                 messages.error(request, error_message)
-                return redirect(
-                    "project_app:settings", username=username, slug=slug
-                )
+                return redirect("project_app:settings", username=username, slug=slug)
             project.name = new_name
             project.description = request.POST.get("description", "").strip()
             project.save()
@@ -114,6 +125,8 @@ def project_settings(request, username, slug):
                             request,
                             f"Invitation already sent to {collaborator_username}",
                         )
+                    elif _collaborator_cap_message(project):
+                        messages.error(request, _collaborator_cap_message(project))
                     else:
                         # Create invitation
                         try:

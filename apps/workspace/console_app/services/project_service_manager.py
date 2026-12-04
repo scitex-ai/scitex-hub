@@ -56,6 +56,11 @@ class ProjectServiceManager:
             )
         if service_type not in AVAILABLE_SERVICE_TYPES:
             raise ValidationError(f"Invalid service type: {service_type}")
+        # New interactive compute: spend standing + CPU-hour caps. Raises
+        # gate.Refused, which the view returns as the shared refusal JSON.
+        from apps.infra.spend_app.services import gate
+
+        gate.require_compute(user)
         return jupyter_lab.start_jupyter(user, project, as_root=self.as_root)
 
     def refresh_status(self, service) -> str:

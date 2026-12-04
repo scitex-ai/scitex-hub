@@ -46,7 +46,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.infra.accounts_app.models import APIKey
+from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 from apps.workspace.scholar_app.middleware.rate_limit import (
     get_client_ip,
     rate_limit,
@@ -78,6 +78,7 @@ def _cli_scope_refusals(scopes) -> list:
         for s in scopes
         if s not in ALLOWED_CLI_SCOPES and (s == "*" or not is_v1_scope(str(s)))
     )
+
 
 #: Per-username throttle (defense-in-depth on top of the per-IP
 #: ``@rate_limit`` decorator). Cap matches dev's 53b830f4 recommendation.
@@ -200,11 +201,17 @@ def api_me_token_mint(request):
     name = (request.data.get("name") or "scitex-hub-cli").strip()[:100]
     # The allowlist has already filtered ``requested_scopes`` above.
     # Persist the verified list.
-    api_key_row, full_key = APIKey.create_key(
-        user=user,
-        name=name,
-        scopes=requested_scopes,
-    )
+    try:
+        api_key_row, full_key = APIKey.create_key(
+            user=user,
+            name=name,
+            scopes=requested_scopes,
+        )
+    except APIKeyLimitReached:
+        return Response(
+            {"success": False, "error": APIKey.limit_message(user)},
+            status=status.HTTP_409_CONFLICT,
+        )
     logger.info(
         "account_token_mint ok: username=%r ok=True scopes=%s",
         username,
