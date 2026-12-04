@@ -3,7 +3,9 @@
 The only path that submits project JupyterLab jobs. It is a small root service on the SLURM host:
 
 - The hub (in a container, uid 1000) connects over `/run/scitex-jupyter-helper/helper.sock`.
-- The helper serves only the configured `hub_uid`, which it checks with `SO_PEERCRED`.
+- The socket is `root:<hub_gid>` mode 0660, so only the hub's group can connect (connecting to a Unix socket needs write permission).
+- The helper then serves only the configured `hub_uid`, which it checks with `SO_PEERCRED`.
+- Every request is written to the audit log before the reply is sent.
 - Every value that decides what a job may do lives in the root-owned `/etc/scitex-jupyter-helper/config.toml`: image and checksum, binds, uid and gid ranges, node, caps.
 - Requests carry only ids.
 
