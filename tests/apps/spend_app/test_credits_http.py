@@ -89,7 +89,7 @@ def test_add_card_on_a_free_account_lands_on_billing_with_an_explanation(
     assert (
         response.status_code,
         response.headers["Location"].endswith(BILLING),
-        "SciTeX Cloud has no subscriptions" in page.text,
+        "Subscribing to the monthly plan is coming soon" in page.text,
     ) == (302, True, True)
 
 
