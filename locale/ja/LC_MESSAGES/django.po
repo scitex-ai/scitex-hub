@@ -10637,3 +10637,22 @@ msgstr "無料プランでは料金が発生しないため、上限の設定は
 
 msgid "Subscribing to the monthly plan is coming soon; every account is on the free plan for now. Nothing was charged."
 msgstr "月額プランのお申し込みは近日開始予定です。現在、すべてのアカウントは無料プランです。料金は発生していません。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/storage_banner.html
+#, python-format
+msgid "Your plan now includes %(gb)s GB of storage."
+msgstr "現在のプランのストレージは %(gb)s GB です。"
+
+#, python-format
+msgid "You keep your previous %(kept)s GB until %(until)s. After that, uploads pause while you are above %(gb)s GB; you can always read, download and delete. Nothing is deleted automatically."
+msgstr "%(until)s までは従来の %(kept)s GB をそのままご利用いただけます。その後は %(gb)s GB を超えている間アップロードが停止しますが、閲覧・ダウンロード・削除はいつでも可能です。自動で削除されることはありません。"
+
+msgid "View storage"
+msgstr "ストレージを確認"
+
+msgid "Storage full."
+msgstr "ストレージが上限に達しています。"
+
+#, python-format
+msgid "%(used)s GB of %(gb)s GB used. Uploads and new projects are paused; you can still read, download and delete files. Nothing is deleted automatically."
+msgstr "%(gb)s GB 中 %(used)s GB を使用中です。アップロードと新規プロジェクトの作成は停止中ですが、ファイルの閲覧・ダウンロード・削除は可能です。自動で削除されることはありません。"

@@ -25,8 +25,10 @@ What is masked:
 
 from __future__ import annotations
 
+import logging
 import re
 import threading
+import traceback
 from collections.abc import Mapping
 from typing import Any
 
@@ -162,3 +164,54 @@ def scrub_mapping(value: Any, depth: int = 0) -> Any:
     if value is None or isinstance(value, (bool, int, float)):
         return value
     return scrub_text(value, limit=2000)
+
+
+class ScrubSecretsFilter(logging.Filter):
+    """Scrub WARNING+ records in place, for every log handler (console, files).
+
+    The error store scrubs its own copy, but stderr and the rotating files
+    (errors.log, django.log ...) used to hold the raw message and traceback, and
+    those files get shipped, copied and read by agents. Attached to every
+    handler in LOGGING (``_logging_merge.with_secret_scrubbing``), this rewrites
+    the record before any handler formats it:
+
+    * ``msg`` becomes the scrubbed, fully formatted message and ``args`` empty;
+    * ``exc_text`` is set to the scrubbed traceback (``logging.Formatter`` uses
+      ``exc_text`` when present instead of re-rendering ``exc_info``);
+      ``exc_info`` is kept so the error store can still fingerprint frames;
+    * ``stack_info`` is scrubbed.
+
+    Cheap by construction: records below ``min_level`` (default WARNING) pass
+    untouched -- INFO/DEBUG volume never pays for the regex pass -- and a record
+    is scrubbed once even though several handlers carry the filter. It never
+    drops a record and never raises.
+    """
+
+    def __init__(self, name: str = "", min_level: int | str = logging.WARNING):
+        super().__init__(name)
+        self.min_level = (
+            logging.getLevelName(min_level) if isinstance(min_level, str) else min_level
+        )
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno < self.min_level or getattr(record, "_scitex_scrubbed", False):
+            return True
+        try:
+            try:
+                message = record.getMessage()
+            except Exception:
+                message = str(record.msg)
+            record.msg = scrub_text(message)
+            record.args = ()
+            if record.exc_info and record.exc_info[0] is not None:
+                record.exc_text = scrub_text(
+                    "".join(traceback.format_exception(*record.exc_info)).rstrip("\n")
+                )
+            elif record.exc_text:
+                record.exc_text = scrub_text(record.exc_text)
+            if record.stack_info:
+                record.stack_info = scrub_text(record.stack_info)
+            record._scitex_scrubbed = True
+        except Exception:
+            pass  # logging must never fail because of the scrubber
+        return True
