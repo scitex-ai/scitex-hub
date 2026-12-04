@@ -67,3 +67,27 @@ def test_the_audit_log_records_requests_without_the_token(host):
     # Assert
     audit = (host.state_dir / "audit.log").read_text()
     assert '"verb": "submit"' in audit and token not in audit
+
+
+def test_the_socket_is_reachable_only_by_the_hub_group(host, tmp_path):
+    # Arrange
+    import os
+    import stat
+    import tempfile
+    import threading
+    from pathlib import Path
+
+    from scitex_jupyter_helper.server import serve
+
+    cfg = host.config()
+    # Unix socket paths are limited to ~108 bytes; keep this one short.
+    sock = Path(tempfile.mkdtemp(prefix="hs", dir="/tmp")) / "h.sock"
+    threading.Thread(target=serve, args=(cfg, str(sock)), daemon=True).start()
+    for _ in range(100):
+        if sock.exists():
+            break
+        threading.Event().wait(0.02)
+    # Act
+    st = os.stat(sock)
+    # Assert
+    assert (stat.S_IMODE(st.st_mode), st.st_gid) == (0o660, cfg.hub_gid)

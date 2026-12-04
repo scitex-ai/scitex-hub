@@ -129,8 +129,10 @@ def serve(cfg: Config, socket_path: str) -> None:
         pass
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     srv.bind(socket_path)
-    # Reachability is decided by SO_PEERCRED, not by the file mode.
-    os.chmod(socket_path, 0o666)
+    # Two layers: only the hub's group may connect (0660, group hub_gid), and
+    # SO_PEERCRED then admits only hub_uid.
+    os.chown(socket_path, -1, cfg.hub_gid)
+    os.chmod(socket_path, 0o660)
     srv.listen(16)
     logger.info("listening on %s (hub uid %s)", socket_path, cfg.hub_uid)
     while True:
