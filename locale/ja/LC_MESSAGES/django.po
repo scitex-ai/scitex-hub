@@ -10546,3 +10546,12 @@ msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100
 #: apps/infra/public_app/data/pricing.json
 msgid "The SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
 msgstr "SciTeX Cloud のプランです。カードは不要で、無料枠を超える利用分は前払いクレジットから支払います。"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+msgid "6-digit verification code"
+msgstr "6 桁の確認コード"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+#, python-format
+msgid "Digit %(n)s of 6"
+msgstr "6 桁中 %(n)s 桁目"
