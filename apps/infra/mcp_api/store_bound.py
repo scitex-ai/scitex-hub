@@ -51,6 +51,7 @@ __all__ = [
     "PROJECT_NOT_FOUND_MESSAGE",
     "PROJECT_REQUIRED_MESSAGE",
     "RERUN_REFUSED_MESSAGE",
+    "SELF_HTTP_REFUSED_MESSAGE",
     "ProjectStoreForTools",
     "caller_scope",
     "install",
@@ -66,6 +67,7 @@ _PREFIXES = (
     "writer_compile_",
     "writer_export_",
     "clew_",
+    "api_writer_",
 )
 
 #: Writer tools under those prefixes that never open a store.
@@ -73,6 +75,12 @@ _ALLOWED = frozenset({"writer_compile_content"})
 
 #: Store-bound tools the Hub never runs in its own process.
 _ALWAYS_REFUSED = ("clew_rerun_",)
+
+#: The Hub's HTTP-client tools (scitex_hub._mcp_tools.api) for writer. Mounted
+#: in the Hub's own process (``hub_api_*`` / ``cloud_api_*``) they would call
+#: the Hub's HTTP API with the SERVER's credentials, not the caller's: refused.
+#: External agents call them from their own machine, with their own key.
+_SELF_HTTP = ("api_writer_",)
 
 #: Mount prefixes in front of a leaf tool name.
 _MOUNTS = ("cloud_", "hub_", "writer_", "clew_")
@@ -103,6 +111,12 @@ NO_STORE_MESSAGE = (
     "No claim store is configured for this project on this server, so "
     "'{name}' cannot run. Please ask the server administrator to enable the "
     "claim store for this project."
+)
+SELF_HTTP_REFUSED_MESSAGE = (
+    "'{name}' would call the Hub's HTTP API with the server's credentials, so "
+    "it is refused inside the Hub. Call POST /apps/writer/api/compile?project="
+    "owner/slug with your own API key (the editor compile runs against that "
+    "project's claim store)."
 )
 RERUN_REFUSED_MESSAGE = (
     "'{name}' re-executes recorded scripts, which the Hub does not run inside "
@@ -137,8 +151,15 @@ def is_store_bound(name: str) -> bool:
 
 
 def is_always_refused(name: str) -> bool:
-    """True for store-bound tools the Hub never runs (re-execution)."""
-    return any(c.startswith(_ALWAYS_REFUSED) for c in _candidates(name))
+    """True for store-bound tools the Hub never runs in its own process."""
+    refused = _ALWAYS_REFUSED + _SELF_HTTP
+    return any(c.startswith(refused) for c in _candidates(name))
+
+
+def _refusal_message(name: str) -> str:
+    if any(c.startswith(_SELF_HTTP) for c in _candidates(name)):
+        return SELF_HTTP_REFUSED_MESSAGE.format(name=name)
+    return RERUN_REFUSED_MESSAGE.format(name=name)
 
 
 def _is_writer_tool(name: str) -> bool:
@@ -254,7 +275,7 @@ class ProjectStoreForTools(Middleware):
         if not is_store_bound(name):
             return await call_next(context)
         if is_always_refused(name):
-            raise ToolError(RERUN_REFUSED_MESSAGE.format(name=name))
+            raise ToolError(_refusal_message(name))
         user, project_ref = await _resolve_caller()
         if user is None or not getattr(user, "is_authenticated", False):
             raise ToolError(PROJECT_NOT_FOUND_MESSAGE)

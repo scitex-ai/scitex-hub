@@ -354,6 +354,18 @@ def _make_request(
         return {"success": False, "error": str(e)}
 
 
+def writer_endpoint(action: str, project_id: str) -> str:
+    """The Writer editor API path for ``action`` on project ``owner/slug``.
+
+    The Writer app is mounted at /apps/writer/ (generic plugin mount); its API
+    resolves the project and, for compiles, the project's own claim store.
+    The old /writer/api/<action>/ paths fell through to the project browser.
+    """
+    from urllib.parse import quote
+
+    return f"/apps/writer/api/{action}?project={quote(project_id, safe='/')}"
+
+
 def register_api_tools(mcp) -> None:
     """Register Django API tools with FastMCP server."""
 
@@ -400,22 +412,18 @@ def register_api_tools(mcp) -> None:
         project_id: str,
         document_type: str = "manuscript",
     ) -> str:
-        """Use when the user asks to compile a LaTeX manuscript, build a PDF, or render a writer project on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub /writer/api/compile/ REST endpoint. Document types: manuscript, supplementary, revision."""
+        """Use when the user asks to compile a LaTeX manuscript, build a PDF, or render a writer project on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub Writer editor compile endpoint (POST /apps/writer/api/compile?project=owner/slug), which renders the project's claims from its own claim store. ``project_id`` is "owner/slug". Starts the compile and returns {"status": "started"}; poll GET /apps/writer/api/compile/status?project=owner/slug. Document types: manuscript, supplementary, revision."""
         result = _make_request(
             "POST",
-            "/writer/api/compile/",
-            data={"project_id": project_id, "document_type": document_type},
+            writer_endpoint("compile", project_id),
+            data={"doc_type": document_type},
         )
         return _json(result)
 
     @mcp.tool()
     async def api_writer_list_sections(project_id: str) -> str:
-        """Use when the user asks to list manuscript sections, inspect writer project structure, or see chapter layout on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub /writer/api/sections/ REST endpoint."""
-        result = _make_request(
-            "GET",
-            "/writer/api/sections/",
-            data={"project_id": project_id},
-        )
+        """Use when the user asks to list manuscript sections, inspect writer project structure, or see chapter layout on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub Writer editor sections endpoint (GET /apps/writer/api/sections?project=owner/slug). ``project_id`` is "owner/slug"."""
+        result = _make_request("GET", writer_endpoint("sections", project_id))
         return _json(result)
 
     @mcp.tool()

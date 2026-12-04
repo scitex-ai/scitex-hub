@@ -18,6 +18,7 @@ from apps.infra.mcp_api.discovery import discover_tools
 from apps.infra.mcp_api.store_bound import (
     PROJECT_NOT_FOUND_MESSAGE,
     RERUN_REFUSED_MESSAGE,
+    SELF_HTTP_REFUSED_MESSAGE,
     install,
     is_always_refused,
     is_store_bound,
@@ -213,3 +214,91 @@ def test_install_is_idempotent(tmp_path):
     install(server)
     # Assert
     assert len(server.middleware) == before
+
+
+# --- Every writer claim/compile tool name form is bound or refused ----------
+# Card hub-mcp-api-writer-compile-name-gap-20261204: the Hub's own HTTP-client
+# tools (hub_api_writer_compile / cloud_api_writer_compile) escaped the store
+# binding. The names below are enumerated from the REAL tool sets (scitex-writer
+# MCP server, the Hub's api tools), in every mount form the umbrella uses.
+
+_MOUNT_FORMS = ("{}", "writer_{}", "hub_writer_{}", "cloud_writer_{}")
+
+
+def _tool_names(server):
+    async def go():
+        async with Client(server) as client:
+            return [tool.name for tool in await client.list_tools()]
+
+    return asyncio.run(go())
+
+
+def _writer_claim_compile_names():
+    from scitex_writer._mcp_server import mcp as writer_server
+
+    leaf = [
+        name
+        for name in _tool_names(writer_server)
+        if any(word in name for word in ("claim", "compile", "export"))
+        and name != "writer_compile_content"
+    ]
+    return [form.format(name) for name in leaf for form in _MOUNT_FORMS]
+
+
+def _hub_api_writer_names():
+    from scitex_hub._mcp_tools.api import register_api_tools
+
+    server = FastMCP("hub-api-tools")
+    register_api_tools(server)
+    leaf = [n for n in _tool_names(server) if n.startswith("api_writer_")]
+    return [f"{mount}{name}" for name in leaf for mount in ("", "hub_", "cloud_")]
+
+
+@pytest.mark.parametrize("name", _writer_claim_compile_names())
+def test_every_writer_claim_compile_tool_is_bound_or_refused(name):
+    # Arrange
+    tool = name
+    # Act
+    covered = is_store_bound(tool) or is_always_refused(tool)
+    # Assert
+    assert covered
+
+
+@pytest.mark.parametrize("name", _hub_api_writer_names())
+def test_hub_api_writer_tools_are_refused_in_process(name):
+    # Arrange
+    tool = name
+    # Act
+    refused = is_always_refused(tool)
+    # Assert
+    assert refused
+
+
+def test_hub_api_writer_compile_call_is_refused_with_its_message(tmp_path):
+    # Arrange
+    parent = FastMCP("hub-umbrella")
+    hub = FastMCP("hub")
+
+    @hub.tool
+    def api_writer_compile(project_id: str) -> dict:
+        """Calls the Hub's HTTP API with the server's credentials."""
+        (tmp_path / "called").write_text(project_id)
+        return {"started": project_id}
+
+    _mount(parent, hub, "hub")
+    install(parent)
+    expected = SELF_HTTP_REFUSED_MESSAGE.format(name="hub_api_writer_compile")
+    # Act
+    refusal = _refusal(parent, "hub_api_writer_compile", {"project_id": "a/b"})
+    # Assert
+    assert refusal == expected
+
+
+def test_writer_endpoint_targets_the_editor_api():
+    # Arrange
+    from scitex_hub._mcp_tools.api import writer_endpoint
+
+    # Act
+    path = writer_endpoint("compile", "alice/my paper")
+    # Assert
+    assert path == "/apps/writer/api/compile?project=alice/my%20paper"
