@@ -140,7 +140,9 @@ def stop_on_owner_transfer(sender, instance, created, **kwargs):
 def bump_cookie_gen_on_logout(sender, request, user, **kwargs):
     """Every notebook cookie of this user stops working (the gateway compares
     the cookie's generation with the row's)."""
-    if user is None:
+    if user is None or user.pk is None:
+        # Account deletion logs the user out after the row is gone; its
+        # sessions were already cancelled by the deletion hooks (review M5).
         return
     from ._row import update_service
 

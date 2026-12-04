@@ -6,7 +6,6 @@ from __future__ import annotations
 # with async_to_sync (not asyncio.run) runs those calls on the test thread, inside
 # the test's transaction, so plain django_db works and no test pays for a full
 # database flush (transaction=True cost ~100 s per test in CI).
-
 import asyncio
 import os
 import tempfile
@@ -520,6 +519,18 @@ def test_l6_logout_revokes_the_notebook_cookie(opened, owner, upstream):
     status, _, _ = _http("GET", "/api/status", headers=[opened])
     # Assert
     assert status == 403
+
+
+@pytest.mark.django_db
+def test_l6_logout_of_a_deleted_account_does_not_fail(owner):
+    # Arrange: account deletion logs the user out after the row is gone.
+    from django.contrib.auth.signals import user_logged_out
+
+    owner.delete()
+    # Act
+    responses = user_logged_out.send(sender=User, request=None, user=owner)
+    # Assert
+    assert len(responses) >= 1
 
 
 @pytest.mark.django_db
