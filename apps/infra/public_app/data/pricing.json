@@ -262,7 +262,7 @@
         "subscription-student",
         "subscription-general"
       ],
-      "description": "One free plan. Usage beyond the free allowance is paid from prepaid credit, starting with a free monthly credit. No subscription."
+      "description": "A free plan and one monthly plan with included usage credit. Usage beyond an included allowance is metered."
     },
     {
       "id": "selfhosted",

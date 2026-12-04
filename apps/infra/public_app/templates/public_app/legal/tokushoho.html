@@ -218,11 +218,16 @@
                                 {% if cloud_plan.subscriptions %}
                                 {% trans "サブスクリプション(定期課金): お申し込み時にメールアドレスとクレジットカード/デビットカードをご登録いただきます。登録後30日間が無料トライアル期間です。トライアル期間内に継続を選択された場合、初回30日分を登録日から遡って課金し、以降は毎月の更新日に課金されます。継続しなかった場合、登録したメールアドレスとカード情報は当方のデータベースに保持され、7日後に破棄されます。同一のメールアドレスまたはカード情報では、30日間トライアルを一度しか利用できません。" %}
                                 {% else %}
-                                {# Plan story from settings.CLOUD_PLAN (operator 2026-12-04): free plan + prepaid credits, no subscriptions. #}
-                                <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.name gb=cloud_plan.storage_gb credit=cloud_plan.compute_credit_usd|floatformat:2 %}
-                                    SciTeX Cloud: {{ plan }}は無料です。無料枠(ストレージ {{ gb }} GB、毎月 ${{ credit }} 分のコンピュートクレジット)を超える利用分は、前払いのクレジットから差し引かれます。サブスクリプション(定期課金)はなく、登録時のカード登録も不要です。クレジットは購入時に前払いでお支払いいただきます。
+                                {# The plans from settings.CLOUD_PLAN (operator 2026-12-04): free plan + one monthly plan; subscribing not live yet. #}
+                                <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.free.name gb=cloud_plan.free.storage_gb credit=cloud_plan.free.included_credit_usd|floatformat:2 %}
+                                    {{ plan }}: 無料です。毎月ストレージ {{ gb }} GB と ${{ credit }} 分のコンピュートクレジットが含まれます。含まれるクレジットを使い切った時点で利用は停止するため料金は発生せず、登録時のカード登録も不要です。
                                 {% endblocktrans %}</span>
-                                {% if not cloud_plan.payment_live %}{% trans "クレジットのカード購入は近日開始予定です。" %}{% endif %}
+                                <span data-tokushoho-plan="{{ cloud_plan.monthly.id }}">{% blocktrans trimmed with plan=cloud_plan.monthly.name price=cloud_plan.monthly.price_text storage=cloud_plan.monthly.storage_text credit=cloud_plan.monthly.credit_text %}
+                                    {{ plan }}(料金: {{ price }}、毎月含まれるもの: ストレージ {{ storage }}、利用クレジット {{ credit }}): 毎月の更新日に当月分を前払いでお支払いいただきます。含まれるクレジットを超えた利用分は従量課金とし、翌月の請求に含めます。
+                                {% endblocktrans %}
+                                {% if cloud_plan.monthly.first_month_free %}{% trans "First month free." %}{% elif cloud_plan.monthly.trial_days %}{% blocktrans with n=cloud_plan.monthly.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
+                                {% if cloud_plan.monthly.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}</span>
+                                {% trans "月額プランのカードでのお申し込みは近日開始予定です。" %}
                                 {% endif %}
                                 <br>
                                 {% trans "都度払い(セルフホスト導入サポート・カスタム開発・コンサルティング): お見積り・ご契約後、請求書に記載の期日までにお支払いいただきます(クレジットカード決済または銀行振込)。セルフホスト保守サポート(月額): 請求書に記載の期日までにお支払いいただきます。Enterprise ライセンスの価格・支払条件は個別相談で合意します。" %}
@@ -230,7 +235,7 @@
                         </tr>
                         <tr>
                             <th>{% trans "サービス提供時期" %}</th>
-                            <td>{% if cloud_plan.subscriptions %}{% trans "サブスクリプション: お申し込み(カード登録)完了後、直ちにご利用いただけます。導入サポート・保守サポート・カスタム開発・コンサルティング・Enterprise ライセンス: ご契約時に取り決めた日程で提供します。" %}{% else %}{% trans "SciTeX Cloud: アカウント登録(メールアドレスの確認)完了後、直ちにご利用いただけます。購入したクレジットは決済完了後、直ちに残高に反映されます。導入サポート・保守サポート・カスタム開発・コンサルティング・Enterprise ライセンス: ご契約時に取り決めた日程で提供します。" %}{% endif %}</td>
+                            <td>{% if cloud_plan.subscriptions %}{% trans "サブスクリプション: お申し込み(カード登録)完了後、直ちにご利用いただけます。導入サポート・保守サポート・カスタム開発・コンサルティング・Enterprise ライセンス: ご契約時に取り決めた日程で提供します。" %}{% else %}{% trans "SciTeX Cloud 無料プラン: アカウント登録(メールアドレスの確認)完了後、直ちにご利用いただけます。月額プラン: お申し込みの決済完了後、直ちにご利用いただけます。導入サポート・保守サポート・カスタム開発・コンサルティング・Enterprise ライセンス: ご契約時に取り決めた日程で提供します。" %}{% endif %}</td>
                         </tr>
                         <tr>
                             <th>{% trans "返品・キャンセル" %}</th>
@@ -254,8 +259,8 @@
                                 </ol>
                                 {% else %}
                                 <ol>
-                                    <li>{% trans "SciTeX Cloud は無料プランのため、解約の手続きや解約料はありません。アカウントはいつでも削除できます。" %}</li>
-                                    <li>{% trans "前払いクレジットの返金条件は、クレジットの購入受付を開始する時点で本ページに掲載します。" %}</li>
+                                    <li>{% trans "無料プランには解約の手続きや解約料はありません。アカウントはいつでも削除できます。" %}</li>
+                                    <li>{% trans "月額プランはいつでも解約できます。解約は次回更新の停止であり、お支払い済みの月の末日までご利用いただけます。日割りの返金はありません。無料の初月中に解約された場合、料金は発生しません。" %}</li>
                                 </ol>
                                 {% endif %}
                                 <p>

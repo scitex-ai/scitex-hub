@@ -2,16 +2,20 @@
 # -*- coding: utf-8 -*-
 """One plan story, from one place: settings.CLOUD_PLAN via plan_facts.
 
-UX audit 2026-12-04 (M1, card hub-ux-pricing-story-inconsistent-20261204):
-landing, signup, pricing, Billing, Spend controls and the home welcome told
-five different stories (free account / 30-day card trial / $19-$39 a month /
-"add a card to start the trial" / 2 GB vs 32 GB). Operator decision: one free
-plan plus prepaid credits, no subscriptions, card payment not live yet.
+UX audit 2026-12-04 (M1, card hub-ux-pricing-story-inconsistent-20261204)
+found five different plan stories across the site. Operator decision
+2026-12-04 (card hub-ux-monthly-plan-model-20261204): a small FREE plan plus
+ONE cheap MONTHLY plan — included usage credit, first month free, cancel
+anytime, overage metered, price "to be announced" until set, subscribing
+"coming soon" while card payment is off.
 
-Every surface (plus the 特商法 pages and /api/me) is rendered through the
-real URLconf and middleware and must (a) state the SSOT values and (b) carry
-none of the retired trial/subscription copy. A second test changes the SSOT
-and checks the pages follow, so no surface can be hard-coding the values.
+Every surface (landing, signup, pricing, Billing, Spend controls, the home
+welcome, both 特商法 pages and /api/me) is rendered through the real URLconf
+and middleware and must (a) state the CLOUD_PLAN facts, (b) carry none of the
+retired paid-plan copy ("Pro", the $19/$39 prices) and (c) state no storage
+figure other than the SSOT's. A second test changes CLOUD_PLAN (and the
+enforced quota and credit grant) and checks every page follows, so no surface
+can be hard-coding a value.
 """
 
 from __future__ import annotations
@@ -36,25 +40,31 @@ SIGNED_IN = {
     "spend": "/accounts/settings/spend/",
     "home": "/",
 }
+#: The pages that tell the whole two-plan story (home shows the storage only).
+STORY = ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
 
-#: Retired copy. ``\bPro\b`` and ``\btrial\b`` are word-bounded so
-#: "Professional services" or "pro-rata" do not trip them.
+#: Retired paid-plan copy. ``\bPro\b`` is word-bounded so "Professional
+#: services" does not trip it; the prices are the old Pro / Academic ones.
 BANNED = {
-    "30-day": re.compile(r"30-day", re.I),
-    "trial": re.compile(r"\btrial\b", re.I),
-    "トライアル": re.compile(r"トライアル"),
-    "card required": re.compile(r"card required", re.I),
     "Pro": re.compile(r"\bPro\b"),
+    "$19": re.compile(r"\$\s?19(?:\.00)?\b"),
+    "$39": re.compile(r"\$\s?39(?:\.00)?\b"),
+    "30-day trial": re.compile(r"30-day", re.I),
+    "card required": re.compile(r"card required", re.I),
 }
+
+#: A storage ALLOWANCE stated in prose ("16 GB of storage", "storage 16 GB",
+#: "16 GB included", "ストレージ 16 GB"). Every number found must be an SSOT one.
+STORAGE_FIGURE = re.compile(
+    r"(\d+)\s*GB of storage|storage\s+(\d+)\s*GB|ストレージ\s*(\d+)\s*GB"
+    r"|(\d+)\s*GB\s+(?:Cool\s+storage\s+)?included"
+)
 
 
 def _paid_plan_prices() -> dict:
-    """Every paid Cloud plan's "/mo" price, from the catalogue itself.
-
-    A monthly PLAN price ("$19/mo") must not appear anywhere; a service floor
-    price ("from $650/mo", the Self-Hosted maintenance contract) is a
-    different product and stays, so the check is per plan price, not "/mo".
-    """
+    """Every paid catalogue plan's "/mo" price (a monthly PLAN price from the
+    retired catalogue rows must not appear; service floors such as the
+    Self-Hosted maintenance contract are a different product and stay)."""
     from apps.infra.public_app.pricing import format_amount, load_pricing
 
     return {
@@ -96,7 +106,7 @@ def _free_verified_user(django_user_model, username):
     from apps.infra.auth_app.onboarding import begin_social_signup, mark_activated
 
     user = django_user_model.objects.create_user(
-        username=username, password="x-plan-1", email=f"{username}@example.com"
+        username=username, password="x-plan-1", email=f"{username}@example.com"  # pragma: allowlist secret
     )
     EmailVerification.objects.create(user=user, email=user.email, is_verified=True)
     begin_social_signup(user, "email")
@@ -104,7 +114,7 @@ def _free_verified_user(django_user_model, username):
     return user
 
 
-def _render_all(django_user_model, username) -> dict[str, str]:
+def _render_all(django_user_model, username) -> dict:
     pages = {}
     client = Client()
     for name, url in PUBLIC.items():
@@ -120,6 +130,72 @@ def _render_all(django_user_model, username) -> dict[str, str]:
     return pages
 
 
+def _story_values(facts, *, lang: str) -> tuple[str, ...]:
+    """What a story page must say, in the page's language, from the facts."""
+    with translation.override(lang):
+        live = plan_facts()
+        free, monthly = live.free, live.monthly
+        values = [
+            free.name,
+            monthly.name,
+            f"{free.storage_gb} GB",
+            f"${free.included_credit_usd:.2f}",
+            monthly.price_text,
+        ]
+        if not monthly.storage_tba:
+            values.append(f"{monthly.storage_gb} GB")
+        if not monthly.credit_tba:
+            values.append(monthly.credit_text)
+        if monthly.first_month_free:
+            values.append(translation.gettext("First month free."))
+        if monthly.cancel_anytime:
+            values.append(translation.gettext("Cancel anytime."))
+    return tuple(values)
+
+
+def _check(pages, facts) -> tuple:
+    api_me = pages.pop("api_me")
+    missing = []
+    for name in STORY:
+        for value in _story_values(facts, lang="en"):
+            if value not in pages[name]:
+                missing.append((name, value))
+    for value in _story_values(facts, lang="ja"):
+        if value not in pages["tokushoho"]:
+            missing.append(("tokushoho", value))
+    if f"{facts.storage_gb} GB" not in pages["home"]:
+        missing.append(("home", f"{facts.storage_gb} GB"))
+    coming_soon = [
+        name
+        for name in ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
+        if "coming soon" not in pages[name].lower()
+    ] + ([] if "近日開始予定" in pages["tokushoho"] else ["tokushoho"])
+    allowed = {str(facts.free.storage_gb)} | (
+        set() if facts.monthly.storage_tba else {str(facts.monthly.storage_gb)}
+    )
+    stray_storage = sorted(
+        {
+            (name, number)
+            for name, text in pages.items()
+            for match in STORAGE_FIGURE.finditer(text)
+            for number in match.groups()
+            if number and number not in allowed
+        }
+    )
+    banned = [
+        (name, label, pattern.search(text).group(0))
+        for name, text in pages.items()
+        for label, pattern in {**BANNED, **_paid_plan_prices()}.items()
+        if pattern.search(text)
+    ]
+    api = (
+        api_me["plan"],
+        [p["id"] for p in api_me["plans"]],
+        api_me["plans"][1]["price_usd_month"],
+    )
+    return missing, coming_soon, stray_storage, banned, api
+
+
 @pytest.fixture
 def plan_defaults(settings):
     settings.SUBSCRIPTIONS_ENABLED = False
@@ -128,42 +204,34 @@ def plan_defaults(settings):
 
 
 @pytest.mark.django_db
-def test_every_plan_surface_states_the_ssot_and_no_retired_copy(
+def test_every_plan_surface_states_the_two_plans_and_no_retired_copy(
     plan_defaults, django_user_model
 ):
     # Arrange
     facts = plan_facts()
-    storage = f"{facts.storage_gb} GB"
-    credit = f"${facts.compute_credit_usd:.2f}"
-    # /tokushoho/ is the Japanese legal page: the plan name renders in Japanese.
-    with translation.override("ja"):
-        ja_name = plan_facts().name
     # Act
     pages = _render_all(django_user_model, "plan-ssot")
     # Assert
-    api_me = pages.pop("api_me")
-    missing = [
-        (name, value)
-        for name, text in pages.items()
-        for value in (
-            (storage,)
-            if name == "home"
-            else (ja_name if name == "tokushoho" else facts.name, storage, credit)
-        )
-        if value not in text
-    ]
-    banned = [
-        (name, label, pattern.search(text).group(0))
-        for name, text in pages.items()
-        for label, pattern in {**BANNED, **_paid_plan_prices()}.items()
-        if pattern.search(text)
-    ]
-    coming_soon = [
-        name
-        for name in ("landing", "signup", "pricing", "billing", "spend")
-        if "coming soon" not in pages[name].lower()
-    ]
-    assert (missing, banned, coming_soon, api_me["plan"]) == ([], [], [], facts.id)
+    missing, coming_soon, stray, banned, api = _check(pages, facts)
+    assert (missing, coming_soon, stray, banned, api) == (
+        [],
+        [],
+        [],
+        [],
+        (facts.id, ["free", "monthly"], None),
+    )
+
+
+@pytest.mark.django_db
+def test_an_unset_monthly_price_renders_as_to_be_announced(
+    plan_defaults, django_user_model
+):
+    # Arrange
+    tba = "to be announced"
+    # Act
+    pages = _render_all(django_user_model, "plan-tba")
+    # Assert
+    assert [name for name in STORY if tba not in pages[name]] == []
 
 
 @pytest.fixture
@@ -179,44 +247,75 @@ def storage_quota_73gb():
 
 
 @pytest.mark.django_db
-def test_changing_the_ssot_changes_every_rendered_surface(
+def test_changing_cloud_plan_changes_every_rendered_surface(
     plan_defaults, django_user_model, storage_quota_73gb
 ):
     # Arrange
+    free, monthly = plan_defaults.CLOUD_PLAN["plans"]
     plan_defaults.CLOUD_PLAN = {
         **plan_defaults.CLOUD_PLAN,
-        "id": "free-test",
-        "name": "SciTeX Cloud Plan-Z",
+        "plans": [
+            {**free, "name": "SciTeX Cloud Plan-Z"},
+            {
+                **monthly,
+                "name": "SciTeX Cloud Plan-M",
+                "price_usd_month": 7,
+                "storage_gb": 96,
+                "included_credit_usd": "12.5",
+                "trial_days": 14,
+                "cancel_anytime": False,
+            },
+        ],
     }
-    plan_defaults.CREDITS = {
-        **plan_defaults.CREDITS,
-        "free_monthly_grant_usd": "7.25",
-    }
+    plan_defaults.CREDITS = {**plan_defaults.CREDITS, "free_monthly_grant_usd": "7.25"}
+    facts = plan_facts()
     # Act
     pages = _render_all(django_user_model, "plan-ssot-changed")
     # Assert
-    api_me = pages.pop("api_me")
-    missing = [
-        (name, value)
-        for name, text in pages.items()
-        for value in (
-            ("73 GB",)
-            if name == "home"
-            else ("SciTeX Cloud Plan-Z", "73 GB") + ("$7.25",)
+    missing, coming_soon, stray, banned, api = _check(pages, facts)
+    followed = [
+        name
+        for name in STORY
+        if not all(
+            v in pages[name]
+            for v in (
+                "SciTeX Cloud Plan-Z",
+                "SciTeX Cloud Plan-M",
+                "73 GB",
+                "$7.25",
+                "$7.00 per month",
+                "96 GB",
+                "$12.50",
+                "First 14 days free.",
+            )
         )
-        if value not in text
+        or "Cancel anytime." in pages[name]
     ]
-    assert (missing, api_me["plan"]) == ([], "free-test")
+    assert (followed, missing, stray, api[2]) == ([], [], [], "7")
 
 
-def test_cloud_plan_setting_is_the_one_free_prepaid_plan_with_payment_off(settings):
+def test_cloud_plan_is_a_free_plan_plus_one_monthly_plan_with_payment_off(settings):
     # Arrange
-    plan = settings.CLOUD_PLAN
+    plans = {p["id"]: p for p in settings.CLOUD_PLAN["plans"]}
     # Act
     observed = (
-        plan["credit_model"],
+        sorted(plans),
+        plans["free"]["price_usd_month"],
+        plans["monthly"]["trial_days"] >= 28,
+        plans["monthly"]["cancel_anytime"],
+        plans["monthly"]["overage"],
         settings.SUBSCRIPTIONS_ENABLED,
         bool(settings.CREDITS.get("purchases_enabled")),
     )
     # Assert
-    assert observed == ("prepaid", False, False)
+    assert observed == (["free", "monthly"], 0, True, True, "metered", False, False)
+
+
+def test_the_free_plan_allowances_are_never_restated_in_cloud_plan(settings):
+    """Free storage and credit come from their enforcers (quota, ledger)."""
+    # Arrange
+    free = next(p for p in settings.CLOUD_PLAN["plans"] if p["id"] == "free")
+    # Act
+    restated = {"storage_gb", "included_credit_usd"} & set(free)
+    # Assert
+    assert restated == set()

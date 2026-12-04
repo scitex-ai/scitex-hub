@@ -285,8 +285,8 @@ def _subscriptions_only(view):
             messages.info(
                 request,
                 _(
-                    "SciTeX Cloud has no subscriptions: it is free, and metered "
-                    "work is paid from credit. Nothing was charged."
+                    "Subscribing to the monthly plan is coming soon; every account "
+                    "is on the free plan for now. Nothing was charged."
                 ),
             )
             return redirect("accounts_app:billing")
@@ -339,7 +339,6 @@ def start_card_setup(request):
         messages.error(request, str(exc))
         return redirect("accounts_app:payment_step")
     return redirect(hosted_url)
-
 
 
 @login_required

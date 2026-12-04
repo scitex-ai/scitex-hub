@@ -201,11 +201,16 @@
                                 {% if cloud_plan.subscriptions %}
                                 {% trans "Subscription (recurring billing): at signup you register an email address and a credit/debit card. The 30 days after registration are a free trial. If you choose to continue during the trial, the first 30 days are billed retroactively from the registration date, and thereafter you are billed on the monthly renewal date. If you do not continue, the registered email and card details are retained in our database and discarded after 7 days. One 30-day trial may be used per email address or card." %}
                                 {% else %}
-                                {# Plan story from settings.CLOUD_PLAN (operator 2026-12-04): free plan + prepaid credits, no subscriptions. #}
-                                <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.name gb=cloud_plan.storage_gb credit=cloud_plan.compute_credit_usd|floatformat:2 %}
-                                    SciTeX Cloud: {{ plan }} is free. Usage beyond the free allowance ({{ gb }} GB of storage and ${{ credit }} of compute credit each month) is deducted from prepaid credit. There is no subscription (no recurring billing), and no card is registered at signup. Credit is paid for in advance, at purchase.
+                                {# The plans from settings.CLOUD_PLAN (operator 2026-12-04): free plan + one monthly plan; subscribing not live yet. #}
+                                <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.free.name gb=cloud_plan.free.storage_gb credit=cloud_plan.free.included_credit_usd|floatformat:2 %}
+                                    {{ plan }}: free. {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included; usage stops at the included credit, so nothing is charged, and no card is registered at signup.
                                 {% endblocktrans %}</span>
-                                {% if not cloud_plan.payment_live %}{% trans "Buying credit by card is coming soon." %}{% endif %}
+                                <span data-tokushoho-plan="{{ cloud_plan.monthly.id }}">{% blocktrans trimmed with plan=cloud_plan.monthly.name price=cloud_plan.monthly.price_text storage=cloud_plan.monthly.storage_text credit=cloud_plan.monthly.credit_text %}
+                                    {{ plan }} (price: {{ price }}; included each month: storage {{ storage }}, usage credit {{ credit }}): billed monthly in advance on the renewal date. Usage beyond the included credit is metered and billed with the next monthly invoice.
+                                {% endblocktrans %}
+                                {% if cloud_plan.monthly.first_month_free %}{% trans "First month free." %}{% elif cloud_plan.monthly.trial_days %}{% blocktrans with n=cloud_plan.monthly.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
+                                {% if cloud_plan.monthly.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}</span>
+                                {% trans "Subscribing to the monthly plan by card is coming soon." %}
                                 {% endif %}
                                 <br>
                                 {% trans "Pay-per-use (Self-Hosted setup support, custom development, consulting): after a quote and contract, payment is due by the date stated on the invoice (card or bank transfer). Self-Hosted maintenance support (monthly): payment is due by the date stated on each invoice. Enterprise licensing prices and payment terms are agreed by consultation." %}
@@ -213,7 +218,7 @@
                         </tr>
                         <tr>
                             <th>{% trans "Service provision timing" %}</th>
-                            <td>{% if cloud_plan.subscriptions %}{% trans "Subscription: available immediately after signup (card registration) is complete. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}{% else %}{% trans "SciTeX Cloud: available immediately after signup (email confirmation) is complete. Purchased credit is added to your balance as soon as the payment completes. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}{% endif %}</td>
+                            <td>{% if cloud_plan.subscriptions %}{% trans "Subscription: available immediately after signup (card registration) is complete. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}{% else %}{% trans "SciTeX Cloud free plan: available immediately after signup (email confirmation) is complete. Monthly plan: available as soon as the subscription payment completes. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}{% endif %}</td>
                         </tr>
                         <tr>
                             <th>{% trans "Returns and cancellation" %}</th>
@@ -226,8 +231,8 @@
                                 </ol>
                                 {% else %}
                                 <ol>
-                                    <li>{% trans "SciTeX Cloud is a free plan, so there is no cancellation procedure and no cancellation fee. You can delete your account at any time." %}</li>
-                                    <li>{% trans "Refund terms for prepaid credit will be published on this page when credit purchases open." %}</li>
+                                    <li>{% trans "The free plan has no cancellation procedure and no cancellation fee. You can delete your account at any time." %}</li>
+                                    <li>{% trans "The monthly plan can be cancelled anytime. Cancelling stops the next renewal; you can use the plan until the end of the month you have paid for, with no pro-rata refund. Cancelling during the free first month costs nothing." %}</li>
                                 </ol>
                                 {% endif %}
                                 <p>
