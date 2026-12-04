@@ -6,6 +6,8 @@
 
 import os
 
+from celery.schedules import crontab
+
 # Celery broker and result backend.
 #
 # The broker MUST be a DEDICATED redis DB, NOT the shared
@@ -183,6 +185,28 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.infra.spend_app.tasks.sweep_all_spend",
         "schedule": 3600.0,  # stx-allow: STX-NL001
         "options": {"expire_seconds": 3300},  # stx-allow: STX-NL001
+    },
+    # Mail delivery probe (scitex-hub#1234 follow-up): connect + STARTTLS +
+    # login, sends nothing, records a MailDeliveryAttempt row and logs CRITICAL
+    # when refused. A refused SMTP login silently blocked every sign-up
+    # verification from 2026-08 to 2026-11; hourly bounds that to one hour.
+    "probe-mail-delivery": {
+        "task": "apps.infra.auth_app.tasks.probe_mail_delivery",
+        "schedule": 3600.0,  # stx-allow: STX-NL001
+        "options": {"expire_seconds": 3300},  # stx-allow: STX-NL001
+    },
+    # Error store (apps/infra/errors_app): the daily digest to ADMINS at
+    # 23:00 UTC = 08:00 JST (skipped when there is nothing to report), and the
+    # 90-day retention purge (ERRORS_RETENTION_DAYS).
+    "errors-daily-digest": {
+        "task": "apps.infra.errors_app.tasks.send_error_digest",
+        "schedule": crontab(hour=23, minute=0),
+        "options": {"expire_seconds": 3_300},
+    },
+    "errors-retention-purge": {
+        "task": "apps.infra.errors_app.tasks.purge_old_errors_task",
+        "schedule": crontab(hour=19, minute=30),
+        "options": {"expire_seconds": 3_300},
     },
     # End-to-end queue-liveness beacons — the watchdog for wedged workers.
     #

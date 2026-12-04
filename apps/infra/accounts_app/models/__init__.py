@@ -6,6 +6,7 @@ Exports all models for backward compatibility:
 """
 
 from .api_key import APIKey
+from .deletion import AccountDeletion
 from .profile import (
     JAPANESE_ACADEMIC_DOMAINS,
     UserProfile,
@@ -22,4 +23,6 @@ __all__ = [
     "WorkspaceSSHKey",
     # api_key.py
     "APIKey",
+    # deletion.py
+    "AccountDeletion",
 ]

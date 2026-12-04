@@ -1,15 +1,23 @@
 """AI Setup hub — AI agent configuration dispatcher."""
 
 import logging
+import sys
 import time
 
 from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from apps.infra.accounts_app.services.ai_setup_skills import (
+    cached_skill_items,
+    get_skill_items,
+    read_skill,
+)
+
 logger = logging.getLogger(__name__)
 
-# Simple in-memory cache — sufficient now that scitex_dev discovery is fast (~0.3s)
+# Simple in-memory TTL cache for the subprocess/filesystem sections. Skills
+# have their own version-keyed cache (services/ai_setup_skills.py).
 _cache: dict[str, tuple[float, list]] = {}
 _CACHE_TTL = 300  # 5 minutes
 
@@ -105,14 +113,8 @@ def ai_setup_item_detail(request, section, name):
     content = ""
     try:
         if section == "skills":
-            from scitex_dev.skills import get_skill
-
-            # name format: "package" or "package:ref-name"
-            if ":" in name:
-                pkg, ref = name.split(":", 1)
-                content = get_skill(package=pkg, name=ref) or ""
-            else:
-                content = get_skill(package=name) or ""
+            # name format: "namespace" or "namespace:relative/leaf"
+            content = read_skill(name)
         elif section == "commands":
             import pathlib
 
@@ -162,7 +164,11 @@ def ai_setup_section(request, section):
     if not info:
         raise Http404(f"Unknown AI Setup section: {section}")
 
-    items = _get_section_items(section, user=request.user)
+    partial = request.headers.get("X-Workspace-Shell") == "1"
+    # A full page never waits on a cold discovery: it renders at once and its
+    # items pane fetches this same URL as a partial (which discovers).
+    deferred = not partial and _cached_section_items(section) is None
+    items = [] if deferred else _get_section_items(section, user=request.user)
     # Group items by package (for skills: part before ':')
     grouped = _group_items(items)
 
@@ -173,9 +179,10 @@ def ai_setup_section(request, section):
         "items": items,
         "grouped_items": grouped,
         "categories": _get_categories(),
+        "deferred_url": request.path if deferred else "",
     }
 
-    if request.headers.get("X-Workspace-Shell") == "1":
+    if partial:
         template = "accounts_app/ai_setup_section_partial.html"
     else:
         template = "accounts_app/ai_setup_section.html"
@@ -245,10 +252,30 @@ def ai_setup_mcp_server(request, server):
     return render(request, template, ctx)
 
 
+#: Sections whose discovery is slow enough that a full page must not wait.
+_DEFERRABLE = {"skills", "cli-commands"}
+
+
+def _cached_section_items(section):
+    """Items already in hand for a slow section, else None; [] for fast ones."""
+    if section not in _DEFERRABLE:
+        return []
+    if section == "skills":
+        return cached_skill_items()
+    hit = _cache.get(section)
+    if hit is not None and time.time() - hit[0] < _CACHE_TTL:
+        return hit[1]
+    return None
+
+
 def _get_section_items(section, user=None):
     """Fetch items for an AI Setup section (with caching for slow calls)."""
     if section == "skills":
-        return _cached("skills", _get_skills)
+        try:
+            return get_skill_items()
+        except Exception:
+            logger.exception("AI Setup: skill discovery failed")
+            return []
     if section == "mcp-servers":
         return _get_mcp_servers(user=user)
     if section == "cli-commands":
@@ -258,58 +285,6 @@ def _get_section_items(section, user=None):
     if section == "hooks":
         return _cached("hooks", _get_hooks)
     return []
-
-
-def _get_skills():
-    """Get skills from scitex skills list CLI."""
-    import logging
-    import re
-    import subprocess
-
-    logger = logging.getLogger(__name__)
-    try:
-        result = subprocess.run(
-            ["python", "-m", "scitex", "skills", "list"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode != 0:
-            logger.warning("scitex skills list failed: %s", result.stderr[:200])
-        items = []
-        current_pkg = ""
-        skill_name = "SKILL"
-        for line in result.stdout.splitlines():
-            if line.startswith("WARN:") or not line.strip():
-                continue
-            # Package header (no leading whitespace, ends with ':')
-            if not line.startswith(" ") and line.endswith(":"):
-                current_pkg = line.rstrip(":")
-                skill_name = "SKILL"
-                continue
-            # Skill entry (2-space indent, name on its own line)
-            m = re.match(r"^  (\S+)$", line)
-            if m:
-                skill_name = m.group(1)
-                continue
-            # Description (4-space indent)
-            m = re.match(r"^    (.+)$", line)
-            if m and current_pkg:
-                name = (
-                    current_pkg
-                    if skill_name == "SKILL"
-                    else f"{current_pkg}:{skill_name}"
-                )
-                items.append(
-                    {
-                        "name": name,
-                        "description": m.group(1)[:120],
-                        "icon": "fas fa-graduation-cap",
-                    }
-                )
-        return items
-    except Exception:
-        return []
 
 
 def _get_mcp_servers(user=None):
@@ -358,7 +333,9 @@ def _get_cli_commands():
         import subprocess
 
         result = subprocess.run(
-            ["python", "-m", "scitex", "--help-recursive"],
+            # The server's own interpreter: a bare "python" resolves through
+            # PATH and may not be the environment the hub runs in.
+            [sys.executable, "-m", "scitex", "--help-recursive"],
             capture_output=True,
             text=True,
             timeout=10,
