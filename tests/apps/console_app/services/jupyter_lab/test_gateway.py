@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+# The gateway's DB work runs through thread-sensitive sync_to_async. Driving it
+# with async_to_sync (not asyncio.run) runs those calls on the test thread, inside
+# the test's transaction, so plain django_db works and no test pays for a full
+# database flush (transaction=True cost ~100 s per test in CI).
+
 import asyncio
 import os
 import tempfile
@@ -10,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
+from asgiref.sync import async_to_sync
 from asgiref.testing import ApplicationCommunicator
 from django.contrib.auth.models import User
 from django.core import signing
@@ -83,7 +89,7 @@ def _http(method, path, host=HOST_A, headers=(), body=b""):
                 break
         return start["status"], dict(start["headers"]), b"".join(chunks)
 
-    return asyncio.run(run())
+    return async_to_sync(run)()
 
 
 def _handoff(token, origin=HUB_ORIGIN, host=HOST_A):
@@ -102,7 +108,7 @@ def _cookie_header(set_cookie: bytes) -> tuple[bytes, bytes]:
 # -- hand-off token ------------------------------------------------------------------
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_handoff_sets_a_host_only_session_cookie(nb, owner, project, upstream):
     # Arrange
     service = _session(project, owner, upstream)
@@ -117,7 +123,7 @@ def test_a_handoff_sets_a_host_only_session_cookie(nb, owner, project, upstream)
     )
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_handoff_token_works_only_once(nb, owner, project, upstream):
     # Arrange
     token = _origin.mint_handoff(_session(project, owner, upstream), owner)
@@ -128,7 +134,7 @@ def test_a_handoff_token_works_only_once(nb, owner, project, upstream):
     assert (status, b"already used" in body) == (403, True)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_handoff_token_for_another_session_host_is_refused(
     nb, owner, project, upstream
 ):
@@ -142,7 +148,7 @@ def test_a_handoff_token_for_another_session_host_is_refused(
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_an_expired_handoff_token_is_refused(nb, owner, project, upstream):
     # Arrange: a genuinely old token from a back-dated signer (no clock patching).
     service = _session(project, owner, upstream)
@@ -166,7 +172,7 @@ def test_an_expired_handoff_token_is_refused(nb, owner, project, upstream):
     assert (status, b"expired" in body) == (403, True)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_tampered_handoff_token_is_refused(nb, owner, project, upstream):
     # Arrange
     token = _origin.mint_handoff(_session(project, owner, upstream), owner)
@@ -176,7 +182,7 @@ def test_a_tampered_handoff_token_is_refused(nb, owner, project, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_cross_origin_handoff_post_is_refused(nb, owner, project, upstream):
     # Arrange
     token = _origin.mint_handoff(_session(project, owner, upstream), owner)
@@ -186,7 +192,7 @@ def test_a_cross_origin_handoff_post_is_refused(nb, owner, project, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_handoff_for_a_stopped_session_is_refused(nb, owner, project, upstream):
     # Arrange
     service = _session(project, owner, upstream)
@@ -208,7 +214,7 @@ def opened(nb, owner, project, upstream):
     return _cookie_header(headers[b"set-cookie"])
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_request_without_the_cookie_is_refused(nb, owner, project, upstream):
     # Arrange
     _session(project, owner, upstream)
@@ -218,7 +224,7 @@ def test_a_request_without_the_cookie_is_refused(nb, owner, project, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_request_with_the_cookie_reaches_jupyter(opened, upstream):
     # Arrange
     # Act
@@ -227,7 +233,7 @@ def test_a_request_with_the_cookie_reaches_jupyter(opened, upstream):
     assert (status, upstream.requests[-1]["path"]) == (200, "/api/status")
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jupyter_gets_the_session_token_and_never_the_browser_cookie(opened, upstream):
     # Arrange
     hub_cookie = (b"cookie", opened[1] + b"; sessionid=HUBSESSION; csrftoken=X")
@@ -238,7 +244,7 @@ def test_jupyter_gets_the_session_token_and_never_the_browser_cookie(opened, ups
     assert (got.get("authorization"), "cookie" in got) == ("token " + "t" * 43, False)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jupyters_set_cookie_never_reaches_the_browser(opened, upstream):
     # Arrange
     # Act
@@ -247,7 +253,7 @@ def test_jupyters_set_cookie_never_reaches_the_browser(opened, upstream):
     assert b"set-cookie" not in headers
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_responses_carry_the_isolation_headers(opened, upstream):
     # Arrange
     # Act
@@ -258,7 +264,7 @@ def test_responses_carry_the_isolation_headers(opened, upstream):
     )  # fmt: skip
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_cookie_for_session_a_is_refused_on_session_b(
     opened, owner, project, upstream
 ):
@@ -270,7 +276,7 @@ def test_a_cookie_for_session_a_is_refused_on_session_b(
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_an_unsafe_request_from_a_foreign_origin_is_refused(opened, upstream):
     # Arrange
     # Act
@@ -281,7 +287,7 @@ def test_an_unsafe_request_from_a_foreign_origin_is_refused(opened, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_removing_the_member_closes_the_gateway(nb, member, project, upstream):
     # Arrange
     service = _session(project, member, upstream)
@@ -294,7 +300,7 @@ def test_removing_the_member_closes_the_gateway(nb, member, project, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_host_outside_the_notebook_domain_is_not_found(nb):
     # Arrange
     # Act
@@ -303,7 +309,7 @@ def test_a_host_outside_the_notebook_domain_is_not_found(nb):
     assert status == 404
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_a_websocket_from_a_foreign_origin_is_closed_before_accept(opened):
     # Arrange
     scope = {"type": "websocket", "path": "/api/kernels/x/channels", "raw_path": b"/api/kernels/x/channels",
@@ -316,12 +322,12 @@ def test_a_websocket_from_a_foreign_origin_is_closed_before_accept(opened):
         return await comm.receive_output(timeout=10)
 
     # Act
-    message = asyncio.run(run())
+    message = async_to_sync(run)()
     # Assert
     assert message == {"type": "websocket.close", "code": 4403}
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jupyters_own_csp_is_replaced_by_exactly_one_gateway_csp(opened, upstream):
     # Arrange: the real upstream sends "frame-ancestors 'self'".
     # Act
@@ -349,7 +355,7 @@ def _open(project, user, socket_path, uid):
     return service, _cookie_header(headers[b"set-cookie"])
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_h1_a_planted_symlink_at_the_session_socket_is_refused(
     nb, owner, project, upstream
 ):
@@ -372,7 +378,7 @@ def test_h1_a_planted_symlink_at_the_session_socket_is_refused(
     assert (status, evil.requests) == (403, [])
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_h1_a_socket_owned_by_another_uid_is_refused(nb, owner, project, upstream):
     # Arrange
     _, cookie = _open(project, owner, upstream.socket_path, ME + 1)
@@ -382,7 +388,7 @@ def test_h1_a_socket_owned_by_another_uid_is_refused(nb, owner, project, upstrea
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l1_a_handoff_from_the_session_origin_is_refused(nb, owner, project, upstream):
     # Arrange: only the configured hub origin may submit the hand-off.
     token = _origin.mint_handoff(_session(project, owner, upstream), owner)
@@ -392,7 +398,7 @@ def test_l1_a_handoff_from_the_session_origin_is_refused(nb, owner, project, ups
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l1_a_handoff_with_a_null_origin_is_refused(nb, owner, project, upstream):
     # Arrange
     token = _origin.mint_handoff(_session(project, owner, upstream), owner)
@@ -402,7 +408,7 @@ def test_l1_a_handoff_with_a_null_origin_is_refused(nb, owner, project, upstream
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l1_without_a_configured_hub_origin_every_handoff_is_refused(
     settings, nb, owner, project, upstream
 ):
@@ -416,7 +422,7 @@ def test_l1_without_a_configured_hub_origin_every_handoff_is_refused(
     assert status == 404
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l2_a_protocol_relative_redirect_is_dropped(opened, upstream):
     # Arrange: upstream answers 302 Location: //evil.example/x
     # Act
@@ -425,7 +431,7 @@ def test_l2_a_protocol_relative_redirect_is_dropped(opened, upstream):
     assert (status, b"location" in headers) == (302, False)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l2_a_relative_redirect_is_kept(opened, upstream):
     # Arrange
     # Act
@@ -452,10 +458,10 @@ def _burst(n, path, cookie, host=HOST_A):
     async def run():
         return await asyncio.gather(*[one() for _ in range(n)])
 
-    return asyncio.run(run())
+    return async_to_sync(run)()
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_n2_a_burst_like_a_first_page_load_is_served_not_refused(
     nb, owner, project, upstream
 ):
@@ -468,7 +474,7 @@ def test_n2_a_burst_like_a_first_page_load_is_served_not_refused(
     assert statuses == [200] * 40
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_n2_a_request_without_a_slot_in_time_gets_503_not_a_hang(
     settings, nb, owner, project, upstream
 ):
@@ -482,7 +488,7 @@ def test_n2_a_request_without_a_slot_in_time_gets_503_not_a_hang(
     assert sorted(statuses) == [200, 503]
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_n6_per_session_slots_are_dropped_when_idle(nb, owner, project, upstream):
     # Arrange
     from apps.workspace.console_app.services.jupyter_lab import gateway
@@ -494,7 +500,7 @@ def test_n6_per_session_slots_are_dropped_when_idle(nb, owner, project, upstream
     assert gateway._session_slots == {}
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l6_a_deactivated_user_is_refused(opened, owner, upstream):
     # Arrange
     User.objects.filter(pk=owner.pk).update(is_active=False)
@@ -504,7 +510,7 @@ def test_l6_a_deactivated_user_is_refused(opened, owner, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_l6_logout_revokes_the_notebook_cookie(opened, owner, upstream):
     # Arrange
     from django.contrib.auth.signals import user_logged_out
@@ -516,7 +522,7 @@ def test_l6_logout_revokes_the_notebook_cookie(opened, owner, upstream):
     assert status == 403
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_m2_an_open_websocket_is_closed_when_the_session_is_revoked(
     settings, nb, owner, project
 ):
@@ -561,7 +567,7 @@ def test_m2_an_open_websocket_is_closed_when_the_session_is_revoked(
         return accepted["type"], closed
 
     # Act
-    accepted, closed = asyncio.run(run())
+    accepted, closed = async_to_sync(run)()
     # Assert
     assert (accepted, closed) == (
         "websocket.accept",
