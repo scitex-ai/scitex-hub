@@ -2,6 +2,10 @@
 -- with psql variable :pw set (hex). Idempotent-safe: fails if umami_app exists.
 \set ON_ERROR_STOP on
 BEGIN;
+-- pg_hba requires scram-sha-256 for network logins; a cluster whose
+-- password_encryption is still md5 would store a hash that can never log in
+-- (measured on prod 2026-12-04: 28P01 for the new role until re-set as SCRAM).
+SET LOCAL password_encryption = 'scram-sha-256';
 CREATE ROLE umami_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
   CONNECTION LIMIT 30 PASSWORD :'pw';
 ALTER DATABASE umami OWNER TO umami_app;
