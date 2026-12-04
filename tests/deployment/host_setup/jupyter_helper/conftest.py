@@ -53,6 +53,7 @@ exit 1
 n=$(ls "@LOG@" | grep -c '^sbatch-' || true)
 printf '%s\n' "$@" > "@LOG@/sbatch-$n.argv"
 cat > "@LOG@/sbatch-$n.stdin"
+if [ -e "@LOG@/slow-sbatch" ]; then sleep "$(cat "@LOG@/slow-sbatch")"; fi
 if [ -e "@LOG@/sbatch-fail" ]; then echo "sbatch: error: refused" >&2; exit 1; fi
 cat "@LOG@/sbatch-reply" 2>/dev/null || echo "4242"
 """,

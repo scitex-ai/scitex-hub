@@ -32,8 +32,8 @@ def sweep(cfg: Config, state: State, *, now: float | None = None) -> dict:
         raise RuntimeError("refusing to sweep: rmtree is not symlink-safe here")
     now = time.time() if now is None else now
     counts = {"scratch_removed": 0, "sessions_removed": 0}
+    refresh_active(cfg, state)  # squeue outside the lock
     with state.locked() as data:
-        refresh_active(cfg, data)
         for entry in os.scandir(cfg.sessions_root):
             if (
                 not _SID_RE.match(entry.name)

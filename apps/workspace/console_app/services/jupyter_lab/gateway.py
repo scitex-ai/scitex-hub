@@ -17,6 +17,7 @@ Authorization never go upstream, and Jupyter's Set-Cookie never comes back.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
@@ -26,7 +27,6 @@ from asgiref.sync import sync_to_async
 
 from ._isolated import require_notebook_domain
 from ._isolation import JupyterNotIsolated
-from ._safe_socket import UnsafeSocket, session_socket_path
 from ._origin import (
     COOKIE_NAME,
     OriginRefused,
@@ -37,13 +37,18 @@ from ._origin import (
     read_cookie,
     redeem_handoff,
 )
+from ._safe_socket import UnsafeSocket, session_socket_path
 from ._settings import _raw
 
 logger = logging.getLogger(__name__)
 
 MAX_FORM_BYTES = 8 * 1024
 MAX_BODY_BYTES = 64 * 1024 * 1024
-MAX_CONCURRENT_PER_SESSION = 8  # review L3
+# Review L3/N2: a real JupyterLab first load measured through this gateway on
+# the dev node (Chromium, 2026-12-04): 75 requests, peak 38 in flight. 128
+# leaves > 3x for extensions and a few tabs of one session loading at once.
+MAX_CONCURRENT_PER_SESSION = 128
+SLOT_WAIT_SECONDS = 30.0  # then 503, never an immediate refusal (review N2)
 MAX_WS_MESSAGE = 64 * 1024 * 1024
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 # Upstream headers never relayed: hop-by-hop, Jupyter's cookies, and every
@@ -92,11 +97,52 @@ def _ws_recheck_seconds() -> float:
         return 10.0
 
 
-_session_slots: dict[str, asyncio.Semaphore] = {}
+def _env_number(name: str, default: float) -> float:
+    try:
+        return max(0.0, float(_raw(name) or default))
+    except ValueError:
+        return default
 
 
-def _slots(sid: str) -> asyncio.Semaphore:
-    return _session_slots.setdefault(sid, asyncio.Semaphore(MAX_CONCURRENT_PER_SESSION))
+class _Busy(Exception):
+    """No request slot for this session within the wait (answered 503)."""
+
+
+class _SessionSlots:
+    def __init__(self, limit: int):
+        self.sem = asyncio.Semaphore(limit)
+        self.users = 0
+
+
+# Per-session in-flight cap (review L3). Requests over the cap WAIT for a slot
+# (review N2): JupyterLab's first load fans out dozens of requests at once
+# behind an HTTP/2 front end, and must not be refused. Entries are dropped as
+# soon as no request of the session is in flight (review N6).
+_session_slots: dict[str, _SessionSlots] = {}
+
+
+@contextlib.asynccontextmanager
+async def _session_slot(sid: str):
+    limit = int(_env_number("GW_MAX_INFLIGHT", MAX_CONCURRENT_PER_SESSION)) or 1
+    slot = _session_slots.get(sid)
+    if slot is None:
+        slot = _session_slots[sid] = _SessionSlots(limit)
+    slot.users += 1
+    try:
+        try:
+            await asyncio.wait_for(
+                slot.sem.acquire(), _env_number("GW_SLOT_WAIT", SLOT_WAIT_SECONDS)
+            )
+        except asyncio.TimeoutError:
+            raise _Busy() from None
+        try:
+            yield
+        finally:
+            slot.sem.release()
+    finally:
+        slot.users -= 1
+        if slot.users == 0 and _session_slots.get(sid) is slot:
+            del _session_slots[sid]
 
 
 class _TooLarge(Exception):
@@ -211,12 +257,16 @@ class JupyterGateway:
                 "Forbidden: open JupyterLab from your project page on the hub",
             )
             return
-        slots = _slots(target.service_id)
-        if slots.locked():
-            await _plain(send, 429, "Too many concurrent requests for this session")
-            return
-        async with slots:
-            await self._relay(scope, receive, send, headers, method, target)
+        try:
+            async with _session_slot(target.service_id):
+                await self._relay(scope, receive, send, headers, method, target)
+        except _Busy:
+            await _plain(
+                send,
+                503,
+                "JupyterLab is busy; try again",
+                extra=[(b"retry-after", b"5")],
+            )
 
     async def _relay(self, scope, receive, send, headers, method, target):
         async def body_stream():

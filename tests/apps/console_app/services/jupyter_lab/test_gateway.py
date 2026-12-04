@@ -406,13 +406,14 @@ def test_l1_a_handoff_with_a_null_origin_is_refused(nb, owner, project, upstream
 def test_l1_without_a_configured_hub_origin_every_handoff_is_refused(
     settings, nb, owner, project, upstream
 ):
-    # Arrange
-    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = ""
+    # Arrange: without the hub origin the notebook site is disabled outright
+    # (review N5), so the hand-off gets the gateway's 404, never a cookie.
     token = _origin.mint_handoff(_session(project, owner, upstream), owner)
+    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = ""
     # Act
     status, _, _ = _handoff(token)
     # Assert
-    assert status == 403
+    assert status == 404
 
 
 @pytest.mark.django_db(transaction=True)
@@ -433,21 +434,64 @@ def test_l2_a_relative_redirect_is_kept(opened, upstream):
     assert headers.get(b"location") == b"/lab/tree"
 
 
+def _burst(n, path, cookie, host=HOST_A):
+    """n concurrent GETs through one gateway; returns their statuses."""
+    scope = {
+        "type": "http", "method": "GET", "path": path, "raw_path": path.encode(),
+        "query_string": b"", "headers": [(b"host", host.encode()), cookie],
+    }  # fmt: skip
+
+    async def one():
+        comm = ApplicationCommunicator(JupyterGateway(), dict(scope))
+        await comm.send_input({"type": "http.request", "body": b"", "more_body": False})
+        start = await comm.receive_output(timeout=30)
+        while (await comm.receive_output(timeout=30)).get("more_body"):
+            pass
+        return start["status"]
+
+    async def run():
+        return await asyncio.gather(*[one() for _ in range(n)])
+
+    return asyncio.run(run())
+
+
 @pytest.mark.django_db(transaction=True)
-def test_l3_requests_beyond_the_per_session_cap_are_refused(
+def test_n2_a_burst_like_a_first_page_load_is_served_not_refused(
     nb, owner, project, upstream
 ):
-    # Arrange: every slot of this session is taken.
+    # Arrange: 40 overlapping requests (5x the old cap of 8), as an HTTP/2
+    # front end delivers JupyterLab's first load.
+    _, cookie = _open(project, owner, upstream.socket_path, ME)
+    # Act
+    statuses = _burst(40, "/slow/300/static/x.js", cookie)
+    # Assert
+    assert statuses == [200] * 40
+
+
+@pytest.mark.django_db(transaction=True)
+def test_n2_a_request_without_a_slot_in_time_gets_503_not_a_hang(
+    settings, nb, owner, project, upstream
+):
+    # Arrange: one slot, 0.2 s wait, and the first request holds it for 1 s.
+    settings.SCITEX_HUB_JUPYTER_GW_MAX_INFLIGHT = "1"
+    settings.SCITEX_HUB_JUPYTER_GW_SLOT_WAIT = "0.2"
+    _, cookie = _open(project, owner, upstream.socket_path, ME)
+    # Act
+    statuses = _burst(2, "/slow/1000/api/x", cookie)
+    # Assert
+    assert sorted(statuses) == [200, 503]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_n6_per_session_slots_are_dropped_when_idle(nb, owner, project, upstream):
+    # Arrange
     from apps.workspace.console_app.services.jupyter_lab import gateway
 
-    service, cookie = _open(project, owner, upstream.socket_path, ME)
-    slots = gateway._slots(str(service.service_id))
-    for _ in range(gateway.MAX_CONCURRENT_PER_SESSION):
-        slots._value -= 1  # occupy the slots without an event loop
+    _, cookie = _open(project, owner, upstream.socket_path, ME)
     # Act
-    status, _, _ = _http("GET", "/api/status", headers=[cookie])
+    _burst(3, "/slow/50/api/x", cookie)
     # Assert
-    assert status == 429
+    assert gateway._session_slots == {}
 
 
 @pytest.mark.django_db(transaction=True)

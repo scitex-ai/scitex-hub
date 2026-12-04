@@ -210,8 +210,10 @@ services:
     command: ["daphne", "-b", "0.0.0.0", "-p", "8001", "--access-log", "-", "config.asgi_jupyter:application"]
     volumes:
       - /var/lib/scitex-jupyter/sessions:/var/lib/scitex-jupyter/sessions:ro
+    # Its OWN minimal env file, never .env.prod: the gateway must not hold the
+    # hub's secrets (review I6). Template: ../envs/.env.jupyter-gateway.example
     env_file:
-      - ../envs/.env.prod
+      - ../envs/.env.jupyter-gateway
     environment:
       - DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod

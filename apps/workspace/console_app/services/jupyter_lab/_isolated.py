@@ -23,6 +23,7 @@ import logging
 import os
 import re
 import secrets
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -85,7 +86,19 @@ def _hub_hosts() -> list[str]:
         value = getattr(settings, name, None)
         if value:
             hosts.append(str(value).lstrip(".").lower())
-    return hosts
+    # ALLOWED_HOSTS may be only "*" (dev settings append it), which leaves
+    # nothing to compare against. The configured hub origin is always a
+    # concrete host, and the hand-off needs it anyway; without it, refuse
+    # (review N5: fail closed, never skip the comparison).
+    from ._origin import OriginRefused, hub_origin
+
+    try:
+        hosts.append(urlsplit(hub_origin()).hostname or "")
+    except OriginRefused:
+        raise JupyterNotIsolated(
+            "JupyterLab is disabled: SCITEX_HUB_JUPYTER_HUB_ORIGIN (the hub's own origin) is not set"
+        ) from None
+    return [h for h in hosts if h]
 
 
 @functools.lru_cache(maxsize=1)
@@ -280,13 +293,13 @@ class IsolatedLauncher:
             service.delete()
             raise ValidationError(f"JupyterLab could not be started: {exc.code}")
         bind_job(row, out["job_id"])
-        service.config = {
-            **service.config,
+        from ._row import update_service
+
+        update_service(service, config={
             "slurm_job_id": str(out["job_id"]),
             "socket_path": out["socket_path"],
             "log_path": out["log_path"],
-        }
-        service.save(update_fields=["config"])
+        })  # fmt: skip
         logger.info(
             "JupyterLab %s submitted: job %s as uid %s (%s)",
             service.service_id, out["job_id"], identity.uid, mode,

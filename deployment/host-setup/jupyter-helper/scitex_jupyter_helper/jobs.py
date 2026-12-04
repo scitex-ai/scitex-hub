@@ -44,18 +44,31 @@ def live_jobs(cfg: Config, job_ids: list[str]) -> dict[str, tuple[int, str]]:
     return live
 
 
-def refresh_active(cfg: Config, data: dict) -> None:
-    """Mark recorded jobs that SLURM no longer knows as inactive."""
-    active = {sid: r for sid, r in data["jobs"].items() if r.get("active")}
-    live = live_jobs(cfg, [r["job_id"] for r in active.values()])
-    for record in active.values():
-        if record["job_id"] not in live:
-            record["active"] = False
+def _submitted(data: dict) -> dict:
+    """Active records that have a SLURM job (not a reservation still in sbatch)."""
+    return {sid: r for sid, r in data["jobs"].items() if r.get("active") and r.get("job_id")}
+
+
+def refresh_active(cfg: Config, state: State) -> None:
+    """Mark recorded jobs that SLURM no longer knows as inactive.
+
+    squeue (up to 20 s) runs WITHOUT the state lock, so a cancel never waits
+    behind it (re-review): snapshot the job ids under the lock, ask SLURM,
+    then apply under the lock only to records that still hold the same job.
+    """
+    with state.locked() as data:
+        snapshot = {sid: r["job_id"] for sid, r in _submitted(data).items()}
+    live = live_jobs(cfg, list(snapshot.values()))
+    with state.locked() as data:
+        for sid, job_id in snapshot.items():
+            record = data["jobs"].get(sid)
+            if record is not None and record.get("job_id") == job_id and job_id not in live:
+                record["active"] = False
 
 
 def active_project_ids(cfg: Config, state: State) -> set[int]:
+    refresh_active(cfg, state)
     with state.locked() as data:
-        refresh_active(cfg, data)
         return {r["project_id"] for r in data["jobs"].values() if r.get("active")}
 
 
@@ -113,70 +126,107 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
         raise HelperError("time_over_cap")
     check_account(cfg, uid)
     sif.verify(cfg)
+    # The state lock is never held across squeue or sbatch (each up to 20 s),
+    # so a cancel never waits behind a submit (re-review). A submit reserves
+    # its session under the lock, runs squeue/sbatch unlocked, then records
+    # the job id; a cancel that arrives meanwhile marks the reservation and
+    # the submit scancels its own job before replying.
     with state.locked() as data:
-        project = data["projects"].get(str(req["project_id"]))
-        if project is None:
-            raise HelperError("unknown_project", str(req["project_id"]))
-        if str(uid) not in data["identities"]:
-            raise HelperError("unknown_identity", str(uid))
-        if sid in data["jobs"]:
-            raise HelperError("session_exists", sid)
-        refresh_active(cfg, data)
+        _submit_preconditions(data, req)
+    refresh_active(cfg, state)
+    with state.locked() as data:
+        project = _submit_preconditions(data, req)
         active = [r for r in data["jobs"].values() if r.get("active")]
         if len(active) >= caps.max_active:
             raise HelperError("capacity_reached")
         if sum(1 for r in active if r["uid"] == uid) >= caps.max_per_uid:
             raise HelperError("per_uid_limit")
         gid = project["gid"]
-        sess = _make_session_dir(cfg, sid, uid)
-        script = template.render(
-            template.JobSpec(
-                uid=uid,
-                gid=gid,
-                project_dir=cfg.data_root.joinpath(*_rel_parts(cfg, project["path"])),
-                dataset_root=cfg.dataset_root,
-                session_dir=sess,
-                sif_path=cfg.sif_path,
-                apptainer=cfg.bin["apptainer"],
-                token=req["token"],
-                max_pids=caps.max_pids,
-                max_log_mb=caps.max_log_mb,
-                max_file_mb=caps.max_file_mb,
-                mode=req["mode"],
-            )
-        )
-        argv = [
-            "--parsable",
-            f"--uid={uid}",
-            f"--gid={gid}",
-            f"--nodelist={cfg.node}",
-            f"--partition={cfg.partition}",
-            "--nodes=1",
-            "--ntasks=1",
-            f"--cpus-per-task={req['cpus']}",
-            f"--mem={req['mem_gb']}G",
-            f"--time={req['time_min']}",
-            f"--job-name={job_name(sid)}",
-            f"--chdir={sess}",
-            "--output=/dev/null",
-        ]
-        out = run_ok(cfg, "sbatch", argv, stdin=script)
-        job_id = out.strip().split(";", 1)[0]
-        if not _JOB_ID_RE.match(job_id):
-            raise HelperError("sbatch_bad_reply")
+        project_path = project["path"]
         data["jobs"][sid] = {
-            "job_id": job_id,
+            "job_id": None,
             "uid": uid,
             "gid": gid,
             "project_id": req["project_id"],
             "active": True,
             "submitted_at": int(time.time()),
         }
+    try:
+        job_id = _sbatch(cfg, req, uid, gid, project_path, sid)
+    except BaseException:
+        with state.locked() as data:
+            if (data["jobs"].get(sid) or {}).get("job_id") is None:
+                data["jobs"].pop(sid, None)
+        raise
+    with state.locked() as data:
+        record = data["jobs"][sid]
+        record["job_id"] = job_id
+        cancelled = bool(record.get("cancel_requested"))
+        if cancelled:
+            record["active"] = False
+    if cancelled:
+        run_ok(cfg, "scancel", [job_id])
+        raise HelperError("cancelled_during_submit", sid)
+    sess = cfg.sessions_root / sid
     return {
         "job_id": job_id,
         "socket_path": str(sess / "run" / template.SOCKET_NAME),
         "log_path": str(sess / "log"),
     }
+
+
+def _submit_preconditions(data: dict, req: dict) -> dict:
+    uid, sid = req["uid"], req["service_id"]
+    project = data["projects"].get(str(req["project_id"]))
+    if project is None:
+        raise HelperError("unknown_project", str(req["project_id"]))
+    if str(uid) not in data["identities"]:
+        raise HelperError("unknown_identity", str(uid))
+    if sid in data["jobs"]:
+        raise HelperError("session_exists", sid)
+    return project
+
+
+def _sbatch(cfg: Config, req: dict, uid: int, gid: int, project_path: str, sid: str) -> str:
+    """Create the session dir and submit; runs without the state lock."""
+    caps = cfg.caps
+    sess = _make_session_dir(cfg, sid, uid)
+    script = template.render(
+        template.JobSpec(
+            uid=uid,
+            gid=gid,
+            project_dir=cfg.data_root.joinpath(*_rel_parts(cfg, project_path)),
+            dataset_root=cfg.dataset_root,
+            session_dir=sess,
+            sif_path=cfg.sif_path,
+            apptainer=cfg.bin["apptainer"],
+            token=req["token"],
+            max_pids=caps.max_pids,
+            max_log_mb=caps.max_log_mb,
+            max_file_mb=caps.max_file_mb,
+            mode=req["mode"],
+        )
+    )
+    argv = [
+        "--parsable",
+        f"--uid={uid}",
+        f"--gid={gid}",
+        f"--nodelist={cfg.node}",
+        f"--partition={cfg.partition}",
+        "--nodes=1",
+        "--ntasks=1",
+        f"--cpus-per-task={req['cpus']}",
+        f"--mem={req['mem_gb']}G",
+        f"--time={req['time_min']}",
+        f"--job-name={job_name(sid)}",
+        f"--chdir={sess}",
+        "--output=/dev/null",
+    ]
+    out = run_ok(cfg, "sbatch", argv, stdin=script)
+    job_id = out.strip().split(";", 1)[0]
+    if not _JOB_ID_RE.match(job_id):
+        raise HelperError("sbatch_bad_reply")
+    return job_id
 
 
 def _rel_parts(cfg: Config, path: str) -> tuple[str, ...]:
@@ -199,6 +249,12 @@ def cancel(cfg: Config, state: State, service_id: str) -> dict:
         record = data["jobs"].get(service_id)
         if record is None:
             raise HelperError("unknown_session", service_id)
+        if record.get("job_id") is None:
+            # Still in sbatch: the submit sees this mark, scancels its own job
+            # and fails, so no job of this session outlives the cancel.
+            record["cancel_requested"] = True
+            record["active"] = False
+            return {"job_id": None, "was_live": False, "cancelled_during_submit": True}
         live = live_jobs(cfg, [record["job_id"]]).get(record["job_id"])
         if live is not None:
             if live != (record["uid"], job_name(service_id)):
@@ -218,7 +274,11 @@ def kill_all(cfg: Config, state: State) -> dict:
     """
     cancelled, mismatched = [], []
     with state.locked() as data:
-        active = {sid: r for sid, r in data["jobs"].items() if r.get("active")}
+        for record in data["jobs"].values():
+            if record.get("active") and record.get("job_id") is None:
+                record["cancel_requested"] = True  # in sbatch: the submit scancels it
+                record["active"] = False
+        active = _submitted(data)
         live = live_jobs(cfg, [r["job_id"] for r in active.values()])
         for sid, record in active.items():
             found = live.get(record["job_id"])
