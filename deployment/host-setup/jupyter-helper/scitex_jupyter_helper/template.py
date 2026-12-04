@@ -1,0 +1,109 @@
+"""The ONE job script the helper ever submits; values are validated ids and fixed paths.
+
+The script re-checks its own credentials before anything runs: if SLURM did
+not give it exactly uid U, gid P and groups {P}, it exits 90 without starting
+JupyterLab. Jupyter listens on a Unix socket inside the session dir, and the
+container has no network (``--net --network none``).
+"""
+
+from __future__ import annotations
+
+import shlex
+from dataclasses import dataclass
+from pathlib import Path
+
+IDENTITY_MISMATCH_EXIT = 90
+CONTAINER_PROJECT = "/project"
+CONTAINER_DATASETS = "/datasets"
+CONTAINER_HOME = "/home/jovyan"
+CONTAINER_RUN = "/run/jupyter"
+SOCKET_NAME = "jupyter.sock"
+
+#: Apptainer refuses to let --env override HOME, and --no-home leaves HOME
+#: pointing at the (unmounted, read-only) host home path. Every tool that
+#: writes per-user state is pointed at the session home instead (T0, 2026-12-04).
+HOME_ENV = (
+    ("JUPYTER_CONFIG_DIR", f"{CONTAINER_HOME}/.jupyter"),
+    ("JUPYTER_DATA_DIR", f"{CONTAINER_HOME}/.local/share/jupyter"),
+    ("JUPYTER_RUNTIME_DIR", f"{CONTAINER_HOME}/.local/share/jupyter/runtime"),
+    ("IPYTHONDIR", f"{CONTAINER_HOME}/.ipython"),
+    ("MPLCONFIGDIR", f"{CONTAINER_HOME}/.config/matplotlib"),
+    ("XDG_CONFIG_HOME", f"{CONTAINER_HOME}/.config"),
+    ("XDG_CACHE_HOME", f"{CONTAINER_HOME}/.cache"),
+    ("XDG_DATA_HOME", f"{CONTAINER_HOME}/.local/share"),
+    ("PYTHONUSERBASE", f"{CONTAINER_HOME}/.local"),
+)
+
+
+@dataclass(frozen=True)
+class JobSpec:
+    uid: int
+    gid: int
+    project_dir: Path
+    dataset_root: Path
+    session_dir: Path
+    sif_path: Path
+    apptainer: Path
+    token: str
+    max_pids: int
+    mode: str  # "rw" | "ro"
+
+
+def render(spec: JobSpec) -> str:
+    q = shlex.quote
+    if not 64 <= int(spec.max_pids) <= 65536:
+        raise ValueError("max_pids out of range")
+    if spec.mode not in ("rw", "ro"):
+        raise ValueError("mode must be rw or ro")
+    sess = spec.session_dir
+    binds = [
+        f"{spec.project_dir}:{CONTAINER_PROJECT}:{spec.mode}",
+        f"{spec.dataset_root}:{CONTAINER_DATASETS}:ro",
+        f"{sess / 'home'}:{CONTAINER_HOME}",
+        f"{sess / 'run'}:{CONTAINER_RUN}",
+    ]
+    for bind in binds:
+        if "," in bind:
+            raise ValueError("bind path must not contain a comma")
+    # The account's private group has the uid as gid (accounts.py).
+    expected_groups = " ".join(str(g) for g in sorted({spec.gid, spec.uid}))
+    lines = [
+        "#!/bin/bash",
+        "set -euo pipefail",
+        "umask 007",
+        f"exec >>{q(str(sess / 'log'))} 2>&1",
+        'echo "scitex-jupyter: job ${SLURM_JOB_ID:-?} on $(hostname)'
+        ' uid $(id -u) gid $(id -g) groups $(id -G)"',
+        # SLURM adds the account's primary (private, memberless) group to the
+        # requested --gid, so the job must hold exactly {P, U's private group}.
+        f'if [ "$(id -u)" != "{spec.uid}" ] || [ "$(id -g)" != "{spec.gid}" ]'
+        f' || [ "$(id -G | tr " " "\\n" | sort -n | tr "\\n" " ")" != "{expected_groups} " ]; then',
+        '    echo "scitex-jupyter: IDENTITY MISMATCH, refusing to start"',
+        f"    exit {IDENTITY_MISMATCH_EXIT}",
+        "fi",
+        # Process/thread cap for the job uid (kernel RLIMIT_NPROC; works unprivileged).
+        # One session per uid, so this caps the whole session. No core dumps.
+        # `ulimit -u N` sets soft and hard together; setting the hard limit first
+        # fails with EINVAL whenever the inherited soft limit is above N.
+        f"ulimit -u {int(spec.max_pids)}",
+        "ulimit -Hc 0",
+        f"export APPTAINERENV_JUPYTER_TOKEN={q(spec.token)}",
+        " ".join(
+            [
+                "exec",
+                q(str(spec.apptainer)),
+                "exec --containall --no-home --cleanenv --net --network none",
+                f"--pwd {CONTAINER_PROJECT}",
+                *[f"--bind {q(b)}" for b in binds],
+                *[f"--env {name}={value}" for name, value in HOME_ENV],
+                f"--env SCITEX_DATASETS={CONTAINER_DATASETS}",
+                q(str(spec.sif_path)),
+                "jupyter lab --no-browser",
+                f"--ServerApp.sock={CONTAINER_RUN}/{SOCKET_NAME}",
+                "--ServerApp.sock_mode=0666",
+                f"--ServerApp.root_dir={CONTAINER_PROJECT}",
+                "--ServerApp.base_url=/",
+            ]
+        ),
+    ]
+    return "\n".join(lines) + "\n"
