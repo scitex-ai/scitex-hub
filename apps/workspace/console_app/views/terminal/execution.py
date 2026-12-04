@@ -70,18 +70,37 @@ def is_slurm_available() -> bool:
     return available
 
 
+#: What a visitor sees when this server has no terminal image. It names no
+#: host path: the paths are operator detail and stay in the server log.
+TERMINAL_UNAVAILABLE_MESSAGE = "Terminal is not available on this server yet."
+
+
 class ContainerNotFoundError(Exception):
-    """Raised when no valid Apptainer SIF container is found"""
+    """Raised when no valid Apptainer SIF container is found.
 
-    pass
+    This is a known deployment state (the server has no terminal image yet),
+    not a fault: callers log it at WARNING and show ``user_message``. The
+    exception text keeps the checked path for the operator log.
+    """
+
+    user_message = TERMINAL_UNAVAILABLE_MESSAGE
 
 
-def select_container(user_data_dir: Path, project_dir: Path) -> str:
+def select_container(
+    user_data_dir: Path,
+    project_dir: Path,
+    *,
+    base_container_path: str | None = None,
+    slurm_container_path: str | None = None,
+) -> str:
     """
     Select container with priority:
     1. Project-specific: ~/proj/{project}/.singularity/custom.sif
     2. User default: ~/.singularity/default.sif
     3. Base image: (from SLURM_CONTAINER_PATH config)
+
+    ``base_container_path`` / ``slurm_container_path`` default to the
+    configured Docker-internal and host paths.
 
     Raises ContainerNotFoundError if no valid SIF exists.
     SECURITY: Never returns a path to a non-existent container.
@@ -105,25 +124,30 @@ def select_container(user_data_dir: Path, project_dir: Path) -> str:
     # host path for SLURM execution.
     from .config import BASE_CONTAINER_PATH
 
-    docker_sif = Path(BASE_CONTAINER_PATH)
-    host_sif = Path(SLURM_CONTAINER_PATH)
+    docker_path = base_container_path or BASE_CONTAINER_PATH
+    host_path = slurm_container_path or SLURM_CONTAINER_PATH
+    docker_sif = Path(docker_path)
+    host_sif = Path(host_path)
 
     docker_exists = docker_sif.is_file() or docker_sif.is_dir()
     host_exists = host_sif.is_file() or host_sif.is_dir()
     if not docker_exists and not host_exists:
-        logger.error(
-            f"Base container NOT FOUND: checked {BASE_CONTAINER_PATH} (Docker) "
-            f"and {SLURM_CONTAINER_PATH} (host) — "
+        # WARNING, not ERROR: a server without a terminal image is a
+        # configuration state, and ERROR records are mailed to the admins on
+        # every connection attempt.
+        logger.warning(
+            f"Base container NOT FOUND: checked {docker_path} (Docker) "
+            f"and {host_path} (host) — "
             f"build SIF with: sudo apptainer build deployment/singularity/scitex-final.def "
             f"or sandbox with: sudo apptainer build --sandbox deployment/singularity/scitex-final.def"
         )
         raise ContainerNotFoundError(
-            f"Apptainer container (SIF or sandbox) not found at {SLURM_CONTAINER_PATH}. "
+            f"Apptainer container (SIF or sandbox) not found at {host_path}. "
             f"Terminal cannot start without container isolation."
         )
 
-    logger.debug(f"Using base container: {SLURM_CONTAINER_PATH}")
-    return SLURM_CONTAINER_PATH
+    logger.debug(f"Using base container: {host_path}")
+    return host_path
 
 
 def exec_slurm_shell(

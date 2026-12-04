@@ -8,6 +8,7 @@ Utilities for project creation validation and initialization.
 
 import logging
 import re
+import uuid
 
 from django.utils.html import format_html
 from django.utils.text import slugify
@@ -130,6 +131,33 @@ def generate_unique_slug(name, user):
     """Generate a unique slug from project name."""
     base_slug = slugify(name)
     return Project.generate_unique_slug(base_slug, owner=user)
+
+
+def report_creation_failure(request, summary, exc):
+    """Show ``summary`` with a reference id; log ``exc`` in full under that id.
+
+    An exception's text is for operators, never for the page: a database
+    error carries the failing row (schema, column order, internal ids) and
+    other errors carry paths or hosts. The user sees a generic sentence and a
+    short reference they can quote; the log line with the same reference has
+    the traceback. Returns the reference.
+    """
+    from django.contrib import messages
+
+    reference = uuid.uuid4().hex[:8]
+    logger.error(
+        "%s [ref %s] user=%s",
+        summary,
+        reference,
+        getattr(request.user, "username", "?"),
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
+    messages.error(
+        request,
+        f"{summary} Please try again; if it keeps failing, contact support "
+        f"with reference {reference}.",
+    )
+    return reference
 
 
 # EOF

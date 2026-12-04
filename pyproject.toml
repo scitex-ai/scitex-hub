@@ -98,7 +98,11 @@ dependencies = [
     # request); with no store it refuses clearly instead of StoreTargetError.
     # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
     # store through their own env; the server's store is never inherited.
-    "scitex-writer>=2.49.8",
+    # 2.49.9: public claims_store_scope(), which the Hub's MCP middleware uses
+    # to run writer's claim/compile tools against the caller's project store.
+    # 2.49.10: a refused/failed compile says why (status `failure` field, reason
+    # beside the lamp); api/annotations never 500s when its store is unavailable.
+    "scitex-writer>=2.49.10",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -402,7 +406,10 @@ all = [
     # the SDK's fail-closed project-jail admission.
     # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
     # with; fan-in arrows leave their own box, labels fit their boxes.
-    "figrecipe[app,editor]>=0.47.2",
+    # 0.47.3: empty editor states offer the project's own recipes (a
+    # Recommended-template project showed "No figures yet"; card
+    # hub-ux-figrecipe-template-figures-20261204).
+    "figrecipe[app,editor]>=0.47.3",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
@@ -452,7 +459,7 @@ all = [
     # Public Suffix List: the notebook site must be another registrable domain
     # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
     # list; no network at runtime.
-    "publicsuffixlist>=1.0",
+    "publicsuffixlist>=1.1.2.20261118,<1.2",  # list-data floor; raise it periodically (no == in metadata: PS-237)
     "python-multipart>=0.0.31",
     # `requests` moved to [project.dependencies] — it is a top-level import of
     # the shipped CLI, not an optional extra. See the comment there.
@@ -674,7 +681,7 @@ dev = [
     # Public Suffix List: the notebook site must be another registrable domain
     # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
     # list; no network at runtime.
-    "publicsuffixlist>=1.0",
+    "publicsuffixlist>=1.1.2.20261118,<1.2",  # list-data floor; raise it periodically (no == in metadata: PS-237)
     "celery[redis]>=5.4,<5.6",
     "fastmcp>=2.14.5",
     "paramiko>=3.4",
@@ -730,7 +737,10 @@ dev = [
     # the SDK's fail-closed project-jail admission.
     # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
     # with; fan-in arrows leave their own box, labels fit their boxes.
-    "figrecipe[app,editor]>=0.47.2",
+    # 0.47.3: empty editor states offer the project's own recipes (a
+    # Recommended-template project showed "No figures yet"; card
+    # hub-ux-figrecipe-template-figures-20261204).
+    "figrecipe[app,editor]>=0.47.3",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",

@@ -78,6 +78,11 @@ Path(_log_dir).mkdir(parents=True, exist_ok=True)
 # Django settings
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.settings_dev")
 os.environ["DJANGO_LOG_LEVEL"] = "ERROR"
+# The hub error store (apps/infra/errors_app) stays OFF for the suite: tests
+# log expected errors, and its asynchronous writer would commit them outside
+# each test's rolled-back transaction, leaking rows between tests. The
+# error-store tests build their own handler with enabled=True.
+os.environ["SCITEX_HUB_ERRORS_STORE_ENABLED"] = "0"
 
 ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():
@@ -89,6 +94,9 @@ try:
     import django
     from django.conf import settings
 
+    # Also set on the settings object: pytest-django may have loaded settings
+    # before the environment line above ran.
+    settings.ERRORS_STORE_ENABLED = False
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,

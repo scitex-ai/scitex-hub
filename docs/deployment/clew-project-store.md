@@ -46,6 +46,27 @@ When the store is not configured, the system **fails closed**:
 Writer never falls back to the process environment's store in hub mode
 (scitex-writer `test_compile_hub_no_env_fallback.py`).
 
+## MCP tools (`/mcp`, `/api/v1/tools/`)
+
+The umbrella MCP server runs inside the Hub process. Its writer claim, compile
+and export tools and its clew tools run against **the caller's project store**
+(`apps/infra/mcp_api/store_bound.py`), never the process environment's store.
+That environment store belongs to the deployment; on dev it is the shared cards
+store.
+
+- **The caller** is the REST user, or the bearer API key's user on `/mcp`.
+- **The project** comes from the `X-SciTeX-Project: owner/slug` header. A
+  project the caller cannot open and one that does not exist get the same
+  "Project not found." refusal.
+- **The store** is `scitex_sdk.host.store_access` for that user and project.
+  It is passed through writer's `claims_store_scope` and clew's
+  `project_store`.
+- **With no store**, writer returns its no-store refusal, and clew tools are
+  refused with the same text.
+- **Path arguments** are confined to the project directory.
+- **`clew_rerun_*`** stays refused: it would execute recorded scripts inside
+  the Hub process.
+
 ## Environment keys (names only; values are generated on the host)
 
 | Key | Used by |

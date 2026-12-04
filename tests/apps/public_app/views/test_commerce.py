@@ -92,13 +92,13 @@ def regular_client(client, django_user_model):
 class TestPricingPage:
     """Pricing page — alpha-free framing + config-driven paid plans."""
 
-    def test_pricing_without_plans_shows_preparing_notice(self, client, settings):
+    def test_pricing_without_plans_shows_the_free_plan_and_card_coming_soon(self, client, settings):
         # Arrange
         settings.BILLING_PLANS = []
         # Act
         content = client.get(reverse("public_app:pricing")).content.decode("utf-8")
         # Assert
-        assert "Online card payment is in preparation" in content
+        assert ("One free plan, plus prepaid credit" in content, "data-payment-state=\"coming-soon\"" in content) == (True, True)
 
     def test_pricing_without_plans_links_to_contact_page(self, client, settings):
         # Arrange

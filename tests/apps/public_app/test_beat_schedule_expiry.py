@@ -64,10 +64,28 @@ NO_EXPIRY_BY_DESIGN = frozenset(
 # The active (test-env = settings_dev) schedule is base settings_celery
 # entries plus the dev overrides — every declared entry is visible here.
 _EXPIRING_ENTRY_NAMES = sorted(
-    name
-    for name in settings.CELERY_BEAT_SCHEDULE
-    if name not in NO_EXPIRY_BY_DESIGN
+    name for name in settings.CELERY_BEAT_SCHEDULE if name not in NO_EXPIRY_BY_DESIGN
 )
+
+
+def _interval_seconds(schedule) -> float:
+    """Seconds between runs: a number as-is; a crontab by its fires per day.
+
+    A crontab entry (e.g. the 08:00 JST error digest) fires at wall-clock
+    times, so its interval is the day divided by its fires per day. Entries
+    restricted to some weekdays/months are refused rather than guessed.
+    """
+    if isinstance(schedule, (int, float)):
+        return float(schedule)
+    from celery.schedules import crontab
+
+    assert isinstance(schedule, crontab), f"unsupported schedule {schedule!r}"
+    assert len(schedule.day_of_week) == 7 and len(schedule.day_of_month) == 31, (
+        "weekday/day-of-month restricted crontab: compute its interval explicitly"
+    )
+    fires_per_day = len(schedule.hour) * len(schedule.minute)
+    return 86_400 / fires_per_day
+
 
 # A dict-literal "expires" KEY at line start (comments start with '#', so
 # prose mentions of the word never match).
@@ -103,7 +121,7 @@ class TestScheduleDeclaresExpireSeconds:
         # Act
         budget = entry["options"]["expire_seconds"]
         # Assert
-        assert budget < entry["schedule"]
+        assert budget < _interval_seconds(entry["schedule"])
 
 
 class TestUnpackOptionsCarriesExpiry:

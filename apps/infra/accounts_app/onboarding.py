@@ -93,10 +93,10 @@ def resolve_active_project(projects: Iterable, chosen_project_id: Optional[int] 
 
 #: Workspace facts stated on the first-login welcome. Values are the platform's
 #: own: one stable Linux identity per account, and the NAS-02-backed persistent
-#: workspace quota. Storage — not RAM — because that is the misconception the
+#: workspace, whose size is the enforced storage quota (plan_facts, never a
+#: constant here). Storage — not RAM — because that is the misconception the
 #: welcome exists to prevent.
 WORKSPACE_HOST = "NAS-02"
-WORKSPACE_GB = 32
 
 #: `/new/` is the canonical, already-shipped project-creation page, and it is a
 #: TABBED page that includes the import-from-Git/files tab. The welcome links to
@@ -112,12 +112,11 @@ def _enforced_storage_gb(profile=None) -> int:
     third number from config/settings/quotas.py (journey audit 2026-11-29,
     #1275). The enforced quota is the one that is true for this account.
     """
-    user = getattr(profile, "user", None)
-    if user is None:
-        return WORKSPACE_GB
-    from apps.infra.spend_app.services.gate import effective_quotas
+    # One number everywhere: the plan story's storage allowance IS the enforced
+    # quota (apps.infra.public_app.plan_facts, settings.CLOUD_PLAN).
+    from apps.infra.public_app.plan_facts import free_storage_gb
 
-    return int(effective_quotas(user)["storage"]["total_gb"])
+    return free_storage_gb(getattr(profile, "user", None))
 
 
 def _url_or_empty(name: str) -> str:
