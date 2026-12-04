@@ -24,13 +24,14 @@ main() {
 
     install -d -o root -g root -m 0755 "$LIBEXEC" "$LIBEXEC/scitex_jupyter_helper"
     install -o root -g root -m 0644 "$here"/scitex_jupyter_helper/*.py "$LIBEXEC/scitex_jupyter_helper/"
+    install -o root -g root -m 0755 "$here/scitex-jupyter-helper" "$LIBEXEC/scitex-jupyter-helper"
     install -d -o root -g root -m 0755 "$ETC" "$VARLIB" "$VARLIB/sif"
     install -d -o root -g root -m 0711 "$VARLIB/sessions"
     install -o root -g root -m 0644 "$config" "$ETC/config.toml"
     install -o root -g root -m 0644 "$sif" "$VARLIB/sif/$(basename "$sif")"
     install -o root -g root -m 0644 "$here"/systemd/*.service "$here"/systemd/*.timer /etc/systemd/system/
 
-    (cd "$LIBEXEC" && python3 -I -m scitex_jupyter_helper check-config)
+    /usr/bin/python3 -I "$LIBEXEC/scitex-jupyter-helper" check-config
     systemctl daemon-reload
     systemctl enable scitex-jupyter-helper.service scitex-jupyter-helper-sweep.timer
     systemctl restart scitex-jupyter-helper.service

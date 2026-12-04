@@ -8,10 +8,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStartPre=/usr/bin/python3 -I -m scitex_jupyter_helper check-config
-ExecStart=/usr/bin/python3 -I -m scitex_jupyter_helper serve
-WorkingDirectory=/usr/local/libexec/scitex-jupyter-helper
-Environment=PYTHONPATH=/usr/local/libexec/scitex-jupyter-helper
+ExecStartPre=/usr/bin/python3 -I /usr/local/libexec/scitex-jupyter-helper/scitex-jupyter-helper check-config
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/scitex-jupyter-helper/scitex-jupyter-helper serve
 RuntimeDirectory=scitex-jupyter-helper
 RuntimeDirectoryMode=0755
 StateDirectory=scitex-jupyter-helper
