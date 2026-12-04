@@ -12,12 +12,17 @@ from __future__ import annotations
 from functools import wraps
 
 from django.core.paginator import Paginator
+from django.db.models import Exists, OuterRef
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import ErrorGroup
+from .models import ErrorEvent, ErrorGroup
+
+_HAS_REQUEST_CONTEXT = Exists(
+    ErrorEvent.objects.filter(group=OuterRef("pk")).exclude(request_path="")
+)
 
 SORTS = {"recent": "-last_seen", "frequent": "-count", "new": "-first_seen"}
 PAGE_SIZE = 50
@@ -48,7 +53,10 @@ def error_list(request):
     sort = request.GET.get("sort", "recent")
     status = request.GET.get("status", ErrorGroup.Status.OPEN)
     source = request.GET.get("source", "")
-    groups = ErrorGroup.objects.all()
+    # "Affected users" only means something for errors raised while serving a
+    # request; for a background task or a management command there is no
+    # user to count, and the page shows a dash instead of a misleading 0.
+    groups = ErrorGroup.objects.annotate(has_request=_HAS_REQUEST_CONTEXT)
     if status in ErrorGroup.Status.values:
         groups = groups.filter(status=status)
     else:
@@ -77,7 +85,9 @@ def error_list(request):
 @require_GET
 @staff_permission_required("errors_app.view_errorgroup")
 def error_detail(request, pk: int):
-    group = get_object_or_404(ErrorGroup, pk=pk)
+    group = get_object_or_404(
+        ErrorGroup.objects.annotate(has_request=_HAS_REQUEST_CONTEXT), pk=pk
+    )
     events = list(group.events.all()[:20])
     return render(
         request,
