@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A new "SciTeX Minimal" project's sample claim traces back to its data.
+  The starter is now scitex-template's starter pipeline: `data/sample.csv`,
+  its config and `scripts/analyze_sample.py`, one `@stx.session` run that
+  draws the figure, saves a summary and registers the abstract's two numbers
+  as claims. At creation the Hub runs it once, as a normal Python run in the
+  project bound to the project's own Clew store (minimal environment: the
+  store DSN and scope, no Hub settings). In the Live Paper the numbers
+  (`\vclaim`) are then "Supported by evidence", with the graph
+  data/sample.csv -> run -> results/sample_summary.json. Without a project
+  store nothing runs and the abstract keeps plain numbers. The static
+  figure and abstract payloads are gone; the figure comes from the run.
+
 - The Recommended "SciTeX Minimal" template creates the project again
   (#1273). Gitea's post_save clone seeded the generic Writer structure into
   the new project's path, and the template step then refused that path as
