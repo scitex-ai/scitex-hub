@@ -144,7 +144,7 @@ NAME = "ja-study"
 
 #: English the audit saw under ja, per page.
 ENGLISH_HOME = [
-    "Welcome back",
+    "Your project",
     f"Continue with {NAME}",
     "Open manuscript",
     "Browse files",
