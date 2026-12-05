@@ -85,7 +85,8 @@ ASSET_PREFIXES = ("/static/", "/media/")
 #: * ``accounts`` — the account's own settings, the payment step and billing;
 #: * ``auth``, ``oauth`` — sign in, verify, reset, leave, switch account;
 #: * ``billing`` — the funnel's own POST targets (``public_app`` routes);
-#: * ``admin`` — staff only, and staff are exempt before this is consulted;
+#: * ``admin``, ``staff`` — staff only, and staff are exempt before this is
+#:   consulted;
 #: * ``healthz``, ``i18n``, ``static``, ``media`` and the PWA/robot files —
 #:   infrastructure and assets that gate nothing product-shaped;
 #: * ``pricing``, ``landing``, ``terms``, ``privacy``, ``contact`` — the
@@ -117,6 +118,9 @@ EXEMPT_MOUNTS = frozenset(
         "oauth",
         "billing",
         "admin",
+        # Staff-only pages (errors_app at staff/errors/): 404 for non-staff,
+        # and staff are exempt before this is consulted -- same as admin.
+        "staff",
         "healthz",
         "i18n",
         "static",

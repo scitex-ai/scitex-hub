@@ -25,7 +25,7 @@
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Billing" %}</h1>
                     <p class="settings-subtitle">
-                        {% trans "SciTeX Cloud is free to use. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: a free monthly credit, plus any credit you add. There is no subscription and no recurring charge." %}
+                        {% trans "SciTeX Cloud has a free plan and one monthly plan. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit the monthly plan includes. Nothing is charged while you are on the free plan." %}
                     </p>
                 </div>
 
@@ -71,8 +71,11 @@
                                 </form>
                             {% endfor %}
                         </div>
+                        {% if usd_packs %}
+                            <p class="credits-note" data-billing-currency-note="usd">{% trans "Charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}</p>
+                        {% endif %}
                     {% else %}
-                        <p data-billing-purchases="coming-soon"><strong>{% trans "Card payment is coming soon." %}</strong> {% blocktrans trimmed with contact=cloud_plan.contact_url %}For now every account runs on the free monthly credit. If you need more, <a href="{{ contact }}">contact us</a>.{% endblocktrans %}</p>
+                        <p data-billing-purchases="coming-soon"><strong>{% trans "Card payment is coming soon." %}</strong> {% blocktrans trimmed with contact=cloud_plan.contact_url %}For now every account runs on the free plan and its monthly credit; the monthly plan opens with card payment. If you need more, <a href="{{ contact }}">contact us</a>.{% endblocktrans %}</p>
                     {% endif %}
                 </div>
 

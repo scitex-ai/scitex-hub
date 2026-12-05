@@ -79,6 +79,7 @@ def credits_billing(request):
     grants.ensure_monthly_grant(request.user)
     receipts, receipts_error = _receipts(request)
     period = ledger.current_period()
+    packs = config.packs() if config.purchases_enabled() else []
     context = {
         "balance": ledger.balance(request.user),
         "email_verified": grants.is_email_verified(request.user),
@@ -86,7 +87,9 @@ def credits_billing(request):
         "history": ledger.history(request.user, limit=50),
         "usage_by_key": ledger.usage_by_key(request.user, period=period),
         "purchases_enabled": config.purchases_enabled(),
-        "packs": config.packs() if config.purchases_enabled() else [],
+        "packs": packs,
+        # Shown next to USD-priced packs: the card issuer sets the yen amount.
+        "usd_packs": any(p.currency == "usd" for p in packs),
         "receipts": receipts,
         "receipts_error": receipts_error,
         "purchase_result": request.GET.get("purchase", ""),

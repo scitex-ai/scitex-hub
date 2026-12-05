@@ -8,6 +8,61 @@ from __future__ import annotations
 
 
 def spend_banner(request):
+    """The spend banner and, independently, the storage banner."""
+    context = _spend_banner(request)
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated:
+        return context
+    try:
+        storage = _storage_banner(user)
+    except Exception:  # never break a page over a banner
+        storage = {}
+    if storage:
+        context = {**context, "storage_banner": storage}
+    return context
+
+
+def _storage_banner(user) -> dict:
+    """Grace (a grandfathered allowance is in force) or over quota.
+
+    No disk scan: the over-quota state reads the LAST cached scan only (every
+    gated write refreshes it), so the banner costs one indexed lookup.
+    """
+    from config.settings.quotas import STORAGE_QUOTAS, get_user_quotas
+
+    from .services.gate import GIB, spend_settings_url
+    from .services.usage import cached_storage_bytes
+
+    q = get_user_quotas(user)["storage"]
+    quota_gb = int(q["total_gb"])
+    if q.get("grace_until"):
+        from apps.workspace.console_app.models import UserQuota
+
+        row = UserQuota.objects.filter(user=user).first()
+        plan_gb = (
+            row.storage_total_gb
+            if row is not None and row.storage_total_gb is not None
+            else int(STORAGE_QUOTAS["total_gb"])
+        )
+        return {
+            "kind": "grace",
+            "plan_gb": plan_gb,
+            "grandfathered_gb": quota_gb,
+            "grace_until": q["grace_until"],
+            "url": spend_settings_url(),
+        }
+    used = cached_storage_bytes(user)
+    if used is not None and used > quota_gb * GIB:
+        return {
+            "kind": "over",
+            "used_gb": used / GIB,
+            "quota_gb": quota_gb,
+            "url": spend_settings_url(),
+        }
+    return {}
+
+
+def _spend_banner(request):
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
         return {}

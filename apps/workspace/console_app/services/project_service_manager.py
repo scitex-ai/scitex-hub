@@ -56,7 +56,20 @@ class ProjectServiceManager:
             )
         if service_type not in AVAILABLE_SERVICE_TYPES:
             raise ValidationError(f"Invalid service type: {service_type}")
-        return jupyter_lab.start_jupyter(user, project, as_root=self.as_root)
+        # The terminal is a workload of the same isolated session: the same
+        # JupyterLab with no kernels, landing on a terminal (operator 1A).
+        # Checked before the spend gate: an invalid request has no side effect.
+        workload = (config or {}).get("workload", "jupyter")
+        if workload not in jupyter_lab.WORKLOADS:
+            raise ValidationError(f"Invalid workload: {workload}")
+        # New interactive compute: spend standing + CPU-hour caps. Raises
+        # gate.Refused, which the view returns as the shared refusal JSON.
+        from apps.infra.spend_app.services import gate
+
+        gate.require_compute(user)
+        return jupyter_lab.start_jupyter(
+            user, project, as_root=self.as_root, workload=workload
+        )
 
     def refresh_status(self, service) -> str:
         return jupyter_lab.refresh_status(service)

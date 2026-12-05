@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from apps.infra.accounts_app.models import APIKey
+from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
 
 #: The scopes the settings page offers, in the v1 grammar, plus ``mcp`` for
@@ -40,12 +40,16 @@ def handle_create_api_key(request):
         messages.error(request, f"Unknown scope(s): {', '.join(unknown)}")
         return None
 
-    _api_key_obj, full_key = APIKey.create_key(
-        user=request.user,
-        name=name,
-        # API-A005: a key nobody scoped reads, and writes nothing.
-        scopes=scopes or list(DEFAULT_SCOPES),
-    )
+    try:
+        _api_key_obj, full_key = APIKey.create_key(
+            user=request.user,
+            name=name,
+            # API-A005: a key nobody scoped reads, and writes nothing.
+            scopes=scopes or list(DEFAULT_SCOPES),
+        )
+    except APIKeyLimitReached:
+        messages.error(request, APIKey.limit_message(request.user))
+        return None
     messages.success(request, f'API key "{name}" created successfully!')
     return full_key
 

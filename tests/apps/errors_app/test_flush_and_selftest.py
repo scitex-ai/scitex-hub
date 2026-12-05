@@ -64,3 +64,15 @@ def test_selftest_creates_one_group_and_one_new_group_mail(rail):
     call_command("errors_selftest", stdout=io.StringIO())
     # Assert
     assert (ErrorGroup.objects.count(), len(mail.outbox)) == (1, 1)
+
+
+@pytest.mark.django_db
+def test_a_second_selftest_run_finds_the_existing_group(rail):
+    """Every run is the same bug, so run two must not report 'no group stored'."""
+    # Arrange
+    call_command("errors_selftest", stdout=io.StringIO())
+    out = io.StringIO()
+    # Act
+    call_command("errors_selftest", stdout=out)
+    # Assert
+    assert "existing group, count 1 -> 2" in out.getvalue()

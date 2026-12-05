@@ -113,7 +113,7 @@
                     {% if not status.terms.max_cap_usd %}
                     {% url 'accounts_app:billing' as billing_href %}
                     <p data-spend-cap="not-applicable">
-                        {% blocktrans trimmed %}Nothing is charged on your plan yet, so there is nothing to cap. Usage beyond the free allowance will be paid from prepaid credit; see <a href="{{ billing_href }}">Billing</a>.{% endblocktrans %}
+                        {% blocktrans trimmed %}Nothing is charged on the free plan, so there is nothing to cap: free usage stops at the included credit. On the monthly plan, usage beyond its included credit will be metered; see <a href="{{ billing_href }}">Billing</a>.{% endblocktrans %}
                     </p>
                     <p class="spend-note">{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
                     {% else %}

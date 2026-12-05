@@ -19,32 +19,19 @@ from apps.client_ip import get_client_ip  # noqa: F401  (re-exported for callers
 
 logger = logging.getLogger(__name__)
 
-# Default rate limits by tier
-RATE_LIMITS = {
-    "anonymous": {"requests": 30, "window": 60},  # 30/minute
-    "authenticated": {"requests": 100, "window": 60},  # 100/minute
-    "api_key_basic": {"requests": 500, "window": 60},  # 500/minute
-    "api_key_premium": {"requests": 2000, "window": 60},  # 2000/minute
-}
+# The values live in ONE place, config/settings/quotas.py ABUSE_LIMITS
+# (env-overridable). Default rate limits by tier: anonymous 30/min,
+# authenticated 100/min, API key 500 / 2000 per minute.
+from config.settings.quotas import ABUSE_LIMITS  # noqa: E402
 
-# Endpoint-specific limits (overrides tier limits)
-ENDPOINT_LIMITS = {
-    "api_search_unified": {"requests": 60, "window": 60},  # 60/minute
-    "api_search_crossref": {"requests": 30, "window": 60},  # CrossRef has strict limits
-    "api_search_semantic": {"requests": 20, "window": 60},  # Semantic Scholar limits
-    # CLI account-token mint (POST /api/me/token/) — password-gated +
-    # per-IP throttle. The view layers a SECOND per-username counter
-    # to defeat credential-stuffing across IP rotation (defense in
-    # depth per dev's 53b830f4 spec). Tight cap because every miss
-    # costs the attacker a real bcrypt round on the server.
-    "account_token_mint": {"requests": 5, "window": 60},
-    # GET /api/me/ ("who is this credential"). Cheap, read-only, but it is
-    # also a key-validity oracle, so it gets a bounded bucket rather than
-    # the tier default.
-    "api_me": {"requests": 120, "window": 60},
-    # Header command palette: one request per debounced keystroke.
-    "api_header_search": {"requests": 120, "window": 60},
-}
+RATE_LIMITS = ABUSE_LIMITS["tiers"]
+
+# Endpoint-specific limits (override the tier limits). account_token_mint
+# (POST /api/me/token/) is password-gated and tight because every miss costs a
+# bcrypt round; the view layers a second per-username counter. api_me is a
+# key-validity oracle, so it gets a bounded bucket; api_header_search is one
+# request per debounced keystroke.
+ENDPOINT_LIMITS = ABUSE_LIMITS["endpoints"]
 
 
 def get_rate_limit_key(request, endpoint_name=None):

@@ -170,6 +170,9 @@ urlpatterns = [
     # Path is configurable (ADMIN_URL_PATH); access is staff-only, enforced
     # by config.security_headers.AdminAccessMiddleware (404 for anyone else).
     path(settings.ADMIN_URL_PATH, admin.site.urls),
+    # --- Staff: grouped error store (apps/infra/errors_app). 404 for anyone
+    # without is_staff + the errors_app permission. ---
+    path("staff/errors/", include(("apps.infra.errors_app.urls", "errors_app"))),
     # --- AI Setup (AI agent configuration hub) ---
     path("ai-setup/", include("apps.infra.accounts_app.urls_ai_setup")),
     # --- Auth ---
@@ -399,8 +402,12 @@ _mcp_endpoint = HostedMcp(
     [plugin for _ref, plugin in admitted_plugins([HUB_REF]) + admitted_plugins()],
     tool_tiers=getattr(settings, "SCITEX_API_MCP_TOOL_TIERS", None),
     anonymous=bool(getattr(settings, "SCITEX_API_MCP_ANONYMOUS", False)),
-    resource_metadata_url=getattr(settings, "SCITEX_API_MCP_RESOURCE_METADATA_URL", None),
-    allowed_origins=tuple(getattr(settings, "SCITEX_API_MCP_ALLOWED_ORIGINS", ()) or ()),
+    resource_metadata_url=getattr(
+        settings, "SCITEX_API_MCP_RESOURCE_METADATA_URL", None
+    ),
+    allowed_origins=tuple(
+        getattr(settings, "SCITEX_API_MCP_ALLOWED_ORIGINS", ()) or ()
+    ),
 )
 urlpatterns[:0] = (
     [mcp_urlpattern(endpoint=_mcp_endpoint)]

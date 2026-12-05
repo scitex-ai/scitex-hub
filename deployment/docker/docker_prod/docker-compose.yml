@@ -196,6 +196,35 @@ services:
       # Measured cold migrations/static publication exceed seven minutes.
       start_period: 720s
 
+  jupyter_gateway:
+    # Notebook-site gateway (design 6.3, review H1). Same image, its own process.
+    # It mounts ONLY the JupyterLab session sockets (read-only). Never add
+    # docker.sock, the data root, munge or slurm here: a notebook user who
+    # plants a symlink can make a naive client connect to any socket this
+    # container can reach. The gateway also refuses such sockets itself.
+    # Started only with `--profile jupyter`, in the prod window (rollout plan).
+    profiles: ["jupyter"]
+    image: ${SCITEX_HUB_RESOLVED_APP_IMAGE:-scitex-hub-prod-django:latest}
+    user: "1000:991"
+    entrypoint: ["/usr/bin/tini", "--"]
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8001", "--access-log", "-", "config.asgi_jupyter:application"]
+    volumes:
+      - /var/lib/scitex-jupyter/sessions:/var/lib/scitex-jupyter/sessions:ro
+    # Its OWN minimal env file, never .env.prod: the gateway must not hold the
+    # hub's secrets (review I6). Template: ../envs/.env.jupyter-gateway.example
+    env_file:
+      - ../envs/.env.jupyter-gateway
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.settings_prod
+      - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod
+      - SCITEX_HUB_ENV=prod
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    restart: always
+    networks:
+      - scitex-network
+
   postgres:
     image: postgres:15.15-alpine@sha256:aa7b1ef595e165f0b780162e3a41edd0a7ed3ea672eb8a0f81615ba725e62bc5
     volumes:
