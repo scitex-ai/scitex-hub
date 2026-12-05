@@ -102,7 +102,7 @@ dependencies = [
     # to run writer's claim/compile tools against the caller's project store.
     # 2.49.10: a refused/failed compile says why (status `failure` field, reason
     # beside the lamp); api/annotations never 500s when its store is unavailable.
-    "scitex-writer>=2.49.10",
+    "scitex-writer>=2.49.12",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),

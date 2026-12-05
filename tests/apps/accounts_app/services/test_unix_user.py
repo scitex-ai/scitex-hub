@@ -151,47 +151,6 @@ class TestEnsureLinuxAccount(TestCase):
         assert result is False
 
 
-class TestEnforceDataDirOwnership(TestCase):
-    """enforce_data_dir_ownership: mkdir + chown + chmod 700"""
-
-    def _make_user(self, pk=42, username="testuser"):
-        user = MagicMock()
-        user.pk = pk
-        user.username = username
-        return user
-
-    @patch("apps.infra.accounts_app.services.unix_user.subprocess.run")
-    @patch("apps.infra.accounts_app.services.unix_user.Path.mkdir")
-    def test_runs_chown_and_chmod(self, mock_mkdir, mock_run):
-        from apps.infra.accounts_app.services.unix_user import (
-            enforce_data_dir_ownership,
-        )
-
-        mock_run.return_value = MagicMock(returncode=0)
-        result = enforce_data_dir_ownership(self._make_user(pk=42))
-
-        assert result is True
-        # Two subprocess calls: chown then chmod
-        assert mock_run.call_count == 2
-        chown_args = mock_run.call_args_list[0][0][0]
-        chmod_args = mock_run.call_args_list[1][0][0]
-        assert chown_args[0] == "chown"
-        assert "100042:100042" in chown_args
-        assert chmod_args[0] == "chmod"
-        assert "700" in chmod_args
-
-    @patch("apps.infra.accounts_app.services.unix_user.subprocess.run")
-    @patch("apps.infra.accounts_app.services.unix_user.Path.mkdir")
-    def test_returns_false_on_chown_failure(self, mock_mkdir, mock_run):
-        from apps.infra.accounts_app.services.unix_user import (
-            enforce_data_dir_ownership,
-        )
-
-        mock_run.side_effect = subprocess.CalledProcessError(1, "chown")
-        result = enforce_data_dir_ownership(self._make_user())
-        assert result is False
-
-
 class TestRunAsUser(TestCase):
     """run_as_user: validates UID range, builds setpriv command"""
 

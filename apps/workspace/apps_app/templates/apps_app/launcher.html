@@ -63,13 +63,16 @@
         {% endif %}
         {% if first_login %}
             {# Ask which project to open — never open one for a new account. #}
-            {% include "onboarding/first_login_welcome.html" with actions=first_login.actions workspace_host=first_login.workspace_host workspace_gb=first_login.workspace_gb active_project=first_login.active_project linux_username=first_login.linux_username %}
-        {% elif current_project and not is_guest_launcher %}
-            {# A chosen project: the welcome becomes "Continue with <project>". #}
-            {% continue_project_card current_project %}
-        {% endif %}
-        {% if first_run %}
-            {% include "apps_app/partials/first_run_checklist.html" %}
+            {# One onboarding surface: the welcome carries the checklist itself. #}
+            {% include "onboarding/first_login_welcome.html" with actions=first_login.actions storage_tier=first_login.storage_tier workspace_gb=first_login.workspace_gb active_project=first_login.active_project %}
+        {% else %}
+            {% if current_project and not is_guest_launcher %}
+                {# A chosen project: the welcome becomes "Continue with <project>". #}
+                {% continue_project_card current_project %}
+            {% endif %}
+            {% if first_run %}
+                {% include "apps_app/partials/first_run_checklist.html" %}
+            {% endif %}
         {% endif %}
         <div class="launcher-section-head">
             <h2>{% trans "All apps" %}</h2>
@@ -86,6 +89,10 @@
                 <i class="fas fa-chevron-left" aria-hidden="true"></i>
             </button>
             <div class="launcher-grid" id="launcher-grid">
+                {# While the first-login welcome is shown, an EMPTY favorites page #}
+                {# is left out: on a phone it was a screen-tall "No favorites yet" #}
+                {# under the welcome (operator onboarding review, 2026-12-05).     #}
+                {% if favorite_tiles or not first_login %}
                 <div class="launcher-page launcher-page--favorites" data-launcher-fixed-page="favorites" aria-label="{% trans 'Favorites' %}">
                     {% if favorite_tiles %}
                         <div class="launcher-group launcher-favorites-grid" role="group" aria-label="{% trans 'Favorites' %}">
@@ -99,6 +106,7 @@
                         </div>
                     {% endif %}
                 </div>
+                {% endif %}
                 {# One band per group (Foundation / Work / System, operator    #}
                 {# 2026-09-14): a 4-column grid with a soft group tint. The     #}
                 {# translated aria-label is ALSO the visible band label        #}

@@ -36,6 +36,11 @@ STEPS = (
 )
 STEP_KEYS = tuple(step.key for step in STEPS)
 STEPS_BY_KEY = {step.key: step for step in STEPS}
+#: Steps with no trace in real data, so following the link is the only signal.
+#: Every other step is read from what the user actually made
+#: (derived_completed_steps): opening Writer is not drafting a manuscript, and
+#: opening Chat is not asking the agent (onboarding review, 2026-12-05).
+FOLLOW_COMPLETES = frozenset({"open_sample_data"})
 NEW_USER_WINDOW = timedelta(days=30)
 
 
@@ -65,6 +70,10 @@ def step_target_url(step_key: str, user, project) -> str:
     if step_key == "add_references":
         return "/apps/scholar/"
     if step_key == "ask_agent":
+        # The suggested prompt names the project's sample data and manuscript,
+        # so it is only offered once a project exists.
+        if project is None:
+            return "/chat/"
         return "/chat/?" + urlencode({"prompt": SUGGESTED_AGENT_PROMPT})
     if project is None:
         return "/new/"
@@ -196,10 +205,14 @@ def derived_completed_steps(user, projects) -> set[str]:
 
 
 def checklist_context(user) -> dict:
-    """Template context for the checklist: real activity, or the stored mark as a fallback."""
+    """Template context for the checklist: real activity, plus the stored mark
+    for the steps that leave no trace (FOLLOW_COMPLETES). A mark stored by an
+    older build for any other step is ignored, so it cannot claim work that
+    was never done."""
     progress = progress_for(user)
     projects = list(_owned_projects(user)[:_PROJECTS_SCANNED])
-    done_keys = derived_completed_steps(user, projects) | set(progress.completed_steps)
+    stored = set(progress.completed_steps) & FOLLOW_COMPLETES
+    done_keys = derived_completed_steps(user, projects) | stored
     steps = [
         {
             "number": index,

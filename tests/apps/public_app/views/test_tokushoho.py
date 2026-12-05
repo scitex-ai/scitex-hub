@@ -182,25 +182,21 @@ class TestTokushohoPage:
                 "public_app/legal/tokushoho.html",
                 "ja",
                 (
-                    "ExchangeRate-API(open.er-api.com)",
-                    "あくまで目安",
-                    "実際の請求はUSDで行われます",
-                    "カード会社等が決済時に適用する為替レートや手数料によって、この概算とは異なります",
+                    "料金は米ドル建て（税込）で表示し、米ドルで決済されます",
+                    "カード会社が定めるレート",
                 ),
             ),
             (
                 "public_app/legal/tokushoho_en.html",
                 "en",
                 (
-                    "ExchangeRate-API(open.er-api.com)",
-                    "Itisaguideonly",
-                    "ActualbillingisperformedinUSD",
-                    "willdifferfromthisestimate",
+                    "PricesareshownandchargedinUSdollars(taxincluded)",
+                    "setbyyourcardissuer",
                 ),
             ),
         ],
     )
-    def test_fx_note_discloses_source_estimate_and_usd_billing(
+    def test_fx_note_states_usd_billing_and_shows_no_yen_estimate(
         self, rf, template, language, phrases
     ):
         # Arrange — operator 2026-11-16: the page says how the rate is
@@ -230,7 +226,11 @@ class TestTokushohoPage:
             html = render_to_string(template, context, request=request)
         # Assert
         squashed = "".join(html.split())
-        assert [p for p in phrases if p not in squashed] == []
+        estimate = ("円換算（参考）", "Yen(reference)", "1ドル=", "1USdollar=")
+        assert (
+            [p for p in phrases if p not in squashed],
+            [e for e in estimate if e in squashed],
+        ) == ([], [])
 
     @pytest.mark.parametrize(
         ("template", "language", "phrase"),
@@ -238,12 +238,12 @@ class TestTokushohoPage:
             (
                 "public_app/legal/tokushoho.html",
                 "ja",
-                "カード会社等が決済時に適用する為替レートや手数料によって決まります",
+                "カード会社所定の手数料がかかる場合があります",
             ),
             (
                 "public_app/legal/tokushoho_en.html",
                 "en",
-                "setbyyourcardissuer'sexchangerateandfeesatsettlement",
+                "theissuermayaddafee",
             ),
         ],
     )
@@ -359,42 +359,22 @@ class TestTokushohoPage:
                 f"pricing.json publishes {row['label']} (-> {row['label_ja']}) at "
                 f"{row['price']}, but the 特商法 page does not show it."
             )
-        # Assert — the yen reference is a DERIVED artifact (operator 2026-09-13:
-        # "price_jpy should be artifacts … USD is the SSoT"), computed in the
-        # view from the live FX rate, so its exact value is non-deterministic.
-        # We assert the deterministic structure instead: the 円換算（参考）
-        # column is present, the FX method (rate + formula) is explained, and
-        # every row shows a USD price plus a yen reference.
-        assert "円換算（参考）" in content, (
-            "the 円換算（参考） column header is missing"
-        )
-        assert "USD" in content and "円" in content
-        # The rate explanation: "1ドル = N円" + the formula + the as-of date.
-        assert re.search(r"1ドル = \d+(\.\d+)?円", content), (
-            "the FX rate is not explained"
-        )
-        assert "計算式" in content or "四捨五入" in content, (
-            "the conversion method is not explained"
-        )
+        # Assert — USD only, no yen estimate (operator 2026-12-05, uid 443):
+        # every row shows its USD price, the page carries the card-issuer
+        # conversion note, and there is no 円換算（参考） column or FX rate.
         for row in rows:
-            # USD price (deterministic) must be on the page…
-            assert row["price"] in content, (
-                f"{row['label']}: USD price {row['price']!r} missing"
-            )
-            # …and that row must carry a yen reference (digits + 円, non-empty).
-        # Every row has a non-empty yen reference in its column (the "from"
-        # rows prefix it with 〜, e.g. 〜307,500円).
-        # Free rows (the AGPL / Academic self-hosted licenses) show "—".
-        priced = [row for row in rows if row["usd_amount"]]
-        yen_cells = re.findall(r">〜?\d[\d,]*円<", content)
-        assert len(yen_cells) >= len(priced), (
-            f"expected >= {len(priced)} yen reference cells, found {len(yen_cells)}: {yen_cells}"
-        )
+            assert (
+                row["price"] in content
+            ), f"{row['label']}: USD price {row['price']!r} missing"
+        assert "円換算（参考）" not in content, "a yen estimate column is shown"
+        assert not re.search(r"1ドル = \d+(\.\d+)?円", content), "an FX rate is shown"
+        assert not re.findall(r">〜?\d[\d,]*円<", content), "yen estimate cells shown"
+        assert 'data-tokushoho-currency-note="usd"' in content
         for row in rows:
             for item in row["included"]:
-                assert item in content, (
-                    f"{row['label']}: included item {item!r} not on the page"
-                )
+                assert (
+                    item in content
+                ), f"{row['label']}: included item {item!r} not on the page"
         # Assert — the disclosures for the free plan + the monthly plan
         # (operator decision 2026-12-04, settings.CLOUD_PLAN). The 2026-09-10
         # trial/subscription rows render only with SUBSCRIPTIONS_ENABLED.
@@ -406,14 +386,17 @@ class TestTokushohoPage:
             "個別対応します",
         ):
             assert needle in content, f"{needle!r} missing from the 特商法 page"
-        for retired in ("無料トライアル期間", "30日間トライアルを一度しか利用できません"):
+        for retired in (
+            "無料トライアル期間",
+            "30日間トライアルを一度しか利用できません",
+        ):
             assert retired not in content, f"{retired!r} is still on the 特商法 page"
         # The old "free 30 days then auto-bill on day 31" model is gone.
         assert "31日目に初回の月額課金が自動で始まり" not in content
         assert "メールのリンクは必要ありません" not in content
-        assert "サブスク・学生" not in content, (
-            "the 学生 name was renamed to 学術 on 2026-09-03 (business.yaml PR #54)"
-        )
+        assert (
+            "サブスク・学生" not in content
+        ), "the 学生 name was renamed to 学術 on 2026-09-03 (business.yaml PR #54)"
         assert "審査完了後に開始" in content, (
             "The page must state that online card payment opens after the "
             "Stripe review — that is the only part still 準備中."
@@ -484,9 +467,9 @@ class TestTokushohoPage:
         )
 
         # Assert — retired
-        assert "SciTeX Lab" not in content and "100,000" not in content, (
-            "The retired Lab tier (月額 100,000円) is back on the 特商法 page."
-        )
+        assert (
+            "SciTeX Lab" not in content and "100,000" not in content
+        ), "The retired Lab tier (月額 100,000円) is back on the 特商法 page."
         # Assert — withheld (amount settled, presentation not; see pricing.json)
         for row in catalogue:
             if str(row.get("withheld", "")).strip():
@@ -501,16 +484,17 @@ class TestTokushohoPage:
             "特商法 page before then."
         )
 
-    @pytest.mark.parametrize("expected", ["Pro (Test)", "1100", "税込"])
-    def test_tokushoho_with_plans_lists_tax_inclusive_price_details(
-        self, client, settings, expected
+    @pytest.mark.parametrize("unexpected", ["Pro (Test)", "¥1100"])
+    def test_tokushoho_never_lists_the_legacy_yen_plans(
+        self, client, settings, unexpected
     ):
-        # Arrange
+        # Arrange: prices are always USD (operator 2026-12-05); configured
+        # BILLING_PLANS no longer render a yen plan list on the page.
         settings.BILLING_PLANS = TEST_PLANS
         # Act
         content = client.get(reverse("public_app:tokushoho")).content.decode("utf-8")
         # Assert
-        assert expected in content
+        assert unexpected not in content
 
     def test_tokushoho_includes_no_refund_after_delivery_clause(self, client):
         # Arrange: 返品・キャンセル特約 (grant business/legal draft)

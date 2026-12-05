@@ -81,25 +81,7 @@
                         <tr>
                             <th>{% trans "販売価格・対価" %}</th>
                             <td>
-                                {% if billing_plans %}
-                                    <ul>
-                                        {% for plan in billing_plans %}
-                                            <li>
-                                                {{ plan.name }}: ¥{{ plan.price_tax_included }}{% trans "(税込)" %}
-                                                {% if plan.interval == "month" %}
-                                                    {% trans "/ 月" %}
-                                                {% elif plan.interval == "year" %}
-                                                    {% trans "/ 年" %}
-                                                {% endif %}
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                    <p>
-                                        {% trans "最新の価格は" %}<a href="{% url 'public_app:pricing' %}">{% trans "料金ページ" %}</a>{% trans "をご確認ください。価格はすべて税込 (総額) 表示です。" %}
-                                    </p>
-                                {% else %}
-                                    <p>{% trans "下表を参照してください。価格はすべて税込 (総額) 表示です。" %}</p>
-                                {% endif %}
+                                <p>{% trans "下表を参照してください。価格はすべて税込 (総額) 表示です。" %}</p>
                                 {# Credit packs and the compile fee from settings.CREDITS (plan_facts); never restated here. #}
                                 <p data-tokushoho-credit-packs>{% trans "SciTeX Cloud 利用クレジット（前払い）:" %}
                                     {% for pack in cloud_plan.packs %}{% if pack.credit_equals_price %}{% blocktrans trimmed with price=pack.price_text %}{{ price }}（税込）{% endblocktrans %}{% else %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }}（税込）で {{ credit }} 分{% endblocktrans %}{% endif %}{% if not forloop.last %}、{% else %}。{% endif %}{% endfor %}
@@ -114,8 +96,6 @@
             </div>
         </div>
     </section>
-    {% if billing_plans %}
-    {% else %}
     <section class="price-table-section">
         <div class="container">
             <h2 class="price-table-heading">{% trans "提供サービスと料金" %}</h2>
@@ -132,7 +112,6 @@
                             <tr>
                                 <th>{% trans "内容" %}</th>
                                 <th>{% trans "料金（税込）" %}</th>
-                                <th>{% trans "円換算（参考）" %}</th>
                                 <th>{% trans "ストレージ" %}</th>
                                 <th>{% trans "計算クレジット" %}</th>
                                 <th>{% trans "超過計算" %}</th>
@@ -145,14 +124,13 @@
                                 <td class="price-cell" data-label="{% trans "料金（税込）" %}">
                                     <span class="tokushoho-sale-price">{{ row.price }}</span>
                                 </td>
-                                <td class="muted-cell" data-label="{% trans "円換算（参考）" %}">{{ row.price_jpy }}</td>
                                 <td class="muted-cell" data-label="{% trans "ストレージ" %}">{{ row.storage|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "計算クレジット" %}">{{ row.compute_credit|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "超過計算" %}">{{ row.overage|default:"—" }}</td>
                             </tr>
                             {% if row.remarks or row.description %}
                             <tr class="tokushoho-detail-row">
-                                <td class="tokushoho-detail-cell" colspan="6">
+                                <td class="tokushoho-detail-cell" colspan="5">
                                     {% comment %}
                                     備考. Rendered as a list (not a comma-joined
                                     blob). NO FALLBACK TO row.included: a row whose
@@ -177,26 +155,15 @@
                         </tbody>
                         {% endfor %}
                     </table>
-                    <p class="tokushoho-fx-note">
-                        {% if fx_rate_display %}
-                            {% blocktrans with rate=fx_rate_display date=fx_as_of_display source=fx_source_display %}
-                            料金はUSD建てで表示しています。「円換算（参考）」列は、{{ source }} が公開する
-                            為替レート 1ドル = {{ rate }}円（{{ date }}時点。当サイトは1時間ごとに取得）×
-                            USD金額 で求め、四捨五入した概算です。あくまで目安であり、
-                            円での請求額を保証するものではありません。
-                            実際の請求はUSDで行われます。円でお支払いの場合の請求額は、カード会社等が
-                            決済時に適用する為替レートや手数料によって、この概算とは異なります。
-                            {% endblocktrans %}
-                        {% else %}
-                            {% trans "料金はUSD建てで表示しています。為替レートを取得できなかったため、円換算は表示していません。実際の請求はUSDで行われます。円でお支払いの場合の請求額は、カード会社等が決済時に適用する為替レートや手数料によって決まります。" %}
-                        {% endif %}
+                    {# USD only, no yen estimate (operator 2026-12-05, uid 443). #}
+                    <p class="tokushoho-fx-note" data-tokushoho-currency-note="usd">
+                        {% trans "料金は米ドル建て（税込）で表示し、米ドルで決済されます。円換算額は、決済時にカード会社が定めるレートによって決まり、カード会社所定の手数料がかかる場合があります。" %}
                     </p>
                     <p>
                         {% trans "超過分：プランに含まれる量を超えたストレージとインターネット送信（egress）は、下記の料金表に従って従量課金します。計算クレジット・月間上限（利用者設定）・GPU／外部計算資源の課金は近日提供です。ベータ期間中は契約上の SLA はありません。" %}
                     </p>
                     <h3 class="price-table-heading">{% trans "従量料金（ストレージ・通信・計算）" %}</h3>
                     {% include "public_app/pricing_partials/rate_card.html" %}
-                    {% endif %}
             </div>
         </div>
     </section>
@@ -270,9 +237,9 @@
                                     <li>{% trans "無料プランには解約の手続きや解約料はありません。アカウントはいつでも削除できます。" %}</li>
                                     <li>{% trans "マンスリープランはいつでも解約できます。解約は次回更新の停止であり、お支払い済みの月の末日までご利用いただけます。日割りの返金はありません。無料の初月中に解約された場合、料金は発生しません。" %}</li>
                                     <li data-tokushoho-credit-refund>{% trans "購入済みのクレジットの返金・キャンセルはお受けしておりません(法令により返金が必要な場合を除きます)。" %}</li>
-                                    <li data-tokushoho-credit-forfeit>{% trans "クレジットに有効期限はありません。クレジットは SciTeX Cloud の利用料にのみ充当でき、譲渡・換金はできません。アカウントを削除した場合、未使用のクレジットは失効します。" %}</li>
+                                    <li data-tokushoho-credit-forfeit>{% trans "クレジットは本サービスの提供期間中は失効しません。クレジットは SciTeX Cloud の利用料にのみ充当でき、譲渡・換金はできません。アカウントを削除した場合、未使用のクレジットは失効します。" %}</li>
                                     <li>{% trans "本サービスは 24 時間 365 日の稼働を保証するものではありません。" %}</li>
-                                    <li>{% trans "本サービスの内容は、変更または終了することがあります。その場合は、可能な限り事前にお知らせします。" %}</li>
+                                    <li data-tokushoho-service-end>{% trans "本サービスの内容は、変更または終了することがあります。その場合は、合理的に可能な限り事前にお知らせします。ただし、セキュリティやシステム上の緊急事態の場合は、事前の通知なく本サービスを停止または終了することがあります。本サービスが終了した場合、未使用のクレジットは失効し、返金はいたしません。" %}</li>
                                 </ol>
                                 {% endif %}
                                 <p>
