@@ -76,7 +76,7 @@
 
                 <div class="settings-card" data-spend-section="summary">
                     <h2>{% blocktrans with period=status.snapshot.period %}This month ({{ period }}){% endblocktrans %}
-                        {% if status.snapshot.provisional %}<span class="spend-badge" title="{% trans 'Computed from launch and storage records until full usage metering is live.' %}">{% trans "provisional" %}</span>{% endif %}
+                        {% if status.snapshot.provisional %}<span class="spend-badge" title="{% trans 'An estimate until full usage metering is live.' %}">{% trans "estimate" %}</span>{% endif %}
                         {% if status.mode == 'shadow' %}<span class="spend-badge">{% trans "shadow mode: not enforced" %}</span>{% endif %}
                     </h2>
                     <p>
@@ -95,10 +95,10 @@
                         <tbody>
                             {% for line in lines %}
                                 <tr data-spend-line="{{ line.resource }}">
-                                    <td>{{ line.resource|capfirst }}</td>
+                                    <td>{{ line.label }}</td>
                                     <td>{{ line.quantity }} {{ line.unit }}</td>
                                     <td class="num">${{ line.amount_usd|floatformat:4 }}</td>
-                                    <td>{{ line.source }}{% if line.provisional %}<span class="spend-badge">{% trans "provisional" %}</span>{% endif %}<div class="spend-note">{{ line.note }}</div></td>
+                                    <td>{{ line.source }}{% if line.estimate %}<span class="spend-badge">{% trans "estimate" %}</span>{% endif %}<div class="spend-note">{{ line.note }}</div></td>
                                 </tr>
                             {% endfor %}
                             {% if status.snapshot.compute_credit_usd %}

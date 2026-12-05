@@ -295,11 +295,13 @@ def get_project_filesystem_manager(user):
     # traverse the directory" into an uncaught PermissionError three frames
     # below the view — a bare 500 with no indication of what is wrong.
     #
-    # That is not hypothetical: enforce_data_dir_ownership() chowns
-    # /app/data/users/<username> to uid 100000+pk and chmods it 700. When that
-    # runs with enough privilege to succeed, the web process (a different uid)
-    # is locked out of the very directory it must manage, and every page
-    # touching the workspace 500s. Say so, with the numbers needed to fix it.
+    # That is not hypothetical: an earlier provisioning step chowned
+    # /app/data/users/<username> to uid 100000+pk with mode 700 whenever it ran
+    # with enough privilege. The web process (a different uid) was then locked
+    # out of the very directory it must manage, and every page touching the
+    # workspace returned 500. The hub no longer changes ownership
+    # (unix_user.ensure_user_data_dir), but directories labelled that way can
+    # still exist. Say so, with the numbers needed to fix it.
     try:
         workspace_missing = not manager.base_path.exists()
     except PermissionError as exc:
@@ -312,11 +314,12 @@ def get_project_filesystem_manager(user):
             f"Cannot access the workspace for user {user.username!r} at "
             f"{manager.base_path}: {exc.strerror}. This process runs as "
             f"uid {os.getuid()} and {owner_hint}. The directory exists but is "
-            f"not traversable by this process — most likely its ownership or "
-            f"mode was enforced for a different uid (see "
-            f"accounts_app.services.unix_user.enforce_data_dir_ownership, "
-            f"which sets owner 100000+user.pk and mode 700). Fix the ownership "
-            f"or the mode; creating the directory again will not help."
+            f"not traversable by this process — most likely it is owned by a "
+            f"different uid with a private mode (the hub must own its user "
+            f"data directories; see "
+            f"accounts_app.services.unix_user.ensure_user_data_dir). Fix the "
+            f"ownership or the mode on the host; creating the directory again "
+            f"will not help."
         ) from exc
 
     if workspace_missing:

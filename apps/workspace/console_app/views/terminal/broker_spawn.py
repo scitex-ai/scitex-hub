@@ -29,6 +29,7 @@ from .decline import send_decline
 from .execution import (
     check_slurm_status,
     exec_slurm_shell,
+    require_base_container,
     select_container,
 )
 from .workspace import ensure_workspace
@@ -138,8 +139,10 @@ async def spawn_via_broker(consumer):
         await send_decline(consumer, stage, exc, code=4010)
         return
 
+    # The broker session runs the base image (SLURM_CONTAINER_PATH below), so
+    # availability is decided by that image alone.
     try:
-        await asyncio.to_thread(select_container, user_data_dir, project_dir)
+        await asyncio.to_thread(require_base_container)
     except Exception as e:
         from .execution import ContainerNotFoundError
 
