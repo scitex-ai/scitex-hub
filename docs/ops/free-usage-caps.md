@@ -42,6 +42,7 @@ as a Django message, or as the SDK's `host.<code>` problem.
 | Writer full compile | 900 s, 1 at a time (`SCITEX_HUB_QUOTA_COMPILE_MAX_SECONDS`, `..._MAX_CONCURRENT_COMPILES`) | `compilation._compile_admission` (+ `gate.require_compute`) | yes |
 | Jupyter | 1 per project, 2 site-wide, 1 CPU, 2 GB, 60 min (`SCITEX_HUB_JUPYTER_*`) | `jupyter_lab/_isolated.py`; spend + CPU-hours at `ProjectServiceManager.start_service` | yes |
 | /api/v1 rate | anonymous 30/min and 1000/day; member 120/min and 10k/day; paid 600/min (`SCITEX_HUB_API_*`) | scitex-sdk `TierRateLimiter` | yes |
+| Anonymous compile pool | OFF (`SCITEX_HUB_ANON_COMPILE_ENABLED`); when on: 3 a day and 1 at a time per IP, 1000 USD/month hard stop (`SCITEX_HUB_ANON_COMPILE_MONTHLY_USD`), daily alert above 50 USD; `pdf-compile-anon` profile 10 pages, 60 s | `spend_app/services/anon_compile.admit`; settings `ANON_COMPILE` in `settings_api_tier.py`. No public-tier entry opens `writer.compiles.create` to anonymous callers yet | no (flag off) |
 | Scholar / me / token-mint rate | anonymous 30, user 100, key 500/2000 per min; search 60, token mint 5 (+5 per username per 15 min), `api_me` 120 (`SCITEX_HUB_RATE_*`) | `scholar_app/middleware/rate_limit.py` `@rate_limit` | yes |
 | Failed API keys per IP | 30 per 15 min (`SCITEX_HUB_RATE_FAILED_KEY_*`) | `accounts_app/auth.resolve_api_key` | yes |
 | Signup verification resends | 3 per address per hour (`SCITEX_HUB_RATE_SIGNUP_RESENDS`) | `pending_signup.consume_resend_budget` | yes |
