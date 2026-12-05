@@ -98,8 +98,10 @@
                                 {% endif %}
                                 {# Credit packs and the compile fee from settings.CREDITS (plan_facts); never restated here. #}
                                 <p data-tokushoho-credit-packs>{% trans "SciTeX Cloud usage credit (prepaid):" %}
-                                    {% for pack in cloud_plan.packs %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }} (tax incl.) for {{ credit }} of credit{% endblocktrans %}{% if not forloop.last %}; {% else %}.{% endif %}{% endfor %}
-                                    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_usd|floatformat:2 %}PDF compile API: ${{ fee }} of credit per accepted compile; failed or refused calls are free.{% endblocktrans %}{% endif %}
+                                    {% for pack in cloud_plan.packs %}{% if pack.credit_equals_price %}{{ pack.price_text }}{% else %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }} for {{ credit }} of credit{% endblocktrans %}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                                    {% if cloud_plan.packs_credit_equals_price %}{% trans "(tax included), giving the same amount of credit." %}{% else %}{% trans "(tax included)." %}{% endif %}
+                                    {% trans "Charged in US dollars; the amount in yen or your currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}
+                                    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}PDF compile API: {{ fee }} of credit per accepted compile; failed or refused calls are free.{% endblocktrans %}{% endif %}
                                     {% trans "The free plan's monthly credit is used first." %}</p>
                             </td>
                         </tr>
@@ -239,8 +241,10 @@
                                 <ol>
                                     <li>{% trans "The free plan has no cancellation procedure and no cancellation fee. You can delete your account at any time." %}</li>
                                     <li>{% trans "The monthly plan can be cancelled anytime. Cancelling stops the next renewal; you can use the plan until the end of the month you have paid for, with no pro-rata refund. Cancelling during the free first month costs nothing." %}</li>
-                                    <li data-tokushoho-credit-refund>{% trans "Purchased usage credit is non-refundable, except where a refund is required by law (for example, if the service is defective or not provided)." %}</li>
-                                    <li>{% trans "Usage credit never expires. It can be used only for SciTeX Cloud fees and cannot be transferred or exchanged for cash." %}</li>
+                                    <li data-tokushoho-credit-refund>{% trans "Purchased credit is not refundable or cancellable, except where a refund is required by law." %}</li>
+                                    <li data-tokushoho-credit-forfeit>{% trans "Credit does not expire, can be used only for SciTeX Cloud fees, and cannot be transferred or exchanged for cash. Deleting your account forfeits unused credit." %}</li>
+                                    <li>{% trans "The service is not guaranteed to be available 24/7." %}</li>
+                                    <li>{% trans "The service may change or end; where possible, we give notice in advance." %}</li>
                                 </ol>
                                 {% endif %}
                                 <p>

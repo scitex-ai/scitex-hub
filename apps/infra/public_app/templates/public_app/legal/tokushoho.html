@@ -102,9 +102,11 @@
                                 {% endif %}
                                 {# Credit packs and the compile fee from settings.CREDITS (plan_facts); never restated here. #}
                                 <p data-tokushoho-credit-packs>{% trans "SciTeX Cloud 利用クレジット（前払い）:" %}
-                                    {% for pack in cloud_plan.packs %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }}（税込）で {{ credit }} 分{% endblocktrans %}{% if not forloop.last %}、{% else %}。{% endif %}{% endfor %}
-                                    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_usd|floatformat:2 %}PDF コンパイル API: 受付に成功したコンパイル 1 回につき ${{ fee }} 分のクレジットを残高から差し引きます。失敗・拒否された呼び出しには課金しません。{% endblocktrans %}{% endif %}
-                                    {% trans "無料プランには毎月の無料クレジットが含まれ、無料クレジットから先に使われます。" %}</p>
+                                    {% for pack in cloud_plan.packs %}{% if pack.credit_equals_price %}{% blocktrans trimmed with price=pack.price_text %}{{ price }}（税込）{% endblocktrans %}{% else %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }}（税込）で {{ credit }} 分{% endblocktrans %}{% endif %}{% if not forloop.last %}、{% else %}。{% endif %}{% endfor %}
+                                    {% if cloud_plan.packs_credit_equals_price %}{% trans "購入額と同額のクレジットが付与されます。" %}{% endif %}
+                                    {% trans "米ドル建てで決済され、円換算額は決済時にカード会社が定めるレートによって決まり、カード会社所定の手数料がかかる場合があります。" %}
+                                    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}PDF コンパイル API: 受付に成功したコンパイル 1 回につき {{ fee }} 分のクレジットを残高から差し引きます（失敗・拒否された呼び出しには課金しません）。{% endblocktrans %}{% endif %}
+                                    {% trans "無料プランの毎月の無料クレジットが先に使われます。" %}</p>
                             </td>
                         </tr>
                     </table>
@@ -267,8 +269,10 @@
                                 <ol>
                                     <li>{% trans "無料プランには解約の手続きや解約料はありません。アカウントはいつでも削除できます。" %}</li>
                                     <li>{% trans "マンスリープランはいつでも解約できます。解約は次回更新の停止であり、お支払い済みの月の末日までご利用いただけます。日割りの返金はありません。無料の初月中に解約された場合、料金は発生しません。" %}</li>
-                                    <li data-tokushoho-credit-refund>{% trans "購入した利用クレジットは返金いたしません。ただし、サービスに瑕疵がある場合やサービスが提供されなかった場合など、法令により返金が必要な場合を除きます。" %}</li>
-                                    <li>{% trans "利用クレジットに有効期限はありません。クレジットは SciTeX Cloud の利用料にのみ充当でき、譲渡・換金はできません。" %}</li>
+                                    <li data-tokushoho-credit-refund>{% trans "購入済みのクレジットの返金・キャンセルはお受けしておりません(法令により返金が必要な場合を除きます)。" %}</li>
+                                    <li data-tokushoho-credit-forfeit>{% trans "クレジットに有効期限はありません。クレジットは SciTeX Cloud の利用料にのみ充当でき、譲渡・換金はできません。アカウントを削除した場合、未使用のクレジットは失効します。" %}</li>
+                                    <li>{% trans "本サービスは 24 時間 365 日の稼働を保証するものではありません。" %}</li>
+                                    <li>{% trans "本サービスの内容は、変更または終了することがあります。その場合は、可能な限り事前にお知らせします。" %}</li>
                                 </ol>
                                 {% endif %}
                                 <p>

@@ -113,14 +113,8 @@ def test_pricing_page_shows_no_jpy_price_band_or_retired_enterprise_floor(
 ):
     # Arrange
     commercial_price = "$2,400/yr"
-    # Credit packs are priced in yen by operator decision (2026-12-04, uid
-    # 415): their one sentence (pricing_partials/credit_packs_story.html) is
-    # exempt; no other yen figure may appear.
-    packs = re.compile(
-        r'(?s)<span class="credit-packs-story".*?<!--/credit-packs-story-->'
-    )
     # Act
-    visible = _visible(packs.sub(" ", _get(client, "pricing", language)))
+    visible = _visible(_get(client, "pricing", language))
     # Assert
     assert (JPY_BAND.findall(visible), commercial_price in visible) == ([], False)
 

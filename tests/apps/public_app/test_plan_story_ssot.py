@@ -61,6 +61,11 @@ BANNED = {
         r"credit (?:expires|will expire|is valid for|is valid until)", re.I
     ),
     "有効期限あり": re.compile(r"有効期限(?:は\s*\d|があります)"),
+    # No hardship exceptions and no outage compensation (uids 426, 431).
+    "hardship": re.compile(r"hardship|case[- ]by[- ]case", re.I),
+    "outage compensation": re.compile(
+        r"compensat|re-?credit(?:ed)?\b|refunded or re-credited|補填", re.I
+    ),
 }
 
 #: A storage ALLOWANCE stated in prose ("16 GB of storage", "storage 16 GB",
@@ -341,17 +346,54 @@ PACK_PAGES = ("pricing", "billing", "tokushoho", "tokushoho_en")
 FEE_PAGES = PACK_PAGES + ("terms",)
 
 
+def _amount(text: str) -> re.Pattern:
+    """``USD 3`` but not the start of ``USD 30``."""
+    return re.compile(re.escape(text) + r"(?![\d.])")
+
+
 def _pack_misses(pages, facts) -> list:
-    fee = f"${facts.compile_fee_usd:.2f}"
     misses = [
         (name, value)
         for name in PACK_PAGES
         for pack in facts.packs
         for value in (pack.price_text, pack.credit_text)
-        if value not in pages[name]
+        if not _amount(value).search(pages[name])
     ]
-    misses += [(name, fee) for name in FEE_PAGES if fee not in pages[name]]
+    misses += [
+        (name, facts.compile_fee_text)
+        for name in FEE_PAGES
+        if not _amount(facts.compile_fee_text).search(pages[name])
+    ]
     return misses
+
+
+def test_packs_are_charged_in_usd_from_the_one_settings_place(settings):
+    # Arrange
+    rows = settings.CREDITS["packs"]
+    # Act
+    observed = [(sorted(row), row["price_usd"], row["credit_usd"]) for row in rows]
+    # Assert
+    assert observed == [
+        (["credit_usd", "id", "price_usd"], "3.00", "3.00"),
+        (["credit_usd", "id", "price_usd"], "10.00", "10.00"),
+        (["credit_usd", "id", "price_usd"], "30.00", "30.00"),
+    ]
+
+
+@pytest.mark.django_db
+def test_terms_and_both_tokushoho_pages_say_account_deletion_forfeits_credit(
+    plan_defaults, django_user_model
+):
+    # Arrange
+    needles = {
+        "terms": "Deleting your account forfeits unused Credit.",
+        "tokushoho_en": "Deleting your account forfeits unused credit.",
+        "tokushoho": "アカウントを削除した場合、未使用のクレジットは失効します。",
+    }
+    # Act
+    pages = _render_all(django_user_model, "plan-forfeit")
+    # Assert
+    assert [name for name, text in needles.items() if text not in pages[name]] == []
 
 
 @pytest.mark.django_db
@@ -375,20 +417,12 @@ def test_changing_the_packs_and_fee_changes_every_page_and_leaves_no_old_value(
     old = plan_facts()
     plan_defaults.CREDITS = {
         **plan_defaults.CREDITS,
-        "packs": [{"id": "pack-test-2500", "credit_usd": "15.50", "price_jpy": 2500}],
+        "packs": [{"id": "pack-test", "credit_usd": "2.75", "price_usd": "2.50"}],
         "operation_fees_usd": {"writer.compiles.create": "0.25"},
     }
     new = plan_facts()
-    stale = [
-        re.compile(re.escape(text))
-        for pack in old.packs
-        for text in (pack.price_text, f"{pack.credit_text} of credit")
-    ]
-    # The old fee as a fee ("$0.10 of credit" / "$0.10 分"), not any $0.10
-    # elsewhere on the page (a storage rate may share the figure).
-    stale.append(
-        re.compile(re.escape(f"${old.compile_fee_usd:.2f}") + r"\s*(?:of [Cc]redit|分)")
-    )
+    stale = [_amount(text) for pack in old.packs for text in (pack.price_text,)]
+    stale.append(_amount(old.compile_fee_text))
     # Act
     pages = _render_all(django_user_model, "plan-packs-changed")
     pages.pop("api_me")

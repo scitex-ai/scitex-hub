@@ -363,17 +363,17 @@ CREDITS = {
     # Credit-pack purchase through Stripe Checkout (one-time payment, TEST
     # keys only). OFF by default: the UI says "payments coming soon".
     "purchases_enabled": _credits_flag("SCITEX_HUB_CREDITS_PURCHASES_ENABLED"),
-    # Prepaid credit packs (operator 2026-12-04 uid 415). price_jpy is tax
-    # included (税込); JPY is zero-decimal. THE one place pack sizes and prices
-    # are set: every page reads them through plan_facts.credit_packs(), so a
-    # change is this single edit (sizes may still change). Purchased credit
-    # never expires and is non-refundable except where the law requires it
-    # (operator 2026-12-04 uid 417).
+    # Prepaid credit packs, charged in USD, tax included (operator 2026-12-04,
+    # uid 431: "always USD"). THE one place pack sizes and prices are set:
+    # every page reads them through plan_facts.credit_packs(), so a change is
+    # this single edit. Purchased credit never expires and is not refundable
+    # except where the law requires; deleting the account forfeits it.
     "packs": _credits_json(
         "SCITEX_HUB_CREDITS_PACKS",
         [
-            {"id": "pack-jpy-1000", "credit_usd": "6.00", "price_jpy": 1000},
-            {"id": "pack-jpy-3000", "credit_usd": "18.00", "price_jpy": 3000},
+            {"id": "pack-3usd", "credit_usd": "3.00", "price_usd": "3.00"},
+            {"id": "pack-10usd", "credit_usd": "10.00", "price_usd": "10.00"},
+            {"id": "pack-30usd", "credit_usd": "30.00", "price_usd": "30.00"},
         ],
     ),
 }

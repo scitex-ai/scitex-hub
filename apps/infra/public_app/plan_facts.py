@@ -98,22 +98,33 @@ class Plan:
 
 @dataclass(frozen=True)
 class CreditPackFact:
-    """A prepaid credit pack as pages state it (settings.CREDITS["packs"])."""
+    """A prepaid credit pack as pages state it (settings.CREDITS["packs"]).
+
+    Packs are charged in USD, tax included (operator 2026-12-04, uid 431).
+    """
 
     id: str
     credit_usd: Decimal
-    price_jpy: int | None
-    price_usd: Decimal | None
+    price_usd: Decimal
 
     @property
     def price_text(self) -> str:
-        if self.price_jpy is not None:
-            return f"¥{self.price_jpy:,}"
-        return f"${self.price_usd:.2f}"
+        return usd_text(self.price_usd)
 
     @property
     def credit_text(self) -> str:
-        return f"${self.credit_usd:.2f}"
+        return usd_text(self.credit_usd)
+
+    @property
+    def credit_equals_price(self) -> bool:
+        return self.credit_usd == self.price_usd
+
+
+def usd_text(amount: Decimal) -> str:
+    """``USD 3`` / ``USD 2.50``: whole dollars without cents, as the copy reads."""
+    if amount == amount.to_integral_value():
+        return f"USD {int(amount)}"
+    return f"USD {amount:.2f}"
 
 
 def credit_packs() -> tuple[CreditPackFact, ...]:
@@ -123,14 +134,7 @@ def credit_packs() -> tuple[CreditPackFact, ...]:
         CreditPackFact(
             id=row["id"],
             credit_usd=Decimal(str(row["credit_usd"])),
-            price_jpy=(
-                int(row["price_jpy"]) if row.get("price_jpy") is not None else None
-            ),
-            price_usd=(
-                Decimal(str(row["price_usd"]))
-                if row.get("price_usd") is not None
-                else None
-            ),
+            price_usd=Decimal(str(row["price_usd"])),
         )
         for row in rows
     )
@@ -159,6 +163,15 @@ class PlanFacts:
     plans: tuple[Plan, ...] = ()
     packs: tuple[CreditPackFact, ...] = ()
     compile_fee_usd: Decimal | None = None
+
+    @property
+    def packs_credit_equals_price(self) -> bool:
+        """Every pack gives credit equal to its price (state it once)."""
+        return all(p.credit_equals_price for p in self.packs)
+
+    @property
+    def compile_fee_text(self) -> str:
+        return "" if self.compile_fee_usd is None else usd_text(self.compile_fee_usd)
 
     @property
     def free(self) -> Plan:
