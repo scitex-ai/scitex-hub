@@ -13,13 +13,14 @@ Kept apart from ``services/jupyter`` (notebook execution helpers), which
 imports nbconvert at package import time.
 """
 
-from ._access import SERVICE_TYPE, has_project_access
+from ._access import SERVICE_TYPE, WORKLOADS, has_project_access
 from ._launch import start_jupyter
 from ._settings import JupyterNotConfigured, JupyterSettings, load_settings
 from ._status import refresh_status, stop_service
 
 __all__ = [
     "SERVICE_TYPE",
+    "WORKLOADS",
     "JupyterNotConfigured",
     "JupyterSettings",
     "has_project_access",

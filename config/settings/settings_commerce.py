@@ -279,31 +279,62 @@ SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 # ---------------------------------------
 # SciTeX Cloud plan facts — THE single source of truth for the plan story
 # ---------------------------------------
-# Operator decision 2026-12-04 (card hub-ux-pricing-story-inconsistent-20261204):
-# SciTeX Cloud is ONE free plan plus prepaid credits. Usage beyond the free
-# allowance is paid from prepaid credit; there are no subscriptions, and card
-# payment is not live yet ("coming soon", contact us meanwhile).
+# Operator decision 2026-12-04 (cards hub-ux-pricing-story-inconsistent-20261204,
+# hub-ux-monthly-plan-model-20261204): a small FREE plan plus ONE cheap MONTHLY
+# plan. The monthly plan includes usage credit, its first month is free, it can
+# be cancelled anytime, and usage beyond the included credit is metered. Card
+# payment is not live: the monthly plan is shown, subscribing is "coming soon"
+# (contact us meanwhile). Nothing here enables billing; Stripe stays behind
+# CREDITS["purchases_enabled"] / SUBSCRIPTIONS_ENABLED (both off).
 #
 # Every user-facing surface (landing, signup, pricing, Billing, Spend controls,
-# the first-login welcome, the 特商法 pages, /api/me) reads the plan through
-# apps.infra.public_app.plan_facts.plan_facts(), exposed to templates as
-# ``cloud_plan`` by the context processor of the same module. No template
-# hard-codes the plan name, an allowance or the payment state.
+# the first-login welcome, the 特商法 pages, /api/me) reads the plans through
+# apps.infra.public_app.plan_facts (templates: {% get_cloud_plan %}); the shared
+# wording is public_app/pricing_partials/cloud_plan_story.html. No template
+# hard-codes a plan name, a price, an allowance or the payment state.
 #
-# The two allowances are NOT restated here, because each already has an owner
-# that enforces it, and a second copy is how the story drifted apart:
+# The FREE plan's allowances are NOT restated here: each has an owner that
+# enforces it, and a second copy is how the story drifted apart:
 #   * free storage = the ENFORCED storage quota (config/settings/quotas.py,
 #     STORAGE_QUOTAS["total_gb"], per-user overrides in console_app.UserQuota);
 #   * free monthly compute credit = CREDITS["free_monthly_grant_usd"] below
 #     (unset = the catalog's Free-plan included_compute_credit).
+# A MONTHLY amount left as None renders as "to be announced" until the
+# operator sets it.
 CLOUD_PLAN = {
-    # Stable id reported by /api/me ("plan") and used in data-* markers.
+    # The plan every account is on today (one of "plans" below): /api/me
+    # "plan", data-* markers.
     "id": "free",
-    "name": "SciTeX Cloud Free",
-    # How usage beyond the free allowance is paid.
-    "credit_model": "prepaid",
+    # Usage beyond an included allowance is metered (Free: none beyond it).
+    "credit_model": "metered",
     # Where to go while card payment is not live.
     "contact_url_name": "public_app:contact",
+    # The plans offered, in display order.
+    "plans": [
+        {
+            "id": "free",
+            "name": "SciTeX Cloud Free",
+            "price_usd_month": 0,
+            "trial_days": 0,
+            "cancel_anytime": True,
+            # Free usage stops at the included credit: no overage, and the
+            # balance never goes below zero.
+            "overage": "none",
+        },
+        {
+            "id": "monthly",
+            "name": "SciTeX Cloud Monthly",
+            # None = "to be announced" (operator to set).
+            "price_usd_month": None,
+            "storage_gb": None,
+            "included_credit_usd": None,
+            # The first month is free.
+            "trial_days": 30,
+            "cancel_anytime": True,
+            # Usage beyond the included credit is metered at the rate card.
+            "overage": "metered",
+        },
+    ],
 }
 
 CREDITS = {

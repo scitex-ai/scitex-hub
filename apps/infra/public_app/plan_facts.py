@@ -1,15 +1,18 @@
-"""The SciTeX Cloud plan story, from ONE place (settings.CLOUD_PLAN).
+"""The SciTeX Cloud plans, from ONE place (settings.CLOUD_PLAN).
 
-Operator decision 2026-12-04: a free plan plus prepaid credits, no
-subscriptions, card payment not live yet. Every surface that talks about the
-plan — landing, signup, pricing, Billing, Spend controls, the first-login
-welcome, the 特商法 pages and ``/api/me`` — reads :func:`plan_facts`
-(templates through ``{% load plan_facts %}{% get_cloud_plan as cloud_plan %}``,
-see ``templatetags/plan_facts.py``), so the
-copy cannot disagree with itself again (card
-hub-ux-pricing-story-inconsistent-20261204).
+Operator decision 2026-12-04: a small FREE plan plus ONE cheap MONTHLY plan
+(included usage credit, first month free, cancel anytime, usage beyond the
+included credit metered). Card payment is not live yet, so subscribing is
+"coming soon". Every surface that talks about the plans — landing, signup,
+pricing, Billing, Spend controls, the first-login welcome, the 特商法 pages and
+``/api/me`` — reads :func:`plan_facts` (templates through
+``{% load plan_facts %}{% get_cloud_plan as cloud_plan %}``, see
+``templatetags/plan_facts.py``), so the copy cannot disagree with itself
+again (cards hub-ux-pricing-story-inconsistent-20261204,
+hub-ux-monthly-plan-model-20261204).
 
-The allowances are read from the code that ENFORCES them, never restated:
+The FREE plan's allowances are read from the code that ENFORCES them, never
+restated:
 
 * ``storage_gb``  — the storage quota the upload gate enforces
   (``config/settings/quotas.py``; per-user overrides in ``UserQuota``);
@@ -17,7 +20,11 @@ The allowances are read from the code that ENFORCES them, never restated:
   (``spend_app.credits.config.free_monthly_grant_usd``);
 * ``payment_live`` — whether credit can actually be bought
   (``spend_app.credits.config.purchases_enabled``; False by default);
-* ``subscriptions`` — ``SUBSCRIPTIONS_ENABLED``, off by operator direction.
+* ``subscriptions`` — whether subscribing is live
+  (``SUBSCRIPTIONS_ENABLED``, off by operator direction).
+
+The MONTHLY plan's amounts come from ``CLOUD_PLAN["plans"]``; an amount left as
+``None`` is "to be announced" (``Plan.*_tba``).
 """
 
 from __future__ import annotations
@@ -30,6 +37,66 @@ from django.utils.translation import gettext
 
 
 @dataclass(frozen=True)
+class Plan:
+    """One offered plan. ``None`` amounts are "to be announced"."""
+
+    id: str
+    name: str
+    price_usd_month: Decimal | None
+    storage_gb: int | None
+    included_credit_usd: Decimal | None
+    trial_days: int
+    cancel_anytime: bool
+    overage: str  # "none" (stops at the allowance) | "metered"
+
+    @property
+    def is_free(self) -> bool:
+        return self.price_usd_month is not None and self.price_usd_month == 0
+
+    @property
+    def price_tba(self) -> bool:
+        return self.price_usd_month is None
+
+    @property
+    def storage_tba(self) -> bool:
+        return self.storage_gb is None
+
+    @property
+    def credit_tba(self) -> bool:
+        return self.included_credit_usd is None
+
+    @property
+    def first_month_free(self) -> bool:
+        return self.trial_days >= 28
+
+    @property
+    def metered(self) -> bool:
+        return self.overage == "metered"
+
+    # Display strings: every surface renders these, so "to be announced" and
+    # the number formats are written once.
+    @property
+    def price_text(self) -> str:
+        if self.price_tba:
+            return gettext("to be announced")
+        if self.is_free:
+            return gettext("free")
+        return gettext("$%(usd)s per month") % {"usd": f"{self.price_usd_month:.2f}"}
+
+    @property
+    def storage_text(self) -> str:
+        if self.storage_tba:
+            return gettext("to be announced")
+        return gettext("%(gb)s GB") % {"gb": self.storage_gb}
+
+    @property
+    def credit_text(self) -> str:
+        if self.credit_tba:
+            return gettext("to be announced")
+        return f"${self.included_credit_usd:.2f}"
+
+
+@dataclass(frozen=True)
 class PlanFacts:
     id: str
     name: str
@@ -39,6 +106,21 @@ class PlanFacts:
     payment_live: bool
     subscriptions: bool
     contact_url: str
+    plans: tuple[Plan, ...] = ()
+
+    @property
+    def free(self) -> Plan:
+        return self.plan("free")
+
+    @property
+    def monthly(self) -> Plan:
+        return self.plan("monthly")
+
+    def plan(self, plan_id: str) -> Plan:
+        for plan in self.plans:
+            if plan.id == plan_id:
+                return plan
+        raise KeyError(f"CLOUD_PLAN has no plan {plan_id!r}")
 
 
 def _cloud_plan() -> dict:
@@ -49,6 +131,21 @@ def _cloud_plan() -> dict:
             "for the plan story (config/settings/settings_commerce.py)."
         )
     return plan
+
+
+def current_plan_name() -> str:
+    """The current plan's (untranslated) name, straight from CLOUD_PLAN.
+
+    For the catalog overlay (``pricing._apply_plan_facts``), which cannot call
+    :func:`plan_facts`: the free credit fallback reads the catalog itself.
+    """
+    plan = _cloud_plan()
+    for entry in plan.get("plans") or ():
+        if entry["id"] == plan["id"]:
+            return entry["name"]
+    raise RuntimeError(
+        f"CLOUD_PLAN['id'] = {plan['id']!r} is not one of CLOUD_PLAN['plans']."
+    )
 
 
 def free_storage_gb(user=None) -> int:
@@ -66,6 +163,33 @@ def free_storage_gb(user=None) -> int:
     return int(STORAGE_QUOTAS["total_gb"])
 
 
+def _dec(value) -> Decimal | None:
+    return None if value is None else Decimal(str(value))
+
+
+def _plans(entries, *, free_storage: int, free_credit: Decimal) -> tuple[Plan, ...]:
+    plans = []
+    for entry in entries:
+        is_free = entry["id"] == "free"
+        plans.append(
+            Plan(
+                id=entry["id"],
+                name=gettext(entry["name"]),
+                price_usd_month=_dec(entry.get("price_usd_month")),
+                # The Free plan's allowances are the enforced ones, never a
+                # second copy in CLOUD_PLAN.
+                storage_gb=free_storage if is_free else entry.get("storage_gb"),
+                included_credit_usd=(
+                    free_credit if is_free else _dec(entry.get("included_credit_usd"))
+                ),
+                trial_days=int(entry.get("trial_days") or 0),
+                cancel_anytime=bool(entry.get("cancel_anytime")),
+                overage=entry.get("overage", "none"),
+            )
+        )
+    return tuple(plans)
+
+
 def plan_facts(user=None) -> PlanFacts:
     from django.urls import reverse
 
@@ -73,14 +197,45 @@ def plan_facts(user=None) -> PlanFacts:
     from apps.infra.spend_app.credits import config as credits
 
     plan = _cloud_plan()
+    storage = free_storage_gb(user)
+    credit = credits.free_monthly_grant_usd()
+    plans = _plans(plan.get("plans") or (), free_storage=storage, free_credit=credit)
+    current = next((p for p in plans if p.id == plan["id"]), None)
+    if current is None:
+        raise RuntimeError(
+            f"CLOUD_PLAN['id'] = {plan['id']!r} is not one of CLOUD_PLAN['plans']."
+        )
     return PlanFacts(
         id=plan["id"],
-        # Translated at call time (EN source "SciTeX Cloud Free"; ja catalog).
-        name=gettext(plan["name"]),
+        # The current plan's name, translated at call time (ja catalog).
+        name=current.name,
         credit_model=plan["credit_model"],
-        storage_gb=free_storage_gb(user),
-        compute_credit_usd=credits.free_monthly_grant_usd(),
+        storage_gb=storage,
+        compute_credit_usd=credit,
         payment_live=credits.purchases_enabled(),
         subscriptions=subscriptions_enabled(),
         contact_url=reverse(plan["contact_url_name"]),
+        plans=plans,
     )
+
+
+def plans_payload(facts: PlanFacts) -> list[dict]:
+    """The plans as JSON (``/api/me``): ``None`` = to be announced."""
+
+    def num(value):
+        return None if value is None else str(value)
+
+    return [
+        {
+            "id": p.id,
+            "name": p.name,
+            "price_usd_month": num(p.price_usd_month),
+            "storage_gb": p.storage_gb,
+            "included_credit_usd": num(p.included_credit_usd),
+            "trial_days": p.trial_days,
+            "cancel_anytime": p.cancel_anytime,
+            "overage": p.overage,
+            "subscribe_live": p.is_free or facts.subscriptions,
+        }
+        for p in facts.plans
+    ]

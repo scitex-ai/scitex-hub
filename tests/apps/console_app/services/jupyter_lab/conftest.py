@@ -76,6 +76,17 @@ class LoopbackJupyter:
         self.thread.join(timeout=5)
 
 
+HUB_ORIGIN = "https://hub.example.org"
+
+
+@pytest.fixture(autouse=True)
+def hub_origin(settings):
+    """Every isolated setup needs the hub's own origin (review N5, L1); tests
+    that exercise its absence or a specific value override it."""
+    settings.SCITEX_HUB_JUPYTER_HUB_ORIGIN = HUB_ORIGIN
+    return HUB_ORIGIN
+
+
 @pytest.fixture
 def upstream():
     server = LoopbackJupyter()

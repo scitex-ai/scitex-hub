@@ -98,7 +98,7 @@ class TestPricingPage:
         # Act
         content = client.get(reverse("public_app:pricing")).content.decode("utf-8")
         # Assert
-        assert ("One free plan, plus prepaid credit" in content, "data-payment-state=\"coming-soon\"" in content) == (True, True)
+        assert ("A free plan, and one monthly plan" in content, "data-payment-state=\"coming-soon\"" in content) == (True, True)
 
     def test_pricing_without_plans_links_to_contact_page(self, client, settings):
         # Arrange

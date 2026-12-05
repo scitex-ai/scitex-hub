@@ -102,15 +102,24 @@ def _render_api_docs(request, section=None):
 
     current = section if get_section(section) else API_DOC_DEFAULT_SECTION
     info = get_section(current)
-    legacy = current != "interfaces"
+    # Only sections whose examples are tested against live routes render
+    # their content; the others keep their URL but show the legacy notice.
+    legacy = not info.get("verified", False)
     return render(
         request,
         "public_app/pages/api_docs_section.html",
         {
-            "section_title": info["title"],
-            "section_template": "public_app/pages/api-docs-partials/legacy_reference.html"
-            if legacy
-            else info["template"],
+            "section_title": info["text"],
+            "section_template": (
+                "public_app/pages/api-docs-partials/legacy_reference.html"
+                if legacy
+                else info["template"]
+            ),
+            # The landing leads with Getting Started; the provider reference
+            # follows it on the same page.
+            "show_reference": current == API_DOC_DEFAULT_SECTION,
+            "getting_started": get_section("getting-started"),
+            "interfaces": get_section("interfaces"),
             "current_section": current,
             "sections": get_all_sections(),
             "version": _hub_version(),
@@ -177,7 +186,7 @@ def scitex_api_keys(request):
     Allows users to create, view, and manage their SciTeX API keys
     for programmatic access to Scholar, Code, Viz, and Writer services.
     """
-    from apps.infra.accounts_app.models import APIKey
+    from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 
     # Handle POST requests (create new API key)
     if request.method == "POST":
@@ -190,11 +199,15 @@ def scitex_api_keys(request):
                 return redirect("public_app:scitex_api_keys")
 
             # Create new API key
-            api_key, full_key = APIKey.create_key(
-                user=request.user,
-                name=name,
-                scopes=["scholar:read", "scholar:write"],  # Default scopes
-            )
+            try:
+                api_key, full_key = APIKey.create_key(
+                    user=request.user,
+                    name=name,
+                    scopes=["scholar:read", "scholar:write"],  # Default scopes
+                )
+            except APIKeyLimitReached:
+                messages.error(request, APIKey.limit_message(request.user))
+                return redirect("public_app:scitex_api_keys")
 
             # Store the full key in session to show once
             request.session["new_api_key"] = full_key

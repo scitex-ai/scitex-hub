@@ -26,7 +26,7 @@ from decimal import Decimal
 import pytest
 import requests
 
-from ._credits_http import real_http_server, signed_webhook  # noqa: F401
+from ._credits_http import SignedInHttp, real_http_server, signed_webhook  # noqa: F401
 
 WEBHOOK_SECRET = "whsec_jpy_pack_tests"  # pragma: allowlist secret
 FAKE_TEST_KEY = "sk_test_not-a-real-key-for-jpy-tests"  # pragma: allowlist secret
@@ -136,6 +136,28 @@ def _deliver(server, event):
     return requests.post(
         server.url + "/billing/webhook/stripe/", data=body, headers=headers, timeout=60
     )
+
+
+# ------------------------------------------------------- USD-priced packs
+
+
+@pytest.mark.django_db(transaction=True)
+def test_usd_packs_show_the_dollar_price_and_the_card_issuer_conversion_note(
+    real_http_server, jpy_credits, django_user_model
+):
+    # Arrange: the operator's choice (uid 431): packs charged in USD
+    jpy_credits.CREDITS = {
+        **jpy_credits.CREDITS,
+        "packs": [{"id": "pack-3usd", "credit_usd": "3.00", "price_usd": "3.00"}],
+    }
+    http = SignedInHttp(real_http_server.url, _verified(django_user_model, "usd-page"))
+    # Act
+    html = http.get("/accounts/settings/billing/").text
+    # Assert
+    assert (
+        "pay $3.00 (tax included)" in html,
+        'data-billing-currency-note="usd"' in html,
+    ) == (True, True)
 
 
 # ---------------------------------------------------------------- webhooks
@@ -512,7 +534,7 @@ def test_stripe_test_mode_opens_a_yen_card_checkout_and_an_unpaid_return_credits
     jpy_credits, django_user_model
 ):
     # Arrange: the real Stripe API in test mode; no money can move with a test key
-    import stripe
+    stripe = pytest.importorskip("stripe", reason="the stripe SDK is not installed")
 
     from apps.infra.spend_app.credits import ledger, purchase
 

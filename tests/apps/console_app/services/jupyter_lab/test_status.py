@@ -167,8 +167,11 @@ def test_job_gone_closes_the_workload(slurm, project, upstream):
 
 
 def test_row_without_a_slurm_job_is_closed_as_stopped(slurm, project, upstream):
-    # Arrange
-    service = make_service(project, upstream.port, status="running", slurm_job_id=None)
+    # Arrange: a legacy row. A NEW isolated row without a job id is still in
+    # its submit and stays starting (re-review 2 R1, test_submit_race.py).
+    service = make_service(
+        project, upstream.port, status="running", slurm_job_id=None, isolation=None
+    )
     # Act
     status = refresh_status(service)
     # Assert

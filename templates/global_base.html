@@ -200,6 +200,7 @@
                         {% endif %}
                     {% endif %}
                     {% if spend_banner %}{% include 'spend_app/partials/spend_banner.html' %}{% endif %}
+                    {% if storage_banner %}{% include 'spend_app/partials/storage_banner.html' %}{% endif %}
                     <main id="main-content"
                           {% if active_module_name %}data-app-accent="{{ active_module_name }}"{% endif %}>
                         {% block content %}{% endblock %}

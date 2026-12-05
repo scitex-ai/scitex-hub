@@ -73,6 +73,15 @@ def _mode(value) -> str:
     return value
 
 
+WORKLOADS = ("jupyter", "terminal")
+
+
+def _workload(value) -> str:
+    if value not in WORKLOADS:
+        raise ValueError("must be one of " + ", ".join(WORKLOADS))
+    return value
+
+
 SCHEMAS = {
     "health": {},
     "ensure_identity": {
@@ -102,6 +111,11 @@ SCHEMAS = {
     "kill_all": {},
 }
 
+#: Optional fields: (check, default). Closed like SCHEMAS; absent means default.
+OPTIONAL = {
+    "submit": {"workload": (_workload, "jupyter")},
+}
+
 
 def parse_request(raw: bytes) -> tuple[str, dict]:
     """Return ``(verb, fields)`` or raise :class:`ProtocolError`."""
@@ -123,8 +137,9 @@ def parse_request(raw: bytes) -> tuple[str, dict]:
     if not isinstance(verb, str) or verb not in SCHEMAS:
         raise ProtocolError("unknown_verb")
     schema = SCHEMAS[verb]
+    optional = OPTIONAL.get(verb, {})
     missing = set(schema) - set(obj)
-    extra = set(obj) - set(schema)
+    extra = set(obj) - set(schema) - set(optional)
     if missing:
         raise ProtocolError("missing_field", ",".join(sorted(missing)))
     if extra:
@@ -133,6 +148,11 @@ def parse_request(raw: bytes) -> tuple[str, dict]:
     for key, check in schema.items():
         try:
             fields[key] = check(obj[key])
+        except ValueError as exc:
+            raise ProtocolError("bad_field", f"{key}: {exc}") from None
+    for key, (check, default) in optional.items():
+        try:
+            fields[key] = check(obj[key]) if key in obj else default
         except ValueError as exc:
             raise ProtocolError("bad_field", f"{key}: {exc}") from None
     return verb, fields

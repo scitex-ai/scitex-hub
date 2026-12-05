@@ -58,7 +58,7 @@ INVALID = "invalid"
 EXPIRED = "expired"
 REVOKED = "revoked"
 
-_API_KEY_PREFIX = "scitex_"
+_API_KEY_PREFIX = "scitex_"  # pragma: allowlist secret
 
 
 def _unauthorized(reason: str) -> JsonResponse:
@@ -120,6 +120,12 @@ def _active_plan_id(user):
     return subscription.plan.plan_type if subscription else plan_facts(user).id
 
 
+def _plans_offered(user) -> list[dict]:
+    from apps.infra.public_app.plan_facts import plan_facts, plans_payload
+
+    return plans_payload(plan_facts(user))
+
+
 def _identity_payload(user, api_key: APIKey | None) -> dict:
     profile, _created = UserProfile.objects.get_or_create(user=user)
     expires_at = api_key.expires_at if api_key is not None else None
@@ -129,6 +135,8 @@ def _identity_payload(user, api_key: APIKey | None) -> dict:
         "is_staff": bool(user.is_staff),
         "is_superuser": bool(user.is_superuser),
         "plan": _active_plan_id(user),
+        # The plans offered (settings.CLOUD_PLAN); null amounts = to be announced.
+        "plans": _plans_offered(user),
         "key_id": api_key.id if api_key is not None else None,
         "expires_at": expires_at.isoformat() if expires_at else None,
     }

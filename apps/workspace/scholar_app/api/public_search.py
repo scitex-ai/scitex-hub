@@ -47,6 +47,7 @@ from .public_search_formatters import (
 from .public_search_utils import (
     RATE_LIMIT_ANONYMOUS,
     RATE_LIMIT_USER,
+    problem,
     rate_limit,
     search_external_sources,
 )
@@ -72,18 +73,18 @@ def search(request: HttpRequest) -> HttpResponse:
         JSON, BibTeX, CSV, or plain text depending on format parameter
     """
     if request.method != "GET":
-        return JsonResponse({"error": "Method not allowed"}, status=405)
+        return problem(405, "method_not_allowed", "Method not allowed")
 
     # Parse query
     query = request.GET.get("q", "").strip()
     if not query:
-        return JsonResponse(
-            {
-                "error": "Missing required parameter: q",
-                "example": "/api/v1/scholar/search/?q=neural+networks",
-                "documentation": "/api/v1/scholar/info/",
-            },
-            status=400,
+        return problem(
+            400,
+            "scholar.missing_query",
+            "Missing required parameter: q",
+            errors=[{"field": "q", "code": "required", "message": "required"}],
+            example="/api/v1/scholar/search/?q=neural+networks",
+            documentation="/api/v1/scholar/info/",
         )
 
     # Parse limit
@@ -95,12 +96,11 @@ def search(request: HttpRequest) -> HttpResponse:
     # Parse format
     output_format = request.GET.get("format", "json").lower()
     if output_format not in ("json", "bibtex", "csv", "text"):
-        return JsonResponse(
-            {
-                "error": f"Invalid format: {output_format}",
-                "valid_formats": ["json", "bibtex", "csv", "text"],
-            },
-            status=400,
+        return problem(
+            400,
+            "scholar.invalid_format",
+            f"Invalid format: {output_format}",
+            valid_formats=["json", "bibtex", "csv", "text"],
         )
 
     # Parse sources
@@ -157,7 +157,8 @@ def search(request: HttpRequest) -> HttpResponse:
 
     except Exception as e:
         logger.exception(f"Search error: {e}")
-        return JsonResponse({"error": "Search failed", "detail": str(e)}, status=500)
+        # The exception text stays in the server log, not in the response.
+        return problem(500, "scholar.search_failed", "Search failed")
 
 
 def info(request: HttpRequest) -> HttpResponse:

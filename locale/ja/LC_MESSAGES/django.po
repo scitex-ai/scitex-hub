@@ -10418,6 +10418,14 @@ msgstr "購入履歴はまだありません。"
 msgid "$%(credit)s credit — pay %(price)s (tax included)"
 msgstr "$%(credit)s のクレジット — 支払額 %(price)s（税込）"
 
+msgid ""
+"Charged in US dollars (tax included). The amount in yen or your own currency "
+"is set by your card issuer at its rate on the day of payment, and the issuer "
+"may add a fee."
+msgstr ""
+"米ドル建て（税込）で決済されます。円換算額は、決済時にカード会社が定めるレートによって決まり、"
+"カード会社所定の手数料がかかる場合があります。"
+
 msgid "Usage this month (%(period)s) by API key"
 msgstr "今月（%(period)s）の API キー別利用量"
 
@@ -10575,3 +10583,84 @@ msgstr "6 桁の確認コード"
 #, python-format
 msgid "Digit %(n)s of 6"
 msgstr "6 桁中 %(n)s 桁目"
+
+#: apps/infra/public_app/plan_facts.py (settings.CLOUD_PLAN plans, 2026-12-04)
+msgid "SciTeX Cloud Monthly"
+msgstr "SciTeX Cloud マンスリープラン"
+
+msgid "to be announced"
+msgstr "未定(近日発表)"
+
+msgid "free"
+msgstr "無料"
+
+#, python-format
+msgid "$%(usd)s per month"
+msgstr "$%(usd)s / 月"
+
+#, python-format
+msgid "%(plan)s is free: %(gb)s GB of storage and $%(credit)s of compute credit each month are included. Free usage stops at the included credit, so nothing is ever charged, and no card is needed to sign up."
+msgstr "%(plan)s は無料です。毎月 %(gb)s GB のストレージと $%(credit)s 分のコンピュートクレジットが含まれます。無料の利用は含まれるクレジットまでで停止するため料金は一切発生せず、登録にカードは不要です。"
+
+#, python-format
+msgid "%(plan)s: price %(price)s. Included each month: storage %(storage)s, usage credit %(credit)s."
+msgstr "%(plan)s: 料金 %(price)s。毎月含まれるもの: ストレージ %(storage)s、利用クレジット %(credit)s。"
+
+msgid "Usage beyond the included credit is metered."
+msgstr "含まれるクレジットを超えた利用は従量課金です。"
+
+msgid "First month free."
+msgstr "初月無料。"
+
+#, python-format
+msgid "First %(n)s days free."
+msgstr "最初の %(n)s 日間は無料。"
+
+msgid "Cancel anytime."
+msgstr "いつでも解約できます。"
+
+#, python-format
+msgid "Subscribing and card payment are coming soon; until then, <a href=\"%(contact)s\">contact us</a> if you need more than the free plan."
+msgstr "マンスリープランのお申し込みとカード決済は近日開始予定です。それまでに無料プラン以上が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+msgid "A free plan, and one monthly plan"
+msgstr "無料プランとマンスリープラン"
+
+msgid "SciTeX pricing in USD: the SciTeX Cloud free and monthly plans, SciTeX Self-Hosted licenses, professional services, and the storage, network and compute rate card."
+msgstr "SciTeX の料金(米ドル): SciTeX Cloud の無料プランとマンスリープラン、SciTeX Self-Hosted ライセンス、プロフェッショナルサービス、ストレージ・ネットワーク・計算資源の料金表。"
+
+msgid "A free plan and one monthly plan with included usage credit. Usage beyond an included allowance is metered."
+msgstr "無料プランと、利用クレジット込みのマンスリープランがあります。含まれる分を超えた利用は従量課金です。"
+
+msgid "SciTeX Cloud has a free plan and one monthly plan. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit the monthly plan includes. Nothing is charged while you are on the free plan."
+msgstr "SciTeX Cloud には無料プランとマンスリープランがあります。従量制の処理(計算、ストレージ、転送、および統計・図・PDF ビルドなどの API 呼び出し)はクレジットから支払われます: 毎月の無料クレジット、またはマンスリープランに含まれる利用クレジットです。無料プランの間は料金は発生しません。"
+
+#, python-format
+msgid "For now every account runs on the free plan and its monthly credit; the monthly plan opens with card payment. If you need more, <a href=\"%(contact)s\">contact us</a>."
+msgstr "現在、すべてのアカウントは無料プランとその毎月のクレジットで利用できます。マンスリープランはカード決済の開始とともに提供します。追加が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+#, python-format
+msgid "Nothing is charged on the free plan, so there is nothing to cap: free usage stops at the included credit. On the monthly plan, usage beyond its included credit will be metered; see <a href=\"%(billing_href)s\">Billing</a>."
+msgstr "無料プランでは料金が発生しないため、上限の設定は不要です。無料の利用は含まれるクレジットまでで停止します。マンスリープランでは、含まれるクレジットを超えた利用が従量課金になります。<a href=\"%(billing_href)s\">お支払い</a>をご覧ください。"
+
+msgid "Subscribing to the monthly plan is coming soon; every account is on the free plan for now. Nothing was charged."
+msgstr "マンスリープランのお申し込みは近日開始予定です。現在、すべてのアカウントは無料プランです。料金は発生していません。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/storage_banner.html
+#, python-format
+msgid "Your plan now includes %(gb)s GB of storage."
+msgstr "現在のプランのストレージは %(gb)s GB です。"
+
+#, python-format
+msgid "You keep your previous %(kept)s GB until %(until)s. After that, uploads pause while you are above %(gb)s GB; you can always read, download and delete. Nothing is deleted automatically."
+msgstr "%(until)s までは従来の %(kept)s GB をそのままご利用いただけます。その後は %(gb)s GB を超えている間アップロードが停止しますが、閲覧・ダウンロード・削除はいつでも可能です。自動で削除されることはありません。"
+
+msgid "View storage"
+msgstr "ストレージを確認"
+
+msgid "Storage full."
+msgstr "ストレージが上限に達しています。"
+
+#, python-format
+msgid "%(used)s GB of %(gb)s GB used. Uploads and new projects are paused; you can still read, download and delete files. Nothing is deleted automatically."
+msgstr "%(gb)s GB 中 %(used)s GB を使用中です。アップロードと新規プロジェクトの作成は停止中ですが、ファイルの閲覧・ダウンロード・削除は可能です。自動で削除されることはありません。"

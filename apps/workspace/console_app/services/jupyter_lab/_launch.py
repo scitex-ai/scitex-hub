@@ -26,7 +26,9 @@ from ._isolation import require_isolated_identity, require_isolated_launcher
 from ._settings import load_settings
 
 
-def start_jupyter(user, project, *, as_root: bool | None = None) -> ProjectService:
+def start_jupyter(
+    user, project, *, as_root: bool | None = None, workload: str = "jupyter"
+) -> ProjectService:
     """Start a JupyterLab for ``user`` in ``project``, or raise ``ValidationError``.
 
     The order puts the checks without side effects first: settings, then the
@@ -42,4 +44,4 @@ def start_jupyter(user, project, *, as_root: bool | None = None) -> ProjectServi
     launcher = require_isolated_launcher()
     identity = get_or_allocate_compute_identity(user)
     require_isolated_identity(identity.uid)
-    return launcher.start(user, project, identity)
+    return launcher.start(user, project, identity, workload=workload)

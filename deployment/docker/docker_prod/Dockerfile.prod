@@ -702,6 +702,7 @@ RUN uv pip install --system --no-cache \
     # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
     # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
     # 2.49.8: its engine subprocesses get the same store via their own env.
+    # 2.49.9: public claims_store_scope() (Hub MCP tools on the caller's store).
     # 2.49.10: compile refusals/failures are worded in the editor; annotations
     # answer 200 [] instead of 500 when their store is unavailable.
     "scitex-writer==2.49.10" \

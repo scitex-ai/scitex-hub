@@ -203,6 +203,12 @@ def api_project_create_jwt(request):
             {"success": False, "error": "This API key lacks the project write scope."},
             status=403,
         )
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.require_new_project(request.user)
+    except gate.Refused as exc:
+        return Response(gate.refusal_payload(exc), status=exc.http_status)
     name = request.data.get("name", "").strip()
     description = request.data.get("description", "").strip()
     visibility = request.data.get("visibility", "private")

@@ -98,6 +98,8 @@ dependencies = [
     # request); with no store it refuses clearly instead of StoreTargetError.
     # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
     # store through their own env; the server's store is never inherited.
+    # 2.49.9: public claims_store_scope(), which the Hub's MCP middleware uses
+    # to run writer's claim/compile tools against the caller's project store.
     # 2.49.10: a refused/failed compile says why (status `failure` field, reason
     # beside the lamp); api/annotations never 500s when its store is unavailable.
     "scitex-writer>=2.49.10",
@@ -330,7 +332,9 @@ dependencies = [
     # 0.4.2 serves hosted MCP for user keys at /api/v1/mcp (api_mcp_http).
     # 0.5.5 adds the manifest "opens" declaration (scitex_sdk.app.embed.normalize_opens)
     # behind the "Open with" menu.
-    "scitex-sdk>=0.5.5",
+    # 0.5.6 makes host.store_access refuse a non-str project reference with a
+    # clear TypeError (the reference is "owner/slug"), instead of crashing.
+    "scitex-sdk>=0.5.6",
     "gitpython>=3.1.51",
 ]
 
@@ -383,7 +387,7 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.5",
+    "scitex-sdk[gui]>=0.5.6",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -391,7 +395,7 @@ all = [
     # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
     # store writer's editor compile renders claims through.
     "scitex-clew[gui,graph]>=0.42.2",
-    "scitex-agent-container>=0.42.1",
+    "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
     # Dataset app at /apps/dataset/ (hub #1226): generic plugin mount from the
@@ -455,7 +459,7 @@ all = [
     # Public Suffix List: the notebook site must be another registrable domain
     # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
     # list; no network at runtime.
-    "publicsuffixlist>=1.0",
+    "publicsuffixlist>=1.1.2.20261118,<1.2",  # list-data floor; raise it periodically (no == in metadata: PS-237)
     "python-multipart>=0.0.31",
     # `requests` moved to [project.dependencies] — it is a top-level import of
     # the shipped CLI, not an optional extra. See the comment there.
@@ -677,7 +681,7 @@ dev = [
     # Public Suffix List: the notebook site must be another registrable domain
     # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
     # list; no network at runtime.
-    "publicsuffixlist>=1.0",
+    "publicsuffixlist>=1.1.2.20261118,<1.2",  # list-data floor; raise it periodically (no == in metadata: PS-237)
     "celery[redis]>=5.4,<5.6",
     "fastmcp>=2.14.5",
     "paramiko>=3.4",
@@ -714,7 +718,7 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.5",
+    "scitex-sdk[gui]>=0.5.6",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -722,7 +726,7 @@ dev = [
     # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
     # store writer's editor compile renders claims through.
     "scitex-clew[gui,graph]>=0.42.2",
-    "scitex-agent-container>=0.42.1",
+    "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
     # Dataset app at /apps/dataset/ (hub #1226): generic plugin mount from the
