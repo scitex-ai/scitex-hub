@@ -58,9 +58,17 @@ BANNED = {
     "refund window": re.compile(r"refundable within \d+\s*days", re.I),
     "返金期間": re.compile(r"\d+\s*日以内[^。]{0,30}返金"),
     "credit expiry": re.compile(
-        r"credit (?:expires|will expire|is valid for|is valid until)", re.I
+        r"credit (?:expires|will expire)(?! when the service ends)|credit is valid (?:for|until)",
+        re.I,
     ),
     "有効期限あり": re.compile(r"有効期限(?:は\s*\d|があります)"),
+    # Decided copy only (uid 443): no open review markers on any page.
+    "pending review": re.compile(r"pending operator review", re.I),
+    # USD only, no yen estimate anywhere (uid 443); the card-issuer note
+    # ("円換算額は…カード会社が定めるレート") names no amount and stays.
+    "yen estimate": re.compile(
+        r"¥\s?\d|\d[\d,.]*\s?円|円換算（参考）|Yen \(reference\)|≈\s?¥"
+    ),
     # No hardship exceptions and no outage compensation (uids 426, 431).
     "hardship": re.compile(r"hardship|case[- ]by[- ]case", re.I),
     "outage compensation": re.compile(
@@ -446,3 +454,60 @@ def test_the_compile_fee_is_not_in_the_free_public_tier(settings):
     )
     # Assert
     assert observed == (False, "0.10")
+
+
+# ------------------------------------------- credit at service end (uid 443)
+
+SERVICE_END = {
+    "terms": (
+        "where reasonably possible",
+        "without prior notice",
+        "Unused Credit expires when the service ends and is not refunded.",
+        "does not expire while the service is provided",
+    ),
+    "tokushoho_en": (
+        "where reasonably possible",
+        "without prior notice",
+        "Unused credit expires when the service ends and is not refunded.",
+        "does not expire while the service is provided",
+    ),
+    "tokushoho": (
+        "合理的に可能な限り事前にお知らせします",
+        "事前の通知なく本サービスを停止または終了することがあります",
+        "本サービスが終了した場合、未使用のクレジットは失効し、返金はいたしません。",
+        "本サービスの提供期間中は失効しません",
+    ),
+}
+
+
+@pytest.mark.django_db
+def test_terms_and_both_tokushoho_pages_state_the_service_end_rule(
+    plan_defaults, django_user_model
+):
+    # Arrange
+    expected = SERVICE_END
+    # Act
+    pages = _render_all(django_user_model, "plan-service-end")
+    # Assert
+    assert [
+        (name, text)
+        for name, texts in expected.items()
+        for text in texts
+        if text not in pages[name]
+    ] == []
+
+
+def test_no_template_carries_an_open_operator_review_marker():
+    # Arrange
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3] / "apps" / "infra"
+    marker = re.compile(r"pending[ _-]operator[ _-]review", re.I)
+    # Act
+    hits = [
+        str(path.relative_to(root))
+        for path in root.rglob("*.html")
+        if marker.search(path.read_text(encoding="utf-8", errors="replace"))
+    ]
+    # Assert
+    assert hits == []
