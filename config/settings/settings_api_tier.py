@@ -11,13 +11,44 @@ Decisions (operator, 2026-11-28, "all (a)"): the broad first-phase list
 (decision 11), the limits profiles (decision 10), USD 40/month promotion budget
 (decision 9, read by ``spend_app.credits.promotion``), paid > member > public.
 PDF compile is a paid API (0.10 USD of credit per accepted compile, operator
-2026-12-04); it is not in the public tier. Sponsored usage is recorded
-(shadow mode, API-K007) before anything is enforced.
+2026-12-04); it is not in the public tier, whatever ``ANON_COMPILE`` says (the
+anonymous compile pool's settings below are OFF by default and open nothing on
+their own). Sponsored usage is recorded (shadow mode, API-K007) before anything
+is enforced.
 """
 
 from __future__ import annotations
 
 import os
+
+
+def _env_flag(name: str) -> bool:
+    """A boolean from the deploy environment: on only for 1/true/yes/on."""
+    return (os.environ.get(name, "") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+#: The anonymous compile pool (operator 2026-12-04, uids 421-423), read by
+#: ``apps.infra.spend_app.services.anon_compile`` (which holds the defaults of
+#: the keys not set here). OFF by default; while off, admission refuses every
+#: anonymous compile with 401 ``api.key_required``. Turning it on does NOT add a
+#: public-tier entry: ``writer.compiles.create`` stays a paid, key-only API
+#: (#1405), so the flag alone opens nothing to anonymous callers.
+ANON_COMPILE = {
+    "enabled": _env_flag("SCITEX_HUB_ANON_COMPILE_ENABLED"),
+    # Hard monthly stop of the pool (429 host.trial_pool_exhausted); alerts at
+    # 50/80/100 % of it.
+    "monthly_ceiling_usd": os.environ.get("SCITEX_HUB_ANON_COMPILE_MONTHLY_USD")
+    or "1000",
+    # One soft alert a day once the day's pool spend passes this.
+    "daily_alert_usd": "50",
+    "per_ip_per_day": 3,
+    "per_ip_concurrent": 1,
+}
 
 SCITEX_API_PUBLIC_TIER = {
     # dataset/scholar search and describe (decision 11) join when those leaves
@@ -38,6 +69,8 @@ SCITEX_API_PUBLIC_TIER = {
     # PDF compile (writer.compiles.create) is NOT here: it is a paid API, 0.10
     # USD of credit per accepted compile (operator 2026-12-04, uid 415;
     # settings.CREDITS["operation_fees_usd"]). Its result reads stay light.
+    # It is not re-added while ANON_COMPILE["enabled"] is on either: opening
+    # keyless compiles is a separate operator decision, not a flag side effect.
     "writer.compiles.get": {
         "public": True,
         "limits": "pdf-result",
@@ -61,6 +94,23 @@ SCITEX_API_LIMITS_PROFILES = {
             "max_pdf_bytes": 20_000_000,
             "cpus": 2,
             "slots": 2,
+        },
+    },
+    # Caps of an anonymous-pool compile (ANON_COMPILE): small papers only.
+    # Applies only to a public-tier entry that names it; none does today.
+    "pdf-compile-anon": {
+        "max_request_bytes": 3 * 1024 * 1024,
+        "wall_seconds": 60.0,
+        # A compile answers a Job: the request holds no synchronous slot.
+        "asynchronous": True,
+        "extra": {
+            "max_bundle_bytes": 2_000_000,
+            "max_files": 20,
+            "max_pages": 10,
+            "max_pdf_bytes": 5_000_000,
+            "cpus": 1,
+            # Global: anonymous compiles never take a paying user's slot.
+            "slots": 1,
         },
     },
     "pdf-result": {
