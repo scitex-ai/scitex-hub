@@ -11,6 +11,7 @@ from django.contrib.auth import authenticate, logout
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.accounts_app.services.account_deletion import (
     AccountDeletionIncomplete,
@@ -48,12 +49,16 @@ def delete_account(request):
 
     user = authenticate(request, username=request.user.username, password=password)
     if user is None:
-        messages.error(request, "Invalid password. Please try again.")
+        messages.error(request, _("Invalid password. Please try again."))
         return render(request, template)
 
     expected_text = f"delete {request.user.username}"
     if confirm_text.strip() != expected_text:
-        messages.error(request, f"Please type exactly: delete {request.user.username}")
+        messages.error(
+            request,
+            _("Please type exactly: delete %(username)s")
+            % {"username": request.user.username},
+        )
         return render(request, template)
 
     username = request.user.username
@@ -69,10 +74,13 @@ def delete_account(request):
         logout(request)
         messages.error(
             request,
-            f"Account @{username} has been deactivated and signed out, but some "
-            f"of its data could not be removed yet (reference "
-            f"#{incomplete.record.pk}). The removal is recorded and will be "
-            "completed; contact support if you need confirmation.",
+            _(
+                "Account @%(username)s has been deactivated and signed out, but "
+                "some of its data could not be removed yet (reference "
+                "#%(reference)s). The removal is recorded and will be "
+                "completed; contact support if you need confirmation."
+            )
+            % {"username": username, "reference": incomplete.record.pk},
         )
         return redirect("public_app:index")
 
@@ -81,7 +89,8 @@ def delete_account(request):
     logout(request)
     messages.success(
         request,
-        f"Account @{username} has been permanently deleted.",
+        _("Account @%(username)s has been permanently deleted.")
+        % {"username": username},
         extra_tags=STICKY,
     )
     logger.info("Account deletion #%s completed by the user", record.pk)

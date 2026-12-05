@@ -3944,8 +3944,8 @@ msgid "API Keys"
 msgstr "API キー"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "API keys for programmatic access to SciTeX Hub. Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.) to <strong>https://scitex.ai/mcp</strong> for AI-powered scientific tools."
-msgstr "SciTeX Hub にプログラムからアクセスするための API キーです。REST API の呼び出しや、外部の MCP クライアント（Claude Desktop など）を <strong>https://scitex.ai/mcp</strong> に接続して AI を活用した研究ツールを使う際に利用します。"
+msgid "API keys for programmatic access to SciTeX Hub. Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.) to <strong>%(mcp_url)s</strong> for AI-powered scientific tools."
+msgstr "SciTeX Hub にプログラムからアクセスするための API キーです。REST API の呼び出しや、外部の MCP クライアント（Claude Desktop など）を <strong>%(mcp_url)s</strong> に接続して AI を活用した研究ツールを使う際に利用します。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Connect an MCP client (Claude Desktop / Claude Code)"
@@ -10807,3 +10807,101 @@ msgstr "本サービスが終了した場合、未使用のクレジットは失
 
 msgid "Create a project first. Then “%(step)s” opens inside it."
 msgstr "先にプロジェクトを作成してください。作成後、「%(step)s」はそのプロジェクト内で開きます。"
+
+# Home, project get-started page and API keys page in Japanese (UX journey S24, 2026-12-06).
+#: apps/workspace/apps_app/templates/apps_app/partials/launcher_tile_badges.html
+msgid "Experimental"
+msgstr "試験運用中"
+
+#: templates/onboarding/project_next_steps.html
+msgid "Next steps"
+msgstr "次のステップ"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "Open manuscript"
+msgstr "原稿を開く"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "See it as a Live Paper"
+msgstr "Live Paper で見る"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "Browse files"
+msgstr "ファイルを見る"
+
+#: apps/infra/project_app/views/projects/get_started.py
+msgid "Project created"
+msgstr "プロジェクトを作成しました"
+
+#: apps/infra/project_app/views/projects/get_started.py
+#, python-format
+msgid "%(name)s is ready"
+msgstr "%(name)s の準備ができました"
+
+#: apps/infra/project_app/views/projects/get_started.py
+msgid "Pick where to start. Every app opens inside this project, and it is now your active project."
+msgstr "始める場所を選んでください。どのアプリもこのプロジェクト内で開きます。このプロジェクトは現在のアクティブなプロジェクトになりました。"
+
+#: apps/infra/project_app/templatetags/project_next_steps_tags.py
+msgid "Welcome back"
+msgstr "おかえりなさい"
+
+#: apps/infra/project_app/templatetags/project_next_steps_tags.py
+#, python-format
+msgid "Continue with %(name)s"
+msgstr "%(name)s の作業を続ける"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Read everything you can see (default)"
+msgstr "閲覧できるすべてを読み取る(既定)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Create and edit projects"
+msgstr "プロジェクトの作成と編集"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Write project files"
+msgstr "プロジェクトファイルの書き込み"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Upload files"
+msgstr "ファイルのアップロード"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Manage API keys (rotate and revoke without a browser)"
+msgstr "API キーの管理(ブラウザなしで更新・無効化)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Post events (CLI and agent progress reports)"
+msgstr "イベントの送信(CLI やエージェントの進捗報告)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Full access (every permission; use only for trusted tools)"
+msgstr "フルアクセス(すべての権限。信頼できるツールにのみ使用)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Getting Started: your first API call"
+msgstr "はじめての API 呼び出し"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Create a key, check it with one curl, then search papers or connect an agent over MCP."
+msgstr "キーを作成し、curl で 1 回確認したら、論文を検索したり、MCP でエージェントを接続したりできます。"
+
+#: apps/infra/auth_app/views/account.py
+msgid "Invalid password. Please try again."
+msgstr "パスワードが正しくありません。もう一度お試しください。"
+
+#: apps/infra/auth_app/views/account.py
+#, python-format
+msgid "Please type exactly: delete %(username)s"
+msgstr "「delete %(username)s」と正確に入力してください。"
+
+#: apps/infra/auth_app/views/account.py
+#, python-format
+msgid "Account @%(username)s has been deactivated and signed out, but some of its data could not be removed yet (reference #%(reference)s). The removal is recorded and will be completed; contact support if you need confirmation."
+msgstr "アカウント @%(username)s を無効にし、サインアウトしました。一部のデータはまだ削除できていません(参照番号 #%(reference)s)。削除は記録されており、後で完了します。確認が必要な場合はサポートにお問い合わせください。"
+
+#: apps/infra/auth_app/views/account.py
+#, python-format
+msgid "Account @%(username)s has been permanently deleted."
+msgstr "アカウント @%(username)s を完全に削除しました。"
