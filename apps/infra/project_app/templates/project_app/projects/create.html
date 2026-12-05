@@ -626,7 +626,10 @@
                     <!-- Form Actions -->
                     <div class="form-actions">
                         <a href="{% url 'my_projects_app:index' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
-                        <button type="submit" class="btn btn-primary" id="create-submit-btn">{% trans "Create project" %}</button>
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="create-submit-btn"
+                                data-busy-label="{% trans "Creating your project…" %}">{% trans "Create project" %}</button>
                     </div>
                     <div class="create-progress"
                          id="create-progress"

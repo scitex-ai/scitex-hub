@@ -95,6 +95,12 @@
 
   // Prevent form submission if name is not available
   form?.addEventListener("submit", function (e: Event) {
+    // One creation per page: a second submit (double click, Enter) would
+    // race the first for the same name.
+    if (isSubmitting) {
+      e.preventDefault();
+      return;
+    }
     const name = nameInput?.value.trim();
     if (!name) {
       e.preventDefault();
@@ -136,14 +142,38 @@
     "create-progress",
   ) as HTMLElement | null;
   let progressTimer: number | undefined;
+  let isSubmitting = false;
+  let idleButtonLabel = "";
 
-  function showCreationProgress(): void {
-    if (submitButton) {
+  // The button itself says it is working (spinner + label), so the feedback
+  // sits where the user just clicked even when the panel is below the fold.
+  function setButtonBusy(busy: boolean): void {
+    if (!submitButton) return;
+    if (busy) {
+      idleButtonLabel = submitButton.textContent || "";
+      const spinner = document.createElement("span");
+      spinner.className = "create-submit-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      submitButton.replaceChildren(
+        spinner,
+        document.createTextNode(
+          submitButton.dataset.busyLabel || idleButtonLabel,
+        ),
+      );
       submitButton.disabled = true;
       submitButton.setAttribute("aria-busy", "true");
+    } else {
+      if (idleButtonLabel) submitButton.textContent = idleButtonLabel;
+      submitButton.removeAttribute("aria-busy");
     }
+  }
+
+  function showCreationProgress(): void {
+    isSubmitting = true;
+    setButtonBusy(true);
     if (!progressPanel) return;
     progressPanel.hidden = false;
+    progressPanel.scrollIntoView?.({ block: "nearest" });
     const seconds = document.getElementById("create-progress-seconds");
     const detail = document.getElementById("create-progress-detail");
     const slowAfter = Number(progressPanel.dataset.slowAfterSeconds || "90");
@@ -161,8 +191,9 @@
   window.addEventListener("pageshow", (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     window.clearInterval(progressTimer);
+    isSubmitting = false;
     if (progressPanel) progressPanel.hidden = true;
-    if (submitButton) submitButton.removeAttribute("aria-busy");
+    setButtonBusy(false);
     nameInput?.dispatchEvent(new Event("input"));
   });
 
