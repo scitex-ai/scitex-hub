@@ -71,7 +71,7 @@ async def _connect(user, path=PATH, headers=GOOD_HEADERS):
         URLRouter(routing.websocket_urlpatterns), path, headers=headers
     )
     communicator.scope["user"] = user if user is not None else AnonymousUser()
-    connected, _ = await communicator.connect()
+    connected, _ = await communicator.connect(timeout=5)
     return communicator, connected
 
 
