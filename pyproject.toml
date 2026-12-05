@@ -417,7 +417,10 @@ all = [
     # hub-journey-figrecipe-plot-axes-clip-data-20261206, -internal-path-in-url).
     # 0.47.6: reopening that figure keeps the fitted view (the record's
     # frozen 0..1 view of the empty panel no longer clips it on replay).
-    "figrecipe[app,editor]>=0.47.6",
+    # 0.47.7: new figures land in the project's figures/ folder; Save
+    # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
+    # hub-journey-figrecipe-save-no-feedback-20261206).
+    "figrecipe[app,editor]>=0.47.7",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
@@ -756,7 +759,10 @@ dev = [
     # hub-journey-figrecipe-plot-axes-clip-data-20261206, -internal-path-in-url).
     # 0.47.6: reopening that figure keeps the fitted view (the record's
     # frozen 0..1 view of the empty panel no longer clips it on replay).
-    "figrecipe[app,editor]>=0.47.6",
+    # 0.47.7: new figures land in the project's figures/ folder; Save
+    # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
+    # hub-journey-figrecipe-save-no-feedback-20261206).
+    "figrecipe[app,editor]>=0.47.7",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
