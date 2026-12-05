@@ -40,7 +40,7 @@ class FirstRunChecklistTest(TestCase):
         # Assert
         assert b'id="first-run-checklist"' in response.content
 
-    def test_following_step_one_after_a_project_exists_marks_it_done(self):
+    def test_following_step_one_after_a_project_exists_shows_it_done(self):
         # Arrange
         user = _new_user("first-run-project")
         Project.objects.create(name="First", slug="first", owner=user)
@@ -48,7 +48,9 @@ class FirstRunChecklistTest(TestCase):
         # Act
         self.client.get("/apps/getting-started/create_project/")
         # Assert
-        assert "create_project" in FirstRunProgress.objects.get(user=user).completed_steps
+        assert {s["key"]: s["done"] for s in checklist_context(user)["steps"]}[
+            "create_project"
+        ] is True
 
     def test_dismissed_checklist_stays_collapsed(self):
         # Arrange
@@ -124,7 +126,9 @@ class FirstRunChecklistTest(TestCase):
         newcomer = _new_user("first-run-newcomer")
         mark_step_done(finisher, "add_references")
         # Act
-        newcomer_steps = {step["key"]: step["done"] for step in checklist_context(newcomer)["steps"]}
+        newcomer_steps = {
+            step["key"]: step["done"] for step in checklist_context(newcomer)["steps"]
+        }
         # Assert
         assert newcomer_steps["add_references"] is False
 

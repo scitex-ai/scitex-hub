@@ -10750,3 +10750,6 @@ msgstr "当社は本サービスの全部または一部を変更または終了
 
 msgid "Unused Credit expires when the service ends and is not refunded."
 msgstr "本サービスが終了した場合、未使用のクレジットは失効し、返金はいたしません。"
+
+msgid "Create a project first. Then “%(step)s” opens inside it."
+msgstr "先にプロジェクトを作成してください。作成後、「%(step)s」はそのプロジェクト内で開きます。"
