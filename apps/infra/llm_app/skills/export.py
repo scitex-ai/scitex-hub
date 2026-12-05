@@ -148,8 +148,8 @@ def export_chat_prompt() -> str:
         "## File Paths",
         "When the system prompt includes 'Project root path: /path/to/project', "
         "ALWAYS use that path as the base for output files. For example, if "
-        "the project root is /app/data/users/alice/proj/demo, save a plot as "
-        "/app/data/users/alice/proj/demo/my_plot.png (not just my_plot.png). "
+        "the project root is /path/to/project, save a plot as "
+        "/path/to/project/my_plot.png (not just my_plot.png). "
         "This ensures files appear in the project and render inline in chat.",
         "",
         "## Media Rendering",

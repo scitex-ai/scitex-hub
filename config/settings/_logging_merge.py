@@ -50,7 +50,16 @@ from django.core.exceptions import ImproperlyConfigured
 _SECTIONS_KEYED_BY_NAME = ("formatters", "filters", "handlers", "loggers")
 
 # The handler that carries a failure out of the machine and to a person.
-OPERATOR_RAIL_HANDLER = "mail_admins"
+OPERATOR_RAIL_HANDLER = "error_store"
+
+# The filter that scrubs secrets from WARNING+ records before ANY handler
+# formats them (apps/infra/errors_app/scrub.ScrubSecretsFilter). Every handler
+# must carry it: console and file logs get shipped, copied and read by agents.
+SECRET_SCRUB_FILTER = "scrub_secrets"
+SECRET_SCRUB_FILTER_CONFIG = {
+    "()": "apps.infra.errors_app.scrub.ScrubSecretsFilter",
+    "min_level": "WARNING",
+}
 
 # A handler may legitimately be referenced by no logger ONLY when something
 # attaches it by name at runtime. Each entry needs a written reason; this is
@@ -90,6 +99,7 @@ def merge_logging(base: dict, override: dict) -> dict:
         else:
             merged[key] = deepcopy(value)
 
+    merged = with_secret_scrubbing(merged)
     problems = check_logging_wiring(merged, base)
     if problems:
         raise ImproperlyConfigured(
@@ -97,6 +107,21 @@ def merge_logging(base: dict, override: dict) -> dict:
             + "\n".join(f"  - {problem}" for problem in problems)
         )
     return merged
+
+
+def with_secret_scrubbing(config: dict) -> dict:
+    """Return ``config`` with the secret scrubber on every handler (in place).
+
+    Applied to the base in settings_logging and to every merged environment,
+    so a handler added later cannot opt out by omission.
+    """
+    config.setdefault("filters", {})[SECRET_SCRUB_FILTER] = dict(SECRET_SCRUB_FILTER_CONFIG)
+    for handler in config.get("handlers", {}).values():
+        filters = handler.setdefault("filters", [])
+        if SECRET_SCRUB_FILTER not in filters:
+            # First, so later filters (and every formatter) see scrubbed text.
+            filters.insert(0, SECRET_SCRUB_FILTER)
+    return config
 
 
 def handlers_referenced_by_loggers(config: dict) -> set[str]:
@@ -152,6 +177,18 @@ def check_logging_wiring(config: dict, base: dict) -> list[str]:
             f"{OPERATOR_RAIL_HANDLER!r} sends its errors to a rotating log file "
             "and nobody else. This is how the visitor pool sat 14/16 "
             "quarantined for four days in August 2026."
+        )
+
+    unscrubbed = sorted(
+        name
+        for name, handler in config.get("handlers", {}).items()
+        if SECRET_SCRUB_FILTER not in handler.get("filters", [])
+    )
+    if unscrubbed:
+        problems.append(
+            f"handlers without the {SECRET_SCRUB_FILTER!r} filter: {unscrubbed}. "
+            "Their output would carry raw secrets from WARNING+ records; build "
+            "the config through with_secret_scrubbing()."
         )
 
     return problems

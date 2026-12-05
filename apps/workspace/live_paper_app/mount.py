@@ -27,7 +27,8 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
 
     Explicit deep links carry a bundle directory in ``working_dir``.
     Otherwise use the current authorized project, consistently for the
-    viewer and its API calls. Both paths remain inside the caller's jail.
+    viewer and its API calls. Named projects are scoped to their authorized
+    storage root. Explicit directories stay inside the caller's jail.
     """
     from scitex_live_paper import BundleAccessDenied
     from scitex_sdk.ui.project_scope import ProjectSelection
@@ -49,7 +50,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             if exc.status in {401, 403}:
                 raise BundleAccessDenied("paper access is denied") from exc
             raise BundleResolverError(str(exc)) from exc
-        raw = str(access.root)
+        raw = str(bundle_directory(access.root))
         view_selection = ProjectSelection("project", access.id)
     candidate = Path(raw)
     if not candidate.is_absolute():
@@ -60,19 +61,145 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         raise BundleNotFound(f"paper path does not resolve: {raw!r}") from exc
     if not resolved.is_dir():
         raise BundleNotFound(f"paper bundle directory not found: {raw!r}")
-    if not _inside_user_jail(request, resolved):
+    if view_selection is not None:
+        from apps.infra.project_app.services.filesystem.permissions import (
+            validate_path_in_project,
+        )
+
+        # The provider authorizes collaborators as well as the owner. A
+        # named project nevertheless cannot redirect through a symlink.
+        if candidate != resolved:
+            raise BundleAccessDenied("paper is outside the selected project")
+
+        def inside_scope(path):
+            return candidate.resolve() == resolved and validate_path_in_project(
+                resolved, path
+            )
+    else:
+
+        def inside_scope(path):
+            return _inside_user_jail(request, path)
+
+    if not inside_scope(resolved):
         raise BundleAccessDenied("paper is outside your workspace")
     # Presentation follows this authorized resource, not a different tab's
     # globally remembered project. Keep it even when the bundle is absent.
     request.live_paper_view_selection = view_selection or ProjectSelection("user", None)
+    if view_selection is not None:
+        # The tab title and workspace panes read ``request.project`` before
+        # the remembered project, so the title names the paper on screen.
+        viewed = viewed_project(
+            view_selection.id, getattr(request.user, "username", "") or ""
+        )
+        if viewed is not None:
+            request.project = viewed
+
+    from django.urls import reverse
+
+    api_ping = reverse("live_paper:api_dispatch", kwargs={"endpoint": "api/ping"})
+    bundle = load_bundle_in_scope(resolved, inside_scope)
+    if view_selection is not None:
+        owner, _, slug = view_selection.id.rpartition("/")
+        project = {"username": owner or request.user.username, "slug": slug}
+        if not url_kwargs:
+            request.live_paper_project_tools_url = reverse(
+                "project_app:detail", kwargs=project
+            )
+
+        request.live_paper_evidence_links = project_evidence_links(project)
+    return BundleContext(
+        source=BundleSource.from_bundle(bundle),
+        paper_state=PaperState(),
+        api_base=api_ping.removesuffix("ping"),
+        options=RendererOptions(embed_mode=False),
+    )
+
+
+def viewed_project(selection_id: str, default_owner: str = ""):
+    """The ``Project`` named ``[owner/]slug`` by an already-authorized selection.
+
+    Display only: the caller has authorized the selection before asking, so
+    this never grants access. ``None`` when the id names no project or the
+    project registry cannot be read (the page then keeps its default title,
+    as the workspace context processor does for the remembered project).
+    """
+    owner, _, slug = selection_id.rpartition("/")
+    owner = owner or default_owner
+    if not owner or not slug:
+        return None
+    try:
+        from apps.infra.project_app.models import Project
+
+        return Project.objects.filter(owner__username=owner, slug=slug).first()
+    except Exception:  # noqa: BLE001 — display context must never fail the page
+        return None
+
+
+def project_evidence_links(project: dict):
+    """``file_path -> {"file", "folder"}`` links into the project's file pages.
+
+    ``project`` is ``{"username": owner, "slug": slug}``. The file pages apply
+    the project's own visibility rule, so these links never widen access.
+    """
+    from django.urls import reverse
+
+    def evidence_links(file_path: Path) -> dict[str, str]:
+        folder = file_path.parent
+        return {
+            "file": reverse(
+                "project_app:file_view",
+                kwargs={**project, "file_path": file_path.as_posix()},
+            ),
+            "folder": (
+                reverse(
+                    "project_app:directory_browse",
+                    kwargs={**project, "directory_path": folder.as_posix()},
+                )
+                if folder.parts
+                else reverse("project_app:detail", kwargs=project)
+            ),
+        }
+
+    return evidence_links
+
+
+#: Where a project keeps its Live Paper bundle, most specific first. The
+#: research template's ``make live-paper-build`` writes the first; a bundle
+#: placed at the project root (manuscript + claims.json) is the second.
+BUNDLE_LOCATIONS = ("data/live_paper/bundle", ".")
+
+
+def bundle_directory(root: Path) -> Path:
+    """The project's bundle directory: the first location with ``claims.json``.
+
+    Falls back to the project root, so a project without any bundle still
+    resolves to a directory and gets the viewer's "no bundle" empty state.
+    Containment of the result is checked by the caller, like any directory.
+    """
+    for location in BUNDLE_LOCATIONS:
+        candidate = root / location
+        if (candidate / "claims.json").is_file():
+            return candidate
+    return root
+
+
+def load_bundle_in_scope(resolved: Path, inside_scope):
+    """Parse the bundle at ``resolved``; every member the leaf reads stays in scope.
+
+    ``inside_scope(path) -> bool`` is the caller's containment rule (a
+    project's root, or the caller's data jail). Raises the leaf's resolver
+    errors: ``BundleAccessDenied`` for anything outside the scope,
+    ``BundleNotFound`` when the directory holds no bundle and
+    ``BundleResolverError`` for a malformed one.
+    """
+    from scitex_live_paper import BundleAccessDenied
+    from scitex_live_paper.bundle import load
 
     def _load():
-        from scitex_live_paper.bundle import load
-
         # Bundle members are opened by the leaf after resolution. Refuse
         # symlink-bearing bundles so a nested manuscript/claims/figz link
-        # cannot cross the user's jail through an otherwise safe directory.
-        if not _inside_user_jail(request, resolved):
+        # cannot cross the scope through an otherwise safe directory.
+        if not inside_scope(resolved):
             raise BundleAccessDenied("paper is outside your workspace")
         # A project may also contain unrelated source/runtime links. Check
         # only members the renderer reads, not the entire project tree.
@@ -86,9 +213,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             "figz",
         ):
             member = resolved / name
-            if (member.exists() or member.is_symlink()) and not _inside_user_jail(
-                request, member
-            ):
+            if (member.exists() or member.is_symlink()) and not inside_scope(member):
                 raise BundleAccessDenied(
                     "paper bundle member is outside your workspace"
                 )
@@ -99,14 +224,11 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             raise BundleAccessDenied("paper figures must not contain symbolic links")
         return load(resolved)
 
-    from django.urls import reverse
-
-    api_ping = reverse("live_paper:api_dispatch", kwargs={"endpoint": "api/ping"})
-    # A jailed project directory need not be a LivePaper bundle. Let the
-    # leaf's parser decide once, before rendering a shell that would start
-    # failing every lazy API request. Preserve malformed-content failures.
+    # A directory need not be a LivePaper bundle. Let the leaf's parser
+    # decide once, before rendering a shell that would start failing every
+    # lazy API request. Preserve malformed-content failures.
     try:
-        bundle = _load()
+        return _load()
     except BundleMissingError as exc:
         raise BundleNotFound(
             "No LivePaper bundle in the selected directory. Open a bundle "
@@ -114,12 +236,6 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         ) from exc
     except BundleError as exc:
         raise BundleResolverError(f"Invalid LivePaper bundle: {exc}") from exc
-    return BundleContext(
-        source=BundleSource.from_bundle(bundle),
-        paper_state=PaperState(),
-        api_base=api_ping.removesuffix("ping"),
-        options=RendererOptions(embed_mode=False),
-    )
 
 
 def _inside_user_jail(request, path: Path) -> bool:

@@ -404,6 +404,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-pictures \
     texlive-plain-generic \
     texlive-publishers \
+    # texcount is a REQUIRED tool of scitex-writer's compile (its dependency
+    # check refuses to start without it); csv2latex is required whenever a
+    # manuscript has table sources. Without them every editor compile on prod
+    # stopped at "Missing required tools" (2026-12-04). The smoke test below
+    # and tests/config/test_prod_image_writer_tools.py keep this list in step
+    # with writer's own check_dependancy_commands.sh.
+    texlive-extra-utils \
+    csv2latex \
     latexdiff \
     latexmk \
     ghostscript \
@@ -688,14 +696,27 @@ RUN uv pip install --system --no-cache \
     # ensure_workspace + manuscript compile produced a 5-page PDF.
     # 2.43.6 (2026-09-17): PDF provenance names the code that ran and both
     # stamp writers share one template.
-    # 2.43.19 is the current qualified public plugin/section implementation.
-    "scitex-writer==2.43.19" \
+    # 2.43.19 was the qualified public plugin/section implementation.
+    # 2.45.2 (2026-11-27): mounted by the GENERIC plugin mount (hub-side
+    # writer wrapper retired); manifest declares mount_policy.requires_project.
+    # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
+    # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
+    # 2.49.8: its engine subprocesses get the same store via their own env.
+    # 2.49.9: public claims_store_scope() (Hub MCP tools on the caller's store).
+    # 2.49.10: compile refusals/failures are worded in the editor; annotations
+    # answer 200 [] instead of 500 when their store is unavailable.
+    # 2.49.12 (2026-12-05, scitex-writer PR #589): the flattener never pastes a
+    # file inside a brace group and collapses the legacy IfFileExists claims
+    # wrapper, so projects from older templates compile with registered claims.
+    "scitex-writer==2.49.12" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
     # published wheel: clone_template / clone_scitex_minimal /
     # clone_template_result / CloneOutcome all exported.
-    "scitex-template==0.7.1" \
+    # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
+    # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
+    "scitex-template==0.7.4" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
@@ -780,6 +801,15 @@ RUN pdflatex --version && \
     convert --version && \
     yq --version && \
     python --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh):
+    # a missing one fails every editor compile, so it must fail the build.
+    # tests/config/test_prod_image_writer_tools.py checks this list against
+    # the installed writer's own dependency check.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     # Tools/extract-pdf: poppler pulls the text layer and the embedded
     # figures; tesseract is what makes a SCANNED page readable at all.
     pdftotext -v && \

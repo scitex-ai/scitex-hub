@@ -23,6 +23,10 @@ import {
 // 50000px-wide font-measurement div that 5.3.0 leaked into document.body,
 // which caused the workspace-wide horizontal-overflow bug).
 import { loadXtermCSS, loadXtermModules } from "./console-terminal-factory";
+import {
+  nextReconnectDelay,
+  stoppedReconnectMessage,
+} from "./console-reconnect-policy";
 
 /** Adapter: WebcamCapture/SketchCanvas → upload image → type path into terminal */
 function makeImageSink(send: (t: string) => void) {
@@ -57,6 +61,8 @@ interface TerminalInstance {
   resizeTimeout: ReturnType<typeof setTimeout> | null;
   themeObserver: MutationObserver | null;
   containerEl: HTMLElement;
+  /** Consecutive failed reconnects since the last successful open. */
+  reconnectAttempt?: number;
 }
 
 export class AIPanelConsoleMode {
@@ -345,6 +351,7 @@ export class AIPanelConsoleMode {
 
     inst.ws.onopen = () => {
       inst.connected = true;
+      inst.reconnectAttempt = 0;
       if (inst.id === this.activeTabId) this.setStatus("connected");
       hideAllocationSpinner(inst.containerEl);
       this.sendResize(inst);
@@ -366,11 +373,22 @@ export class AIPanelConsoleMode {
       if (inst.id === this.activeTabId) {
         this.setStatus(ev.code === 1000 ? "disconnected" : "error");
       }
-      // Always reconnect — broker keeps shells alive and replays scrollback
-      setTimeout(
-        () => this.connectInstance(inst),
-        ev.code === 1000 ? 1000 : 3000,
-      );
+      // A closed tab must not come back.
+      if (this.instances.get(inst.id) !== inst) return;
+      // The broker keeps shells alive and replays scrollback, so transient
+      // closes reconnect with backoff; permanent declines stop here.
+      const attempt = inst.reconnectAttempt ?? 0;
+      const delay = nextReconnectDelay(ev.code, attempt);
+      if (delay === null) {
+        inst.terminal?.write(
+          `\r\n\x1b[1;33m${stoppedReconnectMessage(ev.code)}\x1b[0m\r\n`,
+        );
+        return;
+      }
+      inst.reconnectAttempt = attempt + 1;
+      setTimeout(() => {
+        if (this.instances.get(inst.id) === inst) this.connectInstance(inst);
+      }, delay);
     };
   }
 

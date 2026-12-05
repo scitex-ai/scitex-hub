@@ -62,6 +62,10 @@ def _create_mcp_http_app():
     if _mcp_http_app is None:
         from scitex.mcp_server import mcp as _scitex_mcp
 
+        from apps.infra.mcp_api.store_bound import install
+
+        # Idempotent; McpApiConfig.ready() normally installed it already.
+        install(_scitex_mcp)
         _mcp_http_app = _scitex_mcp.http_app(path="/mcp")
     return _mcp_http_app
 

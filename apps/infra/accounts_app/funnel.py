@@ -85,7 +85,8 @@ ASSET_PREFIXES = ("/static/", "/media/")
 #: * ``accounts`` — the account's own settings, the payment step and billing;
 #: * ``auth``, ``oauth`` — sign in, verify, reset, leave, switch account;
 #: * ``billing`` — the funnel's own POST targets (``public_app`` routes);
-#: * ``admin`` — staff only, and staff are exempt before this is consulted;
+#: * ``admin``, ``staff`` — staff only, and staff are exempt before this is
+#:   consulted;
 #: * ``healthz``, ``i18n``, ``static``, ``media`` and the PWA/robot files —
 #:   infrastructure and assets that gate nothing product-shaped;
 #: * ``pricing``, ``landing``, ``terms``, ``privacy``, ``contact`` — the
@@ -117,6 +118,9 @@ EXEMPT_MOUNTS = frozenset(
         "oauth",
         "billing",
         "admin",
+        # Staff-only pages (errors_app at staff/errors/): 404 for non-staff,
+        # and staff are exempt before this is consulted -- same as admin.
+        "staff",
         "healthz",
         "i18n",
         "static",
@@ -132,6 +136,7 @@ EXEMPT_MOUNTS = frozenset(
         "sw.js",
         "favicon.ico",
         "robots.txt",
+        "sitemap.xml",  # public page list referenced by robots.txt
         # --- public/reference/trust pages and the EN disclosure companion:
         # --- corrected after the independent review of f06cabea found these
         # --- public routes classified product.
@@ -192,6 +197,9 @@ GATED_MOUNTS = frozenset(
         "project",
         "invitations",
         "api",
+        # Signed byte transfers of project files (hub/files, hub/uploads,
+        # hub/projects export): product, like the API that mints them.
+        "signed",
         "platform",
         # --- present in the served URLconf, classified when the audit was
         # --- completed against the real resolver tree ---
@@ -224,6 +232,9 @@ GATED_MOUNTS = frozenset(
         "llm",
         "notebook",
         "open-source",
+        # /papers/<alias>/ only redirects to the Live Paper (/apps/...), which is
+        # gated for this account anyway; classified with its destination, like demo.
+        "papers",
         "publications",
         "recruit",
         "releases",

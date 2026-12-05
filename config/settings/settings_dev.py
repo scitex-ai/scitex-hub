@@ -85,9 +85,7 @@ DEBUG = os.getenv("SCITEX_HUB_DJANGO_DEBUG", "True").lower() in [
 # in settings_shared stays `scitex` for production, and an explicit
 # SCITEX_HUB_APP_UNIX_OWNER still wins here. verify_app_can_write() keeps
 # comparing real st_uid values, so the final gate can still fail in dev.
-APP_UNIX_OWNER = (
-    os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
-)
+APP_UNIX_OWNER = os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
 
 # ---------------------------------------
 # SciTeX Settings
@@ -215,14 +213,12 @@ else:
 
 
 # django-browser-reload configuration
-# Non-watching servers can retain DEBUG and strict asset checks without
-# injecting a development-only reload worker. Interactive development opts in
-# by default; the baked E2E server explicitly opts out.
+# Verified artifact inspection keeps DEBUG checks without a live reload worker.
+SCITEX_HUB_FRONTEND_MODE = os.environ.get("SCITEX_HUB_FRONTEND_MODE", "build")
+# Non-watching servers retain DEBUG checks without the unused reload worker.
 SCITEX_HUB_BROWSER_RELOAD_ENABLED = os.getenv(
     "SCITEX_HUB_BROWSER_RELOAD_ENABLED", "True"
 ).lower() in ("true", "1", "yes")
-
-
 # Note: Templates, CSS, and JS files are watched to trigger browser reload
 # Visitor pool initialization is now optimized with fast-path check
 def _get_extra_watch_files():
@@ -427,7 +423,7 @@ LOGGING = merge_logging(
             # Loggers redefined for development. Every logger NOT named here
             # keeps the base's handlers.
             "django": {
-                "handlers": ["console", "django_file"],
+                "handlers": ["console", "django_file", "error_store"],
                 "level": "INFO",
                 "propagate": True,
             },
@@ -442,7 +438,7 @@ LOGGING = merge_logging(
             # also means a developer debugging with DEBUG=False sees the real
             # production behaviour rather than a quieter imitation of it.
             "django.request": {
-                "handlers": ["file_requests", "mail_admins"],
+                "handlers": ["file_requests", "error_store"],
                 "level": "ERROR",  # Only log errors, not 404s for __reload__
                 "propagate": True,
             },
@@ -459,7 +455,7 @@ LOGGING = merge_logging(
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["console_debug", "file_app"],
+                "handlers": ["console_debug", "file_app", "error_store"],
                 "level": "DEBUG",
                 "propagate": True,
             },

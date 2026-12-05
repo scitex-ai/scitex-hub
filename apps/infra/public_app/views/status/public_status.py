@@ -115,17 +115,72 @@ def _collect_services(status_data):
             }
         )
 
-    # Add 90-day uptime bars and percentage per service.
-    # Today reflects current status; past days default to "operational"
-    # (historical tracking not yet implemented — will show real data once stored).
+    # 90-day uptime bars from RECORDED data only. The Web Application row is
+    # what the per-minute site probe measures (SiteHealthProbe, written by
+    # check_site_health): its past days are real. No other service keeps a
+    # history yet, so its past days are "unknown" and it shows no percentage,
+    # instead of the assumed-operational days this page used to invent.
+    try:
+        site_days, site_pct = site_uptime_history()
+    except Exception as e:  # the database may be the thing that is down
+        logger.warning("Public status: uptime history unavailable: %s", e)
+        site_days, site_pct = ["unknown"] * UPTIME_DAYS, None
     for svc in services:
         today = svc["status"]
-        # 89 days of assumed operational + today's actual status
-        svc["uptime_days"] = ["operational"] * 89 + [today]
-        operational_count = svc["uptime_days"].count("operational")
-        svc["uptime_pct"] = f"{(operational_count / 90) * 100:.2f}"
+        if svc["name"] == "Web Application":
+            days = list(site_days)
+            if days[-1] == "unknown":
+                days[-1] = today
+            svc["uptime_days"] = days
+            svc["uptime_pct"] = site_pct
+        else:
+            svc["uptime_days"] = ["unknown"] * (UPTIME_DAYS - 1) + [today]
+            svc["uptime_pct"] = None
 
     return services
+
+
+UPTIME_DAYS = 90
+
+
+def _day_state(healthy: int, total: int) -> str:
+    if total == 0:
+        return "unknown"
+    ratio = healthy / total
+    if ratio >= 0.99:
+        return "operational"
+    if ratio >= 0.95:
+        return "degraded"
+    return "down"
+
+
+def site_uptime_history(days: int = UPTIME_DAYS, now=None):
+    """``(states, pct)``: one state per UTC day (oldest first) from the site
+    probe's per-minute rows, and the healthy share over the recorded probes
+    (``None`` when nothing is recorded)."""
+    from datetime import timedelta
+
+    from django.db.models import Count, Q
+    from django.db.models.functions import TruncDate
+
+    from apps.infra.public_app.models import SiteHealthProbe
+
+    now = now or datetime.now(timezone.utc)
+    first = (now - timedelta(days=days - 1)).date()
+    rows = (
+        SiteHealthProbe.objects.filter(timestamp__date__gte=first)
+        .annotate(day=TruncDate("timestamp", tzinfo=timezone.utc))
+        .values("day")
+        .annotate(total=Count("id"), healthy=Count("id", filter=Q(is_healthy=True)))
+    )
+    by_day = {row["day"]: (row["healthy"], row["total"]) for row in rows}
+    states = [
+        _day_state(*by_day.get(first + timedelta(days=i), (0, 0))) for i in range(days)
+    ]
+    healthy = sum(h for h, _ in by_day.values())
+    total = sum(t for _, t in by_day.values())
+    pct = f"{healthy / total * 100:.2f}" if total else None
+    return states, pct
 
 
 def _compute_overall(services):

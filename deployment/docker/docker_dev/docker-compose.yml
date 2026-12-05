@@ -29,7 +29,7 @@ services:
       - ../../..:/app:cached
 
       # SciTeX ecosystem packages (editable mode) - must exist in ~/proj/
-      - ../../../../scitex-python:/scitex-python:cached
+      - ${SCITEX_PYTHON_SOURCE_DIR:-../../../../scitex-python}:/scitex-python:cached
       - ../../../../scitex-core:/scitex-core:cached
       - ../../../../scitex-io:/scitex-io:cached
       - ../../../../scitex-stats:/scitex-stats:cached
@@ -42,10 +42,15 @@ services:
       - ../../../../scitex-scholar:/scitex-scholar:cached
       - ${SCITEX_FIGRECIPE_SOURCE_DIR:-../../../../figrecipe}:/figrecipe:cached
       - ../../../../scitex-writer:/scitex-writer:cached
+      # Public PDF compile spool, shared with the sandboxed writer_compile_* workers.
+      - writer_compile_spool:/var/spool/scitex-writer-compiles
       - ../../../../scitex-storage:/scitex-storage:cached
       - ${SCITEX_CARDS_SOURCE_DIR:-../../../../scitex-cards}:/scitex-cards:cached
       # Optional DM writer is mounted only into Django; no credential in shared env_file.
       - ${SCITEX_HUB_CARDS_DM_SECRET_FILE:-/dev/null}:/run/secrets/scitex-cards-dm-store:ro
+      # OpenID Connect id_token signing key (RSA PEM), Django only. Default
+      # /dev/null = no key = OIDC off. See docs/ops/oidc-signing-key.md.
+      - ${SCITEX_HUB_OIDC_RSA_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-oidc-rsa-key:ro
       - ../../../../scitex-agentic-journal:/scitex-agentic-journal:cached
       - ${SCITEX_LIVE_PAPER_SOURCE_DIR:-../../../../scitex-live-paper}:/scitex-live-paper:cached
       - ${CROSSREF_LOCAL_SOURCE_DIR:-../../../../crossref-local}:/crossref-local:cached
@@ -118,7 +123,7 @@ services:
       # Mount host's actual slurm.conf for consistency with munge auth
       - /etc/slurm/slurm.conf:/etc/slurm/slurm.conf:ro
       - /etc/munge:/etc/munge:ro
-      - /run/munge:/run/munge
+      - /run/munge:/run/munge:ro
       - /var/log/slurm:/var/log/slurm
       # Mount host passwd for SLURM UID synchronization (prevents "Security violation" errors)
       - /etc/passwd:/host/etc/passwd:ro
@@ -157,6 +162,7 @@ services:
     environment:
       - SCITEX_APPS_PYTHON_MODE=editable
       - SCITEX_HUB_CARDS_DM_STORE_FILE=/run/secrets/scitex-cards-dm-store
+      - SCITEX_HUB_OIDC_RSA_PRIVATE_KEY_FILE=/run/secrets/scitex-hub-oidc-rsa-key
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_dev
       - DEBUG=True
       - DJANGO_DEBUG=True
@@ -169,6 +175,10 @@ services:
       - SCITEX_HUB_EMAIL_HOST_PASSWORD=${SCITEX_HUB_EMAIL_HOST_PASSWORD:?decrypt ~/.pw/no-reply@scitex.ai.gpg into the shell first}
       # scitex.writer specific
       - SCITEX_WRITER_CACHE_DIR=/app/.cache
+      - SCITEX_WRITER_COMPILE_SPOOL=/var/spool/scitex-writer-compiles
+      # django runs as root in dev; the compile workers as uid 1000 (see
+      # writer_compile_public). Each job is handed to them before enqueue.
+      - SCITEX_WRITER_COMPILE_SPOOL_OWNER=1000:1000
       # SAC registry: the host fleet is bind-mounted at
       # /home/user/.scitex/agent-container (see volumes above) but SAC
       # resolves its registry HOME-relative by default, which inside this
@@ -240,9 +250,65 @@ services:
   # ============================================
   # PostgreSQL Database
   # ============================================
-  postgres:
-    image: postgres:15-alpine
+  # ------------------------------------------------------------------
+  # Public PDF compile pool (API contract v1 §12.4, pdf-compile-public).
+  # Untrusted TeX runs here, never in django: no network, read-only root,
+  # tmpfs /tmp, no capabilities, no new privileges, non-root, bounded
+  # pids/memory/cpus. Only the spool is writable. The worker is stdlib-only
+  # (scitex_writer/_rest/_pool.py), read from the mounted source. Two
+  # containers = the 2 public slots; one member/paid worker.
+  #
+  # The image's ENTRYPOINT already runs a worker file, so the mounted one is
+  # set as `entrypoint:` and `command:` carries ONLY its arguments
+  # (tests/deployment/test_compile_worker_compose.py checks them against the
+  # worker's argparse). The workers run as uid 1000: the spool volume is
+  # handed to that uid once by writer_compile_spool_init, and django (root
+  # here) hands each job to it via SCITEX_WRITER_COMPILE_SPOOL_OWNER.
+  # ------------------------------------------------------------------
+  writer_compile_spool_init:
+    image: scitex-writer-compile-worker:latest
+    entrypoint: ["sh", "-c", "chown 1000:1000 /spool && chmod 0755 /spool"]
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - writer_compile_spool:/spool
+    restart: "no"
 
+  writer_compile_public: &writer_compile
+    build:
+      context: ../../../../scitex-writer
+      dockerfile: scripts/containers/Dockerfile.compile-worker
+    image: scitex-writer-compile-worker:latest
+    entrypoint: ["python3", "/scitex-writer/src/scitex_writer/_rest/_pool.py"]
+    command: ["--spool", "/spool", "--pool", "public"]
+    depends_on:
+      writer_compile_spool_init:
+        condition: service_completed_successfully
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "1000:1000"
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    volumes:
+      - writer_compile_spool:/spool
+      - ../../../../scitex-writer:/scitex-writer:ro
+    deploy:
+      replicas: 2
+    restart: unless-stopped
+
+  writer_compile_member:
+    <<: *writer_compile
+    command: ["--spool", "/spool", "--pool", "member"]
+    deploy:
+      replicas: 1
+
+  postgres:
+    image: postgres:15.19-alpine@sha256:fe0737ba566a2c5b2a28f34433c0a423261900ec17b9bf7ad115e1aae7e57f1b
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # Init scripts run on first startup (creates umami database)
@@ -289,8 +355,7 @@ services:
   # Redis Cache
   # ============================================
   redis:
-    image: redis:7-alpine
-
+    image: redis:7.4.11-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     volumes:
       - redis_data:/data
 
@@ -327,7 +392,7 @@ services:
 
     volumes:
       - ../../..:/app:cached
-      - ../../../../scitex-python:/scitex-python:cached
+      - ${SCITEX_PYTHON_SOURCE_DIR:-../../../../scitex-python}:/scitex-python:cached
       - ../../../../scitex-core:/scitex-core:cached
       - ../../../../scitex-io:/scitex-io:cached
       - ../../../../scitex-stats:/scitex-stats:cached
@@ -406,7 +471,7 @@ services:
     # them under --pool=threads, so leaving them in place is dead config that
     # reads as an active mitigation for the very wedge they failed to fix.
     command: >
-      celery -A config --broker=redis://redis:6379/1 worker
+      celery -A config worker
       --loglevel=info
       --queues=celery,ai_queue,search_queue,compute_queue
       --pool=threads
@@ -459,7 +524,7 @@ services:
 
     volumes:
       - ../../..:/app:cached
-      - ../../../../scitex-python:/scitex-python:cached
+      - ${SCITEX_PYTHON_SOURCE_DIR:-../../../../scitex-python}:/scitex-python:cached
       - ../../../../scitex-core:/scitex-core:cached
       - ../../../../scitex-io:/scitex-io:cached
       - ../../../../scitex-stats:/scitex-stats:cached
@@ -520,13 +585,13 @@ services:
     entrypoint: ["/app/deployment/docker/docker_dev/entrypoint.sh"]
 
     # Run Celery beat scheduler
-    command: celery -A config --broker=redis://redis:6379/1 beat --loglevel=info --scheduler=django_celery_beat.schedulers:DatabaseScheduler
+    command: celery -A config beat --loglevel=info --scheduler=django_celery_beat.schedulers:DatabaseScheduler
 
     restart: unless-stopped
 
     # Override Dockerfile healthcheck (beat doesn't serve HTTP, check redis connectivity via python)
     healthcheck:
-      test: ["CMD", "python", "-c", "import redis; r = redis.Redis(host='redis', port=6379); r.ping()"]
+      test: ["CMD", "python", "-c", "import os, redis; redis.Redis(host='redis', port=6379, password=os.environ.get('SCITEX_HUB_REDIS_PASSWORD') or None).ping()"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -541,16 +606,17 @@ services:
   # Gitea Git Server
   # ============================================
   gitea:
-    image: gitea/gitea:latest
-
+    image: gitea/gitea:1.27.2@sha256:d20286ca2b2e170fdf628e7231b8a31a3220ade39ff462b55041d43d1fc757dd
     volumes:
       - gitea_data:/data
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
 
     ports:
-      - "${SCITEX_HUB_GITEA_HTTP_PORT_DEV:-3001}:3000"
-      - "${SCITEX_HUB_GITEA_SSH_PORT_DEV}:22"
+      - "127.0.0.1:${SCITEX_HUB_GITEA_HTTP_PORT_DEV:-3001}:3000"
+      # Git over SSH is user-facing, key-authenticated: public on purpose
+      # (listed in test_compose_publishes_on_loopback_and_pins_images.py).
+      - "0.0.0.0:${SCITEX_HUB_GITEA_SSH_PORT_DEV}:22"
 
     env_file:
       - .env
@@ -604,15 +670,14 @@ services:
   # Umami Analytics (Privacy-focused)
   # ============================================
   umami:
-    image: ghcr.io/umami-software/umami:postgresql-latest
-
+    image: ghcr.io/umami-software/umami@sha256:87312d334d009ee67ee0d2fba8fed01435547cc468e452243aef5133a9984d48
     ports:
-      - "${SCITEX_HUB_UMAMI_PORT_DEV:-3300}:3000"
+      - "127.0.0.1:${SCITEX_HUB_UMAMI_PORT_DEV:-3300}:3000"
 
     environment:
       - DATABASE_URL=postgresql://${SCITEX_HUB_POSTGRES_USER:-scitex_dev}:${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_dev_2025}@postgres:5432/umami
       - DATABASE_TYPE=postgresql
-      - APP_SECRET=${SCITEX_HUB_UMAMI_APP_SECRET:-scitex-umami-secret-2026}
+      - APP_SECRET=${SCITEX_HUB_UMAMI_APP_SECRET:?required — set a long random value in the env file}
       - DISABLE_TELEMETRY=1
       - CLIENT_IP_HEADER=X-Forwarded-For
       - IGNORE_IP=${SCITEX_HUB_UMAMI_IGNORE_IP:-}
@@ -678,6 +743,10 @@ volumes:
     driver: local
 
   playwright_cache:
+    driver: local
+
+  # Public PDF compile jobs (ephemeral: the workers delete them after 24 h).
+  writer_compile_spool:
     driver: local
 
 # ============================================

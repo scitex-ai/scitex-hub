@@ -17,13 +17,14 @@ Server -> Client:
     {"type": "presence.update", "participant": {...}, "is_online": true}
 """
 
-import hashlib
 import json
 
+from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.utils import timezone
 
-from apps.infra.accounts_app.models import APIKey
+from apps.client_ip import get_scope_client_ip
+from apps.infra.accounts_app.auth import resolve_api_key
 from apps.workspace.comms_app.models import (
     Channel,
     ChannelMembership,
@@ -287,12 +288,21 @@ class CommsConsumer(AsyncWebsocketConsumer):
     # ----------------------------------------------------------------- auth helpers
 
     async def _resolve_participant(self):
-        """Resolve Participant from token query param or Django session user."""
-        # Try agent token auth first (?token=<api_key>)
+        """Resolve Participant from the agent's key header or the session user.
+
+        An agent sends ``Authorization: Bearer scitex_…`` in the WebSocket
+        handshake. A key in the URL (``?token=``) is refused outright: URLs
+        are written to access logs.
+        """
         query_string = self.scope.get("query_string", b"").decode("utf-8")
-        token = self._extract_query_param(query_string, "token")
+        if self._extract_query_param(query_string, "token") is not None:
+            return None
+
+        token = self._bearer_key(self.scope)
         if token:
-            return await self._resolve_agent_participant(token)
+            return await self._resolve_agent_participant(
+                token, get_scope_client_ip(self.scope)
+            )
 
         # Fall back to Django session auth
         user = self.scope.get("user")
@@ -306,14 +316,17 @@ class CommsConsumer(AsyncWebsocketConsumer):
 
         return None
 
-    async def _resolve_agent_participant(self, token):
-        """Look up Participant via APIKey token."""
-        key_hash = hashlib.sha256(token.encode()).hexdigest()
-        try:
-            api_key = await APIKey.objects.select_related("user").aget(
-                key_hash=key_hash, is_active=True
-            )
-        except APIKey.DoesNotExist:
+    async def _resolve_agent_participant(self, token, client_ip=None):
+        """Look up Participant via APIKey token.
+
+        The key goes through the Hub's one validator, so a revoked or
+        expired key, or one whose owner is deactivated, is refused here
+        exactly as on every other API surface.
+        """
+        api_key, _reason = await database_sync_to_async(resolve_api_key)(
+            token, client_ip
+        )
+        if api_key is None:
             return None
 
         try:
@@ -322,6 +335,16 @@ class CommsConsumer(AsyncWebsocketConsumer):
             )
         except Participant.DoesNotExist:
             return None
+
+    @staticmethod
+    def _bearer_key(scope):
+        """The ``scitex_…`` key from the handshake's Authorization header."""
+        for name, value in scope.get("headers", ()):
+            if name.lower() == b"authorization":
+                text = value.decode("latin-1")
+                if text.startswith("Bearer scitex_"):
+                    return text[7:].strip()
+        return None
 
     @staticmethod
     def _extract_query_param(query_string, key):

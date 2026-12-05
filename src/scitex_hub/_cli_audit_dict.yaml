@@ -54,3 +54,9 @@ intransitive_verbs:
   - logs
   - init
   - deploy
+
+verb_exceptions:
+  # API action verbs outside the canonical catalogue (API contract v1,
+  # API-V003). scitex-sdk's contract test and scitex-dev's CLI audit both read
+  # this key; each entry carries its justification inline.
+  - rotate  # why: credential rotation (new secret, same grant) is the industry term for POST hub/tokens/{token_id}/rotate; neither create nor update says the old secret stops working

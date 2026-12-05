@@ -25,9 +25,11 @@ Three production defects live in this file's history:
    ``PROJECT_ROOT`` from ``$(dirname $0)/../..``, i.e. the workspace, so
    it does not need to BE ``/workspace``; and binding the project root
    keeps project-level ``figures/`` and ``data/`` reachable. Only the
-   path was wrong, and it now comes from the LEAF PACKAGE:
-   ``scitex_writer.workspace_layout.compile_script`` (2.42.0+). Hub does
-   not know the layout and must not learn it again.
+   path was wrong, and it now comes from the LEAF PACKAGE. Since
+   scitex-writer 2.49 the script is not in the project at all: the
+   installed package IS the engine, so the sandbox runs the script of
+   ITS scitex-writer against the bound workspace (see ``_RUN_ENGINE``).
+   Hub does not know the layout and must not learn it again.
 
 2. **The compiled PDF was looked for at the wrong root.** The same
    off-by-one, one directory further on: ``config_manuscript.yaml`` pins
@@ -51,7 +53,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from scitex_writer.workspace_layout import compile_script
+from scitex_writer.workspace_layout import compile_script_relpath, workspace_dir
 
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_compiled_pdf_path,
@@ -70,14 +72,6 @@ COMPILATION_JOBS = {}
 # The project root is bound here inside the sandbox by
 # ``apptainer_runner.build_apptainer_exec_cmd``.
 CONTAINER_PROJECT_ROOT = "/workspace"
-
-
-class CompileScriptMissing(FileNotFoundError):
-    """The compile script scitex-writer names is not on disk.
-
-    Its own class so a caller can tell "the workspace was never
-    initialised" apart from "the project directory is gone".
-    """
 
 
 def _resolve_project_dir(project, user):
@@ -99,75 +93,94 @@ def _resolve_project_dir(project, user):
     return None
 
 
+class CompileScriptMissing(FileNotFoundError):
+    """The project has no Writer workspace to compile.
+
+    Its own class so a caller can tell "the workspace was never
+    initialised" apart from "the project directory is gone".
+    """
+
+
+# scitex-writer >= 2.49 ships its compile ENGINE in the installed package and
+# no longer copies it into projects (scitex-writer #559), so a workspace
+# created by 2.49+ carries no ``scripts/shell/compile_<doc>.sh``. The sandbox
+# already needs ``scitex_writer`` importable (the engine's figure/table steps
+# run ``python3 -m scitex_writer``), so the script is taken from THAT install,
+# pointed at the workspace through ``SCITEX_WRITER_PROJECT_ROOT``. A sandbox
+# whose scitex-writer predates 2.49 has no ``engine_root``; it can only run
+# the copy an older workspace carries, and says so on stderr. Neither: exit
+# 127 with a message that names the fix, not bash's bare "No such file".
+_RUN_ENGINE = r"""
+tail="$1"; ws="$2"; shift 2
+py="${SCITEX_WRITER_PYTHON:-python3}"
+export SCITEX_WRITER_PROJECT_ROOT="$ws" PROJECT_ROOT="$ws"
+export SCITEX_WRITER_LOG_DIR="$ws/logs"
+mkdir -p "$SCITEX_WRITER_LOG_DIR"
+engine="$("$py" -c 'from scitex_writer.workspace_layout import engine_root; print(engine_root())' 2>/dev/null)"
+if [ -n "$engine" ] && [ -f "$engine/$tail" ]; then
+    exec bash "$engine/$tail" "$@"
+fi
+if [ -f "$ws/$tail" ]; then
+    echo "scitex-writer in this sandbox predates 2.49 (no installed compile engine); running the workspace's own copy $ws/$tail" >&2
+    exec bash "$ws/$tail" "$@"
+fi
+echo "No scitex-writer compile engine: the sandbox's scitex-writer ($py) has none (2.49+ ships it in the package) and the workspace $ws carries no $tail. Fix: pip install -U scitex-writer in the sandbox image." >&2
+exit 127
+"""
+
+
 def resolve_compile_script(project_dir, doc_type: str) -> Path:
-    """Host path of ``doc_type``'s compile script, or fail naming both roots.
+    """The engine script for ``doc_type``, relative to the engine root.
 
-    ``scitex_writer.workspace_layout.compile_script`` deliberately does
-    NOT existence-check -- it composes a path and says so. Hub is the side
-    that EXECUTES the result, so hub is where a missing script has to be
-    reported, and reported with enough to act on.
-
-    That is the whole point of raising here rather than letting bash do
-    it. The measured production message was::
-
-        /usr/bin/bash: /workspace/scripts/shell/compile_manuscript.sh:
-        No such file or directory
-
-    which names the symptom and hides the two things needed to diagnose
-    it: which project root the caller was holding, and therefore which of
-    the two roots the path was composed against. The message below names
-    both, so the same defect would read as its own explanation.
+    Hub no longer composes a path inside the project: since scitex-writer
+    2.49 the script lives in the INSTALLED package (inside the sandbox), not
+    in the workspace. What hub can and must check on the host is that the
+    project has a Writer workspace at all, because compiling a project root
+    without one is what produced 'bash: ...: No such file or directory'
+    (rc 127) for every user on scitex.ai -- a message that named the symptom
+    and hid the root it came from.
 
     Raises
     ------
     ValueError
         Propagated from the leaf package for an unknown ``doc_type``; it
-        names the valid set. Not swallowed into a silent
-        fall-back-to-manuscript, which would compile the wrong document
-        and call it success.
+        names the valid set (no silent fall-back to manuscript).
     CompileScriptMissing
-        When the composed path does not exist.
+        When ``project_dir`` has no Writer workspace.
     """
     project_dir = Path(project_dir)
-    script_path = compile_script(project_dir, doc_type)
-    if not script_path.is_file():
+    relpath = compile_script_relpath(doc_type)
+    workspace = workspace_dir(project_dir)
+    if not workspace.is_dir():
         raise CompileScriptMissing(
-            f"Writer compile script not found: {script_path} "
-            f"(doc_type={doc_type!r}, project root={project_dir}). "
-            "scitex_writer.workspace_layout.compile_script() composed that "
-            "path from the project root named above; either the Writer "
-            "workspace under that root was never initialised, or the "
-            "project root is not the one you think it is. Executing it "
-            "anyway is what produced 'bash: ...: No such file or "
-            "directory' (rc 127) for every user on scitex.ai -- a message "
-            "that names the symptom but not the root it came from."
+            f"Writer workspace not found: {workspace} (doc_type={doc_type!r}, "
+            f"project root={project_dir}). Either the Writer workspace under "
+            "that root was never initialised (scitex_writer.ensure_workspace), "
+            "or the project root is not the one you think it is."
         )
-    return script_path
+    return relpath
 
 
-def container_script_path(project_dir, script_path) -> str:
-    """``script_path`` as seen from inside the sandbox.
+def container_workspace(project_dir) -> str:
+    """The Writer workspace as seen from inside the sandbox.
 
-    The runner binds ``project_dir`` at :data:`CONTAINER_PROJECT_ROOT`, so
-    the in-container path is that mount point plus the script's path
-    RELATIVE TO THE BOUND DIRECTORY. Deriving the tail with
-    ``relative_to`` rather than re-joining known segments is what keeps
-    the layout knowledge in scitex-writer: if the leaf package moves the
-    scripts, this still produces the right container path with no change
-    here.
+    The runner binds ``project_dir`` at :data:`CONTAINER_PROJECT_ROOT`; the
+    workspace tail comes from scitex-writer, so the layout knowledge stays
+    in the leaf package.
     """
-    relpath = Path(script_path).relative_to(Path(project_dir)).as_posix()
-    return f"{CONTAINER_PROJECT_ROOT}/{relpath}"
+    relpath = workspace_dir(Path(project_dir)).relative_to(Path(project_dir))
+    return f"{CONTAINER_PROJECT_ROOT}/{relpath.as_posix()}"
 
 
 def build_inner_cmd(project_dir, doc_type: str, comp_options: dict) -> list:
-    """The ``bash <script> <flags...>`` argv run inside the sandbox.
+    """The argv run inside the sandbox: the installed engine's compile script.
 
-    Split out from :func:`run_compilation_async` so the path this file
-    exists to get right can be asserted against a real on-disk workspace,
-    without a Django request, a database, or an apptainer runtime.
+    ``bash -c <_RUN_ENGINE> scitex-writer-engine <script tail> <workspace>
+    <flags...>``. Split out from :func:`run_compilation_async` so it can be
+    asserted -- and executed -- against a real on-disk workspace without a
+    Django request, a database, or an apptainer runtime.
     """
-    script_path = resolve_compile_script(project_dir, doc_type)
+    relpath = resolve_compile_script(project_dir, doc_type)
 
     flags = []
     if comp_options.get("no_figs"):
@@ -184,7 +197,14 @@ def build_inner_cmd(project_dir, doc_type: str, comp_options: dict) -> list:
     if color:
         flags.extend(["--color-mode", color])
 
-    return ["bash", container_script_path(project_dir, script_path)] + flags
+    return [
+        "bash",
+        "-c",
+        _RUN_ENGINE,
+        "scitex-writer-engine",
+        relpath.as_posix(),
+        container_workspace(project_dir),
+    ] + flags
 
 
 def build_final_result(result: dict, pdf_url) -> dict:

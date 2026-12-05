@@ -120,6 +120,7 @@ jobs:
           SCITEX_HUB_VITE_USE_BUILD: "1"
           # This server uses --noreload and baked assets. Keep DEBUG asset
           # validation while omitting the unused development reload worker.
+          SCITEX_HUB_FRONTEND_MODE: "baked"
           SCITEX_HUB_BROWSER_RELOAD_ENABLED: "0"
           DEBUG: "1"
         run: |
@@ -297,9 +298,11 @@ jobs:
             tests/e2e/playwright/test_mobile_workspace.py \
             tests/e2e/playwright/test_mobile_scholar.py \
             tests/e2e/playwright/test_mobile_writer.py \
+            tests/e2e/playwright/test_mobile_verify_email_otp.py \
             tests/e2e/playwright/test_mobile_app_store_controls_are_reachable.py \
             tests/e2e/playwright/test_project_continuity.py \
             tests/e2e/playwright/test_native_form_submission.py \
+            tests/e2e/playwright/test_signup_client_validation.py \
             tests/e2e/playwright/test_workspace_sidebar_ownership.py \
             tests/e2e/playwright/test_page_readiness_contract.py \
             tests/e2e/playwright/test_diagram_rendering_boundary.py \

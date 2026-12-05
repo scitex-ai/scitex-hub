@@ -46,7 +46,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.infra.accounts_app.models import APIKey
+from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 from apps.workspace.scholar_app.middleware.rate_limit import (
     get_client_ip,
     rate_limit,
@@ -60,6 +60,25 @@ logger = logging.getLogger(__name__)
 #: :mod:`apps.infra.accounts_app.views.api_keys_views` UI handler, not
 #: this endpoint.
 ALLOWED_CLI_SCOPES: Set[str] = {"publish"}
+
+
+def _cli_scope_refusals(scopes) -> list:
+    """Requested scopes a password-minted token may NOT carry.
+
+    Besides the legacy ``publish``, any v1 scope is accepted
+    (``hub:projects:write``, ``*:read``, ``hub:tokens:write``...), so a
+    program can bootstrap a least-privilege key without a browser and
+    rotate it over ``/api/v1/hub/tokens``. Full access (``*``) and the
+    broad legacy names stay settings-page only.
+    """
+    from apps.infra.accounts_app.services.api_scopes import is_v1_scope
+
+    return sorted(
+        str(s)
+        for s in scopes
+        if s not in ALLOWED_CLI_SCOPES and (s == "*" or not is_v1_scope(str(s)))
+    )
+
 
 #: Per-username throttle (defense-in-depth on top of the per-IP
 #: ``@rate_limit`` decorator). Cap matches dev's 53b830f4 recommendation.
@@ -132,7 +151,7 @@ def api_me_token_mint(request):
     # Validate scopes BEFORE checking password — the scope error is not
     # a credential leak and surfacing it without a successful auth is
     # safe (and helps a CLI user fix their request).
-    extra_scopes = set(requested_scopes) - ALLOWED_CLI_SCOPES
+    extra_scopes = _cli_scope_refusals(requested_scopes)
     if extra_scopes:
         return Response(
             {
@@ -140,7 +159,9 @@ def api_me_token_mint(request):
                 "error": (
                     f"Scope not allowed for CLI-issued tokens: "
                     f"{', '.join(sorted(extra_scopes))}. "
-                    f"Allowed: {', '.join(sorted(ALLOWED_CLI_SCOPES))}."
+                    "Allowed: publish, or v1 scopes such as *:read or "
+                    "hub:projects:write (full access '*' only from the "
+                    "settings page)."
                 ),
             },
             status=status.HTTP_400_BAD_REQUEST,
@@ -180,11 +201,17 @@ def api_me_token_mint(request):
     name = (request.data.get("name") or "scitex-hub-cli").strip()[:100]
     # The allowlist has already filtered ``requested_scopes`` above.
     # Persist the verified list.
-    api_key_row, full_key = APIKey.create_key(
-        user=user,
-        name=name,
-        scopes=requested_scopes,
-    )
+    try:
+        api_key_row, full_key = APIKey.create_key(
+            user=user,
+            name=name,
+            scopes=requested_scopes,
+        )
+    except APIKeyLimitReached:
+        return Response(
+            {"success": False, "error": APIKey.limit_message(user)},
+            status=status.HTTP_409_CONFLICT,
+        )
     logger.info(
         "account_token_mint ok: username=%r ok=True scopes=%s",
         username,

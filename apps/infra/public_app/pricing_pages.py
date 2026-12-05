@@ -4,8 +4,8 @@
 
 ``pricing.py`` owns the catalogue rows and how one price is formatted; this
 module assembles what the /pricing/, /services/ and /tokushoho/ pages render
-beyond the rows — the metered rate card (SSOT §3-5), the Academic License
-boundary (§1) and the beta service-quality policies (§2, §6-8) — plus the one
+beyond the rows — the metered rate card (SSOT §3-5), self-hosted licensing
+(§1) and the beta service-quality policies (§2, §6-8) — plus the one
 context builder /pricing/ and /services/ share so they cannot drift apart.
 """
 
@@ -19,11 +19,21 @@ from .pricing import format_usd, load_pricing, published_price_groups, tier_rows
 
 __all__ = [
     "academic_license_boundary",
+    "self_hosted_license_policy",
     "beta_policies",
     "pricing_page_context",
     "rate_card",
     "shared_included",
 ]
+
+
+def _free_egress_gb():
+    from .pricing import FREE_PLAN_ROW_ID
+
+    row = next(
+        r for r in load_pricing()["published_prices"] if r["id"] == FREE_PLAN_ROW_ID
+    )
+    return row["attributes"]["included_egress"]["amount"]
 
 
 def rate_card() -> dict[str, Any]:
@@ -53,12 +63,16 @@ def rate_card() -> dict[str, Any]:
         {"label": _("Internet ingress"), "price": _("Free")},
         {"label": _("Transfer inside SciTeX infrastructure"), "price": _("Free")},
         {
-            "label": _("Internet egress included per paid billing cycle"),
-            "price": f"{net['included_egress_gb']} GB",
+            # The Free row's allowance: SciTeX Cloud is one free plan plus
+            # prepaid credits (settings.CLOUD_PLAN); the paid-plan figure in
+            # rate_card.network is not offered.
+            "label": _("Internet egress included per month"),
+            "price": f"{_free_egress_gb()} GB",
         },
         {
             "label": _("Egress above included amount"),
-            "price": _("%(price)s / GB") % {"price": format_usd(net["egress_over_amount"])},
+            "price": _("%(price)s / GB")
+            % {"price": format_usd(net["egress_over_amount"])},
         },
     ]
     comp = card["compute"]
@@ -80,11 +94,17 @@ def rate_card() -> dict[str, Any]:
     ]
     compute = {
         "coming_soon": bool(comp.get("coming_soon")),
-        "credit_line": _("1 Compute Credit = %(price)s of metered SciTeX compute usage.")
+        "credit_line": _(
+            "1 Compute Credit = %(price)s of metered SciTeX compute usage."
+        )
         % {"price": format_usd(1)},
-        "cpu_unit_line": _("1 CPU Unit = 1 vCPU + 4 GiB RAM, at %(price)s per CPU Unit-hour.")
+        "cpu_unit_line": _(
+            "1 CPU Unit = 1 vCPU + 4 GiB RAM, at %(price)s per CPU Unit-hour."
+        )
         % {"price": format_usd(rate)},
-        "memory_line": _("Additional memory beyond the standard ratio: %(price)s / GiB-hour.")
+        "memory_line": _(
+            "Additional memory beyond the standard ratio: %(price)s / GiB-hour."
+        )
         % {"price": format_usd(comp["memory_addon_rate"])},
         "gpu_line": _(
             "GPU is billed by GPU model-hour; standard host CPU/RAM for normal GPU use is included."
@@ -130,7 +150,7 @@ def pricing_page_context() -> dict[str, Any]:
         "published_price_groups": published_price_groups(),
         "cloud_included": shared_included(cloud["rows"]) if cloud else [],
         "rate_card": rate_card(),
-        "academic_license_boundary": academic_license_boundary(),
+        "self_hosted_license_policy": self_hosted_license_policy(),
         "beta_policies": beta_policies(),
         "tax_note": data.get("tax_note", ""),
         "pricing_notes": data["notes"],
@@ -138,8 +158,13 @@ def pricing_page_context() -> dict[str, Any]:
 
 
 def academic_license_boundary() -> list[str]:
-    """SSOT §1 Academic License boundary, translated."""
-    return [_(line) for line in load_pricing()["academic_license_boundary"]]
+    """Compatibility name for the current self-hosted licensing policy."""
+    return self_hosted_license_policy()
+
+
+def self_hosted_license_policy() -> list[str]:
+    """SSOT §1 AGPL / Enterprise licensing policy, translated."""
+    return [_(line) for line in load_pricing()["self_hosted_license_policy"]]
 
 
 def beta_policies() -> list[str]:

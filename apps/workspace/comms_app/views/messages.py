@@ -2,15 +2,14 @@
 Message REST API views.
 """
 
-import hashlib
-
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.infra.accounts_app.models import APIKey
+from apps.client_ip import get_client_ip
+from apps.infra.accounts_app.auth import resolve_api_key
 
 from ..models import Channel, ChannelMembership, Message, Participant
 from ..serializers import AgentSendMessageSerializer, MessageSerializer
@@ -172,14 +171,10 @@ class AgentSendMessageView(APIView):
         if not auth_header.startswith("Bearer "):
             return None
 
-        token = auth_header[7:]
-        key_hash = hashlib.sha256(token.encode()).hexdigest()
-
-        try:
-            api_key = APIKey.objects.select_related("user").get(
-                key_hash=key_hash, is_active=True
-            )
-        except APIKey.DoesNotExist:
+        # The Hub's one validator: revoked, expired and deactivated-owner
+        # keys are refused here exactly as on every other API surface.
+        api_key, _reason = resolve_api_key(auth_header[7:], get_client_ip(request))
+        if api_key is None:
             return None
 
         try:

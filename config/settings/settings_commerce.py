@@ -138,6 +138,16 @@ SERVICES_INQUIRY_EMAIL = (
     _getenv_alias("SCITEX_HUB_SERVICES_INQUIRY_EMAIL", "info@scitex.ai") or ""
 )
 
+# The OPERATOR, told about every new inquiry at once (scitex-hub#1235): all 8
+# prod inquiries sat unhandled because only the shared info@ box was mailed,
+# and through an SMTP login prod refused. Delivery goes through
+# scitex-notification (public_app/services/inquiry_notification.py), the same
+# agent -> operator route the fleet uses. info@ above is still copied.
+# Comma-separated for more than one address.
+INQUIRY_NOTIFY_TO = (
+    _getenv_alias("SCITEX_HUB_INQUIRY_NOTIFY_TO", "ywatanabe@scitex.ai") or ""
+)
+
 # ---------------------------------------
 # Billing plans (config-driven; empty = 準備中)
 # ---------------------------------------
@@ -209,6 +219,192 @@ STRIPE_PRICE_IDS = {
     name[len(STRIPE_PRICE_ENV_PREFIX) :].lower().replace("_", "-"): value
     for name, value in os.environ.items()
     if name.startswith(STRIPE_PRICE_ENV_PREFIX) and value
+}
+
+# ---------------------------------------
+# Spend controls (apps/infra/spend_app)
+# ---------------------------------------
+# The CAP VALUES (default and maximum per plan) are prices, so they live in the
+# price catalog (scitex-affairs -> pricing.json ``spend_cap``), not here. These
+# are the Hub's operational knobs.
+
+
+def _spend_int(name: str, default: int) -> int:
+    raw = os.environ.get(name, "")
+    return int(raw) if raw.strip() else default
+
+
+def _spend_mode() -> str:
+    mode = (os.environ.get("SCITEX_HUB_SPEND_CONTROLS_MODE", "") or "enforce").strip()
+    if mode not in ("enforce", "shadow"):
+        raise ValueError(
+            "SCITEX_HUB_SPEND_CONTROLS_MODE must be 'enforce' or 'shadow', "
+            f"not {mode!r}"
+        )
+    return mode
+
+
+# ---------------------------------------
+# Prepaid credits (apps/infra/spend_app/credits) — operator direction 2026-11-29:
+# Free plan + prepaid credits, NO subscriptions.
+# ---------------------------------------
+# EVERY AMOUNT BELOW IS A PLACEHOLDER — OPERATOR TO CONFIRM. None of them is
+# published on a public page. Unit rates for metered usage are NOT here: they
+# are the catalog's (pricing.json rate_card), read by credits.rates.
+
+
+def _credits_json(name: str, default):
+    raw = (os.environ.get(name, "") or "").strip()
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{name} is not valid JSON: {exc}") from exc
+
+
+def _credits_flag(name: str) -> bool:
+    return (os.environ.get(name, "") or "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+# Subscription plans (card on file, recurring charges). OFF by default and off
+# by operator direction 2026-11-29; see billing_provider.subscriptions_enabled.
+SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
+
+# ---------------------------------------
+# SciTeX Cloud plan facts — THE single source of truth for the plan story
+# ---------------------------------------
+# Operator decision 2026-12-04 (cards hub-ux-pricing-story-inconsistent-20261204,
+# hub-ux-monthly-plan-model-20261204): a small FREE plan plus ONE cheap MONTHLY
+# plan. The monthly plan includes usage credit, its first month is free, it can
+# be cancelled anytime, and usage beyond the included credit is metered. Card
+# payment is not live: the monthly plan is shown, subscribing is "coming soon"
+# (contact us meanwhile). Nothing here enables billing; Stripe stays behind
+# CREDITS["purchases_enabled"] / SUBSCRIPTIONS_ENABLED (both off).
+#
+# Every user-facing surface (landing, signup, pricing, Billing, Spend controls,
+# the first-login welcome, the 特商法 pages, /api/me) reads the plans through
+# apps.infra.public_app.plan_facts (templates: {% get_cloud_plan %}); the shared
+# wording is public_app/pricing_partials/cloud_plan_story.html. No template
+# hard-codes a plan name, a price, an allowance or the payment state.
+#
+# The FREE plan's allowances are NOT restated here: each has an owner that
+# enforces it, and a second copy is how the story drifted apart:
+#   * free storage = the ENFORCED storage quota (config/settings/quotas.py,
+#     STORAGE_QUOTAS["total_gb"], per-user overrides in console_app.UserQuota);
+#   * free monthly compute credit = CREDITS["free_monthly_grant_usd"] below
+#     (unset = the catalog's Free-plan included_compute_credit).
+# A MONTHLY amount left as None renders as "to be announced" until the
+# operator sets it.
+CLOUD_PLAN = {
+    # The plan every account is on today (one of "plans" below): /api/me
+    # "plan", data-* markers.
+    "id": "free",
+    # Usage beyond an included allowance is metered (Free: none beyond it).
+    "credit_model": "metered",
+    # Where to go while card payment is not live.
+    "contact_url_name": "public_app:contact",
+    # The plans offered, in display order.
+    "plans": [
+        {
+            "id": "free",
+            "name": "SciTeX Cloud Free",
+            "price_usd_month": 0,
+            "trial_days": 0,
+            "cancel_anytime": True,
+            # Usage beyond the included credit is paid from prepaid credit
+            # (CREDITS["packs"]); it stops when the balance is 0 and never
+            # goes below zero.
+            "overage": "prepaid",
+        },
+        {
+            "id": "monthly",
+            "name": "SciTeX Cloud Monthly",
+            # None = "to be announced" (operator to set).
+            "price_usd_month": None,
+            "storage_gb": None,
+            "included_credit_usd": None,
+            # The first month is free.
+            "trial_days": 30,
+            "cancel_anytime": True,
+            # Usage beyond the included credit is metered at the rate card.
+            "overage": "metered",
+        },
+    ],
+}
+
+CREDITS = {
+    # Monthly free grant for an email-verified Free account, in USD of credit.
+    # None = the catalog's Free-plan included_compute_credit (pricing.json).
+    # PLACEHOLDER — operator to confirm.
+    "free_monthly_grant_usd": os.environ.get(
+        "SCITEX_HUB_CREDITS_FREE_MONTHLY_GRANT_USD"
+    )
+    or None,
+    # SciTeX's monthly promotion budget for sponsored free/public use.
+    # Operator figure (2026-11-29): USD 40/month — operator to confirm.
+    "promotion_budget_usd": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_BUDGET_USD")
+    or "40",
+    # shadow: record and alert only, never degrade. enforce: degrade priority
+    # when the budget is spent (never refuse). Shadow until confirmed.
+    "promotion_mode": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_MODE") or "shadow",
+    # Per-operation fee, {operation_id: "USD"} (operator 2026-12-04 uid 415):
+    # a PDF compile is a paid API, 0.10 USD of credit per accepted compile.
+    # Pages state it through plan_facts.compile_fee_usd(), never restated.
+    "operation_fees_usd": _credits_json(
+        "SCITEX_HUB_CREDITS_OPERATION_FEES_USD",
+        {"writer.compiles.create": "0.10"},
+    ),
+    # Credit-pack purchase through Stripe Checkout (one-time payment, TEST
+    # keys only). OFF by default: the UI says "payments coming soon".
+    "purchases_enabled": _credits_flag("SCITEX_HUB_CREDITS_PURCHASES_ENABLED"),
+    # Prepaid credit packs, charged in USD, tax included (operator 2026-12-04,
+    # uid 431: "always USD"). THE one place pack sizes and prices are set:
+    # every page reads them through plan_facts.credit_packs(), so a change is
+    # this single edit. Purchased credit never expires and is not refundable
+    # except where the law requires; deleting the account forfeits it.
+    "packs": _credits_json(
+        "SCITEX_HUB_CREDITS_PACKS",
+        [
+            {"id": "pack-3usd", "credit_usd": "3.00", "price_usd": "3.00"},
+            {"id": "pack-10usd", "credit_usd": "10.00", "price_usd": "10.00"},
+            {"id": "pack-30usd", "credit_usd": "30.00", "price_usd": "30.00"},
+        ],
+    ),
+}
+
+SPEND_CONTROLS = {
+    # enforce: refuse/stop at the cap. shadow: compute, alert and log the
+    # decision, but never refuse (for rollout); the UI says which is active.
+    "mode": _spend_mode(),
+    # Running work at 100 %: how long it keeps running after the warning.
+    "running_grace_minutes": _spend_int("SCITEX_HUB_SPEND_RUNNING_GRACE_MINUTES", 15),
+    # Failed payment: days of grace before the account is restricted.
+    "payment_grace_days": _spend_int("SCITEX_HUB_BILLING_PAYMENT_GRACE_DAYS", 7),
+    # Reminder emails, as days after the first failure (0 = at once).
+    "payment_reminder_days": [
+        int(d)
+        for d in (
+            os.environ.get("SCITEX_HUB_BILLING_PAYMENT_REMINDER_DAYS", "") or "0,3,6"
+        ).split(",")
+        if d.strip()
+    ],
+    # Cancellation billed on actual usage, from the subscription's start.
+    "cancellation_window_days": _spend_int(
+        "SCITEX_HUB_BILLING_CANCELLATION_WINDOW_DAYS", 30
+    ),
+    # Interactive sessions with no input or output for this long are stopped.
+    "idle_stop_minutes": _spend_int("SCITEX_HUB_INTERACTIVE_IDLE_STOP_MINUTES", 30),
+    "idle_warning_minutes": _spend_int(
+        "SCITEX_HUB_INTERACTIVE_IDLE_WARNING_MINUTES", 5
+    ),
+    # How long a computed usage snapshot is reused by the request-path gate.
+    "usage_cache_seconds": _spend_int("SCITEX_HUB_SPEND_USAGE_CACHE_SECONDS", 120),
 }
 
 # EOF

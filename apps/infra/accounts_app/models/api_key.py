@@ -5,11 +5,20 @@ APIKey - API keys for programmatic access to SciTeX Hub
 """
 
 import hashlib
+import hmac
 import secrets
 
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
+
+
+class APIKeyLimitReached(Exception):
+    """The user already holds ``max_api_keys`` live keys (quotas.PROJECT_QUOTAS).
+
+    ``str()`` is the user-facing message; mint sites turn it into a 409 / a
+    form error. Revoking or deleting a key frees a slot.
+    """
 
 
 class APIKey(models.Model):
@@ -51,6 +60,39 @@ class APIKey(models.Model):
         return f"{self.name} ({self.key_prefix}...)"
 
     @classmethod
+    def live_count(cls, user) -> int:
+        """Keys that still authenticate: active and not expired."""
+        return (
+            cls.objects.filter(user=user, is_active=True)
+            .filter(
+                models.Q(expires_at__isnull=True)
+                | models.Q(expires_at__gt=timezone.now())
+            )
+            .count()
+        )
+
+    @classmethod
+    def check_quota(cls, user) -> None:
+        """Refuse a new key past ``max_api_keys`` (config/settings/quotas.py,
+        per-user override in console_app.UserQuota)."""
+        if cls.live_count(user) >= cls.key_limit(user):
+            raise APIKeyLimitReached(cls.limit_message(user))
+
+    @classmethod
+    def key_limit(cls, user) -> int:
+        from config.settings.quotas import get_user_quotas
+
+        return int(get_user_quotas(user)["project"]["max_api_keys"])
+
+    @classmethod
+    def limit_message(cls, user) -> str:
+        """The user-facing refusal text (mint sites send this, never ``str(exc)``)."""
+        return (
+            f"You already have {cls.key_limit(user)} active API keys, the limit. "
+            "Revoke or delete one in Settings > API keys to create another."
+        )
+
+    @classmethod
     def generate_key(cls):
         """
         Generate a new API key.
@@ -82,6 +124,7 @@ class APIKey(models.Model):
         Returns:
             tuple: (APIKey instance, full_key_string)
         """
+        cls.check_quota(user)
         full_key = cls.generate_key()
         key_hash = cls.hash_key(full_key)
         # Display-only prefix. Must carry enough entropy of the random
@@ -102,8 +145,8 @@ class APIKey(models.Model):
         return api_key, full_key
 
     def verify_key(self, key: str) -> bool:
-        """Verify if a provided key matches this API key."""
-        return self.key_hash == self.hash_key(key)
+        """Verify if a provided key matches this API key (constant time)."""
+        return hmac.compare_digest(self.key_hash, self.hash_key(key))
 
     def is_valid(self):
         """Check account status, key status and expiration."""

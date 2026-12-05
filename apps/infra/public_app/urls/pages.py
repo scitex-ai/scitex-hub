@@ -72,6 +72,9 @@ urlpatterns = [
     path("billing/portal/", views.open_billing_portal, name="billing_portal"),
     # Demo page
     path("demo/", views.demo, name="demo"),
+    # Stable paper addresses (SCITEX_HUB_PUBLISHED_PAPERS); registered here,
+    # before the <str:username>/ catch-all, which also reserves "papers".
+    path("papers/<path:alias>/", views.paper_alias, name="paper_alias"),
     # Web API documentation
     path("docs/web-api/", views.api_docs, name="api_docs"),
     path("docs/web-api/skill/", views.api_docs_skill, name="api_docs_skill"),
