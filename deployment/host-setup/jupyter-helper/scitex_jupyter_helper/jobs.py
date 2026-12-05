@@ -167,6 +167,7 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
             "uid": uid,
             "gid": gid,
             "project_id": req["project_id"],
+            "workload": req.get("workload", "jupyter"),
             "active": True,
             "submitted_at": int(time.time()),
         }
@@ -227,6 +228,7 @@ def _sbatch(
             max_log_mb=caps.max_log_mb,
             max_file_mb=caps.max_file_mb,
             mode=req["mode"],
+            workload=req.get("workload", "jupyter"),
         )
     )
     argv = [

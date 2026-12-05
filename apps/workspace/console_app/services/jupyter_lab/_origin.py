@@ -79,7 +79,11 @@ def hub_origin() -> str:
 # -- hand-off token (hub -> gateway, top-level form POST, single use) -----------
 
 
-def mint_handoff(service, user) -> str:
+#: Where a redeemed hand-off may land: fixed paths, never request input.
+LANDINGS = {"lab": "/lab", "terminal": "/lab/terminals/1"}
+
+
+def mint_handoff(service, user, landing: str = "lab") -> str:
     """A signed 60 s token; its nonce is stored on the session row (one pending
     hand-off per session; a newer one replaces it). The database is shared by
     the hub and the gateway by construction, unlike a per-process cache."""
@@ -95,6 +99,7 @@ def mint_handoff(service, user) -> str:
         "uid": user.pk,
         "label": service.config["origin_label"],
         "nonce": nonce,
+        "landing": landing if landing in LANDINGS else "lab",
     }
     return signing.dumps(payload, key=handoff_key(), salt=HANDOFF_SALT, compress=True)
 

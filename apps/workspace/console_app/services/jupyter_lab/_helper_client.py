@@ -91,7 +91,11 @@ class HelperClient:
         cpus: int,
         mem_gb: int,
         time_min: int,
+        workload: str = "jupyter",
     ) -> dict:
+        # The default is omitted, so a helper that predates workloads still
+        # accepts every JupyterLab start.
+        extra = {} if workload == "jupyter" else {"workload": workload}
         return self.call(
             "submit",
             service_id=service_id,
@@ -102,6 +106,7 @@ class HelperClient:
             cpus=cpus,
             mem_gb=mem_gb,
             time_min=time_min,
+            **extra,
         )
 
     def cancel(self, service_id: str) -> dict:

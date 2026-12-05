@@ -20,7 +20,7 @@ from ..models import ProjectService
 from ..services.jupyter_lab._access import ACTIVE, SERVICE_TYPE, member_project_or_404
 from ..services.jupyter_lab._isolated import require_notebook_domain
 from ..services.jupyter_lab._isolation import JupyterNotIsolated, is_isolated_row
-from ..services.jupyter_lab._origin import mint_handoff, session_host
+from ..services.jupyter_lab._origin import LANDINGS, mint_handoff, session_host
 from ..services.jupyter_lab._settings import _raw
 from ..services.jupyter_lab._status import refresh_status
 
@@ -46,11 +46,14 @@ def jupyter_open(request, username: str, project_slug: str):
     )
     if service is None or not is_isolated_row(service):
         raise Http404("No JupyterLab session")
+    target = request.POST.get("target", "lab")
+    if target not in LANDINGS:
+        return JsonResponse({"success": False, "error": "unknown target"}, status=400)
     if refresh_status(service) != "running":
         return JsonResponse({"success": False, "status": service.status}, status=409)
     try:
         nb_domain = require_notebook_domain()
-        token = mint_handoff(service, request.user)
+        token = mint_handoff(service, request.user, landing=target)
     except JupyterNotIsolated as exc:
         return JsonResponse(
             {"success": False, "error": str(exc.messages[0])}, status=503
