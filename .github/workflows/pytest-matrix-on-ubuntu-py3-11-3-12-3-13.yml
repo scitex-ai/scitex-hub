@@ -112,7 +112,15 @@ jobs:
         # A loaded self-hosted runner (scitex-compute-04, 2026-12-04) needed
         # more than the 50 s retry budget just for initdb, so the job failed
         # before any test ran. The start period does not count those probes.
+        # --tmpfs: the data directory (the image's PGDATA) lives in memory.
+        # This database is created and dropped inside the job, so durability
+        # buys nothing, while fsync to a loaded runner host's disk cost
+        # 660-880 ms per write (2026-12-04) and pushed the suite into the job
+        # limit. .github/ci/postgres_nondurable.py also turns fsync,
+        # full_page_writes and synchronous_commit off and fails the job if
+        # they do not read back "off".
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -276,6 +284,8 @@ jobs:
           # audit gate's scitex-dev subcommands) resolves to THIS venv rather
           # than to whatever the shared runner happens to have installed.
           export PATH="$PWD/.venv/bin:$PATH"
+          # Throwaway database: no fsync (see the service's comment above).
+          .venv/bin/python .github/ci/postgres_nondurable.py
           # loadgroup with tests/conftest.py's groups: one per file (intra-file
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
