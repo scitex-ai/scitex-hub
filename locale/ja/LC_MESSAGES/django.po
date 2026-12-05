@@ -10111,8 +10111,12 @@ msgid "Add development skills (optional)"
 msgstr "開発用スキルを追加（任意）"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_modules.html
-msgid "Link selected skills from ~/.scitex/dev/skills/ to your agent’s supported skills directory."
-msgstr "~/.scitex/dev/skills/ から必要なスキルを選び、エージェントが対応するスキル用ディレクトリへリンクしてください。"
+msgid "Installs the skills and links them into your agent’s skills directory."
+msgstr "スキルをインストールし、エージェントのスキルディレクトリにリンクします。"
+
+#: apps/infra/project_app/templatetags/project_next_steps_tags.py
+msgid "Your project"
+msgstr "あなたのプロジェクト"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_opensource.html
 msgid "Source repositories"

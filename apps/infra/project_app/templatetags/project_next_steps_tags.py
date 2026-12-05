@@ -23,7 +23,7 @@ def continue_project_card(project):
     return {
         "project": project,
         "steps": project_next_steps(project),
-        "eyebrow": _("Welcome back"),
+        "eyebrow": _("Your project"),
         "title": _("Continue with %(name)s") % {"name": project.name},
         "lead": "",
         "surface": "continue",
