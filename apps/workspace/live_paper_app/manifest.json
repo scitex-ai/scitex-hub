@@ -12,7 +12,7 @@
   "license": "AGPL-3.0",
   "accent_color": "live-paper",
   "body_class": "live-paper-page",
-  "ai_hint": "Render accepted manuscript bundles as live papers.",
+  "ai_hint": "Read your compiled paper with each claim traced to its source data and code (provenance).",
   "allowed_extensions": [".pdf", ".tex", ".json", ".yaml"],
   "hidden_patterns": ["__pycache__", "node_modules", ".git", ".venv", "build"],
   "renders_ui": false,

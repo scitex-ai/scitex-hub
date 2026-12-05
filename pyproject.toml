@@ -133,8 +133,10 @@ dependencies = [
     # the not-peer-reviewed stage notice (#162) and live-paper contract 1.4.0
     # with the graph-render port (#161: claim graphs arrive drawn, the hub
     # only displays them). 0.5.8 shows figure claims by label and caption
-    # (#165) and opens a figure claim's figure (#166).
-    "scitex-live-paper>=0.5.8",
+    # (#165) and opens a figure claim's figure (#166). 0.5.9: BundleNotFound
+    # carries a title and one action, which the mount uses to tell an
+    # uncompiled project to open Writer.
+    "scitex-live-paper>=0.5.9",
     # THE FOUR SIBLINGS HUB IMPORTS BUT NEVER DECLARED — measured 2026-09-03/04
     # inside the dev image built from `.[all]` (sha256:70be677c04bf): hub's
     # `all` extra pulls the umbrella BARE (`scitex>=2.29.3`, below), whose base
@@ -394,7 +396,9 @@ all = [
     # (figrecipe>=0.47.2).
     # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
     # store writer's editor compile renders claims through.
-    "scitex-clew[gui,graph]>=0.42.2",
+    # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
+    # from its compiled manuscript (live_paper_app/built_bundle.py).
+    "scitex-clew[gui,graph]>=0.42.3",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -736,7 +740,9 @@ dev = [
     # (figrecipe>=0.47.2).
     # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
     # store writer's editor compile renders claims through.
-    "scitex-clew[gui,graph]>=0.42.2",
+    # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
+    # from its compiled manuscript (live_paper_app/built_bundle.py).
+    "scitex-clew[gui,graph]>=0.42.3",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
