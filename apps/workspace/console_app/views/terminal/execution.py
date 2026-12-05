@@ -86,42 +86,23 @@ class ContainerNotFoundError(Exception):
     user_message = TERMINAL_UNAVAILABLE_MESSAGE
 
 
-def select_container(
-    user_data_dir: Path,
-    project_dir: Path,
+def require_base_container(
     *,
     base_container_path: str | None = None,
     slurm_container_path: str | None = None,
 ) -> str:
+    """Return the host path of the base image, or raise ContainerNotFoundError.
+
+    This is the availability check for every session that RUNS the base image
+    (the broker path always does). It looks at the base image only: a file a
+    user places in their own workspace says nothing about whether this server
+    has a terminal image, and must not turn the terminal on.
+
+    SLURM_CONTAINER_PATH is the host path (for SLURM jobs on compute nodes).
+    BASE_CONTAINER_PATH is the Docker-internal path (/app/singularity/...).
+    We validate via either path visible from here, and return the host path
+    for SLURM execution.
     """
-    Select container with priority:
-    1. Project-specific: ~/proj/{project}/.singularity/custom.sif
-    2. User default: ~/.singularity/default.sif
-    3. Base image: (from SLURM_CONTAINER_PATH config)
-
-    ``base_container_path`` / ``slurm_container_path`` default to the
-    configured Docker-internal and host paths.
-
-    Raises ContainerNotFoundError if no valid SIF exists.
-    SECURITY: Never returns a path to a non-existent container.
-    """
-    # Project-specific container (SIF file or sandbox directory)
-    project_sif = project_dir / ".singularity" / "custom.sif"
-    if project_sif.is_file() or project_sif.is_dir():
-        logger.debug(f"Using project container: {project_sif}")
-        return str(project_sif)
-
-    # User default container (SIF file or sandbox directory)
-    user_sif = user_data_dir / ".singularity" / "default.sif"
-    if user_sif.is_file() or user_sif.is_dir():
-        logger.debug(f"Using user container: {user_sif}")
-        return str(user_sif)
-
-    # Base container — validate it exists
-    # SLURM_CONTAINER_PATH is the host path (for SLURM jobs on compute nodes).
-    # BASE_CONTAINER_PATH is the Docker-internal path (/app/singularity/...).
-    # We validate via the Docker path (accessible from here), but return the
-    # host path for SLURM execution.
     from .config import BASE_CONTAINER_PATH
 
     docker_path = base_container_path or BASE_CONTAINER_PATH
@@ -148,6 +129,46 @@ def select_container(
 
     logger.debug(f"Using base container: {host_path}")
     return host_path
+
+
+def select_container(
+    user_data_dir: Path,
+    project_dir: Path,
+    *,
+    base_container_path: str | None = None,
+    slurm_container_path: str | None = None,
+) -> str:
+    """
+    Select container with priority:
+    1. Project-specific: ~/proj/{project}/.singularity/custom.sif
+    2. User default: ~/.singularity/default.sif
+    3. Base image: (from SLURM_CONTAINER_PATH config)
+
+    ``base_container_path`` / ``slurm_container_path`` default to the
+    configured Docker-internal and host paths.
+
+    Only for a caller that runs the path this returns. A caller that runs the
+    base image regardless must check ``require_base_container`` instead.
+
+    Raises ContainerNotFoundError if no valid SIF exists.
+    SECURITY: Never returns a path to a non-existent container.
+    """
+    # Project-specific container (SIF file or sandbox directory)
+    project_sif = project_dir / ".singularity" / "custom.sif"
+    if project_sif.is_file() or project_sif.is_dir():
+        logger.debug(f"Using project container: {project_sif}")
+        return str(project_sif)
+
+    # User default container (SIF file or sandbox directory)
+    user_sif = user_data_dir / ".singularity" / "default.sif"
+    if user_sif.is_file() or user_sif.is_dir():
+        logger.debug(f"Using user container: {user_sif}")
+        return str(user_sif)
+
+    return require_base_container(
+        base_container_path=base_container_path,
+        slurm_container_path=slurm_container_path,
+    )
 
 
 def exec_slurm_shell(
