@@ -10278,6 +10278,10 @@ msgid "emailed"
 msgstr "メール送信済み"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Email not sent"
+msgstr "メールを送信できませんでした"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
 msgid "No alerts this month."
 msgstr "今月のお知らせはありません。"
 
