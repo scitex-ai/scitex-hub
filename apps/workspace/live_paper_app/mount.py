@@ -21,6 +21,14 @@ from scitex_live_paper import (
     mount,
 )
 
+from .built_bundle import (
+    AUTHOR_BUNDLE_RELPATH,
+    BUILT_BUNDLE_RELPATH,
+    NotCompiled,
+    refresh_built_bundle,
+    writer_url,
+)
+
 
 def hub_resolver(request, **url_kwargs) -> BundleContext:
     """Resolve the paper bundle for this request from ``?working_dir=``.
@@ -50,6 +58,9 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             if exc.status in {401, 403}:
                 raise BundleAccessDenied("paper access is denied") from exc
             raise BundleResolverError(str(exc)) from exc
+        if "endpoint" not in url_kwargs:
+            # The page (not its API calls) brings the built bundle up to date.
+            _refresh_project_bundle(request, access)
         raw = str(bundle_directory(access.root))
         view_selection = ProjectSelection("project", access.id)
     candidate = Path(raw)
@@ -97,7 +108,18 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
     from django.urls import reverse
 
     api_ping = reverse("live_paper:api_dispatch", kwargs={"endpoint": "api/ping"})
-    bundle = load_bundle_in_scope(resolved, inside_scope)
+    try:
+        bundle = load_bundle_in_scope(resolved, inside_scope)
+    except BundleNotFound:
+        if view_selection is None:
+            raise
+        # Compiled, but no bundle could be built: say what to do, not why.
+        raise BundleNotFound(
+            "Compile your manuscript again, then reopen this page.",
+            title="Your Live Paper is not ready yet",
+            action_label="Open Writer",
+            action_url=writer_url(view_selection.id),
+        ) from None
     if view_selection is not None:
         owner, _, slug = view_selection.id.rpartition("/")
         project = {"username": owner or request.user.username, "slug": slug}
@@ -166,7 +188,21 @@ def project_evidence_links(project: dict):
 #: Where a project keeps its Live Paper bundle, most specific first. The
 #: research template's ``make live-paper-build`` writes the first; a bundle
 #: placed at the project root (manuscript + claims.json) is the second.
-BUNDLE_LOCATIONS = ("data/live_paper/bundle", ".")
+BUNDLE_LOCATIONS = (AUTHOR_BUNDLE_RELPATH, BUILT_BUNDLE_RELPATH, ".")
+
+
+def _refresh_project_bundle(request, access) -> None:
+    """Build the project's bundle from its compiled manuscript (see built_bundle)."""
+    try:
+        refresh_built_bundle(request, access.id, Path(access.root))
+    except NotCompiled:
+        raise BundleNotFound(
+            "Compile it once in Writer to read it here, "
+            "with its numbers linked to their sources.",
+            title="Your paper is not compiled yet",
+            action_label="Open Writer",
+            action_url=writer_url(access.id),
+        ) from None
 
 
 def bundle_directory(root: Path) -> Path:
