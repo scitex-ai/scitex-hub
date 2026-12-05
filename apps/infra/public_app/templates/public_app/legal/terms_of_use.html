@@ -203,13 +203,13 @@
                     <p>
                         {% trans "/tmp is shared and readable by other users. It is mode 1777 with the sticky bit: anyone can read and traverse it, and the sticky bit only prevents one user from deleting another user's files. Treat it as transient working space. Do not place confidential or personal data there." %}
                     </p>
-                    <h3 id="private-working-storage">{% trans "Private Working Storage (/scratch/&lt;user&gt;)" %}</h3>
+                    <h3 id="private-working-storage">{% trans "Private Working Storage" %}</h3>
                     <p>
-                        {% trans "Your own directory under /scratch is private to you (mode 0700). Working data belongs there." %}
+                        {% trans "Your own working directory is private to you (mode 0700). Working data belongs there." %}
                     </p>
                     <h3 id="why-the-distinction-exists">{% trans "Why the Distinction Exists" %}</h3>
                     <p>
-                        {% trans "The root filesystem is the small volume, while /scratch is the large one. Bulk work should therefore not be performed under your home directory or in /tmp." %}
+                        {% trans "The system volume is small, while your private working storage is large. Bulk work should therefore not be performed under your home directory or in /tmp." %}
                     </p>
                     <p>
                         {% trans "You are responsible for where you place your data. If you expose data by placing it in shared temporary space, that exposure is yours to own. This section exists so the difference is stated rather than silent." %}
