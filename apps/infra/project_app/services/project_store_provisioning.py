@@ -172,11 +172,24 @@ def deprovision_tenant(tenant_id) -> bool:
                 "SELECT 1 FROM pg_roles WHERE rolname=%s", (scope.principal,)
             ).fetchone()
             if has_schema:
-                connection.execute(
-                    sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
-                        sql.Identifier(scope.namespace)
+                # The namespace belongs to the owner role, and the provisioner
+                # is only a NOINHERIT member of it (least privilege, as in
+                # clew-store/bootstrap.sh): dropping it as the provisioner is
+                # refused with InsufficientPrivilege. Drop it AS the owner, the
+                # way provisioning creates its contents, then fall back to the
+                # provisioner (the transaction ends the SET LOCAL) for the
+                # login, which it created and holds ADMIN on.
+                with connection.transaction():
+                    connection.execute(
+                        sql.SQL("SET LOCAL ROLE {}").format(
+                            sql.Identifier(_owner_role())
+                        )
                     )
-                )
+                    connection.execute(
+                        sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
+                            sql.Identifier(scope.namespace)
+                        )
+                    )
             if has_role:
                 # The login holds CONNECT on the store database (_grant_connect).
                 connection.execute(
