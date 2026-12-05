@@ -61,14 +61,39 @@ def operation_fee_for(event: dict) -> Decimal:
     return config.operation_fee_usd(event.get("operation_id") or "")
 
 
+def resource_cost_usd(measurement: dict) -> tuple[Decimal, Decimal, Decimal]:
+    """``(compute, memory, egress)`` USD of one measured call at the catalog rate card.
+
+    Unrounded, so sub-micro-dollar calls still compare. Compute is CPU-seconds
+    (wall-seconds when CPU time was not sampled) at the CPU-Unit-hour rate;
+    memory is only the part above the CPU Unit's included GiB
+    (``memory_gib_seconds``, when measured) at the memory add-on rate.
+    """
+    from apps.infra.spend_app.services.catalog import rates
+
+    card = rates()
+    seconds = _num(measurement.get("cpu_seconds")) or _num(
+        measurement.get("wall_seconds")
+    )
+    compute = seconds / SECONDS_PER_HOUR * card.cpu_unit_hour_usd
+    extra_gib_s = max(
+        _num(measurement.get("memory_gib_seconds")) - seconds * card.gib_per_cpu_unit,
+        Decimal("0"),
+    )
+    memory = extra_gib_s / SECONDS_PER_HOUR * card.memory_addon_gib_hour_usd
+    egress = _num(measurement.get("egress_bytes")) / BYTES_PER_GB * card.egress_gb_usd
+    return compute, memory, egress
+
+
 def price_event(event: dict) -> tuple[Decimal, dict]:
     """``(usd, breakdown)`` for one meter event. Pure apart from reading the catalog."""
     from apps.infra.spend_app.services.catalog import rates
 
     card = rates()
     seconds = _num(event.get("cpu_seconds")) or _num(event.get("wall_seconds"))
-    compute = seconds / SECONDS_PER_HOUR * card.cpu_unit_hour_usd
-    egress = _num(event.get("egress_bytes")) / BYTES_PER_GB * card.egress_gb_usd
+    compute, _memory, egress = resource_cost_usd(
+        {k: v for k, v in event.items() if k != "memory_gib_seconds"}
+    )
     fee = operation_fee_for(event)
     total = (compute + egress + fee).quantize(MICRO, rounding=ROUND_HALF_UP)
     return total, {
@@ -82,4 +107,4 @@ def price_event(event: dict) -> tuple[Decimal, dict]:
     }
 
 
-__all__ = ["operation_fee_for", "price_event"]
+__all__ = ["operation_fee_for", "price_event", "resource_cost_usd"]
