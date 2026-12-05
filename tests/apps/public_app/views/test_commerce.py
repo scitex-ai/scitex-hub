@@ -38,6 +38,7 @@ def _ping_payload(event_id, event_type="ping"):
     """A minimal signed-event body, in TEST mode (``livemode=False``)."""
     return json.dumps({"id": event_id, "type": event_type, "livemode": False}).encode()
 
+
 TEST_PLANS = [
     {
         "name": "Pro (Test)",
@@ -92,13 +93,18 @@ def regular_client(client, django_user_model):
 class TestPricingPage:
     """Pricing page — alpha-free framing + config-driven paid plans."""
 
-    def test_pricing_without_plans_shows_the_free_plan_and_card_coming_soon(self, client, settings):
+    def test_pricing_without_plans_shows_the_free_plan_and_card_coming_soon(
+        self, client, settings
+    ):
         # Arrange
         settings.BILLING_PLANS = []
         # Act
         content = client.get(reverse("public_app:pricing")).content.decode("utf-8")
         # Assert
-        assert ("A free plan, and one monthly plan" in content, "data-payment-state=\"coming-soon\"" in content) == (True, True)
+        assert (
+            "A free plan, and one monthly plan" in content,
+            'data-payment-state="coming-soon"' in content,
+        ) == (True, True)
 
     def test_pricing_without_plans_links_to_contact_page(self, client, settings):
         # Arrange
@@ -116,41 +122,19 @@ class TestPricingPage:
         # Assert
         assert reverse("public_app:billing_checkout") not in content
 
-    def test_pricing_with_plans_hides_plan_names_from_anonymous(
-        self, client, settings
+    @pytest.mark.parametrize("unexpected", ["Pro (Test)", "¥1100", "operator testing"])
+    def test_pricing_never_lists_the_legacy_yen_plans_even_to_staff(
+        self, staff_client, settings, unexpected
     ):
-        # Arrange: staff-only while billing is testing (operator directive)
-        settings.BILLING_PLANS = TEST_PLANS
-        # Act
-        content = client.get(reverse("public_app:pricing")).content.decode("utf-8")
-        # Assert
-        assert "Pro (Test)" not in content
-
-    @pytest.mark.parametrize("expected", ["Pro (Test)", "1100", "tax included"])
-    def test_pricing_with_plans_shows_tax_inclusive_details_to_staff(
-        self, staff_client, settings, expected
-    ):
-        # Arrange
+        # Arrange: prices are always USD; the BILLING_PLANS yen list is gone
+        # from the page (operator 2026-12-05), even when plans are configured.
         settings.BILLING_PLANS = TEST_PLANS
         # Act
         content = staff_client.get(reverse("public_app:pricing")).content.decode(
             "utf-8"
         )
         # Assert
-        assert expected in content
-
-    def test_pricing_staff_without_stripe_keys_sees_disabled_note(
-        self, staff_client, settings
-    ):
-        # Arrange
-        settings.BILLING_PLANS = TEST_PLANS
-        settings.STRIPE_SECRET_KEY = ""
-        # Act
-        content = staff_client.get(reverse("public_app:pricing")).content.decode(
-            "utf-8"
-        )
-        # Assert
-        assert "checkout disabled" in content
+        assert unexpected not in content
 
 
 @pytest.mark.django_db
@@ -255,7 +239,9 @@ class TestStripeWebhook:
         # Assert
         assert response.status_code == 503
 
-    def test_webhook_without_secret_returns_generic_client_error(self, client, settings):
+    def test_webhook_without_secret_returns_generic_client_error(
+        self, client, settings
+    ):
         # Arrange
         settings.STRIPE_WEBHOOK_SECRET = ""
         payload = _ping_payload("evt_1", "ping")
