@@ -32,7 +32,7 @@ viewer's own time zone.
                 </div>
                 <div class="public-services__labels">
                     <span>{% trans "90 days ago" %}</span>
-                    <span>{% blocktrans with pct=svc.uptime_pct %}{{ pct }}% uptime{% endblocktrans %}</span>
+                    <span>{% if svc.uptime_pct %}{% blocktrans with pct=svc.uptime_pct %}{{ pct }}% uptime{% endblocktrans %}{% else %}{% trans "No history recorded yet" %}{% endif %}</span>
                     <span>{% trans "Today" %}</span>
                 </div>
             </li>
