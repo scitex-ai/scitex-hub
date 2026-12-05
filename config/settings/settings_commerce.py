@@ -317,9 +317,10 @@ CLOUD_PLAN = {
             "price_usd_month": 0,
             "trial_days": 0,
             "cancel_anytime": True,
-            # Free usage stops at the included credit: no overage, and the
-            # balance never goes below zero.
-            "overage": "none",
+            # Usage beyond the included credit is paid from prepaid credit
+            # (CREDITS["packs"]); it stops when the balance is 0 and never
+            # goes below zero.
+            "overage": "prepaid",
         },
         {
             "id": "monthly",
@@ -352,24 +353,27 @@ CREDITS = {
     # shadow: record and alert only, never degrade. enforce: degrade priority
     # when the budget is spent (never refuse). Shadow until confirmed.
     "promotion_mode": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_MODE") or "shadow",
-    # Optional per-operation minimum charge, {operation_id: "USD"}. Default:
-    # none — the catalog says apps follow the metered compute rates.
-    # PLACEHOLDER — operator to confirm.
-    "operation_fees_usd": _credits_json("SCITEX_HUB_CREDITS_OPERATION_FEES_USD", {}),
+    # Per-operation fee, {operation_id: "USD"} (operator 2026-12-04 uid 415):
+    # a PDF compile is a paid API, 0.10 USD of credit per accepted compile.
+    # Pages state it through plan_facts.compile_fee_usd(), never restated.
+    "operation_fees_usd": _credits_json(
+        "SCITEX_HUB_CREDITS_OPERATION_FEES_USD",
+        {"writer.compiles.create": "0.10"},
+    ),
     # Credit-pack purchase through Stripe Checkout (one-time payment, TEST
     # keys only). OFF by default: the UI says "payments coming soon".
     "purchases_enabled": _credits_flag("SCITEX_HUB_CREDITS_PURCHASES_ENABLED"),
-    # PLACEHOLDER packs — operator to confirm. Never rendered while
-    # purchases are disabled.
+    # Prepaid credit packs, charged in USD, tax included (operator 2026-12-04,
+    # uid 431: "always USD"). THE one place pack sizes and prices are set:
+    # every page reads them through plan_facts.credit_packs(), so a change is
+    # this single edit. Purchased credit never expires and is not refundable
+    # except where the law requires; deleting the account forfeits it.
     "packs": _credits_json(
         "SCITEX_HUB_CREDITS_PACKS",
         [
-            {"id": "pack-placeholder-small", "credit_usd": "5.00", "price_usd": "5.00"},
-            {
-                "id": "pack-placeholder-large",
-                "credit_usd": "20.00",
-                "price_usd": "20.00",
-            },
+            {"id": "pack-3usd", "credit_usd": "3.00", "price_usd": "3.00"},
+            {"id": "pack-10usd", "credit_usd": "10.00", "price_usd": "10.00"},
+            {"id": "pack-30usd", "credit_usd": "30.00", "price_usd": "30.00"},
         ],
     ),
 }

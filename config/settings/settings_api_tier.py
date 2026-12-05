@@ -9,8 +9,9 @@ scitex-sdk refuses an entry above that ceiling and logs it.
 
 Decisions (operator, 2026-11-28, "all (a)"): the broad first-phase list
 (decision 11), the limits profiles (decision 10), USD 40/month promotion budget
-(decision 9, read by ``spend_app.credits.promotion``), paid > member > public,
-PDF compile with ANY key but not anonymously. Sponsored usage is recorded
+(decision 9, read by ``spend_app.credits.promotion``), paid > member > public.
+PDF compile is a paid API (0.10 USD of credit per accepted compile, operator
+2026-12-04); it is not in the public tier. Sponsored usage is recorded
 (shadow mode, API-K007) before anything is enforced.
 """
 
@@ -34,12 +35,9 @@ SCITEX_API_PUBLIC_TIER = {
     "stats.bootstrap-cis.run": {"public": True, "limits": "stats-bootstrap"},
     # figures from a declarative spec
     "figrecipe.figures.render": {"public": True, "limits": "figure-inline"},
-    # PDF compile in the sandboxed pool: any key, never anonymous
-    "writer.compiles.create": {
-        "public": True,
-        "limits": "pdf-compile-public",
-        "requires": "key",
-    },
+    # PDF compile (writer.compiles.create) is NOT here: it is a paid API, 0.10
+    # USD of credit per accepted compile (operator 2026-12-04, uid 415;
+    # settings.CREDITS["operation_fees_usd"]). Its result reads stay light.
     "writer.compiles.get": {
         "public": True,
         "limits": "pdf-result",
