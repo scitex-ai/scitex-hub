@@ -10,7 +10,6 @@ Extracted from project_filesystem.py for better maintainability.
 
 import logging
 import os
-import shutil
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
@@ -183,10 +182,12 @@ class ProjectOpsManager(ProjectFilesystemManager):
 
     def delete_project_directory(self, project: Project) -> bool:
         """Delete a project directory and all its contents."""
+        from apps.infra.project_app.services.filesystem.operations import (
+            remove_project_tree,
+        )
+
         try:
-            project_path = self.get_project_root_path(project)
-            if project_path and project_path.exists():
-                shutil.rmtree(project_path)
+            remove_project_tree(self._get_effective_base_path(project), project.slug)
             return True
         except Exception as e:
             logger.error(f"Error deleting project directory: {e}")
