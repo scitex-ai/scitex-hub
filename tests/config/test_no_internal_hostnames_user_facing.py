@@ -5,7 +5,8 @@
 Operator onboarding review (2026-12-05, new account on prod): the welcome said
 "16 GB private, persistent workspace NAS-02". Users see storage by TIER
 (Hot / Warm / Cool / Cold) and compute as a service; device names, host names,
-cluster/node names and absolute server mount paths are internal.
+cluster/node names, absolute server mount paths and internal meter/table ids
+(``workload_sessions``, ``platform_jobs``, ``filesystem_scan``) are internal.
 
 Scanned (what reaches a normal user's browser):
   * Django templates: ``templates/**`` and ``apps/*/*/templates/**``
@@ -41,6 +42,8 @@ INTERNAL_NAME = re.compile(
     r"|/scratch\b"
     r"|/app/data(?![-\w])"  # not scitex-ui's /app/data-table module path
     r"|/storage/(?:hot|warm|cool|cold)\b"
+    # Internal meter / table ids (spend page showed them as "Source").
+    r"|\bworkload_sessions\b|\bplatform_jobs\b|\bfilesystem_scan\b"
     r")"
 )
 

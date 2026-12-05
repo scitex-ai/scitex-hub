@@ -7751,6 +7751,39 @@ msgstr "計算クレジット"
 msgid "Data transfer"
 msgstr "データ転送"
 
+msgid "core-hours"
+msgstr "コア時間"
+
+msgid "Sessions"
+msgstr "セッション"
+
+msgid "Billed by allocated time."
+msgstr "割り当て時間で課金されます。"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Your files"
+msgstr "あなたのファイル"
+
+msgid "%(gb)s GB %(tier)s storage included. Backups are not counted."
+msgstr "%(tier)s ストレージ %(gb)s GB 込み。バックアップは含みません。"
+
+msgid "Not measured yet"
+msgstr "未計測"
+
+msgid "Not charged."
+msgstr "課金されません。"
+
+msgid "Usage records"
+msgstr "利用記録"
+
+msgid "estimate"
+msgstr "概算"
+
+msgid "An estimate until full usage metering is live."
+msgstr "正式な利用量計測が始まるまでの概算です。"
+
 #: apps/infra/public_app/pricing.py
 msgid "Overage and cap"
 msgstr "超過利用と上限"
