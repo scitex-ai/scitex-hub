@@ -6014,6 +6014,27 @@ msgstr "原稿を作成できませんでした"
 msgid "Getting started"
 msgstr "はじめに"
 
+msgid "Welcome to SciTeX"
+msgstr "SciTeX へようこそ"
+
+msgid "Start with a project"
+msgstr "プロジェクトから始めましょう"
+
+msgid "Your own Linux account"
+msgstr "専用の Linux アカウント"
+
+msgid "%(gb)s GB %(tier)s storage"
+msgstr "%(tier)s ストレージ %(gb)s GB"
+
+msgid "Compute on demand"
+msgstr "必要なときに計算資源"
+
+msgid "Choose how to start"
+msgstr "始め方を選ぶ"
+
+msgid "Import a project"
+msgstr "プロジェクトをインポート"
+
 #: apps/workspace/apps_app/services/first_run.py
 msgid "Create your first project"
 msgstr "最初のプロジェクトを作成"
