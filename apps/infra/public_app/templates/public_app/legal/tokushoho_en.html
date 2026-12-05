@@ -122,7 +122,6 @@
                             <tr>
                                 <th>{% trans "Item" %}</th>
                                 <th>{% trans "Price (tax incl.)" %}</th>
-                                <th>{% trans "Yen (reference)" %}</th>
                                 <th>{% trans "Storage" %}</th>
                                 <th>{% trans "Compute credit" %}</th>
                                 <th>{% trans "Overage" %}</th>
@@ -135,14 +134,13 @@
                                 <td class="price-cell" data-label="{% trans "Price (tax incl.)" %}">
                                     <span class="tokushoho-sale-price">{{ row.price }}</span>
                                 </td>
-                                <td class="muted-cell" data-label="{% trans "Yen (reference)" %}">{{ row.price_jpy }}</td>
                                 <td class="muted-cell" data-label="{% trans "Storage" %}">{{ row.storage|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "Compute credit" %}">{{ row.compute_credit|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "Overage" %}">{{ row.overage|default:"—" }}</td>
                             </tr>
                             {% if row.remarks or row.description %}
                             <tr class="tokushoho-detail-row">
-                                <td class="tokushoho-detail-cell" colspan="6">
+                                <td class="tokushoho-detail-cell" colspan="5">
                                     <span class="tokushoho-detail-label">{% trans "Notes" %}</span>
                                     {% if row.remarks %}
                                         <ul class="tokushoho-remarks-list">
@@ -159,20 +157,9 @@
                         </tbody>
                         {% endfor %}
                     </table>
-                    <p class="tokushoho-fx-note">
-                        {% if fx_rate_display %}
-                            {% blocktrans with rate=fx_rate_display date=fx_as_of_display source=fx_source_display %}
-                            Prices are denominated in USD. The "Yen (reference)" column is an
-                            estimate: the exchange rate published by {{ source }},
-                            1 US dollar = {{ rate }} yen (as of {{ date }}; this site fetches it
-                            hourly), × the USD amount, rounded to the nearest 10 yen. It is a guide
-                            only, not a quoted yen price. Actual billing is performed in USD. If you
-                            pay in yen, the amount charged is set by your card issuer's exchange
-                            rate and fees at settlement, and will differ from this estimate.
-                            {% endblocktrans %}
-                        {% else %}
-                            {% trans "Prices are denominated in USD. The exchange rate could not be retrieved, so no yen estimate is shown. Actual billing is performed in USD. If you pay in yen, the amount charged is set by your card issuer's exchange rate and fees at settlement." %}
-                        {% endif %}
+                    {# USD only, no yen estimate (operator 2026-12-05, uid 443). #}
+                    <p class="tokushoho-fx-note" data-tokushoho-currency-note="usd">
+                        {% trans "Prices are shown and charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}
                     </p>
                     <p>
                         {% trans "Overage: storage and internet egress above the amounts included in a plan are metered at the rate card below. Compute credit, the user-set monthly spending cap, and GPU / external compute billing are coming soon. There is no contractual SLA during beta." %}
@@ -242,9 +229,9 @@
                                     <li>{% trans "The free plan has no cancellation procedure and no cancellation fee. You can delete your account at any time." %}</li>
                                     <li>{% trans "The monthly plan can be cancelled anytime. Cancelling stops the next renewal; you can use the plan until the end of the month you have paid for, with no pro-rata refund. Cancelling during the free first month costs nothing." %}</li>
                                     <li data-tokushoho-credit-refund>{% trans "Purchased credit is not refundable or cancellable, except where a refund is required by law." %}</li>
-                                    <li data-tokushoho-credit-forfeit>{% trans "Credit does not expire, can be used only for SciTeX Cloud fees, and cannot be transferred or exchanged for cash. Deleting your account forfeits unused credit." %}</li>
+                                    <li data-tokushoho-credit-forfeit>{% trans "Credit does not expire while the service is provided, can be used only for SciTeX Cloud fees, and cannot be transferred or exchanged for cash. Deleting your account forfeits unused credit." %}</li>
                                     <li>{% trans "The service is not guaranteed to be available 24/7." %}</li>
-                                    <li>{% trans "The service may change or end; where possible, we give notice in advance." %}</li>
+                                    <li data-tokushoho-service-end>{% trans "The service may change or end. We announce this in advance where reasonably possible; in an emergency, such as a security or system emergency, the service may be suspended or ended without prior notice. Unused credit expires when the service ends and is not refunded." %}</li>
                                 </ol>
                                 {% endif %}
                                 <p>

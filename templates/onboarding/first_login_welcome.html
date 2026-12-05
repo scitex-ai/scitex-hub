@@ -5,44 +5,28 @@
 {#                                                                              #}
 {# Contract (pinned by tests/apps/accounts_app/test_first_login_project_choice): #}
 {#   * data-first-login-welcome="true" marks the surface                        #}
-{#   * each choice carries data-action="<stable key>"                           #}
-{#   * the workspace facts (identity, NAS-02, enforced storage quota (storage-not-RAM), compute)    #}
-{#     are stated BEFORE the choice                                             #}
+{#   * ONE primary button (Create project) and the other choices as links       #}
+{#   * at most three short workspace points, stated BEFORE the choice; storage  #}
+{#     is named by its tier, never by a device or host                          #}
+{#   * the Getting-started checklist lives INSIDE this card (one surface)        #}
 {#   * no data-active-project is rendered: nothing is preselected                #}
 <section class="first-login" data-first-login-welcome="true" aria-labelledby="first-login-title">
     <div class="first-login-panel">
         <p class="first-login-eyebrow">{% trans "Welcome to SciTeX" %}</p>
-        <h1 class="first-login-title" id="first-login-title">
-            {% trans "Your private research workspace is ready" %}
-        </h1>
-        <p class="first-login-lead">
-            {% trans "One project connects your literature, data, figures, manuscript and collaborators. You choose which project to open — nothing is created or opened for you." %}
-        </p>
+        <h1 class="first-login-title" id="first-login-title">{% trans "Start with a project" %}</h1>
 
-        <ul class="first-login-facts">
-            <li class="first-login-fact">
+        <ul class="first-login-points">
+            <li>
                 <i class="fas fa-user-shield" aria-hidden="true"></i>
-                <span>
-                    <strong>{% trans "Your own Linux identity" %}</strong>
-                    {% if linux_username %}
-                        <code class="first-login-code">{{ linux_username }}</code>
-                    {% endif %}
-                    {% trans "— the same account on login nodes, compute jobs, Files and every app. No guest or shared identity." %}
-                </span>
+                {% trans "Your own Linux account" %}
             </li>
-            <li class="first-login-fact">
+            <li>
                 <i class="fas fa-hard-drive" aria-hidden="true"></i>
-                <span>
-                    <strong>{{ workspace_gb }} GB {% trans "private, persistent workspace" %}</strong>
-                    {% blocktrans with host=workspace_host|default:"NAS-02" %}{{ host }} — storage, not RAM. It survives logout, restarts and compute jobs, and it is available from Files, apps and the scheduler.{% endblocktrans %}
-                </span>
+                {% blocktrans with gb=workspace_gb tier=storage_tier %}{{ gb }} GB {{ tier }} storage{% endblocktrans %}
             </li>
-            <li class="first-login-fact">
+            <li>
                 <i class="fas fa-microchip" aria-hidden="true"></i>
-                <span>
-                    <strong>{% trans "Compute through the scheduler" %}</strong>
-                    {% trans "Jobs and app runs are scheduler-accounted on the same workspace, so outputs land back in the project you are working in." %}
-                </span>
+                {% trans "Compute on demand" %}
             </li>
         </ul>
 
@@ -52,11 +36,11 @@
                 "not available yet" control is a dead end on the first screen
                 a new user sees, so an unavailable choice is left out until
                 the service behind it exists (it stays declared in
-                accounts_app/onboarding.py ACTIONS).
+                accounts_app/onboarding.py ACTIONS). One button, the rest links.
             {% endcomment %}
             {% for action in actions %}
                 {% if action.available and action.url %}
-                    <a class="first-login-action{% if action.is_primary %} first-login-action--primary{% endif %}"
+                    <a class="{% if action.is_primary %}first-login-action first-login-action--primary{% else %}first-login-link{% endif %}"
                        href="{{ action.url }}"
                        data-action="{{ action.key }}"
                        data-primary="{% if action.is_primary %}true{% else %}false{% endif %}">
@@ -66,8 +50,10 @@
             {% endfor %}
         </div>
 
-        <p class="first-login-hint">
-            {% trans "Create project is the primary path: name it, choose its location, and you land inside it. Your choice is remembered next time you sign in." %}
-        </p>
+        {% if first_run %}
+            <div class="first-login-checklist">
+                {% include "apps_app/partials/first_run_checklist.html" %}
+            </div>
+        {% endif %}
     </div>
 </section>

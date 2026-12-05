@@ -46,7 +46,7 @@ class FirstLoginAction:
 
 ACTIONS: tuple[FirstLoginAction, ...] = (
     FirstLoginAction(CREATE_PROJECT, _("Create project"), is_primary=True),
-    FirstLoginAction(IMPORT_PROJECT_OR_FILES, _("Import project or files")),
+    FirstLoginAction(IMPORT_PROJECT_OR_FILES, _("Import a project")),
     FirstLoginAction(GUIDED_SAMPLE, _("Use a guided sample")),
 )
 
@@ -91,13 +91,6 @@ def resolve_active_project(projects: Iterable, chosen_project_id: Optional[int] 
     return None
 
 
-#: Workspace facts stated on the first-login welcome. Values are the platform's
-#: own: one stable Linux identity per account, and the NAS-02-backed persistent
-#: workspace, whose size is the enforced storage quota (plan_facts, never a
-#: constant here). Storage — not RAM — because that is the misconception the
-#: welcome exists to prevent.
-WORKSPACE_HOST = "NAS-02"
-
 #: `/new/` is the canonical, already-shipped project-creation page, and it is a
 #: TABBED page that includes the import-from-Git/files tab. The welcome links to
 #: the real destination instead of re-implementing creation.
@@ -117,6 +110,24 @@ def _enforced_storage_gb(profile=None) -> int:
     from apps.infra.public_app.plan_facts import free_storage_gb
 
     return free_storage_gb(getattr(profile, "user", None))
+
+
+def _storage_tier(profile=None) -> str:
+    """The tier of the account's included storage, from the pricing catalog.
+
+    Storage is named by its TIER (Hot / Warm / Cool / Cold, the public rate
+    card's vocabulary), never by the device or host behind it: users never see
+    internal machine names (operator onboarding review, 2026-12-05).
+    """
+    from apps.infra.spend_app.services.catalog import (
+        FREE_PLAN_ID,
+        plan_id_for,
+        plan_terms,
+    )
+
+    user = getattr(profile, "user", None)
+    plan_id = plan_id_for(user) if user is not None else FREE_PLAN_ID
+    return plan_terms(plan_id).storage_tier
 
 
 def _url_or_empty(name: str) -> str:
@@ -148,7 +159,12 @@ def first_login_context(profile=None) -> dict:
                     "label": action.label,
                     "is_primary": action.is_primary,
                     "is_preselected": action.is_preselected,
-                    "url": create_url,
+                    # The import choice opens /new/ on its import tab.
+                    "url": (
+                        f"{create_url}?type=import"
+                        if create_url and action.key == IMPORT_PROJECT_OR_FILES
+                        else create_url
+                    ),
                     "available": bool(create_url),
                 }
             )
@@ -169,7 +185,7 @@ def first_login_context(profile=None) -> dict:
             )
     return {
         "actions": entries,
-        "workspace_host": WORKSPACE_HOST,
+        "storage_tier": _storage_tier(profile),
         "workspace_gb": _enforced_storage_gb(profile),
         "active_project": None,
     }

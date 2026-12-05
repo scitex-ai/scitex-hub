@@ -19,9 +19,9 @@ def test_terms_state_the_as_is_availability_clause_and_link_the_status_page():
     assert (
         "provided as is" in html,
         "24 hours a day, 7 days a week" in html,
-        "advance notice" in html,
+        "in advance where reasonably possible" in html,
         f'href="{status_href}"' in html,
-        'data-pending-operator-review="credit-at-termination"' in html,
+        "data-pending-operator-review" not in html,
     ) == (True, True, True, True, True)
 
 
