@@ -48,6 +48,20 @@ def record_event(event: dict):
         "priority_class": event.get("priority_class"),
         "job_id": event.get("job_id"),
     }
+    from apps.infra.spend_app.services import anon_compile
+
+    if anon_compile.is_pool_event(event):
+        # The anonymous compile pool: booked at the list price under its own
+        # kind and ceiling; the raw IP (the anonymous token_id) is not stored.
+        ip_key = common["token_id"]
+        entry, _ = promotion.record_promotion_usage(
+            anon_compile.booked_amount(event, usd),
+            usage_kind=anon_compile.USAGE_KIND,
+            detail={**detail, "client": anon_compile.ip_hash(ip_key)},
+            **{**common, "token_id": ""},
+        )
+        anon_compile.after_booking(event, ip_key)
+        return entry
     if event.get("payer") == "promotion":
         entry, _ = promotion.record_promotion_usage(
             usd,
