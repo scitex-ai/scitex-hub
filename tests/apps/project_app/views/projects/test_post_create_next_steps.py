@@ -96,6 +96,18 @@ def test_home_continues_with_the_created_project(created):
 
 
 @pytest.mark.django_db
+def test_home_continue_card_does_not_say_welcome_back_on_a_first_visit(created):
+    # Arrange — journey 2026-12-06 (card
+    # hub-journey-home-welcome-back-on-first-visit-20261206): a brand-new
+    # user was greeted "WELCOME BACK" right after creating a first project.
+    client, _user, _project, _response = created
+    # Act
+    html = client.get("/").content.decode()
+    # Assert
+    assert ("Welcome back" in html, "Your project" in html) == (False, True)
+
+
+@pytest.mark.django_db
 def test_home_without_a_chosen_project_keeps_the_welcome(client):
     # Arrange
     user = User.objects.create_user("m2-new", password=PASSWORD)
