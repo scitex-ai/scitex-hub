@@ -125,12 +125,12 @@ def _apply_plan_facts(data: dict[str, Any]) -> dict[str, Any]:
     """
     from django.conf import settings
 
-    from .plan_facts import free_storage_gb
+    from .plan_facts import current_plan_name, free_storage_gb
 
     for row in data["published_prices"]:
         if row.get("id") != FREE_PLAN_ROW_ID:
             continue
-        row["label"] = settings.CLOUD_PLAN["name"]
+        row["label"] = current_plan_name()
         attrs = row.setdefault("attributes", {})
         storage = dict(attrs.get("included_storage") or {"tier": "Cool"})
         storage["amount"] = free_storage_gb()

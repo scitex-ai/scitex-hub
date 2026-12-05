@@ -146,7 +146,7 @@ def test_storage_is_described_by_tier_names_never_hardware(client, page_name):
 @pytest.mark.django_db
 def test_pricing_page_labels_unbuilt_features_coming_soon(client):
     # Arrange
-    needles = ("Buying credit by card is coming soon",)
+    needles = ("Subscribing and card payment are coming soon",)
     # Act
     html = _get(client, "pricing")
     compute_badge = re.search(

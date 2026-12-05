@@ -395,14 +395,14 @@ class TestTokushohoPage:
                 assert item in content, (
                     f"{row['label']}: included item {item!r} not on the page"
                 )
-        # Assert — the disclosures for the free plan + prepaid credits
+        # Assert — the disclosures for the free plan + the monthly plan
         # (operator decision 2026-12-04, settings.CLOUD_PLAN). The 2026-09-10
         # trial/subscription rows render only with SUBSCRIPTIONS_ENABLED.
         for needle in (
-            "サブスクリプション(定期課金)はなく",
-            "前払いのクレジットから差し引かれます",
+            "マンスリープランのカードでのお申し込みは近日開始予定です",
+            "含まれるクレジットを超えた利用分は従量課金とし",
             "解約の手続きや解約料はありません",
-            "前払いクレジットの返金条件は",
+            "マンスリープランはいつでも解約できます",
             "個別対応します",
         ):
             assert needle in content, f"{needle!r} missing from the 特商法 page"
