@@ -41,7 +41,7 @@ def repository_maintenance(request, username):
     user = get_object_or_404(User, username=username)
     if user != request.user and not request.user.is_staff:
         messages.error(request, "You don't have permission to view this page.")
-        return redirect("project_app:list", username=request.user.username)
+        return redirect("project_app:user_profile", username=request.user.username)
 
     context = {
         "username": username,
