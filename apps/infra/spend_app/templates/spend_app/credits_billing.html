@@ -34,7 +34,7 @@
                     <p data-billing-plan="{{ cloud_plan.id }}"><strong>{{ cloud_plan.name }}</strong></p>
                     <p>{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
                     {% if email_verified %}
-                        <p>{% trans "Each month you receive free credit. Unused free credit does not roll over; credit you add never expires." %}</p>
+                        <p>{% trans "Each month you receive free credit. Unused free credit does not roll over; credit you add does not expire while the service is provided." %}</p>
                     {% else %}
                         <p data-billing-grant="needs-verification">{% trans "Verify your email address to receive the monthly free credit." %}</p>
                     {% endif %}
