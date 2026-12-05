@@ -74,6 +74,30 @@
   /* background-color, border-radius, box-shadow, border - use central CSS card component */
 }
 
+/* Signup plan note: one line, the plan story one tap away (keeps the form
+   above the fold at 390 px). */
+.signup-plan-note {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.signup-plan-note > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.signup-plan-note > summary::-webkit-details-marker {
+  display: none;
+}
+
+.signup-plan-note[open] > summary .text-link {
+  display: none;
+}
+
+.signup-plan-note .signup-card-policy {
+  margin: 0.5rem 0 0;
+}
+
 /* =========================
    Form Message Layout
    ========================= */

@@ -98,6 +98,10 @@ msgid "Billing terms"
 msgstr "お支払い条件"
 
 #: apps/infra/auth_app/templates/auth_app/signup.html
+msgid "Free to start, no card needed."
+msgstr "無料で始められます。カードは不要です。"
+
+#: apps/infra/auth_app/templates/auth_app/signup.html
 msgid "Academic email examples:"
 msgstr "学術機関のメールアドレスの例:"
 

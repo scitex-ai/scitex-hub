@@ -14,11 +14,22 @@
             plan plus prepaid credits, no subscriptions, no card at signup. The
             2026-09-14 "card registered at signup" rule is superseded.
             {% endcomment %}
+            {% comment %}
+            One short line keeps the form above the fold on a phone (journey
+            2026-12-06, card hub-journey-signup-pricing-wall-phone-20261206);
+            the full plan story stays one tap away.
+            {% endcomment %}
             {% tokushoho_url as tokushoho_href %}
-            <p class="text-muted signup-card-policy">
-                {% include "public_app/pricing_partials/cloud_plan_story.html" %}
-                <a href="{{ tokushoho_href }}" class="text-link">{% trans "Billing terms" %}</a>
-            </p>
+            <details class="signup-plan-note" data-signup-plan-note>
+                <summary class="text-muted">
+                    {% trans "Free to start, no card needed." %}
+                    <span class="text-link">{% trans "Plans" %}</span>
+                </summary>
+                <p class="text-muted signup-card-policy">
+                    {% include "public_app/pricing_partials/cloud_plan_story.html" %}
+                    <a href="{{ tokushoho_href }}" class="text-link">{% trans "Billing terms" %}</a>
+                </p>
+            </details>
             {% if form.errors %}
                 <div class="alert-banner alert-banner-danger"
                      style="margin-bottom: var(--spacing-md)">
