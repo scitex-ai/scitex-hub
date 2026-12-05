@@ -409,7 +409,10 @@ all = [
     # 0.47.3: empty editor states offer the project's own recipes (a
     # Recommended-template project showed "No figures yet"; card
     # hub-ux-figrecipe-template-figures-20261204).
-    "figrecipe[app,editor]>=0.47.3",
+    # 0.47.4: the source tree's tracked editor bundle is rebuilt and stamped
+    # (0.47.3 shipped it only in the wheel; a Hub mounting the tag still
+    # served the old editor without that offer).
+    "figrecipe[app,editor]>=0.47.4",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
@@ -740,7 +743,10 @@ dev = [
     # 0.47.3: empty editor states offer the project's own recipes (a
     # Recommended-template project showed "No figures yet"; card
     # hub-ux-figrecipe-template-figures-20261204).
-    "figrecipe[app,editor]>=0.47.3",
+    # 0.47.4: the source tree's tracked editor bundle is rebuilt and stamped
+    # (0.47.3 shipped it only in the wheel; a Hub mounting the tag still
+    # served the old editor without that offer).
+    "figrecipe[app,editor]>=0.47.4",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
