@@ -31,39 +31,7 @@
     </div>
 
     <div class="container py-4">
-        {% if billing_plans and user.is_staff %}
-            <!-- Config-driven paid plans (SCITEX_HUB_BILLING_PLANS). STAFF-ONLY
-                 while billing is in testing (operator directive 2026-07-08). -->
-            <div class="pricing-alpha-notice pricing-paid-plans">
-                <i class="fas fa-credit-card"></i>
-                <div>
-                    <strong>{% trans "Paid plans (tax included) — operator testing" %}</strong>
-                    <ul class="pricing-paid-plans-list">
-                        {% for plan in billing_plans %}
-                            <li>
-                                {{ plan.name }}: ¥{{ plan.price_tax_included }}{% trans "(tax included)" %}
-                                {% if plan.interval == "month" %}
-                                    {% trans "/ month" %}
-                                {% elif plan.interval == "year" %}
-                                    {% trans "/ year" %}
-                                {% endif %}
-                                {% if stripe_configured %}
-                                    <form method="post"
-                                          action="{% url 'public_app:billing_checkout' %}"
-                                          class="pricing-checkout-form">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="price_id" value="{{ plan.stripe_price_id }}" />
-                                        <button type="submit" class="btn btn-sm btn-primary">Checkout</button>
-                                    </form>
-                                {% else %}
-                                    <span class="pricing-checkout-unconfigured">{% trans "(Stripe keys not configured — checkout disabled)" %}</span>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        {% elif not billing_plans %}
+        {# Prices are always USD; the legacy yen paid-plan list is removed (operator 2026-12-05). #}
             <!-- Honest state (pricing.json _subscription_status): prices are
                  published, card billing is not open yet. /tokushoho/ says the same. -->
             <div class="pricing-alpha-notice pricing-paid-plans-pending">
@@ -79,7 +47,6 @@
                     </p>
                 </div>
             </div>
-        {% endif %}
 
         <!-- Plans: SciTeX Cloud / SciTeX Self-Hosted / Professional services -->
         <section class="pricing-tiers">

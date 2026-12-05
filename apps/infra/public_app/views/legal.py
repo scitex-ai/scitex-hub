@@ -135,9 +135,9 @@ def _tokushoho_context(as_of_format: str) -> dict:
 
     Prices come from data/pricing.json, never from literals in the
     template — test_pricing_ssot.py scans this app's templates and views for
-    hard-coded amounts. BILLING_PLANS stays empty on purpose (checkout is
-    shut); these are DISPLAY prices only, and published_price_rows() already
-    hides anything not yet for sale.
+    hard-coded amounts. These are DISPLAY prices only, always in USD (the
+    legacy BILLING_PLANS yen list is not rendered), and published_price_rows()
+    already hides anything not yet for sale.
 
     ``as_of_format`` is a strftime pattern for the FX rate's as-of date —
     the JA page renders it JST-style (%Y年%m月%d日), the EN page in a
@@ -152,7 +152,6 @@ def _tokushoho_context(as_of_format: str) -> dict:
         "company_address": settings.COMPANY_ADDRESS,
         "company_phone": settings.COMPANY_PHONE,
         "company_contact_email": settings.COMPANY_CONTACT_EMAIL,
-        "billing_plans": settings.BILLING_PLANS,
     }
     rows = published_price_rows()
     # The yen reference is a DERIVED ARTIFACT (USD is the SSoT): fetch the

@@ -484,16 +484,17 @@ class TestTokushohoPage:
             "特商法 page before then."
         )
 
-    @pytest.mark.parametrize("expected", ["Pro (Test)", "1100", "税込"])
-    def test_tokushoho_with_plans_lists_tax_inclusive_price_details(
-        self, client, settings, expected
+    @pytest.mark.parametrize("unexpected", ["Pro (Test)", "¥1100"])
+    def test_tokushoho_never_lists_the_legacy_yen_plans(
+        self, client, settings, unexpected
     ):
-        # Arrange
+        # Arrange: prices are always USD (operator 2026-12-05); configured
+        # BILLING_PLANS no longer render a yen plan list on the page.
         settings.BILLING_PLANS = TEST_PLANS
         # Act
         content = client.get(reverse("public_app:tokushoho")).content.decode("utf-8")
         # Assert
-        assert expected in content
+        assert unexpected not in content
 
     def test_tokushoho_includes_no_refund_after_delivery_clause(self, client):
         # Arrange: 返品・キャンセル特約 (grant business/legal draft)
