@@ -2226,20 +2226,20 @@ msgid "/tmp is shared and readable by other users. It is mode 1777 with the stic
 msgstr "/tmp は共有されており、他の利用者からも読み取り可能です。パーミッションは 1777（スティッキービット付き）で、誰でも読み取りとディレクトリの移動ができ、スティッキービットが防ぐのは、ある利用者が他の利用者のファイルを削除することだけです。一時的な作業領域として扱ってください。機密情報や個人情報を置かないでください。"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
-msgid "Private Working Storage (/scratch/&lt;user&gt;)"
-msgstr "非公開の作業用ストレージ（/scratch/&lt;user&gt;）"
+msgid "Private Working Storage"
+msgstr "非公開の作業用ストレージ"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
-msgid "Your own directory under /scratch is private to you (mode 0700). Working data belongs there."
-msgstr "/scratch 配下のあなた自身のディレクトリは、あなただけがアクセスできます（パーミッション 0700）。作業データはそこに置いてください。"
+msgid "Your own working directory is private to you (mode 0700). Working data belongs there."
+msgstr "あなた自身の作業用ディレクトリは、あなただけがアクセスできます（パーミッション 0700）。作業データはそこに置いてください。"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
 msgid "Why the Distinction Exists"
 msgstr "この区別が存在する理由"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
-msgid "The root filesystem is the small volume, while /scratch is the large one. Bulk work should therefore not be performed under your home directory or in /tmp."
-msgstr "ルートファイルシステムは容量の小さいボリュームであり、/scratch が大容量のボリュームです。したがって、大量の処理をホームディレクトリ配下や /tmp で実行しないでください。"
+msgid "The system volume is small, while your private working storage is large. Bulk work should therefore not be performed under your home directory or in /tmp."
+msgstr "システムボリュームは容量が小さく、非公開の作業用ストレージは大容量です。したがって、大量の処理をホームディレクトリ配下や /tmp で実行しないでください。"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
 msgid "You are responsible for where you place your data. If you expose data by placing it in shared temporary space, that exposure is yours to own. This section exists so the difference is stated rather than silent."
@@ -4236,8 +4236,8 @@ msgid "Name*"
 msgstr "名前*"
 
 #: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
-msgid "e.g., Spartan HPC, AWS Server"
-msgstr "例: Spartan HPC、AWS サーバー"
+msgid "e.g., University HPC, AWS Server"
+msgstr "例: 大学の HPC、AWS サーバー"
 
 #: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
 msgid "A friendly name to identify this remote system"
@@ -6850,8 +6850,8 @@ msgid "Backups"
 msgstr "バックアップ"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
-msgid "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>/opt/scitex/data/users</code> in production, <code>data/users/</code> in dev) and your env file."
-msgstr "<code>db-backup</code> は、タイムスタンプ付きの <code>pg_dump</code> を <code>deployment/backups/</code> に書き出します（先にディレクトリを作成してください）。あわせて Gitea ボリューム、ユーザーデータディレクトリ（本番は <code>/opt/scitex/data/users</code>、開発は <code>data/users/</code>）、env ファイルもバックアップしてください。"
+msgid "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>data/users/</code> under the deployment's data root) and your env file."
+msgstr "<code>db-backup</code> は、タイムスタンプ付きの <code>pg_dump</code> を <code>deployment/backups/</code> に書き出します（先にディレクトリを作成してください）。あわせて Gitea ボリューム、ユーザーデータディレクトリ（デプロイのデータルート配下の <code>data/users/</code>）、env ファイルもバックアップしてください。"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
 msgid "Start with <code>make status</code>, <code>make ENV=&lt;env&gt; ps</code> and <code>make ENV=&lt;env&gt; logs-error</code>."
