@@ -3,15 +3,18 @@
 """
 Project Delete View
 
-Handle project deletion.
+Handle project deletion. The working tree on disk is removed after the
+deletion commits (signals/project_files.py).
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 
 from ...models import Project
+
+TEMPLATE = "project_app/projects/delete.html"
 
 
 @login_required
@@ -25,6 +28,10 @@ def project_delete(request, username, slug):
         messages.error(request, "You don't have permission to delete this project.")
         return redirect("project_app:detail", username=username, slug=slug)
 
+    if project.is_home:
+        messages.error(request, "The home project cannot be deleted.")
+        return redirect("project_app:detail", username=username, slug=slug)
+
     if request.method == "POST":
         # Verify confirmation text matches "username/slug"
         confirmation = request.POST.get("confirmation", "").strip()
@@ -35,19 +42,14 @@ def project_delete(request, username, slug):
                 request,
                 f'Confirmation text does not match. Please type "{expected_confirmation}" exactly.',
             )
-            return render(
-                request,
-                "project_app/delete.html",
-                {"project": project},
-            )
+            return render(request, TEMPLATE, {"project": project})
 
         project_name = project.name
         project.delete()
         messages.success(request, f'Project "{project_name}" deleted successfully')
-        return redirect("project_app:list", username=request.user.username)
+        return redirect("project_app:user_profile", username=request.user.username)
 
-    context = {"project": project}
-    return render(request, "project_app/projects/delete.html", context)
+    return render(request, TEMPLATE, {"project": project})
 
 
 # EOF
