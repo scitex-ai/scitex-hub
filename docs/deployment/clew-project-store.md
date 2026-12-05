@@ -24,9 +24,9 @@ one below with `docker compose` in `docker_dev/` and `envs/.env.dev`.
 
 Account deletion removes the owner's tenant (`deprovision_tenant`). The
 namespace belongs to the owner role and the provisioner is only a NOINHERIT
-member of it, so the namespace is dropped after `SET LOCAL ROLE <owner>`, the
-same way provisioning fills it; the login is then dropped as the provisioner,
-which created it.
+member of it, so the namespace is dropped after `SET LOCAL ROLE` to the
+namespace's owner, the same way provisioning fills it; the login is then
+dropped as the provisioner, which created it.
 
 ## Decision
 
