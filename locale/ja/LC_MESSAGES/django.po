@@ -10737,3 +10737,24 @@ msgstr "決済は Stripe を通じて行い、当社はカード番号を保持�
 
 msgid "Deleting your account forfeits unused Credit."
 msgstr "アカウントを削除した場合、未使用のクレジットは失効します。"
+
+msgid "Welcome to SciTeX"
+msgstr "SciTeX へようこそ"
+
+msgid "Start with a project"
+msgstr "プロジェクトから始めましょう"
+
+msgid "Your own Linux account"
+msgstr "専用の Linux アカウント"
+
+msgid "%(gb)s GB %(tier)s storage"
+msgstr "%(tier)s ストレージ %(gb)s GB"
+
+msgid "Compute on demand"
+msgstr "必要なときに計算資源"
+
+msgid "Choose how to start"
+msgstr "始め方を選ぶ"
+
+msgid "Import a project"
+msgstr "プロジェクトをインポート"
