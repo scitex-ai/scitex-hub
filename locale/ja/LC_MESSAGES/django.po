@@ -10418,6 +10418,14 @@ msgstr "購入履歴はまだありません。"
 msgid "$%(credit)s credit — pay %(price)s (tax included)"
 msgstr "$%(credit)s のクレジット — 支払額 %(price)s（税込）"
 
+msgid ""
+"Charged in US dollars (tax included). The amount in yen or your own currency "
+"is set by your card issuer at its rate on the day of payment, and the issuer "
+"may add a fee."
+msgstr ""
+"米ドル建て（税込）で決済されます。円換算額は、決済時にカード会社が定めるレートによって決まり、"
+"カード会社所定の手数料がかかる場合があります。"
+
 msgid "Usage this month (%(period)s) by API key"
 msgstr "今月（%(period)s）の API キー別利用量"
 

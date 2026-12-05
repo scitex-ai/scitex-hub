@@ -71,6 +71,9 @@
                                 </form>
                             {% endfor %}
                         </div>
+                        {% if usd_packs %}
+                            <p class="credits-note" data-billing-currency-note="usd">{% trans "Charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}</p>
+                        {% endif %}
                     {% else %}
                         <p data-billing-purchases="coming-soon"><strong>{% trans "Card payment is coming soon." %}</strong> {% blocktrans trimmed with contact=cloud_plan.contact_url %}For now every account runs on the free monthly credit. If you need more, <a href="{{ contact }}">contact us</a>.{% endblocktrans %}</p>
                     {% endif %}
