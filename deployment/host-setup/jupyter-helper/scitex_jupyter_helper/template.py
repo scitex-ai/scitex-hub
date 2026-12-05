@@ -58,6 +58,11 @@ class JobSpec:
 WORKLOAD_ARGS = {
     "jupyter": (),
     "terminal": (
+        # The allow-list only hides specs from the listing: get_kernel_spec
+        # ignores it, so "python3" still started (dev e2e, 2026-12-05). An
+        # unregistered default provisioner makes every spec without its own
+        # provisioner stanza unavailable (NoSuchKernel), the native one included.
+        "--KernelProvisionerFactory.default_provisioner_name=scitex-no-kernels",
         "--KernelSpecManager.allowed_kernelspecs=scitex-no-kernels",
         "--ServerApp.default_url=/lab/terminals/1",
     ),

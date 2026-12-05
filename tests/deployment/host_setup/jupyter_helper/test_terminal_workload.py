@@ -63,6 +63,27 @@ def test_the_terminal_workload_allows_no_kernel():
     assert "--KernelSpecManager.allowed_kernelspecs=scitex-no-kernels" in script
 
 
+def test_the_terminal_workload_makes_every_kernel_unstartable():
+    # Arrange: the allow-list alone did not stop POST /api/kernels {"name": "python3"}.
+    spec = _spec("terminal")
+    # Act
+    script = render(spec)
+    # Assert
+    assert (
+        "--KernelProvisionerFactory.default_provisioner_name=scitex-no-kernels"
+        in script
+    )
+
+
+def test_the_jupyter_workload_keeps_the_default_provisioner():
+    # Arrange
+    spec = _spec("jupyter")
+    # Act
+    script = render(spec)
+    # Assert
+    assert "default_provisioner_name" not in script
+
+
 def test_the_terminal_workload_lands_on_a_terminal():
     # Arrange
     spec = _spec("terminal")
