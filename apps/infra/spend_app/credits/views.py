@@ -17,6 +17,8 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.client_ip import get_client_ip
+
 from . import config, grants, ledger, purchase
 
 logger = logging.getLogger("scitex")
@@ -77,6 +79,7 @@ def credits_billing(request):
     grants.ensure_monthly_grant(request.user)
     receipts, receipts_error = _receipts(request)
     period = ledger.current_period()
+    packs = config.packs() if config.purchases_enabled() else []
     context = {
         "balance": ledger.balance(request.user),
         "email_verified": grants.is_email_verified(request.user),
@@ -84,7 +87,9 @@ def credits_billing(request):
         "history": ledger.history(request.user, limit=50),
         "usage_by_key": ledger.usage_by_key(request.user, period=period),
         "purchases_enabled": config.purchases_enabled(),
-        "packs": config.packs() if config.purchases_enabled() else [],
+        "packs": packs,
+        # Shown next to USD-priced packs: the card issuer sets the yen amount.
+        "usd_packs": any(p.currency == "usd" for p in packs),
         "receipts": receipts,
         "receipts_error": receipts_error,
         "purchase_result": request.GET.get("purchase", ""),
@@ -108,6 +113,7 @@ def buy_credits(request):
             # Stripe substitutes the session id; braces must stay unescaped.
             success_url=f"{base}?purchase=complete&session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{base}?purchase=cancelled",
+            client_ip=get_client_ip(request),
         )
     except purchase.PurchaseUnavailable as exc:
         messages.error(request, str(exc))
