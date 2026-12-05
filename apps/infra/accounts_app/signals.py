@@ -70,17 +70,17 @@ def provision_external_accounts(user):
         # Don't fail activation if Gitea sync fails; repository creation
         # calls ensure_gitea_user_exists again.
 
-    # Provision OS-level Linux account and data directory ownership.
+    # Provision the in-container Linux account and the hub-owned data directory.
     # Non-fatal: log warnings but never break activation.
     try:
         from apps.infra.accounts_app.services.unix_user import (
-            enforce_data_dir_ownership,
             ensure_linux_account,
+            ensure_user_data_dir,
             get_unix_uid,
         )
 
         ensure_linux_account(user)
-        enforce_data_dir_ownership(user)
+        ensure_user_data_dir(user)
         uid = get_unix_uid(user)
         profile.unix_uid = uid
         profile.unix_gid = uid
