@@ -10,7 +10,12 @@ from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
-from apps.infra.llm_app.page_context import page_context_prompt
+from apps.infra.llm_app.page_context import (
+    PAGE_GUIDE_NO_CONTROL_EVIDENCE,
+    PAGE_GUIDE_RESPONSE_RULES,
+    page_context_prompt,
+)
+from apps.infra.llm_app.views.chat import _build_system_prompt
 from apps.infra.workspace_app.site_dock import DockItem, should_render_dock
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -98,3 +103,37 @@ def test_system_prompt_names_the_page_under_the_float():
     prompt = page_context_prompt(context)
     # Assert
     assert "The user is on Writer (/apps/writer/), app writer" in prompt
+
+
+def test_dock_guide_rules_follow_general_chat_instructions_and_page_elements():
+    # Arrange
+    context = {
+        "ctx_path": "/apps/writer/",
+        "ctx_title": "Writer",
+        "page_hints": ["Editor"],
+    }
+    # Act
+    prompt = _build_system_prompt(context, AnonymousUser())
+    # Assert
+    assert prompt.endswith(PAGE_GUIDE_RESPONSE_RULES)
+    assert "## Browser UI Interaction" in prompt
+    assert "### Page Elements:\n- Editor" in prompt
+
+
+def test_chat_without_page_context_keeps_general_chat_instructions():
+    # Arrange
+    context = {}
+    # Act
+    prompt = _build_system_prompt(context, AnonymousUser())
+    # Assert
+    assert PAGE_GUIDE_RESPONSE_RULES not in prompt
+    assert "## Browser UI Interaction" in prompt
+
+
+def test_dock_guide_without_page_elements_describes_actions_without_controls():
+    # Arrange
+    context = {"ctx_path": "/apps/writer/", "ctx_title": "Writer"}
+    # Act
+    prompt = _build_system_prompt(context, AnonymousUser())
+    # Assert
+    assert prompt.endswith(PAGE_GUIDE_NO_CONTROL_EVIDENCE)

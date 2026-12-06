@@ -239,11 +239,20 @@ def _build_system_prompt(context: dict, user, sync_to_async=None) -> str:
     skill = get_skill_for_page(page) if page else None
     page_hints = context.get("page_hints", [])
 
-    from apps.infra.llm_app.page_context import page_context_prompt
-
-    return page_context_prompt(context) + build_system_prompt(
-        skill, base_prompt, page_hints or None
+    from apps.infra.llm_app.page_context import (
+        PAGE_GUIDE_NO_CONTROL_EVIDENCE,
+        PAGE_GUIDE_RESPONSE_RULES,
+        page_context_prompt,
     )
+
+    prompt = build_system_prompt(skill, base_prompt, page_hints or None)
+    page_context = page_context_prompt(context)
+    if page_context:
+        rules = PAGE_GUIDE_RESPONSE_RULES
+        if not page_hints:
+            rules += PAGE_GUIDE_NO_CONTROL_EVIDENCE
+        return page_context + prompt + rules
+    return prompt
 
 
 async def _inject_project_root(prompt: str, user, project_slug: str) -> str:
