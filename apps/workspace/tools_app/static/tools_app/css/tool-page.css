@@ -204,6 +204,15 @@
   font-weight: 700;
 }
 
+/* A refused clipboard says so (tool-page.js stxCopy). */
+.stx-tool .btn.is-copy-failed,
+.stx-tool .btn-sm.is-copy-failed,
+.stx-tool .btn-small.is-copy-failed,
+.stx-tool .is-copy-failed {
+  border-color: var(--status-error);
+  color: var(--status-error);
+}
+
 /* ---- Form controls ----------------------------------------------------- */
 
 .stx-tool
