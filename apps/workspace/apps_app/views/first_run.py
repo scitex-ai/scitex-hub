@@ -42,8 +42,7 @@ def follow_step(request, step_key):
         # page instead of landing there without a word.
         messages.info(
             request,
-            _("Create a project first. Then “%(step)s” opens inside it.")
-            % {"step": step.label},
+            _("Create a project first, then “%(step)s”.") % {"step": step.label},
         )
         return redirect(step_target_url(step_key, request.user, None))
     # Only a step with no trace in real data is completed by following it.

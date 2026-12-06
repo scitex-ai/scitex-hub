@@ -46,6 +46,9 @@ _PLATFORM_APPS = frozenset(
         "public_projects_app",
         "comms_app",
         "files_app",
+        # Missing until 2026-12-06: the password page's script was treated as
+        # a dev app, so production printed "missing entry" and never ran it.
+        "tools_app",
         "shared",
         "scitex_ui",
     }
@@ -314,7 +317,9 @@ def vite_css(entry_name: str):
         import logging
 
         logging.getLogger(__name__).error(
-            "Vite CSS entry '%s' not found in manifest (tried ts_path='%s')", entry_name, ts_path
+            "Vite CSS entry '%s' not found in manifest (tried ts_path='%s')",
+            entry_name,
+            ts_path,
         )
         payload = json.dumps(f"[vite] missing CSS entry: {entry_name}")
         return mark_safe(f"<script>console.error({payload});</script>")

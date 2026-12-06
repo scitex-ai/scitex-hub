@@ -120,6 +120,39 @@ class FirstRunChecklistTest(TestCase):
         # Assert
         assert FirstRunProgress.objects.get(user=user).hidden_at is None
 
+    def test_a_completed_step_is_acknowledged_once(self):
+        # Arrange
+        user = _new_user("first-run-ack")
+        Project.objects.create(name="First", slug="first-ack", owner=user)
+        # Act
+        with translation.override("en"):
+            first = checklist_context(user)["achievements"]
+            second = checklist_context(user)["achievements"]
+        # Assert
+        assert (first, second) == (["First project created"], [])
+
+    def test_nothing_is_acknowledged_before_a_step_is_done(self):
+        # Arrange
+        user = _new_user("first-run-ack-none")
+        # Act
+        achievements = checklist_context(user)["achievements"]
+        # Assert
+        assert achievements == []
+
+    def test_acknowledgement_reaches_the_launcher_page_once(self):
+        # Arrange
+        user = _new_user("first-run-ack-page")
+        Project.objects.create(name="First", slug="first-ack-page", owner=user)
+        self.client.force_login(user)
+        # Act
+        first = self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content
+        second = self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content
+        # Assert
+        assert (
+            b"First project created" in first,
+            b"First project created" in second,
+        ) == (True, False)
+
     def test_progress_of_another_user_is_isolated(self):
         # Arrange
         finisher = _new_user("first-run-finisher")
