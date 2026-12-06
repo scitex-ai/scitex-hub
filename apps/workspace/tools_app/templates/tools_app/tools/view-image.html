@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% load static vite %}
 
@@ -10,6 +11,7 @@
     <link rel="stylesheet" href="{% static 'public_app/css/tools/view-image.css' %}" />
     <link rel="stylesheet"
           href="{% static 'public_app/css/tools/view-image-layout.css' %}" />
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block extra_js %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -17,24 +19,16 @@
     {% vite_script 'public_app/tools/view-image' %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1 class="tool-title">View Image</h1>
-                <p>View dimensions, DPI, unit conversions, and embedded metadata for publication figures</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool">
+        {% trans "Image Viewer" as stx_title %}{% trans "See the size, DPI and print dimensions of a figure." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-app-container">
             <div id="uploadZone" class="upload-zone">
                 <div class="upload-zone-icon">
                     <i class="fas fa-cloud-upload-alt"></i>
                 </div>
                 <div class="upload-zone-title">Drop or click to upload</div>
-                <div class="upload-zone-desc">PNG, JPG, SVG, PDF, or SciTeX bundles (.pltz.d, .figz.d)</div>
-                <div class="upload-zone-hint">Bundles = reproducible figures (image + CSV data + JSON spec)</div>
+                <div class="upload-zone-desc">PNG, JPG, SVG, PDF or a SciTeX figure bundle</div>
                 <div class="upload-zone-actions">
                     <span id="uploadFileBtn" class="upload-link">Upload File</span>
                     <span id="uploadFolderBtn" class="upload-link">Upload Bundle Folder</span>
@@ -54,7 +48,7 @@
                     <div class="image-display">
                         <div class="preview-header">
                             <span id="previewTitle">Preview</span>
-                            <button id="clearBtn" class="clear-btn">Clear</button>
+                            <button id="clearBtn" class="clear-btn btn btn-sm">Clear</button>
                         </div>
                         <div class="preview-content">
                             {% include "tools_app/tools/view-image-partials/single-file-preview.html" %}

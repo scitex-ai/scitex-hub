@@ -1,5 +1,7 @@
 """Profile management views."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -109,7 +111,13 @@ def profile_edit(request):
 
         if action == "change_email":
             if handle_change_email(request):
-                return redirect("/auth/verify-email/?type=email_change")
+                # The code page reads the address from the query; without it the
+                # page sent the reader to signup instead of the code boxes.
+                pending = request.session["pending_email_change"]["new_email"]
+                return redirect(
+                    "/auth/verify-email/?"
+                    + urlencode({"type": "email_change", "email": pending})
+                )
         elif action == "change_password":
             handle_change_password(request)
         else:
@@ -135,9 +143,13 @@ def profile_edit(request):
 
         return redirect("accounts_app:profile_edit")
 
+    from apps.infra.auth_app.email_status import has_verified_email
+
     context = {
         "profile": profile,
         "user": request.user,
+        # Unproven address: the email section offers to send a code to it.
+        "email_unverified": not has_verified_email(request.user),
     }
     return render(request, "accounts_app/profile_edit.html", context)
 

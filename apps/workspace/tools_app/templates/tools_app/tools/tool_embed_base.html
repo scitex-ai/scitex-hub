@@ -59,7 +59,7 @@
                  background: var(--bg-primary);
                  color: var(--text-primary);
                  overflow: auto;
-                 font-family: 'JetBrains Mono', monospace">
+                 font-family: var(--base-font-family, system-ui, sans-serif)">
         {% block content %}{% endblock %}
         {% block extra_js %}{% endblock %}
         <!-- Listen for theme changes from parent -->

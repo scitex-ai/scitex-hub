@@ -12,8 +12,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.infra.auth_app.account_linking.models import VerifiedEmail
-from apps.infra.auth_app.models import EmailVerification
+from apps.infra.auth_app.email_status import has_verified_email
 from apps.infra.llm_app.models import (
     FundedChatDailyQuota,
     FundedChatDailySpend,
@@ -27,7 +26,7 @@ from .config import (
     FundedChatConfigurationError,
     quantize_money,
 )
-from .errors import ERROR_CATEGORIES, classify_provider_exception
+from .errors import DENIAL_CATEGORIES, classify_provider_exception
 
 
 class FundedChatDenied(Exception):
@@ -40,7 +39,7 @@ class FundedChatDenied(Exception):
         retry_after_seconds: int | None = None,
         support_id: str = "",
     ) -> None:
-        if category not in ERROR_CATEGORIES:
+        if category not in DENIAL_CATEGORIES:
             raise ValueError("unsupported funded-chat error category")
         self.category = category
         self.retry_after_seconds = retry_after_seconds
@@ -58,7 +57,9 @@ class AllowanceSnapshot:
 
     def as_payload(self) -> dict[str, str | int | None]:
         state = (
-            "unknown"
+            "unverified"
+            if self.category == "email_unverified"
+            else "unknown"
             if self.remaining is None
             else "exhausted"
             if self.remaining == 0
@@ -133,20 +134,7 @@ class FundedChatService:
 
     @staticmethod
     def _is_verified_real_user(user) -> bool:
-        if (
-            not user
-            or not user.is_authenticated
-            or not user.is_active
-            or not user.email
-        ):
-            return False
-        email = user.email.strip().lower()
-        return (
-            VerifiedEmail.objects.filter(user=user, email__iexact=email).exists()
-            or EmailVerification.objects.filter(
-                user=user, email__iexact=email, is_verified=True
-            ).exists()
-        )
+        return has_verified_email(user)
 
     def snapshot(self, user) -> AllowanceSnapshot:
         # The browser contract names the allowance, never the provider's id.
@@ -160,8 +148,10 @@ class FundedChatService:
                 self.config.daily_limit,
             )
         if not self._is_verified_real_user(user):
+            # Not an allowance that ran out: there is none until the address
+            # is proven, and the reader is told exactly that.
             return AllowanceSnapshot(
-                "quota_reached",
+                "email_unverified",
                 None,
                 self._reset_at(),
                 model,
@@ -223,7 +213,7 @@ class FundedChatService:
             raise FundedChatDenied("provider_outage")
         spend_scopes = self._spend_scopes(self.config.provider)
         if not self._is_verified_real_user(user):
-            raise FundedChatDenied("quota_reached")
+            raise FundedChatDenied("email_unverified")
         if not isinstance(idempotency_key, str) or not (
             1 <= len(idempotency_key) <= 200
         ):

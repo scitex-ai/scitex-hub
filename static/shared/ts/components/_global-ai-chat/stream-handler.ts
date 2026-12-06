@@ -8,6 +8,7 @@ import { appendToolTags } from "./tool-tags";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
 import { renderMedia, MediaRef } from "./media-renderer";
+import { type ChatErrorBody, renderErrorBody } from "./request-error";
 import {
   renderMarkdown,
   highlightCodeBlocks,
@@ -194,10 +195,12 @@ export async function processStream(
         const errEl = document.createElement("div");
         errEl.className = "stx-shell-ai-msg error";
         ctx.messagesEl.appendChild(errEl);
-        errEl.textContent =
-          (event.message as string | undefined) ||
-          `AI request failed: ${event.error as string}`;
-        saveMessage({ role: "error", text: errEl.textContent });
+        renderErrorBody(
+          errEl,
+          event as ChatErrorBody,
+          `AI request failed: ${event.error as string}`,
+        );
+        saveMessage({ role: "error", text: errEl.textContent ?? "" });
       }
     }
   }
