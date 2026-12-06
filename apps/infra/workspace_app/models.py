@@ -7,8 +7,8 @@ Workspace models for tracking user container state
 """
 
 from django.conf import settings
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -75,11 +75,15 @@ class WorkspaceFeedback(models.Model):
         SUGGESTION = "suggestion", _("Suggestion")
 
     author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_feedback"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="workspace_feedback",
     )
     kind = models.CharField(max_length=10, choices=Kind.choices)
     message = models.TextField(max_length=4000)
-    recent_activity = models.JSONField(default=list, blank=True)
+    # db_default: code that does not know this column (the previous release,
+    # e.g. after a rollback) can still save feedback.
+    recent_activity = models.JSONField(default=list, db_default=[], blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

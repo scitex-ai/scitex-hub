@@ -11051,6 +11051,14 @@ msgstr ""
 "メールアドレス %(email)s はまだ確認されていません。アシスタントを使うには確認"
 "済みのアドレスが必要です。"
 
+#: templates/global_base_partials/load_error_bootstrap.html
+msgid "Something on this page failed to load."
+msgstr "このページの一部を読み込めませんでした。"
+
+#: templates/global_base_partials/load_error_bootstrap.html
+msgid "Reload"
+msgstr "再読み込み"
+
 #: templates/global_base_partials/site_dock.html
 msgid "Loading the assistant…"
 msgstr "アシスタントを読み込んでいます…"
