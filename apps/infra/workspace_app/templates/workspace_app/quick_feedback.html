@@ -1,0 +1,32 @@
+{% load i18n static %}
+<link rel="stylesheet" href="{% static 'workspace_app/css/quick-feedback.css' %}">
+<dialog class="quick-feedback" id="quick-feedback" aria-labelledby="quick-feedback-title">
+    <form method="post"
+          action="{% url 'workspace_app:feedback' %}"
+          data-page-name="{{ request.resolver_match.view_name|default:'page' }}"
+          data-user-id="{{ user.pk }}"
+          data-saved-message="{% trans 'Feedback sent.' %}"
+          data-error-message="{% trans 'Could not send feedback. Please try again.' %}">
+        {% csrf_token %}
+        <input type="hidden" name="kind" value="problem">
+        <div class="quick-feedback-heading">
+            <h2 id="quick-feedback-title">{% trans "Send feedback" %}</h2>
+            <button type="button" data-close aria-label="{% trans 'Close' %}">
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+        </div>
+        <label for="quick-feedback-message">{% trans "What happened?" %}</label>
+        <textarea name="message" id="quick-feedback-message" rows="3" maxlength="4000" enterkeyhint="send" required autofocus></textarea>
+        <label class="quick-feedback-activity">
+            <input type="checkbox" name="include_activity">
+            {% trans "Include page names and error types from the last two minutes" %}
+        </label>
+        <p role="alert"></p>
+        <div class="quick-feedback-actions">
+            <a href="{% url 'workspace_app:feedback' %}">{% trans "Feedback history" %}</a>
+            <button type="submit" class="btn btn-primary">{% trans "Send" %}</button>
+        </div>
+    </form>
+</dialog>
+<p class="quick-feedback-status" role="status"></p>
+<script src="{% static 'workspace_app/js/quick-feedback.js' %}" defer></script>
