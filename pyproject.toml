@@ -105,7 +105,10 @@ dependencies = [
     # 2.49.14: a first compile without a claim store builds the PDF (claims
     # degrade to "No claims yet"); editor "Link to source" registers a claim
     # from a selected number; claim endpoints bound to the project store.
-    "scitex-writer>=2.49.14",
+    # 2.49.15: new projects get the workspace tree only (~2.8 MB, not the
+    # ~45 MB scitex-writer repo), no absolute template links; the pre-compile
+    # check finds the scripts in the installed engine.
+    "scitex-writer>=2.49.15",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
