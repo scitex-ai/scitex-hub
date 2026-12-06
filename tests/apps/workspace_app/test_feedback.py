@@ -1,5 +1,7 @@
 """Exercise private user feedback through the workspace URL."""
 
+import json
+
 import pytest
 from django.urls import reverse
 
@@ -62,3 +64,95 @@ def test_feedback_rejects_whitespace_only_details(client, django_user_model):
     response = client.post(url, {"kind": "problem", "message": "   "})
     # Assert
     assert response.context["form"].has_error("message", code="required")
+
+
+def test_quick_feedback_saves_only_bounded_activity(client, django_user_model):
+    client.force_login(django_user_model.objects.create_user(username="researcher"))
+    url = reverse("workspace_app:feedback")
+    valid = {"kind": "page", "page": "workspace_app:feedback", "seconds_ago": 12}
+    events = [
+        {**valid, "unexpected": "never saved"},
+        {**valid, "page": "/private/work?key=abc"},
+        {**valid, "seconds_ago": 121},
+        {**valid, "kind": ["bad type"]},
+    ]
+    response = client.post(
+        url,
+        {
+            "kind": "problem",
+            "message": "An error",
+            "include_activity": "1",
+            "recent_activity": json.dumps(events),
+        },
+        HTTP_ACCEPT="application/json",
+    )
+    assert response.status_code == 201
+    assert response.json() == {"saved": True}
+    assert WorkspaceFeedback.objects.get().recent_activity == [valid]
+
+
+def test_quick_feedback_requires_activity_opt_in(client, django_user_model):
+    client.force_login(django_user_model.objects.create_user(username="researcher"))
+    response = client.post(
+        reverse("workspace_app:feedback"),
+        {
+            "kind": "problem",
+            "message": "An error",
+            "recent_activity": '[{"kind":"page","page":"public_app:landing","seconds_ago":0}]',
+        },
+        HTTP_ACCEPT="application/json",
+    )
+    assert response.status_code == 201
+    assert WorkspaceFeedback.objects.get().recent_activity == []
+
+
+def test_quick_feedback_reports_invalid_form_without_redirect(client, django_user_model):
+    client.force_login(django_user_model.objects.create_user(username="researcher"))
+    response = client.post(
+        reverse("workspace_app:feedback"),
+        {"kind": "problem", "message": " "},
+        HTTP_ACCEPT="application/json",
+    )
+    assert response.status_code == 400
+    assert not WorkspaceFeedback.objects.exists()
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_quick_feedback_keeps_page_and_sends_on_enter(
+    client, django_user_model, live_server, settings, width
+):
+    from playwright.sync_api import expect, sync_playwright
+
+    user = django_user_model.objects.create_user(username="researcher")
+    client.force_login(user)
+    url = live_server.url + reverse("workspace_app:feedback")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 780})
+        page.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": live_server.url,
+                }
+            ]
+        )
+        page.goto(url)
+        page.get_by_role("link", name="Send feedback", exact=True).click()
+        composer = page.get_by_role("dialog", name="Send feedback")
+        field = composer.get_by_label("What happened?")
+        expect(field).to_be_focused()
+        field.fill("The page froze")
+        field.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+        expect(composer).to_be_visible()
+        field.press("Shift+Enter")
+        expect(field).to_have_value("The page froze\n")
+        composer.get_by_role("checkbox").check()
+        field.press("Enter")
+        expect(page.get_by_role("status").filter(has_text="Feedback sent.")).to_be_visible()
+        assert page.url == url
+        browser.close()
+    feedback = WorkspaceFeedback.objects.get(author=user)
+    assert feedback.message == "The page froze"
+    assert any(event["page"] == "workspace_app:feedback" for event in feedback.recent_activity)

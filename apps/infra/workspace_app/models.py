@@ -79,6 +79,7 @@ class WorkspaceFeedback(models.Model):
     )
     kind = models.CharField(max_length=10, choices=Kind.choices)
     message = models.TextField(max_length=4000)
+    recent_activity = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
