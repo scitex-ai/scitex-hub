@@ -22,9 +22,11 @@ import {
   randomIndex,
 } from "../../../apps/workspace/tools_app/static/tools_app/ts/_password-core";
 
-const PASSWORD_DIR = resolve(__dirname, "../../../apps/workspace/tools_app/password");
+// Copies of scitex_security.password's rule set and JavaScript reference code;
+// tests/apps/workspace/tools_app/test_password_fixtures.py fails if either drifts.
+const FIXTURES = resolve(__dirname, "fixtures");
 const RULES: PasswordRules = JSON.parse(
-  readFileSync(resolve(PASSWORD_DIR, "rules.json"), "utf-8"),
+  readFileSync(resolve(FIXTURES, "password-rules.json"), "utf-8"),
 );
 const ALPHABET = Object.fromEntries(RULES.classes.map((c) => [c.name, c.alphabet]));
 
@@ -153,7 +155,7 @@ describe("password core", () => {
 });
 
 describe("JavaScript reference snippet", () => {
-  const source = readFileSync(resolve(PASSWORD_DIR, "reference.javascript"), "utf-8");
+  const source = readFileSync(resolve(FIXTURES, "password-reference.javascript"), "utf-8");
   const reference = new Function(
     `${source}\nreturn { generatePassword, classAlphabets, LENGTH_DEFAULT };`,
   )() as {

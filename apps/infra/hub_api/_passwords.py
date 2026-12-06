@@ -5,7 +5,9 @@
     curl -X POST https://scitex.ai/api/v1/hub/passwords/generate
     curl -X POST https://scitex.ai/api/v1/hub/passwords/generate -d length=40 -d count=3
 
-This operation generates ON THE SERVER, with Python ``secrets``, and returns
+This operation generates ON THE SERVER, with ``scitex_security.password``
+(Python ``secrets``; the generator, its rules and the request checks live in
+that package, the Hub adds the HTTP operation), and returns
 the values once over HTTPS. The Hub does not store them and does not log them:
 the handler writes nothing, the usage record holds sizes and timings only, and
 every /api/v1/ answer carries ``Cache-Control: no-store``
@@ -86,47 +88,17 @@ def _invalid(field: str, message: str) -> ApiProblem:
     )
 
 
-def _in_range(params: dict, field: str, limits: dict) -> int:
-    value = params.get(field, limits["default"])
-    if not limits["min"] <= value <= limits["max"]:
-        raise _invalid(field, f"must be {limits['min']} to {limits['max']}")
-    return value
-
-
 def generate_passwords(call) -> dict:
-    from apps.workspace.tools_app.password import reference, rules
+    from scitex_security.password import PasswordRuleError, generate
 
-    rule_set = rules()
-    names = [c["name"] for c in rule_set["classes"]]
     params = call.params
-    length = _in_range(params, "length", rule_set["length"])
-    count = _in_range(params, "count", rule_set["count"])
-    classes = params.get(
-        "classes", [c["name"] for c in rule_set["classes"] if c["default"]]
-    )
-    unknown = [c for c in classes if c not in names]
-    if unknown or not classes:
-        raise _invalid("classes", f"use one or more of {', '.join(names)}")
-    options = {name: name in classes for name in names}
-    if "allowed_symbols" in params:
-        options["allowed_symbols"] = params["allowed_symbols"]
-    options["avoid_look_alike"] = params.get(
-        "avoid_lookalikes", rule_set["look_alike"]["default"]
-    )
-    alphabets = reference.class_alphabets(**options)
-    if len(alphabets) < len(classes):
-        # A class left with no character (e.g. symbols with none allowed)
-        # cannot appear "at least once"; say so instead of dropping it.
-        raise _invalid(
-            "allowed_symbols",
-            f"give at least one of {rule_set['symbols_allowed']}",
+    try:
+        return generate(
+            length=params.get("length"),
+            count=params.get("count"),
+            classes=params.get("classes"),
+            allowed_symbols=params.get("allowed_symbols"),
+            avoid_lookalikes=params.get("avoid_lookalikes"),
         )
-    return {
-        "passwords": [
-            reference.generate_password(length, **options) for _ in range(count)
-        ],
-        "entropy_bits": round(reference.entropy_bits(alphabets, length), 1),
-        "length": length,
-        "count": count,
-        "classes": [name for name in names if name in classes],
-    }
+    except PasswordRuleError as exc:
+        raise _invalid(exc.field, exc.message) from exc

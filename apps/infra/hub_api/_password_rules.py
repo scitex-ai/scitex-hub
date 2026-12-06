@@ -10,8 +10,8 @@ for every call (``tests/apps/hub_api/test_password_rules.py``).
 
 The other two surfaces are named in each row: ``page_url`` (generates in the
 browser) and ``generate_url`` (``POST``; generates on the server, see
-``_passwords.py``). All three read ``apps.workspace.tools_app.password``, so
-they always agree.
+``_passwords.py``). All three read the rule set from ``scitex_security.password``
+(the page through the view), so they always agree.
 """
 
 from __future__ import annotations
@@ -41,12 +41,9 @@ OPERATIONS = (
 
 def rule_rows() -> list:
     """One row per rule set (today: ``default``)."""
-    from apps.workspace.tools_app.password import (
-        GENERATE_PATH,
-        PAGE_PATH,
-        rules,
-        snippets,
-    )
+    from scitex_security.password import rules, snippets
+
+    from apps.workspace.tools_app.password import GENERATE_PATH, PAGE_PATH
 
     return [
         {

@@ -231,8 +231,9 @@ def tool_generate_password(request):
     nothing the page generates comes back to the server. The page also shows
     the one-line curl for scripts, which uses the server-side API instead.
     """
+    from scitex_security.password import rules as password_rules
+
     from apps.workspace.tools_app.password import GENERATE_PATH
-    from apps.workspace.tools_app.password import rules as password_rules
 
     rules = password_rules()
     labels = {"lower": "a–z", "upper": "A–Z", "digits": "0–9"}

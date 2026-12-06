@@ -67,6 +67,11 @@ dependencies = [
     # (upstream gap, ywatanabe1989/scitex-python). Declare it directly
     # so the import works in any install graph.
     "scitex-session>=0.1.6",
+    # The password generator (rules, request checks, reference code) lives in
+    # scitex_security.password; the Hub keeps the page and the HTTP operations.
+    # PLACEHOLDER FLOOR: set to the first scitex-security release that contains
+    # scitex_security/password (scitex-ai/scitex-security#42) before this merges.
+    "scitex-security>=0.7.0",
     # >=2.43.0: the root->workspace contract (PR #389). The hub hands leaves the
     # project root; older writers compose root/00_shared and fail to compile.
     # >=2.43.6: PDF provenance follows the running source tree and the

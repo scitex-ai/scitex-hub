@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from django.test import Client
 
-from apps.workspace.tools_app.password import rules
+from scitex_security.password import rules
 
 API = "/api/v1/hub/password-rules"
 
