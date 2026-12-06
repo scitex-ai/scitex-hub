@@ -96,6 +96,26 @@ def _actual_money(value) -> Decimal:
         raise ProviderAccountingError("provider accounting is invalid") from exc
 
 
+def response_cost(config: FundedChatConfig, response) -> Decimal:
+    """Price a response as the configured provider and model.
+
+    A provider that hosts another vendor's model echoes the vendor's model name
+    ("openai/gpt-oss-20b"); priced by that name alone, the response is looked up
+    under the vendor and has no price. The request was sent to the configured
+    provider, so that is whose price applies.
+    """
+
+    import litellm
+
+    return _actual_money(
+        litellm.completion_cost(
+            completion_response=response,
+            model=config.litellm_model,
+            custom_llm_provider=config.provider,
+        )
+    )
+
+
 def litellm_provider_call(
     config: FundedChatConfig,
     request_body: bytes,
@@ -146,7 +166,7 @@ def litellm_provider_call(
         timeout=config.timeout_seconds,
     )
     try:
-        cost = _actual_money(litellm.completion_cost(completion_response=response))
+        cost = response_cost(config, response)
         usage = getattr(response, "usage", None)
         prompt_used = int(getattr(usage, "prompt_tokens", 0) or 0)
         completion_used = int(getattr(usage, "completion_tokens", 0) or 0)

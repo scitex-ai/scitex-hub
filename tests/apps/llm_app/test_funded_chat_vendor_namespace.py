@@ -63,3 +63,50 @@ def test_model_outside_the_provider_prefix_or_malformed_is_refused(model):
         # Assert
         with pytest.raises(FundedChatConfigurationError):
             load_funded_chat_config()
+
+
+def _echoed_response(model: str):
+    """A provider response as LiteLLM returns it: the model name the provider echoes."""
+    from litellm import ModelResponse, Usage
+
+    return ModelResponse(
+        model=model,
+        choices=[
+            {
+                "message": {"role": "assistant", "content": "hi"},
+                "finish_reason": "stop",
+            }
+        ],
+        usage=Usage(prompt_tokens=2000, completion_tokens=300, total_tokens=2300),
+    )
+
+
+def test_response_echoing_the_vendor_model_name_is_priced_as_the_provider():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.provider import response_cost
+
+    with override_settings(**SAFE):
+        config = load_funded_chat_config()
+    response = _echoed_response("openai/gpt-oss-20b")
+    # Act
+    cost = response_cost(config, response)
+    # Assert
+    assert cost > 0
+
+
+def test_response_of_a_plain_provider_model_keeps_its_price():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.provider import response_cost
+
+    settings = dict(
+        SAFE,
+        SCITEX_FUNDED_CHAT_PROVIDER="deepseek",
+        SCITEX_FUNDED_CHAT_MODEL="deepseek-chat",
+    )
+    with override_settings(**settings):
+        config = load_funded_chat_config()
+    response = _echoed_response("deepseek-chat")
+    # Act
+    cost = response_cost(config, response)
+    # Assert
+    assert cost > 0
