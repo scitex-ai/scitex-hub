@@ -24,6 +24,27 @@ logger = logging.getLogger(__name__)
 
 MAX_RESPAWNS = 15
 
+# Dispositions the forked child must not inherit from the broker (which
+# ignores SIGPIPE, as every Python process does, and may install its own
+# SIGCHLD/SIGWINCH handlers): the user's shell expects the defaults.
+CHILD_DEFAULT_SIGNALS = (signal.SIGCHLD, signal.SIGWINCH, signal.SIGPIPE)
+
+
+def reset_child_signals() -> None:
+    """Restore default dispositions. Call ONLY in the forked child, pre-exec.
+
+    It changes process-wide state. Run in the parent, it makes a broken pipe
+    kill the parent outright instead of raising EPIPE (card
+    hub-ci-audit-test-70min-timeout-20261206: tests that built a child env
+    in-process left their pytest worker with SIGPIPE at SIG_DFL, and a later
+    socket write in the same worker killed it).
+    """
+    for sig in CHILD_DEFAULT_SIGNALS:
+        try:
+            signal.signal(sig, signal.SIG_DFL)
+        except (ValueError, OSError):
+            pass
+
 
 def session_base_env(server_env, username: str) -> dict:
     """Environment a user's terminal starts from.
@@ -104,6 +125,7 @@ class BasePTY:
         try:
             self.pid, self.fd = pty.fork()
             if self.pid == 0:
+                reset_child_signals()
                 self._exec_in_child()
                 os._exit(1)
 
@@ -169,12 +191,12 @@ class BasePTY:
         raise NotImplementedError
 
     def _prepare_child_env(self) -> dict:
-        """Reset signals and build environment for child process."""
-        for sig in (signal.SIGCHLD, signal.SIGWINCH, signal.SIGPIPE):
-            try:
-                signal.signal(sig, signal.SIG_DFL)
-            except (ValueError, OSError):
-                pass
+        """Build the environment for the child process.
+
+        No process-wide side effects on signals: the child resets those in
+        ``spawn`` (``reset_child_signals``), so building an env -- in the
+        child, or in a test -- never changes the caller's dispositions.
+        """
         env = session_base_env(os.environ, self.username)
         env["HOME"] = f"/home/{self.username}"
         env["USER"] = self.username

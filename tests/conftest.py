@@ -14,6 +14,7 @@ Provides:
 """
 
 import os
+import signal
 import subprocess
 import sys
 import sysconfig
@@ -312,6 +313,43 @@ def _assign_xdist_groups(items):
         path = str(getattr(item, "fspath", ""))
         serial = next((d for d in _SERIAL_DIRS if d in path), None)
         item.add_marker(pytest.mark.xdist_group(serial or path))
+
+
+# =============================================================================
+# Signal dispositions are per-process: never let one test change them for the
+# rest of its xdist worker
+# =============================================================================
+#
+# A test that left SIGPIPE at SIG_DFL (by building a terminal child env
+# in-process) made a later, unrelated socket write kill the whole worker, and
+# xdist's replacement of it stalled the job to its timeout (card
+# hub-ci-audit-test-70min-timeout-20261206). Restore after every test.
+
+_RESTORED_SIGNALS = tuple(
+    getattr(signal, name)
+    for name in ("SIGPIPE", "SIGCHLD", "SIGWINCH", "SIGTERM", "SIGINT", "SIGHUP")
+    if hasattr(signal, name)
+)
+
+
+@pytest.fixture(autouse=True)
+def _restore_signal_dispositions():
+    saved = {sig: signal.getsignal(sig) for sig in _RESTORED_SIGNALS}
+    yield
+    for sig, handler in saved.items():
+        if handler is not None and signal.getsignal(sig) != handler:
+            signal.signal(sig, handler)
+
+
+# =============================================================================
+# Hang watchdog (opt-in; tests/hang_watchdog.py says why)
+# =============================================================================
+
+
+def pytest_configure(config):
+    from tests.hang_watchdog import start_hang_watchdog
+
+    start_hang_watchdog()
 
 
 @pytest.hookimpl(tryfirst=True)

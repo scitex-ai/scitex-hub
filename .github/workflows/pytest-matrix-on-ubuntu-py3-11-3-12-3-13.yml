@@ -48,7 +48,12 @@ concurrency:
 
 jobs:
   test:
-    timeout-minutes: 90
+    # An honest run takes 11-23 min (pytest itself ~15). The old 90 let a
+    # pytest-xdist process that never exits hold a scarce runner for 90 min
+    # with no trace (card hub-ci-audit-test-70min-timeout-20261206). Now
+    # tests/conftest.py's hang watchdog dumps every thread's stack and fails
+    # a worker after 30 min of pytest; this limit is only the backstop above it.
+    timeout-minutes: 45
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     # Same-repo runs: scitex-docker runners (scitex-compute-03/04), inside a
     # throwaway job container so the suite never sees the runner host's $HOME
@@ -278,6 +283,17 @@ jobs:
           # (settings_celery.py). This is now purely a Celery switch -- it no
           # longer doubles as a database selector.
           SCITEX_HUB_TEST_MODE: "1"
+          # The controller's stdout is a pipe, so Python block-buffers it and
+          # the log's timestamps lie: lines arrive in 8 KiB bursts, and the
+          # last burst only at exit -- or at a cancel, which made a hang at
+          # session end look like a 70-minute test (2026-12-05).
+          PYTHONUNBUFFERED: "1"
+          # tests/conftest.py: a pytest process (xdist worker or controller)
+          # still alive after this many seconds prints its threads, children
+          # and stacks, then exits 70. ~2x an honest pytest run on a loaded
+          # runner (~15 min), below timeout-minutes.
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "1800"
+          SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
           # .venv/bin on PATH so any tool the suite shells out to (e.g. the
@@ -289,7 +305,22 @@ jobs:
           # loadgroup with tests/conftest.py's groups: one per file (intra-file
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
-          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
+          # --max-worker-restart=0: a worker that dies ends the run red at
+          # once, naming the test it was running. Replacing it is not safe
+          # under loadgroup: on 2026-12-05 every leg that replaced a crashed
+          # worker stalled with all workers idle until the job timeout, and
+          # one raised INTERNALERROR KeyError in the scheduler.
+          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --cov=src/scitex_hub --cov-report=xml --cov-report=term
+      - name: Print hang watchdog dumps
+        # Written by tests/hang_watchdog.py before it exits a hung pytest
+        # process. Printed from a fresh step because the hung process may have
+        # been unable to write to its own stdout/stderr.
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in .ci/pytest-hang-dumps/*.txt; do
+            echo "::group::$f"; cat "$f"; echo "::endgroup::"
+          done
       - name: Upload coverage to Codecov
         if: always() && matrix.python-version == '3.12'
         uses: codecov/codecov-action@v5
