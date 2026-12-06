@@ -123,7 +123,7 @@
 .rv-type-concern { color: var(--rv-warn); }
 .rv-type-suggestion { color: var(--rv-amber); }
 .rv-type-reproduced { color: var(--rv-ok); }
-.rv-status-open { color: var(--rv-navy); }
+.rv-status-open { color: var(--color-accent-fg, var(--rv-navy)); }
 .rv-status-addressed { color: var(--rv-amber); }
 .rv-status-resolved { color: var(--rv-ok); }
 
