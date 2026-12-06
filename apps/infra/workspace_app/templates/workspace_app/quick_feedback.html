@@ -18,7 +18,7 @@
         <label for="quick-feedback-message">{% trans "What happened?" %}</label>
         <textarea name="message" id="quick-feedback-message" rows="3" maxlength="4000" enterkeyhint="send" required autofocus></textarea>
         <label class="quick-feedback-activity">
-            <input type="checkbox" name="include_activity">
+            <input type="checkbox" name="include_activity" value="1">
             {% trans "Include page names and error types from the last two minutes" %}
         </label>
         <p role="alert"></p>

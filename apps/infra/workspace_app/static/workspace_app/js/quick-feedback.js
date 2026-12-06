@@ -52,7 +52,6 @@
   trigger.addEventListener("click", (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    error.textContent = "";
     dialog.showModal();
     message.focus();
   });
@@ -68,7 +67,6 @@
     event.preventDefault();
     if (send.disabled) return;
     const data = new FormData(form);
-    data.delete("include_activity");
     if (form.elements.include_activity.checked) {
       const now = Date.now();
       const activity = recentEvents(now).map(({ kind, page: route, at }) => ({
@@ -79,6 +77,7 @@
       data.set("recent_activity", JSON.stringify(activity));
     }
     send.disabled = true;
+    message.readOnly = true;
     error.textContent = "";
     try {
       const response = await fetch(form.action, {
@@ -96,6 +95,7 @@
     } catch {
       error.textContent = form.dataset.errorMessage;
     } finally {
+      message.readOnly = false;
       send.disabled = false;
     }
   });
