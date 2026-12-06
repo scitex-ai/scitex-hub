@@ -70,3 +70,17 @@ body.stx-embed .chat-welcome:has(.page-capabilities) .chat-welcome-hero {
 body.stx-embed .chat-welcome:has(.page-capabilities) {
   overflow-y: auto;
 }
+
+/* Flush with the heading: shared list rules indent every li. */
+.page-capabilities-list > li {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+/* A short panel (the phone sheet) shows titles only, so the input stays in view. */
+@media (max-height: 420px) {
+  .page-capabilities-item-text {
+    display: none;
+  }
+}
