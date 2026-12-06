@@ -36,7 +36,7 @@ _TITLE_TAIL = re.compile(
 
 GUIDE_RULES = """How to answer:
 - Answer in the language the user writes in.
-- If they ask what they can do, where they are, or how to start: at most 60 words. One line saying where they are. Then at most three things from the list above, by their titles as written there, one per line. Then one short question offering to help with the first one.
+- If they ask what they can do, where they are, or how to start: at most 60 words. One line saying where they are. Then at most three things from the list above, by their titles as written there, each on its own line starting with "- ". Then one short question offering to help with the first one.
 - If they ask how to do one thing from the list: at most three short numbered steps, then stop.
 - Otherwise: answer briefly, in a few sentences.
 - Plain sentences only: no tables, no headings, no code formatting, no web addresses or paths, no names of tools, functions or commands.

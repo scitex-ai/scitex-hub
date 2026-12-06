@@ -236,6 +236,9 @@ export class AIPanelChatMode {
   }
 
   restoreConversation(): void {
+    // The agent panel shows the page's own conversation (sessions-panel.ts),
+    // never the browser-wide message store of the full chat.
+    if (embedPagePath(window.location.search)) return;
     const stored = loadMessages();
     if (stored.length === 0 || !this.messagesEl) return;
     this.messagesEl.innerHTML = "";
@@ -414,7 +417,7 @@ export class AIPanelChatMode {
       typing.remove();
       const msgEl = this.createMsgEl("assistant");
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      await processStream(resp, msgEl, {
+      const answer = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         speak: (t) => void this.speak(t),
@@ -424,7 +427,7 @@ export class AIPanelChatMode {
       document.getElementById("pane-chat")?.classList.remove("ai-streaming");
       void this.sessionsPanel?.saveMessage(
         "assistant",
-        msgEl.textContent ?? "",
+        answer || msgEl.textContent || "",
       );
       this.showAnswerStart(msgEl);
     } catch (err) {

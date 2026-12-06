@@ -17,6 +17,7 @@ import {
 } from "@/components/_global-ai-chat/embed-conversation";
 import { isSentFromFrame } from "@/components/_site-dock/chat-panel";
 import { capabilityPrompt } from "@/components/chat-welcome";
+import { collapseBreaks } from "@/components/_global-ai-chat/markdown-render";
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -135,5 +136,13 @@ describe("What can I do here?", () => {
       "How do I create a project?",
       null,
     ]);
+  });
+});
+
+describe("answer line breaks", () => {
+  it("keeps every single break and collapses only runs", () => {
+    expect(collapseBreaks("a<br>b<br>c<br><br>\n<br/>d")).toBe(
+      "a<br>b<br>c<br>d",
+    );
   });
 });

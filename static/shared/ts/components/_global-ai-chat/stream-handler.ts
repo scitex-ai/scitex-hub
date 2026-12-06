@@ -46,7 +46,7 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<void> {
+): Promise<string> {
   const toolsUsed: string[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
@@ -235,4 +235,7 @@ export async function processStream(
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);
   }
+  // The answer as written (markdown), so a reopened conversation renders it
+  // the same; the bubble's text content would lose its line breaks.
+  return fullText;
 }
