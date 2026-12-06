@@ -11034,3 +11034,7 @@ msgstr "このページの一部を読み込めませんでした。"
 #: templates/global_base_partials/load_error_bootstrap.html
 msgid "Reload"
 msgstr "再読み込み"
+
+#: templates/global_base_partials/site_dock.html
+msgid "Loading the assistant…"
+msgstr "アシスタントを読み込んでいます…"
