@@ -49,7 +49,7 @@ import re
 from django.conf import settings
 from django.urls import Resolver404, resolve
 
-from . import capability_packages
+from . import capability_guard, capability_packages
 from .registry import ModuleConfig, get_all_modules, get_module
 
 API_PATH = "/api/v1/hub/capabilities"
@@ -61,7 +61,6 @@ DEFAULT_BUDGET = 24_000
 MAX_BUDGET = 400_000
 #: Characters per token used for ``size_tokens``: an estimate, not a count.
 CHARS_PER_TOKEN = 4
-_ID = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f<>`]")
 
 #: A row leaves out a field that is null, and these when they are false:
@@ -69,8 +68,8 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f<>`]")
 OMITTED_WHEN_FALSE = ("on_this_page", "needs_confirmation")
 
 _OPERATIONS: dict | None = None
-#: Package rows by level (cached per process, like the skills they are made
-#: of): building them measures megabytes of text, too much for every request.
+#: Package rows by level and settings (cached per process, like the skills
+#: they are made of): building them reads megabytes, too much for a request.
 _PACKAGE_ROWS: dict = {}
 
 
@@ -86,10 +85,14 @@ def default_budget() -> int:
     )
 
 
-def allowed_packages() -> set | None:
-    """Skill names this deployment serves; ``None`` serves every installed one."""
-    names = getattr(settings, "SCITEX_HUB_CAPABILITIES_PACKAGES", None)
-    return set(names) if names else None
+def allowed_packages() -> set:
+    """Skill names whose level 1 and 2 text is served; none unless named."""
+    return set(getattr(settings, "SCITEX_HUB_CAPABILITIES_PACKAGES", None) or ())
+
+
+def _held(withheld: set | None, capability_id: str) -> None:
+    if withheld is not None:
+        withheld.add(capability_id)
 
 
 def operation_index() -> dict:
@@ -214,8 +217,10 @@ def measured(row: dict) -> dict:
     return {**body, "size_chars": chars, "size_tokens": -(-chars // CHARS_PER_TOKEN)}
 
 
-def action_rows(module: ModuleConfig, level: int = 0, *, on_this_page=False) -> list:
-    """The declared actions of ``module``.
+def action_rows(
+    module: ModuleConfig, level: int = 0, *, on_this_page=False, withheld=None
+) -> list:
+    """The declared actions of ``module`` that ``capability_guard`` passes.
 
     An action whose operation this Hub does not serve is left out: the app's
     API package is not installed here, so the action is not available here.
@@ -229,9 +234,10 @@ def action_rows(module: ModuleConfig, level: int = 0, *, on_this_page=False) -> 
             if operation is None:
                 continue
         changes = operation.access == "write" if operation else None
-        rows.append(
-            _row(
-                id=f"{module.name}.{declared['id']}",
+        cap_id = f"{module.name}.{declared['id']}"
+        row = capability_guard.highest_clean(
+            lambda lv: _row(
+                id=cap_id,
                 kind="action",
                 app=module.name,
                 title=_clean(declared.get("title"), MAX_TITLE),
@@ -241,55 +247,83 @@ def action_rows(module: ModuleConfig, level: int = 0, *, on_this_page=False) -> 
                 changes_data=changes,
                 needs_confirmation=bool(changes),
                 operation=operation.operation_id if operation else None,
-                api=api_of(operation) if operation and level >= 1 else None,
+                api=api_of(operation) if operation and lv >= 1 else None,
                 relations=(
-                    relations_of(module, declared, operation) if level >= 1 else None
+                    relations_of(module, declared, operation) if lv >= 1 else None
                 ),
-                level=level,
-            )
+                level=lv,
+            ),
+            level,
         )
+        if row is None:
+            _held(withheld, cap_id)
+        else:
+            rows.append(row)
     return rows
 
 
-def app_row(module: ModuleConfig, level: int = 0, *, on_this_page=False) -> dict:
-    return _row(
-        id=module.name,
-        kind="app",
-        app=module.name,
-        title=_clean(module.label, MAX_TITLE),
-        description=_clean(module.ai_hint, MAX_DESCRIPTION),
-        page_url=module.get_url(),
-        on_this_page=on_this_page,
-        level=level,
+def app_rows(level: int = 0, *, current: str = "", withheld=None) -> list:
+    """One row per public app that ``capability_guard`` passes."""
+    rows = []
+    for module in public_modules():
+        row = _row(
+            id=module.name,
+            kind="app",
+            app=module.name,
+            title=_clean(module.label, MAX_TITLE),
+            description=_clean(module.ai_hint, MAX_DESCRIPTION),
+            page_url=module.get_url(),
+            on_this_page=module.name == current,
+            level=level,
+        )
+        if capability_guard.is_internal(row):
+            _held(withheld, module.name)
+        else:
+            rows.append(row)
+    return rows
+
+
+def package_row(name: str, skill: dict, level: int) -> dict | None:
+    """One skill's row at the highest level up to ``level`` that is clean."""
+    what = capability_packages.what_of(skill["description"])
+    return capability_guard.highest_clean(
+        lambda lv: _row(
+            id=f"package.{name}",
+            kind="package",
+            title=name,
+            description=_clean(what, MAX_DESCRIPTION),
+            detail=capability_packages.detail(skill, lv),
+            level=lv,
+        ),
+        level,
     )
 
 
 def _all_package_rows(level: int) -> dict:
-    """Every installed package's row at ``level``, by skill name (cached)."""
-    if level not in _PACKAGE_ROWS:
-        _PACKAGE_ROWS[level] = {
-            name: _row(
-                id=f"package.{name}",
-                kind="package",
-                title=name,
-                description=_clean(
-                    capability_packages.what_of(skill["description"]), MAX_DESCRIPTION
-                ),
-                detail=capability_packages.detail(skill, level),
-                level=level,
-            )
+    """Every installed package's row (or none) by skill name, cached.
+
+    A package the deployment does not name is given at level 0 only.
+    """
+    allowed = allowed_packages()
+    key = (level, frozenset(allowed), capability_guard.denied_hosts())
+    if key not in _PACKAGE_ROWS:
+        _PACKAGE_ROWS[key] = {
+            name: package_row(name, skill, level if name in allowed else 0)
             for name, skill in capability_packages.skills().items()
         }
-    return _PACKAGE_ROWS[level]
+    return _PACKAGE_ROWS[key]
 
 
-def package_rows(level: int = 0, names: set | None = None) -> list:
-    allowed = allowed_packages()
-    return [
-        dict(row)
-        for name, row in _all_package_rows(level).items()
-        if (allowed is None or name in allowed) and (not names or name in names)
-    ]
+def package_rows(level: int = 0, names: set | None = None, withheld=None) -> list:
+    rows = []
+    for name, row in _all_package_rows(level).items():
+        if names and name not in names:
+            continue
+        if row is None:
+            _held(withheld, f"package.{name}")
+        else:
+            rows.append(dict(row))
+    return rows
 
 
 def public_modules() -> list:
@@ -312,7 +346,7 @@ def every_row(level: int = 0) -> list:
     rows = []
     for module in public_modules():
         rows.extend(action_rows(module, level))
-    rows.extend(app_row(m, level) for m in public_modules())
+    rows.extend(app_rows(level))
     rows.extend(package_rows(level))
     return rows
 
@@ -350,13 +384,18 @@ def matching(pairs: list, query: str) -> list:
     return [(full, short) for _score, _position, full, short in sorted(scored)]
 
 
-def candidates(path="", app="", scope="site", level=0, packages=None, query="") -> list:
+def candidates(
+    path="", app="", scope="site", level=0, packages=None, query="", withheld=None
+) -> list:
     """Rows in priority order, each as ``(row at level, row at level 0)``."""
     module = current_app(path, app)
     name = module.name if module else ""
+    held = withheld
     groups = []
     if module is not None and scope in ("site", "page", "app"):
-        groups.append(lambda lv: action_rows(module, lv, on_this_page=True))
+        groups.append(
+            lambda lv: action_rows(module, lv, on_this_page=True, withheld=held)
+        )
     if scope == "site" and query:
         # A search of the site looks at every app's actions, not this page's only.
         groups.append(
@@ -364,17 +403,13 @@ def candidates(path="", app="", scope="site", level=0, packages=None, query="") 
                 row
                 for m in public_modules()
                 if m.name != name
-                for row in action_rows(m, lv)
+                for row in action_rows(m, lv, withheld=held)
             ]
         )
     if scope == "site":
-        groups.append(
-            lambda lv: [
-                app_row(m, lv, on_this_page=m.name == name) for m in public_modules()
-            ]
-        )
+        groups.append(lambda lv: app_rows(lv, current=name, withheld=held))
     if scope in ("site", "packages"):
-        groups.append(lambda lv: package_rows(lv, packages))
+        groups.append(lambda lv: package_rows(lv, packages, held))
     pairs = []
     for group in groups:
         full = group(level)
@@ -404,8 +439,9 @@ def rows_for(
 ) -> list:
     """The summary row, then the rows that fit the budget."""
     budget = min(default_budget() if budget is None else budget, MAX_BUDGET)
+    withheld: set = set()
     rows, degraded, dropped = within_budget(
-        candidates(path, app, scope, level, packages, query), budget
+        candidates(path, app, scope, level, packages, query, withheld), budget
     )
     chars = sum(row["size_chars"] for row in rows)
     counts: dict = {}
@@ -424,47 +460,14 @@ def rows_for(
         "tokens_are_estimated": True,
         "given_at_level_0": degraded,
         "left_out": dropped,
+        "withheld": len(withheld),
+        "package_detail": (
+            "Level 1 and 2 text of a package is given only for the packages "
+            "in package_detail_for; every other package stays at level 0."
+        ),
+        "package_detail_for": sorted(allowed_packages()),
     }
     return [summary] + rows
-
-
-def declaration_problems() -> list:
-    """What is wrong with the declared actions; empty when all is well."""
-    index = operation_index()
-    problems = []
-    known = {
-        f"{m.name}.{d.get('id')}" for m in get_all_modules() for d in m.actions
-    }
-    for module in get_all_modules():
-        seen = set()
-        for declared in module.actions:
-            where = f"{module.name}: {declared.get('id')!r}"
-            cap_id = declared.get("id", "")
-            if not isinstance(cap_id, str) or not _ID.match(cap_id):
-                problems.append(f"{where}: id must be lowercase kebab-case")
-            if cap_id in seen:
-                problems.append(f"{where}: id declared twice")
-            seen.add(cap_id)
-            for key, limit in (("title", MAX_TITLE), ("description", MAX_DESCRIPTION)):
-                text = declared.get(key, "")
-                if not text or len(text) > limit:
-                    problems.append(f"{where}: {key} must be 1..{limit} characters")
-            unknown = set(declared) - {
-                "id",
-                "title",
-                "description",
-                "operation",
-                "next",
-            }
-            if unknown:
-                problems.append(f"{where}: unknown keys {sorted(unknown)}")
-            for following in declared.get("next", []):
-                if following not in known:
-                    problems.append(f"{where}: next {following!r} is not declared")
-            operation = declared.get("operation")
-            if operation and operation not in index:
-                problems.append(f"{where}: operation {operation!r} is not served")
-    return problems
 
 
 def prompt_lines(path: str) -> str:

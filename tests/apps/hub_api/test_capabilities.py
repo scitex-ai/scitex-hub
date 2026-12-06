@@ -7,10 +7,14 @@ import tempfile
 from pathlib import Path
 
 from django.contrib.auth.models import User
-from django.test import Client, SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from apps.infra.accounts_app.models.api_key import APIKey
-from apps.infra.workspace_app import capabilities, capability_packages
+from apps.infra.workspace_app import (
+    capabilities,
+    capability_declarations,
+    capability_packages,
+)
 
 API = "/api/v1/hub/capabilities"
 PASSWORD = "TestPass123!"  # pragma: allowlist secret
@@ -61,7 +65,7 @@ class HubCapabilitiesTest(TestCase):
         # Arrange
         expected = []
         # Act
-        problems = capabilities.declaration_problems()
+        problems = capability_declarations.declaration_problems()
         # Assert
         assert problems == expected
 
@@ -178,6 +182,7 @@ class HubCapabilitiesTest(TestCase):
         # Assert
         assert (bool(row["description"]), "detail" in row) == (True, False)
 
+    @override_settings(SCITEX_HUB_CAPABILITIES_PACKAGES=("scitex-stats",))
     def test_a_package_row_grows_with_the_level(self):
         # Arrange
         sizes = []
@@ -217,6 +222,7 @@ class HubCapabilitiesTest(TestCase):
         # Assert
         assert len(summary["left_out"]) > 0
 
+    @override_settings(SCITEX_HUB_CAPABILITIES_PACKAGES=("scitex-stats",))
     def test_a_row_too_large_for_the_budget_is_given_at_level_0(self):
         # Arrange
         params = {"scope": "packages", "packages": "scitex-stats", "level": 2}
@@ -282,10 +288,54 @@ class HubCapabilitiesTest(TestCase):
     def test_one_capability_is_never_larger_than_the_maximum(self):
         # Arrange
         ids = [row["id"] for row in capabilities.package_rows(0)]
+        every_package = tuple(capability_packages.skills())
         # Act
-        sizes = [capabilities.row_by_id(i, 2)["size_chars"] for i in ids]
+        with self.settings(SCITEX_HUB_CAPABILITIES_PACKAGES=every_package):
+            sizes = [capabilities.row_by_id(i, 2)["size_chars"] for i in ids]
         # Assert
         assert max(sizes) <= capabilities.MAX_BUDGET
+
+    @override_settings(SCITEX_HUB_CAPABILITIES_PACKAGES=())
+    def test_no_package_text_is_given_when_no_package_is_named(self):
+        # Arrange
+        params = {"scope": "packages", "level": 2, "budget": 400000}
+        # Act
+        rows = self._rows(**params)
+        # Assert
+        assert [r["id"] for r in rows if r["level"] != 0 or "detail" in r] == []
+
+    @override_settings(SCITEX_HUB_CAPABILITIES_PACKAGES=())
+    def test_every_package_is_still_listed_when_none_is_named(self):
+        # Arrange
+        params = {"scope": "packages", "level": 2, "budget": 400000}
+        # Act
+        rows = self._rows(**params)
+        # Assert
+        assert len(rows) > 0
+
+    @override_settings(SCITEX_HUB_CAPABILITIES_PACKAGES=("scitex-stats",))
+    def test_the_summary_says_which_packages_give_their_text(self):
+        # Arrange
+        params = {"scope": "packages", "level": 2}
+        # Act
+        summary = self._data(**params)[0]
+        # Assert
+        assert (summary["package_detail_for"], "package_detail" in summary) == (
+            ["scitex-stats"],
+            True,
+        )
+
+    def test_the_summary_counts_the_rows_withheld(self):
+        # Arrange
+        held = [
+            name
+            for name, row in capabilities._all_package_rows(0).items()
+            if row is None
+        ]
+        # Act
+        summary = self._data(scope="packages")[0]
+        # Assert
+        assert summary["withheld"] == len(held)
 
     def test_level_1_links_an_action_to_what_follows(self):
         # Arrange

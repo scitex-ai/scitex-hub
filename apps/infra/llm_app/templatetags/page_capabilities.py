@@ -30,11 +30,13 @@ def capability_context(request) -> dict:
         actions = capabilities.action_rows(module, 0, on_this_page=True)[:MAX_ITEMS]
     apps = []
     if not actions:
-        apps = [
-            capabilities.app_row(m)
+        shown = {
+            m.name
             for m in capabilities.public_modules()
             if m.show_in_launcher and m.ai_hint
-        ][:MAX_APPS]
+        }
+        apps = [row for row in capabilities.app_rows() if row["id"] in shown]
+        apps = apps[:MAX_APPS]
     return {"capability_actions": actions, "capability_apps": apps}
 
 

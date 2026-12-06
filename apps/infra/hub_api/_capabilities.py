@@ -22,6 +22,11 @@ The rows come from app manifests, the API contract and the skills installed
 packages ship (``apps.infra.workspace_app.capabilities``). They describe; they
 grant nothing. Calling an operation still needs the caller's own credential
 and scope, checked by that operation. The answer is the same for every caller.
+
+Every installed package is listed with one line. Its level 1 and 2 text is
+given only for the packages the site names (``package_detail_for`` in the
+summary). A row whose text names one of our own machines is given at a lower
+level, or left out and counted in the summary's ``withheld``.
 """
 
 from __future__ import annotations
