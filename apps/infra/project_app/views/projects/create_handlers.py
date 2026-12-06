@@ -151,10 +151,15 @@ def handle_template_creation(request, project, manager, template_type):
 
     if template_type == "minimal":
         from apps.infra.project_app.services.first_project_samples import (
+            record_first_project_run,
             try_seed_first_project_samples,
         )
 
-        try_seed_first_project_samples(manager.get_project_root_path(project) or path)
+        root = manager.get_project_root_path(project) or path
+        # The sample claim gets real lineage: the starter script runs once,
+        # recorded in the project's own store, before the scaffold is published.
+        if try_seed_first_project_samples(root):
+            record_first_project_run(request, project, root)
 
     if getattr(project, "_template_scaffold_pending", False) and not _publish(
         request, path, f"Initialize {label} template", label

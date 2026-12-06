@@ -155,10 +155,14 @@ dependencies = [
     # Versions are what `uv pip install --dry-run` resolved on a scitex 2.29.3
     # environment; scitex-template's floor equals its C0 pin (raise both
     # together, per the pin rule).
+    # 0.7.8: the starter pipeline (add_starter_pipeline / record_starter_run;
+    # run_starter_pipeline(record=False) without a store)
+    # that gives a new Minimal project's sample claim real lineage
+    # (first_project_samples).
     "scitex-container>=0.4.2",
     "scitex-decorators>=0.1.12",
     "scitex-sh>=0.2.0",
-    "scitex-template>=0.7.4",
+    "scitex-template>=0.7.8",
     # 0.16.1 is the first release where `audit_all_for_package`
     # honours the HYPHENATED rule-id format that tests/develop/
     # test_audit.py uses (`[PA-307 …]` <- skip_rules=("PA-307",)).
