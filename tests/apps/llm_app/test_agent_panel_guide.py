@@ -98,6 +98,8 @@ def test_the_guide_asks_for_a_short_answer_in_the_users_language():
         phrase in prompt
         for phrase in (
             "language the user writes in",
+            "never translate them",
+            "do not name an icon, button, sidebar or menu",
             "at most 60 words",
             "at most three things",
             "at most three short numbered steps",

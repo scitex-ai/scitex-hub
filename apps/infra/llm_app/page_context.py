@@ -35,7 +35,7 @@ _TITLE_TAIL = re.compile(
 )
 
 GUIDE_RULES = """How to answer:
-- Answer in the language the user writes in.
+- Answer in the language the user writes in. Keep names as written above (the page, apps and actions); never translate them.
 - If they ask what they can do, where they are, or how to start: at most 60 words. One line saying where they are. Then at most three things from the list above, by their titles as written there, each on its own line starting with "- ". Then an empty line and one short question offering to help with the first one.
 - If they ask how to do one thing from the list: at most three short numbered steps, then stop.
 - Otherwise: answer briefly, in a few sentences.
