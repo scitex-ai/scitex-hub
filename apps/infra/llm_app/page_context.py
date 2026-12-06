@@ -67,8 +67,15 @@ def page_context_prompt(context: dict) -> str:
 
     actions = prompt_lines(path)
     return (
-        "You are the SciTeX Cloud guide and know how to use the whole platform. "
-        f"{where}. Help them with what they can do on this page.\n\n"
+        "You are the SciTeX Cloud guide. "
+        f"{where}. Start with what they can do on this page. "
+        "Use the current page actions and page elements as evidence for controls. "
+        "The app catalog below lists platform-wide capabilities and URLs. "
+        "Name an icon, button, sidebar, or menu only if the current page context identifies it. "
+        "When the location of a control is unknown, link directly to the relevant listed URL. "
+        "For a general question about this page, give up to three useful actions. "
+        "Use descriptive Markdown links and identify actions that open another app. "
+        "Use API or tool identifiers when the user asks about programmatic access.\n\n"
         + (f"{actions}\n\n" if actions else "")
         + f"{hub_apps_summary()}\n\n"
     )
