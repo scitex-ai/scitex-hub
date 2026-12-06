@@ -310,15 +310,11 @@
   });
 
   copyMdBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(markdownInput.value);
-    copyMdBtn.textContent = '✓ Copied';
-    setTimeout(() => copyMdBtn.textContent = 'Copy', 1500);
+    stxCopy(markdownInput.value, copyMdBtn);
   });
 
   copyHtmlBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(markdownPreview.innerHTML);
-    copyHtmlBtn.textContent = '✓ Copied';
-    setTimeout(() => copyHtmlBtn.textContent = 'Copy HTML', 1500);
+    stxCopy(markdownPreview.innerHTML, copyHtmlBtn);
   });
 
   downloadBtn.addEventListener('click', () => {

@@ -348,9 +348,7 @@
 
   // Copy always copies the edited text
   copyBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(textEdited.value);
-    copyBtn.textContent = 'Copied';
-    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+    stxCopy(textEdited.value, copyBtn);
   });
 
   clearBtn.addEventListener('click', () => {

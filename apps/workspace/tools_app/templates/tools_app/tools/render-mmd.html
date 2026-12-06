@@ -12,7 +12,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "Mermaid Renderer" as stx_title %}{% trans "Draw diagrams from text." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="editor-container">

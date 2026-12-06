@@ -408,10 +408,7 @@
   });
 
   document.getElementById('copyBtn').addEventListener('click', () => {
-    navigator.clipboard.writeText(concatenatedContent);
-    const btn = document.getElementById('copyBtn');
-    btn.textContent = 'Copied!';
-    setTimeout(() => btn.textContent = 'Copy', 2000);
+    stxCopy(concatenatedContent, document.getElementById('copyBtn'));
   });
 
   function shouldIgnore(path) {

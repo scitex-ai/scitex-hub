@@ -694,11 +694,9 @@
   });
 
   // Copy LaTeX
-  document.getElementById('copyLatexBtn').addEventListener('click', () => {
-    const textarea = document.getElementById('latexOutput');
-    textarea.select();
-    document.execCommand('copy');
-    showStatus('LaTeX copied to clipboard!', 'success');
+  document.getElementById('copyLatexBtn').addEventListener('click', async (e) => {
+    const ok = await stxCopy(document.getElementById('latexOutput').value, e.currentTarget);
+    showStatus(ok ? 'LaTeX copied to clipboard' : 'Copy failed', ok ? 'success' : 'error');
   });
 
   // Download LaTeX
