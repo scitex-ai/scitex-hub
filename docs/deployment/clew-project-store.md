@@ -16,7 +16,17 @@ implements. Prod had **no store behind that seam**:
   databases.
 
 Dev had a store, but it was defined only in a private override outside this
-repository.
+repository. `deployment/docker/docker_dev/docker-compose.yml` now has the
+same `clew_store` service: same profile, same keys (in `envs/.env.dev`), and
+the same bootstrap script, mounted from `docker_prod/clew-store/`
+(`tests/config/test_dev_compose_clew_store.py`). The dev rollout is the prod
+one below with `docker compose` in `docker_dev/` and `envs/.env.dev`.
+
+Account deletion removes the owner's tenant (`deprovision_tenant`). The
+namespace belongs to the owner role and the provisioner is only a NOINHERIT
+member of it, so the namespace is dropped after `SET LOCAL ROLE` to the
+namespace's owner, the same way provisioning fills it; the login is then
+dropped as the provisioner, which created it.
 
 ## Decision
 

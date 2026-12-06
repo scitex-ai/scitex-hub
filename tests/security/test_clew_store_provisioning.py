@@ -107,6 +107,19 @@ class ClewStoreProvisioningTest(TransactionTestCase):
             sql.SQL("DROP ROLE {}").format(sql.Identifier(self.owner_role))
         )
 
+    def _revoke_tenant_logins(self, database):
+        """REVOKE CONNECT from tenant logins that still exist (a test may drop them)."""
+        for tenant in ProjectStoreTenant.objects.all():
+            principal = TenantScope(tenant.tenant_id).principal
+            if self.admin.execute(
+                "SELECT 1 FROM pg_roles WHERE rolname=%s", (principal,)
+            ).fetchone():
+                self.admin.execute(
+                    sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
+                        sql.Identifier(database), sql.Identifier(principal)
+                    )
+                )
+
     def stats(self):
         return self.client.get(
             "/apps/clew/api/stats/",
@@ -205,6 +218,31 @@ class ClewStoreProvisioningTest(TransactionTestCase):
         # Assert
         assert response.status_code == 503
 
+    def test_deprovisioning_removes_the_tenant_namespace_and_login(self):
+        """Account deletion's store step, run by the configured provisioner.
+
+        Measured on the dev hub 2026-12-05: with the NOINHERIT provisioner
+        (HardenedStoreProvisioningTest, BootstrapScriptProvisioningTest) the
+        DROP SCHEMA was refused with InsufficientPrivilege, so every account
+        deletion stopped at the store step.
+        """
+        # Arrange
+        from apps.infra.project_app.services.project_store_provisioning import (
+            deprovision_tenant,
+        )
+
+        self.stats()
+        scope = TenantScope(ProjectStoreTenant.objects.get().tenant_id)
+        # Act
+        removed = deprovision_tenant(scope.tenant_id)
+        # Assert
+        left = self.admin.execute(
+            "SELECT (SELECT count(*) FROM pg_namespace WHERE nspname=%s), "
+            "(SELECT count(*) FROM pg_roles WHERE rolname=%s)",
+            (scope.namespace, scope.principal),
+        ).fetchone()
+        assert (removed, left) == (True, (0, 0))
+
     def test_a_hand_configured_mapping_still_wins(self):
         # Arrange
         self.stats()
@@ -281,13 +319,7 @@ class HardenedStoreProvisioningTest(ClewStoreProvisioningTest):
                 sql.Identifier(database)
             )
         )
-        for tenant in ProjectStoreTenant.objects.all():
-            self.admin.execute(
-                sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
-                    sql.Identifier(database),
-                    sql.Identifier(TenantScope(tenant.tenant_id).principal),
-                )
-            )
+        self._revoke_tenant_logins(database)
         self.admin.execute(
             sql.SQL("REVOKE ALL ON DATABASE {} FROM {} CASCADE").format(
                 sql.Identifier(database), sql.Identifier(provisioner)
@@ -368,13 +400,7 @@ class BootstrapScriptProvisioningTest(ClewStoreProvisioningTest):
             sql.SQL("GRANT USAGE ON SCHEMA public TO PUBLIC"),
         ):
             self.admin.execute(statement)
-        for tenant in ProjectStoreTenant.objects.all():
-            self.admin.execute(
-                sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
-                    sql.Identifier(database),
-                    sql.Identifier(TenantScope(tenant.tenant_id).principal),
-                )
-            )
+        self._revoke_tenant_logins(database)
         if self.admin.execute(
             "SELECT 1 FROM pg_roles WHERE rolname=%s", (provisioner,)
         ).fetchone():

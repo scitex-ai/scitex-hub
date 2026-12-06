@@ -166,17 +166,34 @@ def deprovision_tenant(tenant_id) -> bool:
     try:
         with psycopg.connect(admin_dsn, autocommit=True) as connection:
             has_schema = connection.execute(
-                "SELECT 1 FROM pg_namespace WHERE nspname=%s", (scope.namespace,)
+                "SELECT pg_get_userbyid(nspowner) <> current_user AS foreign, "
+                "pg_get_userbyid(nspowner) AS owner "
+                "FROM pg_namespace WHERE nspname=%s",
+                (scope.namespace,),
             ).fetchone()
             has_role = connection.execute(
                 "SELECT 1 FROM pg_roles WHERE rolname=%s", (scope.principal,)
             ).fetchone()
             if has_schema:
-                connection.execute(
-                    sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
-                        sql.Identifier(scope.namespace)
+                # A provisioned namespace belongs to the owner role, and the
+                # provisioner is only a NOINHERIT member of it (least
+                # privilege, as in clew-store/bootstrap.sh): dropping it as the
+                # provisioner is refused with InsufficientPrivilege. Drop it AS
+                # its owner, the way provisioning creates its contents, then
+                # fall back to the provisioner (the transaction ends the SET
+                # LOCAL) for the login, which it created and holds ADMIN on.
+                with connection.transaction():
+                    if has_schema[0]:
+                        connection.execute(
+                            sql.SQL("SET LOCAL ROLE {}").format(
+                                sql.Identifier(has_schema[1])
+                            )
+                        )
+                    connection.execute(
+                        sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
+                            sql.Identifier(scope.namespace)
+                        )
                     )
-                )
             if has_role:
                 # The login holds CONNECT on the store database (_grant_connect).
                 connection.execute(
