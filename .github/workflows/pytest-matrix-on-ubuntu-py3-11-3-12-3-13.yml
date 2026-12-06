@@ -48,7 +48,12 @@ concurrency:
 
 jobs:
   test:
-    timeout-minutes: 90
+    # An honest run takes 11-23 min (pytest itself ~15). The old 90 let a
+    # pytest-xdist process that never exits hold a scarce runner for 90 min
+    # with no trace (card hub-ci-audit-test-70min-timeout-20261206). Now
+    # tests/conftest.py's hang watchdog dumps every thread's stack and fails
+    # a worker after 30 min of pytest; this limit is only the backstop above it.
+    timeout-minutes: 45
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     # Same-repo runs: scitex-docker runners (scitex-compute-03/04), inside a
     # throwaway job container so the suite never sees the runner host's $HOME
@@ -278,6 +283,16 @@ jobs:
           # (settings_celery.py). This is now purely a Celery switch -- it no
           # longer doubles as a database selector.
           SCITEX_HUB_TEST_MODE: "1"
+          # The controller's stdout is a pipe, so Python block-buffers it and
+          # the log's timestamps lie: lines arrive in 8 KiB bursts, and the
+          # last burst only at exit -- or at a cancel, which made a hang at
+          # session end look like a 70-minute test (2026-12-05).
+          PYTHONUNBUFFERED: "1"
+          # tests/conftest.py: a pytest process (xdist worker or controller)
+          # still alive after this many seconds prints its threads, children
+          # and stacks, then exits 70. ~2x an honest pytest run on a loaded
+          # runner (~15 min), below timeout-minutes.
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "1800"
         run: |
           set -euo pipefail
           # .venv/bin on PATH so any tool the suite shells out to (e.g. the

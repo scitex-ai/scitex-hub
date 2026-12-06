@@ -314,6 +314,17 @@ def _assign_xdist_groups(items):
         item.add_marker(pytest.mark.xdist_group(serial or path))
 
 
+# =============================================================================
+# Hang watchdog (opt-in; tests/hang_watchdog.py says why)
+# =============================================================================
+
+
+def pytest_configure(config):
+    from tests.hang_watchdog import start_hang_watchdog
+
+    start_hang_watchdog()
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     """Skip E2E/browser tests in the headless gate; run them when the
