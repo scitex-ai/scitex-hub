@@ -84,3 +84,8 @@ body.stx-embed .chat-welcome:has(.page-capabilities) {
     display: none;
   }
 }
+
+/* A shared rule pads every list on the left with !important; this one wins. */
+section.page-capabilities ul.page-capabilities-list {
+  padding-left: 0 !important;
+}
