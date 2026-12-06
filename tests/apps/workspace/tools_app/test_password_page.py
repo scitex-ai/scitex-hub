@@ -18,7 +18,7 @@ from django.conf import settings
 from django.test import Client
 from django.urls import reverse
 
-from apps.workspace.tools_app.password import rules
+from scitex_security.password import rules
 from apps.workspace.tools_app.views.tools_data import get_category_domains
 
 ROOT = Path(__file__).resolve().parents[4]

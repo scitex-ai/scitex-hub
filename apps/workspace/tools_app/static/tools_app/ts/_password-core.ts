@@ -3,7 +3,8 @@
  *
  * Nothing here talks to a server, writes to storage or logs: a generated value
  * exists only in the caller's memory. The rule set (alphabets, limits) is
- * passed in; its single source is tools_app/password/rules.json.
+ * passed in; its single source is the scitex-security package
+ * (scitex_security.password.rules), which the view passes to the page.
  */
 
 export interface PasswordClassRule {

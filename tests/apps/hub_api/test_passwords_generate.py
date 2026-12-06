@@ -22,7 +22,7 @@ from django.core import serializers
 from django.core.cache import caches
 from django.test import Client
 
-from apps.workspace.tools_app.password import rules
+from scitex_security.password import rules
 
 API = "/api/v1/hub/passwords/generate"
 RULES = rules()
