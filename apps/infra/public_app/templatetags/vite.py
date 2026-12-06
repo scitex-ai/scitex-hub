@@ -21,6 +21,7 @@ from pathlib import Path
 
 from django import template
 from django.conf import settings
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -189,16 +190,21 @@ def _manifest_miss(msg: str, entry_name: str) -> str:
     errors anywhere; observed as "Explore renders zero body").
 
     DEBUG: raise so the dev sees the failure immediately.
-    Production: emit a console.error script tag so browser/QA console
-    capture records the miss (server-side log alone is invisible to QA).
+    Production: log an ERROR (it reaches the error store and admin alerts)
+    and render a hidden ``data-stx-load-error`` marker. The load-error
+    banner (static/shared/ts/utils/load-error-banner.ts) finds the marker
+    and tells the user the page is broken, instead of the page silently
+    doing nothing (operator 2026-12-06, the password page on an iPhone).
     """
     import logging
 
     logging.getLogger(__name__).error(msg)
     if settings.DEBUG:
         raise template.TemplateSyntaxError(msg)
-    payload = json.dumps(f"[vite] missing entry: {entry_name}")
-    return mark_safe(f"<script>console.error({payload});</script>")
+    return format_html(
+        '<span hidden data-stx-load-error="missing-entry" data-stx-detail="{}"></span>',
+        f"missing entry: {entry_name}",
+    )
 
 
 @register.simple_tag
@@ -314,10 +320,14 @@ def vite_css(entry_name: str):
         import logging
 
         logging.getLogger(__name__).error(
-            "Vite CSS entry '%s' not found in manifest (tried ts_path='%s')", entry_name, ts_path
+            "Vite CSS entry '%s' not found in manifest (tried ts_path='%s')",
+            entry_name,
+            ts_path,
         )
-        payload = json.dumps(f"[vite] missing CSS entry: {entry_name}")
-        return mark_safe(f"<script>console.error({payload});</script>")
+        return format_html(
+            '<span hidden data-stx-load-error="missing-entry" data-stx-detail="{}"></span>',
+            f"missing CSS entry: {entry_name}",
+        )
     return mark_safe(
         "".join(
             f'<link rel="stylesheet" href="{settings.STATIC_URL}vite/{css_file}" />\n'

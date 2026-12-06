@@ -159,6 +159,8 @@ export function initPasswordGenerator(root: HTMLElement): void {
   });
 
   render();
+  // The load-error banner treats a press here as a dead click until this is set.
+  root.setAttribute("data-stx-ready", "");
 }
 
 const page = document.getElementById("pwgen");

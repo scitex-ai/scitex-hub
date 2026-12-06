@@ -10986,3 +10986,11 @@ msgstr "スクリプトから使う"
 #: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
 msgid "The API makes the password on our server and returns it over HTTPS. It is not stored or logged."
 msgstr "API ではサーバーでパスワードを生成し、HTTPS で返します。保存も記録もしません。"
+
+#: templates/global_base_partials/load_error_bootstrap.html
+msgid "Something on this page failed to load."
+msgstr "このページの一部を読み込めませんでした。"
+
+#: templates/global_base_partials/load_error_bootstrap.html
+msgid "Reload"
+msgstr "再読み込み"

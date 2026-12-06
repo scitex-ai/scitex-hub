@@ -307,6 +307,7 @@ jobs:
             tests/e2e/playwright/test_page_readiness_contract.py \
             tests/e2e/playwright/test_diagram_rendering_boundary.py \
             tests/e2e/playwright/test_monaco_sanitizer_boundary.py \
+            tests/e2e/playwright/test_load_error_banner.py \
             --browser chromium \
             -v -rs --tb=short \
             --screenshot=only-on-failure \

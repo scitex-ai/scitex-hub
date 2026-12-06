@@ -23,6 +23,8 @@
 {# The floating dock chat's embed follows the page it floats over (?theme=). #}
 <html lang="{{ LANGUAGE_CODE }}"{% if request.GET.embed == '1' %}{% if request.GET.theme == 'light' or request.GET.theme == 'dark' %} data-theme="{{ request.GET.theme }}" data-color-mode="{{ request.GET.theme }}"{% endif %}{% endif %}>
     <head>
+        {# First: queue load errors that happen before the banner module runs. #}
+        {% include 'global_base_partials/load_error_bootstrap.html' %}
         {# Single source of truth for tab titles: config/branding.py #}
         <title>{% page_title %}</title>
         {% include 'global_base_partials/global_head_meta.html' %}

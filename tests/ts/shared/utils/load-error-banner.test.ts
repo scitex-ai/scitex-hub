@@ -80,7 +80,7 @@ describe("load-error-banner", () => {
     script.dispatchEvent(new Event("error", { bubbles: false, cancelable: false }));
     const el = banner();
     expect(el).not.toBeNull();
-    // The bottom-fixed box must let taps reach inputs under it. (Asserted
+    // The fixed box must let taps reach inputs under it. (Asserted
     // on the serialized style attribute with whitespace stripped: jsdom's
     // CSSOM drops these two properties from the .style object, but browsers
     // honor the authored declarations.)
@@ -110,19 +110,6 @@ describe("load-error-banner", () => {
     expect(wrapStyle).toContain("word-break:break-word");
   });
 
-  it("sits above the bottom nav instead of covering it (dock clearance)", async () => {
-    await importFresh();
-    const script = document.createElement("script");
-    script.src = "http://x/static/vite/missing-abc123.js";
-    document.body.append(script);
-    script.dispatchEvent(new Event("error", { bubbles: false, cancelable: false }));
-    const el = banner();
-    expect(el).not.toBeNull();
-    // The site dock owns the bottom edge (CCT4814/4815): the banner must
-    // clear it via the shared token, never sit on the nav.
-    const posStyle = (el?.getAttribute("style") ?? "").replace(/\s+/g, "");
-    expect(posStyle).toContain("bottom:calc(var(--site-dock-scroll-clearance,0px)+16px)");
-  });
 
   it.each([
     "https://static.cloudflareinsights.com/beacon.min.js",
@@ -181,5 +168,165 @@ describe("load-error-banner", () => {
     document.body.append(required);
     required.dispatchEvent(new Event("error"));
     expect(banner()?.textContent).toContain("required-app.js");
+  });
+});
+
+describe("load-error-banner: no page fails silently (2026-12-06)", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    delete (window as unknown as { __stxLoadErrors?: unknown }).__stxLoadErrors;
+    vi.useRealTimers();
+  });
+
+  function failScript(src: string): void {
+    const s = document.createElement("script");
+    s.src = src;
+    document.body.append(s);
+    s.dispatchEvent(new Event("error"));
+  }
+
+  it("sits at the top, under the site header, not on the bottom nav", async () => {
+    await importFresh();
+    const header = document.createElement("header");
+    header.className = "global-header";
+    document.body.append(header);
+    failScript("https://scitex.example/static/vite/app.js");
+    const style = (banner()?.getAttribute("style") ?? "").replace(/\s+/g, "");
+    expect(style).toMatch(/top:\d+px/);
+    expect(style).not.toContain("bottom:");
+  });
+
+  it("says one short thing with one action, and keeps the detail collapsed", async () => {
+    await importFresh();
+    failScript("https://scitex.example/static/vite/app-123.js");
+    const el = banner();
+    expect(el?.querySelector("span")?.textContent).toBe("Something on this page failed to load.");
+    const details = el?.querySelector("details");
+    expect(details?.open).toBe(false);
+    expect(details?.textContent).toContain("app-123.js");
+    expect(el?.getAttribute("role")).toBe("alert");
+  });
+
+  it("uses the translated strings the page provides", async () => {
+    document.body.innerHTML =
+      '<template id="stx-load-error-strings" data-message="このページの一部を読み込めませんでした。" data-reload="再読み込み" data-dismiss="閉じる" data-details="詳細"></template>';
+    vi.resetModules();
+    await import("@/utils/load-error-banner");
+    failScript("https://scitex.example/static/vite/app.js");
+    expect(banner()?.textContent).toContain("このページの一部を読み込めませんでした。");
+    expect(banner()?.textContent).toContain("再読み込み");
+  });
+
+  it("shows the server's missing-entry marker", async () => {
+    document.body.innerHTML =
+      '<span hidden data-stx-load-error="missing-entry" data-stx-detail="missing entry: tools_app/password-generator"></span>';
+    vi.resetModules();
+    await import("@/utils/load-error-banner");
+    expect(banner()?.getAttribute("data-kind")).toBe("missing-entry");
+    expect(banner()?.textContent).toContain("tools_app/password-generator");
+  });
+
+  it("drains errors queued by the inline bootstrap before the module ran", async () => {
+    const early = document.createElement("script");
+    early.src = "https://cdn.example/lib-1.5.3/qrcode.min.js";
+    (window as unknown as { __stxLoadErrors: unknown[] }).__stxLoadErrors = [
+      { type: "error", target: early },
+    ];
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("@/utils/load-error-banner");
+    expect(banner()?.textContent).toContain("qrcode.min.js");
+  });
+
+  it("turns a press on a control whose script never ran into the banner", async () => {
+    await importFresh();
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="pwgen" data-stx-needs-js><button id="go">Generate</button></div>',
+    );
+    (document.getElementById("go") as HTMLButtonElement).click();
+    expect(banner()?.getAttribute("data-kind")).toBe("dead-click");
+  });
+
+  it("stays quiet when the page script marked its region ready", async () => {
+    await importFresh();
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="pwgen" data-stx-needs-js data-stx-ready><button id="go">Generate</button></div>',
+    );
+    (document.getElementById("go") as HTMLButtonElement).click();
+    expect(banner()).toBeNull();
+  });
+
+  it("reports each occurrence once per page view", async () => {
+    await importFresh();
+    const seen = vi.fn();
+    window.addEventListener("stx:load-error", seen);
+    failScript("https://scitex.example/a.js");
+    failScript("https://scitex.example/b.js");
+    window.removeEventListener("stx:load-error", seen);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen.mock.calls[0][0].detail).toEqual({ kind: "resource" });
+  });
+
+  it("shows an uncaught start-up error from our own code", async () => {
+    await importFresh();
+    window.dispatchEvent(
+      new ErrorEvent("error", { message: "boom", filename: "https://scitex.example/static/vite/x.js" }),
+    );
+    expect(banner()?.getAttribute("data-kind")).toBe("error");
+  });
+
+  it.each([
+    ["an image", () => {
+      const img = document.createElement("img");
+      img.src = "https://scitex.example/avatar.png";
+      document.body.append(img);
+      img.dispatchEvent(new Event("error"));
+    }],
+    ["a preload link", () => {
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.href = "https://scitex.example/font.woff2";
+      document.body.append(link);
+      link.dispatchEvent(new Event("error"));
+    }],
+    ["a browser-extension script", () => failScript("chrome-extension://abc/inject.js")],
+    ["an opaque cross-origin 'Script error.'", () =>
+      window.dispatchEvent(new ErrorEvent("error", { message: "Script error.", filename: "" }))],
+    ["a ResizeObserver notice", () =>
+      window.dispatchEvent(new ErrorEvent("error", { message: "ResizeObserver loop limit exceeded", filename: "https://scitex.example/x.js" }))],
+    ["an error thrown by an extension", () =>
+      window.dispatchEvent(new ErrorEvent("error", { message: "x", filename: "moz-extension://abc/c.js" }))],
+  ])("ignores harmless noise: %s", async (_name, act) => {
+    await importFresh();
+    act();
+    expect(banner()).toBeNull();
+  });
+
+  it("ignores an aborted request (cancelled navigation)", async () => {
+    await importFresh();
+    const reason = new DOMException("The user aborted a request.", "AbortError");
+    window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason }));
+    expect(banner()).toBeNull();
+  });
+
+  it("ignores everything once the page starts unloading", async () => {
+    await importFresh();
+    window.dispatchEvent(new Event("pagehide"));
+    failScript("https://scitex.example/static/vite/app.js");
+    expect(banner()).toBeNull();
+  });
+
+  it("ignores uncaught errors after start-up (only resources and dead clicks then)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    await importFresh();
+    vi.setSystemTime(Date.now() + 60_000);
+    window.dispatchEvent(
+      new ErrorEvent("error", { message: "late", filename: "https://scitex.example/x.js" }),
+    );
+    expect(banner()).toBeNull();
+    failScript("https://scitex.example/static/vite/late.js");
+    expect(banner()?.textContent).toContain("late.js");
   });
 });
