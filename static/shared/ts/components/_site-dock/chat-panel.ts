@@ -116,6 +116,13 @@ export function initChatPanel(
       window.location.origin,
     );
   };
+  const loading = panel.querySelector<HTMLElement>("[data-dock-chat-loading]");
+  const showLoading = (shown: boolean) => {
+    if (loading) loading.hidden = !shown;
+  };
+  frame.addEventListener("load", () => {
+    if (frame.getAttribute("src")) showLoading(false);
+  });
   frame.addEventListener("load", syncTheme);
   new MutationObserver(syncTheme).observe(root, {
     attributes: true,
@@ -123,7 +130,10 @@ export function initChatPanel(
   });
   darkQuery?.addEventListener?.("change", syncTheme);
 
-  const resetFrame = () => frame.removeAttribute("src");
+  const resetFrame = () => {
+    frame.removeAttribute("src");
+    showLoading(false);
+  };
 
   /** True when the kept frame no longer shows Chat for the page under it. */
   const frameIsStale = (): boolean => {
@@ -192,6 +202,7 @@ export function initChatPanel(
         );
       }
       if (frameIsStale()) {
+        showLoading(true);
         frame.src = embedUrl(
           window.location.pathname,
           document.title,

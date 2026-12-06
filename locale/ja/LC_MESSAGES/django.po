@@ -10986,3 +10986,7 @@ msgstr "スクリプトから使う"
 #: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
 msgid "The API makes the password on our server and returns it over HTTPS. It is not stored or logged."
 msgstr "API ではサーバーでパスワードを生成し、HTTPS で返します。保存も記録もしません。"
+
+#: templates/global_base_partials/site_dock.html
+msgid "Loading the assistant…"
+msgstr "アシスタントを読み込んでいます…"
