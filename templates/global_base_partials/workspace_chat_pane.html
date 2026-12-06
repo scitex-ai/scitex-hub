@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n page_capabilities %}
 
 {% if user.is_authenticated %}
     <div class="ws-chat-pane" id="ws-chat-pane">
@@ -12,6 +12,8 @@
                 </div>
             </div>
             <div class="chat-welcome-input-area">
+                {# The page's registered actions; needs no language model. #}
+                {% page_capabilities %}
                 {# Free-message allowance, before the user sends (card             #}
                 {# hub-chat-free-daily-message-allowance-20260917). Renders the    #}
                 {# explicit unknown state until the backend supplies              #}

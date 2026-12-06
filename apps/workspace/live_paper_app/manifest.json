@@ -12,6 +12,19 @@
   "license": "AGPL-3.0",
   "accent_color": "live-paper",
   "body_class": "live-paper-page",
+  "actions": [
+    {
+      "id": "read-paper",
+      "next": ["live-paper.trace-claim"],
+      "title": "Read the paper",
+      "description": "Open the compiled PDF with each claim marked."
+    },
+    {
+      "id": "trace-claim",
+      "title": "Trace a claim to its source",
+      "description": "Select a claim to see the data and code it came from."
+    }
+  ],
   "ai_hint": "Read your compiled paper with each claim traced to its source data and code (provenance).",
   "allowed_extensions": [".pdf", ".tex", ".json", ".yaml"],
   "hidden_patterns": ["__pycache__", "node_modules", ".git", ".venv", "build"],

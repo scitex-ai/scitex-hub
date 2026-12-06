@@ -20,6 +20,18 @@ function initChatWelcome(): void {
 
   if (!welcomeInput || !welcomePane) return;
 
+  // "What can I do here?": choosing an action writes its question into
+  // the input. Nothing is sent until the user sends it.
+  welcomePane.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const item = target.closest<HTMLElement>("[data-capability-prompt]");
+    if (!item) return;
+    welcomeInput.value = item.dataset.capabilityPrompt ?? "";
+    welcomeInput.dispatchEvent(new Event("input", { bubbles: true }));
+    welcomeInput.focus();
+  });
+
   // Auto-focus welcome input on load — but ONLY if no other element
   // already holds focus. Without this guard, an SPA-like re-init or a
   // delayed boot of this component would steal focus FROM whatever

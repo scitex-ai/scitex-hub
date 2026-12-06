@@ -18,6 +18,7 @@ from scitex_sdk.app.api_ops import build_plugin
 from scitex_sdk.app.api_plugin import ApiPluginRef
 
 from . import (
+    _capabilities,
     _changes,
     _docks,
     _events,
@@ -43,6 +44,7 @@ OPERATIONS = (
     *_export.OPERATIONS,
     *_password_rules.OPERATIONS,
     *_passwords.OPERATIONS,
+    *_capabilities.OPERATIONS,
 )
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)

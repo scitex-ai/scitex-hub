@@ -1,0 +1,91 @@
+/* "What can I do here?" — the page's registered actions in the chat welcome
+ * pane (templates/global_base_partials/page_capabilities.html).
+ *
+ * Referenced from static/shared/ts/head-styles-shell.ts so the rules reach a
+ * browser. Shared SDK tokens only; no new tokens are declared here.
+ */
+.page-capabilities {
+  width: 100%;
+  margin: 0 0 0.6rem;
+}
+
+.page-capabilities-title {
+  margin: 0 0 0.4rem;
+  color: var(--text-primary, #e6edf3);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.page-capabilities-list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.page-capabilities-item {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-muted, var(--border-default, #30363d));
+  border-radius: 8px;
+  background: var(--bg-secondary, transparent);
+  color: var(--text-secondary, #8b949e);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.page-capabilities-item:hover,
+.page-capabilities-item:focus-visible {
+  border-color: var(--stx-accent, #b8956a);
+  outline: none;
+}
+
+.page-capabilities-item-title {
+  display: block;
+  color: var(--text-primary, #e6edf3);
+  font-weight: 600;
+}
+
+.page-capabilities-item-text {
+  display: block;
+}
+
+/* Hidden once a conversation is on screen: the list is for the first step. */
+.ws-chat-pane.has-messages .page-capabilities {
+  display: none;
+}
+
+/* In the small floating panel the logo gives its room to the list. */
+body.stx-embed .chat-welcome:has(.page-capabilities) .chat-welcome-hero {
+  display: none;
+}
+
+body.stx-embed .chat-welcome:has(.page-capabilities) {
+  overflow-y: auto;
+}
+
+/* Flush with the heading: shared list rules indent every li. */
+.page-capabilities-list > li {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+/* A short panel (the phone sheet) shows titles only, so the input stays in view. */
+@media (max-height: 420px) {
+  .page-capabilities-item-text {
+    display: none;
+  }
+}
+
+/* A shared rule pads every list on the left with !important; this one wins. */
+section.page-capabilities ul.page-capabilities-list {
+  padding-left: 0 !important;
+}
