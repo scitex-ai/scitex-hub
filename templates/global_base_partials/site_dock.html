@@ -76,6 +76,8 @@
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
             </button>
         </header>
+        {# Shown while the conversation loads, so the panel is never a blank box. #}
+        <p class="site-dock-chat-loading" data-dock-chat-loading role="status" hidden>{% trans "Loading the assistant…" %}</p>
         <iframe class="site-dock-chat-frame" data-dock-chat-frame title="{% trans 'Chat' %}"></iframe>
     </section>
     {% vite_script 'shared/components/site-dock' %}

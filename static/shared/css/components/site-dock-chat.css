@@ -201,6 +201,24 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   background: transparent;
 }
 
+/* The conversation is a separate document; until it has loaded the panel
+   says so instead of showing an empty body. */
+.site-dock-chat-loading {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--text-secondary, #8b949e);
+  pointer-events: none;
+}
+
+.site-dock-chat-loading[hidden] {
+  display: none;
+}
+
 /* ── Launcher: the collapsed panel, one press restores it ──── */
 
 .site-agent-launcher {
