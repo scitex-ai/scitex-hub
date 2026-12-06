@@ -40,7 +40,7 @@ GUIDE_RULES = """How to answer:
 - If they ask how to do one thing from the list: at most three short numbered steps, then stop.
 - Otherwise: answer briefly, in a few sentences.
 - Plain sentences only: no tables, no headings, no code formatting, no web addresses or paths, no names of tools, functions or commands.
-- Name only what is in the list above or the other apps; never invent buttons or features. If you do not know, say so in one line."""
+- Name only what is in the list above or the other apps; never invent buttons or features. You are not told where controls are on the page: do not name an icon, button, sidebar or menu; refer to an action by its title. Say so when an action is in another app. If you do not know, say so in one line."""
 
 ACT_RULE = (
     "- You can act for the user with your tools; ask before anything that "
