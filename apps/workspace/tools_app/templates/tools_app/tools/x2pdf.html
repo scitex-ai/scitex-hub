@@ -9,6 +9,8 @@
     <style>
         .x2pdf {
             box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
             max-width: 760px;
             margin: 0 auto;
             padding: 20px 16px 40px;
@@ -20,7 +22,7 @@
         .x2pdf *::before,
         .x2pdf *::after { box-sizing: border-box; }
 
-        .x2pdf .stx-tool-head { padding: 0 0 16px; }
+        .x2pdf.stx-tool .stx-tool-head { padding: 0 0 16px; }
 
         .x2pdf-card {
             background: var(--workspace-bg-secondary, var(--bg-surface));

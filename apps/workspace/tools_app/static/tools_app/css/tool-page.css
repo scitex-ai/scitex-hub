@@ -159,6 +159,22 @@
   color: var(--color-fg-on-emphasis, var(--text-inverse));
 }
 
+/* Disabled buttons keep the hub-wide grey (components/buttons/states.css). */
+
+/* Toolbars along a panel edge (fixed 36px bars on some tools): compact
+   buttons, and the bar grows instead of clipping them. */
+.stx-tool .controls {
+  height: auto;
+  min-height: 36px;
+  flex-wrap: wrap;
+}
+
+.stx-tool .controls .btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 .stx-tool .btn.btn-danger,
 .stx-tool .btn-danger {
   background: transparent;
@@ -304,6 +320,10 @@
   .stx-tool .btn,
   .stx-tool .stx-btn {
     min-height: 44px;
+  }
+
+  .stx-tool .controls .btn {
+    min-height: 40px;
   }
 
   /* 16px stops iOS Safari from zooming into a focused field. */
