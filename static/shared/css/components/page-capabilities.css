@@ -67,10 +67,6 @@ body.stx-embed .chat-welcome:has(.page-capabilities) .chat-welcome-hero {
   display: none;
 }
 
-body.stx-embed .chat-welcome:has(.page-capabilities) {
-  overflow-y: auto;
-}
-
 /* Flush with the heading: shared list rules indent every li. */
 .page-capabilities-list > li {
   margin: 0 !important;
@@ -85,7 +81,9 @@ body.stx-embed .chat-welcome:has(.page-capabilities) {
   }
 }
 
-/* A shared rule pads every list on the left with !important; this one wins. */
-section.page-capabilities ul.page-capabilities-list {
+/* The chat pane pads every list on the left by id ("#pane-chat ul", with
+   !important); only an id-level selector wins over it. */
+#pane-chat .page-capabilities-list {
+  margin: 0 !important;
   padding-left: 0 !important;
 }

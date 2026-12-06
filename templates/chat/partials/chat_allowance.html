@@ -5,7 +5,9 @@
 {# Three honestly different states, one of which is "we do not know": with no     #}
 {# backend allowance payload this renders NO count and NO model rather than an     #}
 {# invented "10 of 10 left", because a made-up number is one the user plans their  #}
-{# day around. Contract: data-allowance-state, data-model, data-remaining,         #}
+{# day around. The unknown state is not shown at all: nothing on the page ever     #}
+{# resolves it later, so a "checking" line would stay for good.                    #}
+{# Contract: data-allowance-state, data-model, data-remaining,                     #}
 {# data-reset-at, data-preserve-draft.                                            #}
 <div class="chat-allowance"
      data-chat-allowance="true"
@@ -14,6 +16,7 @@
      {% if allowance.remaining is not None %}data-remaining="{{ allowance.remaining }}"{% endif %}
      {% if allowance.reset_at %}data-reset-at="{{ allowance.reset_at }}"{% endif %}
      {% if allowance.state == 'exhausted' %}data-preserve-draft="true"{% endif %}
+     {% if allowance.state != 'available' and allowance.state != 'exhausted' %}hidden{% endif %}
      aria-live="polite">
 
     {% if allowance.state == 'available' %}
@@ -48,10 +51,5 @@
                data-chat-allowance-action="paid">{% trans "Add a paid allowance" %}</a>
         </span>
 
-    {% else %}
-        {# No payload yet: say so, do not guess. #}
-        <span class="chat-allowance-count chat-allowance-count--unknown">
-            {% trans "Checking your free-message allowance…" %}
-        </span>
     {% endif %}
 </div>

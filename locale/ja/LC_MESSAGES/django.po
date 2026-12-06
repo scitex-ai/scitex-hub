@@ -6377,6 +6377,10 @@ msgstr "最大化"
 msgid "Restore"
 msgstr "元に戻す"
 
+#: templates/global_base_partials/site_dock.html
+msgid "Resize"
+msgstr "幅を変更"
+
 #: templates/global_base_partials/workspace_chat_pane.html
 msgid "Ask about this page or your project"
 msgstr "この画面やプロジェクトについて質問できます"
