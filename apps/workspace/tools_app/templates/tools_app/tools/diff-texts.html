@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}
     Text Diff Checker -
@@ -29,28 +30,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .tool-title {
-            font-size: 42px;
-            font-weight: 700;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb {
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link, #58a6ff);
-            text-decoration: none;
         }
 
         /* Two-card layout */
@@ -252,19 +231,12 @@
             cursor: pointer;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <div style="font-size: 64px; margin-bottom: 20px;">🔄</div>
-                <h1 class="tool-title">Diff Texts</h1>
-                <p style="font-size: 18px; color: var(--text-secondary);">Compare two text blocks and visualize the differences</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool">
+        {% trans "Text Diff Checker" as stx_title %}{% trans "Compare two texts and see what changed." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <!-- Two-card layout: Original (left) | Edited + Diff toggle (right) -->
         <div class="diff-layout">
             <!-- LEFT: Before -->

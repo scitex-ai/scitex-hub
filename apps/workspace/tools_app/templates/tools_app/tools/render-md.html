@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}
     Markdown Renderer -
@@ -33,28 +34,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .tool-title {
-            font-size: 42px;
-            font-weight: 700;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb {
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link, #58a6ff);
-            text-decoration: none;
         }
 
         .editor-container {
@@ -257,19 +236,12 @@
             margin: 24px 0;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <div style="font-size: 64px; margin-bottom: 20px;">📝</div>
-                <h1 class="tool-title">Render MD</h1>
-                <p style="font-size: 18px; color: var(--text-secondary);">Real-time Markdown preview with syntax highlighting</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool">
+        {% trans "Markdown Renderer" as stx_title %}{% trans "Write Markdown and see it rendered." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="editor-container">
             <div class="editor-panel">
                 <div class="panel-header">

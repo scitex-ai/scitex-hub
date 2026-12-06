@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}JSON Formatter - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}
@@ -21,45 +22,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-breadcrumb {
-            padding: 12px 20px;
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-            font-size: 13px;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 40px 20px;
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-title {
-            font-size: 32px;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: var(--workspace-text-primary);
-        }
-
-        .tool-header p {
-            font-size: 14px;
-            color: var(--workspace-text-secondary);
-        }
-
-        .tool-header div[style*="font-size: 64px"] {
-            color: var(--workspace-text-muted);
         }
 
         .editor-container {
@@ -205,27 +167,20 @@
             color: var(--text-muted);
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <div style="font-size: 64px; margin-bottom: 20px;">{ }</div>
-                <h1 class="tool-title">Format JSON</h1>
-                <p>Format and validate JSON data</p>
-            </div>
-        {% endif %}
-        <div class="editor-container">
+    <div class="tool-detail-container stx-tool">
+        {% trans "JSON Formatter" as stx_title %}{% trans "Format and validate JSON." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="editor-container stx-tool-split">
             <div class="editor-panel">
                 <div class="panel-header">
                     <span class="panel-title">Editor</span>
                 </div>
                 <textarea id="jsonInput" class="json-textarea" placeholder="Paste or type JSON here...">{"name": "example", "value": 123}</textarea>
                 <div class="controls">
-                    <button id="formatBtn" class="btn">Format</button>
+                    <button id="formatBtn" class="btn btn-primary">Format</button>
                     <button id="minifyBtn" class="btn">Minify</button>
                     <button id="validateBtn" class="btn">Validate</button>
                     <button id="copyBtn" class="btn">Copy</button>

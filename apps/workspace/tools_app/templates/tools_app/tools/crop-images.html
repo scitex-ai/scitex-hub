@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}Crop Images - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}Batch crop with same ROI for consistent figure panels.{% endblock %}
@@ -19,28 +20,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-        }
-
-        .tool-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin: 0 0 8px 0;
-            color: var(--workspace-text-primary, #c9d1d9);
-        }
-
-        .tool-breadcrumb {
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link, #58a6ff);
-            text-decoration: none;
         }
 
         .editor-container {
@@ -271,21 +250,13 @@
             display: none;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1 class="tool-title">Crop Images</h1>
-                <p style="font-size: 14px; color: var(--workspace-text-secondary);">
-                    Batch crop with same ROI for consistent figure panels
-                </p>
-            </div>
-        {% endif %}
-        <div class="editor-container">
+    <div class="tool-detail-container stx-tool">
+        {% trans "Image Cropper" as stx_title %}{% trans "Crop many images with the same box." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="editor-container stx-tool-split">
             <div class="controls-panel">
                 <div class="panel-header">
                     <span class="panel-title">Controls</span>
@@ -324,11 +295,11 @@
                         </div>
                     </div>
                     <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                        <button id="cropBtn" class="btn-small" style="flex: 1;" disabled>Crop All</button>
+                        <button id="cropBtn" class="btn btn-primary" style="flex: 1;" disabled>Crop All</button>
                     </div>
                     <div style="display: flex; gap: 8px;">
-                        <button id="downloadBtn" class="btn-small" style="flex: 1;" disabled>Download</button>
-                        <button id="downloadAllBtn" class="btn-small" style="flex: 1;" disabled>Download All</button>
+                        <button id="downloadBtn" class="btn" style="flex: 1;" disabled>Download</button>
+                        <button id="downloadAllBtn" class="btn" style="flex: 1;" disabled>Download All</button>
                     </div>
                 </div>
             </div>

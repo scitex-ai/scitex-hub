@@ -1,8 +1,9 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}Plot Viewer - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}
-    Interactive plot viewer for SciTeX matplotlib exports. Upload CSV files and view them with publication-quality rendering.
+    Plot a CSV file in your browser at journal figure sizes.
 {% endblock %}
 {% block head_extra %}
     {% load static vite %}
@@ -29,41 +30,6 @@
             flex-direction: column;
             overflow: hidden;
             background: var(--workspace-bg-monaco);
-        }
-
-        .tool-header {
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-            padding: 12px 16px;
-            flex-shrink: 0;
-        }
-
-        .tool-breadcrumb {
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
-            margin-bottom: 8px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
-        }
-
-        .tool-title {
-            font-size: 18px;
-            font-weight: 600;
-            color: var(--workspace-text-primary);
-            margin: 0 0 4px 0;
-        }
-
-        .tool-subtitle {
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
-            margin: 0;
         }
 
         .upload-section,
@@ -306,33 +272,27 @@
             background: var(--workspace-bg-tertiary);
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-header">
-                <div class="tool-breadcrumb">
-                    <a href="{% url 'tools_app:tools' %}">Tools</a>
-                </div>
-                <h1 class="tool-title">View Plot</h1>
-                <p class="tool-subtitle">Interactive preview for simple CSV plots with Nature journal standards</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool">
+        {% trans "CSV Plot Viewer" as stx_title %}{% trans "Plot a CSV file in your browser." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <!-- Upload Section -->
         <div class="upload-section" id="uploadSection">
             <h3>Upload CSV File</h3>
-            <p style="margin-bottom: 12px;">Drag and drop or click to select a CSV file exported from scitex.plt</p>
+            <p style="margin-bottom: 12px;">Drop a CSV file here or choose one.</p>
             <input type="file" id="csvFileInput" class="upload-input" accept=".csv" />
-            <button class="upload-button" onclick="document.getElementById('csvFileInput').click()">Select CSV File</button>
+            <button class="upload-button btn btn-primary" onclick="document.getElementById('csvFileInput').click()">Select CSV File</button>
             <a href="#" class="example-link" onclick="loadDemoData(); return false;">or try with demo data</a>
         </div>
         <!-- Settings Toggle Button -->
-        <button class="toggle-settings" id="toggleSettings" onclick="toggleSettingsPanel()">Adjust Figure Settings</button>
+        <button class="toggle-settings btn btn-sm" id="toggleSettings" onclick="toggleSettingsPanel()">Adjust Figure Settings</button>
         <!-- Settings Panel -->
         <div class="settings-panel" id="settingsPanel">
             <div class="settings-header">
-                <h3>Figure Settings (Nature Journal Standards)</h3>
-                <button class="reset-button" onclick="resetToNatureDefaults()">Reset to Defaults</button>
+                <h3>Figure settings (journal defaults)</h3>
+                <button class="reset-button btn btn-sm" onclick="resetToNatureDefaults()">Reset to Defaults</button>
             </div>
             <table class="settings-table">
                 <thead>
@@ -584,8 +544,8 @@
         <div class="plot-container" id="plotContainer" style="display: none;">
             <canvas id="plotCanvas"></canvas>
             <div style="text-align: center;">
-                <div class="size-indicator">Figure size: 35mm × 35mm (Nature journal standard) | 300 DPI</div>
-                <button class="download-button" onclick="downloadPlot()">Download PNG (300 DPI)</button>
+                <div class="size-indicator">Figure size: 35 mm × 35 mm, 300 DPI</div>
+                <button class="download-button btn btn-primary" onclick="downloadPlot()">Download PNG (300 DPI)</button>
             </div>
         </div>
     </div>
