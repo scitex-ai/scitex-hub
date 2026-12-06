@@ -416,7 +416,7 @@
     const ignorePatterns = ['node_modules', '__pycache__', '.git', 'dist', 'build', '.egg-info', 'htmlcov'];
     return ignorePatterns.some(pattern => path.includes(pattern));
   }
-        // Handlers are attached: the load-error banner stops treating a press
+    // Handlers are attached: the load-error banner stops treating a press
     // here as a dead click.
     document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 </script>

@@ -460,18 +460,23 @@
   });
 
   copyButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const format = btn.dataset.format;
       const input = document.getElementById(`${format}Input`);
-      navigator.clipboard.writeText(input.value);
       const originalText = btn.textContent;
-      btn.textContent = 'Copied';
+      // Say what actually happened: a refused clipboard is not "Copied".
+      try {
+        await navigator.clipboard.writeText(input.value);
+        btn.textContent = 'Copied';
+      } catch (e) {
+        btn.textContent = 'Copy failed';
+      }
       setTimeout(() => btn.textContent = originalText, 1000);
     });
   });
 
   updateColor('#4a9b7e');
-        // Handlers are attached: the load-error banner stops treating a press
+    // Handlers are attached: the load-error banner stops treating a press
     // here as a dead click.
     document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 </script>
