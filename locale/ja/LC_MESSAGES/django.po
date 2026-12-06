@@ -11031,6 +11031,30 @@ msgstr "スクリプトから使う"
 msgid "The API makes the password on our server and returns it over HTTPS. It is not stored or logged."
 msgstr "API ではサーバーでパスワードを生成し、HTTPS で返します。保存も記録もしません。"
 
+#: apps/infra/llm_app/chat_error_cards.py
+#: templates/chat/partials/chat_allowance.html
+msgid "Verify your email to use the assistant"
+msgstr "アシスタントを使うにはメールアドレスの確認が必要です"
+
+#: apps/infra/llm_app/chat_error_cards.py
+msgid "Your draft is kept. We send a 6-digit code to your address."
+msgstr "下書きは保持されています。6桁の確認コードをメールでお送りします。"
+
+#: apps/infra/llm_app/chat_error_cards.py
+#: templates/chat/partials/chat_allowance.html
+#: apps/infra/accounts_app/templates/accounts_app/profile_edit.html
+msgid "Send verification code"
+msgstr "確認コードを送る"
+
+#: apps/infra/accounts_app/templates/accounts_app/profile_edit.html
+#, python-format
+msgid ""
+"Your email %(email)s is not verified yet. The assistant needs a verified "
+"address."
+msgstr ""
+"メールアドレス %(email)s はまだ確認されていません。アシスタントを使うには確認"
+"済みのアドレスが必要です。"
+
 #: templates/global_base_partials/load_error_bootstrap.html
 msgid "Something on this page failed to load."
 msgstr "このページの一部を読み込めませんでした。"
