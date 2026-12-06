@@ -8,6 +8,7 @@
  */
 
 import { EMBED_SENT_MESSAGE } from "../_site-dock/chat-float";
+import { pageName } from "../_site-dock/agent-panel-state";
 
 export { EMBED_SENT_MESSAGE };
 
@@ -29,6 +30,27 @@ export function embedPagePath(search: string): string | null {
   if (qs.get("embed") !== "1") return null;
   const path = qs.get("ctx_path");
   return path && path.startsWith("/") ? path.slice(0, 200) : null;
+}
+
+/** The name of the page's conversation: the page's own name. */
+export function embedPageTitle(search: string): string | null {
+  const path = embedPagePath(search);
+  if (!path) return null;
+  return pageName(new URLSearchParams(search).get("ctx_title") ?? "", path);
+}
+
+/**
+ * The page's conversation among the user's sessions (newest first): the one
+ * this browser kept for the page, else the newest one named after the page
+ * (the same page on another device), else none.
+ */
+export function pageConversationId(
+  sessions: Array<{ id: number; title: string }>,
+  kept: number | null,
+  title: string | null,
+): number | null {
+  if (kept && sessions.some((s) => s.id === kept)) return kept;
+  return sessions.find((s) => title && s.title === title)?.id ?? null;
 }
 
 export function pageSessionKey(path: string): string {

@@ -23,10 +23,10 @@ import { renderRequestError } from "./request-error";
 import {
   collectHistory,
   embedPagePath,
+  embedPageTitle,
   notifyParentSent,
   scrollToStart,
 } from "./embed-conversation";
-import { pageName } from "../_site-dock/agent-panel-state";
 
 interface AiContext {
   page?: string;
@@ -359,13 +359,9 @@ export class AIPanelChatMode {
     // Auto-create session if none active. In the agent panel it is the
     // page's one conversation, named after the page.
     if (this.sessionsPanel && !this.sessionsPanel.currentSessionId) {
-      const qs = new URLSearchParams(window.location.search);
-      const page = embedPagePath(window.location.search);
-      const title = page
-        ? pageName(qs.get("ctx_title") ?? "", page)
-        : prompt.length > 50
-          ? prompt.slice(0, 47) + "..."
-          : prompt;
+      const title =
+        embedPageTitle(window.location.search) ??
+        (prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt);
       await this.sessionsPanel.createSession(title);
     }
     // Save user message to session

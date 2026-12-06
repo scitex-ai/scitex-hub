@@ -194,7 +194,9 @@ export async function processStream(
         const errEl = document.createElement("div");
         errEl.className = "stx-shell-ai-msg error";
         ctx.messagesEl.appendChild(errEl);
-        errEl.textContent = `AI request failed: ${event.error as string}`;
+        errEl.textContent =
+          (event.message as string | undefined) ||
+          `AI request failed: ${event.error as string}`;
         saveMessage({ role: "error", text: errEl.textContent });
       }
     }

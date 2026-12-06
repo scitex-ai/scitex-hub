@@ -1,0 +1,27 @@
+/** Chat session shapes the sessions API returns, and the CSRF token for its writes. */
+
+export interface Session {
+  id: number;
+  title: string;
+  share_token: string;
+  is_shared: boolean;
+  updated_at: string;
+  message_count?: number;
+  preview?: string;
+}
+
+export interface SessionMessage {
+  id: number;
+  role: "user" | "assistant" | "error";
+  text: string;
+  tools_used: string[];
+  media: Array<{ type: string; path: string; ext: string }>;
+}
+
+export function getCsrf(): string {
+  return (
+    document.querySelector<HTMLInputElement>("[name=csrfmiddlewaretoken]")
+      ?.value ??
+    (document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "")
+  );
+}

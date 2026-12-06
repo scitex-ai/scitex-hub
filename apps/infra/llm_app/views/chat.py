@@ -81,8 +81,13 @@ def _execute_funded_chat(user, messages: list[dict], idempotency_key: str):
 
 
 def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:
+    from apps.infra.llm_app.chat_error_cards import error_card
+
     return {
         "category": exc.category,
+        # One short sentence a reader can act on ("You have used today's free
+        # messages"), shown instead of the generic error.
+        "message": str(error_card(exc.category)["title"]),
         "remaining": None,
         "reset_at": "",
         "model": model,

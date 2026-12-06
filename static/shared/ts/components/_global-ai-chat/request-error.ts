@@ -12,9 +12,10 @@ export async function renderRequestError(
   try {
     const data = (await resp.json()) as {
       error?: string;
+      message?: string;
       settings_url?: string;
     };
-    const msg = data.error ?? `Request failed: ${resp.status}`;
+    const msg = data.message || data.error || `Request failed: ${resp.status}`;
     const settingsPath = parentNavigationPath(
       data.settings_url,
       window.location.origin,

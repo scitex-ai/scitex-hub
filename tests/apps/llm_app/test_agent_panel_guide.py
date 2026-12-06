@@ -212,6 +212,17 @@ def test_the_funded_route_shows_a_neutral_name_not_the_provider_model():
     assert ("deepseek" in shown, model["display"]) == (False, "SciTeX AI")
 
 
+def test_a_denied_funded_turn_says_why_in_one_sentence():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.service import FundedChatDenied
+    from apps.infra.llm_app.views.chat import _funded_error_payload
+
+    # Act
+    payload = _funded_error_payload(FundedChatDenied("quota_reached"), model="x")
+    # Assert
+    assert payload["message"] == "You have used today's free messages"
+
+
 def test_the_panel_request_sends_the_guide_then_the_turns_and_logs_its_size(caplog):
     # Arrange
     import asyncio

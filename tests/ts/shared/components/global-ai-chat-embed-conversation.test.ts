@@ -10,7 +10,9 @@ import {
   EMBED_SENT_MESSAGE,
   collectHistory,
   embedPagePath,
+  embedPageTitle,
   notifyParentSent,
+  pageConversationId,
   readPageSession,
   scrollToStart,
   writePageSession,
@@ -56,6 +58,20 @@ describe("agent panel conversation", () => {
       7,
       null,
     ]);
+  });
+
+  it("reopens the kept conversation, else the newest named after the page", () => {
+    const sessions = [
+      { id: 9, title: "Writer" },
+      { id: 5, title: "first-study" },
+      { id: 3, title: "first-study" },
+    ];
+    expect([
+      pageConversationId(sessions, 3, "first-study"),
+      pageConversationId(sessions, 77, "first-study"),
+      pageConversationId(sessions, null, "Live Paper"),
+      embedPageTitle("?embed=1&ctx_path=%2Fu%2Fp%2F&ctx_title=first-study+%C2%B7+SciTeX"),
+    ]).toEqual([3, 5, null, "first-study"]);
   });
 
   it("sends the last turns back, oldest first, without errors", () => {

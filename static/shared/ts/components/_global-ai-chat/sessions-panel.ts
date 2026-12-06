@@ -8,36 +8,13 @@
 import { API_URLS } from "../../utils/api-urls";
 import {
   embedPagePath,
+  embedPageTitle,
+  pageConversationId,
   readPageSession,
   writePageSession,
 } from "./embed-conversation";
 import { startSessionRename } from "./session-rename";
-
-interface Session {
-  id: number;
-  title: string;
-  share_token: string;
-  is_shared: boolean;
-  updated_at: string;
-  message_count?: number;
-  preview?: string;
-}
-
-interface SessionMessage {
-  id: number;
-  role: "user" | "assistant" | "error";
-  text: string;
-  tools_used: string[];
-  media: Array<{ type: string; path: string; ext: string }>;
-}
-
-function getCsrf(): string {
-  return (
-    document.querySelector<HTMLInputElement>("[name=csrfmiddlewaretoken]")
-      ?.value ??
-    (document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "")
-  );
-}
+import { type Session, type SessionMessage, getCsrf } from "./session-types";
 
 export class SessionsPanel {
   currentSessionId: number | null = null;
@@ -147,12 +124,13 @@ export class SessionsPanel {
   private restorePageConversation(sessions: Session[]): void {
     if (this.pageRestored || !this.pagePath) return;
     this.pageRestored = true;
-    const kept = readPageSession(window.localStorage, this.pagePath);
-    if (kept && sessions.some((s) => s.id === kept)) {
-      void this.switchSession(kept);
-    } else if (kept) {
-      writePageSession(window.localStorage, this.pagePath, null);
-    }
+    const id = pageConversationId(
+      sessions,
+      readPageSession(window.localStorage, this.pagePath),
+      embedPageTitle(window.location.search),
+    );
+    writePageSession(window.localStorage, this.pagePath, id);
+    if (id) void this.switchSession(id);
   }
 
   async createSession(title?: string): Promise<number | null> {
