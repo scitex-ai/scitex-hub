@@ -35,6 +35,7 @@ from apps.infra.organizations_app import views as org_views
 from .. import views
 from ..api_views_module import api_views
 from ..views import pr as pr_views
+from ..views import reviews as review_views
 from ..views import security as security_views
 
 app_name = "project_app"
@@ -181,6 +182,13 @@ urlpatterns = [
     ),
     # Issues feature
     path("<slug:slug>/issues/", include("apps.infra.project_app.urls.issues")),
+    # Review tickets on the Live Paper (Agentic Journal)
+    path("<slug:slug>/review/", review_views.review_list, name="review_list"),
+    path(
+        "<slug:slug>/review/<int:number>/",
+        review_views.review_detail,
+        name="review_detail",
+    ),
     # Security feature
     path("<slug:slug>/security/", include("apps.infra.project_app.urls.security")),
     # Workflows feature (placeholder for now)
