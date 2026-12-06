@@ -27,6 +27,8 @@ from . import (
     _password_rules,
     _passwords,
     _projects,
+    _reviews,
+    _submissions,
     _tokens,
     _uploads,
     _users,
@@ -45,6 +47,8 @@ OPERATIONS = (
     *_password_rules.OPERATIONS,
     *_passwords.OPERATIONS,
     *_capabilities.OPERATIONS,
+    *_submissions.OPERATIONS,
+    *_reviews.OPERATIONS,
 )
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)
