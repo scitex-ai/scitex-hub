@@ -79,11 +79,20 @@ def _execute_funded_chat(user, messages: list[dict], idempotency_key: str):
 def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:
     from apps.infra.llm_app.chat_error_cards import error_card
 
+    card = error_card(exc.category)
+    action = {}
+    if exc.category == "email_unverified":
+        # The one thing that unblocks this reader, as a link in the panel.
+        action = {
+            "action_url": card["action_url"],
+            "action_label": str(card["action_label"]),
+        }
     return {
         "category": exc.category,
         # One short sentence a reader can act on ("You have used today's free
         # messages"), shown instead of the generic error.
-        "message": str(error_card(exc.category)["title"]),
+        "message": str(card["title"]),
+        **action,
         "remaining": None,
         "reset_at": "",
         "model": model,
@@ -442,7 +451,13 @@ async def api_chat(request):
             )
         except FundedChatDenied as exc:
             payload = _funded_error_payload(exc, model=FUNDED_MODEL_LABEL)
-            status = 429 if exc.category in {"quota_reached", "rate_limit"} else 502
+            status = (
+                429
+                if exc.category in {"quota_reached", "rate_limit"}
+                else 403
+                if exc.category == "email_unverified"
+                else 502
+            )
             return JsonResponse({"success": False, **payload}, status=status)
         except Exception as exc:
             payload = _sanitized_provider_payload(exc, model=FUNDED_MODEL_LABEL)

@@ -16,7 +16,7 @@
      {% if allowance.remaining is not None %}data-remaining="{{ allowance.remaining }}"{% endif %}
      {% if allowance.reset_at %}data-reset-at="{{ allowance.reset_at }}"{% endif %}
      {% if allowance.state == 'exhausted' %}data-preserve-draft="true"{% endif %}
-     {% if allowance.state != 'available' and allowance.state != 'exhausted' %}hidden{% endif %}
+     {% if allowance.state != 'available' and allowance.state != 'exhausted' and allowance.state != 'unverified' %}hidden{% endif %}
      aria-live="polite">
 
     {% if allowance.state == 'available' %}
@@ -32,6 +32,18 @@
                 {% blocktrans with when=allowance.reset_label|default:allowance.reset_at %}Resets {{ when }}{% endblocktrans %}
             </span>
         {% endif %}
+
+    {% elif allowance.state == 'unverified' %}
+        {# No allowance yet, not one used up: say what unblocks it, one action. #}
+        <span class="chat-allowance-count chat-allowance-count--done">
+            {% trans "Verify your email to use the assistant" %}
+        </span>
+        <span class="chat-allowance-actions">
+            <a href="/accounts/settings/profile/#verify-email"
+               class="chat-allowance-action"
+               target="_top"
+               data-chat-allowance-action="verify-email">{% trans "Send verification code" %}</a>
+        </span>
 
     {% elif allowance.state == 'exhausted' %}
         <span class="chat-allowance-count chat-allowance-count--done">

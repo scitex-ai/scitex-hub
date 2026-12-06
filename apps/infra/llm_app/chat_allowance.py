@@ -26,6 +26,8 @@ from typing import Any, Mapping, Optional
 
 AVAILABLE = "available"
 EXHAUSTED = "exhausted"
+#: Signed in, but the email address is not proven yet: no allowance until it is.
+UNVERIFIED = "unverified"
 UNKNOWN = "unknown"
 
 #: Where a user without their own provider key goes, and where a paid allowance
@@ -69,7 +71,7 @@ def allowance_context(payload: Optional[Mapping[str, Any]]) -> dict:
 
     remaining = payload.get("remaining")
     state = payload.get("state")
-    if state not in (AVAILABLE, EXHAUSTED):
+    if state not in (AVAILABLE, EXHAUSTED, UNVERIFIED):
         # Derive it rather than trust a missing/odd state: a reported zero is
         # exhausted, anything else with a count is available, and no count is
         # unknown. This keeps the surface truthful even if the backend adds a
