@@ -133,19 +133,42 @@ body.stx-embed .chat-welcome-input-area > .page-capabilities {
   overflow-y: auto;
 }
 
-/* The peeking sheet: the composer alone, filling it. */
+/* In the peeking sheet, reserve room for the composer when metadata wraps. */
 @media (max-height: 300px) {
+  body.stx-embed .chat-welcome {
+    padding: 4px 12px;
+    overflow-y: auto;
+  }
+
   body.stx-embed .chat-welcome-input-area > .page-capabilities {
     display: none;
   }
 
-  body.stx-embed .chat-welcome-input-area > .chat-welcome-input-box {
-    flex: 1;
+  body.stx-embed .chat-welcome-input-area > .chat-allowance,
+  body.stx-embed .chat-welcome-input-area > .chat-scope-chip {
+    flex: 0 1 auto;
     min-height: 0;
+    overflow-y: auto;
+  }
+
+  body.stx-embed .chat-welcome-input-area > .chat-allowance {
+    gap: 2px 8px;
+    margin-bottom: 4px;
+    padding-block: 4px;
+  }
+
+  body.stx-embed .chat-welcome-input-area > .chat-welcome-input-box {
+    flex: 1 0 auto;
+    padding: 8px 12px;
   }
 
   body.stx-embed .chat-welcome-input {
-    flex: 1;
-    min-height: 2.8em;
+    flex: 1 1 0;
+    height: 0;
+    min-height: 2.5em;
+  }
+
+  body.stx-embed .chat-welcome-input-actions {
+    margin-top: 4px;
   }
 }

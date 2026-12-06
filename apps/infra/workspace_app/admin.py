@@ -141,7 +141,7 @@ class WorkspaceFeedbackAdmin(admin.ModelAdmin):
     list_display = ("kind", "author", "created_at")
     list_filter = ("kind", "created_at")
     search_fields = ("author__username", "message")
-    readonly_fields = ("author", "kind", "message", "created_at")
+    readonly_fields = ("author", "kind", "message", "recent_activity", "created_at")
 
     def has_add_permission(self, request):
         return False
