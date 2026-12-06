@@ -125,8 +125,9 @@ class FirstRunChecklistTest(TestCase):
         user = _new_user("first-run-ack")
         Project.objects.create(name="First", slug="first-ack", owner=user)
         # Act
-        first = checklist_context(user)["achievements"]
-        second = checklist_context(user)["achievements"]
+        with translation.override("en"):
+            first = checklist_context(user)["achievements"]
+            second = checklist_context(user)["achievements"]
         # Assert
         assert (first, second) == (["First project created"], [])
 
@@ -144,8 +145,8 @@ class FirstRunChecklistTest(TestCase):
         Project.objects.create(name="First", slug="first-ack-page", owner=user)
         self.client.force_login(user)
         # Act
-        first = self.client.get("/").content
-        second = self.client.get("/").content
+        first = self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content
+        second = self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content
         # Assert
         assert (
             b"First project created" in first,
