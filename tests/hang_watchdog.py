@@ -15,6 +15,11 @@ the process with status 70 (EX_SOFTWARE) -- never a pass.
 Opt-in through ``SCITEX_HUB_TEST_WATCHDOG_SECONDS`` (set by the pytest-matrix
 workflow): a serial local run of the whole suite legitimately takes hours, so
 there is no safe default limit.
+
+The dump goes to a file under ``SCITEX_HUB_TEST_WATCHDOG_DIR`` FIRST, then to
+stderr from a helper thread that is given a few seconds at most. A process
+stuck writing to a pipe nobody drains would block on stderr as well, and the
+exit must still happen; the workflow prints the files in a later step.
 """
 
 import faulthandler
@@ -25,9 +30,12 @@ import time
 from pathlib import Path
 
 WATCHDOG_ENV = "SCITEX_HUB_TEST_WATCHDOG_SECONDS"
+WATCHDOG_DIR_ENV = "SCITEX_HUB_TEST_WATCHDOG_DIR"
 WATCHDOG_EXIT_STATUS = 70
 # The controller waits a little longer than its workers so they dump first.
 CONTROLLER_GRACE_SECONDS = 120
+# How long the stderr copy of the dump may take before the process exits anyway.
+STDERR_DUMP_SECONDS = 10
 
 
 def child_processes(pid):
@@ -78,10 +86,23 @@ def start_hang_watchdog(environ=os.environ):
         role = "controller"
         seconds += CONTROLLER_GRACE_SECONDS
 
+    dump_dir = environ.get(WATCHDOG_DIR_ENV)
+
     def _watch():
         time.sleep(seconds)
         try:
-            dump_hang_diagnostics(sys.__stderr__, role, seconds)
+            if dump_dir:
+                Path(dump_dir).mkdir(parents=True, exist_ok=True)
+                path = Path(dump_dir) / f"hang-{role}-{os.getpid()}.txt"
+                with open(path, "w") as stream:
+                    dump_hang_diagnostics(stream, role, seconds)
+            to_stderr = threading.Thread(
+                target=dump_hang_diagnostics,
+                args=(sys.__stderr__, role, seconds),
+                daemon=True,
+            )
+            to_stderr.start()
+            to_stderr.join(STDERR_DUMP_SECONDS)
         finally:
             os._exit(WATCHDOG_EXIT_STATUS)
 

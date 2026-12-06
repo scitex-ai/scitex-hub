@@ -293,6 +293,7 @@ jobs:
           # and stacks, then exits 70. ~2x an honest pytest run on a loaded
           # runner (~15 min), below timeout-minutes.
           SCITEX_HUB_TEST_WATCHDOG_SECONDS: "1800"
+          SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
           # .venv/bin on PATH so any tool the suite shells out to (e.g. the
@@ -305,6 +306,16 @@ jobs:
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
           .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
+      - name: Print hang watchdog dumps
+        # Written by tests/hang_watchdog.py before it exits a hung pytest
+        # process. Printed from a fresh step because the hung process may have
+        # been unable to write to its own stdout/stderr.
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in .ci/pytest-hang-dumps/*.txt; do
+            echo "::group::$f"; cat "$f"; echo "::endgroup::"
+          done
       - name: Upload coverage to Codecov
         if: always() && matrix.python-version == '3.12'
         uses: codecov/codecov-action@v5

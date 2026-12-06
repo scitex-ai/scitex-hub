@@ -12,7 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from tests.hang_watchdog import WATCHDOG_ENV, WATCHDOG_EXIT_STATUS, start_hang_watchdog
+from tests.hang_watchdog import (
+    WATCHDOG_DIR_ENV,
+    WATCHDOG_ENV,
+    WATCHDOG_EXIT_STATUS,
+    start_hang_watchdog,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -27,9 +32,19 @@ threading.Thread(target=never.wait, name="leaked-non-daemon").start()
 
 
 @pytest.fixture(scope="module")
-def hung_child():
+def dump_dir(tmp_path_factory):
+    return tmp_path_factory.mktemp("hang-dumps")
+
+
+@pytest.fixture(scope="module")
+def hung_child(dump_dir):
     """Run the hanging child once with a 1 s watchdog; return its result."""
-    env = {"PATH": "/usr/bin:/bin", WATCHDOG_ENV: "1", "PYTEST_XDIST_WORKER": "gw0"}
+    env = {
+        "PATH": "/usr/bin:/bin",
+        WATCHDOG_ENV: "1",
+        WATCHDOG_DIR_ENV: str(dump_dir),
+        "PYTEST_XDIST_WORKER": "gw0",
+    }
     return subprocess.run(
         [sys.executable, "-c", _HANGING_CHILD],
         cwd=REPO_ROOT,
@@ -68,6 +83,15 @@ def test_hung_process_dumps_the_stack_of_the_hung_thread(hung_child):
     dump = hung_child.stderr
     # Assert
     assert expected in dump, dump
+
+
+def test_hung_process_writes_the_dump_to_a_file(hung_child, dump_dir):
+    # Arrange
+    expected = "thread 'leaked-non-daemon'"
+    # Act
+    dumps = "".join(p.read_text() for p in dump_dir.glob("hang-gw0-*.txt"))
+    # Assert
+    assert expected in dumps, dumps
 
 
 def test_watchdog_without_env_stays_disarmed():
