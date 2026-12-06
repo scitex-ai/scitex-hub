@@ -305,7 +305,12 @@ jobs:
           # loadgroup with tests/conftest.py's groups: one per file (intra-file
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
-          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
+          # --max-worker-restart=0: a worker that dies ends the run red at
+          # once, naming the test it was running. Replacing it is not safe
+          # under loadgroup: on 2026-12-05 every leg that replaced a crashed
+          # worker stalled with all workers idle until the job timeout, and
+          # one raised INTERNALERROR KeyError in the scheduler.
+          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --cov=src/scitex_hub --cov-report=xml --cov-report=term
       - name: Print hang watchdog dumps
         # Written by tests/hang_watchdog.py before it exits a hung pytest
         # process. Printed from a fresh step because the hung process may have
