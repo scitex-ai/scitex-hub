@@ -10,8 +10,11 @@ front matter ``description`` in three marked parts (``[WHAT]``, ``[WHEN]``,
 * level 1 is the whole header description and the ``SKILL.md`` body;
 * level 2 adds every topic file.
 
-Only installed packages are read, from their own package directory. A skill
-whose name ends in ``-private`` is never served. When two installed packages
+Only installed packages are read, from their own package directory. Nothing
+private is served: not a skill or a distribution whose name ends in
+``-private``, not a folder named ``private`` (or ending in ``-private``) inside
+a skill, and not a file or skill folder that is a link to somewhere outside
+the package's own ``_skills`` directory. When two installed packages
 ship the same skill name, the one whose distribution has that name wins, and
 otherwise the first by distribution name.
 """
@@ -35,6 +38,21 @@ def _norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def is_private(name: str) -> bool:
+    """A skill, distribution or folder name that marks private material."""
+    name = _norm(name)
+    return name == "private" or name.endswith("-private")
+
+
+def _inside(path: Path, root: Path) -> bool:
+    """``path`` really is under ``root`` once every link is followed."""
+    try:
+        path.resolve().relative_to(root.resolve())
+    except (OSError, ValueError):
+        return False
+    return True
+
+
 def _skill_dirs() -> list:
     """``(distribution, skill directory)`` for every installed skill."""
     found = []
@@ -44,7 +62,7 @@ def _skill_dirs() -> list:
         name = dist.metadata["Name"] or ""
         owners.setdefault(_norm(name).replace("-", "_"), name)
     for top, owner in sorted(owners.items()):
-        if not top or top.startswith("_") or "." in top:
+        if not top or top.startswith("_") or "." in top or is_private(owner):
             continue
         try:
             spec = find_spec(top)
@@ -55,6 +73,8 @@ def _skill_dirs() -> list:
             if not root.is_dir():
                 continue
             for skill in sorted(root.iterdir()):
+                if is_private(skill.name) or not _inside(skill, root):
+                    continue
                 if (skill / "SKILL.md").is_file():
                     found.append((_norm(owner), skill))
     return found
@@ -88,12 +108,18 @@ def what_of(description: str) -> str:
 
 
 def _read(skill: Path) -> dict:
+    index = skill / "SKILL.md"
     description, body = _header(
-        (skill / "SKILL.md").read_text(encoding="utf-8", errors="replace")
+        index.read_text(encoding="utf-8", errors="replace")
+        if _inside(index, skill)
+        else ""
     )
     topics, size = [], 0
     for path in sorted(skill.rglob("*.md")):
         if path.name == "SKILL.md" or size > MAX_SKILL_BYTES:
+            continue
+        folders = path.relative_to(skill).parts[:-1]
+        if any(is_private(part) for part in folders) or not _inside(path, skill):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         size += len(text)
@@ -108,8 +134,6 @@ def skills() -> dict:
         chosen: dict = {}
         for dist, skill in _skill_dirs():
             name = skill.name
-            if name.endswith("-private"):
-                continue
             held = chosen.get(name)
             if held is None or (dist == _norm(name) and held[0] != _norm(name)):
                 chosen[name] = (dist, skill)

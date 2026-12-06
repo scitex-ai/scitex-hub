@@ -69,6 +69,9 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f<>`]")
 OMITTED_WHEN_FALSE = ("on_this_page", "needs_confirmation")
 
 _OPERATIONS: dict | None = None
+#: Package rows by level (cached per process, like the skills they are made
+#: of): building them measures megabytes of text, too much for every request.
+_PACKAGE_ROWS: dict = {}
 
 
 def _clean(value, limit: int) -> str:
@@ -261,16 +264,11 @@ def app_row(module: ModuleConfig, level: int = 0, *, on_this_page=False) -> dict
     )
 
 
-def package_rows(level: int = 0, names: set | None = None) -> list:
-    allowed = allowed_packages()
-    rows = []
-    for name, skill in capability_packages.skills().items():
-        if (allowed is not None and name not in allowed) or (
-            names and name not in names
-        ):
-            continue
-        rows.append(
-            _row(
+def _all_package_rows(level: int) -> dict:
+    """Every installed package's row at ``level``, by skill name (cached)."""
+    if level not in _PACKAGE_ROWS:
+        _PACKAGE_ROWS[level] = {
+            name: _row(
                 id=f"package.{name}",
                 kind="package",
                 title=name,
@@ -280,8 +278,18 @@ def package_rows(level: int = 0, names: set | None = None) -> list:
                 detail=capability_packages.detail(skill, level),
                 level=level,
             )
-        )
-    return rows
+            for name, skill in capability_packages.skills().items()
+        }
+    return _PACKAGE_ROWS[level]
+
+
+def package_rows(level: int = 0, names: set | None = None) -> list:
+    allowed = allowed_packages()
+    return [
+        dict(row)
+        for name, row in _all_package_rows(level).items()
+        if (allowed is None or name in allowed) and (not names or name in names)
+    ]
 
 
 def public_modules() -> list:
@@ -310,10 +318,17 @@ def every_row(level: int = 0) -> list:
 
 
 def row_by_id(capability_id: str, level: int = 0) -> dict:
-    """One row by its id. ``LookupError`` if there is none."""
-    for row in every_row(0):
-        if row["id"] == capability_id:
-            return next(r for r in every_row(level) if r["id"] == capability_id)
+    """One row by its id. ``LookupError`` if there is none.
+
+    No answer is larger than ``MAX_BUDGET``: a row too large at ``level`` is
+    given at the highest level that fits, and its ``level`` says which.
+    """
+    for wanted in range(level, -1, -1):
+        row = next((r for r in every_row(wanted) if r["id"] == capability_id), None)
+        if row is None:
+            break
+        if row["size_chars"] <= MAX_BUDGET or wanted == 0:
+            return row
     raise LookupError(capability_id)
 
 
@@ -466,7 +481,8 @@ def prompt_lines(path: str) -> str:
         lines.append(f"- {row['title']}: {row['description']} ({how}{note})")
     if not lines:
         return ""
-    return f"## What the user can do on this page ({module.label})\n" + "\n".join(lines)
+    label = _clean(module.label, MAX_TITLE)
+    return f"## What the user can do on this page ({label})\n" + "\n".join(lines)
 
 
 # EOF

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
+from pathlib import Path
+
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 
 from apps.infra.accounts_app.models.api_key import APIKey
-from apps.infra.workspace_app import capabilities
+from apps.infra.workspace_app import capabilities, capability_packages
 
 API = "/api/v1/hub/capabilities"
 PASSWORD = "TestPass123!"  # pragma: allowlist secret
@@ -267,6 +271,22 @@ class HubCapabilitiesTest(TestCase):
         # Assert
         assert response.status_code == 404
 
+    def test_a_budget_above_the_maximum_is_cut_to_the_maximum(self):
+        # Arrange
+        budget = capabilities.MAX_BUDGET * 100
+        # Act
+        summary = self._data(budget=budget)[0]
+        # Assert
+        assert summary["budget_chars"] == capabilities.MAX_BUDGET
+
+    def test_one_capability_is_never_larger_than_the_maximum(self):
+        # Arrange
+        ids = [row["id"] for row in capabilities.package_rows(0)]
+        # Act
+        sizes = [capabilities.row_by_id(i, 2)["size_chars"] for i in ids]
+        # Assert
+        assert max(sizes) <= capabilities.MAX_BUDGET
+
     def test_level_1_links_an_action_to_what_follows(self):
         # Arrange
         rows = self._by_id(app="writer", scope="app", level=1)
@@ -342,6 +362,57 @@ def _capability_context(request) -> dict:
     from apps.infra.llm_app.templatetags.page_capabilities import capability_context
 
     return capability_context(request)
+
+
+class PackageSkillReadingTest(SimpleTestCase):
+    """What is read from a skill directory: its own public files only."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.skill = self.root / "_skills" / "some-skill"
+        self.skill.mkdir(parents=True)
+        (self.skill / "SKILL.md").write_text("---\ndescription: d\n---\nbody\n")
+        (self.skill / "01_topic.md").write_text("public topic\n")
+
+    def _topics(self) -> list:
+        return [name for name, _text in capability_packages._read(self.skill)["topics"]]
+
+    def test_a_topic_file_of_the_skill_is_read(self):
+        # Arrange
+        expected = ["01_topic.md"]
+        # Act
+        topics = self._topics()
+        # Assert
+        assert topics == expected
+
+    def test_a_folder_marked_private_is_not_read(self):
+        # Arrange
+        for folder in ("private", "hosts-private"):
+            (self.skill / folder).mkdir()
+            (self.skill / folder / "02_note.md").write_text("private note\n")
+        # Act
+        topics = self._topics()
+        # Assert
+        assert topics == ["01_topic.md"]
+
+    def test_a_link_to_a_file_outside_the_skill_is_not_read(self):
+        # Arrange
+        outside = self.root / "outside.md"
+        outside.write_text("not part of the skill\n")
+        (self.skill / "03_link.md").symlink_to(outside)
+        # Act
+        topics = self._topics()
+        # Assert
+        assert topics == ["01_topic.md"]
+
+    def test_a_name_ending_in_private_is_private(self):
+        # Arrange
+        names = ["scitex-notes-private", "scitex_notes_private", "private", "scitex-io"]
+        # Act
+        marked = [capability_packages.is_private(name) for name in names]
+        # Assert
+        assert marked == [True, True, True, False]
 
 
 class HubCapabilitiesBudgetTest(TestCase):
