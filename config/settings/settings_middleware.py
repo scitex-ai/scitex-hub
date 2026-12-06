@@ -33,6 +33,13 @@ MIDDLEWARE = [
     # touching any view. See apps/infra/accounts_app/middleware.py.
     "apps.infra.accounts_app.middleware.JWTBearerToSessionMiddleware",
     "apps.infra.project_app.middleware.OnSiteAuthMiddleware",
+    # Staff two-factor gate (apps/infra/auth_app/mfa_policy.py). FIRST gate after
+    # the authentication sources, ahead of the signup funnel and every
+    # staff-only surface: a staff browser session without an enrolled TOTP
+    # device goes to enrolment, one that has not entered a code this session
+    # goes to MFA re-authentication. Non-staff and non-session (bearer)
+    # identities pass through untouched.
+    "apps.infra.auth_app.mfa_policy.StaffMFAMiddleware",
     # The signup funnel's product gate (PR #934 review, blocker 1). Must sit
     # AFTER every authentication source so request.user is final: a
     # verified-but-unpaid account may reach its own settings, the payment step
@@ -41,7 +48,9 @@ MIDDLEWARE = [
     "apps.infra.accounts_app.middleware.OnboardingGateMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     # Admin URLs answer 404 unless request.user is active staff (and inside
-    # ADMIN_ALLOWED_NETWORKS when set). After every authentication source.
+    # ADMIN_ALLOWED_NETWORKS when set), and 403 to staff whose SESSION has not
+    # completed MFA (allauth's authentication record). After every
+    # authentication source.
     "config.security_headers.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

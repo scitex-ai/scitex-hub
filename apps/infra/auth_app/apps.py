@@ -8,7 +8,11 @@ class AuthAppConfig(AppConfig):
 
     def ready(self):
         """Initialize the app when Django starts."""
-        # Registers the allauth ``user_logged_in`` receiver that records
-        # linked identities. Imported for its side effect; the receiver
-        # carries a dispatch_uid so a double import cannot double-fire.
+        # Side-effect imports that register receivers (each carries a
+        # dispatch_uid so a double import cannot double-fire):
+        # - mfa_policy: counts TOTP enrolment as the session's MFA step (staff
+        #   two-factor policy);
+        # - account_linking.signals: the allauth ``user_logged_in`` receiver
+        #   that records linked identities.
+        from apps.infra.auth_app import mfa_policy  # noqa: F401
         from apps.infra.auth_app.account_linking import signals  # noqa: F401

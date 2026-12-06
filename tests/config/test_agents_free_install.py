@@ -11,6 +11,7 @@ from django.contrib.auth.models import User
 
 from apps.workspace.apps_app.management.commands.seed_apps import ensure_builtin_modules
 from apps.workspace.apps_app.models import AppsModule, ModuleInstallation
+from tests.mfa_session import force_login_with_mfa
 
 try:
     AGENTS_DJANGO_AVAILABLE = find_spec("scitex_agent_container._django") is not None
@@ -161,7 +162,7 @@ def test_plain_user_route_reaches_upstream_identity_scope(client, monkeypatch):
 def test_staff_route_still_reaches_upstream(client, monkeypatch):
     upstream = pytest.importorskip("scitex_agent_container._django.views")
     staff = User.objects.create_user("agents-staff", is_staff=True)
-    client.force_login(staff)
+    force_login_with_mfa(client, staff)
     monkeypatch.setattr(upstream.RemoteFleet, "from_environment", lambda: _Fleet())
 
     response = client.get("/apps/agent-container/api/fleet")

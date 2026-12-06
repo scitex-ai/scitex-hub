@@ -40,6 +40,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 
 @override_settings(DEBUG=False)
 class MobileMenuDevItemGateTest(TestCase):
@@ -81,7 +83,7 @@ class MobileMenuDevItemGateTest(TestCase):
 
     def test_staff_user_menu_shows_console(self):
         # Arrange
-        self.client.force_login(self.staff_user)
+        force_login_with_mfa(self.client, self.staff_user)
         # Act
         resp = self.client.get("/")
         # Assert

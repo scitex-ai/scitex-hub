@@ -23,6 +23,8 @@ import time
 import pytest
 from django.urls import reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 TEST_WEBHOOK_SECRET = (
     "whsec_test_secret_for_signature_checks"  # pragma: allowlist secret
 )
@@ -37,6 +39,7 @@ TEST_STRIPE_KEY = "sk_test_for_signature_checks"
 def _ping_payload(event_id, event_type="ping"):
     """A minimal signed-event body, in TEST mode (``livemode=False``)."""
     return json.dumps({"id": event_id, "type": event_type, "livemode": False}).encode()
+
 
 TEST_PLANS = [
     {
@@ -69,12 +72,12 @@ def _post_webhook(client, payload: bytes, signature: str = None):
 
 @pytest.fixture
 def staff_client(client, django_user_model):
-    django_user_model.objects.create_user(
+    user = django_user_model.objects.create_user(
         username="operator-staff",
         password="test-password-123",
         is_staff=True,
     )
-    client.login(username="operator-staff", password="test-password-123")
+    force_login_with_mfa(client, user)
     return client
 
 
@@ -116,9 +119,7 @@ class TestPricingPage:
         # Assert
         assert reverse("public_app:billing_checkout") not in content
 
-    def test_pricing_with_plans_hides_plan_names_from_anonymous(
-        self, client, settings
-    ):
+    def test_pricing_with_plans_hides_plan_names_from_anonymous(self, client, settings):
         # Arrange: staff-only while billing is testing (operator directive)
         settings.BILLING_PLANS = TEST_PLANS
         # Act
@@ -255,7 +256,9 @@ class TestStripeWebhook:
         # Assert
         assert response.status_code == 503
 
-    def test_webhook_without_secret_returns_generic_client_error(self, client, settings):
+    def test_webhook_without_secret_returns_generic_client_error(
+        self, client, settings
+    ):
         # Arrange
         settings.STRIPE_WEBHOOK_SECRET = ""
         payload = _ping_payload("evt_1", "ping")

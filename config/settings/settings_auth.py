@@ -77,6 +77,25 @@ ACCOUNT_SIGNUP_REDIRECT_URL = "/"
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False
 
+# ---------------------------------------
+# Two-factor authentication (allauth.mfa)
+# ---------------------------------------
+# TOTP + recovery codes. Optional for ordinary accounts; REQUIRED for staff and
+# superusers, enforced by apps/infra/auth_app/mfa_policy.py (enrolment +
+# per-session MFA gate) and config/security_headers.AdminAccessMiddleware (the
+# admin refuses a staff session that did not complete MFA). No WebAuthn yet.
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_TOTP_ISSUER = os.getenv("SCITEX_HUB_SITE_NAME", "SciTeX").strip() or "SciTeX"
+# allauth refuses TOTP enrolment while the account has an UNVERIFIED allauth
+# EmailAddress row. Hub verifies addresses in its own OTP signup flow
+# (auth_app.pending_signup) and an account cannot sign in at all before that,
+# so a stale allauth row would only lock a staff member out of enrolment --
+# and, with enrolment mandatory, out of the whole site.
+MFA_ALLOW_UNVERIFIED_EMAIL = True
+# "Trust this browser" would skip the code on later logins; staff must enter it
+# every session, so it stays off (allauth's default, stated explicitly).
+MFA_TRUST_ENABLED = False
+
 # Social account settings
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True

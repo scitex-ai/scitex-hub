@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Staff and superuser accounts must use TOTP two-factor authentication
+  (`allauth.mfa`: TOTP and recovery codes). A staff session with no device is
+  sent to enrolment before it can reach any other page. Once enrolled, the
+  hub's sign-in page asks for the code before the session is logged in. The
+  Django admin refuses (403) any staff session that has not completed MFA in
+  that session. 2FA stays optional for other accounts, and once they enable it
+  sign-in asks for the code. Deploy: install the `django-allauth[mfa]` extra
+  and run `migrate` (allauth's `mfa_authenticator` table). See
+  [docs/security/staff-two-factor.md](docs/security/staff-two-factor.md).
+
 ### Fixed
 
 - The Recommended "SciTeX Minimal" template creates the project again

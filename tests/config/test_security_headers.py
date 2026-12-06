@@ -5,13 +5,15 @@
 - every response carries a CSP (report-only by default) and a
   Permissions-Policy, without overwriting a CSP a view set itself;
 - the Django admin answers 404 to anyone but active staff, including its
-  login form, and honours the optional network allowlist.
+  login form, and honours the optional network allowlist;
+- staff whose session did not complete MFA (allauth's record) get 403.
 """
 
 from __future__ import annotations
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.test import RequestFactory, override_settings
 
@@ -264,15 +266,25 @@ def test_build_csp_joins_directives():
 
 
 def _user(**flags):
-    user = get_user_model()(username="u", is_active=True, **flags)
+    user = get_user_model()(pk=1, username="u", is_active=True, **flags)
     return user
 
 
-def _admin_request(user, **meta):
+def _admin_request(user, mfa=True, **meta):
+    """An admin request; ``mfa`` = this session completed an MFA step.
+
+    The record is written by allauth's own writer (the one its TOTP and
+    recovery-code verifiers call), not hand-built session keys.
+    """
+    from allauth.account.internal.flows.login import record_authentication
     from django.conf import settings
+    from django.contrib.sessions.backends.signed_cookies import SessionStore
 
     request = rf.get("/" + settings.ADMIN_URL_PATH + "login/", **meta)
     request.user = user
+    request.session = SessionStore()
+    if mfa:
+        record_authentication(request, user, "mfa", type="totp")
     return request
 
 
@@ -303,6 +315,34 @@ def test_active_staff_reaches_the_admin():
     response = AdminAccessMiddleware(_ok)(request)
     # Assert
     assert response.status_code == 200
+
+
+def test_staff_whose_session_did_not_complete_mfa_is_refused():
+    # Arrange: active staff, but this session never verified a second factor
+    request = _admin_request(_user(is_staff=True), mfa=False)
+    # Act
+    raised = _raised_type(lambda: AdminAccessMiddleware(_ok)(request))
+    # Assert
+    assert raised is PermissionDenied
+
+
+def test_superuser_whose_session_did_not_complete_mfa_is_refused():
+    # Arrange
+    request = _admin_request(_user(is_staff=True, is_superuser=True), mfa=False)
+    # Act
+    raised = _raised_type(lambda: AdminAccessMiddleware(_ok)(request))
+    # Assert
+    assert raised is PermissionDenied
+
+
+def test_an_mfa_record_for_another_user_does_not_open_the_admin():
+    # Arrange: the session's MFA record belongs to user 1; request.user is 2
+    request = _admin_request(_user(is_staff=True))
+    request.user = get_user_model()(pk=2, username="v", is_active=True, is_staff=True)
+    # Act
+    raised = _raised_type(lambda: AdminAccessMiddleware(_ok)(request))
+    # Assert
+    assert raised is PermissionDenied
 
 
 @override_settings(ADMIN_ALLOWED_NETWORKS=["192.0.2.0/24"])
