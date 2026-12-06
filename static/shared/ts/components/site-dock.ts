@@ -14,7 +14,8 @@
  *    page content by default; one tap / click on the pill restores it and
  *    one tap on the grip collapses it again. Enter / Space on the grip
  *    toggles. A press that travels TAP_SLOP_PX is a drag and never toggles.
- *    Remembered per device.
+ *    Remembered per device. A press on the page, or following a dock link,
+ *    collapses it again (_site-dock/outside-press.ts).
  * 4. Back / Forward: history.back() / history.forward(), enabled from the
  *    in-site history stack (_site-dock/history-stack.ts). Where the browser has
  *    the Navigation API its canGoBack / canGoForward answer is used directly.
@@ -51,6 +52,7 @@ import {
   setMinimized,
   syncDockHeight,
 } from "./_site-dock/minimize";
+import { initOutsidePressCollapse } from "./_site-dock/outside-press";
 import {
   type DockPosition,
   clampDockToViewport,
@@ -168,6 +170,8 @@ class SiteDock {
       setMinimized(this.dock, true, false);
       this.avoidFocusedControl(document.activeElement);
     });
+    // A press on the page closes the open dock (it is a menu, not a panel).
+    initOutsidePressCollapse(this.dock, () => this.toggleMinimized(true));
     this.initHistory();
     initChatPanel(this.dock);
   }
