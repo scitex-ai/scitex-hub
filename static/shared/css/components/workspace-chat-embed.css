@@ -72,6 +72,12 @@ body.stx-embed #pane-chat .stx-shell-ai-session-close {
   margin-left: 0;
 }
 
+/* One conversation per page: the panel shows no conversation tabs, only
+   "+" to start the page's conversation afresh. */
+body.stx-embed #pane-chat .stx-shell-ai-sessions-list {
+  display: none !important;
+}
+
 /* The welcome overlay starts below the tab row instead of under it, and ends
    at the panel's lower edge (a full-height pane pushed down by the row lost
    its last 32px, the input toolbar, under that edge). */

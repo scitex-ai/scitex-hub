@@ -11,6 +11,7 @@ actions gets the first apps of the site instead. The rows are the same ones
 from __future__ import annotations
 
 from django import template
+from django.utils.translation import gettext as _
 
 from apps.infra.workspace_app import capabilities
 
@@ -18,6 +19,12 @@ register = template.Library()
 
 MAX_ITEMS = 4
 MAX_APPS = 4
+
+
+def how_do_i(title: str) -> str:
+    """The question one tap on an action sends: "How do I create a project?"."""
+    task = title[:1].lower() + title[1:] if title[1:2].islower() else title
+    return _("How do I %(task)s?") % {"task": task}
 
 
 def capability_context(request) -> dict:
@@ -28,6 +35,7 @@ def capability_context(request) -> dict:
     actions = []
     if module is not None:
         actions = capabilities.action_rows(module, 0, on_this_page=True)[:MAX_ITEMS]
+        actions = [{**row, "prompt": how_do_i(row["title"])} for row in actions]
     apps = []
     if not actions:
         shown = {

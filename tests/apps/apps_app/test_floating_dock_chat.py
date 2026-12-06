@@ -97,4 +97,4 @@ def test_system_prompt_names_the_page_under_the_float():
     # Act
     prompt = page_context_prompt(context)
     # Assert
-    assert "The user is on Writer (/apps/writer/), app writer" in prompt
+    assert "The user is on: Writer." in prompt and "/apps/writer/" not in prompt

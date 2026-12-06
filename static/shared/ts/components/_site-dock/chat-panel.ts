@@ -25,6 +25,7 @@ import {
 } from "./agent-panel-state";
 import {
   CHAT_URL,
+  EMBED_SENT_MESSAGE,
   EMBED_THEME_MESSAGE,
   effectiveTheme,
   embedUrl,
@@ -55,6 +56,20 @@ function writeState(state: PanelState): void {
   } catch {
     /* storage unavailable: the panel just forgets */
   }
+}
+
+/** True for the embedded chat's own "the user sent a message" notice. */
+export function isSentFromFrame(
+  event: MessageEvent,
+  frameWindow: Window | null,
+  origin: string,
+): boolean {
+  return (
+    event.origin === origin &&
+    frameWindow !== null &&
+    event.source === frameWindow &&
+    (event.data as { type?: unknown } | null)?.type === EMBED_SENT_MESSAGE
+  );
 }
 
 export function initChatPanel(
@@ -200,6 +215,16 @@ export function initChatPanel(
     writeState(state);
     render();
   };
+
+  // A message sent from the phone sheet: grow it so the answer is in view.
+  window.addEventListener("message", (event) => {
+    if (!isSentFromFrame(event, frame.contentWindow, window.location.origin)) {
+      return;
+    }
+    if (state.open && mode === "sheet" && state.sheet !== "tall") {
+      setSheet("tall");
+    }
+  });
 
   let navigationPending = false;
   window.addEventListener("message", (event) => {

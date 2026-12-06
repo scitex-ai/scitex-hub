@@ -1,0 +1,139 @@
+/**
+ * The chat inside the agent panel: one conversation per page, prior turns
+ * sent with a new message, the panel told when the user sends, the newest
+ * answer shown from its start, and one tap on an action asks about it.
+ */
+
+import { describe, expect, it } from "vitest";
+
+import {
+  EMBED_SENT_MESSAGE,
+  collectHistory,
+  embedPagePath,
+  notifyParentSent,
+  readPageSession,
+  scrollToStart,
+  writePageSession,
+} from "@/components/_global-ai-chat/embed-conversation";
+import { isSentFromFrame } from "@/components/_site-dock/chat-panel";
+import { capabilityPrompt } from "@/components/chat-welcome";
+
+function memoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() {
+      return data.size;
+    },
+    clear: () => data.clear(),
+    getItem: (k) => data.get(k) ?? null,
+    key: (i) => [...data.keys()][i] ?? null,
+    removeItem: (k) => void data.delete(k),
+    setItem: (k, v) => void data.set(k, String(v)),
+  };
+}
+
+describe("agent panel conversation", () => {
+  it("knows the page only inside the panel", () => {
+    expect([
+      embedPagePath("?embed=1&ctx_path=%2Fapps%2Fwriter%2F"),
+      embedPagePath("?ctx_path=%2Fapps%2Fwriter%2F"),
+      embedPagePath("?embed=1&ctx_path=https%3A%2F%2Fevil"),
+    ]).toEqual(["/apps/writer/", null, null]);
+  });
+
+  it("keeps one conversation per page and forgets it on a new one", () => {
+    const storage = memoryStorage();
+    writePageSession(storage, "/apps/writer/", 42);
+    writePageSession(storage, "/u/p/", 7);
+    const kept = [
+      readPageSession(storage, "/apps/writer/"),
+      readPageSession(storage, "/u/p/"),
+    ];
+    writePageSession(storage, "/apps/writer/", null);
+    expect([...kept, readPageSession(storage, "/apps/writer/")]).toEqual([
+      42,
+      7,
+      null,
+    ]);
+  });
+
+  it("sends the last turns back, oldest first, without errors", () => {
+    const box = document.createElement("div");
+    const add = (cls: string, text: string) => {
+      const el = document.createElement("div");
+      el.className = `stx-shell-ai-msg ${cls}`;
+      el.textContent = text;
+      box.appendChild(el);
+    };
+    for (let i = 1; i <= 4; i++) {
+      add("user", `q${i}`);
+      add("assistant", `a${i}`);
+    }
+    add("error", "network");
+    const turns = collectHistory(box);
+    expect(turns.map((t) => `${t.role}:${t.text}`)).toEqual([
+      "user:q2",
+      "assistant:a2",
+      "user:q3",
+      "assistant:a3",
+      "user:q4",
+      "assistant:a4",
+    ]);
+  });
+
+  it("tells the parent page only from inside the panel", () => {
+    const calls: unknown[][] = [];
+    const inPanel = {
+      parent: { postMessage: (...args: unknown[]) => calls.push(args) },
+      location: {
+        search: "?embed=1&ctx_path=%2Fu%2Fp%2F",
+        origin: "https://scitex.ai",
+      },
+    } as unknown as Window;
+    const topLevel = { location: { search: "" } } as unknown as Window;
+    (topLevel as unknown as { parent: Window }).parent = topLevel;
+    const sent = [notifyParentSent(inPanel), notifyParentSent(topLevel)];
+    expect([sent, calls]).toEqual([
+      [true, false],
+      [[{ type: EMBED_SENT_MESSAGE }, "https://scitex.ai"]],
+    ]);
+  });
+
+  it("grows the sheet only for its own frame's notice", () => {
+    const frame = {} as Window;
+    const ok = { origin: "https://scitex.ai", source: frame, data: { type: EMBED_SENT_MESSAGE } };
+    const verdicts = [
+      ok,
+      { ...ok, origin: "https://evil.example" },
+      { ...ok, source: {} as Window },
+      { ...ok, data: { type: "other" } },
+    ].map((e) =>
+      isSentFromFrame(e as unknown as MessageEvent, frame, "https://scitex.ai"),
+    );
+    expect(verdicts).toEqual([true, false, false, false]);
+  });
+
+  it("scrolls the start of the newest answer to the top", () => {
+    const box = document.createElement("div");
+    const answer = document.createElement("div");
+    box.scrollTop = 0;
+    box.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+    answer.getBoundingClientRect = () => ({ top: 700 }) as DOMRect;
+    expect(scrollToStart(box, answer)).toBe(592);
+  });
+});
+
+describe("What can I do here?", () => {
+  it("one tap asks the item's question; elsewhere asks nothing", () => {
+    const list = document.createElement("div");
+    list.innerHTML =
+      '<button data-capability-prompt="How do I create a project?">' +
+      "<span>Create a project</span></button><p>text</p>";
+    const title = list.querySelector("span");
+    const other = list.querySelector("p");
+    expect([capabilityPrompt(title), capabilityPrompt(other)]).toEqual([
+      "How do I create a project?",
+      null,
+    ]);
+  });
+});

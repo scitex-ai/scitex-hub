@@ -470,22 +470,4 @@ def rows_for(
     return [summary] + rows
 
 
-def prompt_lines(path: str) -> str:
-    """The page's actions as lines of chat context; empty when none."""
-    module = current_app(path)
-    if module is None:
-        return ""
-    index = operation_index()
-    lines = []
-    for row in action_rows(module, 0, on_this_page=True):
-        operation = index.get(row.get("operation"))
-        how = f"{operation.method} {operation.url}" if operation else "in the page only"
-        note = "; changes data, ask the user first" if row.get("changes_data") else ""
-        lines.append(f"- {row['title']}: {row['description']} ({how}{note})")
-    if not lines:
-        return ""
-    label = _clean(module.label, MAX_TITLE)
-    return f"## What the user can do on this page ({label})\n" + "\n".join(lines)
-
-
 # EOF
