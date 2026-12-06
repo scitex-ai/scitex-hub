@@ -10,11 +10,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 
-from apps.infra.llm_app.page_context import (
-    PAGE_GUIDE_NO_CONTROL_EVIDENCE,
-    PAGE_GUIDE_RESPONSE_RULES,
-    page_context_prompt,
-)
+from apps.infra.llm_app.page_context import GUIDE_RULES, page_context_prompt
 from apps.infra.llm_app.views.chat import _build_system_prompt
 from apps.infra.workspace_app.site_dock import DockItem, should_render_dock
 
@@ -34,13 +30,19 @@ def test_dock_chat_item_carries_the_float_toggle_hook():
 
 
 def test_disabled_dock_does_not_render_the_chat_toggle():
+    # Arrange
     item = DockItem(key="chat", label="Chat", icon="fas fa-comment", url="/chat/")
+    # Act
     html = render_to_string(
         "global_base_partials/site_dock.html",
-        {"site_dock_enabled": False, "site_dock_items": [item], "site_dock_capacity": 5},
+        {
+            "site_dock_enabled": False,
+            "site_dock_items": [item],
+            "site_dock_capacity": 5,
+        },
     )
-    assert "data-dock-chat-toggle" not in html
-    assert "data-site-dock" not in html
+    # Assert
+    assert "data-dock-chat-toggle" not in html and "data-site-dock" not in html
 
 
 def test_embed_request_renders_no_dock():
@@ -102,10 +104,12 @@ def test_system_prompt_names_the_page_under_the_float():
     # Act
     prompt = page_context_prompt(context)
     # Assert
-    assert "The user is on Writer (/apps/writer/), app writer" in prompt
+    assert "The user is on: Writer." in prompt and "/apps/writer/" not in prompt
 
 
-def test_dock_guide_rules_follow_general_chat_instructions_and_page_elements():
+def test_dock_guide_ignores_page_elements_from_the_chat_frame():
+    # The panel's chat runs in an iframe, so its page hints describe the chat
+    # page, not the page under the panel: they are not evidence of controls.
     # Arrange
     context = {
         "ctx_path": "/apps/writer/",
@@ -115,9 +119,16 @@ def test_dock_guide_rules_follow_general_chat_instructions_and_page_elements():
     # Act
     prompt = _build_system_prompt(context, AnonymousUser())
     # Assert
-    assert prompt.endswith(PAGE_GUIDE_RESPONSE_RULES)
-    assert "## Browser UI Interaction" in prompt
-    assert "### Page Elements:\n- Editor" in prompt
+    assert "Editor" not in prompt and "## Browser UI Interaction" not in prompt
+
+
+def test_chat_outside_the_panel_keeps_page_elements_and_general_instructions():
+    # Arrange
+    context = {"page": "/apps/writer/", "page_hints": ["Editor"]}
+    # Act
+    prompt = _build_system_prompt(context, AnonymousUser())
+    # Assert
+    assert "### Page Elements:\n- Editor" in prompt and GUIDE_RULES not in prompt
 
 
 def test_chat_without_page_context_keeps_general_chat_instructions():
@@ -126,14 +137,13 @@ def test_chat_without_page_context_keeps_general_chat_instructions():
     # Act
     prompt = _build_system_prompt(context, AnonymousUser())
     # Assert
-    assert PAGE_GUIDE_RESPONSE_RULES not in prompt
-    assert "## Browser UI Interaction" in prompt
+    assert "## Browser UI Interaction" in prompt and GUIDE_RULES not in prompt
 
 
-def test_dock_guide_without_page_elements_describes_actions_without_controls():
+def test_dock_guide_describes_actions_without_naming_controls():
     # Arrange
     context = {"ctx_path": "/apps/writer/", "ctx_title": "Writer"}
     # Act
     prompt = _build_system_prompt(context, AnonymousUser())
     # Assert
-    assert prompt.endswith(PAGE_GUIDE_NO_CONTROL_EVIDENCE)
+    assert "do not name an icon, button, sidebar or menu" in prompt

@@ -129,7 +129,9 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   height: 44px;
   flex: none;
   padding-inline: 12px 0;
-  background: var(--chat-brand-navy, #1a2a40);
+  /* One header on every page: the scitex-ui navy, never the page's primary
+     colour (gold on a project page made the white title unreadable). */
+  background: var(--stx-navy-900, #1a2a40);
   color: #ffffff;
   user-select: none;
 }

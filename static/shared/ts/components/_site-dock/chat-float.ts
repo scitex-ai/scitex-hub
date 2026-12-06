@@ -5,6 +5,8 @@
 
 export const CHAT_URL = "/chat/";
 export const EMBED_NAVIGATION_MESSAGE = "stx-embed-navigate";
+/** postMessage type the embedded chat sends when the user sends a message. */
+export const EMBED_SENT_MESSAGE = "stx-embed-sent";
 
 export type EmbedTheme = "light" | "dark";
 

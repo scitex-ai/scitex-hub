@@ -10,6 +10,9 @@ MONEY_QUANTUM = Decimal("0.000001")
 MAX_DATABASE_MONEY = Decimal("999999.999999")
 RESERVED_GLOBAL_SCOPE = "__global__"
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+#: The name users see for the SciTeX-funded model. The provider/model id is an
+#: operator setting; it is shown only where a user configures their own key.
+PUBLIC_LABEL = "SciTeX AI"
 
 
 class FundedChatConfigurationError(RuntimeError):

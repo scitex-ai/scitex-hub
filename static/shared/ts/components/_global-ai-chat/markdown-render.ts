@@ -90,6 +90,15 @@ function linkifyUrls(html: string): string {
   );
 }
 
+/**
+ * Runs of line breaks become one. (A CSS rule "br + br { display: none }"
+ * did this before and also hid every break after the first one in a
+ * paragraph, because sibling selectors skip the text between them.)
+ */
+export function collapseBreaks(html: string): string {
+  return html.replace(/(?:<br\s*\/?>\s*){2,}/gi, "<br>");
+}
+
 /** Render markdown text to sanitized HTML string */
 export function renderMarkdown(text: string): string {
   if (!text.trim()) return "";
@@ -102,7 +111,7 @@ export function renderMarkdown(text: string): string {
     }
     const raw = marked.parse(text);
     const linked = linkifyUrls(raw);
-    const html = DOMPurify.sanitize(linked, PURIFY_CONFIG);
+    const html = DOMPurify.sanitize(collapseBreaks(linked), PURIFY_CONFIG);
     return html;
   } catch {
     return escapeHtml(text);

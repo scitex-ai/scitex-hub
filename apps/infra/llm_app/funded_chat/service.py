@@ -21,7 +21,12 @@ from apps.infra.llm_app.models import (
     FundedChatRequest,
 )
 
-from .config import FundedChatConfig, FundedChatConfigurationError, quantize_money
+from .config import (
+    PUBLIC_LABEL,
+    FundedChatConfig,
+    FundedChatConfigurationError,
+    quantize_money,
+)
 from .errors import ERROR_CATEGORIES, classify_provider_exception
 
 
@@ -144,11 +149,8 @@ class FundedChatService:
         )
 
     def snapshot(self, user) -> AllowanceSnapshot:
-        model = (
-            self.config.litellm_model
-            if self.config.provider and self.config.model
-            else ""
-        )
+        # The browser contract names the allowance, never the provider's id.
+        model = PUBLIC_LABEL if self.config.provider and self.config.model else ""
         if not self.config.enabled:
             return AllowanceSnapshot(
                 "provider_outage",

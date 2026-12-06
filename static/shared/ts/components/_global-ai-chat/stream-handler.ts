@@ -46,7 +46,7 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<void> {
+): Promise<string> {
   const toolsUsed: string[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
@@ -194,7 +194,9 @@ export async function processStream(
         const errEl = document.createElement("div");
         errEl.className = "stx-shell-ai-msg error";
         ctx.messagesEl.appendChild(errEl);
-        errEl.textContent = `AI request failed: ${event.error as string}`;
+        errEl.textContent =
+          (event.message as string | undefined) ||
+          `AI request failed: ${event.error as string}`;
         saveMessage({ role: "error", text: errEl.textContent });
       }
     }
@@ -235,4 +237,7 @@ export async function processStream(
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);
   }
+  // The answer as written (markdown), so a reopened conversation renders it
+  // the same; the bubble's text content would lose its line breaks.
+  return fullText;
 }

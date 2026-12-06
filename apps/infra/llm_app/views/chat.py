@@ -8,6 +8,7 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.llm_app.funded_chat.config import (
+    PUBLIC_LABEL,
     FundedChatConfigurationError,
     load_funded_chat_config,
 )
@@ -16,9 +17,39 @@ from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatService
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.utils import LLM_PROVIDERS, litellm_model_string
+from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
+    _build_system_prompt,
+    _derive_app_name,
+    _history_messages,
+    _inject_project_root,
+    is_guide,
+    request_context,
+)
 from apps.infra.llm_app.views.sse_utils import build_multimodal_user_msg, with_keepalive
 
 MAX_CHAT_HTTP_BODY_BYTES = 131_072
+#: What a user on the SciTeX-funded allowance sees instead of a provider/model id.
+FUNDED_MODEL_LABEL = PUBLIC_LABEL
+
+
+async def _chat_messages(data: dict, user, *, can_act: bool) -> list[dict]:
+    """System text, the prior turns, then the new message; the size is logged."""
+    from apps.infra.llm_app.page_context import log_system_text
+
+    context = request_context(data)
+    system_prompt = _build_system_prompt(context, user, can_act=can_act)
+    if can_act:
+        system_prompt = await _inject_project_root(
+            system_prompt, user, context.get("project_slug", "")
+        )
+    log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
+    return [
+        {"role": "system", "content": system_prompt},
+        *_history_messages(data.get("history")),
+        build_multimodal_user_msg(
+            data.get("prompt", "").strip(), data.get("attachments", [])
+        ),
+    ]
 
 
 def _request_idempotency_key(request) -> str:
@@ -46,8 +77,13 @@ def _execute_funded_chat(user, messages: list[dict], idempotency_key: str):
 
 
 def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:
+    from apps.infra.llm_app.chat_error_cards import error_card
+
     return {
         "category": exc.category,
+        # One short sentence a reader can act on ("You have used today's free
+        # messages"), shown instead of the generic error.
+        "message": str(error_card(exc.category)["title"]),
         "remaining": None,
         "reset_at": "",
         "model": model,
@@ -110,8 +146,9 @@ def api_current_model(request):
             return JsonResponse(
                 {
                     "success": True,
-                    "model": config.litellm_model,
-                    "display": _model_display_name(config.provider, config.model),
+                    # Never the provider/model id: only a user's own key shows it.
+                    "model": FUNDED_MODEL_LABEL,
+                    "display": FUNDED_MODEL_LABEL,
                     "funded": True,
                 }
             )
@@ -211,89 +248,6 @@ def api_tts_relay(request):
         return JsonResponse({"error": str(e)}, status=500)
 
 
-def _build_system_prompt(context: dict, user, sync_to_async=None) -> str:
-    """Build system prompt with skill-aware context injection.
-
-    Uses the rich base prompt from export_chat_prompt() which includes
-    web app structure, all skills, key patterns, and MCP tool groups —
-    matching the depth that terminal agents receive via SKILL.md.
-    """
-    from apps.infra.llm_app.skills import build_system_prompt, get_skill_for_page
-    from apps.infra.llm_app.skills.export import export_chat_prompt
-
-    base_prompt = export_chat_prompt()
-
-    # Append project file guidance — tool list is auto-discovered from MCP
-    base_prompt += (
-        "When working with project files use the project_* tools. "
-        "Always pass the exact root_path shown in this prompt.\n"
-    )
-
-    if context.get("project"):
-        base_prompt += f"\nCurrent project: {context['project']}"
-    if context.get("current_file"):
-        base_prompt += f"\nUser is viewing: {context['current_file']}"
-
-    # Skill-aware enhancement (active skill for current page)
-    page = context.get("page", "")
-    skill = get_skill_for_page(page) if page else None
-    page_hints = context.get("page_hints", [])
-
-    from apps.infra.llm_app.page_context import (
-        PAGE_GUIDE_NO_CONTROL_EVIDENCE,
-        PAGE_GUIDE_RESPONSE_RULES,
-        page_context_prompt,
-    )
-
-    prompt = build_system_prompt(skill, base_prompt, page_hints or None)
-    page_context = page_context_prompt(context)
-    if page_context:
-        rules = PAGE_GUIDE_RESPONSE_RULES
-        if not page_hints:
-            rules += PAGE_GUIDE_NO_CONTROL_EVIDENCE
-        return page_context + prompt + rules
-    return prompt
-
-
-async def _inject_project_root(prompt: str, user, project_slug: str) -> str:
-    """Resolve project root path server-side and append to system prompt."""
-    from asgiref.sync import sync_to_async
-
-    if not project_slug:
-        return prompt
-    try:
-        from apps.infra.project_app.models import Project
-        from apps.infra.project_app.services.filesystem.paths import (
-            get_project_root_path,
-        )
-
-        project = await sync_to_async(
-            lambda: Project.objects.filter(owner=user, slug=project_slug).first()
-        )()
-        if project:
-            root = await sync_to_async(get_project_root_path)(user, project)
-            if root:
-                prompt += (
-                    f"\nProject root path: {root}"
-                    "\nUse this exact root_path when calling project_* file tools."
-                )
-    except Exception:
-        pass  # project context is optional
-    return prompt
-
-
-def _derive_app_name(context: dict) -> str:
-    """Derive app_name from page context for accurate usage tracking."""
-    from apps.infra.llm_app.skills import get_skill_for_page
-
-    page = context.get("page", "")
-    if page:
-        skill = get_skill_for_page(page)
-        if skill:
-            return f"{skill.app_name}_app"
-    return "llm_app"
-
-
 @transaction.non_atomic_requests
 @login_required
 @require_http_methods(["POST"])
@@ -327,23 +281,14 @@ async def api_chat_stream(request):
             {"success": False, "error": "prompt is required"}, status=400
         )
 
-    context = data.get("context", {})
-    system_prompt = _build_system_prompt(context, request.user)
-    system_prompt = await _inject_project_root(
-        system_prompt, request.user, context.get("project_slug", "")
-    )
-
-    user_msg = build_multimodal_user_msg(prompt, data.get("attachments", []))
-    messages = [
-        {"role": "system", "content": system_prompt},
-        user_msg,
-    ]
-
+    context = request_context(data)
     # Derive app_name from page context for accurate usage tracking
     app_name = _derive_app_name(context)
 
     service = await sync_to_async(_ULS)(user=request.user)
     use_funded = not service.connection
+    # The funded route has no tools: its system text says so.
+    messages = await _chat_messages(data, request.user, can_act=not use_funded)
     funded_model = ""
     if use_funded:
         try:
@@ -361,7 +306,7 @@ async def api_chat_stream(request):
                 },
                 status=400,
             )
-        funded_model = funded_config.litellm_model
+        funded_model = FUNDED_MODEL_LABEL
 
     # Resolve project root for media detection in tool results
     project_slug = context.get("project_slug", "")
@@ -456,21 +401,12 @@ async def api_chat(request):
             {"success": False, "error": "prompt is required"}, status=400
         )
 
-    context = data.get("context", {})
-    system_prompt = _build_system_prompt(context, request.user)
-    system_prompt = await _inject_project_root(
-        system_prompt, request.user, context.get("project_slug", "")
-    )
-
-    user_msg = build_multimodal_user_msg(prompt, data.get("attachments", []))
-    messages = [
-        {"role": "system", "content": system_prompt},
-        user_msg,
-    ]
-
-    app_name = _derive_app_name(context)
+    app_name = _derive_app_name(request_context(data))
 
     service = await sync_to_async(UserLLMService)(user=request.user)
+    messages = await _chat_messages(
+        data, request.user, can_act=bool(service.connection)
+    )
     if not service.connection:
         try:
             funded_config = load_funded_chat_config()
@@ -505,13 +441,11 @@ async def api_chat(request):
                 }
             )
         except FundedChatDenied as exc:
-            payload = _funded_error_payload(exc, model=funded_config.litellm_model)
+            payload = _funded_error_payload(exc, model=FUNDED_MODEL_LABEL)
             status = 429 if exc.category in {"quota_reached", "rate_limit"} else 502
             return JsonResponse({"success": False, **payload}, status=status)
         except Exception as exc:
-            payload = _sanitized_provider_payload(
-                exc, model=funded_config.litellm_model
-            )
+            payload = _sanitized_provider_payload(exc, model=FUNDED_MODEL_LABEL)
             return JsonResponse({"success": False, **payload}, status=502)
 
     try:
