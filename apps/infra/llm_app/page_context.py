@@ -28,11 +28,10 @@ MAX_ACTIONS = 6
 MAX_GUIDE_CHARS = 2400
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f<>`]")
-#: A trailing site name or environment tag of a document title.
-_TITLE_TAIL = re.compile(
-    r"(\s+[|·—–-]\s+scitex(\s+(cloud|hub))?)?(\s*\((dev|staging|local)\))?\s*$",
-    re.IGNORECASE,
-)
+#: How a document title separates its parts ("first-study · Live Paper · SciTeX").
+_TITLE_SEPARATORS = (" · ", " | ", " — ", " – ", " - ")
+_SITE_NAMES = {"scitex", "scitex cloud", "scitex hub"}
+_ENVIRONMENT_TAGS = ("(dev)", "(staging)", "(local)")
 
 GUIDE_RULES = """How to answer:
 - Answer in the language the user writes in. Keep names as written above (the page, apps and actions); never translate them.
@@ -56,9 +55,20 @@ def _clean(value, limit: int) -> str:
     return " ".join(text.split())[:limit]
 
 
-def _page_name(title: str, path: str) -> str:
-    name = _TITLE_TAIL.sub("", title).strip()
-    return name or path
+def _page_name(title: str, fallback: str) -> str:
+    """The page's own name: the title's first two parts, without the site name.
+
+    Plain string operations (as ``pageName`` in agent-panel-state.ts): the
+    title comes from the browser.
+    """
+    for tag in _ENVIRONMENT_TAGS:
+        if title.lower().endswith(tag):
+            title = title[: -len(tag)].rstrip()
+    parts = [title]
+    for separator in _TITLE_SEPARATORS:
+        parts = [piece for part in parts for piece in part.split(separator)]
+    kept = [p.strip() for p in parts if p.strip() and p.strip().lower() not in _SITE_NAMES]
+    return " · ".join(kept[:2]) or fallback
 
 
 def guide_parts(path: str) -> tuple:
@@ -115,14 +125,12 @@ def page_context_prompt(context: dict) -> str:
     return guide_prompt(context)
 
 
-def log_system_text(prompt: str, *, mode: str, path: str = "") -> None:
-    """One line per request with the size of the system text (no content)."""
-    logger.info(
-        "chat system text: %d chars, mode=%s, page=%s",
-        len(prompt),
-        mode,
-        _clean(path, MAX_PATH) or "-",
-    )
+def log_system_text(prompt: str, *, mode: str) -> None:
+    """One line per request with the size of the system text.
+
+    Nothing the browser sent is logged (no content, no page address).
+    """
+    logger.info("chat system text: %d chars, mode=%s", len(prompt), mode)
 
 
 # EOF

@@ -42,11 +42,7 @@ async def _chat_messages(data: dict, user, *, can_act: bool) -> list[dict]:
         system_prompt = await _inject_project_root(
             system_prompt, user, context.get("project_slug", "")
         )
-    log_system_text(
-        system_prompt,
-        mode="guide" if is_guide(context) else "full",
-        path=str(context.get("ctx_path") or ""),
-    )
+    log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
     return [
         {"role": "system", "content": system_prompt},
         *_history_messages(data.get("history")),

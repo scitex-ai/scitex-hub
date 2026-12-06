@@ -77,6 +77,24 @@ def test_the_guide_lists_the_page_actions_by_their_registered_titles():
     )
 
 
+@pytest.mark.parametrize(
+    "title, name",
+    [
+        ("Writer · SciTeX Cloud (dev)", "Writer"),
+        ("first-study · Live Paper · SciTeX", "first-study · Live Paper"),
+        ("SciTeX", "fallback"),
+    ],
+)
+def test_the_page_is_named_by_its_own_title_parts(title, name):
+    # Arrange
+    from apps.infra.llm_app.page_context import _page_name
+
+    # Act
+    result = _page_name(title, "fallback")
+    # Assert
+    assert result == name
+
+
 def test_the_guide_names_the_other_apps_on_one_line():
     # Arrange
     # Act
