@@ -3,8 +3,9 @@
 * ``/<owner>/<slug>/review/``       submission state, tickets, new ticket form
 * ``/<owner>/<slug>/review/<n>/``   one ticket: thread, reply, status
 
-The rules are in ``services.review_tickets`` and shared with
-/api/v1/hub/reviews; posts made here are shown as "Human".
+The rules are scitex-agentic-journal's ``open_review``, reached through
+``services.review_tickets`` and shared with /api/v1/hub/reviews; posts made
+here are shown as "Human".
 """
 
 from __future__ import annotations

@@ -9,6 +9,7 @@
 ``review_id`` is ``owner~slug~number``. Agents and people use the same
 operations: a call made with an API key is shown as "Agent" (with the key's
 name), a browser session as "Human". The rules live in
+``scitex_agentic_journal.open_review``, reached through
 ``project_app.services.review_tickets``; these handlers only translate.
 """
 

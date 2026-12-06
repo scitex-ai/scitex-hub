@@ -1,10 +1,17 @@
-"""Tickets, replies and submissions as plain data (API answers and templates)."""
+"""Tickets, replies and submissions as plain data (API answers and templates).
+
+The journal's fields (type, claim, status, who posted and how) come from
+``scitex_agentic_journal.open_review``; this module adds the hub's ids, URLs
+and time format.
+"""
 
 from __future__ import annotations
 
 from datetime import timezone as dt_timezone
 
-from ._common import TYPES, review_meta, status_of
+from scitex_agentic_journal import open_review as aj
+
+from ._store import HubReviewStore, record
 
 
 def _iso(value):
@@ -22,18 +29,14 @@ def ticket_id(issue) -> str:
     return f"{_handle(issue.project).replace('/', '~')}~{issue.number}"
 
 
-def _person(username: str, meta: dict) -> dict:
-    kind = meta.get("via", "human")
-    return {
-        "username": username,
-        "kind": kind,
-        "key": meta.get("key") if kind == "agent" else None,
-    }
+def status_of(issue) -> str:
+    return aj.status_of(record(issue))
 
 
 def describe(issue) -> dict:
     """One ticket."""
-    meta = review_meta(issue) or {}
+    ticket = record(issue)
+    fields = aj.ticket_fields(ticket)
     handle = _handle(issue.project)
     return {
         "id": ticket_id(issue),
@@ -41,12 +44,12 @@ def describe(issue) -> dict:
         "project": handle,
         "title": issue.title,
         "body": issue.description,
-        "type": meta.get("type"),
-        "type_label": TYPES.get(meta.get("type"), ""),
-        "claim": meta.get("claim"),
-        "status": status_of(issue),
-        "author": _person(issue.author.username, meta),
-        "replies": issue.comments.count(),
+        "type": fields["type"],
+        "type_label": fields["type_label"],
+        "claim": fields["claim"],
+        "status": fields["status"],
+        "author": fields["author"],
+        "replies": ticket.comment_count,
         "created_at": _iso(issue.created_at),
         "updated_at": _iso(issue.updated_at),
         "web_url": f"/{handle}/review/{issue.number}/",
@@ -55,25 +58,18 @@ def describe(issue) -> dict:
 
 def thread(issue) -> list:
     """Replies in order, each with how it was posted and its linked commit."""
-    provenance = {}
-    for event in issue.events.all():
-        if event.event_type == "referenced" and isinstance(event.metadata, dict):
-            meta = event.metadata.get("review_reply")
-            if isinstance(meta, dict) and meta.get("comment_id"):
-                provenance[meta["comment_id"]] = meta
     handle = _handle(issue.project)
     out = []
-    for comment in issue.comments.select_related("author").order_by("created_at", "pk"):
-        meta = provenance.get(comment.pk, {})
-        commit = meta.get("commit")
+    for row in aj.thread(HubReviewStore(issue.project), record(issue)):
+        commit = row["commit"]
         out.append(
             {
-                "id": comment.pk,
-                "body": comment.content,
-                "author": _person(comment.author.username, meta),
+                "id": row["id"],
+                "body": row["body"],
+                "author": row["author"],
                 "commit": commit,
                 "commit_url": f"/{handle}/commit/{commit}/" if commit else None,
-                "created_at": _iso(comment.created_at),
+                "created_at": _iso(row["created_at"]),
             }
         )
     return out
@@ -81,8 +77,6 @@ def thread(issue) -> list:
 
 def describe_submission(issue) -> dict:
     """One submission (the project's open-for-review issue)."""
-    from ._tickets import ticket_queryset
-
     project = issue.project
     handle = _handle(project)
     return {
@@ -94,7 +88,7 @@ def describe_submission(issue) -> dict:
         "submitted_at": _iso(issue.created_at),
         "live_paper_url": f"/{handle}/live/",
         "review_url": f"/{handle}/review/",
-        "open_tickets": ticket_queryset(project).filter(state="open").count(),
+        "open_tickets": aj.open_ticket_count(HubReviewStore(project)),
     }
 
 
