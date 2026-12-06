@@ -104,7 +104,13 @@ dependencies = [
     # beside the lamp); api/annotations never 500s when its store is unavailable.
     # 2.49.13: the preview and the script-driven compiles run TeX through the
     # same confined runner as the compile pool.
-    "scitex-writer>=2.49.13",
+    # 2.49.14: a first compile without a claim store builds the PDF (claims
+    # degrade to "No claims yet"); editor "Link to source" registers a claim
+    # from a selected number; claim endpoints bound to the project store.
+    # 2.49.15: new projects get the workspace tree only (~2.8 MB, not the
+    # ~45 MB scitex-writer repo), no absolute template links; the pre-compile
+    # check finds the scripts in the installed engine.
+    "scitex-writer>=2.49.15",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -123,7 +129,8 @@ dependencies = [
     # 1.12.0 supplies the optional graph capability report consumed by Hub.
     # 1.13.0 supplies storage.master_* (leaf owns MASTER writes; hub thin).
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
-    "scitex-scholar>=1.29.4",
+    # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
+    "scitex-scholar>=1.29.8",
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py
@@ -404,7 +411,9 @@ all = [
     # store writer's editor compile renders claims through.
     # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
     # from its compiled manuscript (live_paper_app/built_bundle.py).
-    "scitex-clew[gui,graph]>=0.42.3",
+    # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
+    # \vclaim number in the Live Paper is clickable (starter sample claim).
+    "scitex-clew[gui,graph]>=0.42.4",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -748,7 +757,9 @@ dev = [
     # store writer's editor compile renders claims through.
     # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
     # from its compiled manuscript (live_paper_app/built_bundle.py).
-    "scitex-clew[gui,graph]>=0.42.3",
+    # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
+    # \vclaim number in the Live Paper is clickable (starter sample claim).
+    "scitex-clew[gui,graph]>=0.42.4",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
