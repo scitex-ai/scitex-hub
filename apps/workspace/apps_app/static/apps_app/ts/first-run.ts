@@ -8,13 +8,13 @@
 
 import { showToast } from "@utils/ui";
 
-const GAP_MS = 400;
+const GAP_MS = 4500; // one at a time: each fades (4 s) before the next
 
 export function showAchievements(panel: HTMLElement | null): void {
   if (!panel) return;
   const lines = (panel.dataset.achievements || "").split("\n").filter(Boolean);
   lines.forEach((line, index) => {
-    window.setTimeout(() => showToast(line, "success", 4000), index * GAP_MS);
+    window.setTimeout(() => showToast(line, "success", 4000, { belowHeader: true }), index * GAP_MS);
   });
 }
 
