@@ -17,7 +17,7 @@ Target: first "wow" in under 5 minutes, full tour in about 10 minutes.
 
 | Id | Screen | URL | The visitor should come away knowing |
 |---|---|---|---|
-| CP01 | Landing | `/landing/` | What SciTeX does for *them*; the primary button opens the guided demo, the free trial is second |
+| CP01 | Landing | `/landing/` | What SciTeX does for *them*; the primary button opens the guided demo, free signup (free plan) is second |
 | CP02 | Guided demo (read-only, no sign-up) | `/demo/` | What a finished project looks like: data, scripts, a figure, the paper |
 | CP02b | Showcase Live Paper (signed out) | `/<owner>/<slug>/live/` | Clicking a number shows its source file, hash and run (CP02c) |
 | CP03 | Sign up | `/auth/signup/` | How long it takes and what it costs |

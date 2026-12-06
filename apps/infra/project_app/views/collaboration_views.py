@@ -102,7 +102,14 @@ def accept_invitation(request, token):
         if invitation.is_expired():
             messages.error(request, "This invitation has expired")
             return _invite_response(redirect, {"redirect_to": "/"})
-        if invitation.accept():
+        from apps.infra.spend_app.services import gate
+
+        try:
+            accepted = invitation.accept()
+        except gate.Refused as exc:
+            messages.error(request, exc.message)
+            return _invite_response(redirect, {"redirect_to": "/"})
+        if accepted:
             messages.success(
                 request, f"You're now a collaborator on {invitation.project.name}!"
             )

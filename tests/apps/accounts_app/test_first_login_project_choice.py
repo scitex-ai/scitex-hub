@@ -53,7 +53,9 @@ def _onboarding():
 class FakeProject:
     """Minimal stand-in for a Project row: the rule only reads these fields."""
 
-    def __init__(self, pk: int, slug: str, *, is_home: bool = False, is_example: bool = False):
+    def __init__(
+        self, pk: int, slug: str, *, is_home: bool = False, is_example: bool = False
+    ):
         self.pk = pk
         self.slug = slug
         self.is_home = is_home
@@ -69,7 +71,7 @@ def test_an_explicitly_chosen_project_becomes_active():
 
 
 def test_no_choice_leaves_no_active_project_even_when_projects_exist():
-    """"Never silently select": with no explicit choice there is NO active project.
+    """ "Never silently select": with no explicit choice there is NO active project.
 
     This is the exact behaviour that is broken today — the signal adopts the
     home/dotfiles project (or the oldest non-home project) instead.
@@ -78,17 +80,21 @@ def test_no_choice_leaves_no_active_project_even_when_projects_exist():
     dotfiles = FakeProject(1, "dotfiles", is_home=True)
     example = FakeProject(2, "default-project", is_example=True)
 
-    assert onboarding.resolve_active_project(
-        [dotfiles, example], chosen_project_id=None
-    ) is None
+    assert (
+        onboarding.resolve_active_project([dotfiles, example], chosen_project_id=None)
+        is None
+    )
 
 
 def test_an_example_project_is_never_adopted_without_being_chosen():
     onboarding = _onboarding()
 
-    assert onboarding.resolve_active_project(
-        [FakeProject(2, "default-project", is_example=True)], chosen_project_id=None
-    ) is None
+    assert (
+        onboarding.resolve_active_project(
+            [FakeProject(2, "default-project", is_example=True)], chosen_project_id=None
+        )
+        is None
+    )
 
 
 def test_a_choice_the_user_does_not_own_is_not_used():
@@ -158,10 +164,11 @@ def test_the_welcome_screen_states_the_workspace_facts_and_the_three_choices():
     assert 'data-action="create-project"' in html
     assert "first-login-action--primary" in html
 
-    # The workspace facts the user must be told before choosing.
-    assert "NAS-02" in html
-    assert "32" in html and "GB" in html
-    assert "storage" in html.lower() and "not RAM" in html
+    # The storage fact, by size and tier (the wording itself is pinned in
+    # test_first_login_welcome_brevity.py).
+    from apps.infra.public_app.plan_facts import free_storage_gb
+
+    assert f"{free_storage_gb()} GB" in html
 
     # No active project may be rendered for a user who has not chosen one.
     assert 'data-active-project="' not in html

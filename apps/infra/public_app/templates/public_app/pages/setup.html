@@ -234,7 +234,7 @@ make ENV=prod migrate</code></pre>
             </section>
             <section class="about-section">
                 <h2>{% trans "Backups" %}</h2>
-                <p>{% trans "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>/opt/scitex/data/users</code> in production, <code>data/users/</code> in dev) and your env file." %}</p>
+                <p>{% trans "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>data/users/</code> under the deployment's data root) and your env file." %}</p>
                 <pre><code>make ENV=prod db-backup
 make ENV=prod db-shell</code></pre>
             </section>

@@ -54,11 +54,23 @@
         e.stopImmediatePropagation();
         setState(!isOpen());
     });
-    // Choosing an entry closes the menu (focus follows the navigation).
-    menu.querySelectorAll('a.mobile-menu-item').forEach(function(link) {
-        link.addEventListener('click', function() {
-            close(false);
-        });
+    // Choosing an entry closes the menu. Delegated, so entries added later
+    // are covered too. Kept open: the theme toggle (adjusted repeatedly) and
+    // anything that opens a sub-menu (aria-haspopup / aria-expanded). Links
+    // hand focus to the navigation; in-page actions return it to the
+    // hamburger unless the action already moved focus elsewhere.
+    menu.addEventListener('click', function(e) {
+        var target = e.target;
+        if (!(target instanceof Element)) return;
+        var item = target.closest('a.mobile-menu-item, button.mobile-menu-item, button.mobile-menu-lang-toggle');
+        if (!item || !menu.contains(item)) return;
+        if (item.matches('#theme-toggle, [data-keep-menu-open], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]')) return;
+        var isLink = item.tagName === 'A';
+        close(false);
+        if (!isLink) {
+            var active = document.activeElement;
+            if (!active || active === document.body || menu.contains(active)) btn.focus();
+        }
     });
     document.addEventListener('click', function(e) {
         if (!isOpen()) return;

@@ -48,7 +48,25 @@ class JobSpec:
     max_pids: int
     mode: str
     max_log_mb: int = 50
-    max_file_mb: int = 4096  # "rw" | "ro"
+    max_file_mb: int = 4096
+    workload: str = "jupyter"  # "jupyter" | "terminal"
+
+
+#: Extra JupyterLab options per workload: fixed text, nothing from the request.
+#: "terminal" is the same sandboxed server with no kernel allowed (no spec
+#: matches the sentinel name) and a terminal as its landing page.
+WORKLOAD_ARGS = {
+    "jupyter": (),
+    "terminal": (
+        # The allow-list only hides specs from the listing: get_kernel_spec
+        # ignores it, so "python3" still started (dev e2e, 2026-12-05). An
+        # unregistered default provisioner makes every spec without its own
+        # provisioner stanza unavailable (NoSuchKernel), the native one included.
+        "--KernelProvisionerFactory.default_provisioner_name=scitex-no-kernels",
+        "--KernelSpecManager.allowed_kernelspecs=scitex-no-kernels",
+        "--ServerApp.default_url=/lab/terminals/1",
+    ),
+}
 
 
 def render(spec: JobSpec) -> str:
@@ -57,6 +75,8 @@ def render(spec: JobSpec) -> str:
         raise ValueError("max_pids out of range")
     if spec.mode not in ("rw", "ro"):
         raise ValueError("mode must be rw or ro")
+    if spec.workload not in WORKLOAD_ARGS:
+        raise ValueError("unknown workload")
     sess = spec.session_dir
     binds = [
         f"{spec.project_dir}:{CONTAINER_PROJECT}:{spec.mode}",
@@ -109,6 +129,8 @@ def render(spec: JobSpec) -> str:
                 "--ServerApp.sock_mode=0666",
                 f"--ServerApp.root_dir={CONTAINER_PROJECT}",
                 "--ServerApp.base_url=/",
+                "--ServerApp.terminals_enabled=True",
+                *WORKLOAD_ARGS[spec.workload],
             ]
         ),
     ]

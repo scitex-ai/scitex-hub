@@ -21,8 +21,10 @@
    exactly this and named the offender by file and line.
 {% endcomment %}
 {# The floating dock chat's embed follows the page it floats over (?theme=). #}
-<html lang="{{ LANGUAGE_CODE }}"{% if request.GET.embed == '1' %}{% if request.GET.theme == 'light' or request.GET.theme == 'dark' %} data-theme="{{ request.GET.theme }}" data-color-mode="{{ request.GET.theme }}"{% endif %}{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}" class="{% if request.GET.embed == '1' %}stx-embed-root {% endif %}{% block html_class %}{% endblock %}"{% if request.GET.embed == '1' %}{% if request.GET.theme == 'light' or request.GET.theme == 'dark' %} data-theme="{{ request.GET.theme }}" data-color-mode="{{ request.GET.theme }}"{% endif %}{% endif %}>
     <head>
+        {# First: queue load errors that happen before the banner module runs. #}
+        {% include 'global_base_partials/load_error_bootstrap.html' %}
         {# Single source of truth for tab titles: config/branding.py #}
         <title>{% page_title %}</title>
         {% include 'global_base_partials/global_head_meta.html' %}
@@ -99,7 +101,7 @@
           data-track-module="{% if active_module %}{{ active_module.get_track_module }}{% elif '/server-status' in request.path %}server_status{% elif '/explore/' in request.path %}explore{% elif '/workspace/' in request.path %}files{% endif %}"
           {% if request.initial_pane %}data-initial-pane="{{ request.initial_pane }}"{% endif %}
           {% if request.chat_session_token %}data-chat-session-token="{{ request.chat_session_token }}"{% endif %}
-          class="{% if request.GET.embed == '1' %}stx-embed {% endif %}{% if request.path == '/' or request.path == '/apps/' or request.path == '/landing/' %}workspace-page{% if request.path == '/landing/' or not user.is_authenticated %} landing-page{% else %} no-transition app-home{% endif %}{% elif active_module %}workspace-page {{ active_module.body_class }} no-transition{% elif '/workspace/' in request.path %}workspace-page no-transition{% elif '/explore/' in request.path %}workspace-page explore-page{% endif %}">
+          class="{% if request.GET.embed == '1' %}stx-embed {% endif %}{% if request.path == '/' or request.path == '/apps/' or request.path == '/landing/' %}workspace-page{% if request.path == '/landing/' or not user.is_authenticated %} landing-page{% else %} no-transition app-home{% endif %}{% elif active_module %}workspace-page {{ active_module.body_class }} no-transition{% elif '/workspace/' in request.path %}workspace-page no-transition{% elif '/explore/' in request.path %}workspace-page explore-page{% endif %} {% block body_class %}{% endblock %}">
         <style>
             /* Skip link: keyboard users jump past the header to the content. */
             .stx-skip-link {
@@ -146,12 +148,13 @@
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
         <!-- Header: shown on non-workspace pages only (sidebar replaces it on workspace) -->
         {% if request.GET.embed != '1' %}{% include 'global_base_partials/global_header.html' %}{% endif %}
-        <!-- Django Messages (success hidden — only show errors/warnings) -->
+        <!-- Django Messages (success hidden — only show errors/warnings — unless
+             tagged "sticky": e.g. "account deleted" after a redirect) -->
         {% if messages %}
             <div class="container django-messages-container">
                 {% for message in messages %}
-                    {% if message.tags != 'success' %}
-                        <div class="django-alert alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}"
+                    {% if message.level_tag != 'success' or 'sticky' in message.extra_tags %}
+                        <div class="django-alert alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}"
                              role="alert">
                             {{ message }}
                             <button type="button" class="alert-close-btn" aria-label="Close">&times;</button>
@@ -199,6 +202,7 @@
                         {% endif %}
                     {% endif %}
                     {% if spend_banner %}{% include 'spend_app/partials/spend_banner.html' %}{% endif %}
+                    {% if storage_banner %}{% include 'spend_app/partials/storage_banner.html' %}{% endif %}
                     <main id="main-content"
                           {% if active_module_name %}data-app-accent="{{ active_module_name }}"{% endif %}>
                         {% block content %}{% endblock %}

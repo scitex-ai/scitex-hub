@@ -65,6 +65,9 @@
   }
 }
 
-:root:has(.global-header.collapsed) .landing-section-nav {
+/* html.global-header-collapsed is published by header.ts (never
+   :root:has(): an ancestor :has() re-checks the whole document on every DOM
+   change). */
+html.global-header-collapsed .landing-section-nav {
   --landing-header-height: 6px;
 }

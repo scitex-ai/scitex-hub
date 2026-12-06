@@ -5,7 +5,7 @@
 
 {% block title %}{% trans "Pricing - SciTeX" %}{% endblock %}
 {% block meta_description %}
-    {% trans "SciTeX pricing in USD: SciTeX Cloud Academic and Standard, SciTeX Self-Hosted licenses, professional services, and the storage, network and compute rate card." %}
+    {% trans "SciTeX pricing in USD: the SciTeX Cloud free and monthly plans, SciTeX Self-Hosted licenses, professional services, and the storage, network and compute rate card." %}
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'shared/css/components/minimal-hero.css' %}" />
@@ -31,53 +31,22 @@
     </div>
 
     <div class="container py-4">
-        {% if billing_plans and user.is_staff %}
-            <!-- Config-driven paid plans (SCITEX_HUB_BILLING_PLANS). STAFF-ONLY
-                 while billing is in testing (operator directive 2026-07-08). -->
-            <div class="pricing-alpha-notice pricing-paid-plans">
-                <i class="fas fa-credit-card"></i>
-                <div>
-                    <strong>{% trans "Paid plans (tax included) — operator testing" %}</strong>
-                    <ul class="pricing-paid-plans-list">
-                        {% for plan in billing_plans %}
-                            <li>
-                                {{ plan.name }}: ¥{{ plan.price_tax_included }}{% trans "(tax included)" %}
-                                {% if plan.interval == "month" %}
-                                    {% trans "/ month" %}
-                                {% elif plan.interval == "year" %}
-                                    {% trans "/ year" %}
-                                {% endif %}
-                                {% if stripe_configured %}
-                                    <form method="post"
-                                          action="{% url 'public_app:billing_checkout' %}"
-                                          class="pricing-checkout-form">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="price_id" value="{{ plan.stripe_price_id }}" />
-                                        <button type="submit" class="btn btn-sm btn-primary">Checkout</button>
-                                    </form>
-                                {% else %}
-                                    <span class="pricing-checkout-unconfigured">{% trans "(Stripe keys not configured — checkout disabled)" %}</span>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        {% elif not billing_plans %}
+        {# Prices are always USD; the legacy yen paid-plan list is removed (operator 2026-12-05). #}
             <!-- Honest state (pricing.json _subscription_status): prices are
                  published, card billing is not open yet. /tokushoho/ says the same. -->
             <div class="pricing-alpha-notice pricing-paid-plans-pending">
                 <i class="fas fa-flask"></i>
                 <div>
-                    <strong>{% trans "Online card payment is in preparation" %}</strong>
+                    <strong>{% trans "A free plan, and one monthly plan" %}</strong>
                     <p>
-                        {% trans "SciTeX Cloud is free to start, with a monthly free credit. Buying more credit opens after Stripe's corporate review; until then, please contact us for larger needs or a quote." %}
-                        <a href="{% url 'public_app:contact' %}">{% trans "Contact us" %}</a> /
+                        {% include "public_app/pricing_partials/cloud_plan_story.html" %}
+                    </p>
+                    <p data-pricing-section="credit">
+                        {% include "public_app/pricing_partials/credit_packs_story.html" %}
                         <a href="{{ tokushoho_href }}">{% trans "Specified Commercial Transactions Act disclosure" %}</a>
                     </p>
                 </div>
             </div>
-        {% endif %}
 
         <!-- Plans: SciTeX Cloud / SciTeX Self-Hosted / Professional services -->
         <section class="pricing-tiers">
@@ -99,7 +68,7 @@
                     <div class="pricing-cta">
                         {% if tier.id == 'cloud' %}
                             <a href="{% url 'auth_app:signup' %}" class="btn btn-outline-primary btn-block">{% trans "Start free" %}</a>
-                            <p class="plan-note pricing-card-required">{% trans "No card needed. Buying more credit is coming soon." %}</p>
+                            <p class="plan-note pricing-card-required">{% trans "No card needed." %}</p>
                         {% else %}
                             <a href="{% url 'public_app:services' %}#inquiry" class="btn btn-outline-primary btn-block">{% trans "Inquire here" %}</a>
                         {% endif %}
@@ -145,8 +114,8 @@
                 <div class="faq-item">
                     <h5><i class="fas fa-question-circle"></i> {% trans "When does billing start?" %}</h5>
                     <p>
-                        {% trans "SciTeX Cloud starts on the Free plan with a monthly free credit, and no card is needed. Buying more credit opens after Stripe's corporate review (see the" %}
-                        <a href="{{ tokushoho_href }}">{% trans "Specified Commercial Transactions Act disclosure" %}</a>{% trans ")." %}
+                        {% include "public_app/pricing_partials/cloud_plan_story.html" %}
+                        <a href="{{ tokushoho_href }}">{% trans "Specified Commercial Transactions Act disclosure" %}</a>
                     </p>
                 </div>
                 <div class="faq-item">
@@ -169,7 +138,7 @@
             <div class="mt-4">
                 <a href="{% url 'auth_app:signup' %}" class="btn btn-light btn-lg mx-2">{% trans "Start free" %}</a>
             </div>
-            <p class="mt-3 mb-0">{% trans "No card needed. Buying more credit is coming soon." %}</p>
+            <p class="mt-3 mb-0">{% trans "No card needed." %}</p>
         </div>
     </section>
 {% endblock %}

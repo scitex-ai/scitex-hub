@@ -404,6 +404,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-pictures \
     texlive-plain-generic \
     texlive-publishers \
+    # texcount is a REQUIRED tool of scitex-writer's compile (its dependency
+    # check refuses to start without it); csv2latex is required whenever a
+    # manuscript has table sources. Without them every editor compile on prod
+    # stopped at "Missing required tools" (2026-12-04). The smoke test below
+    # and tests/config/test_prod_image_writer_tools.py keep this list in step
+    # with writer's own check_dependancy_commands.sh.
+    texlive-extra-utils \
+    csv2latex \
     latexdiff \
     latexmk \
     ghostscript \
@@ -694,7 +702,34 @@ RUN uv pip install --system --no-cache \
     # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
     # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
     # 2.49.8: its engine subprocesses get the same store via their own env.
-    "scitex-writer==2.49.8" \
+    # 2.49.9: public claims_store_scope() (Hub MCP tools on the caller's store).
+    # 2.49.10: compile refusals/failures are worded in the editor; annotations
+    # answer 200 [] instead of 500 when their store is unavailable.
+    # 2.49.12 (2026-12-05, scitex-writer PR #589): the flattener never pastes a
+    # file inside a brace group and collapses the legacy IfFileExists claims
+    # wrapper, so projects from older templates compile with registered claims.
+    # 2.49.13 (2026-12-05, scitex-writer PR #591): every compile entry point
+    # runs TeX through one confined runner (private working directory, paranoid
+    # file access, no shell escape, allow-listed environment).
+    # 2.49.14 (2026-12-06, scitex-writer PR #598): first compile without a
+    # claim store builds the PDF; "Link to source" registers a claim from the editor.
+    # 2.49.15 (scitex-writer PR #600): workspaces carry only the manuscript
+    # tree, not the writer repository; no absolute template links.
+    # 2.49.16 (scitex-writer PR #602): section previews load the claim macros
+    # (no "exit code 12" on a new project); Compile fits a narrow container and
+    # shows on phones.
+    # 2.49.17 (scitex-writer PR #604): page refusals are HTML pages; the
+    # preview cache follows the claim values; readable phone PDF.
+    # 2.49.18 (scitex-writer PR #607): JSON refusals kept for JSON clients.
+    # 2.49.19 (scitex-writer PR #610): an empty compilation log is one line,
+    # not 45% of the window (#608).
+    "scitex-writer==2.49.19" \
+    # Exact pins for the two leaves the ".[all]" layer above resolves from a
+    # ">=" floor: without them an image built on a release night picks up
+    # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
+    # were being released while release 8 was built). Bump deliberately.
+    "scitex-live-paper==0.5.9" \
+    "scitex-sdk==0.5.6" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
@@ -702,7 +737,8 @@ RUN uv pip install --system --no-cache \
     # clone_template_result / CloneOutcome all exported.
     # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
     # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
-    "scitex-template==0.7.4" \
+    # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
+    "scitex-template==0.7.8" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
@@ -787,6 +823,15 @@ RUN pdflatex --version && \
     convert --version && \
     yq --version && \
     python --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh):
+    # a missing one fails every editor compile, so it must fail the build.
+    # tests/config/test_prod_image_writer_tools.py checks this list against
+    # the installed writer's own dependency check.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     # Tools/extract-pdf: poppler pulls the text layer and the embedded
     # figures; tesseract is what makes a SCANNED page readable at all.
     pdftotext -v && \

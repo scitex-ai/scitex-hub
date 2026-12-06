@@ -66,4 +66,30 @@ SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS = int(
 )
 
 
+# Site guide: what GET /api/v1/hub/capabilities serves (the same rows feed the
+# chat's "What can I do here?"). The budget is the most characters one answer
+# holds when the request names none; a request may ask for less or more
+# (?budget=). Every installed package is listed with one line; PACKAGES names
+# the ones whose usage and full skill text (level 1 and 2) are served too
+# (comma-separated skill names). Empty serves that text for none.
+# DENIED_HOSTS replaces the host-name patterns (comma-separated regular
+# expressions) of apps.infra.workspace_app.capability_guard; empty keeps its
+# default list.
+SCITEX_HUB_CAPABILITIES_BUDGET_CHARS = int(
+    _getenv_alias("SCITEX_HUB_CAPABILITIES_BUDGET_CHARS", "24000") or "24000"
+)
+SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_PACKAGES", "") or "").split(",")
+    if name.strip()
+)
+SCITEX_HUB_CAPABILITIES_DENIED_HOSTS = tuple(
+    name.strip()
+    for name in (
+        _getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or ""
+    ).split(",")
+    if name.strip()
+)
+
+
 # EOF

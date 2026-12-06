@@ -14,6 +14,7 @@ Provides:
 """
 
 import os
+import signal
 import subprocess
 import sys
 import sysconfig
@@ -78,6 +79,11 @@ Path(_log_dir).mkdir(parents=True, exist_ok=True)
 # Django settings
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.settings_dev")
 os.environ["DJANGO_LOG_LEVEL"] = "ERROR"
+# The hub error store (apps/infra/errors_app) stays OFF for the suite: tests
+# log expected errors, and its asynchronous writer would commit them outside
+# each test's rolled-back transaction, leaking rows between tests. The
+# error-store tests build their own handler with enabled=True.
+os.environ["SCITEX_HUB_ERRORS_STORE_ENABLED"] = "0"
 
 ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():
@@ -89,6 +95,9 @@ try:
     import django
     from django.conf import settings
 
+    # Also set on the settings object: pytest-django may have loaded settings
+    # before the environment line above ran.
+    settings.ERRORS_STORE_ENABLED = False
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -304,6 +313,43 @@ def _assign_xdist_groups(items):
         path = str(getattr(item, "fspath", ""))
         serial = next((d for d in _SERIAL_DIRS if d in path), None)
         item.add_marker(pytest.mark.xdist_group(serial or path))
+
+
+# =============================================================================
+# Signal dispositions are per-process: never let one test change them for the
+# rest of its xdist worker
+# =============================================================================
+#
+# A test that left SIGPIPE at SIG_DFL (by building a terminal child env
+# in-process) made a later, unrelated socket write kill the whole worker, and
+# xdist's replacement of it stalled the job to its timeout (card
+# hub-ci-audit-test-70min-timeout-20261206). Restore after every test.
+
+_RESTORED_SIGNALS = tuple(
+    getattr(signal, name)
+    for name in ("SIGPIPE", "SIGCHLD", "SIGWINCH", "SIGTERM", "SIGINT", "SIGHUP")
+    if hasattr(signal, name)
+)
+
+
+@pytest.fixture(autouse=True)
+def _restore_signal_dispositions():
+    saved = {sig: signal.getsignal(sig) for sig in _RESTORED_SIGNALS}
+    yield
+    for sig, handler in saved.items():
+        if handler is not None and signal.getsignal(sig) != handler:
+            signal.signal(sig, handler)
+
+
+# =============================================================================
+# Hang watchdog (opt-in; tests/hang_watchdog.py says why)
+# =============================================================================
+
+
+def pytest_configure(config):
+    from tests.hang_watchdog import start_hang_watchdog
+
+    start_hang_watchdog()
 
 
 @pytest.hookimpl(tryfirst=True)

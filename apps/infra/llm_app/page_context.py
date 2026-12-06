@@ -1,24 +1,53 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""System context for the floating dock chat: the page under it plus the hub's apps.
+"""System text for the agent panel: a short guide to the page under it.
 
-The floating chat is an iframe of /chat/?embed=1&ctx_path=...&ctx_title=..., so
+The agent panel is an iframe of /chat/?embed=1&ctx_path=...&ctx_title=..., so
 the assistant must answer about the page the user is ON, not the chat page.
-The app list is read mechanically from the module registry (each app's
-manifest.json: label, url, ai_hint), never hand-written.
+
+What the model is given is deliberately small (operator, 2026-12-06): the
+page's name, the level-0 title and one-line description of each action the
+page registers (``workspace_app.capabilities``), and one line naming the other
+apps. Never a URL path, a tool or function name, or an API detail: what the
+model is not shown it cannot repeat to a first-time researcher. The answer's
+shape is asked for here, in the system text; the answer is never rewritten.
 """
 
 from __future__ import annotations
 
+import logging
 import re
-from functools import lru_cache
+
+logger = logging.getLogger(__name__)
 
 MAX_PATH = 200
 MAX_TITLE = 120
-MAX_APP_LINE = 160
-MAX_APPS_CHARS = 5000  # about 1.2k tokens
+#: Actions of the current page given to the model (the answer names three).
+MAX_ACTIONS = 6
+#: Characters of the guide system text; a budget, not a target.
+MAX_GUIDE_CHARS = 2400
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f<>`]")
+#: How a document title separates its parts ("first-study · Live Paper · SciTeX").
+_TITLE_SEPARATORS = (" · ", " | ", " — ", " – ", " - ")
+_SITE_NAMES = {"scitex", "scitex cloud", "scitex hub"}
+_ENVIRONMENT_TAGS = ("(dev)", "(staging)", "(local)")
+
+GUIDE_RULES = """How to answer:
+- Answer in the language the user writes in. Keep names as written above (the page, apps and actions); never translate them.
+- If they ask what they can do, where they are, or how to start: at most 60 words. One line saying where they are. Then at most three things from the list above, by their titles as written there, each on its own line starting with "- ". Then an empty line and one short question offering to help with the first one.
+- If they ask how to do one thing from the list: at most three short numbered steps, then stop.
+- Otherwise: answer briefly, in a few sentences.
+- Plain sentences only: no tables, no headings, no code formatting, no web addresses or paths, no names of tools, functions or commands.
+- Name only what is in the list above or the other apps; never invent buttons or features. You are not told where controls are on the page: do not name an icon, button, sidebar or menu; refer to an action by its title. Say so when an action is in another app. If you do not know, say so in one line."""
+
+ACT_RULE = (
+    "- You can act for the user with your tools; ask before anything that "
+    "changes or deletes their data."
+)
+NO_ACT_RULE = (
+    "- You cannot click or change anything yourself; you explain how the user does it."
+)
 
 
 def _clean(value, limit: int) -> str:
@@ -26,52 +55,82 @@ def _clean(value, limit: int) -> str:
     return " ".join(text.split())[:limit]
 
 
-def _app_for_path(path: str) -> str:
-    from apps.infra.workspace_app.registry import get_all_modules
+def _page_name(title: str, fallback: str) -> str:
+    """The page's own name: the title's first two parts, without the site name.
 
-    best, best_len = "", 0
-    for module in get_all_modules():
-        url = module.get_url().rstrip("/")
-        if url and (path == url or path.startswith(url + "/")) and len(url) > best_len:
-            best, best_len = module.name, len(url)
-    return best
-
-
-@lru_cache(maxsize=1)
-def hub_apps_summary() -> str:
-    """One line per public app from its manifest; label only when it has no hint."""
-    from apps.infra.workspace_app.registry import get_all_modules
-
-    lines = []
-    for m in get_all_modules():
-        if m.visibility != "public":
-            continue
-        hint = _clean(m.ai_hint, MAX_APP_LINE)
-        lines.append(f"- {m.label} ({m.get_url()})" + (f": {hint}" if hint else ""))
-    text = "\n".join(lines)[:MAX_APPS_CHARS]
-    try:
-        from apps.workspace.docs_app.views import DOCS_PAGES
-
-        howtos = [p["slug"] for p in DOCS_PAGES if p["slug"].startswith("howto-")]
-    except Exception:
-        howtos = []
-    docs = "How-to guides: /apps/docs/" + (f" ({', '.join(howtos)})" if howtos else "")
-    return f"## SciTeX Cloud apps\n{text}\n{docs}"
+    Plain string operations (as ``pageName`` in agent-panel-state.ts): the
+    title comes from the browser.
+    """
+    for tag in _ENVIRONMENT_TAGS:
+        if title.lower().endswith(tag):
+            title = title[: -len(tag)].rstrip()
+    parts = [title]
+    for separator in _TITLE_SEPARATORS:
+        parts = [piece for part in parts for piece in part.split(separator)]
+    kept = [p.strip() for p in parts if p.strip() and p.strip().lower() not in _SITE_NAMES]
+    return " · ".join(kept[:2]) or fallback
 
 
-def page_context_prompt(context: dict) -> str:
-    """The prefix naming the page under the floating chat; empty without ctx_path."""
+def guide_parts(path: str) -> tuple:
+    """``(app label, [(title, description)], [other app labels])`` for ``path``."""
+    from apps.infra.workspace_app import capabilities
+
+    module = capabilities.current_app(path)
+    actions = []
+    if module is not None:
+        for row in capabilities.action_rows(module, 0, on_this_page=True):
+            actions.append((row["title"], row.get("description", "")))
+    current = module.name if module is not None else ""
+    others = [
+        row["title"]
+        for row in capabilities.app_rows(0, current=current)
+        if row["id"] != current
+    ]
+    label = _clean(module.label, MAX_TITLE) if module is not None else ""
+    return label, actions[:MAX_ACTIONS], others
+
+
+def guide_prompt(context: dict, *, can_act: bool = False) -> str:
+    """The whole system text for the agent panel; empty without ``ctx_path``."""
     path = _clean(context.get("ctx_path"), MAX_PATH)
     if not path.startswith("/"):
         return ""
-    title = _clean(context.get("ctx_title"), MAX_TITLE) or path
-    app = _app_for_path(path)
-    where = f"The user is on {title} ({path})" + (f", app {app}" if app else "")
-    return (
-        "You are the SciTeX Cloud guide and know how to use the whole platform. "
-        f"{where}. Help them with what they can do on this page.\n\n"
-        f"{hub_apps_summary()}\n\n"
+    label, actions, others = guide_parts(path)
+    name = _page_name(_clean(context.get("ctx_title"), MAX_TITLE), label or "SciTeX")
+    where = (
+        name if not label or label.lower() in name.lower() else f"{name}, in {label}"
     )
+    lines = [
+        "You are the SciTeX guide in a small side panel next to the page the "
+        "user is looking at. Be brief and friendly.",
+        f"The user is on: {where}.",
+    ]
+    if actions:
+        lines.append("What the user can do on this page:")
+        lines.extend(
+            f"{n}. {title}: {text}" if text else f"{n}. {title}"
+            for n, (title, text) in enumerate(actions, 1)
+        )
+    else:
+        lines.append("This page has no listed actions; suggest one of the other apps.")
+    if others:
+        lines.append("Other apps: " + ", ".join(others) + ".")
+    lines.append(GUIDE_RULES)
+    lines.append(ACT_RULE if can_act else NO_ACT_RULE)
+    return "\n".join(lines)[:MAX_GUIDE_CHARS]
+
+
+def page_context_prompt(context: dict) -> str:
+    """Kept for callers that only want the guide; same text as ``guide_prompt``."""
+    return guide_prompt(context)
+
+
+def log_system_text(prompt: str, *, mode: str) -> None:
+    """One line per request with the size of the system text.
+
+    Nothing the browser sent is logged (no content, no page address).
+    """
+    logger.info("chat system text: %d chars, mode=%s", len(prompt), mode)
 
 
 # EOF

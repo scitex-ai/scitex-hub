@@ -1,6 +1,7 @@
-{% load static i18n %}
+{% load static i18n page_capabilities chat_allowance %}
 
 {% if user.is_authenticated %}
+    {% chat_allowance as chat_allowance %}
     <div class="ws-chat-pane" id="ws-chat-pane">
         <!-- Welcome screen (shown when no conversation active) -->
         <div class="chat-welcome" id="chat-welcome">
@@ -12,10 +13,12 @@
                 </div>
             </div>
             <div class="chat-welcome-input-area">
+                {# The page's registered actions; needs no language model. #}
+                {% page_capabilities %}
                 {# Free-message allowance, before the user sends (card             #}
-                {# hub-chat-free-daily-message-allowance-20260917). Renders the    #}
-                {# explicit unknown state until the backend supplies              #}
-                {# `chat_allowance`; it never invents a count.                    #}
+                {# hub-chat-free-daily-message-allowance-20260917). Read while the #}
+                {# page renders; an unknown allowance shows nothing and never      #}
+                {# invents a count.                                               #}
                 {% include "chat/partials/chat_allowance.html" with allowance=chat_allowance %}
                 {% if request.GET.project %}
                 {# Project scope chip: when the chat is deep-linked with ?project= #}

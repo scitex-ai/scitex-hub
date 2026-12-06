@@ -255,6 +255,8 @@ fi
 echo -e "${CYAN}  4. Swapping in new containers (only changed services recreated)...${NC}"
 # shellcheck disable=SC2086  # COMPOSE_CMD intentionally word-splits
 $COMPOSE_CMD up -d --remove-orphans
+# shellcheck disable=SC2086  # pgbouncer is never recreated above; flag a stale ini
+"$SCRIPT_DIR/check_pgbouncer_config_live.sh" $COMPOSE_CMD
 
 # Step 5: Fix Apptainer sandbox permissions (must be readable by scitex user)
 echo -e "${CYAN}  5. Fixing Apptainer sandbox permissions...${NC}"

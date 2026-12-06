@@ -39,6 +39,8 @@ export function initImageViewer(): void {
   setupUploadHandlers();
   setupControlHandlers();
   setupPdfNavigation();
+  // Handlers attached: the load-error banner stops treating a press here as a dead click.
+  document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 }
 
 function setupUploadHandlers(): void {

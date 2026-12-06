@@ -11,11 +11,55 @@ from django.conf import settings
 PLACEHOLDER_NOTE = "placeholder — operator to confirm"
 
 
+#: Stripe's minimum charge per currency, in the currency's smallest unit
+#: (https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts).
+MINIMUM_CHARGE = {"jpy": 50, "usd": 50}
+
+#: Defaults for the checkout-creation limits (card-testing defence,
+#: https://docs.stripe.com/disputes/prevention/card-testing). Overridable
+#: through ``settings.CREDITS["checkout_limits"]``.
+DEFAULT_CHECKOUT_LIMITS = {"per_user_hour": 5, "per_user_day": 10, "per_ip_hour": 10}
+
+
 @dataclass(frozen=True)
 class CreditPack:
+    """A credit pack: ``credit_usd`` of ledger credit for ``unit_amount`` of ``currency``.
+
+    ``unit_amount`` is in the currency's smallest unit, as Stripe expects it:
+    yen for JPY (a zero-decimal currency, https://docs.stripe.com/currencies),
+    cents for USD.
+    """
+
     id: str
     credit_usd: Decimal
-    price_usd: Decimal
+    currency: str
+    unit_amount: int
+
+    @property
+    def price_text(self) -> str:
+        if self.currency == "jpy":
+            return f"¥{self.unit_amount:,}"
+        return f"${Decimal(self.unit_amount) / 100:.2f}"
+
+
+def _pack_from_row(row: dict) -> CreditPack:
+    """A pack row priced either ``price_jpy`` (integer yen) or ``price_usd``."""
+    if row.get("price_jpy") not in (None, ""):
+        currency, unit_amount = "jpy", int(str(row["price_jpy"]))
+    else:
+        currency = "usd"
+        unit_amount = int((_dec(row["price_usd"]) * 100).to_integral_value())
+    if unit_amount < MINIMUM_CHARGE[currency]:
+        raise ValueError(
+            f"credit pack {row.get('id')!r} costs {unit_amount} {currency}, below "
+            f"Stripe's minimum charge of {MINIMUM_CHARGE[currency]}"
+        )
+    return CreditPack(
+        id=str(row["id"]),
+        credit_usd=_dec(row["credit_usd"]),
+        currency=currency,
+        unit_amount=unit_amount,
+    )
 
 
 def _raw() -> dict:
@@ -63,14 +107,12 @@ def purchases_enabled() -> bool:
 
 
 def packs() -> list[CreditPack]:
-    return [
-        CreditPack(
-            id=str(row["id"]),
-            credit_usd=_dec(row["credit_usd"]),
-            price_usd=_dec(row["price_usd"]),
-        )
-        for row in (_raw().get("packs") or [])
-    ]
+    return [_pack_from_row(row) for row in (_raw().get("packs") or [])]
+
+
+def checkout_limits() -> dict:
+    """How many payment pages one account / one IP may open per hour and day."""
+    return {**DEFAULT_CHECKOUT_LIMITS, **(_raw().get("checkout_limits") or {})}
 
 
 def pack(pack_id: str) -> CreditPack | None:
@@ -80,6 +122,7 @@ def pack(pack_id: str) -> CreditPack | None:
 __all__ = [
     "CreditPack",
     "PLACEHOLDER_NOTE",
+    "checkout_limits",
     "free_monthly_grant_usd",
     "operation_fee_usd",
     "pack",

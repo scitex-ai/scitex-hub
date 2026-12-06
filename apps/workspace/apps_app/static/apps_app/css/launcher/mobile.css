@@ -83,8 +83,10 @@
    under the finger, and the fixed viewport height left an empty band above
    the dock before the footer (operator iPhone, 2026-09-15). The footer still
    follows, so the legal links stay reachable. !important: an app-home rule
-   elsewhere pins the shell height the same way. */
-body.workspace-page.app-home .workspace-layout:has(#app-launcher) {
+   elsewhere pins the shell height the same way. body.has-app-launcher is
+   rendered by launcher.html, the page that holds #app-launcher (no :has() on
+   the layout ancestor: it re-checks the page on every DOM change). */
+body.workspace-page.app-home.has-app-launcher .workspace-layout {
   height: auto !important;
 }
 
@@ -244,8 +246,8 @@ body.workspace-page.app-home .workspace-layout:has(#app-launcher) {
    content takes the full width. 767px matches the workspace-sidebar mobile
    breakpoint. */
 @media (max-width: 767px) {
-  body:has(.launcher) .workspace-sidebar,
-  body:has(.launcher) .sidebar-backdrop {
+  body.has-app-launcher .workspace-sidebar,
+  body.has-app-launcher .sidebar-backdrop {
     display: none !important;
   }
 

@@ -302,10 +302,14 @@ jobs:
             tests/e2e/playwright/test_mobile_app_store_controls_are_reachable.py \
             tests/e2e/playwright/test_project_continuity.py \
             tests/e2e/playwright/test_native_form_submission.py \
+            tests/e2e/playwright/test_signup_client_validation.py \
             tests/e2e/playwright/test_workspace_sidebar_ownership.py \
             tests/e2e/playwright/test_page_readiness_contract.py \
             tests/e2e/playwright/test_diagram_rendering_boundary.py \
             tests/e2e/playwright/test_monaco_sanitizer_boundary.py \
+            tests/e2e/playwright/test_load_error_banner.py \
+            tests/e2e/playwright/test_dom_insert_style_cost.py \
+            tests/e2e/playwright/test_tool_copy_feedback.py \
             --browser chromium \
             -v -rs --tb=short \
             --screenshot=only-on-failure \

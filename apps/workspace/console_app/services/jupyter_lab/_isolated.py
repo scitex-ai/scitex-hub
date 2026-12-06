@@ -23,6 +23,7 @@ import logging
 import os
 import re
 import secrets
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -85,7 +86,19 @@ def _hub_hosts() -> list[str]:
         value = getattr(settings, name, None)
         if value:
             hosts.append(str(value).lstrip(".").lower())
-    return hosts
+    # ALLOWED_HOSTS may be only "*" (dev settings append it), which leaves
+    # nothing to compare against. The configured hub origin is always a
+    # concrete host, and the hand-off needs it anyway; without it, refuse
+    # (review N5: fail closed, never skip the comparison).
+    from ._origin import OriginRefused, hub_origin
+
+    try:
+        hosts.append(urlsplit(hub_origin()).hostname or "")
+    except OriginRefused:
+        raise JupyterNotIsolated(
+            "JupyterLab is disabled: SCITEX_HUB_JUPYTER_HUB_ORIGIN (the hub's own origin) is not set"
+        ) from None
+    return [h for h in hosts if h]
 
 
 @functools.lru_cache(maxsize=1)
@@ -166,6 +179,9 @@ class IsolatedLauncher:
     def from_settings(cls) -> "IsolatedLauncher":
         """Build the launcher, or raise :class:`JupyterNotIsolated` (fail closed)."""
         require_notebook_domain()
+        from ._origin import handoff_key
+
+        handoff_key()  # no own-origin hand-off possible without it
         client = HelperClient(_helper_socket())
         try:
             health = client.health()
@@ -181,7 +197,7 @@ class IsolatedLauncher:
 
     # -- start ---------------------------------------------------------------
 
-    def start(self, user, project, identity) -> ProjectService:
+    def start(self, user, project, identity, workload: str = "jupyter") -> ProjectService:
         from ..workload_sessions import abandon_workload, begin_workload, bind_job
         from ._status import refresh_status
 
@@ -246,6 +262,7 @@ class IsolatedLauncher:
                     "gid": gid,
                     "token": token,
                     "origin_label": secrets.token_hex(13),
+                    "workload": workload,
                 },
             )
         row = begin_workload(
@@ -268,6 +285,7 @@ class IsolatedLauncher:
                 cpus=cfg.cpus,
                 mem_gb=cfg.mem_gb,
                 time_min=cfg.time_minutes,
+                workload=workload,
             )
         except HelperError as exc:
             logger.error(
@@ -277,18 +295,29 @@ class IsolatedLauncher:
             service.delete()
             raise ValidationError(f"JupyterLab could not be started: {exc.code}")
         bind_job(row, out["job_id"])
-        service.config = {
-            **service.config,
-            "slurm_job_id": str(out["job_id"]),
-            "socket_path": out["socket_path"],
-            "log_path": out["log_path"],
-        }
-        service.save(update_fields=["config"])
+        record_submit(service, out)
         logger.info(
             "JupyterLab %s submitted: job %s as uid %s (%s)",
             service.service_id, out["job_id"], identity.uid, mode,
         )  # fmt: skip
         return service
+
+
+def record_submit(service, out: dict) -> None:
+    """Write the helper's submit result onto the row, only while it is still
+    active (re-review 2, R1). If the row was stopped while sbatch ran, the job
+    exists: track it (``stopping``) and cancel it now; an unconfirmed cancel is
+    retried like any other. A job is never left untracked."""
+    from ._row import update_service
+    from ._status import STOPPING, StopReason, stop_service
+
+    job = {"slurm_job_id": str(out["job_id"]), "socket_path": out["socket_path"],
+           "log_path": out["log_path"]}  # fmt: skip
+    if update_service(service, config=job, status_in=ACTIVE):
+        return
+    update_service(service, config=job, status=STOPPING)
+    stop_service(service, StopReason.LOST)
+    raise ValidationError("JupyterLab start was cancelled: the session was stopped meanwhile")
 
 
 # Stopping is NOT a launcher method: cancels go through a bare helper client

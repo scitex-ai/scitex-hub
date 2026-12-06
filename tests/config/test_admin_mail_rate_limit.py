@@ -210,7 +210,7 @@ class TestTheConfiguredWindow:
 
     def test_logging_shares_the_window_through_the_default_cache(self):
         # Arrange
-        config = LOGGING["filters"]["suppress_repeated_errors"]
+        config = LOGGING["handlers"]["error_store"]
         # Act
         alias = config.get("cache_alias")
         # Assert
@@ -223,8 +223,8 @@ class TestTheConfiguredWindow:
         # Arrange
         logging_module = _load("settings_logging.py")
         # Act
-        window = logging_module.LOGGING["filters"]["suppress_repeated_errors"][
-            "window_seconds"
+        window = logging_module.LOGGING["handlers"]["error_store"][
+            "degraded_mail_window_seconds"
         ]
         # Assert
         assert window == 3600

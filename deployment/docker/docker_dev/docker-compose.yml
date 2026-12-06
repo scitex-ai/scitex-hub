@@ -352,6 +352,55 @@ services:
       - scitex-dev
 
   # ============================================
+  # Per-project Clew store (docs/deployment/clew-project-store.md)
+  # ============================================
+  # The dev twin of docker_prod's `clew_store`: a DEDICATED PostgreSQL, separate
+  # from the app database, holding one row-level-security tenant namespace per
+  # project owner. The Hub's provisioner connection
+  # (SCITEX_HUB_STORE_PROVISIONER_DSN -> this service) creates tenants and
+  # per-project scopes on first use and removes them on account deletion.
+  # Without it the writer editor compile refuses manuscripts with registered
+  # claims, the Live Paper shows no claims, and the Clew app answers 503.
+  #
+  # Before this service existed here, dev had a store only in a private
+  # override outside the repository, so a fresh dev deploy had none.
+  #
+  # Opt-in by profile until the host has generated its secrets:
+  #   COMPOSE_PROFILES=clew-store   (in ../envs/.env.dev)
+  # The `${...:-}` defaults (not `:?`) keep every OTHER service parseable on a
+  # host without the secrets; the image and bootstrap.sh refuse empty secrets,
+  # so a half-configured store never comes up.
+  #
+  # ONE bootstrap for dev and prod: the script lives with the prod compose.
+  # No `ports:`: only containers on scitex-dev reach it.
+  clew_store:
+    image: postgres:15.19-alpine@sha256:fe0737ba566a2c5b2a28f34433c0a423261900ec17b9bf7ad115e1aae7e57f1b
+    profiles: ["clew-store"]
+    volumes:
+      - clew_store_data:/var/lib/postgresql/data
+      # Runs once on the volume's first initialisation; re-run by hand with
+      #   docker compose exec clew_store clew-store-bootstrap
+      - ../docker_prod/clew-store/bootstrap.sh:/docker-entrypoint-initdb.d/10-clew-store-bootstrap.sh:ro
+      - ../docker_prod/clew-store/bootstrap.sh:/usr/local/bin/clew-store-bootstrap:ro
+    shm_size: 128mb
+    # Deliberately NO env_file: this container gets only the keys it uses.
+    environment:
+      - POSTGRES_DB=${SCITEX_HUB_CLEW_STORE_DB:-scitex_clew_store}
+      - POSTGRES_USER=${SCITEX_HUB_CLEW_STORE_SUPERUSER:-clew_store_admin}
+      - POSTGRES_PASSWORD=${SCITEX_HUB_CLEW_STORE_SUPERUSER_PASSWORD:-}
+      - SCITEX_HUB_STORE_OWNER_ROLE=${SCITEX_HUB_STORE_OWNER_ROLE:-scitex_cloud_owner}
+      - SCITEX_HUB_STORE_PROVISIONER_ROLE=${SCITEX_HUB_STORE_PROVISIONER_ROLE:-scitex_hub_store_provisioner}
+      - SCITEX_HUB_STORE_PROVISIONER_PASSWORD=${SCITEX_HUB_STORE_PROVISIONER_PASSWORD:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - scitex-dev
+
+  # ============================================
   # Redis Cache
   # ============================================
   redis:
@@ -720,6 +769,10 @@ services:
 volumes:
   # Persistent data
   postgres_data:
+    driver: local
+
+  # Per-project Clew store (clew_store service, `clew-store` profile).
+  clew_store_data:
     driver: local
 
   redis_data:

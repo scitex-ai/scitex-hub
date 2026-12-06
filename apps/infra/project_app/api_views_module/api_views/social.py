@@ -114,6 +114,13 @@ def api_project_fork(request, username, slug):
                 status=400,
             )
 
+        from apps.infra.spend_app.services import gate
+
+        try:
+            gate.require_new_project(request.user)
+        except gate.Refused as exc:
+            return gate.refusal_json(exc)
+
         with transaction.atomic():
             fork_slug = _generate_unique_fork_slug(project, request.user)
 

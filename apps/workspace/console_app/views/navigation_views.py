@@ -2,16 +2,16 @@
 Basic navigation and landing page views.
 """
 
-from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
 
 
 @login_required
 def index(request):
     """Code app - redirect to user's projects."""
     messages.info(request, "Please select or create a project to use Code.")
-    return redirect("project_app:user_projects", username=request.user.username)
+    return redirect("my_projects_app:index")
 
 
 def features(request):

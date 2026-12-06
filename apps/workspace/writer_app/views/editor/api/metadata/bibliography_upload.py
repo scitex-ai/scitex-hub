@@ -14,12 +14,14 @@ from apps.infra.project_app.services.writer_workspace_layout import (
 )
 
 from ...auth_utils import api_login_optional, get_user_for_request
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
 
 @api_login_optional
 @require_http_methods(["POST"])
+@storage_write
 def upload_bibliography(request, project_id):
     """
     Upload .bib files to project bibliography.

@@ -32,6 +32,8 @@ import pytest
 from django.test import Client
 from django.urls import Resolver404, get_resolver, resolve, reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 from apps.infra.accounts_app.funnel import (
     EXEMPT_MOUNTS,
     GATED_MOUNTS,
@@ -283,7 +285,13 @@ def _create_user(username, *, in_funnel=True, staff=False):
 
 def _login(user):
     client = Client()
-    client.force_login(user)
+    if user.is_staff or user.is_superuser:
+        # Staff sessions must have completed MFA, or the staff two-factor gate
+        # answers first and a "not sent to the payment step" assertion would
+        # pass vacuously.
+        force_login_with_mfa(client, user)
+    else:
+        client.force_login(user)
     return client
 
 

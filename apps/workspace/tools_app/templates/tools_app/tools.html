@@ -10,6 +10,8 @@
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'public_app/css/tools/tools.css' %}" />
+    <link rel="stylesheet" href="{% static 'tools_app/css/tool-page.css' %}" />
+    <link rel="stylesheet" href="{% static 'tools_app/css/tools-home.css' %}" />
 {% endblock %}
 {% block content %}
     {% include "tools_app/_tools_body.html" with workspace_class="tools-workspace module-mobile-stack" %}

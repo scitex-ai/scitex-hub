@@ -276,7 +276,10 @@ jobs:
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432
+        # Throwaway database: PGDATA on tmpfs, and the run step turns fsync
+        # off (.github/ci/postgres_nondurable.py; reasons there).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -346,6 +349,7 @@ jobs:
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
+          python .github/ci/postgres_nondurable.py
           python -m pytest \
             tests/apps/console_app/views/terminal/ \
             tests/apps/console_app/services/terminal_broker/ \
@@ -394,7 +398,10 @@ jobs:
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432
+        # Throwaway database: PGDATA on tmpfs, and the run step turns fsync
+        # off (.github/ci/postgres_nondurable.py; reasons there).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -463,6 +470,7 @@ jobs:
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
+          python .github/ci/postgres_nondurable.py
           python -m pytest \
             tests/security/ \
             -v --tb=short -p no:playwright -o "addopts=" \

@@ -24,6 +24,7 @@ import "/static/workspace_app/css/workspace-chat-pane-mobile.css";
  * hub-chat-free-daily-message-allowance-20260917). Its own file because
  * workspace-chat-pane.css is already at 467/512 lines. */
 import "/static/shared/css/components/chat-allowance.css";
+import "/static/shared/css/components/page-capabilities.css";
 import "/static/shared/css/components/workspace-chat-embed.css";
 import "/static/workspace_app/css/workspace-console-pane.css";
 import "/static/shared/css/components/ai-setup-hub.css";

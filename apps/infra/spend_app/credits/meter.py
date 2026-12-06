@@ -48,6 +48,20 @@ def record_event(event: dict):
         "priority_class": event.get("priority_class"),
         "job_id": event.get("job_id"),
     }
+    from apps.infra.spend_app.services import anon_compile
+
+    if anon_compile.is_pool_event(event):
+        # The anonymous compile pool: booked at the list price under its own
+        # kind and ceiling; the raw IP (the anonymous token_id) is not stored.
+        ip_key = common["token_id"]
+        entry, _ = promotion.record_promotion_usage(
+            anon_compile.booked_amount(event, usd),
+            usage_kind=anon_compile.USAGE_KIND,
+            detail={**detail, "client": anon_compile.ip_hash(ip_key)},
+            **{**common, "token_id": ""},
+        )
+        anon_compile.after_booking(event, ip_key)
+        return entry
     if event.get("payer") == "promotion":
         entry, _ = promotion.record_promotion_usage(
             usd,
@@ -58,6 +72,12 @@ def record_event(event: dict):
         )
         return entry
     user_id = event.get("user_id")
+    if not user_id and str(event.get("caller") or "").startswith("anonymous:"):
+        # An anonymous call of an always-public operation (API-A004) that the
+        # public tier does not sponsor, e.g. hub.changes.list: there is no
+        # payer and nothing to book. Not an error; logging one per call would
+        # fill the error store.
+        return None
     if not user_id:
         logger.error(
             "caller-paid meter event %s has no user_id; not booked",

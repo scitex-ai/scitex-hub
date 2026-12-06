@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 from django.urls import path
 
-from . import views
+from . import feedback, views
 
 app_name = "workspace_app"
 
@@ -19,6 +19,7 @@ urlpatterns = [
     path("stop/", views.stop_workspace, name="stop"),
     path("api/status/", views.workspace_status_api, name="status_api"),
     path("api/exec/", views.exec_command, name="exec"),
+    path("feedback/", feedback.feedback, name="feedback"),
     # SPA module entry (e.g. /workspace/writer/, /workspace/scholar/)
     # Must be last to avoid shadowing the routes above
     path("<str:module>/", views.workspace_shell, name="shell_module"),

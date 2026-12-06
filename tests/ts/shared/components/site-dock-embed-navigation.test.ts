@@ -13,7 +13,7 @@ const ORIGIN = "https://scitex.ai";
 const SETTINGS = "/accounts/settings/ai-providers/";
 
 describe("embedded chat parent navigation", () => {
-  it("accepts only the AI provider settings path on the current origin", () => {
+  it("accepts only the allow-listed settings paths on the current origin", () => {
     expect(
       parentNavigationPath(
         `${SETTINGS}?next=%2Fchat%2F#anthropic`,
@@ -26,8 +26,15 @@ describe("embedded chat parent navigation", () => {
       parentNavigationPath("//attacker.example/steal", ORIGIN),
       parentNavigationPath("javascript:alert(1)", ORIGIN),
       parentNavigationPath("/accounts/settings/ai-providers.evil/", ORIGIN),
-      parentNavigationPath("/accounts/settings/profile/", ORIGIN),
-    ]).toEqual([null, null, null, null, null]);
+      parentNavigationPath("/accounts/settings/profile.evil/", ORIGIN),
+      parentNavigationPath("/accounts/settings/account/delete/", ORIGIN),
+    ]).toEqual([null, null, null, null, null, null]);
+  });
+
+  it("accepts the profile settings page, where an unverified email gets its code", () => {
+    expect(
+      parentNavigationPath("/accounts/settings/profile/#verify-email", ORIGIN),
+    ).toBe("/accounts/settings/profile/#verify-email");
   });
 
   it("rejects cross-origin and untrusted-frame messages", () => {

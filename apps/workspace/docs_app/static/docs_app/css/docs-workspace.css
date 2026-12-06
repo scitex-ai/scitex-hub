@@ -1,7 +1,10 @@
 /* ── Docs Workspace Layout ───────────────────────────────── */
 
-/* Prevent the module pane from scrolling — docs handles its own scroll */
-.ws-module-pane:has(.docs-workspace) {
+/* Prevent the module pane from scrolling — docs handles its own scroll.
+   The shell marks the active module on #workspace-shell (shell.html,
+   workspace-shell.ts); never .ws-module-pane:has(): a :has() on the pane that
+   wraps every app re-checks it on every DOM change inside it. */
+#workspace-shell[data-active-module="docs"] .ws-module-pane {
   overflow: hidden;
 }
 

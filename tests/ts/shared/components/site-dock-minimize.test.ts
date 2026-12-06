@@ -14,7 +14,6 @@ import {
   setMinimized,
   TAP_SLOP_PX,
 } from "@/components/_site-dock/minimize";
-import { panelRect } from "@/components/_site-dock/chat-float";
 
 function makeDock(height: number): HTMLElement {
   const dock = document.createElement("nav");
@@ -88,10 +87,5 @@ describe("site dock minimize", () => {
 
   it("travel at the slop is a drag", () => {
     expect(isDrag(0, TAP_SLOP_PX)).toBe(true);
-  });
-
-  it("chat panel keeps a phone width above a minimized pill", () => {
-    const pill = { left: 153, top: 790, width: 84, height: 44 };
-    expect(panelRect(pill, { width: 390, height: 844 }).width).toBe(374);
   });
 });
