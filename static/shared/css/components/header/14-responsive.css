@@ -462,16 +462,18 @@
 
   /* Align the menu's terminal controls above an expanded bottom dock without
      shrinking the sheet or adding a permanent blank band. Moving or minimizing
-     the dock removes this scroll-only clearance automatically. */
-  body:has(.site-dock:not(.site-dock--floating):not(.site-dock--minimized))
+     the dock removes this scroll-only clearance automatically.
+     html.stx-site-dock-docked comes from site-dock.ts (never body:has(): an
+     ancestor :has() re-checks the whole document on every DOM change). */
+  html.stx-site-dock-docked
     .mobile-header-menu {
     scroll-padding-bottom: var(--site-dock-scroll-clearance);
   }
 
-  body:has(.site-dock:not(.site-dock--floating):not(.site-dock--minimized))
+  html.stx-site-dock-docked
     .mobile-header-menu
     .mobile-menu-item:focus-visible,
-  body:has(.site-dock:not(.site-dock--floating):not(.site-dock--minimized))
+  html.stx-site-dock-docked
     .mobile-header-menu
     > .mobile-menu-item:last-child {
     scroll-margin-bottom: var(--site-dock-scroll-clearance);

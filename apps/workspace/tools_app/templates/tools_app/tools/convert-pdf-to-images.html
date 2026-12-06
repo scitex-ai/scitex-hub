@@ -1,4 +1,6 @@
 {% extends base_template|default:"global_base.html" %}
+{# html.stx-tool-split-page: tool-page.css lets split panels scroll (no html:has()) #}
+{% block html_class %}stx-tool-split-page{% endblock %}
 {% load i18n %}
 
 {% block title %}PDF to Images - Browser Tool | SciTeX{% endblock %}

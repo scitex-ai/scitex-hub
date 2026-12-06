@@ -353,10 +353,13 @@
   }
 
   /* Stacked panels are taller than the screen: let the page scroll instead
-     of the fixed-height desktop frame clipping them. */
-  html:has(.stx-tool-split),
-  html:has(.stx-tool-split) body,
-  .stx-tool:has(.stx-tool-split) {
+     of the fixed-height desktop frame clipping them. html.stx-tool-split-page
+     is rendered by every tool template with .stx-tool-split (block
+     html_class); never html:has(): an ancestor :has() re-checks the whole
+     document on every DOM change. */
+  html.stx-tool-split-page,
+  html.stx-tool-split-page body,
+  html.stx-tool-split-page .stx-tool {
     height: auto !important;
     overflow: visible !important;
   }

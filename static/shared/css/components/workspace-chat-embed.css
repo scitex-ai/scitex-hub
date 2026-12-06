@@ -2,8 +2,10 @@
    small panel. Loaded after workspace-chat-pane*.css so these rules win. */
 
 /* The embed never scrolls as a page; the reserved scrollbar gutter was an
-   empty strip down the panel's right side. */
-html:has(> body.stx-embed) {
+   empty strip down the panel's right side. html.stx-embed-root is rendered
+   with body.stx-embed (global_base.html); never html:has(): an ancestor :has()
+   re-checks the whole document on every DOM change. */
+html.stx-embed-root {
   scrollbar-gutter: auto;
 }
 

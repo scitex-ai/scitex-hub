@@ -53,6 +53,7 @@ import {
   syncDockHeight,
 } from "./_site-dock/minimize";
 import { initOutsidePressCollapse } from "./_site-dock/outside-press";
+import { mirrorDockStateToRoot } from "./_site-dock/root-state";
 import {
   type DockPosition,
   clampDockToViewport,
@@ -131,6 +132,9 @@ class SiteDock {
     if (this.dock.parentElement !== document.body) {
       document.body.appendChild(this.dock);
     }
+    // Page-wide CSS reads the dock state from <html>, never via :has()
+    // (_site-dock/root-state.ts).
+    mirrorDockStateToRoot(this.dock);
     // The template renders the pill (no open-dock flash over the page);
     // apply the saved preference without rewriting it.
     setMinimized(this.dock, readMinimized(), false);

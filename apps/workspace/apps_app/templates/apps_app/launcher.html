@@ -3,6 +3,8 @@
 {% load i18n static vite scitex_project_picker project_next_steps_tags %}
 
 {% block title %}{% trans "Home" %}{% endblock %}
+{# body.has-app-launcher: launcher/mobile.css keys on it (no body:has()) #}
+{% block body_class %}has-app-launcher{% endblock %}
 {% block extra_css %}
     {# Linked DIRECTLY with ?v={{ build_id }}, not through launcher.css's      #}
     {# @import. An @import URL carries no cache-buster, so a phone kept the    #}

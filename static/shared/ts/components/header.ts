@@ -350,9 +350,19 @@ function initializeHeaderCollapse(): void {
   const isCollapsed = isLanding
     ? false
     : localStorage.getItem(HEADER_COLLAPSE_STORAGE_KEY) === "true";
+  // Page-wide CSS (landing section nav) reads the state from <html>, never
+  // via :root:has(.global-header.collapsed): an ancestor :has() re-checks the
+  // whole document on every DOM change.
+  const publishCollapsed = (): void => {
+    document.documentElement.classList.toggle(
+      "global-header-collapsed",
+      header.classList.contains("collapsed"),
+    );
+  };
   if (isCollapsed) {
     header.classList.add("collapsed");
   }
+  publishCollapsed();
 
   // Set initial tooltip
   updateHeaderToggleTooltip(toggleBtn, isCollapsed);
@@ -361,6 +371,7 @@ function initializeHeaderCollapse(): void {
   const doToggle = () => {
     const willCollapse = !header.classList.contains("collapsed");
     header.classList.toggle("collapsed");
+    publishCollapsed();
 
     // Update tooltip dynamically
     updateHeaderToggleTooltip(toggleBtn, willCollapse);
