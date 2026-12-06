@@ -16,8 +16,8 @@ from apps.infra.workspace_app import capabilities
 
 register = template.Library()
 
-MAX_ITEMS = 6
-MAX_APPS = 5
+MAX_ITEMS = 4
+MAX_APPS = 4
 
 
 def capability_context(request) -> dict:

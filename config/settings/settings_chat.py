@@ -72,7 +72,7 @@ SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS = int(
 # (?budget=). PACKAGES narrows the package skills served to the named ones
 # (comma-separated skill names); empty serves every installed package.
 SCITEX_HUB_CAPABILITIES_BUDGET_CHARS = int(
-    _getenv_alias("SCITEX_HUB_CAPABILITIES_BUDGET_CHARS", "16000") or "16000"
+    _getenv_alias("SCITEX_HUB_CAPABILITIES_BUDGET_CHARS", "24000") or "24000"
 )
 SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
     name.strip()

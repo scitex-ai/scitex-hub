@@ -33,7 +33,9 @@ level  action                      package
 2      as level 1                  + every topic file
 =====  ==========================  ============================
 
-Every row carries its measured size. A budget keeps the answer small: rows
+A row leaves out the fields that are null (and ``on_this_page`` and
+``needs_confirmation`` when false), so a level-0 row stays short. Every
+row carries its measured size. A budget keeps the answer small: rows
 are taken in priority order (this page, apps, packages); one that does not
 fit at the requested level is given at level 0, and left out if that does not
 fit either. The first row is always a summary with the totals.
@@ -55,12 +57,16 @@ SCOPES = ("site", "page", "app", "packages")
 LEVELS = (0, 1, 2)
 MAX_TITLE = 80
 MAX_DESCRIPTION = 200
-DEFAULT_BUDGET = 16_000
+DEFAULT_BUDGET = 24_000
 MAX_BUDGET = 400_000
 #: Characters per token used for ``size_tokens``: an estimate, not a count.
 CHARS_PER_TOKEN = 4
 _ID = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f<>`]")
+
+#: A row leaves out a field that is null, and these when they are false:
+#: one line per item must stay one line.
+OMITTED_WHEN_FALSE = ("on_this_page", "needs_confirmation")
 
 _OPERATIONS: dict | None = None
 
@@ -165,7 +171,6 @@ def _row(**fields) -> dict:
         "api": None,
         "detail": None,
         "relations": None,
-        "capabilities_url": None,
         "level": 0,
     }
     row.update(fields)
@@ -195,7 +200,13 @@ def relations_of(module: ModuleConfig, declared: dict, operation) -> dict:
 
 def measured(row: dict) -> dict:
     """``row`` with its own size: characters of its JSON, and a token estimate."""
-    body = {k: v for k, v in row.items() if k not in ("size_chars", "size_tokens")}
+    body = {
+        k: v
+        for k, v in row.items()
+        if k not in ("size_chars", "size_tokens")
+        and v is not None
+        and not (k in OMITTED_WHEN_FALSE and v is False)
+    }
     chars = len(json.dumps(body, ensure_ascii=False, separators=(",", ":")))
     return {**body, "size_chars": chars, "size_tokens": -(-chars // CHARS_PER_TOKEN)}
 
@@ -246,8 +257,6 @@ def app_row(module: ModuleConfig, level: int = 0, *, on_this_page=False) -> dict
         description=_clean(module.ai_hint, MAX_DESCRIPTION),
         page_url=module.get_url(),
         on_this_page=on_this_page,
-        changes_data=False,
-        capabilities_url=f"{API_PATH}?scope=app&app={module.name}&level=1",
         level=level,
     )
 
@@ -269,7 +278,6 @@ def package_rows(level: int = 0, names: set | None = None) -> list:
                     capability_packages.what_of(skill["description"]), MAX_DESCRIPTION
                 ),
                 detail=capability_packages.detail(skill, level),
-                capabilities_url=f"{API_PATH}?scope=packages&packages={name}&level=1",
                 level=level,
             )
         )
@@ -452,9 +460,9 @@ def prompt_lines(path: str) -> str:
     index = operation_index()
     lines = []
     for row in action_rows(module, 0, on_this_page=True):
-        operation = index.get(row["operation"]) if row["operation"] else None
+        operation = index.get(row.get("operation"))
         how = f"{operation.method} {operation.url}" if operation else "in the page only"
-        note = "; changes data, ask the user first" if row["changes_data"] else ""
+        note = "; changes data, ask the user first" if row.get("changes_data") else ""
         lines.append(f"- {row['title']}: {row['description']} ({how}{note})")
     if not lines:
         return ""

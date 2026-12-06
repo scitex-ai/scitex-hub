@@ -10,25 +10,7 @@ from apps.infra.workspace_app import capabilities
 
 API = "/api/v1/hub/capabilities"
 PASSWORD = "TestPass123!"  # pragma: allowlist secret
-ROW_FIELDS = [
-    "api",
-    "app",
-    "capabilities_url",
-    "changes_data",
-    "description",
-    "detail",
-    "id",
-    "kind",
-    "level",
-    "needs_confirmation",
-    "on_this_page",
-    "operation",
-    "page_url",
-    "relations",
-    "size_chars",
-    "size_tokens",
-    "title",
-]
+ALWAYS = {"id", "kind", "title", "description", "level", "size_chars", "size_tokens"}
 
 
 class HubCapabilitiesTest(TestCase):
@@ -79,11 +61,11 @@ class HubCapabilitiesTest(TestCase):
         # Assert
         assert problems == expected
 
-    def test_every_row_has_the_same_fields(self):
+    def test_every_row_has_the_fields_that_are_always_given(self):
         # Arrange
         rows = self._rows(path="/apps/writer/", level=1, budget=400000)
         # Act
-        wrong = [row["id"] for row in rows if sorted(row) != ROW_FIELDS]
+        wrong = [row["id"] for row in rows if not ALWAYS <= set(row)]
         # Assert
         assert wrong == []
 
@@ -137,7 +119,7 @@ class HubCapabilitiesTest(TestCase):
         # Act
         row = rows["writer.compile"]
         # Assert
-        assert (row["operation"], row["api"]) == ("writer.compiles.create", None)
+        assert (row["operation"], "api" in row) == ("writer.compiles.create", False)
 
     def test_level_1_gives_the_api_facts_read_from_the_contract(self):
         # Arrange
@@ -166,7 +148,7 @@ class HubCapabilitiesTest(TestCase):
         # Act
         row = rows["my_projects.list-projects"]
         # Assert
-        assert (row["changes_data"], row["needs_confirmation"]) == (False, False)
+        assert (row["changes_data"], "needs_confirmation" in row) == (False, False)
 
     def test_a_page_only_action_has_no_operation(self):
         # Arrange
@@ -174,7 +156,7 @@ class HubCapabilitiesTest(TestCase):
         # Act
         row = rows["writer.edit-sections"]
         # Assert
-        assert (row["operation"], row["changes_data"]) == (None, None)
+        assert ("operation" in row, "changes_data" in row) == (False, False)
 
     def test_the_site_scope_lists_apps_and_packages(self):
         # Arrange
@@ -190,7 +172,7 @@ class HubCapabilitiesTest(TestCase):
         # Act
         row = rows["package.scitex-stats"]
         # Assert
-        assert (bool(row["description"]), row["detail"]) == (True, None)
+        assert (bool(row["description"]), "detail" in row) == (True, False)
 
     def test_a_package_row_grows_with_the_level(self):
         # Arrange
@@ -360,3 +342,13 @@ def _capability_context(request) -> dict:
     from apps.infra.llm_app.templatetags.page_capabilities import capability_context
 
     return capability_context(request)
+
+
+class HubCapabilitiesBudgetTest(TestCase):
+    def test_the_default_budget_holds_the_whole_site_at_level_0(self):
+        # Arrange
+        budget = capabilities.default_budget()
+        # Act
+        summary = capabilities.rows_for(budget=budget)[0]
+        # Assert
+        assert summary["left_out"] == []
