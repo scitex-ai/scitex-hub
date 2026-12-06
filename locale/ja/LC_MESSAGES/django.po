@@ -6051,6 +6051,10 @@ msgstr "サンプルデータを開く"
 msgid "Make your first figure"
 msgstr "最初の図を作成"
 
+#: apps/infra/project_app/services/next_steps.py
+msgid "Make a figure"
+msgstr "図を作成"
+
 #: apps/workspace/apps_app/services/first_run.py
 msgid "Compile your first PDF"
 msgstr "最初の PDF をコンパイル"
