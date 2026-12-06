@@ -66,4 +66,19 @@ SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS = int(
 )
 
 
+# Site guide: what GET /api/v1/hub/capabilities serves (the same rows feed the
+# chat's "What can I do here?"). The budget is the most characters one answer
+# holds when the request names none; a request may ask for less or more
+# (?budget=). PACKAGES narrows the package skills served to the named ones
+# (comma-separated skill names); empty serves every installed package.
+SCITEX_HUB_CAPABILITIES_BUDGET_CHARS = int(
+    _getenv_alias("SCITEX_HUB_CAPABILITIES_BUDGET_CHARS", "16000") or "16000"
+)
+SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_PACKAGES", "") or "").split(",")
+    if name.strip()
+)
+
+
 # EOF

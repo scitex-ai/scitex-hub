@@ -16,6 +16,31 @@
   "body_class": "writer-page",
   "partial_template": "writer_app/writer_partial.html",
   "context_builder": "apps.workspace.writer_app.views.index.main.build_writer_context",
+  "actions": [
+    {
+      "id": "compile",
+      "next": ["writer.read-compile", "live-paper.read-paper"],
+      "title": "Compile the manuscript to PDF",
+      "description": "Build the PDF from the LaTeX source.",
+      "operation": "writer.compiles.create"
+    },
+    {
+      "id": "read-compile",
+      "title": "Get the PDF and the log",
+      "description": "Open the result of a finished compile.",
+      "operation": "writer.compiles.get"
+    },
+    {
+      "id": "edit-sections",
+      "title": "Edit the manuscript",
+      "description": "Write each section in LaTeX with a live PDF preview."
+    },
+    {
+      "id": "add-reference",
+      "title": "Add a reference",
+      "description": "Add an entry to the bibliography and cite it."
+    }
+  ],
   "ai_hint": "Scientific writing.",
   "allowed_extensions": [
     ".tex",

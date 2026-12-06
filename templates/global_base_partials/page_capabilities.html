@@ -1,0 +1,27 @@
+{% load i18n %}
+{% if capability_actions or capability_apps %}
+    <section class="page-capabilities" data-page-capabilities aria-label="{% trans 'What can I do here?' %}">
+        <h2 class="page-capabilities-title">{% trans "What can I do here?" %}</h2>
+        <ul class="page-capabilities-list">
+            {% for item in capability_actions %}
+                <li>
+                    <button type="button"
+                            class="page-capabilities-item"
+                            data-capability-id="{{ item.id }}"
+                            data-capability-prompt="{% blocktrans with title=item.title %}Help me: {{ title }}{% endblocktrans %}">
+                        <span class="page-capabilities-item-title">{{ item.title }}</span>
+                        <span class="page-capabilities-item-text">{{ item.description }}</span>
+                    </button>
+                </li>
+            {% endfor %}
+            {% for item in capability_apps %}
+                <li>
+                    <a class="page-capabilities-item" href="{{ item.page_url }}" data-capability-id="{{ item.id }}">
+                        <span class="page-capabilities-item-title">{{ item.title }}</span>
+                        <span class="page-capabilities-item-text">{{ item.description }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

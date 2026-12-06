@@ -27,14 +27,10 @@ def _clean(value, limit: int) -> str:
 
 
 def _app_for_path(path: str) -> str:
-    from apps.infra.workspace_app.registry import get_all_modules
+    from apps.infra.workspace_app.capabilities import app_for_path
 
-    best, best_len = "", 0
-    for module in get_all_modules():
-        url = module.get_url().rstrip("/")
-        if url and (path == url or path.startswith(url + "/")) and len(url) > best_len:
-            best, best_len = module.name, len(url)
-    return best
+    module = app_for_path(path)
+    return module.name if module else ""
 
 
 @lru_cache(maxsize=1)
@@ -67,10 +63,14 @@ def page_context_prompt(context: dict) -> str:
     title = _clean(context.get("ctx_title"), MAX_TITLE) or path
     app = _app_for_path(path)
     where = f"The user is on {title} ({path})" + (f", app {app}" if app else "")
+    from apps.infra.workspace_app.capabilities import prompt_lines
+
+    actions = prompt_lines(path)
     return (
         "You are the SciTeX Cloud guide and know how to use the whole platform. "
         f"{where}. Help them with what they can do on this page.\n\n"
-        f"{hub_apps_summary()}\n\n"
+        + (f"{actions}\n\n" if actions else "")
+        + f"{hub_apps_summary()}\n\n"
     )
 
 
