@@ -72,11 +72,18 @@ function strings(): typeof FALLBACK {
   };
 }
 
-function headerBottom(): number {
-  const header = document.querySelector<HTMLElement>(".global-header, [data-site-header]");
-  if (!header) return 0;
-  const bottom = header.getBoundingClientRect().bottom;
-  return bottom > 0 && bottom < 200 ? bottom : 0;
+/**
+ * Put the banner IN the page flow right under the site header (after the
+ * server's messages, where Django alerts already sit), so it pushes the
+ * content down instead of covering the page title. Pages without the
+ * header (embedded tools) get it at the top of <body>.
+ */
+function placeBanner(banner: HTMLElement): void {
+  const anchor =
+    document.querySelector<HTMLElement>(".django-messages-container") ||
+    document.querySelector<HTMLElement>(".global-header, [data-site-header]");
+  if (anchor && anchor.parentElement) anchor.after(banner);
+  else document.body.prepend(banner);
 }
 
 function showBanner(detail: string, kind: string): void {
@@ -93,12 +100,12 @@ function showBanner(detail: string, kind: string): void {
   banner.setAttribute("aria-live", "assertive");
   banner.setAttribute("data-kind", kind);
   banner.style.cssText = [
-    "position:fixed",
-    "left:50%",
-    "transform:translateX(-50%)",
-    "top:" + (headerBottom() + 8) + "px",
-    "z-index:99999",
-    // The box never swallows taps meant for the page under it; the
+    // In the flow (see placeBanner): it takes space, never overlays.
+    "position:relative",
+    "z-index:2",
+    "flex:none",
+    "margin:8px auto",
+    // Kept from the floating version: the box never swallows taps; the
     // controls opt back in.
     "pointer-events:none",
     "box-sizing:border-box",
@@ -171,7 +178,7 @@ function showBanner(detail: string, kind: string): void {
   more.append(summary, code);
 
   banner.append(row, more);
-  document.body.append(banner);
+  placeBanner(banner);
 }
 
 function isOptionalAnalyticsScript(el: HTMLElement, src: string): boolean {

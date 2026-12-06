@@ -185,15 +185,36 @@ describe("load-error-banner: no page fails silently (2026-12-06)", () => {
     s.dispatchEvent(new Event("error"));
   }
 
-  it("sits at the top, under the site header, not on the bottom nav", async () => {
+  it("sits in the flow right under the site header, pushing content down", async () => {
     await importFresh();
-    const header = document.createElement("header");
-    header.className = "global-header";
-    document.body.append(header);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<header class="global-header"></header><main><h1>Title</h1></main>',
+    );
     failScript("https://scitex.example/static/vite/app.js");
-    const style = (banner()?.getAttribute("style") ?? "").replace(/\s+/g, "");
-    expect(style).toMatch(/top:\d+px/);
+    const el = banner();
+    expect(el?.previousElementSibling?.className).toBe("global-header");
+    expect(el?.nextElementSibling?.tagName).toBe("MAIN");
+    const style = (el?.getAttribute("style") ?? "").replace(/\s+/g, "");
+    expect(style).not.toContain("position:fixed");
     expect(style).not.toContain("bottom:");
+  });
+
+  it("goes after the server's messages when there are any", async () => {
+    await importFresh();
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<header class="global-header"></header><div class="django-messages-container"></div><main></main>',
+    );
+    failScript("https://scitex.example/static/vite/app.js");
+    expect(banner()?.previousElementSibling?.className).toBe("django-messages-container");
+  });
+
+  it("goes to the top of the page when there is no site header (embedded tools)", async () => {
+    await importFresh();
+    document.body.insertAdjacentHTML("beforeend", "<main></main>");
+    failScript("https://scitex.example/static/vite/app.js");
+    expect(document.body.firstElementChild?.id).toBe("stx-load-error-banner");
   });
 
   it("says one short thing with one action, and keeps the detail collapsed", async () => {

@@ -29,15 +29,18 @@ def test_a_blocked_page_script_shows_the_banner(request, fixture, screenshot):
     banner = _banner_after_blocking(page)
     box = banner.bounding_box()
     width = page.viewport_size["width"]
+    title = page.locator("h1").first.bounding_box()
     screenshot(page, f"load_error_banner_{fixture}")
-    # Assert -- shown once, at the top, inside the screen, with a Reload action.
+    # Assert -- shown once, at the top, inside the screen, with a Reload
+    # action, and above the page title instead of covering it.
     assert (
         page.locator(BANNER).count(),
         box["y"] < page.viewport_size["height"] / 3,
         box["x"] >= 0 and box["x"] + box["width"] <= width,
         banner.get_by_role("button", name="Reload").is_visible(),
         banner.get_attribute("role"),
-    ) == (1, True, True, True, "alert")
+        title is None or title["y"] >= box["y"] + box["height"],
+    ) == (1, True, True, True, "alert", True)
 
 
 @pytest.mark.parametrize("fixture", ["desktop_page", "mobile_page"])
