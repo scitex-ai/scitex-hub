@@ -50,6 +50,10 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
+    # App pages of a project whose creation is still running answer a short
+    # self-reloading "Preparing your project" page instead of a half-made
+    # workspace. After Authentication (needs the final request.user).
+    "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
     # Desktop 90% content frame for leaf apps that render scitex-ui's own shell.
     "apps.infra.workspace_app.middleware_site_content_frame.SiteContentFrameMiddleware",
     # Generic mount-policy guard for plugin apps (scitex.apps): enforces each
