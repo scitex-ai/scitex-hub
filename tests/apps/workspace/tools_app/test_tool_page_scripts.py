@@ -23,6 +23,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from apps.infra.public_app.templatetags import vite
 from apps.workspace.tools_app.urls import urlpatterns
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -57,6 +58,10 @@ def production_scripts(settings, tmp_path):
     The manifest has one entry per TypeScript source in the repo, which is
     what the build emits. ``apps`` points at the real tree because the tag
     finds an app's folder (workspace/ or infra/) under BASE_DIR.
+
+    The tag caches that folder per app for the whole process. Another test
+    that pointed BASE_DIR elsewhere can leave "public_app -> apps/" behind
+    (seen in CI under xdist), so the cache is emptied before and after.
     """
     (tmp_path / "apps").symlink_to(ROOT / "apps")
     manifest = tmp_path / "staticfiles" / "vite" / ".vite" / "manifest.json"
@@ -66,7 +71,9 @@ def production_scripts(settings, tmp_path):
     settings.BASE_DIR = tmp_path
     settings.DEBUG = False
     settings.VITE_USE_BUILD = True
-    return entries
+    vite._app_group_cache.clear()
+    yield entries
+    vite._app_group_cache.clear()
 
 
 @pytest.fixture
@@ -107,7 +114,12 @@ def test_the_password_page_gets_its_built_script(production_scripts, signed_in):
     # Act
     html = signed_in.get(url).content.decode()
     # Assert
-    assert _built_name("apps/workspace/tools_app/static/tools_app/ts/password-generator.ts") in html
+    assert (
+        _built_name(
+            "apps/workspace/tools_app/static/tools_app/ts/password-generator.ts"
+        )
+        in html
+    )
 
 
 def test_the_qr_page_loads_the_vendored_library_not_a_cdn():
