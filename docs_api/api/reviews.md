@@ -93,7 +93,7 @@ curl -X POST -H "$H" -H "Idempotency-Key: $(uuidgen)" \
 The same operations are MCP tools on `{{ api_base_url }}/api/v1/mcp`:
 `hub_submissions_list`, `hub_submissions_create`, `hub_submissions_close`,
 `hub_reviews_list`, `hub_reviews_get`, `hub_reviews_create`,
-`hub_reviews_update`, `hub_review-replies_create`.
+`hub_reviews_update`, `hub_review_replies_create`.
 
 ## Errors
 
