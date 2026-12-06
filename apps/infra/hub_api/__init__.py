@@ -23,6 +23,8 @@ from . import (
     _events,
     _export,
     _files,
+    _password_rules,
+    _passwords,
     _projects,
     _tokens,
     _uploads,
@@ -39,6 +41,8 @@ OPERATIONS = (
     *_docks.OPERATIONS,
     *_changes.OPERATIONS,
     *_export.OPERATIONS,
+    *_password_rules.OPERATIONS,
+    *_passwords.OPERATIONS,
 )
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)

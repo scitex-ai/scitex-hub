@@ -70,4 +70,8 @@ MIDDLEWARE = [
     # also carry Deprecation / Sunset / Link headers pointing at their v1
     # successor (families in config/api_surface.py LEGACY_DEPRECATIONS).
     "scitex_sdk.app.api_deprecation.LegacyApiDeprecationMiddleware",
+    # Every /api/v1/ answer is `Cache-Control: no-store` unless it says
+    # otherwise: an answer may hold a one-time value (a new token, a generated
+    # password). See config/api_no_store.py.
+    "config.api_no_store.ApiNoStoreMiddleware",
 ]
