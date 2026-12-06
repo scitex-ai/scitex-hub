@@ -720,7 +720,8 @@ RUN uv pip install --system --no-cache \
     # shows on phones.
     # 2.49.17 (scitex-writer PR #604): page refusals are HTML pages; the
     # preview cache follows the claim values; readable phone PDF.
-    "scitex-writer==2.49.17" \
+    # 2.49.18 (scitex-writer PR #607): JSON refusals kept for JSON clients.
+    "scitex-writer==2.49.18" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
