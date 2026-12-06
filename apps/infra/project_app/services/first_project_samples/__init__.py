@@ -12,8 +12,9 @@ At creation the Hub runs that script once (``record_starter_run``), as a
 normal Python run in the new project, bound to the project's own Clew store,
 the store a researcher's runs use. So the abstract's numbers trace back to
 data -> script -> figure/summary from the first visit. Without a project
-store nothing runs: the project keeps the plain-number abstract, and running
-the script later records it.
+store the script still runs, unrecorded (``--no-claims``, capture off, no
+store opened), so the project has its figure; the abstract keeps plain
+numbers, and running the script later with a store records the claims.
 """
 
 import logging
@@ -107,41 +108,55 @@ INHERITED_ENV = (
 )
 
 
-def _store_env(access) -> dict:
-    """A minimal environment for the run, bound to the project's store only."""
+def _run_env(access=None) -> dict:
+    """A minimal environment for the run; bound to the project's store if any."""
     env = {name: os.environ[name] for name in INHERITED_ENV if name in os.environ}
     env["MPLBACKEND"] = "Agg"
-    env["SCITEX_STORE_DSN"] = access.dsn
-    env["SCITEX_CLEW_PROJECT"] = access.project_scope
+    if access is not None:
+        env["SCITEX_STORE_DSN"] = access.dsn
+        env["SCITEX_CLEW_PROJECT"] = access.project_scope
     return env
 
 
-def record_first_project_run(request, project, project_path) -> bool:
-    """Run the starter script once, recorded in the project's own Clew store.
-
-    Returns True when the run was recorded. No store for the project (or the
-    host has none) means no run; any failure is logged and leaves the plain
-    abstract in place, never failing project creation.
-    """
+def _project_store(request, project):
     from scitex_sdk.host import CapabilityUnavailable, store_access
-    from scitex_template import record_starter_run
+
+    try:
+        return store_access(request, f"{project.owner.username}/{project.slug}")
+    except CapabilityUnavailable as exc:
+        logger.info("No project store for %s: %s", project.slug, exc)
+        return None
+
+
+def record_first_project_run(request, project, project_path) -> bool:
+    """Run the starter script once; recorded in the project's own Clew store.
+
+    Returns True when the run was recorded and its claims registered. With
+    no store for the project the script runs unrecorded (figure and summary,
+    no claims, no store opened) and this returns False. A failure is logged
+    and leaves the plain abstract in place, never failing project creation.
+    """
+    from scitex_template import record_starter_run, run_starter_pipeline
 
     project_path = Path(project_path)
+    access = _project_store(request, project)
     try:
-        access = store_access(request, f"{project.owner.username}/{project.slug}")
-    except CapabilityUnavailable as exc:
-        logger.info(
-            "Starter run skipped for %s: no project store (%s)", project_path, exc
-        )
-        return False
-    try:
-        outcome = record_starter_run(
-            project_path,
-            project_path / WRITER_WORKSPACE_RELPATH,
-            env=_store_env(access),
-            python=sys.executable,
-            timeout=STARTER_RUN_TIMEOUT_SECONDS,
-        )
+        if access is None:
+            outcome = run_starter_pipeline(
+                project_path,
+                env=_run_env(),
+                python=sys.executable,
+                timeout=STARTER_RUN_TIMEOUT_SECONDS,
+                record=False,
+            )
+        else:
+            outcome = record_starter_run(
+                project_path,
+                project_path / WRITER_WORKSPACE_RELPATH,
+                env=_run_env(access),
+                python=sys.executable,
+                timeout=STARTER_RUN_TIMEOUT_SECONDS,
+            )
     except Exception:  # noqa: BLE001 - creation never fails on the sample run
         logger.exception("Starter run failed for %s", project_path)
         return False
@@ -152,6 +167,9 @@ def record_first_project_run(request, project, project_path) -> bool:
             outcome.reason,
             outcome.output,
         )
+        return False
+    if access is None:
+        logger.info("Ran the starter unrecorded for %s (no project store)", project_path)
         return False
     logger.info("Recorded the starter run for %s", project_path)
     return True

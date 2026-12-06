@@ -138,7 +138,17 @@ def test_minimal_project_abstract_is_no_longer_the_placeholder(minimal_project):
 
 
 @override_settings(SCITEX_APP_MODE="hub", SCITEX_PROJECT_STORE=None)
-def test_without_a_project_store_the_starter_does_not_run(minimal_project):
+def test_without_a_project_store_the_sample_figure_is_still_made(minimal_project):
+    # Arrange
+    record_first_project_run(_request(), _project(), minimal_project)
+    # Act
+    recipe = minimal_project / "figures" / "sample_plot.yaml"
+    # Assert
+    assert recipe.is_file()
+
+
+@override_settings(SCITEX_APP_MODE="hub", SCITEX_PROJECT_STORE=None)
+def test_without_a_project_store_the_starter_is_not_recorded(minimal_project):
     # Arrange
     request, project = _request(), _project()
     # Act
