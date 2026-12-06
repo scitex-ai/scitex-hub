@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-11-14 17:45:00 (ywatanabe)"
 # File: ./apps/workspace_app/models.py
@@ -7,9 +6,11 @@
 Workspace models for tracking user container state
 """
 
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class UserWorkspace(models.Model):
@@ -64,6 +65,24 @@ class UserWorkspace(models.Model):
         self.is_running = False
         self.last_stopped_at = timezone.now()
         self.save(update_fields=["is_running", "last_stopped_at"])
+
+
+class WorkspaceFeedback(models.Model):
+    """A private problem report or suggestion from a signed-in user."""
+
+    class Kind(models.TextChoices):
+        PROBLEM = "problem", _("Problem")
+        SUGGESTION = "suggestion", _("Suggestion")
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_feedback"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    message = models.TextField(max_length=4000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
 
 
 # EOF
