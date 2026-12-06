@@ -715,7 +715,10 @@ RUN uv pip install --system --no-cache \
     # claim store builds the PDF; "Link to source" registers a claim from the editor.
     # 2.49.15 (scitex-writer PR #600): workspaces carry only the manuscript
     # tree, not the writer repository; no absolute template links.
-    "scitex-writer==2.49.15" \
+    # 2.49.16 (scitex-writer PR #602): section previews load the claim macros
+    # (no "exit code 12" on a new project); Compile fits a narrow container and
+    # shows on phones.
+    "scitex-writer==2.49.16" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
