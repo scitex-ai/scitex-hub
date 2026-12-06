@@ -55,7 +55,9 @@ class StaffClientTestCase(TestCase):
         staff = get_user_model().objects.create_user(
             username="status-chart-staff", password="x", is_staff=True
         )
-        self.client.force_login(staff)
+        from tests.mfa_session import force_login_with_mfa
+
+        force_login_with_mfa(self.client, staff)
 
 
 def code_lines_naming(source: str, names: tuple[str, ...]) -> list[str]:
@@ -93,9 +95,7 @@ def import_error_of(module_name: str) -> ImportError | None:
     return None
 
 
-def seed_metrics(
-    minutes: int, step_seconds: int, ends_minutes_ago: int = 0
-) -> None:
+def seed_metrics(minutes: int, step_seconds: int, ends_minutes_ago: int = 0) -> None:
     """Insert monotonically increasing ServerMetrics rows over a window.
 
     ``ends_minutes_ago`` moves the whole run back in time so a STALE table

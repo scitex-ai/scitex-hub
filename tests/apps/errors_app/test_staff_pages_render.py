@@ -7,6 +7,8 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from tests.mfa_session import force_login_with_mfa
+
 pytestmark = pytest.mark.django_db
 
 
@@ -17,7 +19,7 @@ def admin_client(client, django_user_model):
     )
     user.is_staff = user.is_superuser = True
     user.save()
-    client.force_login(user)
+    force_login_with_mfa(client, user)
     return client
 
 

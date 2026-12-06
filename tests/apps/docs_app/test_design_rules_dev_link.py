@@ -8,6 +8,7 @@ import pytest
 from django.urls import reverse
 
 from tests.apps.dev_app.dev_tools_urlconf import dev_tools_enabled_urlconf
+from tests.mfa_session import force_login_with_mfa
 
 DESIGN_LINK = 'href="/dev/design/"'
 
@@ -17,7 +18,7 @@ def staff_client(client, django_user_model):
     user = django_user_model.objects.create_user(
         username="docs-staff", password="docs-staff-pass", is_staff=True
     )
-    client.force_login(user)
+    force_login_with_mfa(client, user)
     return client
 
 

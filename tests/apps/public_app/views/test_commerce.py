@@ -23,6 +23,8 @@ import time
 import pytest
 from django.urls import reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 TEST_WEBHOOK_SECRET = (
     "whsec_test_secret_for_signature_checks"  # pragma: allowlist secret
 )
@@ -70,12 +72,12 @@ def _post_webhook(client, payload: bytes, signature: str = None):
 
 @pytest.fixture
 def staff_client(client, django_user_model):
-    django_user_model.objects.create_user(
+    user = django_user_model.objects.create_user(
         username="operator-staff",
         password="test-password-123",
         is_staff=True,
     )
-    client.login(username="operator-staff", password="test-password-123")
+    force_login_with_mfa(client, user)
     return client
 
 

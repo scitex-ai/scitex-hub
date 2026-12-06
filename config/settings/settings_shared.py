@@ -241,6 +241,9 @@ THIRD_PARTY_APPS = [
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
+    # TOTP + recovery codes; REQUIRED for staff (config/settings/settings_auth.py
+    # MFA_* and apps/infra/auth_app/mfa_policy.py).
+    "allauth.mfa",
     "allauth.socialaccount.providers.google",
     "allauth.socialaccount.providers.orcid",
     "oauth2_provider",

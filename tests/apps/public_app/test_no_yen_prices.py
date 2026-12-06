@@ -16,6 +16,8 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 TEMPLATES = Path(__file__).resolve().parents[3] / "apps" / "infra" / "public_app"
 PAGES = (
     "templates/public_app/pages/pricing.html",
@@ -62,7 +64,7 @@ def test_rendered_plan_pages_show_no_yen_price_even_with_subscriptions_on(
         is_staff=True,  # pragma: allowlist secret
     )
     client = Client()
-    client.force_login(staff)
+    force_login_with_mfa(client, staff)
     names = ("public_app:pricing", "public_app:tokushoho", "public_app:tokushoho_en")
     # Act
     pages = {name: client.get(reverse(name)).content.decode("utf-8") for name in names}

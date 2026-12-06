@@ -40,6 +40,7 @@ from apps.workspace.apps_app.views.launcher_order import (
     DEFAULT_LAUNCHER_ORDER,
     default_order_value,
 )
+from tests.mfa_session import force_login_with_mfa
 from tests.tracked_source import tracked_source_files
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -155,7 +156,7 @@ class GridLauncherTest(TestCase):
 
     def test_mobile_dock_offers_my_projects(self):
         # Arrange
-        self.client.force_login(self.staff)
+        force_login_with_mfa(self.client, self.staff)
         # Act
         response = self.client.get("/apps/my-projects/")
         # Assert
@@ -163,7 +164,7 @@ class GridLauncherTest(TestCase):
 
     def test_mobile_menu_does_not_duplicate_my_projects(self):
         # Arrange
-        self.client.force_login(self.staff)
+        force_login_with_mfa(self.client, self.staff)
         # Act
         response = self.client.get("/apps/my-projects/")
         # Assert

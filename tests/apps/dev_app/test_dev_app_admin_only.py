@@ -19,6 +19,7 @@ from django.urls import reverse
 
 from apps.workspace.dev_app.access import dev_admin_only
 from tests.apps.dev_app.dev_tools_urlconf import dev_tools_enabled_urlconf
+from tests.mfa_session import force_login_with_mfa
 
 DEV_PATHS = [
     "/dev/",
@@ -88,7 +89,7 @@ class TestDisabledByDefault:
     @pytest.mark.parametrize("path", DEV_PATHS)
     def test_staff_gets_404(self, client, staff_user, path):
         # Arrange
-        client.force_login(staff_user)
+        force_login_with_mfa(client, staff_user)
         # Act
         response = client.get(path)
         # Assert
@@ -162,7 +163,7 @@ class TestEnabledIsStaffOnly:
 
     def test_staff_reads_console_logs(self, client, staff_user):
         # Arrange
-        client.force_login(staff_user)
+        force_login_with_mfa(client, staff_user)
         # Act
         response = client.get(CONSOLE_LOGS)
         # Assert
@@ -170,7 +171,7 @@ class TestEnabledIsStaffOnly:
 
     def test_staff_design_page_is_200(self, client, staff_user):
         # Arrange
-        client.force_login(staff_user)
+        force_login_with_mfa(client, staff_user)
         # Act
         response = client.get("/dev/design/")
         # Assert
@@ -178,7 +179,7 @@ class TestEnabledIsStaffOnly:
 
     def test_bad_lines_parameter_is_400(self, client, staff_user):
         # Arrange
-        client.force_login(staff_user)
+        force_login_with_mfa(client, staff_user)
         # Act
         response = client.get(CONSOLE_LOGS, {"lines": "many"})
         # Assert
@@ -192,7 +193,7 @@ def two_staff_uploads(client, django_user_model, dev_tools_on):
     bob = _make_user(django_user_model, "dev-bob", is_staff=True)
     markers = {"alice": f"alice-{uuid.uuid4().hex}", "bob": f"bob-{uuid.uuid4().hex}"}
     for user, name in ((alice, "alice"), (bob, "bob")):
-        client.force_login(user)
+        force_login_with_mfa(client, user)
         _upload(client, markers[name])
     return {"alice": alice, "bob": bob}, markers
 
@@ -203,7 +204,7 @@ class TestConsoleLogsAreOwnerScoped:
     def test_reader_sees_own_line(self, client, two_staff_uploads, reader):
         # Arrange
         users, markers = two_staff_uploads
-        client.force_login(users[reader])
+        force_login_with_mfa(client, users[reader])
         # Act
         logs = _read_logs(client)
         # Assert
@@ -215,7 +216,7 @@ class TestConsoleLogsAreOwnerScoped:
     ):
         # Arrange
         users, markers = two_staff_uploads
-        client.force_login(users[reader])
+        force_login_with_mfa(client, users[reader])
         # Act
         logs = _read_logs(client)
         # Assert
@@ -228,9 +229,9 @@ class TestConsoleLogsAreOwnerScoped:
         mallory = _make_user(django_user_model, "dev-mallory", is_staff=True)
         victim = _make_user(django_user_model, "dev-victim", is_staff=True)
         marker = f"forged-{uuid.uuid4().hex}"
-        client.force_login(mallory)
+        force_login_with_mfa(client, mallory)
         _upload(client, f"ok\n[2026-01-01 00:00:00] ERROR: uid={victim.pk} {marker}")
-        client.force_login(victim)
+        force_login_with_mfa(client, victim)
         # Act
         logs = _read_logs(client)
         # Assert
@@ -251,7 +252,7 @@ class TestFooterDevLinks:
     @pytest.mark.parametrize("link", DEV_LINKS)
     def test_staff_footer_lacks_dev_link_when_disabled(self, client, staff_user, link):
         # Arrange
-        client.force_login(staff_user)
+        force_login_with_mfa(client, staff_user)
         # Act
         content = client.get(reverse("public_app:about")).content.decode("utf-8")
         # Assert
@@ -262,7 +263,7 @@ class TestFooterDevLinks:
         self, client, staff_user, dev_tools_on, link
     ):
         # Arrange
-        client.force_login(staff_user)
+        force_login_with_mfa(client, staff_user)
         # Act
         content = client.get(reverse("public_app:about")).content.decode("utf-8")
         # Assert

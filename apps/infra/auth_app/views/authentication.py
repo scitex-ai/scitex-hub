@@ -10,6 +10,7 @@ from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
 
 from ..forms import LoginForm, SignupForm
+from ..mfa_policy import begin_login, has_mfa, mfa_required
 from ..models import CODE_VALIDITY, PendingSignup, UserProfile
 
 #: How long a code is valid, RENDERED FROM THE MODEL'S OWN CONSTANT rather than
@@ -410,6 +411,22 @@ def login_view(request):
 
             # Authenticate user
             user = authenticate(request, username=username, password=password)
+
+            if user is not None and (mfa_required(user) or has_mfa(user)):
+                # Staff (MFA mandatory) and any account with a second factor
+                # sign in through allauth's login flow, whose MFA stage asks
+                # for the TOTP / recovery code BEFORE the session is logged
+                # in. Ordinary accounts keep the direct path below unchanged.
+                # The expiry set now survives login()'s session-key cycle.
+                if not form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(0)
+                response = begin_login(
+                    request,
+                    user,
+                    redirect_url=resolve_post_login_url(user, raw_next, request),
+                )
+                response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
+                return response
 
             if user is not None:
                 login(request, user)

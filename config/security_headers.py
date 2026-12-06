@@ -14,6 +14,7 @@ import logging
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponsePermanentRedirect
 
 from apps.client_ip import get_client_ip
@@ -160,11 +161,20 @@ def ip_in_networks(ip: str, networks: list[str]) -> bool:
 
 class AdminAccessMiddleware:
     """404 for every admin URL unless the user is active staff (and, when
-    ADMIN_ALLOWED_NETWORKS is set, the client is inside one of them).
+    ADMIN_ALLOWED_NETWORKS is set, the client is inside one of them); 403 for
+    staff whose session has not completed MFA.
 
     A 404 rather than the admin login form: anonymous visitors cannot tell
     the admin exists and get no password form to try. Must run after the
     authentication middlewares so request.user is final.
+
+    The MFA check reads allauth's per-session authentication record, so
+    "the user owns a TOTP device" is not enough: THIS session must have
+    verified a code. It is deliberately independent of
+    ``auth_app.mfa_policy.StaffMFAMiddleware`` (which normally redirects such
+    a session first) so the admin stays closed if that middleware is removed,
+    reordered, or skipped -- e.g. for a staff identity resolved from a bearer
+    token, which has no session and therefore never has an MFA record.
     """
 
     def __init__(self, get_response):
@@ -187,4 +197,10 @@ class AdminAccessMiddleware:
                 allowed = ip_in_networks(get_client_ip(request), self.networks)
             if not allowed:
                 raise Http404()
+            from apps.infra.auth_app.mfa_policy import session_completed_mfa
+
+            if not session_completed_mfa(request, user):
+                raise PermissionDenied(
+                    "The admin requires two-factor authentication in this session."
+                )
         return self.get_response(request)

@@ -26,6 +26,7 @@ from django.test import TestCase
 
 from apps.infra.public_app.views.status.api import aggregate
 from apps.infra.public_app.views.status.public_status import PUBLIC_STATUS_CACHE_KEY
+from tests.mfa_session import force_login_with_mfa
 
 SERVER_STATUS_API = "/api/server-status/"
 HISTORY_API = "/api/server-metrics/history/"
@@ -48,9 +49,16 @@ PUBLIC_STATUS_FIXTURE = {
 }
 
 FULL_STATUS_DATA = {
-    "unknown_checks": [{"name": "SLURM", "check": "check_slurm_status", "message": "x"}],
+    "unknown_checks": [
+        {"name": "SLURM", "check": "check_slurm_status", "message": "x"}
+    ],
     "services": [
-        {"name": "django", "status": "running", "health_class": "healthy", "image": "hub:1.2.3"}
+        {
+            "name": "django",
+            "status": "running",
+            "health_class": "healthy",
+            "image": "hub:1.2.3",
+        }
     ],
     "ssh_services": [],
     "api_services": [
@@ -61,7 +69,11 @@ FULL_STATUS_DATA = {
             "url": "http://10.0.0.5:3000",
         }
     ],
-    "database": {"status": "connected", "health_class": "healthy", "name": "scitex_prod"},
+    "database": {
+        "status": "connected",
+        "health_class": "healthy",
+        "name": "scitex_prod",
+    },
     "redis": {},
     "disk": {"percent_used": 55.0},
     "system": {"cpu_percent": 12.5, "memory_percent": 40.0},
@@ -70,7 +82,9 @@ FULL_STATUS_DATA = {
 
 
 def _make_user(username, **flags):
-    return get_user_model().objects.create_user(username=username, password="x", **flags)
+    return get_user_model().objects.create_user(
+        username=username, password="x", **flags
+    )
 
 
 class _SeededPublicStatus(TestCase):
@@ -120,20 +134,22 @@ class HostMetricsApisAreAdminOnlyTest(TestCase):
 
     def test_staff_server_status_api_is_200(self):
         # Arrange
-        self.client.force_login(_make_user("staff-user", is_staff=True))
+        force_login_with_mfa(self.client, _make_user("staff-user", is_staff=True))
         # Act
         response = self.client.get(SERVER_STATUS_API)
         # Assert
         assert response.status_code == 200
 
     def test_staff_server_status_api_has_no_visitor_capacity_fields(self):
-        self.client.force_login(_make_user("staff-capacity-user", is_staff=True))
+        force_login_with_mfa(
+            self.client, _make_user("staff-capacity-user", is_staff=True)
+        )
         body = json.loads(self.client.get(SERVER_STATUS_API).content)
         assert not any(key.startswith("visitor_pool") for key in body)
 
     def test_superuser_server_status_api_is_200(self):
         # Arrange
-        self.client.force_login(_make_user("root-user", is_superuser=True))
+        force_login_with_mfa(self.client, _make_user("root-user", is_superuser=True))
         # Act
         response = self.client.get(SERVER_STATUS_API)
         # Assert
@@ -272,7 +288,10 @@ class StatusApiRedactionTest(TestCase):
         # Act
         redacted = aggregate.redact_for_public(data)
         # Assert
-        assert redacted["database"] == {"status": "connected", "health_class": "healthy"}
+        assert redacted["database"] == {
+            "status": "connected",
+            "health_class": "healthy",
+        }
 
     def test_unknown_checks_still_named(self):
         # Arrange
@@ -280,7 +299,9 @@ class StatusApiRedactionTest(TestCase):
         # Act
         redacted = aggregate.redact_for_public(data)
         # Assert
-        assert redacted["unknown_checks"] == [{"name": "SLURM", "check": "check_slurm_status"}]
+        assert redacted["unknown_checks"] == [
+            {"name": "SLURM", "check": "check_slurm_status"}
+        ]
 
     def test_anonymous_status_api_payload_has_no_system_section(self):
         # Arrange

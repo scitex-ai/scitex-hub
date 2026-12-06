@@ -19,6 +19,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 
 from apps.infra.public_app.models import ServiceInquiry
+from tests.mfa_session import force_login_with_mfa
 
 from ._smtp_server import TestSMTPServer
 
@@ -308,7 +309,7 @@ def test_reopening_clears_the_handled_stamp(two_inquiries):
 
 def test_the_admin_list_opens_on_open_inquiries_only(client, staff, two_inquiries):
     # Arrange
-    client.force_login(staff)
+    force_login_with_mfa(client, staff)
     # Act
     page = client.get(reverse("admin:public_app_serviceinquiry_changelist"))
     names = [obj.name for obj in page.context["cl"].result_list]
@@ -318,7 +319,7 @@ def test_the_admin_list_opens_on_open_inquiries_only(client, staff, two_inquirie
 
 def test_the_admin_list_can_show_handled_inquiries(client, staff, two_inquiries):
     # Arrange
-    client.force_login(staff)
+    force_login_with_mfa(client, staff)
     url = reverse("admin:public_app_serviceinquiry_changelist") + "?status=handled"
     # Act
     page = client.get(url)
@@ -332,7 +333,7 @@ def test_the_admin_action_marks_handled_by_the_acting_staff(
 ):
     # Arrange
     open_one, _done = two_inquiries
-    client.force_login(staff)
+    force_login_with_mfa(client, staff)
     # Act
     client.post(
         reverse("admin:public_app_serviceinquiry_changelist"),

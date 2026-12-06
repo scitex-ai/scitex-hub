@@ -45,6 +45,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 
 def _href(url_name: str) -> bytes:
     """The pane's rendered ``href="..."``, straight from the router."""
@@ -96,7 +98,7 @@ class WorkspaceSidebarPaneVisibilityTest(TestCase):
     def test_staff_user_is_offered_console(self):
         """Paired control: the gate opens, so the negative test means something."""
         # Arrange
-        self.client.force_login(self.staff_user)
+        force_login_with_mfa(self.client, self.staff_user)
         # Act
         resp = self.client.get("/")
         # Assert
@@ -105,7 +107,7 @@ class WorkspaceSidebarPaneVisibilityTest(TestCase):
     def test_staff_user_still_gets_chat(self):
         """Gating one pane must not have hidden the ungated ones from staff."""
         # Arrange
-        self.client.force_login(self.staff_user)
+        force_login_with_mfa(self.client, self.staff_user)
         # Act
         resp = self.client.get("/")
         # Assert
