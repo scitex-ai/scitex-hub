@@ -1,6 +1,12 @@
 /* /chat/?embed=1 inside the floating dock chat: the chat pane only, sized for a
    small panel. Loaded after workspace-chat-pane*.css so these rules win. */
 
+/* The embed never scrolls as a page; the reserved scrollbar gutter was an
+   empty strip down the panel's right side. */
+html:has(> body.stx-embed) {
+  scrollbar-gutter: auto;
+}
+
 body.stx-embed {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -66,45 +72,74 @@ body.stx-embed #pane-chat .stx-shell-ai-session-close {
   margin-left: 0;
 }
 
-/* The welcome overlay starts below the tab row instead of under it. */
+/* The welcome overlay starts below the tab row instead of under it, and ends
+   at the panel's lower edge (a full-height pane pushed down by the row lost
+   its last 32px, the input toolbar, under that edge). */
 body.stx-embed #pane-chat .ws-chat-pane {
   top: 32px;
+  height: calc(100% - 32px);
 }
 
+/* One conversation and nothing said yet: no tab row. It returns with the
+   first message or a second conversation. */
+body.stx-embed
+  #pane-chat:has(.ws-chat-pane:not(.has-messages))
+  .stx-shell-ai-sessions-bar:not(
+    :has(.stx-shell-ai-session-item + .stx-shell-ai-session-item)
+  ) {
+  display: none !important;
+}
+
+body.stx-embed
+  #pane-chat:has(.ws-chat-pane:not(.has-messages)):not(
+    :has(.stx-shell-ai-session-item + .stx-shell-ai-session-item)
+  )
+  .ws-chat-pane {
+  top: 0;
+  height: 100%;
+}
+
+/* The action list sits at the top, the composer at the bottom and always in
+   view; a long list scrolls between them. */
 body.stx-embed .chat-welcome {
-  gap: 10px;
-  padding: 10px 10px 12px;
+  justify-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
 }
 
-body.stx-embed .chat-welcome-input-box {
-  padding: 10px 12px;
-  border-radius: 12px;
+body.stx-embed .chat-welcome-input-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  max-width: none;
 }
 
-body.stx-embed .chat-welcome-input-actions {
-  margin-top: 4px;
+body.stx-embed .chat-welcome-input-area > * {
+  flex: none;
 }
 
-body.stx-embed #pane-chat .stx-shell-ai-messages {
-  padding: 8px 10px !important;
+body.stx-embed .chat-welcome-input-area > .page-capabilities {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-bottom: auto;
+  overflow-y: auto;
 }
 
-body.stx-embed #pane-chat .stx-shell-ai-input-area,
-body.stx-embed .chat-input-area {
-  padding: 4px 8px 8px !important;
-}
+/* The peeking sheet: the composer alone, filling it. */
+@media (max-height: 300px) {
+  body.stx-embed .chat-welcome-input-area > .page-capabilities {
+    display: none;
+  }
 
-body.stx-embed #pane-chat .stx-shell-ai-input-wrap {
-  padding: 8px 12px 6px !important;
-  border-radius: 12px !important;
-}
+  body.stx-embed .chat-welcome-input-area > .chat-welcome-input-box {
+    flex: 1;
+    min-height: 0;
+  }
 
-body.stx-embed #pane-chat .stx-shell-ai-input {
-  min-height: 42px !important;
-}
-
-body.stx-embed #pane-chat .stx-shell-ai-model-badge {
-  margin-top: 4px;
-  padding: 2px 10px;
-  font-size: 12px !important;
+  body.stx-embed .chat-welcome-input {
+    flex: 1;
+    min-height: 2.8em;
+  }
 }

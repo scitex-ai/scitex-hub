@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Source contracts for the agent panel: beside the page, never over it.
+
+Card hub-dock-agent-panel-usability-20261206.
+"""
+
+import re
+from pathlib import Path
+
+from django.conf import settings
+
+
+def _read(relpath: str) -> str:
+    return (Path(settings.BASE_DIR) / relpath).read_text(encoding="utf-8")
+
+
+def _css(relpath: str) -> str:
+    return re.sub(r"/\*.*?\*/", "", _read(relpath), flags=re.DOTALL)
+
+
+def _rule(css: str, selector: str) -> str:
+    match = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    assert match is not None, f"missing CSS rule for {selector}"
+    return match.group(1)
+
+
+PANEL_CSS = "static/shared/css/components/site-dock-chat.css"
+EMBED_CSS = "static/shared/css/components/workspace-chat-embed.css"
+LIST_CSS = "static/shared/css/components/page-capabilities.css"
+DOCK_HTML = "templates/global_base_partials/site_dock.html"
+
+
+def test_side_panel_narrows_the_page_by_its_own_width():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    body = _rule(css, "html.stx-agent-side body")
+    # Assert
+    assert "margin-right: var(--stx-agent-panel-width)" in body
+
+
+def test_side_panel_resizes_the_centred_content_frame():
+    """The frame is sized from the viewport, so a body margin alone leaves it wide."""
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    root = _rule(css, "html.stx-agent-side")
+    # Assert
+    assert re.search(
+        r"--site-content-max-width:\s*calc\(100vw - var\(--stx-agent-panel-width\)",
+        root,
+    )
+
+
+def test_sheet_keeps_the_dock_off_the_composer():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    lifted = _rule(css, "html.stx-agent-sheet .site-dock:not(.site-dock--floating)")
+    hidden = _rule(
+        css, "html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating)"
+    )
+    # Assert
+    assert ("--stx-agent-sheet-height" in lifted, "display: none" in hidden) == (
+        True,
+        True,
+    )
+
+
+def test_panel_markup_carries_the_launcher_resizer_and_page_title_hooks():
+    # Arrange
+    html = _read(DOCK_HTML)
+    hooks = (
+        "data-dock-chat-launcher",
+        "data-dock-chat-resize",
+        "data-dock-chat-title",
+        "data-dock-chat-head",
+        "data-dock-chat-minimize",
+        "data-dock-chat-close",
+    )
+    # Act
+    missing = [hook for hook in hooks if hook not in html]
+    # Assert
+    assert missing == []
+
+
+def test_panel_and_launcher_show_the_brand_logo():
+    # Arrange
+    html = _read(DOCK_HTML)
+    # Act
+    logos = html.count("scitex_logos/scitex-icons/scitex-icon-navy-inverted.svg")
+    # Assert
+    assert logos == 2
+
+
+def test_action_list_beats_the_chat_pane_list_padding():
+    """`#pane-chat ul` pads by id with !important; a class selector loses to it."""
+    # Arrange
+    css = _css(LIST_CSS)
+    # Act
+    rule = _rule(css, "#pane-chat .page-capabilities-list")
+    # Assert
+    assert "padding-left: 0 !important" in rule
+
+
+def test_embedded_pane_ends_at_the_panel_edge_below_the_tab_row():
+    """A full-height pane pushed down 32px hid the input toolbar under the edge."""
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    rule = _rule(css, "body.stx-embed #pane-chat .ws-chat-pane")
+    # Assert
+    assert ("top: 32px" in rule, "height: calc(100% - 32px)" in rule) == (True, True)
+
+
+# EOF

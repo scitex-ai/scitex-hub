@@ -1,37 +1,57 @@
 /**
- * Floating dock chat — the dock's Chat button opens a small chat panel over
- * the current page instead of navigating to /chat/.
+ * Agent panel — the one place for the agent on every page. The dock's Chat
+ * button and the edge launcher open it over the current page instead of
+ * navigating to /chat/.
+ *
+ * Wide screens: a side panel that narrows the page (never covers it), resized
+ * by its left edge. Narrow screens: a bottom sheet with two heights. Collapse
+ * keeps the conversation frame; Close discards it. Geometry and the remembered
+ * state live in agent-panel-state.ts.
  */
 
 import {
+  DEFAULT_WIDTH,
+  KEY_RESIZE_STEP,
+  PANEL_STATE_KEY,
+  type PanelMode,
+  type PanelState,
+  type SheetHeight,
+  clampWidth,
+  pageName,
+  panelMode,
+  parseState,
+  sheetAfterDrag,
+  sheetHeight,
+} from "./agent-panel-state";
+import {
+  CHAT_URL,
   EMBED_THEME_MESSAGE,
   effectiveTheme,
   embedUrl,
-  maximizedRect,
-  panelRect,
-  toggleMaximized,
 } from "./chat-float";
 import { trustedParentNavigationPath } from "./embed-navigation";
 
-const OPEN_KEY = "stx-site-dock-chat-open";
-const MAX_KEY = "stx-site-dock-chat-max";
+const SIDE_CLASS = "stx-agent-side";
+const SHEET_CLASS = "stx-agent-sheet";
+const TALL_CLASS = "stx-agent-sheet-tall";
+const WIDTH_VAR = "--stx-agent-panel-width";
+const HEIGHT_VAR = "--stx-agent-sheet-height";
 
 export interface ChatPanelOptions {
   navigate?: (path: string) => void;
 }
 
-function readFlag(key: string): boolean {
+function readState(): PanelState {
   try {
-    return window.sessionStorage.getItem(key) === "1";
+    return parseState(window.localStorage.getItem(PANEL_STATE_KEY));
   } catch {
-    return false;
+    return parseState(null);
   }
 }
 
-function writeFlag(key: string, on: boolean): void {
+function writeState(state: PanelState): void {
   try {
-    if (on) window.sessionStorage.setItem(key, "1");
-    else window.sessionStorage.removeItem(key);
+    window.localStorage.setItem(PANEL_STATE_KEY, JSON.stringify(state));
   } catch {
     /* storage unavailable: the panel just forgets */
   }
@@ -50,39 +70,39 @@ export function initChatPanel(
   );
   if (!toggle || !panel || !frame) return;
   // On the full chat page itself the button keeps navigating (it is active).
-  if (window.location.pathname.startsWith("/chat/")) return;
+  if (window.location.pathname.startsWith(CHAT_URL)) return;
   if (panel.parentElement !== document.body) document.body.appendChild(panel);
 
-  let maximized = readFlag(MAX_KEY);
+  const root = document.documentElement;
+  const launcher = document.querySelector<HTMLElement>(
+    "[data-dock-chat-launcher]",
+  );
+  if (launcher && launcher.parentElement !== document.body) {
+    document.body.appendChild(launcher);
+  }
+  const title = panel.querySelector<HTMLElement>("[data-dock-chat-title]");
+  const head = panel.querySelector<HTMLElement>("[data-dock-chat-head]");
+  const resizer = panel.querySelector<HTMLElement>("[data-dock-chat-resize]");
   const maxBtn = panel.querySelector<HTMLElement>("[data-dock-chat-maximize]");
 
-  const place = () => {
-    if (panel.hidden) return;
-    const r = dock.getBoundingClientRect();
-    const rect = (maximized ? maximizedRect : panelRect)(
-      { left: r.left, top: r.top, width: r.width, height: r.height },
-      { width: window.innerWidth, height: window.innerHeight },
-    );
-    panel.style.left = `${rect.left}px`;
-    panel.style.top = `${rect.top}px`;
-    panel.style.width = `${rect.width}px`;
-    panel.style.height = `${rect.height}px`;
-  };
+  const state = readState();
+  let mode: PanelMode = panelMode(window.innerWidth);
 
   const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
   const pageTheme = () =>
     effectiveTheme(
-      document.documentElement.getAttribute("data-theme"),
+      root.getAttribute("data-theme"),
       darkQuery?.matches ?? false,
     );
   const syncTheme = () => {
+    if (!frame.isConnected) return;
     frame.contentWindow?.postMessage(
       { type: EMBED_THEME_MESSAGE, theme: pageTheme() },
       window.location.origin,
     );
   };
   frame.addEventListener("load", syncTheme);
-  new MutationObserver(syncTheme).observe(document.documentElement, {
+  new MutationObserver(syncTheme).observe(root, {
     attributes: true,
     attributeFilter: ["data-theme"],
   });
@@ -90,36 +110,96 @@ export function initChatPanel(
 
   const resetFrame = () => frame.removeAttribute("src");
 
-  const setOpen = (open: boolean) => {
-    if (open) {
-      frame.src = embedUrl(
-        window.location.pathname,
-        document.title,
-        pageTheme(),
+  /** True when the kept frame no longer shows Chat for the page under it. */
+  const frameIsStale = (): boolean => {
+    const src = frame.getAttribute("src");
+    if (!src) return true;
+    try {
+      const kept = new URL(src, window.location.origin);
+      if (kept.pathname !== CHAT_URL) return true;
+      if (
+        kept.searchParams.get("ctx_path") !==
+        window.location.pathname.slice(0, 200)
+      ) {
+        return true;
+      }
+      const live = frame.contentWindow?.location;
+      return Boolean(
+        live && live.href !== "about:blank" && live.pathname !== CHAT_URL,
       );
-    } else {
-      resetFrame();
+    } catch {
+      return true;
     }
-    panel.hidden = !open;
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.classList.toggle("is-active", open);
-    writeFlag(OPEN_KEY, open);
-    place();
   };
 
-  const setMaximized = (on: boolean) => {
-    maximized = on;
-    panel.classList.toggle("is-maximized", on);
+  const render = () => {
+    mode = panelMode(window.innerWidth);
+    const side = state.open && mode === "side";
+    const sheet = state.open && mode === "sheet";
+    panel.hidden = !state.open;
+    panel.dataset.mode = mode;
+    panel.dataset.sheet = state.sheet;
+    if (launcher) launcher.hidden = state.open;
+    toggle.setAttribute("aria-expanded", String(state.open));
+    toggle.classList.toggle("is-active", state.open);
+    root.classList.toggle(SIDE_CLASS, side);
+    root.classList.toggle(SHEET_CLASS, sheet);
+    root.classList.toggle(TALL_CLASS, sheet && state.sheet === "tall");
+    if (side) {
+      const width = clampWidth(state.width, window.innerWidth);
+      root.style.setProperty(WIDTH_VAR, `${width}px`);
+      resizer?.setAttribute("aria-valuenow", String(width));
+    } else {
+      root.style.removeProperty(WIDTH_VAR);
+    }
+    if (sheet) {
+      const height = sheetHeight(state.sheet, window.innerHeight);
+      root.style.setProperty(HEIGHT_VAR, `${height}px`);
+    } else {
+      root.style.removeProperty(HEIGHT_VAR);
+    }
     if (maxBtn) {
+      const tall = state.sheet === "tall";
       const label =
-        (on ? maxBtn.dataset.labelRestore : maxBtn.dataset.labelMax) ?? "";
+        (tall ? maxBtn.dataset.labelRestore : maxBtn.dataset.labelMax) ?? "";
       maxBtn.setAttribute("aria-label", label);
       maxBtn.setAttribute("title", label);
+      panel.classList.toggle("is-maximized", tall);
     }
-    writeFlag(MAX_KEY, on);
-    place();
   };
-  setMaximized(maximized);
+
+  const setOpen = (open: boolean) => {
+    if (open) {
+      if (title) {
+        title.textContent = pageName(
+          document.title,
+          title.dataset.fallback ?? "",
+        );
+      }
+      if (frameIsStale()) {
+        frame.src = embedUrl(
+          window.location.pathname,
+          document.title,
+          pageTheme(),
+        );
+      }
+    }
+    state.open = open;
+    writeState(state);
+    render();
+  };
+
+  /** Close: collapse and discard the conversation frame. */
+  const close = () => {
+    setOpen(false);
+    resetFrame();
+  };
+
+  const setSheet = (sheet: SheetHeight) => {
+    state.sheet = sheet;
+    writeState(state);
+    render();
+  };
 
   let navigationPending = false;
   window.addEventListener("message", (event) => {
@@ -131,9 +211,7 @@ export function initChatPanel(
     );
     if (!target) return;
     navigationPending = true;
-    setMaximized(false);
-    setOpen(false);
-    resetFrame();
+    close();
     navigate(target);
   });
   // A top-level Back or a Settings Cancel may restore this page from bfcache.
@@ -148,29 +226,105 @@ export function initChatPanel(
     e.preventDefault();
     setOpen(panel.hidden);
   });
+  launcher?.addEventListener("click", () => setOpen(true));
   panel
     .querySelector("[data-dock-chat-minimize]")
     ?.addEventListener("click", () => setOpen(false));
   maxBtn?.addEventListener("click", () =>
-    setMaximized(toggleMaximized(maximized)),
+    setSheet(state.sheet === "tall" ? "peek" : "tall"),
   );
   panel
     .querySelector("[data-dock-chat-close]")
-    ?.addEventListener("click", () => {
-      setMaximized(false);
-      setOpen(false);
-      resetFrame();
-    });
+    ?.addEventListener("click", close);
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setOpen(false);
   });
 
-  // Follow the dock: dragging rewrites its inline left/top and class.
-  new MutationObserver(place).observe(dock, {
-    attributes: true,
-    attributeFilter: ["style", "class"],
-  });
-  window.addEventListener("resize", place);
+  /* ── Side panel: drag the left edge ─────────────────────── */
 
-  if (readFlag(OPEN_KEY)) setOpen(true);
+  const setWidth = (width: number, persist: boolean) => {
+    state.width = clampWidth(width, window.innerWidth);
+    if (persist) writeState(state);
+    render();
+  };
+
+  resizer?.addEventListener("pointerdown", (down: PointerEvent) => {
+    if (mode !== "side") return;
+    if (down.pointerType === "mouse" && down.button !== 0) return;
+    down.preventDefault();
+    try {
+      resizer.setPointerCapture(down.pointerId);
+    } catch {
+      /* capture is best-effort */
+    }
+    // The frame would swallow the pointer once it passes over it.
+    panel.classList.add("is-resizing");
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      setWidth(window.innerWidth - e.clientX, false);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      resizer.removeEventListener("pointermove", onMove);
+      resizer.removeEventListener("pointerup", onUp);
+      resizer.removeEventListener("pointercancel", onUp);
+      panel.classList.remove("is-resizing");
+      writeState(state);
+    };
+    resizer.addEventListener("pointermove", onMove);
+    resizer.addEventListener("pointerup", onUp);
+    resizer.addEventListener("pointercancel", onUp);
+  });
+  resizer?.addEventListener("dblclick", () => setWidth(DEFAULT_WIDTH, true));
+  resizer?.addEventListener("keydown", (e: KeyboardEvent) => {
+    const step: Record<string, number> = {
+      ArrowLeft: KEY_RESIZE_STEP,
+      ArrowRight: -KEY_RESIZE_STEP,
+    };
+    const delta = step[e.key];
+    if (delta === undefined || mode !== "side") return;
+    e.preventDefault();
+    setWidth(clampWidth(state.width, window.innerWidth) + delta, true);
+  });
+
+  /* ── Bottom sheet: drag the header ──────────────────────── */
+
+  head?.addEventListener("pointerdown", (down: PointerEvent) => {
+    if (mode !== "sheet") return;
+    if ((down.target as Element | null)?.closest("button")) return;
+    if (down.pointerType === "mouse" && down.button !== 0) return;
+    const startHeight = sheetHeight(state.sheet, window.innerHeight);
+    try {
+      head.setPointerCapture(down.pointerId);
+    } catch {
+      /* capture is best-effort */
+    }
+    panel.classList.add("is-resizing");
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      const height = Math.max(88, startHeight - (e.clientY - down.clientY));
+      root.style.setProperty(HEIGHT_VAR, `${Math.round(height)}px`);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      head.removeEventListener("pointermove", onMove);
+      head.removeEventListener("pointerup", onUp);
+      head.removeEventListener("pointercancel", onUp);
+      panel.classList.remove("is-resizing");
+      const next =
+        e.type === "pointercancel"
+          ? state.sheet
+          : sheetAfterDrag(state.sheet, e.clientY - down.clientY);
+      if (next === "collapsed") setOpen(false);
+      else setSheet(next);
+    };
+    head.addEventListener("pointermove", onMove);
+    head.addEventListener("pointerup", onUp);
+    head.addEventListener("pointercancel", onUp);
+  });
+
+  window.addEventListener("resize", render);
+
+  if (state.open) setOpen(true);
+  else render();
 }

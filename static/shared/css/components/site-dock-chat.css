@@ -1,6 +1,9 @@
-/* Floating dock chat: a small panel above the site dock.
+/* Agent panel: the one place for the agent on every page.
+   Wide screens: a side panel that narrows the page instead of covering it.
+   Narrow screens: a bottom sheet with two heights (peek, tall).
    Markup: templates/global_base_partials/site_dock.html
-   Placement: static/shared/ts/components/site-dock.ts (_site-dock/chat-float.ts) */
+   Behaviour: static/shared/ts/components/_site-dock/chat-panel.ts
+   (state and sizes: _site-dock/agent-panel-state.ts) */
 
 .site-dock-chat {
   position: fixed;
@@ -9,32 +12,144 @@
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: 18px;
   background: var(--site-dock-chat-bg, #ffffff);
-  border: 1px solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+  border: 0 solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
 }
 
 /* display:flex above beats the UA [hidden] rule on leaf pages without a reset. */
-.site-dock-chat[hidden] {
+.site-dock-chat[hidden],
+.site-agent-launcher[hidden] {
   display: none;
 }
 
+/* ── Side panel (wide screens) ─────────────────────────────── */
+
+.site-dock-chat[data-mode="side"] {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--stx-agent-panel-width, 380px);
+  border-left-width: 1px;
+}
+
+/* The page gives the panel its width: nothing of the page sits under it.
+   The centred content frame (layouts/site-content-frame.css) is sized from
+   the viewport, so it is told the width that is left. */
+html.stx-agent-side {
+  --site-content-max-width: calc(100vw - var(--stx-agent-panel-width) - 16px);
+}
+
+html.stx-agent-side body {
+  box-sizing: border-box;
+  width: auto;
+  max-width: calc(100vw - var(--stx-agent-panel-width));
+  margin-right: var(--stx-agent-panel-width);
+}
+
+/* The bottom-docked dock stays centred on the narrowed page. */
+html.stx-agent-side .site-dock:not(.site-dock--floating) {
+  left: calc((100vw - var(--stx-agent-panel-width)) / 2);
+}
+
+.site-dock-chat-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.site-dock-chat-resize:hover,
+.site-dock-chat-resize:focus-visible,
+.site-dock-chat.is-resizing .site-dock-chat-resize {
+  background: var(--stx-accent, #b8956a);
+  outline: none;
+}
+
+.site-dock-chat:not([data-mode="side"]) .site-dock-chat-resize {
+  display: none;
+}
+
+/* A drag over the frame would be swallowed by the embedded document. */
+.site-dock-chat.is-resizing .site-dock-chat-frame {
+  pointer-events: none;
+}
+
+/* ── Bottom sheet (narrow screens) ─────────────────────────── */
+
+.site-dock-chat[data-mode="sheet"] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--stx-agent-sheet-height, 240px);
+  max-height: calc(100dvh - 48px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top-width: 1px;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.site-dock-chat[data-mode="sheet"] .site-dock-chat-head {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* The grab bar: the sheet can be dragged taller, shorter, or away. */
+.site-dock-chat[data-mode="sheet"] .site-dock-chat-head::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.55);
+  transform: translateX(-50%);
+}
+
+/* The dock rides on top of the peeking sheet and steps aside for the tall one. */
+html.stx-agent-sheet .site-dock:not(.site-dock--floating) {
+  bottom: calc(var(--stx-agent-sheet-height) + var(--site-dock-gap, 8px));
+}
+
+html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
+  display: none;
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+
 .site-dock-chat-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0;
   height: 44px;
   flex: none;
-  padding-inline: 14px 0;
+  padding-inline: 12px 0;
   background: var(--chat-brand-navy, #1a2a40);
   color: #ffffff;
+  user-select: none;
+}
+
+.site-dock-chat-logo {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  border-radius: 50%;
 }
 
 .site-dock-chat-title {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-size: 14px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .site-dock-chat-btn {
@@ -62,6 +177,11 @@
   background: #c42b1c;
 }
 
+/* The height switch belongs to the sheet; the side panel is resized by its edge. */
+.site-dock-chat:not([data-mode="sheet"]) .site-dock-chat-btn--sheet {
+  display: none;
+}
+
 .site-dock-chat-glyph-restore,
 .site-dock-chat.is-maximized .site-dock-chat-glyph-max {
   display: none;
@@ -74,8 +194,42 @@
 .site-dock-chat-frame {
   flex: 1;
   width: 100%;
+  min-height: 0;
   border: 0;
   background: transparent;
+}
+
+/* ── Launcher: the collapsed panel, one press restores it ──── */
+
+.site-agent-launcher {
+  position: fixed;
+  right: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 10049;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 48px;
+  padding: 0 0 0 4px;
+  border: 1px solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
+  border-right: 0;
+  border-radius: 24px 0 0 24px;
+  background: var(--stx-navy-900, #1a2a40);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+.site-agent-launcher img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.site-agent-launcher:hover,
+.site-agent-launcher:focus-visible {
+  border-color: var(--stx-accent, #b8956a);
+  outline: none;
 }
 
 [data-theme="dark"] .site-dock-chat {
@@ -85,5 +239,17 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .site-dock-chat {
     --site-dock-chat-bg: #1c1f28;
+  }
+}
+
+@media print {
+  .site-dock-chat,
+  .site-agent-launcher {
+    display: none;
+  }
+
+  html.stx-agent-side body {
+    max-width: none;
+    margin-right: 0;
   }
 }
