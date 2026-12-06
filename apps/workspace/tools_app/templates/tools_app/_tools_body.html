@@ -70,9 +70,30 @@
      data-collapse-key="scitex-workspace-tools-nav-collapsed"></div>
 {% scitex_pane "tool" label=tool_label order=2 css_class="tools-content-panel" %}
 <div class="tools-content-body" id="tools-content-body">
-    <div class="tools-placeholder" id="tools-placeholder">
-        <i class="fas fa-wrench"></i>
-        <p>{% trans "Select a tool from the list" %}</p>
+    {# Shown until a tool is open: every tool as a card. #name opens it in place (tools-panel.ts restores from the hash). #}
+    <div class="tools-placeholder tools-home stx-tool" id="tools-placeholder">
+        {% trans "Pick a tool to start." as tools_lead %}
+        <header class="stx-tool-head">
+            <h1 class="stx-tool-title">{{ tools_label }}</h1>
+            <p class="stx-tool-lead">{{ tools_lead }}</p>
+        </header>
+        {% for domain in domains %}
+            <section class="tools-home-group"
+                     aria-labelledby="tools-home-{{ domain.slug }}">
+                <h2 class="tools-home-group-title" id="tools-home-{{ domain.slug }}">{{ domain.name }}</h2>
+                <ul class="tools-home-grid">
+                    {% for tool in domain.tools %}
+                        <li>
+                            <a class="tools-home-card" href="#{{ tool.slug }}">
+                                <i class="fas {{ tool.fa_icon }} tools-home-card-icon" aria-hidden="true"></i>
+                                <span class="tools-home-card-name">{{ tool.name }}</span>
+                                <span class="tools-home-card-desc">{{ tool.description }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
     </div>
     <iframe id="tools-iframe" class="tools-iframe" src="" frameborder="0" hidden></iframe>
 </div>

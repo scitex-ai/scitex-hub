@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}Video Editor - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}
@@ -27,37 +28,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin: 0 0 8px 0;
-            color: var(--workspace-text-primary);
-        }
-
-        .tool-breadcrumb {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            font-size: 12px;
-            z-index: 10;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
         }
 
         .tool-app-container {
@@ -223,19 +193,13 @@
             border: 1px solid var(--status-warning-border);
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1 class="tool-title">Edit Video</h1>
-                <p style="font-size: 12px; color: var(--workspace-text-secondary); margin: 0;">Trim and edit videos in your browser</p>
-            </div>
-        {% endif %}
-        <div class="tool-app-container">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "Video Editor" as stx_title %}{% trans "Trim a video in your browser." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="tool-app-container stx-tool-split">
             <div class="left-panel">
                 <div class="panel-header">Upload & Controls</div>
                 <div class="panel-body">
@@ -261,7 +225,7 @@
                         </div>
                     </div>
                     <div class="btn-group">
-                        <button id="trimBtn" class="btn" style="display: none;">Trim Video</button>
+                        <button id="trimBtn" class="btn btn-primary" style="display: none;">Trim Video</button>
                         <button id="downloadBtn" class="btn" style="display: none;">Download</button>
                     </div>
                 </div>
@@ -353,5 +317,8 @@
     status.textContent = message;
     status.style.display = 'block';
   }
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}
