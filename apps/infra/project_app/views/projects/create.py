@@ -27,6 +27,7 @@ from ...services.project_creation import (
     move_leftover_aside,
     user_project_path,
 )
+from ...services.project_readiness import mark_ready
 from ...services.project_utils import set_current_project
 from .create_handlers import (
     handle_app_template_creation,
@@ -91,6 +92,9 @@ def _create_local_project(request, manager, fields):
         owner=request.user,
         # Set at create time: the post_save Gitea signal reads it.
         visibility=fields["visibility"],
+        # Visible to other requests from this save on; apps opened before
+        # the last step below show "Preparing your project" (project_readiness).
+        preparing=True,
     )
     # Gitea creates and clones the repository; for a scaffold template its
     # generic Writer seed must leave that clone to the template step.
@@ -261,6 +265,9 @@ def project_create(request):
         # Initialize SciTeX Writer template if requested
         if init_scitex:
             handle_scitex_initialization(request, project, manager)
+
+        # Every step has run: the project may be opened in any app now.
+        mark_ready(project)
 
         # Creating a project is choosing it: it becomes the active project
         # (the same stores the home "Active project" picker writes), and the
