@@ -102,6 +102,8 @@ dependencies = [
     # to run writer's claim/compile tools against the caller's project store.
     # 2.49.10: a refused/failed compile says why (status `failure` field, reason
     # beside the lamp); api/annotations never 500s when its store is unavailable.
+    # 2.49.13: the preview and the script-driven compiles run TeX through the
+    # same confined runner as the compile pool.
     # 2.49.14: a first compile without a claim store builds the PDF (claims
     # degrade to "No claims yet"); editor "Link to source" registers a claim
     # from a selected number; claim endpoints bound to the project store.
