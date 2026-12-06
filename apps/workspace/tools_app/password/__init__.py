@@ -31,6 +31,6 @@ def rules() -> dict:
 def snippets() -> dict:
     """The reference implementations, as source text keyed by language."""
     return {
-        "javascript": (_HERE / "reference.js.txt").read_text(encoding="utf-8"),
+        "javascript": (_HERE / "reference.javascript").read_text(encoding="utf-8"),
         "python": (_HERE / "reference.py").read_text(encoding="utf-8"),
     }

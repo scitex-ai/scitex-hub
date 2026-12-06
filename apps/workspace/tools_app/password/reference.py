@@ -5,15 +5,15 @@ network call. It follows the same rules as the SciTeX password generator page
 (which generates in the browser) and is the code the SciTeX API runs for
 POST /api/v1/hub/passwords/generate.
 
-    python reference.py            # one 32-character password
-    python reference.py 40 3       # three 40-character passwords
+    from reference import generate_password
+    generate_password()                          # 32 characters
+    generate_password(40, allowed_symbols="-_")  # 40, only - and _ as symbols
 """
 
 from __future__ import annotations
 
 import math
 import secrets
-import sys
 from itertools import combinations
 
 LOWER = "abcdefghijklmnopqrstuvwxyz"
@@ -81,8 +81,3 @@ def entropy_bits(alphabets, length):
             kept += (-1) ** size * (rest / pool) ** length
     return length * math.log2(pool) + math.log2(kept)
 
-
-if __name__ == "__main__":
-    wanted = int(sys.argv[1]) if len(sys.argv) > 1 else LENGTH_DEFAULT
-    for _ in range(int(sys.argv[2]) if len(sys.argv) > 2 else 1):
-        print(generate_password(wanted))

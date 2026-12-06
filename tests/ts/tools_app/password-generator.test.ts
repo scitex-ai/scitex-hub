@@ -153,7 +153,7 @@ describe("password core", () => {
 });
 
 describe("JavaScript reference snippet", () => {
-  const source = readFileSync(resolve(PASSWORD_DIR, "reference.js.txt"), "utf-8");
+  const source = readFileSync(resolve(PASSWORD_DIR, "reference.javascript"), "utf-8");
   const reference = new Function(
     `${source}\nreturn { generatePassword, classAlphabets, LENGTH_DEFAULT };`,
   )() as {
