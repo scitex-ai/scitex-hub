@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The password generator (rules, request checks, reference code) now comes from `scitex-security` (`scitex_security.password`, also `scitex-security password generate`). The page, `POST /api/v1/hub/passwords/generate` and `GET /api/v1/hub/password-rules` answer exactly as before. Requires the scitex-security release that contains the module.
+- The password generator (rules, request checks, reference code) now comes from `scitex-security` (`scitex_security.password`, also `scitex-security password make`). The page, `POST /api/v1/hub/passwords/generate` and `GET /api/v1/hub/password-rules` answer exactly as before. Requires the scitex-security release that contains the module.
 
 ### Fixed
 
