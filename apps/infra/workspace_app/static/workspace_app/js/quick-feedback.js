@@ -39,6 +39,9 @@
     if (event instanceof ErrorEvent) record("script_error");
   });
   window.addEventListener("unhandledrejection", () => record("script_error"));
+  // The load-error banner reports once per page view what the two listeners
+  // above cannot see: a missing script entry, a failed CDN file, a dead click.
+  window.addEventListener("stx:load-error", () => record("script_error"));
   if (window.PerformanceObserver?.supportedEntryTypes?.includes("resource")) {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
