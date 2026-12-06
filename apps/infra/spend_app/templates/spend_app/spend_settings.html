@@ -144,7 +144,7 @@
                             {% for a in alerts %}
                                 <li data-spend-alert-row="{{ a.threshold }}">
                                     {{ a.created_at|date:"Y-m-d H:i" }} — {{ a.period }}: {{ a.threshold }}% (${{ a.spend_usd|floatformat:2 }} / ${{ a.cap_usd|floatformat:2 }})
-                                    {% if a.emailed_at %}<span class="spend-note">{% trans "emailed" %}</span>{% elif a.email_error %}<span class="spend-note">{{ a.email_error }}</span>{% endif %}
+                                    {% if a.email_state == "sent" %}<span class="spend-note">{% trans "emailed" %}</span>{% elif a.email_state == "failed" %}<span class="spend-note" data-spend-email-failed>{% trans "Email not sent" %}</span>{% endif %}
                                 </li>
                             {% endfor %}
                         </ul>
