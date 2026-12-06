@@ -113,7 +113,12 @@ dependencies = [
     # 2.49.16: a new project's first open shows a clean section preview (the
     # preview preamble loads the claim macros; no "exit code 12"); Compile stays
     # visible beside the agent side panel and on phones.
-    "scitex-writer>=2.49.16",
+    # 2.49.17: a project still being created opens as a short page, not raw
+    # JSON; claim numbers replace [claim:...] once their values exist; the
+    # phone PDF fits the text block and is sharp.
+    # 2.49.18: a client that asks only for JSON keeps the JSON refusal on a
+    # page route (tests/apps/apps_app/test_plugin_project_picker.py).
+    "scitex-writer>=2.49.18",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),

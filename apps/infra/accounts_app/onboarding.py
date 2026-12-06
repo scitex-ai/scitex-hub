@@ -47,7 +47,7 @@ class FirstLoginAction:
 ACTIONS: tuple[FirstLoginAction, ...] = (
     FirstLoginAction(CREATE_PROJECT, _("Create project"), is_primary=True),
     FirstLoginAction(IMPORT_PROJECT_OR_FILES, _("Import a project")),
-    FirstLoginAction(GUIDED_SAMPLE, _("Use a guided sample")),
+    FirstLoginAction(GUIDED_SAMPLE, _("Try a sample project")),
 )
 
 
