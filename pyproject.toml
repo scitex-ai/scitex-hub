@@ -409,7 +409,9 @@ all = [
     # store writer's editor compile renders claims through.
     # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
     # from its compiled manuscript (live_paper_app/built_bundle.py).
-    "scitex-clew[gui,graph]>=0.42.3",
+    # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
+    # \vclaim number in the Live Paper is clickable (starter sample claim).
+    "scitex-clew[gui,graph]>=0.42.4",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -753,7 +755,9 @@ dev = [
     # store writer's editor compile renders claims through.
     # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
     # from its compiled manuscript (live_paper_app/built_bundle.py).
-    "scitex-clew[gui,graph]>=0.42.3",
+    # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
+    # \vclaim number in the Live Paper is clickable (starter sample claim).
+    "scitex-clew[gui,graph]>=0.42.4",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
