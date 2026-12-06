@@ -1,8 +1,9 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
-{% block title %}Backend Plot Renderer Test - Browser Tool | SciTeX{% endblock %}
+{% block title %}SciTeX Plot Tester | SciTeX{% endblock %}
 {% block meta_description %}
-    Test the matplotlib/scitex.plt backend plot renderer with JSON specifications. Supports all 40+ plot types with Nature journal standards.
+    Render a plot from a JSON spec.
 {% endblock %}
 {% block head_extra %}
 
@@ -25,42 +26,6 @@
             flex-direction: column;
             overflow: hidden;
             background: var(--workspace-bg-monaco);
-        }
-
-        .tool-breadcrumb {
-            padding: 8px 16px;
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
-        }
-
-        .tool-header {
-            padding: 20px 16px;
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-            text-align: center;
-        }
-
-        .tool-title {
-            font-size: 20px;
-            font-weight: 700;
-            margin-bottom: 4px;
-            color: var(--workspace-text-primary);
-        }
-
-        .tool-subtitle {
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
         }
 
         .tool-panels {
@@ -188,24 +153,18 @@
             border: 1px solid var(--status-success-border);
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1 class="tool-title">Test SciTeX Plot</h1>
-                <p class="tool-subtitle">Test the matplotlib/scitex.plt backend plot renderer with JSON specifications</p>
-            </div>
-        {% endif %}
-        <div class="tool-panels">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "SciTeX Plot Tester" as stx_title %}{% trans "Render a plot from a JSON spec." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="tool-panels stx-tool-split">
             <!-- Left Panel: JSON Spec -->
             <div class="panel">
                 <div class="panel-header">
                     <span>JSON Specification</span>
-                    <button class="btn" onclick="renderPlot()">Render Plot</button>
+                    <button class="btn btn-primary" onclick="renderPlot()">Render Plot</button>
                 </div>
                 <div class="panel-content">
                     <div class="example-buttons">
@@ -508,5 +467,8 @@ async function renderPlot() {
     resultContainer.innerHTML = `<p style="color: var(--status-error); font-size: 12px;">Failed to render plot</p>`;
   }
 }
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

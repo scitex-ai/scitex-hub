@@ -1,5 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
-{% load static %}
+{% load i18n static %}
 
 {% block title %}
     QR Code Generator -
@@ -30,41 +30,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-            padding: 12px 16px;
-            flex-shrink: 0;
-        }
-
-        .tool-breadcrumb {
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
-            margin-bottom: 8px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
-        }
-
-        .tool-title {
-            font-size: 18px;
-            font-weight: 600;
-            color: var(--workspace-text-primary);
-            margin: 0 0 4px 0;
-        }
-
-        .tool-subtitle {
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
-            margin: 0;
         }
 
         .tool-app-container {
@@ -262,18 +227,12 @@
             cursor: not-allowed;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-header">
-                <div class="tool-breadcrumb">
-                    <a href="{% url 'tools_app:tools' %}">Tools</a>
-                </div>
-                <h1 class="tool-title">Generate QR</h1>
-                <p class="tool-subtitle">Generate customizable QR codes for URLs, text, DOIs, contact info, and more.</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "QR Code Generator" as stx_title %}{% trans "Turn a link or text into a QR code." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-app-container">
             <div class="qr-content">
                 <!-- Left Panel: Content & Settings -->
@@ -497,5 +456,8 @@
 
   // Initial generation
   generateQR();
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}
