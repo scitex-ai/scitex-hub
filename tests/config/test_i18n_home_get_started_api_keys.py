@@ -144,8 +144,6 @@ NAME = "ja-study"
 
 #: English the audit saw under ja, per page.
 ENGLISH_HOME = [
-    # The card eyebrow; "Welcome back" until f482978c3 (a brand-new user was
-    # greeted "WELCOME BACK" right after creating a first project).
     "Your project",
     f"Continue with {NAME}",
     "Open manuscript",
