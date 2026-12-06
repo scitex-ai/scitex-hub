@@ -128,7 +128,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool stx-tool--narrow">
+    <div class="tool-detail-container stx-tool stx-tool--narrow" data-stx-needs-js>
         {% trans "PDF Splitter" as stx_title %}{% trans "Take selected pages out of a PDF." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-app-container stx-tool-body">
@@ -233,5 +233,8 @@
     status.textContent = message;
     status.style.display = 'block';
   }
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

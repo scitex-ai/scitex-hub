@@ -253,7 +253,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "Image Cropper" as stx_title %}{% trans "Crop many images with the same box." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="editor-container stx-tool-split">
@@ -619,5 +619,8 @@
     cropX.value = 0; cropY.value = 0; cropW.value = 0; cropH.value = 0;
     fileInput.value = '';
   }
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

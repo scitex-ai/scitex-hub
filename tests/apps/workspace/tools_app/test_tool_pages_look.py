@@ -177,3 +177,26 @@ def test_the_tools_list_shows_every_tool_as_a_card(signed_in):
     nav = re.findall(r'data-tool-slug="([a-z0-9-]+)"', html)
     # Assert
     assert cards and sorted(set(cards)) == sorted(set(nav))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", TOOL_NAMES)
+def test_no_panel_heading_repeats_the_tool_name(signed_in, name):
+    # Arrange
+    html = _get(signed_in, name)
+    title = _TITLE.search(html).group(1)
+    # Act
+    headings = re.findall(r"class=\"panel-header\">\s*([^<]+?)\s*<", html)
+    # Assert
+    assert title not in headings
+
+
+@pytest.mark.parametrize("path", PAGE_TEMPLATES)
+def test_pages_with_their_own_script_opt_into_the_dead_click_check(path):
+    # Arrange
+    text = (TEMPLATES / path).read_text(encoding="utf-8")
+    inline = len(re.findall(r"^\s*<script>\s*$", text, re.M)) == 1
+    # Act
+    opted = ("data-stx-needs-js" in text, "data-stx-ready" in text)
+    # Assert
+    assert opted == ((True, True) if inline else opted)

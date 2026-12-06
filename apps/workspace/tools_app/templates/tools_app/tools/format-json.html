@@ -170,7 +170,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "JSON Formatter" as stx_title %}{% trans "Format and validate JSON." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="editor-container stx-tool-split">
@@ -290,5 +290,8 @@
 
   // Auto-format on load if textarea has content
   if (jsonInput.value.trim()) formatJSON();
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

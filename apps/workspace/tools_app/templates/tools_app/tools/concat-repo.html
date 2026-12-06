@@ -201,7 +201,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "Repository Concatenator" as stx_title %}{% trans "Join a repository's code into one text file." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-panels stx-tool-split">
@@ -416,5 +416,8 @@
     const ignorePatterns = ['node_modules', '__pycache__', '.git', 'dist', 'build', '.egg-info', 'htmlcov'];
     return ignorePatterns.some(pattern => path.includes(pattern));
   }
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

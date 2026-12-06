@@ -184,7 +184,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="x2pdf stx-tool">
+    <div class="x2pdf stx-tool" data-stx-needs-js>
         {% trans "Turn a file or a web page into a PDF." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title="X2PDF" lead=stx_lead %}
         {% csrf_token %}
@@ -378,5 +378,8 @@
 
     $('x2pdfResetBtn').addEventListener('click', () => { reset(); urlInput.value = ''; });
   })();
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

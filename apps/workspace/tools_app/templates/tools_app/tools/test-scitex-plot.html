@@ -156,7 +156,7 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "SciTeX Plot Tester" as stx_title %}{% trans "Render a plot from a JSON spec." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-panels stx-tool-split">
@@ -467,5 +467,8 @@ async function renderPlot() {
     resultContainer.innerHTML = `<p style="color: var(--status-error); font-size: 12px;">Failed to render plot</p>`;
   }
 }
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

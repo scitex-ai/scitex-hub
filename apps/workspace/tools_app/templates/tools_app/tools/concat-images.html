@@ -316,13 +316,13 @@
     {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container stx-tool">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "Image Concatenator" as stx_title %}{% trans "Tile several images into one figure." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-workspace stx-tool-split">
             <!-- Left Panel: Upload & Controls -->
             <div class="tool-left-panel">
-                <div class="panel-header">Image Concatenator</div>
+                <div class="panel-header">Settings</div>
                 <div class="panel-content">
                     <div id="uploadZone" class="upload-zone">
                         <div style="font-size: 2rem;
@@ -644,5 +644,8 @@
       }
     });
   });
-    </script>
+        // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}
