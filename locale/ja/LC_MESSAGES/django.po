@@ -10917,3 +10917,68 @@ msgstr "アカウント @%(username)s を無効にし、サインアウトしま
 #, python-format
 msgid "Account @%(username)s has been permanently deleted."
 msgstr "アカウント @%(username)s を完全に削除しました。"
+
+# --- Password generator tool (apps/workspace/tools_app) ---
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Password generator | SciTeX"
+msgstr "パスワード生成 | SciTeX"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Make strong random passwords in your browser. Nothing is sent or stored."
+msgstr "ブラウザ内で強力なランダムパスワードを作成します。送信も保存もされません。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Password generator"
+msgstr "パスワード生成"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Made in your browser. Nothing is sent or stored."
+msgstr "ブラウザ内で生成します。送信も保存もされません。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Strength: {bits} bits"
+msgstr "強度：{bits} ビット"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Choose at least one character type."
+msgstr "文字の種類を1つ以上選んでください。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Copy"
+msgstr "コピー"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Copied"
+msgstr "コピーしました"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Generate again"
+msgstr "もう一度生成"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Length"
+msgstr "長さ"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Allowed symbols"
+msgstr "使用できる記号"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Avoid look-alike characters"
+msgstr "紛らわしい文字を除く"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "How many"
+msgstr "個数"
+
+#: apps/workspace/tools_app/views/tools_views.py
+msgid "Symbols"
+msgstr "記号"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Use from a script"
+msgstr "スクリプトから使う"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "The API makes the password on our server and returns it over HTTPS. It is not stored or logged."
+msgstr "API ではサーバーでパスワードを生成し、HTTPS で返します。保存も記録もしません。"

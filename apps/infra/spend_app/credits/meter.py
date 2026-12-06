@@ -72,6 +72,12 @@ def record_event(event: dict):
         )
         return entry
     user_id = event.get("user_id")
+    if not user_id and str(event.get("caller") or "").startswith("anonymous:"):
+        # An anonymous call of an always-public operation (API-A004) that the
+        # public tier does not sponsor, e.g. hub.changes.list: there is no
+        # payer and nothing to book. Not an error; logging one per call would
+        # fill the error store.
+        return None
     if not user_id:
         logger.error(
             "caller-paid meter event %s has no user_id; not booked",
