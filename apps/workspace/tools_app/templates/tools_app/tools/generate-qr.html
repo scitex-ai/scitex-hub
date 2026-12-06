@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load static %}
 
 {% block title %}
     QR Code Generator -
@@ -9,8 +10,8 @@
 {% endblock %}
 {% block head_extra %}
 
-    <!-- QR Code library -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <!-- QR Code library, vendored: static/vendor/qrcode/README.md says why. -->
+    <script src="{% static 'vendor/qrcode/qrcode-1.4.4.min.js' %}"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
