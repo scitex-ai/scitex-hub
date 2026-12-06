@@ -1,33 +1,20 @@
 /*
- * Copy feedback shared by the tool pages (loaded by _tool_assets.html).
+ * One copy helper for every tool page (loaded by _tool_assets.html).
  *
- * Each tool keeps its own copy code. This helper only reports the outcome the
- * same way everywhere: the button that started the copy gets .is-copied (a
- * green check, see tool-page.css) for 1.5 s, and a polite live region says
- * "Copied" or "Copy failed" for screen readers. Nothing is sent or stored.
+ *   window.stxCopy(text, button) -> Promise<boolean>
+ *
+ * Copies the text and tells the truth about it: the button reads "Copied"
+ * (green check, .is-copied) or "Copy failed" (.is-copy-failed) for 1.5 s,
+ * then its own label comes back; a polite live region says the same for
+ * screen readers. It never throws, so a refused clipboard can no longer show
+ * "Copied" or leave an unhandled rejection behind. Pages that also have a
+ * status line use the returned boolean. Nothing is sent or stored.
  */
 (function () {
   "use strict";
 
-  var clip = navigator.clipboard;
-  if (!clip || typeof clip.writeText !== "function") return;
-
-  var lastButton = null;
-  var lastAt = 0;
+  var FEEDBACK_MS = 1500;
   var live = null;
-
-  document.addEventListener(
-    "click",
-    function (e) {
-      var target = e.target instanceof Element ? e.target : null;
-      var button = target && target.closest("button, [role='button'], a");
-      if (button) {
-        lastButton = button;
-        lastAt = Date.now();
-      }
-    },
-    true,
-  );
 
   function announce(text) {
     if (!live) {
@@ -44,29 +31,39 @@
     }, 30);
   }
 
-  function report(ok) {
-    var button = Date.now() - lastAt < 3000 ? lastButton : null;
-    announce(ok ? "Copied" : "Copy failed");
+  function show(button, ok) {
     if (!button) return;
-    button.classList.remove("is-copied");
-    if (!ok) return;
-    button.classList.add("is-copied");
-    window.clearTimeout(button._stxCopiedTimer);
-    button._stxCopiedTimer = window.setTimeout(function () {
-      button.classList.remove("is-copied");
-    }, 1500);
+    // Remember the real label once, so quick repeat clicks never "restore" a
+    // previous "Copied".
+    if (button.dataset.stxLabel === undefined) button.dataset.stxLabel = button.textContent;
+    button.classList.remove("is-copied", "is-copy-failed");
+    button.classList.add(ok ? "is-copied" : "is-copy-failed");
+    button.textContent = ok ? "Copied" : "Copy failed";
+    window.clearTimeout(button._stxCopyTimer);
+    button._stxCopyTimer = window.setTimeout(function () {
+      button.classList.remove("is-copied", "is-copy-failed");
+      button.textContent = button.dataset.stxLabel;
+    }, FEEDBACK_MS);
   }
 
-  var writeText = clip.writeText.bind(clip);
-  clip.writeText = function (text) {
-    return writeText(text).then(
-      function (value) {
-        report(true);
-        return value;
+  window.stxCopy = function (text, button) {
+    var clip = navigator.clipboard;
+    var attempt =
+      clip && typeof clip.writeText === "function"
+        ? Promise.resolve().then(function () {
+            return clip.writeText(String(text == null ? "" : text));
+          })
+        : Promise.reject(new Error("no clipboard"));
+    return attempt.then(
+      function () {
+        show(button, true);
+        announce("Copied");
+        return true;
       },
-      function (error) {
-        report(false);
-        throw error;
+      function () {
+        show(button, false);
+        announce("Copy failed");
+        return false;
       },
     );
   };

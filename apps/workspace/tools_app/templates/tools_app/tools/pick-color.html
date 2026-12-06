@@ -460,18 +460,9 @@
   });
 
   copyButtons.forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const format = btn.dataset.format;
-      const input = document.getElementById(`${format}Input`);
-      const originalText = btn.textContent;
-      // Say what actually happened: a refused clipboard is not "Copied".
-      try {
-        await navigator.clipboard.writeText(input.value);
-        btn.textContent = 'Copied';
-      } catch (e) {
-        btn.textContent = 'Copy failed';
-      }
-      setTimeout(() => btn.textContent = originalText, 1000);
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(`${btn.dataset.format}Input`);
+      stxCopy(input.value, btn);
     });
   });
 

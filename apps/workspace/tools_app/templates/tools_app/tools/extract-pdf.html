@@ -401,8 +401,8 @@
   });
 
   copyBtn.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(extracted.textContent);
-    setStatus('Text copied to the clipboard', 'success');
+    const ok = await stxCopy(extracted.textContent, copyBtn);
+    setStatus(ok ? 'Text copied to the clipboard' : 'Copy failed', ok ? 'success' : 'error');
   });
 
   downloadBtn.addEventListener('click', () => {

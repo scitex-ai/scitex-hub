@@ -278,8 +278,8 @@
       showStatus('Nothing to copy', 'error');
       return;
     }
-    navigator.clipboard.writeText(text);
-    showStatus('Copied to clipboard', 'success');
+    stxCopy(text, document.getElementById('copyBtn')).then((ok) =>
+      showStatus(ok ? 'Copied to clipboard' : 'Copy failed', ok ? 'success' : 'error'));
   });
 
   document.getElementById('clearBtn').addEventListener('click', () => {
