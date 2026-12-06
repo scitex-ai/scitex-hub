@@ -248,7 +248,8 @@
 }
 
 .stx-tool .upload-zone {
-  width: 100%;
+  width: auto;
+  align-self: stretch;
   min-height: 140px;
   display: flex;
   flex-direction: column;
@@ -336,6 +337,24 @@
     flex-direction: column !important;
     height: auto !important;
     overflow: visible !important;
+  }
+
+  /* Button rows wrap instead of running off the right edge. */
+  .stx-tool :is(.controls, .panel-actions, .action-buttons, .button-group) {
+    flex-wrap: wrap;
+  }
+
+  /* Grid/flex cells default to min-width:auto, so a field's intrinsic width
+     pushed two-up rows (e.g. X / Y) past the screen edge. */
+  .stx-tool .control-group,
+  .stx-tool .control-group :is(input, select) {
+    min-width: 0;
+  }
+
+  .stx-tool
+    .control-group
+    :is(input:not([type="color"], [type="checkbox"], [type="radio"]), select) {
+    width: 100%;
   }
 
   .stx-tool .stx-tool-split > * {

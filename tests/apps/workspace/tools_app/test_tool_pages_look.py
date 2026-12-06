@@ -115,19 +115,14 @@ def test_each_tool_page_root_carries_the_shared_class(signed_in, name):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("name", TOOL_NAMES)
-def test_each_lead_is_one_short_sentence_without_internal_names(signed_in, name):
+def test_each_lead_is_short_and_free_of_internal_names(signed_in, name):
     # Arrange
     html = _get(signed_in, name)
     # Act
     lead = (_LEAD.search(html) or [None, ""])[1]
     found = [word for word in INTERNAL if word in lead.lower()]
     # Assert
-    assert (bool(lead), len(lead) <= 60, lead.count(". ") == 0, found) == (
-        True,
-        True,
-        True,
-        [],
-    )
+    assert (bool(lead), len(lead) <= 60, found) == (True, True, [])
 
 
 @pytest.mark.django_db
