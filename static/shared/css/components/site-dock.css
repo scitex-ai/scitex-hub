@@ -84,19 +84,24 @@
 /* A bottom-docked launcher overlays the page instead of taking a layout row.
    Scroll alignment gives keyboard-focused and terminal controls breathing room
    when the browser scrolls them into view, without changing scrollHeight. A
-   floating or minimized dock needs no bottom-edge alignment aid. */
-html:has(> body > .site-dock:not(.site-dock--floating):not(.site-dock--minimized)),
-body:has(> .site-dock:not(.site-dock--floating):not(.site-dock--minimized))
+   floating or minimized dock needs no bottom-edge alignment aid.
+   html.stx-site-dock-docked = expanded at the bottom edge, set by site-dock.ts
+   (_site-dock/root-state.ts). Never write this as html:has()/body:has(): an
+   ancestor :has() re-checks the whole document on every DOM change (a PDF.js
+   text layer took 392 s instead of 1 s, 2026-12-06), and
+   tests/templates/test_no_ancestor_has_selectors.py fails on it. */
+html.stx-site-dock-docked,
+html.stx-site-dock-docked
   :where(#main-content, main, [role="main"], .panel-body) {
   scroll-padding-bottom: var(--site-dock-scroll-clearance);
 }
 
-body:has(> .site-dock:not(.site-dock--floating):not(.site-dock--minimized))
+html.stx-site-dock-docked
   :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
 /* Pager dots are navigation, not content: giving the last dot a dock-sized
    scroll-margin scrolled the whole window when it was focused (2026-09-27:
    launcher pushed up out of view on page #2). */
-body:has(> .site-dock:not(.site-dock--floating):not(.site-dock--minimized))
+html.stx-site-dock-docked
   :where(a[href], button, input, select, textarea, [tabindex]):last-child:not(.launcher-dot) {
   scroll-margin-bottom: var(--site-dock-scroll-clearance);
 }

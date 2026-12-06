@@ -26,7 +26,7 @@ def test_bottom_docked_launcher_does_not_pad_the_page():
     css = _css("static/shared/css/components/site-dock.css")
 
     body_rules = re.findall(
-        r"body:has\([^{}]*\.site-dock[^{}]*\)[^{]*\{([^}]*)\}", css
+        r"html\.stx-site-dock-docked[^{]*\{([^}]*)\}", css
     )
 
     assert body_rules
@@ -40,7 +40,7 @@ def test_bottom_docked_launcher_does_not_pad_the_page():
 def test_leaf_shell_keeps_only_the_device_safe_area_at_its_scroll_end():
     """Standalone leaf pages must not reserve the launcher's measured height."""
     css = _css("static/shared/css/layouts/leaf-host-chrome.css")
-    body_rule = _rule(css, "body:has(> .stx-leaf-site-header)")
+    body_rule = _rule(css, "body.stx-leaf-host-header")
 
     assert re.search(
         r"padding-bottom:\s*env\(safe-area-inset-bottom,\s*0px\)", body_rule
@@ -59,7 +59,7 @@ def test_expanded_bottom_dock_uses_scroll_alignment_not_layout_padding():
     css = _css("static/shared/css/components/site-dock.css")
 
     assert re.search(
-        r"html:has\([^)]*\.site-dock[^}]*\{[^}]*"
+        r"html\.stx-site-dock-docked[^}]*\{[^}]*"
         r"scroll-padding-bottom:\s*var\(--site-dock-scroll-clearance\)",
         css,
     )
