@@ -6,7 +6,7 @@
  *
  * - a script or stylesheet fails to load (404, network, CDN gone);
  * - the Vite tag could not emit a script ("missing entry"): it renders a
- *   hidden `[data-stx-load-error]` marker, found here;
+ *   `<template data-stx-load-error>` marker, found here;
  * - an uncaught error or unhandled promise rejection during start-up
  *   (before the load event + STARTUP_GRACE_MS);
  * - a dead click: a control inside `[data-stx-needs-js]` is pressed after

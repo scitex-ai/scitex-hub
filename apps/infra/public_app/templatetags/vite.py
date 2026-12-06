@@ -191,7 +191,8 @@ def _manifest_miss(msg: str, entry_name: str) -> str:
 
     DEBUG: raise so the dev sees the failure immediately.
     Production: log an ERROR (it reaches the error store and admin alerts)
-    and render a hidden ``data-stx-load-error`` marker. The load-error
+    and render an inert ``<template data-stx-load-error>`` marker (valid in
+    <head> too, where vite_css/vite_preload render). The load-error
     banner (static/shared/ts/utils/load-error-banner.ts) finds the marker
     and tells the user the page is broken, instead of the page silently
     doing nothing (operator 2026-12-06, the password page on an iPhone).
@@ -202,7 +203,7 @@ def _manifest_miss(msg: str, entry_name: str) -> str:
     if settings.DEBUG:
         raise template.TemplateSyntaxError(msg)
     return format_html(
-        '<span hidden data-stx-load-error="missing-entry" data-stx-detail="{}"></span>',
+        '<template data-stx-load-error="missing-entry" data-stx-detail="{}"></template>',
         f"missing entry: {entry_name}",
     )
 
@@ -325,7 +326,7 @@ def vite_css(entry_name: str):
             ts_path,
         )
         return format_html(
-            '<span hidden data-stx-load-error="missing-entry" data-stx-detail="{}"></span>',
+            '<template data-stx-load-error="missing-entry" data-stx-detail="{}"></template>',
             f"missing CSS entry: {entry_name}",
         )
     return mark_safe(

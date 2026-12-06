@@ -72,20 +72,20 @@ def test_the_marker_is_hidden_and_prints_no_script(empty_build):
     # Act
     html = vite.vite_script(entry)
     # Assert
-    assert (html.startswith("<span hidden "), "<script" in html) == (True, False)
+    assert (html.startswith("<template "), "<script" in html) == (True, False)
 
 
 @pytest.mark.django_db
 def test_the_page_carries_the_banner_bootstrap_and_its_strings(client):
     # Arrange
-    url = "/"
+    url = "/apps/tools/merge-pdf/"
     # Act
     html = client.get(url).content.decode()
     # Assert
     assert (
         "window.__stxLoadErrors" in html,
         'id="stx-load-error-strings"' in html,
-        html.index("window.__stxLoadErrors") < html.index('<link rel="stylesheet"'),
+        html.index("window.__stxLoadErrors") < html.index("<link"),
     ) == (True, True, True)
 
 
@@ -94,7 +94,7 @@ def test_the_banner_text_reads_in_japanese(client, settings, compiled_catalogs):
     # Arrange
     client.cookies[settings.LANGUAGE_COOKIE_NAME] = "ja"
     # Act
-    html = client.get("/").content.decode()
+    html = client.get("/apps/tools/merge-pdf/").content.decode()
     # Assert
     assert (
         'data-message="このページの一部を読み込めませんでした。"' in html,

@@ -219,7 +219,7 @@ describe("load-error-banner: no page fails silently (2026-12-06)", () => {
 
   it("shows the server's missing-entry marker", async () => {
     document.body.innerHTML =
-      '<span hidden data-stx-load-error="missing-entry" data-stx-detail="missing entry: tools_app/password-generator"></span>';
+      '<template data-stx-load-error="missing-entry" data-stx-detail="missing entry: tools_app/password-generator"></template>';
     vi.resetModules();
     await import("@/utils/load-error-banner");
     expect(banner()?.getAttribute("data-kind")).toBe("missing-entry");
