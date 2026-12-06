@@ -102,7 +102,10 @@ dependencies = [
     # to run writer's claim/compile tools against the caller's project store.
     # 2.49.10: a refused/failed compile says why (status `failure` field, reason
     # beside the lamp); api/annotations never 500s when its store is unavailable.
-    "scitex-writer>=2.49.12",
+    # 2.49.14: a first compile without a claim store builds the PDF (claims
+    # degrade to "No claims yet"); editor "Link to source" registers a claim
+    # from a selected number; claim endpoints bound to the project store.
+    "scitex-writer>=2.49.14",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -121,7 +124,8 @@ dependencies = [
     # 1.12.0 supplies the optional graph capability report consumed by Hub.
     # 1.13.0 supplies storage.master_* (leaf owns MASTER writes; hub thin).
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
-    "scitex-scholar>=1.29.4",
+    # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
+    "scitex-scholar>=1.29.8",
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py
