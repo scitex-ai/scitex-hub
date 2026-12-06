@@ -6048,20 +6048,60 @@ msgid "Open the sample data"
 msgstr "サンプルデータを開く"
 
 #: apps/workspace/apps_app/services/first_run.py
+msgid "Make your first figure"
+msgstr "最初の図を作成"
+
+#: apps/infra/project_app/services/next_steps.py
 msgid "Make a figure"
 msgstr "図を作成"
 
 #: apps/workspace/apps_app/services/first_run.py
-msgid "Draft your manuscript"
-msgstr "原稿を書き始める"
+msgid "Compile your first PDF"
+msgstr "最初の PDF をコンパイル"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First project created"
+msgstr "最初のプロジェクトを作成しました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First data file opened"
+msgstr "最初のデータファイルを開きました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First figure made"
+msgstr "最初の図を作成しました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First PDF compiled"
+msgstr "最初の PDF をコンパイルしました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First references added"
+msgstr "最初の参考文献を追加しました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First question asked"
+msgstr "最初の質問をしました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "Try a sample project"
+msgstr "サンプルプロジェクトを試す"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "Feedback sent."
+msgstr "フィードバックを送信しました。"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "Create your first project to begin."
+msgstr "最初のプロジェクトを作成しましょう。"
 
 #: apps/workspace/apps_app/services/first_run.py
 msgid "Add references"
 msgstr "参考文献を追加"
 
 #: apps/workspace/apps_app/services/first_run.py
-msgid "Ask the AI agent"
-msgstr "AIエージェントに頼む"
+msgid "Ask the agent"
+msgstr "エージェントに質問する"
 
 #: apps/workspace/apps_app/templates/apps_app/partials/first_run_checklist.html
 msgid "Done"
@@ -10825,8 +10865,8 @@ msgstr "当社は本サービスの全部または一部を変更または終了
 msgid "Unused Credit expires when the service ends and is not refunded."
 msgstr "本サービスが終了した場合、未使用のクレジットは失効し、返金はいたしません。"
 
-msgid "Create a project first. Then “%(step)s” opens inside it."
-msgstr "先にプロジェクトを作成してください。作成後、「%(step)s」はそのプロジェクト内で開きます。"
+msgid "Create a project first, then “%(step)s”."
+msgstr "先にプロジェクトを作成してから、「%(step)s」に進んでください。"
 
 # Home, project get-started page and API keys page in Japanese (UX journey S24, 2026-12-06).
 #: apps/workspace/apps_app/templates/apps_app/partials/launcher_tile_badges.html

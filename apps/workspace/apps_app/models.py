@@ -439,6 +439,9 @@ class FirstRunProgress(models.Model):
     )
     # {step_key: ISO-8601 timestamp of the moment the step was completed}
     completed_steps = models.JSONField(default=dict, blank=True)
+    # {step_key: ISO-8601 timestamp of the "First ... done" acknowledgement}:
+    # each completed step is acknowledged once per user, never twice.
+    acknowledged_steps = models.JSONField(default=dict, blank=True)
     dismissed_at = models.DateTimeField(null=True, blank=True)
     # "Don't show again": the card is not rendered at all until Settings brings it back.
     hidden_at = models.DateTimeField(null=True, blank=True)

@@ -12,7 +12,52 @@ describe('header', () => {
         data-label-open="Open menu" data-label-close="Close menu">
         <i class="fas fa-bars"></i>
       </button>
-      <nav id="mobile-header-menu"><a class="mobile-menu-item" href="#home">Home</a></nav>`;
+      <nav id="mobile-header-menu">
+        <a class="mobile-menu-item" href="#home">Home</a>
+        <button type="button" class="mobile-menu-item" id="theme-toggle">Theme</button>
+        <button type="button" class="mobile-menu-item" id="product-tour-btn">Tour</button>
+        <button type="button" class="mobile-menu-item" id="submenu" aria-haspopup="true" aria-expanded="false">More</button>
+      </nav>`;
+  });
+
+  const open = () => {
+    initializeHeaderMenu();
+    const button = document.getElementById("mobile-hamburger-btn") as HTMLButtonElement;
+    button.click();
+    return { button, menu: document.getElementById("mobile-header-menu") as HTMLElement };
+  };
+
+  it("closes when a link is chosen", () => {
+    const { menu } = open();
+    (document.querySelector("a.mobile-menu-item") as HTMLElement).addEventListener("click", (e) => e.preventDefault());
+    (document.querySelector("a.mobile-menu-item") as HTMLElement).click();
+    expect(menu.classList.contains("open")).toBe(false);
+  });
+
+  it("closes after an in-page action and returns focus to the hamburger", () => {
+    const { button, menu } = open();
+    (document.getElementById("product-tour-btn") as HTMLButtonElement).focus();
+    (document.getElementById("product-tour-btn") as HTMLButtonElement).click();
+    expect(menu.classList.contains("open")).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("stays open for the theme toggle", () => {
+    const { menu } = open();
+    (document.getElementById("theme-toggle") as HTMLButtonElement).click();
+    expect(menu.classList.contains("open")).toBe(true);
+  });
+
+  it("stays open for an item that opens a sub-menu", () => {
+    const { menu } = open();
+    (document.getElementById("submenu") as HTMLButtonElement).click();
+    expect(menu.classList.contains("open")).toBe(true);
+  });
+
+  it("closes on a click outside the menu", () => {
+    const { menu } = open();
+    document.body.click();
+    expect(menu.classList.contains("open")).toBe(false);
   });
 
   it("uses the same toggle state contract and restores focus on Escape", () => {
