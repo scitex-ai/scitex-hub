@@ -15,7 +15,7 @@ from django.utils.translation import gettext_lazy as _
 from ..models import FirstRunProgress
 
 SUGGESTED_AGENT_PROMPT = (
-    "Summarise data/sample.csv and add a Results paragraph to the manuscript."
+    "Summarize data/sample.csv and add a Results paragraph to the manuscript."
 )
 
 
@@ -29,11 +29,20 @@ class FirstRunStep:
 STEPS = (
     FirstRunStep("create_project", _("Create your first project"), False),
     FirstRunStep("open_sample_data", _("Open the sample data"), True),
-    FirstRunStep("make_figure", _("Make a figure"), True),
-    FirstRunStep("draft_manuscript", _("Draft your manuscript"), True),
+    FirstRunStep("make_figure", _("Make your first figure"), True),
+    FirstRunStep("draft_manuscript", _("Compile your first PDF"), True),
     FirstRunStep("add_references", _("Add references"), False),
-    FirstRunStep("ask_agent", _("Ask the AI agent"), False),
+    FirstRunStep("ask_agent", _("Ask the agent"), False),
 )
+#: One-line acknowledgement shown once when a step is first completed.
+ACHIEVEMENTS = {
+    "create_project": _("First project created"),
+    "open_sample_data": _("First data file opened"),
+    "make_figure": _("First figure made"),
+    "draft_manuscript": _("First PDF compiled"),
+    "add_references": _("First references added"),
+    "ask_agent": _("First question asked"),
+}
 STEP_KEYS = tuple(step.key for step in STEPS)
 STEPS_BY_KEY = {step.key: step for step in STEPS}
 #: Steps with no trace in real data, so following the link is the only signal.
@@ -117,17 +126,23 @@ def reshow_checklist(user) -> FirstRunProgress:
     progress.dismissed_at = None
     progress.hidden_at = None
     progress.reshown_at = timezone.now()
-    progress.save(update_fields=["dismissed_at", "hidden_at", "reshown_at", "updated_at"])
+    progress.save(
+        update_fields=["dismissed_at", "hidden_at", "reshown_at", "updated_at"]
+    )
     return progress
 
 
 def should_show_checklist(user) -> bool:
-    progress = FirstRunProgress.objects.filter(user=user).only(
-        "hidden_at", "reshown_at"
-    ).first()
+    progress = (
+        FirstRunProgress.objects.filter(user=user)
+        .only("hidden_at", "reshown_at")
+        .first()
+    )
     if progress is not None and progress.hidden_at is not None:
         return False
-    return is_new_user(user) or (progress is not None and progress.reshown_at is not None)
+    return is_new_user(user) or (
+        progress is not None and progress.reshown_at is not None
+    )
 
 
 # Only the newest few projects are looked at on disk, to keep Home cheap.
@@ -155,7 +170,11 @@ def _has_own_figure(root) -> bool:
             continue
         for name in names:
             stem, ext = os.path.splitext(name)
-            if ext == ".yaml" and stem != _SAMPLE_FIGURE_STEM and f"{stem}.png" in names:
+            if (
+                ext == ".yaml"
+                and stem != _SAMPLE_FIGURE_STEM
+                and f"{stem}.png" in names
+            ):
                 return True
     return False
 
@@ -204,6 +223,22 @@ def derived_completed_steps(user, projects) -> set[str]:
     return done
 
 
+def take_new_achievements(user, done_keys) -> list[str]:
+    """Acknowledgements for steps done but not yet acknowledged; marks them acknowledged."""
+    progress = progress_for(user)
+    fresh = [
+        key
+        for key in STEP_KEYS
+        if key in done_keys and key not in progress.acknowledged_steps
+    ]
+    if fresh:
+        now = timezone.now().isoformat()
+        for key in fresh:
+            progress.acknowledged_steps[key] = now
+        progress.save(update_fields=["acknowledged_steps", "updated_at"])
+    return [str(ACHIEVEMENTS[key]) for key in fresh]
+
+
 def checklist_context(user) -> dict:
     """Template context for the checklist: real activity, plus the stored mark
     for the steps that leave no trace (FOLLOW_COMPLETES). A mark stored by an
@@ -224,7 +259,10 @@ def checklist_context(user) -> dict:
         for index, step in enumerate(STEPS, start=1)
     ]
     done_count = sum(1 for step in steps if step["done"])
+    achievements = take_new_achievements(user, done_keys)
     return {
+        "achievements": achievements,
+        "achievements_text": "\n".join(achievements),
         "steps": steps,
         "done_count": done_count,
         "total_count": len(steps),

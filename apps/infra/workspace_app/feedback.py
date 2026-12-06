@@ -69,11 +69,13 @@ def feedback(request):
             entry = form.save(commit=False)
             entry.author = request.user
             if quick_submit and request.POST.get("include_activity") == "1":
-                entry.recent_activity = _recent_activity(request.POST.get("recent_activity"))
+                entry.recent_activity = _recent_activity(
+                    request.POST.get("recent_activity")
+                )
             entry.save()
             if quick_submit:
                 return JsonResponse({"saved": True}, status=201)
-            messages.success(request, _("Feedback saved."), extra_tags="sticky")
+            messages.success(request, _("Feedback sent."), extra_tags="sticky")
             return redirect("workspace_app:feedback")
         if quick_submit:
             return JsonResponse({"saved": False}, status=400)

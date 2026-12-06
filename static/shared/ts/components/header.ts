@@ -67,9 +67,27 @@ export function initializeHeaderMenu(): void {
     setState(!menu.classList.contains("open"));
   });
 
-  // Close menu when clicking a link
-  menu.querySelectorAll("a.mobile-menu-item").forEach((link) => {
-    link.addEventListener("click", () => close(false));
+  // Choosing an entry closes the menu (mirrors the inline handler). Kept
+  // open: the theme toggle and anything that opens a sub-menu.
+  menu.addEventListener("click", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const item = target.closest(
+      "a.mobile-menu-item, button.mobile-menu-item, button.mobile-menu-lang-toggle",
+    );
+    if (!item || !menu.contains(item)) return;
+    if (
+      item.matches(
+        '#theme-toggle, [data-keep-menu-open], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]',
+      )
+    ) {
+      return;
+    }
+    close(false);
+    if (item.tagName !== "A") {
+      const active = document.activeElement;
+      if (!active || active === document.body || menu.contains(active)) btn.focus();
+    }
   });
 
   document.addEventListener("click", (event) => {
