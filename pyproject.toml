@@ -413,7 +413,10 @@ all = [
     # from its compiled manuscript (live_paper_app/built_bundle.py).
     # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
     # \vclaim number in the Live Paper is clickable (starter sample claim).
-    "scitex-clew[gui,graph]>=0.42.4",
+    # 0.42.5: the evidence report states a non-reproducible environment
+    # (editable/local builds) beside the verdict, so a verified claim stays
+    # "supported" on a host that runs editable installs.
+    "scitex-clew[gui,graph]>=0.42.5",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -759,7 +762,10 @@ dev = [
     # from its compiled manuscript (live_paper_app/built_bundle.py).
     # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
     # \vclaim number in the Live Paper is clickable (starter sample claim).
-    "scitex-clew[gui,graph]>=0.42.4",
+    # 0.42.5: the evidence report states a non-reproducible environment
+    # (editable/local builds) beside the verdict, so a verified claim stays
+    # "supported" on a host that runs editable installs.
+    "scitex-clew[gui,graph]>=0.42.5",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
