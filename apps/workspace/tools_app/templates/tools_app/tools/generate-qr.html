@@ -1,5 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}
     QR Code Generator -
@@ -10,12 +10,8 @@
 {% endblock %}
 {% block head_extra %}
 
-    <!-- QR Code library. qrcode@1.5.x ships no browser build (that URL is a 404),
-         so the page showed no code; 1.4.4 has the same toCanvas/toString API. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.4.4/qrcode.min.js"
-            integrity="sha384-0RsG1yo/crf/1Qc14sho26SXXOTngNCjgJw7fuvXBt9W/OChF/Ijx+aUuBDqQwEk"
-            crossorigin="anonymous"
-            referrerpolicy="no-referrer"></script>
+    <!-- QR Code library, vendored: static/vendor/qrcode/README.md says why. -->
+    <script src="{% static 'vendor/qrcode/qrcode-1.4.4.min.js' %}"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
