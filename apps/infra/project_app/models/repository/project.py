@@ -3,6 +3,8 @@ Repository Project Models
 Contains: Project, ProjectMembership
 """
 
+import uuid
+
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -223,6 +225,22 @@ class Project(
     last_activity = models.DateTimeField(
         auto_now=True, help_text="Last activity in project directory"
     )
+    # True from the first save of a /new/ creation until its last step (the
+    # template, the starter run, the claims) has finished. The row is visible
+    # to other requests from its first save, so apps opened in that window
+    # are shown a "Preparing your project" page instead of a half-made
+    # workspace (services.project_readiness). db_default keeps code that does
+    # not know the column able to insert rows.
+    preparing = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="The project is still being created",
+    )
+
+    # Immutable public identity (API contract v1, decision 2): the handle
+    # owner/slug can be renamed, this cannot. Exposed as ``prj_<hex>``.
+    # Added by migrations 0045-0047 (nullable -> per-row backfill -> unique).
+    uid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 
     # SciTeX Integration (scitex.project package)
     scitex_project_id = models.CharField(

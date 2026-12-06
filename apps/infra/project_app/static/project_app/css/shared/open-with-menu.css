@@ -1,0 +1,49 @@
+/* "Open with" dropdown on project and file pages (native <details>, no JS). */
+
+.open-with-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.open-with-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.open-with-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.open-with-menu[open] .open-with-caret {
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+.open-with-list {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  min-width: 12rem;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--workspace-bg-secondary);
+  border: 1px solid var(--workspace-border-default);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+}
+
+.open-with-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  color: var(--workspace-text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.open-with-item:hover,
+.open-with-item:focus-visible {
+  background: var(--workspace-bg-tertiary, var(--workspace-bg-secondary));
+}

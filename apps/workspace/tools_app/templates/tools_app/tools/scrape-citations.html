@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% block title %}Asta AI Citation Scraper - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}
@@ -27,23 +28,6 @@
             background: var(--workspace-bg-monaco);
         }
 
-        .tool-breadcrumb {
-            padding: 8px 16px;
-            font-size: 12px;
-            color: var(--workspace-text-secondary);
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
-        }
-
         .tool-content {
             flex: 1;
             overflow-y: auto;
@@ -53,29 +37,6 @@
         .content-inner {
             max-width: 800px;
             margin: 0 auto;
-        }
-
-        .tool-header {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        .tool-title {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            color: var(--workspace-text-primary);
-        }
-
-        .tool-subtitle {
-            font-size: 14px;
-            color: var(--workspace-text-secondary);
-            line-height: 1.6;
-        }
-
-        .tool-subtitle a {
-            color: var(--workspace-text-link);
-            text-decoration: underline;
         }
 
         .bookmarklet-install {
@@ -186,24 +147,14 @@
             font-size: 12px;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-        {% endif %}
-        <div class="tool-content">
+    <div class="tool-detail-container stx-tool stx-tool--narrow">
+        {% trans "Citation Scraper" as stx_title %}{% trans "Save every BibTeX entry from an Asta AI search." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="tool-content stx-tool-body">
             <div class="content-inner">
-                {% if not embed %}
-                    <div class="tool-header">
-                        <h1 class="tool-title">Scrape Citations</h1>
-                        <p class="tool-subtitle">
-                            Automatically collect all BibTeX citations from <a href="https://asta.allen.ai/chat" target="_blank" rel="noopener noreferrer">Asta AI</a> search results. Clicks all "Copy BibTeX" buttons, combines citations, and downloads as a .bib file with live progress tracking.
-                        </p>
-                    </div>
-                {% endif %}
                 <!-- Installation -->
                 <div class="bookmarklet-install">
                     <h2 class="bookmarklet-install-title">Drag to Bookmarks Bar</h2>

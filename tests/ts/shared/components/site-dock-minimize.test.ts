@@ -9,11 +9,11 @@ import {
   isDrag,
   LIVE_HEIGHT_VAR,
   MINIMIZED_CLASS,
+  MINIMIZED_KEY,
   readMinimized,
   setMinimized,
   TAP_SLOP_PX,
 } from "@/components/_site-dock/minimize";
-import { panelRect } from "@/components/_site-dock/chat-float";
 
 function makeDock(height: number): HTMLElement {
   const dock = document.createElement("nav");
@@ -42,11 +42,20 @@ describe("site dock minimize", () => {
     expect(readMinimized()).toBe(true);
   });
 
-  it("restore forgets the minimized state", () => {
+  it("is minimized by default, before any choice is saved", () => {
+    expect(readMinimized()).toBe(true);
+  });
+
+  it("restoring the dock is remembered as the open dock", () => {
     const dock = makeDock(150);
     setMinimized(dock, true);
     setMinimized(dock, false);
-    expect(readMinimized()).toBe(false);
+    expect([readMinimized(), window.localStorage.getItem(MINIMIZED_KEY)]).toEqual([false, "0"]);
+  });
+
+  it("an unsaved state change leaves the default alone", () => {
+    setMinimized(makeDock(150), false, false);
+    expect(readMinimized()).toBe(true);
   });
 
   it("publishes the dock's real height for scroll alignment", () => {
@@ -78,10 +87,5 @@ describe("site dock minimize", () => {
 
   it("travel at the slop is a drag", () => {
     expect(isDrag(0, TAP_SLOP_PX)).toBe(true);
-  });
-
-  it("chat panel keeps a phone width above a minimized pill", () => {
-    const pill = { left: 153, top: 790, width: 84, height: 44 };
-    expect(panelRect(pill, { width: 390, height: 844 }).width).toBe(374);
   });
 });

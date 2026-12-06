@@ -127,6 +127,16 @@ function initializeFooterCollapse(): void {
     positionToggle(footer, toggleBtn),
   );
 
+  // The toggle is a preceding sibling, so CSS cannot see the footer's hover
+  // without an ancestor :has() (which re-checks the whole document on every
+  // DOM change). Mirror the hover onto the toggle instead.
+  footer.addEventListener("mouseenter", () =>
+    toggleBtn.classList.add("footer-hovered"),
+  );
+  footer.addEventListener("mouseleave", () =>
+    toggleBtn.classList.remove("footer-hovered"),
+  );
+
   // Click toggle button
   toggleBtn.addEventListener("click", () => toggleFooter(footer, toggleBtn));
 

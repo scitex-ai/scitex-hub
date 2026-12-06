@@ -20,6 +20,16 @@ function initChatWelcome(): void {
 
   if (!welcomeInput || !welcomePane) return;
 
+  // "What can I do here?": one tap on an action asks how to do it. The tap
+  // is the user's action; nothing is ever sent on open.
+  welcomePane.addEventListener("click", (event) => {
+    const prompt = capabilityPrompt(event.target);
+    if (!prompt) return;
+    event.preventDefault();
+    sendToAiChat(prompt);
+    hideWelcome(welcomePane);
+  });
+
   // Auto-focus welcome input on load — but ONLY if no other element
   // already holds focus. Without this guard, an SPA-like re-init or a
   // delayed boot of this component would steal focus FROM whatever
@@ -128,6 +138,14 @@ function initChatWelcome(): void {
       ) as HTMLTextAreaElement | null;
       input?.focus();
     });
+}
+
+/** The question a tapped "What can I do here?" item asks, or null. */
+export function capabilityPrompt(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null;
+  const item = target.closest<HTMLElement>("[data-capability-prompt]");
+  const prompt = item?.dataset.capabilityPrompt?.trim();
+  return prompt ? prompt : null;
 }
 
 function sendToAiChat(message: string): void {

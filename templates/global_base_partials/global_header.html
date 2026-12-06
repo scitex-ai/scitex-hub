@@ -92,6 +92,15 @@
             <!-- Module navigation handled by module_tab_bar.html below header -->
         </div>
         {% include 'global_base_partials/global_header/search.html' %}
+        {% if user.is_authenticated %}
+            <a class="workspace-feedback-trigger"
+               href="{% url 'workspace_app:feedback' %}"
+               aria-haspopup="dialog"
+               aria-label="{% trans 'Send feedback' %}"
+               title="{% trans 'Send feedback' %}">
+                <i class="fas fa-comment-alt" aria-hidden="true"></i>
+            </a>
+        {% endif %}
         <!-- Mobile-only Read-Only / Visitor badge removed 2026-09-11 (visitor
              retirement, card drop-visitor-readonly-freemium-20260911): there is
              no longer a visitor/readonly role, so the badge, popover, and its
@@ -174,6 +183,12 @@
         {# would contradict that ruling — not done here.                        #}
         <div class="mobile-menu-divider"></div>
         <div class="mobile-menu-item mobile-menu-item--section">{% trans "Help" %}</div>
+        {% if user.is_authenticated %}
+            <a href="{% url 'workspace_app:feedback' %}" class="mobile-menu-item mobile-menu-item--indent">
+                <i aria-hidden="true" class="fas fa-comment-alt"></i>
+                <span>{% trans "Feedback history" %}</span>
+            </a>
+        {% endif %}
         <a href="/keyboard-shortcuts/" class="mobile-menu-item mobile-menu-item--indent">
             <i aria-hidden="true" class="fas fa-keyboard"></i>
             <span>{% trans "Keyboard Shortcuts" %}</span>
@@ -239,6 +254,9 @@
     </div>
     {% include 'global_base_partials/global_header/hamburger_inline.html' %}
 </header>
+{% if user.is_authenticated %}
+    {% include 'workspace_app/quick_feedback.html' %}
+{% endif %}
 <!-- JavaScript for dropdown menu -->
 {% comment %} JavaScript functionality extracted to separate partial {% endcomment %}
 {% include 'global_base_partials/global_header/scripts.html' %}

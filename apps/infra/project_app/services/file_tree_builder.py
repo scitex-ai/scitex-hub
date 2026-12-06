@@ -15,6 +15,32 @@ from .filesystem.permissions import VCS_METADATA_COMPONENTS, resolve_repository_
 
 logger = logging.getLogger(__name__)
 
+#: Dot-entries a file listing still shows; every other name starting with "."
+#: is hidden (per-user tool configuration such as ``.mcp.json``).
+LISTED_DOT_NAMES = frozenset(
+    {
+        ".gitignore",
+        ".gitkeep",
+        # Writer + Scholar workspaces of a SciTeX project live here.
+        ".scitex",
+    }
+)
+#: Tool and environment directories a file listing never shows.
+SKIPPED_NAMES = frozenset({"__pycache__", "node_modules", ".venv", "venv"})
+
+
+def is_listed_name(name: str) -> bool:
+    """Whether a directory entry named ``name`` appears in a file listing.
+
+    The one listing rule, shared by the workspace file tree and the
+    ``hub/files`` API. VCS metadata is never listed.
+    """
+    if name.casefold() in VCS_METADATA_COMPONENTS:
+        return False
+    if name.startswith(".") and name not in LISTED_DOT_NAMES:
+        return False
+    return name not in SKIPPED_NAMES
+
 
 def build_project_file_tree(project) -> Optional[dict]:
     """Build file tree JSON for a project.
@@ -90,16 +116,7 @@ def build_project_file_tree(project) -> Optional[dict]:
             for item in sorted(
                 safe_items, key=lambda x: (not x.is_dir(), x.name.lower())
             ):
-                if item.name.casefold() in VCS_METADATA_COMPONENTS:
-                    continue
-                if item.name.startswith(".") and item.name not in [
-                    ".gitignore",
-                    ".gitkeep",
-                    # Writer + Scholar workspaces of a SciTeX project live here.
-                    ".scitex",
-                ]:
-                    continue
-                if item.name in ["__pycache__", "node_modules", ".venv", "venv"]:
+                if not is_listed_name(item.name):
                     continue
 
                 rel_path = item.relative_to(project_path)

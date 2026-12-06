@@ -4,22 +4,32 @@
 {% load socialaccount %}
 
 {% block title %}{% trans "Create an Account" %} - SciTeX{% endblock %}
-{% block meta_description %}{% trans "Join SciTeX, the open-source platform for scientific research. Create your account and start a 30-day SciTeX Cloud trial for managing, analyzing, and publishing your research." %}{% endblock %}
+{% block meta_description %}{% trans "Join SciTeX, the open-source platform for scientific research. Create a free SciTeX Cloud account for managing, analyzing, and publishing your research." %}{% endblock %}
 {% block auth_content %}
     <div class="container auth-container">
         <div class="auth-form">
             <h2 class="mb-4">{% trans "Sign Up" %}</h2>
             {% comment %}
-            Card rule (operator 2026-09-14, 「はい、カード登録必須です」): a
-            credit/debit card is registered at signup, as /tokushoho/ states.
-            There is no free cloud tier in the Services SSOT. Copy only — this
-            template collects no card; billing terms live on the disclosure.
+            Plan story from settings.CLOUD_PLAN (operator 2026-12-04): one free
+            plan plus prepaid credits, no subscriptions, no card at signup. The
+            2026-09-14 "card registered at signup" rule is superseded.
+            {% endcomment %}
+            {% comment %}
+            One short line keeps the form above the fold on a phone (journey
+            2026-12-06, card hub-journey-signup-pricing-wall-phone-20261206);
+            the full plan story stays one tap away.
             {% endcomment %}
             {% tokushoho_url as tokushoho_href %}
-            <p class="text-muted signup-card-policy">
-                {% trans "Start your 30-day SciTeX Cloud trial — card required, no charge during the trial." %}
-                <a href="{{ tokushoho_href }}" class="text-link">{% trans "Billing terms" %}</a>
-            </p>
+            <details class="signup-plan-note" data-signup-plan-note>
+                <summary class="text-muted">
+                    {% trans "Free to start, no card needed." %}
+                    <span class="text-link">{% trans "Plans" %}</span>
+                </summary>
+                <p class="text-muted signup-card-policy">
+                    {% include "public_app/pricing_partials/cloud_plan_story.html" %}
+                    <a href="{{ tokushoho_href }}" class="text-link">{% trans "Billing terms" %}</a>
+                </p>
+            </details>
             {% if form.errors %}
                 <div class="alert-banner alert-banner-danger"
                      style="margin-bottom: var(--spacing-md)">
@@ -100,7 +110,7 @@
                     <div class="form-text">
                         <small id="academic-hint" class="text-muted" style="display: none">
                             <i class="fas fa-graduation-cap me-1"></i>
-                            <span id="academic-hint-text">{% trans "Academic email recognized — eligible for SciTeX Cloud Academic pricing." %}</span>
+                            <span id="academic-hint-text">{% trans "Academic email recognized." %}</span>
                         </small>
                     </div>
                     {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
@@ -116,7 +126,7 @@
                     </label>
                     <div class="input-group">
                         {{ form.password }}
-                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                        <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="{% trans "Show password" %}">
                             <i class="fas fa-eye" id="togglePasswordIcon"></i>
                         </button>
                     </div>
@@ -215,7 +225,6 @@
     const form = document.getElementById("signup-form");
     const passwordInput = document.getElementById("id_password");
     const usernameInput = document.getElementById("id_username");
-    const successMessage = document.querySelector(".form-message.success");
     const errorMessage = document.getElementById("js-error-message");
     const errorText = document.getElementById("error-message");
     const usernamePreview = document.getElementById("username-preview");
@@ -354,7 +363,7 @@
     });
 
     // Academic-email recognition: tell academic users instantly that their
-    // domain qualifies for Academic pricing, instead of showing static
+    // domain is recognised as academic, instead of showing static
     // examples. Read-only hint; decides nothing about the account.
     const emailInput = document.getElementById("id_email");
     const academicHint = document.getElementById("academic-hint");
@@ -390,8 +399,10 @@
 
     // Form submission validation
     form.addEventListener("submit", function (e) {
-      // Hide previous messages
-      successMessage.style.display = "none";
+      // Hide the previous message. (This handler used to hide a
+      // ".form-message.success" element first; the page has none, so the
+      // null lookup threw on EVERY submit, the checks below never ran and the
+      // form fell through to a native POST. UX audit 2026-12-04, m1.)
       errorMessage.style.display = "none";
 
       // Password strength validation

@@ -160,6 +160,14 @@ class ModuleConfig:
         default_factory=lambda: ["__pycache__", "node_modules", ".git", ".venv"]
     )
     pip_package: str = ""  # Registered owner; appended to preserve positional callers.
+    # What a user can do on this app's pages (manifest "actions"): each
+    # row names an action and, when one exists, the API operation that does
+    # it. Everything about the operation is derived from the API contract by
+    # apps.infra.workspace_app.capabilities; nothing is restated here.
+    actions: list = field(default_factory=list)
+    # Django URL namespaces whose pages belong to this app although they are
+    # not under its URL prefix (manifest "page_namespaces").
+    page_namespaces: list = field(default_factory=list)
 
     def get_track_module(self) -> str:
         return self.track_module or self.name
@@ -211,7 +219,6 @@ _BUILTIN_MANIFEST_PATHS: list[str] = [
     "workspace/figrecipe_app/manifest.json",
     "workspace/journal_app/manifest.json",
     "workspace/live_paper_app/manifest.json",
-    "workspace/clew_app/manifest.json",
     # NOTE: infra/public_app/manifest.json is intentionally NOT listed here.
     # It declares name="tools", which collided with workspace/tools_app
     # (also name="tools") once tools_app gained its own manifest in 20279c9e
@@ -381,6 +388,8 @@ def _manifest_to_module_config(data: dict) -> ModuleConfig:
         version=_resolve_version(data),
         url=data.get("url", ""),
         privileges=data.get("privileges", []),
+        actions=list(data.get("actions", [])),
+        page_namespaces=list(data.get("page_namespaces", [])),
         allowed_extensions=data.get("allowed_extensions", []),
         hidden_patterns=data.get(
             "hidden_patterns",

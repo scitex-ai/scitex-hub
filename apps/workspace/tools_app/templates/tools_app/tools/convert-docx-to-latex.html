@@ -1,4 +1,7 @@
 {% extends base_template|default:"global_base.html" %}
+{# html.stx-tool-split-page: tool-page.css lets split panels scroll (no html:has()) #}
+{% block html_class %}stx-tool-split-page{% endblock %}
+{% load i18n %}
 
 {% block title %}DOCX to LaTeX Converter - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}
@@ -24,37 +27,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin: 0 0 8px 0;
-            color: var(--workspace-text-primary);
-        }
-
-        .tool-breadcrumb {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            font-size: 12px;
-            z-index: 10;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
         }
 
         .tool-app-container {
@@ -427,21 +399,13 @@
             font-size: 12px;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1 class="tool-title">Convert DOCX to LaTeX</h1>
-                <p style="font-size: 12px; color: var(--workspace-text-secondary); margin: 0;">
-                    Convert Microsoft Word documents to LaTeX format using scitex.msword
-                </p>
-            </div>
-        {% endif %}
-        <div class="tool-app-container">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "DOCX to LaTeX Converter" as stx_title %}{% trans "Convert a Word document to LaTeX." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="tool-app-container stx-tool-split">
             <div class="left-panel">
                 <div class="panel-header">Upload & Settings</div>
                 <div class="panel-body">
@@ -496,7 +460,7 @@
                         </div>
                     </div>
                     <div class="btn-group">
-                        <button id="convertBtn" class="btn" disabled>Convert to LaTeX</button>
+                        <button id="convertBtn" class="btn btn-primary" disabled>Convert to LaTeX</button>
                         <button id="clearBtn" class="btn" disabled>Clear</button>
                     </div>
                 </div>
@@ -730,11 +694,9 @@
   });
 
   // Copy LaTeX
-  document.getElementById('copyLatexBtn').addEventListener('click', () => {
-    const textarea = document.getElementById('latexOutput');
-    textarea.select();
-    document.execCommand('copy');
-    showStatus('LaTeX copied to clipboard!', 'success');
+  document.getElementById('copyLatexBtn').addEventListener('click', async (e) => {
+    const ok = await stxCopy(document.getElementById('latexOutput').value, e.currentTarget);
+    showStatus(ok ? 'LaTeX copied to clipboard' : 'Copy failed', ok ? 'success' : 'error');
   });
 
   // Download LaTeX
@@ -758,5 +720,8 @@
     statusMessage.textContent = message;
     statusMessage.style.display = 'block';
   }
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

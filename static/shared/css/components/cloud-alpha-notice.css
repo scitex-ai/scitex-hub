@@ -9,6 +9,14 @@
   line-height: 1.2;
 }
 
+/* A narrow header (the agent panel open beside the page) shortens the version
+   instead of running it into the clock. */
+.header-build-meta--alpha .header-hub-version {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .header-alpha-notice {
   grid-column: 1 / -1;
   min-width: 0;

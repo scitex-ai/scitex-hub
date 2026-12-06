@@ -23,6 +23,7 @@ from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 
 PROJECT_QUERY_PARAM = "project"
+PREPARING_REASON = "Still being set up"
 
 
 def project_key(project: Project) -> str:
@@ -110,14 +111,22 @@ class HubProjectProvider:
         return project_key(project)
 
     def list_projects(self, request) -> list[ProjectEntry]:
-        return [
-            ProjectEntry(
-                id=project_key(project),
-                name=project.name,
-                detail=project.owner.username,
+        from .project_readiness import is_preparing
+
+        entries = []
+        for project in accessible_projects(request.user):
+            # Listed but not offered while its creation is still running.
+            preparing = is_preparing(project)
+            entries.append(
+                ProjectEntry(
+                    id=project_key(project),
+                    name=project.name,
+                    detail=project.owner.username,
+                    disabled=preparing,
+                    disabled_reason=PREPARING_REASON if preparing else "",
+                )
             )
-            for project in accessible_projects(request.user)
-        ]
+        return entries
 
     def last_visited(self, request) -> Optional[str]:
         project = last_visited_project(request.user)

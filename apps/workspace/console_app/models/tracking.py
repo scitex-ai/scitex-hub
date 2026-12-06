@@ -150,6 +150,13 @@ class UserQuota(models.Model):
     storage_total_gb = models.IntegerField(null=True, blank=True)
     storage_project_max_gb = models.IntegerField(null=True, blank=True)
     storage_file_upload_mb = models.IntegerField(null=True, blank=True)
+    # Grace for an account that was above a LOWERED default quota when it
+    # changed (``manage.py grandfather_storage``): its size then, kept as its
+    # allowance until ``storage_grace_until``. Past that date the default
+    # applies again; an account still over it can read and delete but not
+    # grow. Nothing is ever deleted automatically.
+    storage_grandfathered_gb = models.IntegerField(null=True, blank=True)
+    storage_grace_until = models.DateTimeField(null=True, blank=True)
 
     # --- Project Quotas ---
     max_projects = models.IntegerField(null=True, blank=True)
@@ -174,6 +181,12 @@ class UserQuota(models.Model):
     def __str__(self):
         return f"Quota for {self.user.username}"
 
+    def storage_grace_active(self, now=None) -> bool:
+        """Whether the grandfathered storage allowance is still in force."""
+        if self.storage_grandfathered_gb is None or self.storage_grace_until is None:
+            return False
+        return self.storage_grace_until > (now or timezone.now())
+
     def get_effective_quotas(self) -> dict:
         """
         Get effective quotas, merging user overrides with defaults.
@@ -181,9 +194,14 @@ class UserQuota(models.Model):
         Returns:
             dict: Effective quotas (user overrides take precedence)
         """
+        import copy
+
         from config.settings.quotas import DEFAULT_USER_QUOTAS
 
-        quotas = DEFAULT_USER_QUOTAS.copy()
+        # Deep copy: the overrides below write into the NESTED dicts, which a
+        # shallow copy shares with the module-level defaults (every later
+        # user would inherit this user's override).
+        quotas = copy.deepcopy(DEFAULT_USER_QUOTAS)
 
         # Override with user-specific values (only if set)
         if self.slurm_max_concurrent_jobs is not None:
@@ -218,6 +236,11 @@ class UserQuota(models.Model):
             quotas["storage"]["project_max_gb"] = self.storage_project_max_gb
         if self.storage_file_upload_mb is not None:
             quotas["storage"]["file_upload_mb"] = self.storage_file_upload_mb
+        if self.storage_grace_active():
+            quotas["storage"]["total_gb"] = max(
+                int(quotas["storage"]["total_gb"]), int(self.storage_grandfathered_gb)
+            )
+            quotas["storage"]["grace_until"] = self.storage_grace_until
 
         if self.max_projects is not None:
             quotas["project"]["max_projects"] = self.max_projects

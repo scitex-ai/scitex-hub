@@ -1,0 +1,20 @@
+{% load i18n plan_facts %}
+{% comment %}
+   Prepaid credit packs and the PDF compile fee, from settings.CREDITS through
+   plan_facts (credit_packs(), compile_fee_usd()). Pack sizes and prices are
+   set in ONE place; never write a pack price or the fee in a template.
+   Operator 2026-12-04 (uids 415, 417, 431): packs are charged in USD, tax
+   included; the card issuer sets the conversion; purchased credit never
+   expires and is not refundable except where the law requires. Card payment
+   is not live yet. Inline markup only: it sits in <p>.
+{% endcomment %}
+{% get_cloud_plan as cloud_plan %}
+<span class="credit-packs-story" data-credit-packs="{% for pack in cloud_plan.packs %}{{ pack.id }}={{ pack.price_text }}:{{ pack.credit_text }}{% if not forloop.last %},{% endif %}{% endfor %}" data-compile-fee-usd="{{ cloud_plan.compile_fee_usd|default_if_none:'' }}">
+    {% trans "Usage beyond the free allowance is paid from prepaid credit:" %}
+    {% for pack in cloud_plan.packs %}{% if pack.credit_equals_price %}{{ pack.price_text }}{% else %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }} for {{ credit }} of credit{% endblocktrans %}{% endif %}{% if not forloop.last %}{% trans ", " %}{% endif %}{% endfor %}
+    {% if cloud_plan.packs_credit_equals_price %}{% trans "(tax included), each giving the same amount of credit." %}{% else %}{% trans "(tax included)." %}{% endif %}
+    {% trans "Charged in US dollars; your card issuer sets the conversion rate and may add a fee." %}
+    {% trans "Purchased credit does not expire while the service is provided and is not refundable, except where a refund is required by law." %}
+    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}The PDF compile API costs {{ fee }} of credit per accepted compile; failed or refused calls are free.{% endblocktrans %}{% endif %}
+    {% if not cloud_plan.payment_live %}<span data-payment-state="coming-soon">{% trans "Buying credit by card is coming soon." %}</span>{% endif %}
+</span>

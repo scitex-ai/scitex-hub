@@ -103,6 +103,11 @@
   background: var(--status-error, #b3261e);
 }
 
+/* A day with no recorded check: neither up nor down. */
+.public-services__day--unknown {
+  background: var(--color-border-muted, #d1d5db);
+}
+
 .public-services__labels {
   display: flex;
   justify-content: space-between;

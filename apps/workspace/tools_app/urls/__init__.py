@@ -52,6 +52,11 @@ urlpatterns = [
         name="tool_generate_qr",
     ),
     path(
+        "tools/generate-password/",
+        views.tool_generate_password,
+        name="tool_generate_password",
+    ),
+    path(
         "tools/pick-color/",
         views.tool_pick_color,
         name="tool_pick_color",

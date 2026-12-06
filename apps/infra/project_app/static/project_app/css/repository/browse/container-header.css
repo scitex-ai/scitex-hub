@@ -14,14 +14,17 @@
   padding-bottom: 2rem; /* Space at bottom for scrolling */
 }
 
-/* Ensure browse pages allow normal page-level scrolling (GitHub-like behavior) */
-body:has(.browse-container) {
+/* Ensure browse pages allow normal page-level scrolling (GitHub-like behavior).
+   body.browse-page is rendered by every template with .browse-container
+   ({% block body_class %}); never body:has(): an ancestor :has() re-checks the
+   whole document on every DOM change. */
+body.browse-page {
   height: auto !important;
   max-height: none !important;
   overflow: auto !important;
 }
 
-body:has(.browse-container) #main-content {
+body.browse-page #main-content {
   overflow: visible !important;
   display: block !important;
 }

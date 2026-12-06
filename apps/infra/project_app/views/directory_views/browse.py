@@ -95,8 +95,9 @@ def project_directory_dynamic(request, username, slug, directory_path):
 
     # Check if directory exists
     if not full_directory_path.exists():
-        messages.error(request, f"Directory '{directory_path}' not found.")
-        return redirect("project_app:detail", username=username, slug=slug)
+        # A 404, like a missing file: a guessed path answers the same whether
+        # it never existed or was never published.
+        raise Http404("Directory not found")
 
     # Get directory contents
     contents = []

@@ -1,18 +1,16 @@
 /** AI Panel Chat Mode — send, stream, bash exec, sessions, voice. */
 
-import { readActiveProjectSlug } from "./context";
+import { collectPageHints, readActiveProjectSlug } from "./context";
+import {
+  type StoredMedia,
+  type StoredRole,
+  fillStoredMessage,
+} from "./stored-message";
 import { VoiceRecorder } from "./recorder";
 import { toggleChatMic } from "./mic-toggle";
 import { detectVoiceInputEnv, toggleVoiceInput } from "../voice-input";
 import { speakText } from "./speech";
-import { appendToolTags } from "./tool-tags";
 import { clearMessages, loadMessages, saveMessage } from "./storage";
-import { renderMedia } from "./media-renderer";
-import {
-  renderMarkdown,
-  highlightCodeBlocks,
-  fixExternalLinks,
-} from "./markdown-render";
 import { processStream } from "./stream-handler";
 import { execBashCommand } from "./bash-exec";
 import { loadHistory, pushHistory } from "./history";
@@ -21,10 +19,14 @@ import type { SessionsPanel } from "./sessions-panel";
 import { ImageInputManager } from "./image-input";
 import { SketchCanvas } from "./sketch-canvas";
 import { WebcamCapture } from "./webcam-capture";
+import { renderRequestError } from "./request-error";
 import {
-  parentNavigationPath,
-  postParentNavigation,
-} from "../_site-dock/embed-navigation";
+  collectHistory,
+  embedPagePath,
+  embedPageTitle,
+  notifyParentSent,
+  scrollToStart,
+} from "./embed-conversation";
 
 interface AiContext {
   page?: string;
@@ -167,26 +169,20 @@ export class AIPanelChatMode {
   ): void {
     if (!this.messagesEl) return;
     this.messagesEl.innerHTML = "";
-    const slug = readActiveProjectSlug() || "";
-    const user =
-      document.querySelector<HTMLElement>("[data-project-owner]")?.dataset
-        .projectOwner || "";
+    let last: HTMLElement | null = null;
     for (const msg of messages) {
-      const el = this.createMsgEl(msg.role);
-      if (msg.role === "assistant" && msg.text) {
-        const wrapper = document.createElement("div");
-        wrapper.className = "ai-md-segment";
-        wrapper.innerHTML = renderMarkdown(msg.text);
-        highlightCodeBlocks(wrapper);
-        fixExternalLinks(wrapper);
-        el.appendChild(wrapper);
-      } else {
-        el.appendChild(document.createTextNode(msg.text));
-      }
-      if (msg.tools_used?.length) appendToolTags(el, msg.tools_used);
-      if (msg.media?.length && user && slug)
-        for (const ref of msg.media)
-          el.appendChild(renderMedia(ref, user, slug));
+      const el = this.renderStored(
+        msg.role,
+        msg.text,
+        msg.tools_used,
+        msg.media,
+      );
+      if (msg.role === "assistant") last = el;
+    }
+    // The agent panel reopens on the start of its newest answer.
+    if (last && embedPagePath(window.location.search)) {
+      this.showAnswerStart(last);
+      return;
     }
     this.scrollToBottom();
     const iv = setInterval(() => {
@@ -240,36 +236,50 @@ export class AIPanelChatMode {
   }
 
   restoreConversation(): void {
+    // The agent panel shows the page's own conversation (sessions-panel.ts),
+    // never the browser-wide message store of the full chat.
+    if (embedPagePath(window.location.search)) return;
     const stored = loadMessages();
     if (stored.length === 0 || !this.messagesEl) return;
     this.messagesEl.innerHTML = "";
-    const slug = readActiveProjectSlug() || "";
-    const user =
-      document.querySelector<HTMLElement>("[data-project-owner]")?.dataset
-        .projectOwner || "";
-    for (const msg of stored) {
-      const el = this.createMsgEl(msg.role);
-      if (msg.role === "assistant" && msg.text) {
-        const wrapper = document.createElement("div");
-        wrapper.className = "ai-md-segment";
-        wrapper.innerHTML = renderMarkdown(msg.text);
-        highlightCodeBlocks(wrapper);
-        fixExternalLinks(wrapper);
-        el.appendChild(wrapper);
-      } else {
-        el.appendChild(document.createTextNode(msg.text));
-      }
-      if (msg.toolsUsed?.length) appendToolTags(el, msg.toolsUsed);
-      if (msg.media?.length && user && slug)
-        for (const ref of msg.media)
-          el.appendChild(renderMedia(ref, user, slug));
-    }
+    for (const msg of stored)
+      this.renderStored(msg.role, msg.text, msg.toolsUsed, msg.media);
     // Scroll to bottom repeatedly — images may load/fail and shift layout
     this.scrollToBottom();
     const iv = setInterval(() => {
       if (this.messagesEl) this.messagesEl.scrollTop = 999999;
     }, 100);
     setTimeout(() => clearInterval(iv), 3000);
+  }
+
+  /** One saved message, rendered as it was shown. */
+  private renderStored(
+    role: StoredRole,
+    text: string,
+    tools?: string[],
+    media?: StoredMedia,
+  ): HTMLElement {
+    return fillStoredMessage(this.createMsgEl(role), role, text, tools, media);
+  }
+
+  /**
+   * Show the newest answer from its start: a long answer is read from the
+   * top, not from its last line. A short one is shown whole, at the bottom.
+   */
+  showAnswerStart(msgEl: HTMLElement): void {
+    const el = this.messagesEl;
+    if (!el) return;
+    const show = () => {
+      if (msgEl.offsetHeight > el.clientHeight * 0.6) {
+        this._userAtBottom = false;
+        scrollToStart(el, msgEl);
+      } else {
+        this.scrollToBottom();
+      }
+    };
+    show();
+    // Again once the panel has finished growing and fonts/images settled.
+    setTimeout(show, 350);
   }
 
   createMsgEl(role: "user" | "assistant" | "error"): HTMLElement {
@@ -297,20 +307,7 @@ export class AIPanelChatMode {
   /* ── Page Hints ────────────────────────────────────────────── */
 
   collectPageHints(): string[] {
-    const hints: string[] = [];
-    document.querySelectorAll<HTMLElement>("[data-ai-hint]").forEach((el) => {
-      const hint = el.dataset.aiHint;
-      if (hint) hints.push(hint);
-    });
-
-    // Include dynamic viewer state (currently open file)
-    const viewerSidebar = document.getElementById("ws-viewer-sidebar");
-    const activeFile = viewerSidebar?.dataset.aiViewerActive;
-    if (activeFile) {
-      hints.push(`Currently open in editor: ${activeFile}`);
-    }
-
-    return hints;
+    return collectPageHints();
   }
 
   /* ── Send / Stream ─────────────────────────────────────────── */
@@ -338,10 +335,14 @@ export class AIPanelChatMode {
     this.currentAudio?.pause();
     this.currentAudio = null;
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
+    // Prior turns, read before the new message is shown.
+    const history = collectHistory(this.messagesEl);
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
     const userEl = this.createMsgEl("user");
     userEl.textContent = prompt;
+    // The agent panel grows so the answer is visible (phone sheet).
+    notifyParentSent();
     // Show inline thumbnails in the user message if images attached
     this.imageInput?.renderInlineThumbsInto(userEl);
     saveMessage({ role: "user", text: prompt });
@@ -355,9 +356,12 @@ export class AIPanelChatMode {
     this.inputEl.value = "";
     this.inputEl.style.height = "auto";
 
-    // Auto-create session if none active
+    // Auto-create session if none active. In the agent panel it is the
+    // page's one conversation, named after the page.
     if (this.sessionsPanel && !this.sessionsPanel.currentSessionId) {
-      const title = prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt;
+      const title =
+        embedPageTitle(window.location.search) ??
+        (prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt);
       await this.sessionsPanel.createSession(title);
     }
     // Save user message to session
@@ -393,6 +397,7 @@ export class AIPanelChatMode {
         body: JSON.stringify({
           prompt,
           context: this.context,
+          history,
           ...(images.length > 0 && { attachments: images }),
         }),
       });
@@ -400,43 +405,7 @@ export class AIPanelChatMode {
       if (!resp.ok || !resp.body) {
         typing.remove();
         const errEl = this.createMsgEl("error");
-        try {
-          const data = (await resp.json()) as {
-            error?: string;
-            settings_url?: string;
-          };
-          const msg = data.error ?? `Request failed: ${resp.status}`;
-          const settingsPath = parentNavigationPath(
-            data.settings_url,
-            window.location.origin,
-          );
-          if (settingsPath) {
-            errEl.textContent = msg + " ";
-            const link = document.createElement("a");
-            link.href = settingsPath;
-            link.className = "stx-shell-ai-error-action";
-            link.textContent = "Set up an AI provider";
-            link.setAttribute("aria-label", "Open Settings, AI Providers");
-            link.addEventListener("click", (event) => {
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              )
-                return;
-              if (postParentNavigation(settingsPath)) {
-                event.preventDefault();
-              }
-            });
-            errEl.appendChild(link);
-          } else {
-            errEl.textContent = msg;
-          }
-        } catch {
-          errEl.textContent = `Request failed: ${resp.status}`;
-        }
+        await renderRequestError(errEl, resp);
         saveMessage({ role: "error", text: errEl.textContent ?? "" });
         return;
       }
@@ -444,7 +413,7 @@ export class AIPanelChatMode {
       typing.remove();
       const msgEl = this.createMsgEl("assistant");
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      await processStream(resp, msgEl, {
+      const answer = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         speak: (t) => void this.speak(t),
@@ -454,10 +423,9 @@ export class AIPanelChatMode {
       document.getElementById("pane-chat")?.classList.remove("ai-streaming");
       void this.sessionsPanel?.saveMessage(
         "assistant",
-        msgEl.textContent ?? "",
+        answer || msgEl.textContent || "",
       );
-      this.scrollToBottom();
-      setTimeout(() => this.scrollToBottom(), 300);
+      this.showAnswerStart(msgEl);
     } catch (err) {
       typing.remove();
       const errEl = this.createMsgEl("error");

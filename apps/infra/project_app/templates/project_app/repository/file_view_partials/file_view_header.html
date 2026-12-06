@@ -1,3 +1,4 @@
+{% load open_with_tags %}
 <!-- GitHub-style File Header (two-row structure) -->
 <div class="file-header-enhanced">
     <!-- Row 1: Commit info -->
@@ -61,6 +62,7 @@
             {% endif %}
         </div>
         <div class="file-actions-right">
+            {% open_with_menu project file_path %}
             <a href="/{{ project.owner.username }}/{{ project.slug }}/blob/{{ file_path }}?mode=raw"
                class="btn btn-sm btn-outline-secondary"
                target="_blank">Raw</a>

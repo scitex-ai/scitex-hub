@@ -1,0 +1,152 @@
+"""A project's files as one streamed zip (``hub.projects.export``, Download ZIP).
+
+The one archive builder behind both doors out of the Hub:
+
+* the API's signed ``GET /signed/exports/<token>`` (``hub_api._export``);
+* the project page's session "Download ZIP" (``views.projects.archive``).
+
+What goes in is what the file listing shows (``file_tree_builder.is_listed_name``
+on every path component, so VCS metadata, hidden dot-entries and tool
+directories stay out), read through the repository barrier: a symlink whose
+target leaves the project, or lands on an unlisted path, is skipped, and a
+symlinked directory is not followed (no loops, no second copy).
+
+The zip is written to a non-seekable sink and drained after every chunk, so
+memory stays at one chunk plus zip headers whatever the project's size; the
+caller wraps :func:`stream` in a ``StreamingHttpResponse``.
+
+Size: :func:`limit_bytes` is the smaller of :data:`MAX_EXPORT_BYTES` and the
+caller's storage quota (``spend_app.services.gate.effective_quotas``), checked
+on the uncompressed total before any byte is sent.
+"""
+
+from __future__ import annotations
+
+import os
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path, PurePosixPath
+
+from django.http import StreamingHttpResponse
+from django.utils.http import content_disposition_header
+
+from apps.infra.project_app.services.file_tree_builder import is_listed_name
+from apps.infra.project_app.services.filesystem.paths import get_project_root_path
+from apps.infra.project_app.services.filesystem.permissions import (
+    resolve_repository_path,
+)
+from apps.user_content import harden_user_file_headers
+
+#: Hard ceiling of one export (uncompressed), before the caller's own quota.
+MAX_EXPORT_BYTES = 5 * 1024**3
+_CHUNK = 1024 * 1024
+
+
+def project_root(project) -> Path | None:
+    """The local directory of ``project``, or ``None`` (remote, or none yet).
+
+    A remote project's files live on the user's machine, not on the Hub, so
+    there is nothing to archive here.
+    """
+    if getattr(project, "project_type", "local") == "remote":
+        return None
+    root = get_project_root_path(project.owner, project)
+    return root.resolve() if root is not None and root.is_dir() else None
+
+
+def _listed(relative: PurePosixPath) -> bool:
+    return all(is_listed_name(part) for part in relative.parts)
+
+
+def members(root: Path) -> list[tuple[Path, str]]:
+    """``(file, arcname)`` for every exported file under ``root``, sorted."""
+    found = []
+    for base, dirs, names in os.walk(root):
+        here = Path(base)
+        dirs[:] = sorted(
+            d for d in dirs if is_listed_name(d) and not (here / d).is_symlink()
+        )
+        for name in names:
+            if not is_listed_name(name):
+                continue
+            arcname = (here / name).relative_to(root).as_posix()
+            target = resolve_repository_path(root, arcname)
+            if target is None or not target.is_file():
+                continue
+            if not _listed(PurePosixPath(target.relative_to(root).as_posix())):
+                continue
+            found.append((target, arcname))
+    return sorted(found, key=lambda item: item[1])
+
+
+def total_bytes(files: list[tuple[Path, str]]) -> int:
+    """The uncompressed size of ``files``."""
+    return sum(path.stat().st_size for path, _arcname in files)
+
+
+def limit_bytes(user) -> int:
+    """The largest export ``user`` may take: the cap, or their storage quota."""
+    from apps.infra.spend_app.services import gate
+
+    quota_gb = int(gate.effective_quotas(user)["storage"]["total_gb"])
+    return min(MAX_EXPORT_BYTES, quota_gb * 1024**3)
+
+
+class _Sink:
+    """A write-only, non-seekable buffer that ``zipfile`` streams into."""
+
+    def __init__(self):
+        self._buffer = bytearray()
+
+    def write(self, data) -> int:
+        self._buffer.extend(data)
+        return len(data)
+
+    def flush(self) -> None:
+        return None
+
+    def drain(self) -> bytes:
+        data = bytes(self._buffer)
+        self._buffer.clear()
+        return data
+
+
+def stream(files: list[tuple[Path, str]]) -> Iterator[bytes]:
+    """The zip of ``files``, chunk by chunk."""
+    sink = _Sink()
+    with zipfile.ZipFile(sink, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path, arcname in files:
+            info = zipfile.ZipInfo.from_file(path, arcname)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            large = info.file_size >= zipfile.ZIP64_LIMIT
+            with (
+                open(path, "rb") as src,
+                archive.open(info, "w", force_zip64=large) as dest,
+            ):
+                while chunk := src.read(_CHUNK):
+                    dest.write(chunk)
+                    if data := sink.drain():
+                        yield data
+            if data := sink.drain():
+                yield data
+    yield sink.drain()
+
+
+def response(project, files: list[tuple[Path, str]]) -> StreamingHttpResponse:
+    """A download of ``files`` named ``<slug>.zip``."""
+    reply = StreamingHttpResponse(stream(files), content_type="application/zip")
+    reply.headers["Content-Disposition"] = content_disposition_header(
+        True, f"{project.slug}.zip"
+    )
+    return harden_user_file_headers(reply)
+
+
+__all__ = [
+    "MAX_EXPORT_BYTES",
+    "limit_bytes",
+    "members",
+    "project_root",
+    "response",
+    "stream",
+    "total_bytes",
+]

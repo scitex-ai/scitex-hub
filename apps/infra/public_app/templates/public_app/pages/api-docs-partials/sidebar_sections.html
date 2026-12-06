@@ -1,16 +1,21 @@
+{% url 'public_app:api_docs' as landing %}
 <aside class="api-sidebar">
-    <nav class="api-nav" aria-label="Interface documentation">
+    <nav class="api-nav" aria-label="Web API documentation">
         <div class="api-nav-group">
-            <h4><a href="{% url 'public_app:api_docs' %}"{% if not legacy_reference %} aria-current="page"{% endif %}>Interfaces and providers</a></h4>
-            {% if not legacy_reference %}<ul>
-                <li><a href="#interface-architecture">Shared architecture</a></li>
-                <li><a href="#interface-discovery">Discovery</a></li>
-                <li><a href="#installed-providers">Installed providers</a></li>
-            </ul>{% endif %}
+            <h4><a href="{{ landing }}#getting-started"{% if current_section == "getting-started" %} aria-current="page"{% endif %}>{{ getting_started.text }}</a></h4>
+            <ul>{% for sub in getting_started.subsections %}
+                <li><a href="{{ landing }}#{{ sub.id }}">{{ sub.title }}</a></li>
+            {% endfor %}</ul>
+        </div>
+        <div class="api-nav-group">
+            <h4><a href="{{ landing }}#reference"{% if current_section == "interfaces" %} aria-current="page"{% endif %}>Reference: {{ interfaces.text|lower }}</a></h4>
+            <ul>{% for sub in interfaces.subsections %}
+                <li><a href="{{ landing }}#{{ sub.id }}">{{ sub.title }}</a></li>
+            {% endfor %}</ul>
         </div>
         <details class="api-nav-group"{% if legacy_reference %} open{% endif %}>
-            <summary>Unverified legacy host reference</summary>
-            <ul>{% for section in sections %}{% if section.key != "interfaces" %}
+            <summary>Legacy reference (unverified)</summary>
+            <ul>{% for section in sections %}{% if not section.verified %}
                 <li><a href="{% url 'public_app:api_docs_section' section.key %}"{% if current_section == section.key %} aria-current="page"{% endif %}>{{ section.text }}</a></li>
             {% endif %}{% endfor %}</ul>
         </details>

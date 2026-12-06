@@ -1,5 +1,11 @@
 # Payment-processor review checklist
 
+> **SUPERSEDED where it describes a trial, a subscription or a card at signup
+> (2026-12-04).** SciTeX Cloud is one free plan plus prepaid credits, no
+> subscriptions; card payment is not live yet. The plan story's single source
+> of truth is `settings.CLOUD_PLAN` (`config/settings/settings_commerce.py`),
+> read by every page through `apps/infra/public_app/plan_facts.py`.
+
 What a card-processor review (Stripe, PAY.JP, KOMOJU, card-brand underwriting)
 typically checks, mapped to the pages SciTeX actually serves. Audited from the
 templates on 2026-09-14. ✓ = ready, ✗ = gap to fix before (re)applying.

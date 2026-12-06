@@ -7,8 +7,22 @@
 import os
 from pathlib import Path
 
+from config._env import getenv_with_legacy_alias as _getenv_alias
+
 # Get BASE_DIR from parent
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# ---------------------------------------
+# Field encryption (stored API keys / OAuth tokens)
+# ---------------------------------------
+# Kept apart from SECRET_KEY so a SECRET_KEY rotation never strands stored
+# ciphertext. Comma-separated Fernet keys, newest first; unset keeps the legacy
+# sha256(SECRET_KEY) key. See apps/field_encryption.py.
+FIELD_ENCRYPTION_KEYS = [
+    part.strip()
+    for part in (_getenv_alias("SCITEX_HUB_FIELD_ENCRYPTION_KEYS", "") or "").split(",")
+    if part.strip()
+]
 
 # ---------------------------------------
 # SciTeX Scholar Search Settings
@@ -107,6 +121,13 @@ _WRITER_TEMPLATE_LOCATIONS = [
     BASE_DIR / "docs" / "scitex_writer_template",
 ]
 
+# Repository a new Writer workspace is cloned from (any URL or path `git clone`
+# accepts: a mirror, the deployment's Gitea copy, a local bare repository).
+# Unset -> scitex-writer's own default (its SCITEX_WRITER_TEMPLATE_URL env var,
+# then the public template). Tests point it at a local bare repository so no
+# unit test clones over the network.
+SCITEX_WRITER_TEMPLATE_URL = os.getenv("SCITEX_WRITER_TEMPLATE_URL") or None
+
 SCITEX_WRITER_TEMPLATE_PATH = None
 for location in _WRITER_TEMPLATE_LOCATIONS:
     if location and location.exists():
@@ -175,6 +196,26 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
 }
+
+# ---------------------------------------
+# Guided demo (/demo/): the public showcase project
+# ---------------------------------------
+# The PUBLIC project ("owner/slug") the no-sign-up guided demo shows,
+# read-only. Its own visibility decides: a private or missing project is never
+# shown and /demo/ falls back to the demo videos. Empty disables the demo.
+SCITEX_HUB_SHOWCASE_PROJECT = (
+    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "ywatanabe/example-project-mnist")
+    or ""
+).strip()
+
+# Papers this deployment publishes under /papers/<alias>/ ("alias=owner/slug",
+# comma-separated; an alias may carry a version, e.g.
+# "clew=me/clew-paper, clew/v0.1=me/clew-paper-v0-1"). A named project that is
+# PUBLIC is readable read-only by visitors through its Live Paper, like the
+# showcase. Empty publishes nothing.
+SCITEX_HUB_PUBLISHED_PAPERS = (
+    _getenv_alias("SCITEX_HUB_PUBLISHED_PAPERS", "") or ""
+).strip()
 
 
 # EOF

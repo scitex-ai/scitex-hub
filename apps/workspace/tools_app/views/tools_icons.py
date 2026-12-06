@@ -30,6 +30,7 @@ TOOL_ICONS = {
     "csv-plot-viewer": "fa-chart-column",
     "repository-concatenator": "fa-box-archive",
     "qr-code-generator": "fa-qrcode",
+    "password-generator": "fa-key",
     "element-inspector": "fa-magnifying-glass",
     "scitex-plot-tester": "fa-vial",
     "statistics-calculator": "fa-calculator",

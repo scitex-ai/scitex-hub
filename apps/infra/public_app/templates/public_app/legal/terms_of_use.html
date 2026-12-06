@@ -1,7 +1,7 @@
 {% extends "global_base.html" %}
 
 {% load static %}
-{% load i18n %}
+{% load i18n plan_facts %}
 
 {% block title %}{% trans "Terms of Use - SciTeX" %}{% endblock %}
 {% block extra_css %}
@@ -203,13 +203,13 @@
                     <p>
                         {% trans "/tmp is shared and readable by other users. It is mode 1777 with the sticky bit: anyone can read and traverse it, and the sticky bit only prevents one user from deleting another user's files. Treat it as transient working space. Do not place confidential or personal data there." %}
                     </p>
-                    <h3 id="private-working-storage">{% trans "Private Working Storage (/scratch/&lt;user&gt;)" %}</h3>
+                    <h3 id="private-working-storage">{% trans "Private Working Storage" %}</h3>
                     <p>
-                        {% trans "Your own directory under /scratch is private to you (mode 0700). Working data belongs there." %}
+                        {% trans "Your own working directory is private to you (mode 0700). Working data belongs there." %}
                     </p>
                     <h3 id="why-the-distinction-exists">{% trans "Why the Distinction Exists" %}</h3>
                     <p>
-                        {% trans "The root filesystem is the small volume, while /scratch is the large one. Bulk work should therefore not be performed under your home directory or in /tmp." %}
+                        {% trans "The system volume is small, while your private working storage is large. Bulk work should therefore not be performed under your home directory or in /tmp." %}
                     </p>
                     <p>
                         {% trans "You are responsible for where you place your data. If you expose data by placing it in shared temporary space, that exposure is yours to own. This section exists so the difference is stated rather than silent." %}
@@ -247,6 +247,27 @@
                         <li>
                             {% trans "Use any automated system, including scripts, bots, or scrapers to access the platform, except as explicitly permitted." %}
                         </li>
+                    </ol>
+                    {# Prepaid credit (operator 2026-12-04, uid 415 / 417). Fee and packs from settings.CREDITS via plan_facts. #}
+                    {% get_cloud_plan as cloud_plan %}
+                    <h2 id="prepaid-credit">{% trans "Prepaid Credit" %}</h2>
+                    <ol data-terms-prepaid-credit>
+                        <li>{% trans "You may buy prepaid credit (hereafter Credit) by the method we provide. Credit pays only for the paid features of the SciTeX platform." %}</li>
+                        <li>{% trans "Fees are deducted from free credit first, then from purchased Credit." %}{% if cloud_plan.compile_fee_usd is not None %} {% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}The PDF compile API is charged {{ fee }} of Credit per accepted call.{% endblocktrans %}{% endif %}</li>
+                        <li>{% trans "Credit does not expire while the service is provided. It cannot be transferred to anyone else or exchanged for cash or other property." %}</li>
+                        <li>{% trans "Purchased Credit is not refundable, except where a refund is required by law." %}</li>
+                        <li>{% trans "Payments are processed by Stripe; we do not store card numbers. On suspected fraud or a chargeback we may suspend or cancel the Credit concerned." %}</li>
+                        <li data-terms-credit-forfeit>{% trans "Deleting your account forfeits unused Credit." %}</li>
+                    </ol>
+                    {# Standard availability / change clauses (operator 2026-12-04, uid 426). #}
+                    {% url 'public_app:public-status' as status_href %}
+                    <h2 id="service-availability">{% trans "Service Availability and Changes" %}</h2>
+                    <ol data-terms-service-availability>
+                        <li>{% trans "The platform is provided as is. We do not guarantee that it is available 24 hours a day, 7 days a week; maintenance and outages may occur." %}
+                            {% blocktrans trimmed %}Current status and the uptime record are on the <a href="{{ status_href }}">status page</a>.{% endblocktrans %}</li>
+                        {# Service end (operator 2026-12-05, uid 443): notice as early as reasonably possible; emergency stop without notice; unused Credit expires at service end, no refund. #}
+                        <li data-terms-service-end>{% trans "We may change or end all or part of the platform. We will announce this in advance where reasonably possible. In an emergency, such as a security or system emergency, the platform may be suspended or ended without prior notice." %}</li>
+                        <li data-terms-credit-at-service-end>{% trans "Unused Credit expires when the service ends and is not refunded." %}</li>
                     </ol>
                     <h2 id="subscription-terms">{% trans "Subscription Terms" %}</h2>
                     <h3 id="payment">{% trans "Payment" %}</h3>

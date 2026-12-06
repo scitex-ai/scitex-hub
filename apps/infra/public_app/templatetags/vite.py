@@ -4,7 +4,7 @@
 Vite integration for Django — dual-Vite architecture.
 
 Host Vite (port 5173): Platform files — runs on host with native FS watching (dev only).
-Container Vite (port 5174): Dev app files only — runs in container on-demand (dev + prod).
+Container Vite (port 5174): Dev app files only — runs in container on-demand (dev only).
 Production platform files: Uses built files from staticfiles/vite manifest.
 
 Usage in templates:
@@ -13,7 +13,7 @@ Usage in templates:
 
 Note: In development, host Vite must be running (npm run dev on host).
       Container Vite starts automatically when dev apps have TypeScript files.
-      In production, container Vite handles dev app TS; platform uses manifest.
+      In production, only the built manifest is served; there is no Vite server.
 """
 
 import json
@@ -21,6 +21,7 @@ from pathlib import Path
 
 from django import template
 from django.conf import settings
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -46,6 +47,9 @@ _PLATFORM_APPS = frozenset(
         "public_projects_app",
         "comms_app",
         "files_app",
+        # Missing until 2026-12-06: the password page's script was treated as
+        # a dev app, so production printed "missing entry" and never ran it.
+        "tools_app",
         "shared",
         "scitex_ui",
     }
@@ -153,7 +157,7 @@ def vite_hmr_client():
     Include Vite HMR client(s).
 
     Dev: Host Vite (5173) + Container Vite (5174) HMR clients.
-    Prod: Container Vite (5174) HMR client only (for dev apps).
+    Prod: none. No Vite dev server runs in production.
     Browser silently ignores clients for servers that aren't running.
     """
     scripts = ""
@@ -173,9 +177,6 @@ def vite_hmr_client():
             f"document.head.appendChild(s2);"
             f"</script>"
         )
-    elif getattr(settings, "VITE_DEV_APP_ENABLED", False):
-        # Production with dev apps: HMR through nginx proxy (only when explicitly enabled)
-        scripts += '<script type="module" src="/_vite_dev_app/@vite/client" onerror=""></script>'
 
     return mark_safe(scripts) if scripts else ""
 
@@ -192,16 +193,22 @@ def _manifest_miss(msg: str, entry_name: str) -> str:
     errors anywhere; observed as "Explore renders zero body").
 
     DEBUG: raise so the dev sees the failure immediately.
-    Production: emit a console.error script tag so browser/QA console
-    capture records the miss (server-side log alone is invisible to QA).
+    Production: log an ERROR (it reaches the error store and admin alerts)
+    and render an inert ``<template data-stx-load-error>`` marker (valid in
+    <head> too, where vite_css/vite_preload render). The load-error
+    banner (static/shared/ts/utils/load-error-banner.ts) finds the marker
+    and tells the user the page is broken, instead of the page silently
+    doing nothing (operator 2026-12-06, the password page on an iPhone).
     """
     import logging
 
     logging.getLogger(__name__).error(msg)
     if settings.DEBUG:
         raise template.TemplateSyntaxError(msg)
-    payload = json.dumps(f"[vite] missing entry: {entry_name}")
-    return mark_safe(f"<script>console.error({payload});</script>")
+    return format_html(
+        '<template data-stx-load-error="missing-entry" data-stx-detail="{}"></template>',
+        f"missing entry: {entry_name}",
+    )
 
 
 @register.simple_tag
@@ -209,7 +216,7 @@ def vite_script(entry_name: str):
     """
     Load a Vite entry point script.
 
-    Dev app entries → container Vite (port 5174) in BOTH dev and prod.
+    Dev app entries → container Vite (port 5174) in development only.
     Platform entries:
       - DEBUG=True → host Vite (port 5173)
       - DEBUG=False → Vite-built manifest
@@ -217,7 +224,7 @@ def vite_script(entry_name: str):
     Args:
         entry_name: Entry name like 'console_app/workspace'
     """
-    # Dev app entries use container Vite — works in dev and prod
+    # Dev app entries use container Vite, which runs in development only
     if _is_dev_app_entry(entry_name):
         if settings.DEBUG:
             port = getattr(settings, "VITE_DEV_APP_PORT", 5174)
@@ -226,12 +233,13 @@ def vite_script(entry_name: str):
                 f's.src=window.location.protocol+"//"+window.location.hostname+":{port}/{entry_name}.ts";'
                 f"document.head.appendChild(s);}}</script>"
             )
-        else:
-            # Production: through nginx proxy
-            ts_path = _entry_to_ts_path(entry_name)
-            return mark_safe(
-                f'<script type="module" src="/_vite_dev_app/{ts_path}"></script>'
-            )
+        # Production serves built assets only: no Vite dev server runs there
+        # to compile a developmentally-installed app's TypeScript on demand.
+        return _manifest_miss(
+            f"Dev app entry '{entry_name}' has no production build; "
+            "dev app TypeScript is served only in development",
+            entry_name,
+        )
 
     # Platform entries
     # VITE_USE_BUILD=True: use built manifest even in dev (no Vite dev server needed)
@@ -316,10 +324,14 @@ def vite_css(entry_name: str):
         import logging
 
         logging.getLogger(__name__).error(
-            "Vite CSS entry '%s' not found in manifest (tried ts_path='%s')", entry_name, ts_path
+            "Vite CSS entry '%s' not found in manifest (tried ts_path='%s')",
+            entry_name,
+            ts_path,
         )
-        payload = json.dumps(f"[vite] missing CSS entry: {entry_name}")
-        return mark_safe(f"<script>console.error({payload});</script>")
+        return format_html(
+            '<template data-stx-load-error="missing-entry" data-stx-detail="{}"></template>',
+            f"missing CSS entry: {entry_name}",
+        )
     return mark_safe(
         "".join(
             f'<link rel="stylesheet" href="{settings.STATIC_URL}vite/{css_file}" />\n'

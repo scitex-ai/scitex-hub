@@ -1,0 +1,176 @@
+"""``/demo/``: the guided, read-only demo of a finished public project.
+
+A visitor who has not signed up sees a real SciTeX project end to end: its
+data, its scripts, a figure, the compiled paper, and the paper's registered
+numbers, each traceable to the file, hash and run that produced it. Nothing
+executes (there is no visitor or guest execution identity); the page only
+links into the project's public, read-only pages:
+
+* ``/<owner>/<slug>/`` file pages for data, scripts and figures;
+* ``/apps/live-paper/?project=<owner>/<slug>`` for the Live Paper (embedded,
+  read-only for visitors).
+
+Which project is shown is the deployment setting
+``SCITEX_HUB_SHOWCASE_PROJECT`` (``owner/slug``), and only while that project
+is public (``apps.infra.project_app.showcase``). Requests are rate limited by
+the existing tier limiter (per IP when signed out). When the project is
+missing, not public or has no Live Paper bundle, ``/demo/`` falls back to the
+demo video catalogue rather than a dead end.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
+
+from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
+
+logger = logging.getLogger("scitex")
+
+#: Folders a step links to, first existing one wins. Generic SciTeX project
+#: layout, not one project's paths.
+DATA_DIRS = ("data/raw", "data")
+SCRIPT_DIRS = ("scripts",)
+FIGURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def _first_dir(root: Path, candidates) -> str | None:
+    for candidate in candidates:
+        if (root / candidate).is_dir():
+            return candidate
+    return None
+
+
+def _first_figure(bundle: Path, root: Path) -> str | None:
+    """Project-relative path of the first figure the paper ships, if any."""
+    figures = bundle / "figz"
+    if not figures.is_dir():
+        return None
+    for path in sorted(figures.rglob("*")):
+        if path.suffix.lower() in FIGURE_SUFFIXES and not path.is_symlink():
+            return path.relative_to(root).as_posix()
+    return None
+
+
+def _showcase(request):
+    """``(project, owner, slug, root, bundle)`` of the visible showcase, or None."""
+    from apps.infra.project_app.decorators import visible_project_or_404
+    from apps.infra.project_app.showcase import is_showcase, showcase_owner_slug
+    from apps.workspace.live_paper_app.mount import bundle_directory
+
+    flagged = showcase_owner_slug()
+    if flagged is None:
+        return None
+    owner, slug = flagged
+    try:
+        project = visible_project_or_404(request, owner, slug)
+    except Http404:
+        return None
+    # The demo is for everyone, so only a PUBLIC showcase is shown, even to a
+    # member who could open a private one.
+    if not is_showcase(project, owner, slug):
+        return None
+    try:
+        root = Path(project.get_local_path()).resolve()
+    except Exception:  # noqa: BLE001 — a project without files has no demo
+        logger.warning("showcase project %s/%s has no local path", owner, slug)
+        return None
+    bundle = bundle_directory(root)
+    if not (bundle / "claims.json").is_file():
+        return None
+    return project, owner, slug, root, bundle
+
+
+def _steps(owner, slug, root, bundle):
+    project = {"username": owner, "slug": slug}
+    steps = []
+    data_dir = _first_dir(root, DATA_DIRS)
+    if data_dir:
+        steps.append(
+            {
+                "title": "Data",
+                "text": "The input data, with the hash it was recorded under.",
+                "href": reverse(
+                    "project_app:directory_browse",
+                    kwargs={**project, "directory_path": data_dir},
+                ),
+            }
+        )
+    script_dir = _first_dir(root, SCRIPT_DIRS)
+    if script_dir:
+        steps.append(
+            {
+                "title": "Scripts",
+                "text": "The analysis code. Each run recorded its inputs and "
+                "outputs as a side effect, with no extra calls.",
+                "href": reverse(
+                    "project_app:directory_browse",
+                    kwargs={**project, "directory_path": script_dir},
+                ),
+            }
+        )
+    figure = _first_figure(bundle, root)
+    if figure:
+        steps.append(
+            {
+                "title": "Figure",
+                "text": "A publication figure made from the recorded results.",
+                "href": reverse(
+                    "project_app:file_view", kwargs={**project, "file_path": figure}
+                ),
+                "image": reverse(
+                    "project_app:file_view", kwargs={**project, "file_path": figure}
+                )
+                + "?mode=raw",
+            }
+        )
+    steps.append(
+        {
+            "title": "Paper",
+            "text": "The compiled manuscript, with every registered number "
+            "highlighted.",
+            "href": "#demo-live-paper",
+        }
+    )
+    steps.append(
+        {
+            "title": "Trace a number",
+            "text": "Click a highlighted number: its source file, hash, run "
+            "and provenance graph open beside it.",
+            "href": "#demo-live-paper",
+        }
+    )
+    return steps
+
+
+@rate_limit("public_guided_demo")
+def guided_demo(request):
+    """Render the guided demo, or send the visitor to the demo videos."""
+    showcase = _showcase(request)
+    if showcase is None:
+        return redirect("public_app:demos")
+    project, owner, slug, root, bundle = showcase
+    from apps.workspace.live_paper_app.public import canonical_url
+
+    live_url = canonical_url(owner, slug)
+    return render(
+        request,
+        "public_app/demo.html",
+        {
+            "showcase": project,
+            "showcase_owner": owner,
+            "project_url": reverse(
+                "project_app:detail", kwargs={"username": owner, "slug": slug}
+            ),
+            "live_url": live_url,
+            "live_embed_url": canonical_url(owner, slug, {"embed": "1"}),
+            "steps": _steps(owner, slug, root, bundle),
+        },
+    )
+
+
+# EOF

@@ -8,6 +8,10 @@
 import { registerZoomZone } from "../context-zoom";
 import { uploadFiles } from "../../utils/file-upload";
 import { speakText } from "./speech";
+import {
+  nextReconnectDelay,
+  stoppedReconnectMessage,
+} from "./console-reconnect-policy";
 
 export interface TerminalInstance {
   terminal: any;
@@ -16,6 +20,8 @@ export interface TerminalInstance {
   connected: boolean;
   resizeObserver: ResizeObserver | null;
   resizeTimeout: ReturnType<typeof setTimeout> | null;
+  /** Consecutive failed reconnects since the last successful open. */
+  reconnectAttempt?: number;
 }
 
 // @xterm/xterm >= 5.5 keeps its font-measurement container inside the
@@ -166,6 +172,7 @@ export function connectInstance(
 
   inst.ws.onopen = () => {
     inst.connected = true;
+    inst.reconnectAttempt = 0;
     onStatusChange?.("connected");
     sendResizeForInstance(inst);
   };
@@ -193,11 +200,18 @@ export function connectInstance(
   inst.ws.onclose = (ev) => {
     inst.connected = false;
     onStatusChange?.(ev.code === 1000 ? "disconnected" : "error");
-    // Always reconnect — broker keeps shells alive and replays scrollback
-    setTimeout(
-      () => connectInstance(inst, onStatusChange),
-      ev.code === 1000 ? 1000 : 3000,
-    );
+    // The broker keeps shells alive and replays scrollback, so transient
+    // closes reconnect with backoff; permanent declines stop here.
+    const attempt = inst.reconnectAttempt ?? 0;
+    const delay = nextReconnectDelay(ev.code, attempt);
+    if (delay === null) {
+      inst.terminal?.write(
+        `\r\n\x1b[1;33m${stoppedReconnectMessage(ev.code)}\x1b[0m\r\n`,
+      );
+      return;
+    }
+    inst.reconnectAttempt = attempt + 1;
+    setTimeout(() => connectInstance(inst, onStatusChange), delay);
   };
 
   // Project switch handled by console-mode.ts via setupProjectSwitchHandler
