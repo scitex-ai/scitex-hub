@@ -118,7 +118,9 @@ dependencies = [
     # phone PDF fits the text block and is sharp.
     # 2.49.18: a client that asks only for JSON keeps the JSON refusal on a
     # page route (tests/apps/apps_app/test_plugin_project_picker.py).
-    "scitex-writer>=2.49.18",
+    # 2.49.19: an empty compilation log shrinks to one line instead of taking
+    # up to 45% of the window, so the editor and PDF stay visible.
+    "scitex-writer>=2.49.19",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
