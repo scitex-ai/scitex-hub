@@ -21,6 +21,7 @@
 
 .quick-feedback {
   width: min(27rem, calc(100% - 2rem));
+  margin: auto;
   padding: 1rem;
 }
 

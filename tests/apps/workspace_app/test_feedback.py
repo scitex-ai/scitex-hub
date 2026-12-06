@@ -126,9 +126,10 @@ def test_quick_feedback_keeps_page_and_sends_on_enter(
     user = django_user_model.objects.create_user(username="researcher")
     client.force_login(user)
     url = live_server.url + reverse("workspace_app:feedback")
+    height = 780
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        page = browser.new_page(viewport={"width": width, "height": 780})
+        page = browser.new_page(viewport={"width": width, "height": height})
         page.context.add_cookies(
             [
                 {
@@ -143,6 +144,11 @@ def test_quick_feedback_keeps_page_and_sends_on_enter(
         composer = page.get_by_role("dialog", name="Send feedback")
         field = composer.get_by_label("What happened?")
         expect(field).to_be_focused()
+        bounds = composer.bounding_box()
+        assert bounds is not None
+        # The shared scrollbar gutter can shift the horizontal center a few pixels.
+        assert bounds["x"] + bounds["width"] / 2 == pytest.approx(width / 2, abs=8)
+        assert bounds["y"] + bounds["height"] / 2 == pytest.approx(height / 2, abs=1)
         field.fill("The page froze")
         field.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
         expect(composer).to_be_visible()
