@@ -30,6 +30,11 @@
                 <nav class="api-nav" aria-label="{% trans 'API sections' %}">
                     <div class="api-nav-group">
                         <h4><a href="{% url 'public_app:api_docs' %}#getting-started">{% trans "Getting started" %}</a></h4>
+                        <ul>
+                            <li><a href="{% url 'public_app:api_docs' %}#create-key">{% trans "Create an API key" %}</a></li>
+                            <li><a href="{% url 'public_app:api_docs' %}#first-call">{% trans "Authenticate" %}</a></li>
+                            <li><a href="{% url 'public_app:api_docs' %}#domain-call">{% trans "Call an operation" %}</a></li>
+                        </ul>
                     </div>
                     <div class="api-nav-group">
                         <h4><a href="{% url 'public_app:api_index' %}">{% trans "Operations" %}</a></h4>
