@@ -127,7 +127,8 @@ class HostedMcpUserKeyTest(TestCase):
         from config.urls import _mcp_endpoint as endpoint
 
         key = self.publish_key
-        expected = _public_tools() | ({"live_paper_papers_list"} & set(endpoint.specs))
+        papers = {"live_paper_papers_list", "live_paper_papers_download"}
+        expected = _public_tools() | (papers & set(endpoint.specs))
         # Act
         names = self._tools(key)
         # Assert
