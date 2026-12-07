@@ -104,7 +104,14 @@
   margin-top: 0.25rem;
   padding: 0.45rem 0.55rem;
   font-size: 0.8rem;
+  color: inherit;
+  text-decoration: none;
   border-top: 1px solid var(--border-default, rgb(128 128 128 / 30%));
+}
+
+.header-api-menu-all:hover,
+.header-api-menu-all:focus-visible {
+  text-decoration: underline;
 }
 
 /* Method badges: the same status tokens as the Web API docs page. */
