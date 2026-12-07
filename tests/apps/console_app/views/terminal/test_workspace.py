@@ -59,6 +59,21 @@ def _import_workspace(stub_dotfiles=None):
     # Inject the stub dotfiles module
     sys.modules[_DOTFILES_PATH] = stub_dotfiles
 
+    # The home guard needs the database (user/deletion lookups); this harness
+    # runs without Django, and the guard is covered in
+    # tests/apps/accounts_app/services/test_home_guard.py.
+    guard_path = "apps.infra.accounts_app.services.home_guard"
+    guard_stub = types.ModuleType(guard_path)
+    guard_stub.assert_home_provisionable = lambda username: None
+    sys.modules[guard_path] = guard_stub
+    for pkg in [
+        "apps.infra",
+        "apps.infra.accounts_app",
+        "apps.infra.accounts_app.services",
+    ]:
+        if pkg not in sys.modules:
+            sys.modules[pkg] = types.ModuleType(pkg)
+
     # Force fresh load of workspace each time
     if _MODULE_PATH in sys.modules:
         del sys.modules[_MODULE_PATH]

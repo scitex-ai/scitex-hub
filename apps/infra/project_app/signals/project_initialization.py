@@ -46,6 +46,17 @@ def _clone_gitea_repo_to_data_dir(project):
                 / project.owner.username
                 / "proj"
             )
+        if not project.is_org_owned:
+            from apps.infra.accounts_app.services.home_guard import (
+                home_refusal_reason,
+            )
+
+            reason = home_refusal_reason(project.owner.username)
+            if reason:
+                logger.warning(
+                    "Not cloning %s into %s: %s", project.slug, base_dir, reason
+                )
+                return
         base_dir.mkdir(parents=True, exist_ok=True)
 
         project_dir = base_dir / project.slug

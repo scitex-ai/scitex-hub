@@ -13,9 +13,9 @@ ownership tool, and report a directory the hub cannot use.
 import logging
 import os
 import stat
-from types import SimpleNamespace
 
 import pytest
+from django.contrib.auth.models import User
 
 from apps.infra.accounts_app.services.unix_user import ensure_user_data_dir
 
@@ -34,8 +34,13 @@ def data_users(tmp_path, settings):
     return root
 
 
+pytestmark = pytest.mark.django_db
+
+
 def _user(username="alice", pk=42):
-    return SimpleNamespace(username=username, pk=pk)
+    # A real, active account: provisioning refuses users that do not exist.
+    user, _ = User.objects.get_or_create(username=username)
+    return user
 
 
 def _mode(path):
