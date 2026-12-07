@@ -197,22 +197,35 @@
   }
 
   .api-op-facts {
-    grid-template-columns: 1fr;
+    gap: 0.15rem 0.6rem;
   }
 
+  /* One input per row: name, where and type on one line, then the description. */
   .api-op-params thead {
     display: none;
   }
 
+  .api-op-params tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border-default);
+  }
+
   .api-op-params td {
-    display: block;
-    padding: 0.15rem 0.3rem;
+    padding: 0;
     border: none;
   }
 
-  .api-op-params tr {
-    display: block;
-    padding: 0.35rem 0;
-    border-bottom: 1px solid var(--border-default);
+  .api-op-params td:nth-child(2),
+  .api-op-params td:nth-child(3) {
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+
+  .api-op-params td:last-child {
+    flex: 1 0 100%;
   }
 }
