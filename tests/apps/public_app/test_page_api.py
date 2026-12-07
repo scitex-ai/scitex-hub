@@ -66,6 +66,27 @@ class DispatcherRegistryTest(TestCase):
         # Assert
         assert {"my_projects", "files", "writer"} <= apps
 
+    def test_the_live_paper_page_lists_every_page_action_operation(self):
+        # Arrange
+        expected = {
+            "live-paper.papers.list",
+            "live-paper.papers.download",
+            "live-paper.claims.list",
+            "live-paper.claims.get",
+            "live-paper.citations.list",
+            "live-paper.comments.list",
+            "live-paper.comments.get",
+            "live-paper.comments.create",
+        }
+        # Act
+        listed = {
+            e["operation_id"]
+            for app, e in _all_page_entries()
+            if e["distribution"] == "scitex-live-paper"
+        }
+        # Assert
+        assert expected <= listed
+
     def test_every_listed_path_resolves_to_its_own_operation(self):
         # Arrange
         pairs = _all_page_entries()
