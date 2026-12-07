@@ -11,7 +11,7 @@
   "pip_package": "scitex-live-paper",
   "license": "AGPL-3.0",
   "accent_color": "live-paper",
-  "body_class": "live-paper-page",
+  "body_class": "live-paper-page stx-dock-clear-frame",
   "actions": [
     {
       "id": "read-paper",

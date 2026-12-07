@@ -17,6 +17,19 @@ restoration changes localStorage or the saved minimized preference. Explicit
 manual minimization continues to use the existing per-device preference.
 The existing keyboard-focus avoidance remains in place.
 
+## Reading surfaces (opt-in exception)
+
+A page whose content lives in fixed-height scrollers that end at the viewport
+bottom (the Live Paper PDF and claim-evidence sheet) can never scroll its last
+lines out from under the pill. Such an app adds `stx-dock-clear-frame` to its
+manifest `body_class`. At phone width (up to 768 pixels) that page's
+`#main-content` frame then stops above the pill's band (pill height + gap +
+`env(safe-area-inset-bottom)`), and while the dock is minimized or floating the
+agent launcher sits in that band beside the pill instead of over the page.
+Unmarked pages and desktop widths are unchanged. Source:
+`static/shared/css/components/site-dock-frame-clearance.css`; contract:
+`tests/templates/test_site_dock_frame_clearance.py`.
+
 Source: `static/shared/ts/components/site-dock.ts` and
 `_site-dock/content-scroll.ts` and `_site-dock/minimize.ts`. DOM regressions are in
 `tests/ts/shared/components/site-dock-content-scroll.test.ts`; the existing

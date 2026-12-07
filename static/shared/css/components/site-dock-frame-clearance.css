@@ -1,0 +1,55 @@
+/* ============================================================
+   Site dock — phone frame clearance for reading surfaces (opt-in)
+
+   Markup: body.stx-dock-clear-frame, declared by an app manifest's
+   body_class (e.g. apps/workspace/live_paper_app/manifest.json) and
+   rendered by templates/global_base.html. Never written as body:has():
+   tests/templates/test_no_ancestor_has_selectors.py.
+
+   The dock stays a true overlay everywhere else (site-dock.css,
+   tests/templates/test_site_dock_overlay_contract.py). A reading surface is
+   different: its PDF/document scrollers and evidence sheets are fixed-height
+   frames that end at the viewport bottom, so on a phone the minimized pill
+   and the agent launcher sat on top of the last lines with no way to scroll
+   them clear (Live Paper on iPhone, 2026-12-07). On those pages only, and
+   only at phone width, the workspace frame stops above the pill's band and
+   the launcher sits in that band beside the pill instead of over the page.
+   ============================================================ */
+
+:root {
+  /* Height of the band the minimized pill occupies at the bottom edge,
+     including the iOS home-bar inset. */
+  --site-dock-pill-clearance: calc(
+    var(--site-dock-pill-height, 44px) + var(--site-dock-gap, 10px) + 8px +
+      env(safe-area-inset-bottom, 0px)
+  );
+}
+
+/* Same breakpoint as the dock's own phone behaviour
+   (_site-dock/content-scroll.ts PHONE_MAX_WIDTH). */
+@media (max-width: 768px) {
+  /* A margin, not padding: #main-content is the flex:1 workspace frame
+     (workspace-layout.css), so the margin moves its border box's bottom edge
+     up, and a reader that sizes itself to that edge (Live Paper measures
+     #main-content's bottom) follows it. Padding would leave the edge at the
+     viewport bottom. The #pane-module form outranks workspace-shell.css's
+     `#pane-module #main-content { margin: 0 }`. */
+  html.stx-site-dock body.stx-dock-clear-frame #main-content,
+  html.stx-site-dock body.stx-dock-clear-frame #pane-module #main-content {
+    margin-bottom: var(--site-dock-pill-clearance);
+  }
+
+  /* Expanded at the bottom (html.stx-site-dock-docked) the launcher keeps its
+     place above the full dock; once the dock is the pill or floating, the
+     launcher moves down into the reserved band, centred on the pill
+     (pill 44px tall at the dock gap, launcher 48px tall). */
+  html.stx-site-dock:not(.stx-site-dock-docked)
+    body.stx-dock-clear-frame
+    .site-agent-launcher {
+    bottom: calc(
+      var(--site-dock-gap, 10px) - 2px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+/* EOF */
