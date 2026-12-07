@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Review tickets (Agentic Journal) now run on `scitex-agentic-journal`'s
+  `open_review` domain (>=0.4.0): ticket types, statuses, who may open,
+  reply, address and resolve, claim checks, agent/human attribution and
+  submissions are decided there. The hub keeps the screens, the API and the
+  storage on its issue tables (`HubReviewStore`); endpoints and answers are
+  unchanged. The hub checks open-review contract 1.0 at startup and refuses
+  to start against a leaf that does not offer it.
+
 ### Fixed
 
 - A new "SciTeX Minimal" project's sample claim traces back to its data.
