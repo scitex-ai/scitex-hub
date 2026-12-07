@@ -33,6 +33,12 @@ def ensure_workspace_sync(user_data_dir: Path, username: str, project_slug: str)
     root (``visitor_pool.workspace_manager``). Keep it the single
     source of truth for the home-directory layout.
     """
+    # Checked here, right before the mkdir (not at enqueue/connect time): a
+    # spawn queued before an account deletion must not recreate the home.
+    from apps.infra.accounts_app.services.home_guard import assert_home_provisionable
+
+    assert_home_provisionable(username)
+
     # Create directory structure
     user_data_dir.mkdir(parents=True, exist_ok=True)
     (user_data_dir / "proj").mkdir(exist_ok=True)
