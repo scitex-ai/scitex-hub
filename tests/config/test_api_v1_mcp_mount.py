@@ -58,8 +58,13 @@ class HostedMcpUserKeyTest(TestCase):
         _, cls.hub_key = APIKey.create_key(
             user=cls.user, name="platform", scopes=["hub:*:read"]
         )
+        # A legacy scope that grants nothing on /api/v1/ (api_scopes._LEGACY).
         _, cls.legacy_key = APIKey.create_key(
-            user=cls.user, name="legacy", scopes=["publish"]
+            user=cls.user, name="legacy", scopes=["scholar:write"]
+        )
+        # ``publish`` derives live-paper:papers:write (API-A005).
+        _, cls.publish_key = APIKey.create_key(
+            user=cls.user, name="publish", scopes=["publish"]
         )
 
     def _post(self, body, key=None, **headers):
@@ -96,7 +101,9 @@ class HostedMcpUserKeyTest(TestCase):
         names = self._tools(key)
         # Assert
         assert [
-            n for n in names if not n.startswith("dataset_") and n not in _public_tools()
+            n
+            for n in names
+            if not n.startswith("dataset_") and n not in _public_tools()
         ] == []
 
     def test_the_hub_dock_is_served_as_tools_too(self):
@@ -114,6 +121,17 @@ class HostedMcpUserKeyTest(TestCase):
         names = self._tools(key)
         # Assert
         assert set(names) == _public_tools()
+
+    def test_a_publish_key_reaches_the_live_paper_papers_its_scope_derives(self):
+        # Arrange
+        from config.urls import _mcp_endpoint as endpoint
+
+        key = self.publish_key
+        expected = _public_tools() | ({"live_paper_papers_list"} & set(endpoint.specs))
+        # Act
+        names = self._tools(key)
+        # Assert
+        assert set(names) == expected
 
     def test_initialize_negotiates_the_current_protocol(self):
         # Arrange
