@@ -7,11 +7,11 @@
                 <li><a href="{{ landing }}#{{ sub.id }}">{{ sub.title }}</a></li>
             {% endfor %}</ul>
         </div>
-        {% if api_package_index %}
+        {% if api_sections %}
             <div class="api-nav-group">
-                <h4><a href="{% if interface_catalog.selected_package %}?package={{ interface_catalog.selected_package|urlencode }}{% else %}{{ landing }}{% endif %}#operations">Operations</a></h4>
-                <ul>{% for pkg in api_package_index %}
-                    <li><a href="{{ landing }}?package={{ pkg.distribution|urlencode }}#operations">{{ pkg.title }}</a></li>
+                <h4><a href="{% url 'public_app:api_index' %}">Operations</a></h4>
+                <ul>{% for pkg in api_sections %}
+                    <li><a href="{{ pkg.docs_path }}">{{ pkg.title }}</a></li>
                 {% endfor %}</ul>
             </div>
         {% endif %}

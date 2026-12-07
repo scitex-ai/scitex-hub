@@ -36,41 +36,13 @@ def _interface_docs_context(request):
         raise Http404("Invalid package identifier") from exc
 
 
-def _operations_context(request, selected):
-    """The SDK API catalogue of this Hub, for the selected distribution."""
+def _operations_context():
+    """Every provider's section, for the landing's operations index."""
     from scitex_sdk.app.api_catalog import KEY_ENV
 
     from apps.infra.public_app.services import api_catalog
 
-    base = api_catalog.base_url_of(request)
-    return {
-        "api_packages": api_catalog.packages_for(selected, base),
-        "api_package_index": api_catalog.packages_for("", base),
-        "api_key_env": KEY_ENV,
-    }
-
-
-def api_docs_operations(request):
-    """Every operation this Hub serves, as the SDK catalogue (JSON).
-
-    The same document the docs page and the header "API" control render;
-    ``?package=<distribution>`` narrows it to one package.
-    """
-    from django.http import JsonResponse
-
-    from apps.infra.public_app.services import api_catalog
-
-    if request.method != "GET":
-        response = JsonResponse(
-            {"error": {"code": "method_not_allowed", "message": "Use GET."}},
-            status=405,
-        )
-        response["Allow"] = "GET"
-        return response
-    selected = request.GET.get("package", "")
-    document = dict(api_catalog.catalog(api_catalog.base_url_of(request)))
-    document["packages"] = api_catalog.packages_for(selected, document["base_url"])
-    return JsonResponse(document)
+    return {"api_sections": api_catalog.packages(), "api_key_env": KEY_ENV}
 
 
 def _hub_version():
@@ -164,15 +136,22 @@ def _render_api_docs(request, section=None):
             "debug": settings.DEBUG,
             "legacy_reference": legacy,
             **interface,
-            **_operations_context(
-                request, interface["interface_catalog"]["selected_package"]
-            ),
+            **_operations_context(),
         },
     )
 
 
 def api_docs(request):
-    """Documentation dispatcher landing; never executes a leaf API."""
+    """Documentation dispatcher landing; never executes a leaf API.
+
+    ``?package=<dist>`` is an old address: it moves permanently to the
+    provider's API section (``/docs/api/<dist>/``) or, for a package that
+    provides no operations, its skills (``/docs/skills/<dist>/``).
+    """
+    if request.GET.get("package"):
+        from .api_reference import legacy_package_redirect
+
+        return legacy_package_redirect(request)
     return _render_api_docs(request)
 
 
@@ -296,19 +275,11 @@ def scitex_api_keys(request):
 
 
 def api_docs_skill(request):
-    """Read leaf-owned installed guidance, without certifying runtime APIs."""
-    from django.http import Http404, HttpResponseNotAllowed
+    """Old address of one skill: moves permanently to ``/docs/skills/...``."""
+    from django.http import HttpResponseNotAllowed
 
-    from apps.infra.public_app.services.installed_skill_docs import read_installed_skill
+    from .api_reference import legacy_skill_redirect
 
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET"])
-    try:
-        skill = read_installed_skill(
-            request.GET.get("package", ""),
-            request.GET.get("namespace", ""),
-            request.GET.get("name", ""),
-        )
-    except (ValueError, LookupError) as exc:
-        raise Http404("Installed skill not available for this package") from exc
-    return render(request, "public_app/pages/api_docs_skill.html", {"skill": skill})
+    return legacy_skill_redirect(request)
