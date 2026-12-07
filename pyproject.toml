@@ -158,7 +158,7 @@ dependencies = [
     # uncompiled project to open Writer.
     # 0.5.14: the version the dev hub runs from its source checkout after
     # release 8; floor matches it.
-    "scitex-live-paper>=0.5.17",
+    "scitex-live-paper>=0.5.18",
     # THE FOUR SIBLINGS HUB IMPORTS BUT NEVER DECLARED — measured 2026-09-03/04
     # inside the dev image built from `.[all]` (sha256:70be677c04bf): hub's
     # `all` extra pulls the umbrella BARE (`scitex>=2.29.3`, below), whose base
@@ -362,7 +362,7 @@ dependencies = [
     # behind the "Open with" menu.
     # 0.5.6 makes host.store_access refuse a non-str project reference with a
     # clear TypeError (the reference is "owner/slug"), instead of crashing.
-    "scitex-sdk>=0.5.11",
+    "scitex-sdk>=0.5.12",
     "gitpython>=3.1.51",
 ]
 
@@ -415,7 +415,7 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.11",
+    "scitex-sdk[gui]>=0.5.12",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -767,7 +767,7 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.11",
+    "scitex-sdk[gui]>=0.5.12",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine

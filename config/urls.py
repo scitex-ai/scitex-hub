@@ -108,6 +108,9 @@ urlpatterns = [
     # --- Signed byte transfer for /api/v1/hub/files, /uploads and projects export
     # (outside /api/: the URL is the credential; see hub_api/_transfer.py) ---
     path("signed/files/<str:token>", hub_transfer.download_view, name="signed-file"),
+    path(
+        "signed/archives/<str:token>", hub_transfer.archive_view, name="signed-archive"
+    ),
     path("signed/uploads/<str:token>", hub_transfer.upload_view, name="signed-upload"),
     path("signed/exports/<str:token>", hub_export.export_view, name="signed-export"),
     path("", include("apps.infra.public_app.urls")),

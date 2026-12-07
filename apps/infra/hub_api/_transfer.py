@@ -23,6 +23,7 @@ Tokens use only ``[A-Za-z0-9._:-]``, so an upload token is also the
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import time
 import uuid
@@ -31,7 +32,7 @@ from datetime import datetime, timezone
 from django.contrib.auth.models import User
 from django.core import signing
 from django.core.cache import cache
-from django.http import JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from scitex_sdk.app.api_exec import ApiProblem, problem_from
@@ -56,6 +57,9 @@ MAX_UPLOAD_BYTES = 5 * 1024**3
 _CHUNK = 1024 * 1024
 
 _DOWNLOAD_SALT = "hub.files.download"
+_ARCHIVE_SALT = "hub.files.archive"
+#: An archive filename: a plain ``*.zip`` name (``scitex_sdk.host.download_link``).
+_ARCHIVE_NAME = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,200}\.zip$")
 _UPLOAD_SALT = "hub.uploads.put"
 _STATE_KEY = "hub.uploads.state:{}"
 
@@ -91,6 +95,16 @@ def download_token(project: Project, path: str, user) -> tuple[str, str]:
     """``(token, expires_at)`` for downloading ``path`` of ``project``."""
     token = _signer(_DOWNLOAD_SALT).sign_object(
         {"p": project.pk, "f": path, "u": user.pk}
+    )
+    return token, _expires(DOWNLOAD_TTL_SECONDS)
+
+
+def archive_token(
+    project: Project, paths: list[str], user, filename: str
+) -> tuple[str, str]:
+    """``(token, expires_at)`` for one zip of ``paths`` of ``project``."""
+    token = _signer(_ARCHIVE_SALT).sign_object(
+        {"p": project.pk, "f": list(paths), "u": user.pk, "n": filename}
     )
     return token, _expires(DOWNLOAD_TTL_SECONDS)
 
@@ -183,6 +197,48 @@ def download_view(request, token: str):
     return user_file_response(target.open("rb"), target.name, download=True)
 
 
+@require_http_methods(["GET"])
+def archive_view(request, token: str):
+    """Stream one zip of the project files an archive token names.
+
+    Every file is re-checked as a single download is (the user can still
+    reach the project; the path still resolves inside it to a regular file
+    without crossing VCS metadata). Past the user's export limit: 413.
+    """
+    from apps.infra.project_app.services import project_archive
+    from django.utils.http import content_disposition_header
+
+    from apps.user_content import harden_user_file_headers
+
+    payload = _unsign(token, _ARCHIVE_SALT, DOWNLOAD_TTL_SECONDS)
+    paths = payload.get("f") if payload else None
+    name = payload.get("n") if payload else None
+    if not isinstance(paths, list) or not paths or not isinstance(name, str):
+        return _not_found()
+    if not _ARCHIVE_NAME.match(name):
+        return _not_found()
+    files = []
+    user = None
+    for path in paths:
+        found = _target({**payload, "f": path}, write=False)
+        if found is None or not found[2].is_file() or not isinstance(path, str):
+            return _not_found()
+        user = found[0]
+        files.append((found[2], path))
+    limit = project_archive.limit_bytes(user)
+    if project_archive.total_bytes(files) > limit:
+        return _problem(
+            413,
+            "hub.export_too_large",
+            f"this archive is larger than the {limit} bytes an export may hold",
+        )
+    reply = StreamingHttpResponse(
+        project_archive.stream(files), content_type="application/zip"
+    )
+    reply.headers["Content-Disposition"] = content_disposition_header(True, name)
+    return harden_user_file_headers(reply)
+
+
 @csrf_exempt
 @require_http_methods(["PUT"])
 def upload_view(request, token: str):
@@ -262,6 +318,8 @@ __all__ = [
     "DOWNLOAD_TTL_SECONDS",
     "MAX_UPLOAD_BYTES",
     "UPLOAD_TTL_SECONDS",
+    "archive_token",
+    "archive_view",
     "download_token",
     "download_view",
     "read_upload",
