@@ -48,7 +48,7 @@ class HomeFolderRemovalTest(DeletionTestBase):
         locked = self.workspace / "proj/study/locked"
         locked.mkdir()
         (locked / "f.txt").write_text("x")
-        os.chmod(locked, 0o555)
+        os.chmod(locked, 0o500)
         # Act
         delete_user_account(self.user, requested_by=self.user)
         # Assert

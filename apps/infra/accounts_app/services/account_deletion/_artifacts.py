@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import stat
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -79,17 +80,21 @@ def remove_tree_within(root: Path, path: Path) -> bool:
     outside ``root`` once resolved, or is not a direct child of ``root``.
     Returns True when something was removed, False when nothing existed.
     """
-    root, path = Path(root), Path(path)
-    if path.is_symlink():
-        raise ValueError(f"refusing to remove {path}: it is a symlink")
-    if not path.exists():
-        return False
-    real_root = root.resolve()
-    real_path = path.resolve()
-    if real_path.parent != real_root or real_path == real_root:
+    real_root = Path(root).resolve()
+    candidate = real_root / Path(path).name
+    if Path(path).parent.resolve() != real_root or Path(path).name in ("", ".", ".."):
         raise ValueError(f"refusing to remove {path}: outside {root}")
-    if not real_path.is_dir():
-        raise ValueError(f"refusing to remove {path}: not a directory")
+    try:
+        mode = os.lstat(candidate).st_mode
+    except FileNotFoundError:
+        return False
+    if stat.S_ISLNK(mode):
+        raise ValueError(f"refusing to remove {candidate}: it is a symlink")
+    real_path = candidate.resolve()
+    if not real_path.is_relative_to(real_root) or real_path == real_root:
+        raise ValueError(f"refusing to remove {candidate}: outside {root}")
+    if not stat.S_ISDIR(mode):
+        raise ValueError(f"refusing to remove {candidate}: not a directory")
     shutil.rmtree(real_path, onerror=_unlock_and_retry)
     if real_path.exists():
         raise OSError(f"{real_path} still exists after removal")
