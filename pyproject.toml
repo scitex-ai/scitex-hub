@@ -120,7 +120,8 @@ dependencies = [
     # page route (tests/apps/apps_app/test_plugin_project_picker.py).
     # 2.49.19: an empty compilation log shrinks to one line instead of taking
     # up to 45% of the window, so the editor and PDF stay visible.
-    "scitex-writer>=2.49.19",
+    # 2.51.4: figure claims for any recorded figure; needs scitex-clew>=0.46.0.
+    "scitex-writer>=2.51.4",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -155,7 +156,9 @@ dependencies = [
     # (#165) and opens a figure claim's figure (#166). 0.5.9: BundleNotFound
     # carries a title and one action, which the mount uses to tell an
     # uncompiled project to open Writer.
-    "scitex-live-paper>=0.5.9",
+    # 0.5.14: the version the dev hub runs from its source checkout after
+    # release 8; floor matches it.
+    "scitex-live-paper>=0.5.14",
     # THE FOUR SIBLINGS HUB IMPORTS BUT NEVER DECLARED — measured 2026-09-03/04
     # inside the dev image built from `.[all]` (sha256:70be677c04bf): hub's
     # `all` extra pulls the umbrella BARE (`scitex>=2.29.3`, below), whose base
@@ -359,7 +362,7 @@ dependencies = [
     # behind the "Open with" menu.
     # 0.5.6 makes host.store_access refuse a non-str project reference with a
     # clear TypeError (the reference is "owner/slug"), instead of crashing.
-    "scitex-sdk>=0.5.6",
+    "scitex-sdk>=0.5.8",
     "gitpython>=3.1.51",
 ]
 
@@ -412,7 +415,7 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.6",
+    "scitex-sdk[gui]>=0.5.8",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -426,7 +429,8 @@ all = [
     # 0.42.5: the evidence report states a non-reproducible environment
     # (editable/local builds) beside the verdict, so a verified claim stays
     # "supported" on a host that runs editable installs.
-    "scitex-clew[gui,graph]>=0.42.5",
+    # 0.46.0: required by scitex-writer>=2.51.1.
+    "scitex-clew[gui,graph]>=0.46.0",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -761,7 +765,7 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.6",
+    "scitex-sdk[gui]>=0.5.8",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -775,7 +779,8 @@ dev = [
     # 0.42.5: the evidence report states a non-reproducible environment
     # (editable/local builds) beside the verdict, so a verified claim stays
     # "supported" on a host that runs editable installs.
-    "scitex-clew[gui,graph]>=0.42.5",
+    # 0.46.0: required by scitex-writer>=2.51.1.
+    "scitex-clew[gui,graph]>=0.46.0",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
