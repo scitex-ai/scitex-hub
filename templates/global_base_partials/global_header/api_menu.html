@@ -2,7 +2,7 @@
 {% comment %}
   The header's "API" control: the operations usable on this page, read from
   the SDK API catalogue (apps.infra.public_app.services.api_catalog). Each row
-  links to its entry on the Web API docs page, which carries the curl /
+  links to its own docs page (/docs/api/<dist>/<operation>/), which carries the curl /
   Python / CLI / MCP examples. Nothing renders for a page without operations.
   A native <details>: it opens and closes without JavaScript.
 {% endcomment %}
@@ -16,7 +16,7 @@
             <ul class="header-api-menu-list">
                 {% for op in api_entries %}
                     <li>
-                        <a class="header-api-menu-item" href="{{ op.docs_url }}" data-operation-id="{{ op.operation_id }}">
+                        <a class="header-api-menu-item" href="{{ op.docs_path }}" data-operation-id="{{ op.operation_id }}">
                             <span class="header-api-menu-line">
                                 <span class="api-method api-method--{{ op.method|lower }}">{{ op.method }}</span>
                                 <code class="header-api-menu-path">{{ op.path }}</code>
@@ -27,7 +27,7 @@
                     </li>
                 {% endfor %}
             </ul>
-            <a class="header-api-menu-all" href="{{ api_docs_path }}">{% trans "All operations" %}</a>
+            <a class="header-api-menu-all" href="{{ api_docs_root }}">{% trans "All operations" %}</a>
         </div>
     </details>
 {% endif %}

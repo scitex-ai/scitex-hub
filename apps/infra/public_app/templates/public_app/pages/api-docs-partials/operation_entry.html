@@ -1,0 +1,52 @@
+{% load i18n page_api %}
+{% comment %}
+  One operation, every fact read from its SDK catalogue entry (``op``).
+  Example tabs are radio inputs (no JavaScript); each snippet's <code> carries
+  the language the catalogue names (``example_languages``), so the site's
+  code-block enhancer labels and highlights it and adds the copy button.
+{% endcomment %}
+<article class="api-op" id="{{ op.operation_id }}">
+    <header class="api-op-head">
+        <span class="method method-{{ op.method|lower }}">{{ op.method }}</span>
+        <code class="api-op-path">{{ op.path }}</code>
+        <a class="api-op-anchor" href="{{ op.docs_path }}" aria-label="{% trans 'Link to this operation' %}">#</a>
+    </header>
+    <p class="api-op-id"><code>{{ op.operation_id }}</code></p>
+    {% if op.summary %}<p class="api-op-summary">{{ op.summary }}</p>{% endif %}
+    <dl class="api-op-facts">
+        <dt>{% trans "Auth" %}</dt>
+        <dd>{% if op.auth.public %}{% trans "None: callable without a key" %}{% else %}<code>Bearer ${{ api_key_env }}</code> {% trans "with scope" %} <code>{{ op.auth.scope }}</code>{% endif %}{% if op.auth.project_scoped %}; {% trans "acts on one project" %}{% endif %}</dd>
+        <dt>{% trans "Answers" %}</dt>
+        <dd><code>{{ op.success_status }}</code>{% if op.async %} {% trans "with a job to poll" %}{% endif %}{% if op.paginated %}; {% trans "paginated" %} (<code>limit</code>, <code>cursor</code>){% endif %}</dd>
+        {% if op.auth.idempotency_key %}
+            <dt>{% trans "Retries" %}</dt>
+            <dd>{% trans "Send an" %} <code>Idempotency-Key</code> {% trans "header; a replay has no second effect." %}</dd>
+        {% endif %}
+        <dt>MCP</dt>
+        <dd><code>{{ op.mcp_tool }}</code></dd>
+    </dl>
+    {% if op.params %}
+        <table class="api-op-params">
+            <thead><tr><th>{% trans "Input" %}</th><th>{% trans "In" %}</th><th>{% trans "Type" %}</th><th>{% trans "Description" %}</th></tr></thead>
+            <tbody>
+                {% for p in op.params %}
+                    <tr>
+                        <td><code>{{ p.name }}</code>{% if p.required %} <span class="api-op-req">{% trans "required" %}</span>{% endif %}</td>
+                        <td>{{ p.in }}</td>
+                        <td>{{ p.type }}{% if p.enum %}: {{ p.enum|join:", " }}{% endif %}</td>
+                        <td>{{ p.description }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+    <div class="api-op-tabs">
+        {% for kind, code in op.examples.items %}
+            <input type="radio" class="api-op-tab-input api-op-tab-input--{{ kind }}" name="ex-{{ op.operation_id }}" id="ex-{{ op.operation_id }}-{{ kind }}"{% if forloop.first %} checked{% endif %} />
+            <label class="api-op-tab" for="ex-{{ op.operation_id }}-{{ kind }}">{% if kind == "curl" %}curl{% elif kind == "python" %}Python{% elif kind == "cli" %}CLI{% else %}MCP{% endif %}</label>
+        {% endfor %}
+        {% for kind, code in op.examples.items %}
+            <pre class="api-op-panel api-op-panel--{{ kind }}"><code class="language-{{ api_example_languages|example_language:kind }}">{{ code }}</code></pre>
+        {% endfor %}
+    </div>
+</article>

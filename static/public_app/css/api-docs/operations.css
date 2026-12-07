@@ -4,6 +4,42 @@
  * API catalogue). Example tabs are radio inputs, no JavaScript.
  */
 
+.api-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.85rem;
+}
+
+.api-ref-meta {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.api-op-id {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.skills-list {
+  padding: 0;
+  list-style: none;
+}
+
+.skills-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.skills-list-summary {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
 .method-patch {
   background: var(--status-warning-bg);
   color: var(--status-warning);
@@ -177,6 +213,20 @@
   background: var(--bg-secondary, rgb(128 128 128 / 10%));
   border: 1px solid var(--border-default);
   border-radius: 0 0.35rem 0.35rem;
+}
+
+/* A snippet never wraps (a wrapped "\" continuation or URL is wrong to
+ * copy and hard to read on a phone): it scrolls sideways inside its panel,
+ * including the line-number table the site's code-block enhancer adds. */
+.api-op-panel code,
+.api-op-panel .hljs-ln-code {
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.api-op-panel table {
+  width: max-content;
 }
 
 .api-op-tab-input--curl:checked ~ .api-op-panel--curl,
