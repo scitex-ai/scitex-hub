@@ -7,6 +7,14 @@
                 <li><a href="{{ landing }}#{{ sub.id }}">{{ sub.title }}</a></li>
             {% endfor %}</ul>
         </div>
+        {% if api_package_index %}
+            <div class="api-nav-group">
+                <h4><a href="{% if interface_catalog.selected_package %}?package={{ interface_catalog.selected_package|urlencode }}{% else %}{{ landing }}{% endif %}#operations">Operations</a></h4>
+                <ul>{% for pkg in api_package_index %}
+                    <li><a href="{{ landing }}?package={{ pkg.distribution|urlencode }}#operations">{{ pkg.title }}</a></li>
+                {% endfor %}</ul>
+            </div>
+        {% endif %}
         <div class="api-nav-group">
             <h4><a href="{{ landing }}#reference"{% if current_section == "interfaces" %} aria-current="page"{% endif %}>Reference: {{ interfaces.text|lower }}</a></h4>
             <ul>{% for sub in interfaces.subsections %}

@@ -1,0 +1,133 @@
+/* Header "API" control: the operations usable on the current page.
+ * Template: templates/global_base_partials/global_header/api_menu.html.
+ * A native <details>; the panel drops below the toggle, right-aligned. */
+
+.header-api-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.header-api-menu-toggle {
+  display: inline-grid;
+  place-items: center;
+  height: 2rem;
+  padding: 0 0.5rem;
+  font: 600 0.75rem/1 "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  color: inherit;
+  border: 1px solid currentcolor;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  opacity: 0.8;
+}
+
+.header-api-menu-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.header-api-menu-toggle:hover,
+.header-api-menu[open] > .header-api-menu-toggle {
+  opacity: 1;
+  background: var(--bg-hover, rgb(128 128 128 / 18%));
+}
+
+.header-api-menu-toggle:focus-visible {
+  outline: 2px solid var(--scitex-color-04, #4a6b7d);
+  outline-offset: 2px;
+}
+
+.header-api-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 1100;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+  padding: 0.35rem;
+  color: var(--text-primary, CanvasText);
+  background: var(--bg-primary, Canvas);
+  border: 1px solid var(--border-default, GrayText);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.header-api-menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.header-api-menu-item {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.45rem 0.55rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.35rem;
+}
+
+.header-api-menu-item:hover,
+.header-api-menu-item:focus-visible {
+  background: var(--bg-hover, rgb(128 128 128 / 14%));
+}
+
+.header-api-menu-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.header-api-menu-path {
+  overflow: hidden;
+  font-size: 0.78rem;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+}
+
+.header-api-menu-summary {
+  font-size: 0.82rem;
+}
+
+.header-api-menu-auth {
+  font: 0.7rem/1.2 "JetBrains Mono", ui-monospace, monospace;
+  opacity: 0.65;
+}
+
+.header-api-menu-all {
+  display: block;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.8rem;
+  border-top: 1px solid var(--border-default, rgb(128 128 128 / 30%));
+}
+
+/* Method badges: the same status tokens as the Web API docs page. */
+.api-method {
+  flex: 0 0 auto;
+  min-width: 3.4rem;
+  padding: 0.1rem 0.3rem;
+  font: 700 0.66rem/1.3 "JetBrains Mono", ui-monospace, monospace;
+  text-align: center;
+  border-radius: 0.25rem;
+}
+
+.api-method--get { color: var(--status-info); background: var(--status-info-bg); }
+.api-method--post { color: var(--status-success); background: var(--status-success-bg); }
+.api-method--patch { color: var(--status-warning); background: var(--status-warning-bg); }
+.api-method--delete { color: var(--status-error); background: var(--status-error-bg); }
+
+@media (max-width: 600px) {
+  .header-api-menu-panel {
+    position: fixed;
+    top: var(--header-height, 3.25rem);
+    right: 1rem;
+    left: 1rem;
+    width: auto;
+  }
+}
