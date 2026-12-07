@@ -19,6 +19,7 @@ Exports all view functions for URL routing.
 from .api import (
     api_docs,
     api_docs_catalog,
+    api_docs_operations,
     api_docs_download,
     api_docs_section,
     api_docs_skill,
@@ -144,6 +145,7 @@ __all__ = [
     # API
     "api_docs",
     "api_docs_catalog",
+    "api_docs_operations",
     "api_docs_section",
     "api_docs_download",
     "scitex_api_keys",

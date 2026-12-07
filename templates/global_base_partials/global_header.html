@@ -1,6 +1,6 @@
 {% load i18n landing_i18n %}
 {% load static scitex_static %}
-{% load module_icons branding_tags %}
+{% load module_icons branding_tags page_api %}
 {% hub_package_metadata as hub_package %}
 <link rel="stylesheet" href="{% app_static 'shared/css/components/cloud-alpha-notice.css' %}" />
 
@@ -92,6 +92,8 @@
             <!-- Module navigation handled by module_tab_bar.html below header -->
         </div>
         {% include 'global_base_partials/global_header/search.html' %}
+        {# This page's API operations (SDK catalogue); renders nothing when it has none. #}
+        {% page_api %}
         {% if user.is_authenticated %}
             <a class="workspace-feedback-trigger"
                href="{% url 'workspace_app:feedback' %}"

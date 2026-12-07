@@ -80,6 +80,11 @@ urlpatterns = [
     path("docs/web-api/skill/", views.api_docs_skill, name="api_docs_skill"),
     path("docs/web-api/catalog.json", views.api_docs_catalog, name="api_docs_catalog"),
     path(
+        "docs/web-api/operations.json",
+        views.api_docs_operations,
+        name="api_docs_operations",
+    ),
+    path(
         "docs/web-api/<str:section>/",
         views.api_docs_section,
         name="api_docs_section",

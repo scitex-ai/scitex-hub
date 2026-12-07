@@ -36,6 +36,43 @@ def _interface_docs_context(request):
         raise Http404("Invalid package identifier") from exc
 
 
+def _operations_context(request, selected):
+    """The SDK API catalogue of this Hub, for the selected distribution."""
+    from scitex_sdk.app.api_catalog import KEY_ENV
+
+    from apps.infra.public_app.services import api_catalog
+
+    base = api_catalog.base_url_of(request)
+    return {
+        "api_packages": api_catalog.packages_for(selected, base),
+        "api_package_index": api_catalog.packages_for("", base),
+        "api_key_env": KEY_ENV,
+    }
+
+
+def api_docs_operations(request):
+    """Every operation this Hub serves, as the SDK catalogue (JSON).
+
+    The same document the docs page and the header "API" control render;
+    ``?package=<distribution>`` narrows it to one package.
+    """
+    from django.http import JsonResponse
+
+    from apps.infra.public_app.services import api_catalog
+
+    if request.method != "GET":
+        response = JsonResponse(
+            {"error": {"code": "method_not_allowed", "message": "Use GET."}},
+            status=405,
+        )
+        response["Allow"] = "GET"
+        return response
+    selected = request.GET.get("package", "")
+    document = dict(api_catalog.catalog(api_catalog.base_url_of(request)))
+    document["packages"] = api_catalog.packages_for(selected, document["base_url"])
+    return JsonResponse(document)
+
+
 def _hub_version():
     from importlib.metadata import PackageNotFoundError, version
 
@@ -105,6 +142,7 @@ def _render_api_docs(request, section=None):
     # Only sections whose examples are tested against live routes render
     # their content; the others keep their URL but show the legacy notice.
     legacy = not info.get("verified", False)
+    interface = _interface_docs_context(request)
     return render(
         request,
         "public_app/pages/api_docs_section.html",
@@ -125,7 +163,10 @@ def _render_api_docs(request, section=None):
             "version": _hub_version(),
             "debug": settings.DEBUG,
             "legacy_reference": legacy,
-            **_interface_docs_context(request),
+            **interface,
+            **_operations_context(
+                request, interface["interface_catalog"]["selected_package"]
+            ),
         },
     )
 

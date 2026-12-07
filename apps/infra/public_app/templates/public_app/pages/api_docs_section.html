@@ -27,8 +27,14 @@
         <div class="api-layout">
             {% include "public_app/pages/api-docs-partials/sidebar_sections.html" %}
             <main class="api-main">
+                {% if show_reference and interface_catalog.selected_package %}
+                    {% include "public_app/pages/api-docs-partials/operations.html" %}
+                {% endif %}
                 <h1 class="api-section-title">{{ section_title }}</h1>
                 {% include section_template %}
+                {% if show_reference and not interface_catalog.selected_package %}
+                    {% include "public_app/pages/api-docs-partials/operations.html" %}
+                {% endif %}
                 {% if show_reference %}
                     <h1 id="reference" class="api-section-title">Reference: {{ interfaces.text|lower }}</h1>
                     {% include interfaces.template %}

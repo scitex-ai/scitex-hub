@@ -1,0 +1,97 @@
+{% load i18n %}
+{% comment %}
+  Operations reference, generated from the SDK API catalogue of the docks this
+  Hub serves (apps.infra.public_app.services.api_catalog). Method, path, auth,
+  parameters and every example are read from the operation contract; nothing
+  here is written by hand. Tabs are radio inputs (no JavaScript); a click on a
+  code block selects all of it for copying.
+{% endcomment %}
+<section id="operations" class="api-section api-ops" data-api-operations>
+    <h2>{% if interface_catalog.selected_package %}{% blocktrans with name=interface_catalog.selected_package %}Operations of {{ name }}{% endblocktrans %}{% else %}{% trans "Operations" %}{% endif %}</h2>
+    {% if api_packages %}
+        <p class="api-lead">
+            {% blocktrans trimmed with key=api_key_env %}
+                Every operation is the same call over REST, the Python client, the CLI and MCP.
+                Examples read your key from <code>${{ key }}</code>; required inputs are shown as placeholders.
+            {% endblocktrans %}
+        </p>
+        {% if not interface_catalog.selected_package %}
+            <table class="api-ops-index">
+                <thead><tr><th>{% trans "Package" %}</th><th>{% trans "Operations" %}</th><th>{% trans "Base path" %}</th></tr></thead>
+                <tbody>
+                    {% for pkg in api_packages %}
+                        <tr>
+                            <td><a href="?package={{ pkg.distribution|urlencode }}#operations">{{ pkg.title }}</a></td>
+                            <td>{{ pkg.operations|length }}</td>
+                            <td><code>{{ pkg.base_path }}</code></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+        {% for pkg in api_packages %}
+            <div class="api-ops-package" id="package-{{ pkg.package }}">
+                <h3>{{ pkg.title }} <code class="api-ops-base">{{ pkg.base_path }}</code></h3>
+                <ul class="api-ops-toc">
+                    {% for op in pkg.operations %}
+                        <li><a href="{% if not interface_catalog.selected_package %}?package={{ pkg.distribution|urlencode }}{% endif %}#{{ op.operation_id }}"><span class="method method-{{ op.method|lower }}">{{ op.method }}</span> <code>{{ op.path }}</code></a></li>
+                    {% endfor %}
+                </ul>
+                {% if interface_catalog.selected_package %}
+                    {% for op in pkg.operations %}
+                        <article class="api-op" id="{{ op.operation_id }}">
+                            <header class="api-op-head">
+                                <span class="method method-{{ op.method|lower }}">{{ op.method }}</span>
+                                <code class="api-op-path">{{ op.path }}</code>
+                                <a class="api-op-anchor" href="#{{ op.operation_id }}" aria-label="{% trans 'Link to this operation' %}">#</a>
+                            </header>
+                            {% if op.summary %}<p class="api-op-summary">{{ op.summary }}</p>{% endif %}
+                            <dl class="api-op-facts">
+                                <dt>{% trans "Auth" %}</dt>
+                                <dd>{% if op.auth.public %}{% trans "None: callable without a key" %}{% else %}<code>Bearer ${{ api_key_env }}</code> {% trans "with scope" %} <code>{{ op.auth.scope }}</code>{% endif %}{% if op.auth.project_scoped %}; {% trans "acts on one project" %}{% endif %}</dd>
+                                <dt>{% trans "Answers" %}</dt>
+                                <dd><code>{{ op.success_status }}</code>{% if op.async %} {% trans "with a job to poll" %}{% endif %}{% if op.paginated %}; {% trans "paginated" %} (<code>limit</code>, <code>cursor</code>){% endif %}</dd>
+                                {% if op.auth.idempotency_key %}
+                                    <dt>{% trans "Retries" %}</dt>
+                                    <dd>{% trans "Send an" %} <code>Idempotency-Key</code> {% trans "header; a replay has no second effect." %}</dd>
+                                {% endif %}
+                                <dt>MCP</dt>
+                                <dd><code>{{ op.mcp_tool }}</code></dd>
+                            </dl>
+                            {% if op.params %}
+                                <table class="api-op-params">
+                                    <thead><tr><th>{% trans "Input" %}</th><th>{% trans "In" %}</th><th>{% trans "Type" %}</th><th>{% trans "Description" %}</th></tr></thead>
+                                    <tbody>
+                                        {% for p in op.params %}
+                                            <tr>
+                                                <td><code>{{ p.name }}</code>{% if p.required %} <span class="api-op-req">{% trans "required" %}</span>{% endif %}</td>
+                                                <td>{{ p.in }}</td>
+                                                <td>{{ p.type }}{% if p.enum %}: {{ p.enum|join:", " }}{% endif %}</td>
+                                                <td>{{ p.description }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            {% endif %}
+                            <div class="api-op-tabs">
+                                {% for kind, code in op.examples.items %}
+                                    <input type="radio" class="api-op-tab-input api-op-tab-input--{{ kind }}" name="ex-{{ op.operation_id }}" id="ex-{{ op.operation_id }}-{{ kind }}"{% if forloop.first %} checked{% endif %} />
+                                    <label class="api-op-tab" for="ex-{{ op.operation_id }}-{{ kind }}">{% if kind == "curl" %}curl{% elif kind == "python" %}Python{% elif kind == "cli" %}CLI{% else %}MCP{% endif %}</label>
+                                {% endfor %}
+                                {% for kind, code in op.examples.items %}
+                                    <pre class="api-op-panel api-op-panel--{{ kind }}"><code>{{ code }}</code></pre>
+                                {% endfor %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        {% endfor %}
+        <p class="api-ops-foot">
+            {% trans "Machine-readable:" %} <a href="{% url 'public_app:api_docs_operations' %}{% if interface_catalog.selected_package %}?package={{ interface_catalog.selected_package|urlencode }}{% endif %}">operations.json</a>
+            · {% trans "Python client and CLI:" %} <code>pip install scitex-sdk</code>
+        </p>
+    {% elif interface_catalog.selected_package %}
+        <p>{% trans "This package serves no Web API operations on this host. Use its CLI, Python API, MCP tools or skills below." %}</p>
+    {% endif %}
+</section>
