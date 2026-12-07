@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import shutil
+import stat
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -56,17 +58,54 @@ def user_artifact_dirs(username: str, user_id: int) -> list[Path]:
     return unique
 
 
+def _unlock_and_retry(func, path, _exc_info):
+    """``shutil.rmtree`` onerror: make the parent writable once, then retry.
+
+    A directory the user (or a tool) made read-only, e.g. mode 0555, blocks
+    unlinking its entries even though the hub owns it.
+    """
+    parent = os.path.dirname(path)
+    try:
+        os.chmod(parent, 0o700)
+        os.chmod(path, 0o700)
+    except OSError:
+        pass
+    func(path)
+
+
+def remove_tree_within(root: Path, path: Path) -> bool:
+    """Remove ``path`` only if it is a real directory directly under ``root``.
+
+    Raises ValueError, touching nothing, when ``path`` is a symlink, lies
+    outside ``root`` once resolved, or is not a direct child of ``root``.
+    Returns True when something was removed, False when nothing existed.
+    """
+    real_root = Path(root).resolve()
+    candidate = real_root / Path(path).name
+    if Path(path).parent.resolve() != real_root or Path(path).name in ("", ".", ".."):
+        raise ValueError(f"refusing to remove {path}: outside {root}")
+    try:
+        mode = os.lstat(candidate).st_mode
+    except FileNotFoundError:
+        return False
+    if stat.S_ISLNK(mode):
+        raise ValueError(f"refusing to remove {candidate}: it is a symlink")
+    real_path = candidate.resolve()
+    if not real_path.is_relative_to(real_root) or real_path == real_root:
+        raise ValueError(f"refusing to remove {candidate}: outside {root}")
+    if not stat.S_ISDIR(mode):
+        raise ValueError(f"refusing to remove {candidate}: not a directory")
+    shutil.rmtree(real_path, onerror=_unlock_and_retry)
+    if real_path.exists():
+        raise OSError(f"{real_path} still exists after removal")
+    return True
+
+
 def _remove_paths(paths) -> tuple[str, str]:
     removed = []
     for path in paths:
-        if path.is_symlink() or path.is_file():
-            path.unlink()
+        if remove_tree_within(path.parent, path):
             removed.append(str(path))
-        elif path.exists():
-            shutil.rmtree(path)
-            removed.append(str(path))
-        if path.exists() or path.is_symlink():
-            raise OSError(f"{path} still exists after removal")
     if not removed:
         return ABSENT, "no per-user directories"
     return OK, "removed " + ", ".join(removed)
