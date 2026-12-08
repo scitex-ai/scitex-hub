@@ -12,7 +12,7 @@
 # SciTeX Hub (<code>scitex-hub</code>)
 
 <p align="center">
-  <img src="docs/assets/images/scitex-logo-blue-cropped.png" alt="SciTeX Hub" width="280" />
+  <img src="static/shared/images/scitex_logos/scitex-icons/scitex-icon-navy-inverted.png" alt="SciTeX Hub" width="80" />
 </p>
 
 <!-- scitex-badges:start -->
