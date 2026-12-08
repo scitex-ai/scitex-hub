@@ -350,9 +350,9 @@ the umbrella with `pip install scitex[hub]` to use as
 | **FigRecipe** | Style-editable, composable figures | **Writer** | Publication-ready figures in context |
 | **Clew** | Verification and DAG visualization | **Writer** | Proven reproducibility for every claim |
 
-The SciTeX system follows the Four Freedoms for Research below, inspired by [the Free Software Definition](https://www.gnu.org/philosophy/free-sw.en.html):
+The SciTeX system follows the Four Freedoms for Scientific Research below, inspired by [the Free Software Definition](https://www.gnu.org/philosophy/free-sw.en.html):
 
->Four Freedoms for Research
+>Four Freedoms for Scientific Research
 >
 >0. The freedom to **run** your research anywhere — your machine, your terms.
 >1. The freedom to **study** how every step works — from raw data to final manuscript.
