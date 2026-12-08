@@ -1262,8 +1262,8 @@ msgstr "問題を報告"
 msgid "Discussions"
 msgstr "ディスカッション"
 
-msgid "Four Freedoms for Research"
-msgstr "研究のための4つの自由"
+msgid "Four Freedoms for Scientific Research"
+msgstr "科学研究のための4つの自由"
 
 msgid "0. The freedom to run your research anywhere — your machine, your terms."
 msgstr "0. どこでも研究を実行する自由 — あなたのマシン、あなたの条件で。"
