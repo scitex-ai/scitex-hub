@@ -527,7 +527,8 @@ all = [
     # SCITEX_HUB_STRIPE_* env keys are configured) ---
     "stripe>=10.0",
     # --- AI / LLM / domain ---
-    "litellm>=1.82.0",
+    # 1.113.0 can fail before dispatch while resolving provider OAuth parameters.
+    "litellm>=1.82.0,!=1.113.0",
     "impact-factor>=1.1",
     # --- Notebook / docs / rendering ---
     "nbformat>=5.9",
