@@ -83,6 +83,7 @@ def test_hub_uses_the_sdk_destination_only_after_confirmation(
 
         async_to_sync(read_stream)()
     monkeypatch.delenv("SCITEX_APP_LLM_API_BASE")
+    availability = client.get(reverse("llm_app:api_current_model"))
     unavailable = client.post(
         url,
         {"prompt": "do not reroute", "destination_id": disclosed["id"]},
@@ -94,6 +95,8 @@ def test_hub_uses_the_sdk_destination_only_after_confirmation(
         disclosed["model"],
         stale.status_code,
         accepted.status_code,
+        availability.status_code,
+        availability.json(),
         unavailable.status_code,
         unavailable.json(),
         received,
@@ -101,6 +104,11 @@ def test_hub_uses_the_sdk_destination_only_after_confirmation(
         "qwen-test",
         409,
         200,
+        200,
+        {
+            "success": False,
+            "error": "The workspace AI destination is unavailable. Contact your administrator.",
+        },
         503,
         {
             "success": False,

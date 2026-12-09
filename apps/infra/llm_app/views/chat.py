@@ -170,13 +170,13 @@ async def _managed_assistant_events(destination, messages):
             pending.add_done_callback(lambda _task: events.close())
 
 
-def _destination_unavailable():
+def _destination_unavailable(*, status: int = 503):
     detail = {"success": False, "error": "No approved AI destination is configured."}
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
         detail["error"] = "The workspace AI destination is unavailable. Contact your administrator."
     else:
         detail["settings_url"] = "/accounts/settings/ai-providers/"
-    response = JsonResponse(detail, status=503)
+    response = JsonResponse(detail, status=status)
     response["Cache-Control"] = "no-store"
     return response
 
@@ -195,7 +195,7 @@ def api_current_model(request):
     try:
         destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
-        return _destination_unavailable()
+        return _destination_unavailable(status=200)
     response = JsonResponse(
         {
             "success": True,
