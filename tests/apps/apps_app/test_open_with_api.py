@@ -1,0 +1,88 @@
+"""HTTP coverage for the project file handoff used by mounted apps."""
+
+import pytest
+from django.contrib.auth.models import User
+from django.urls import reverse
+
+from apps.infra.project_app.models import Project
+
+
+@pytest.fixture
+def project_file(settings, tmp_path):
+    settings.BASE_DIR = tmp_path
+    owner, viewer, outsider = User.objects.bulk_create(
+        [User(username=f"handoff-{role}") for role in ("owner", "viewer", "outsider")]
+    )
+    [project] = Project.objects.bulk_create(
+        [Project(owner=owner, slug="figures", name="Figures", visibility="public")]
+    )
+    project.collaborators.add(viewer)
+    root = tmp_path / "data" / "users" / owner.username / "proj" / project.slug
+    root.mkdir(parents=True)
+    artifact = root / "figure.unrecognized"
+    artifact.write_text("A project file")
+    return (
+        viewer,
+        outsider,
+        root,
+        {"project": f"{owner.username}/{project.slug}", "path": artifact.name},
+    )
+
+
+@pytest.mark.django_db
+def test_collaborator_can_resolve_a_project_file(client, project_file):
+    viewer, _, _, query = project_file
+    client.force_login(viewer)
+
+    response = client.get(reverse("apps_app:api_open_with"), query)
+
+    assert (response.status_code, response.json()) == (200, {"entries": []})
+    assert "no-store" in response.headers["Cache-Control"]
+
+
+@pytest.mark.django_db
+def test_public_project_file_handoff_requires_membership(client, project_file):
+    _, outsider, _, query = project_file
+    client.force_login(outsider)
+
+    response = client.get(reverse("apps_app:api_open_with"), query)
+
+    assert (response.status_code, response.json()) == (
+        404,
+        {"error": "File not found."},
+    )
+
+
+@pytest.mark.django_db
+def test_missing_or_outside_artifact_has_the_same_response(client, project_file):
+    viewer, _, root, query = project_file
+    external = root.parent / "external.recipe.yaml"
+    external.write_text("{}")
+    (root / "shortcut.recipe.yaml").symlink_to(external)
+    client.force_login(viewer)
+    url = reverse("apps_app:api_open_with")
+
+    responses = [
+        client.get(url, {**query, "path": path})
+        for path in (
+            "missing.recipe.yaml",
+            "../external.recipe.yaml",
+            "shortcut.recipe.yaml",
+        )
+    ]
+
+    assert [(response.status_code, response.json()) for response in responses] == [
+        (404, {"error": "File not found."})
+    ] * 3
+
+
+@pytest.mark.django_db
+def test_request_requires_an_explicit_qualified_project(client, project_file):
+    viewer, _, _, query = project_file
+    client.force_login(viewer)
+
+    response = client.get(
+        reverse("apps_app:api_open_with"), {**query, "project": "figures"}
+    )
+
+    assert response.status_code == 400

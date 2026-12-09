@@ -129,6 +129,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             )
 
         request.live_paper_evidence_links = project_evidence_links(project)
+        request.live_paper_open_with_url = reverse("apps_app:api_open_with")
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
         paper_state=PaperState(),

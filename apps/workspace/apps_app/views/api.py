@@ -6,11 +6,19 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import asdict
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
+
+from apps.infra.project_app.services.filesystem.paths import get_project_root_path
+from apps.infra.project_app.services.filesystem.permissions import (
+    resolve_repository_path,
+)
+from apps.infra.project_app.services.project_scope import find_accessible_project
 
 from ..models import (
     AppsModule,
@@ -32,9 +40,41 @@ from ..services.launcher_dock import (
     validate_dock_apps,
 )
 from ..services.launcher_links import save_link_tile_orders
+from ..services.open_with import open_with_entries
 from .helpers import can_view_module, ensure_builtin_modules
 
 logger = logging.getLogger(__name__)
+
+
+@never_cache
+@require_GET
+def api_open_with(request):
+    """List installed apps that can open an existing file in an explicit project."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Sign in required."}, status=401)
+
+    project_keys = request.GET.getlist("project")
+    file_paths = request.GET.getlist("path")
+    if (
+        len(project_keys) != 1
+        or len(file_paths) != 1
+        or not all(project_keys[0].split("/"))
+        or project_keys[0].count("/") != 1
+        or not file_paths[0]
+    ):
+        return JsonResponse(
+            {"error": "An owner/slug project and path are required."}, status=400
+        )
+
+    project = find_accessible_project(request.user, project_keys[0])
+    if project is not None:
+        root = get_project_root_path(project.owner, project)
+        target = resolve_repository_path(root, file_paths[0]) if root else None
+        if target is not None and target.is_file():
+            entries = open_with_entries(project, request.user, file_paths[0])
+            return JsonResponse({"entries": [asdict(entry) for entry in entries]})
+
+    return JsonResponse({"error": "File not found."}, status=404)
 
 
 @login_required
@@ -276,10 +316,7 @@ def api_reorder(request):
             dev_inst = dev_installations[name]
             dev_inst.tab_order = tab_order
             dev_inst.save(update_fields=["tab_order"])
-        elif (
-            name in all_modules
-            and all_modules[name].availability != "coming_soon"
-        ):
+        elif name in all_modules and all_modules[name].availability != "coming_soon":
             # Auto-create installation for modules without one (e.g. clew)
             inst, _created = ModuleInstallation.objects.update_or_create(
                 user=request.user,
