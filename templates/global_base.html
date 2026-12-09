@@ -175,6 +175,28 @@
                     <div class="workspace-pane{% if request.initial_pane == 'chat' %} active{% endif %}" id="pane-chat" data-pane="chat">
                         {% include 'global_base_partials/workspace_chat_pane.html' %}
                         <div id="ai-panel-container">{% include 'global_base_partials/workspace_ai_pane.html' %}</div>
+                        {% if chat_shell_project %}
+                            <section id="chat-shell"
+                                     class="chat-shell"
+                                     data-project-id="{{ chat_shell_project.id }}"
+                                     aria-label="{% trans 'Project shell' %}"
+                                     hidden>
+                                <header class="chat-shell__header">
+                                    <button class="stx-button" type="button" data-chat-shell-close>
+                                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                        {% trans "Back to chat" %}
+                                    </button>
+                                    <span>{{ chat_shell_project.owner.username }}/{{ chat_shell_project.slug }}</span>
+                                    <span data-chat-shell-status
+                                          data-connecting="{% trans 'Connecting…' %}"
+                                          data-connected="{% trans 'Connected' %}"
+                                          data-disconnected="{% trans 'Disconnected' %}"
+                                          data-error="{% trans 'Shell connection failed' %}"
+                                          role="status"></span>
+                                </header>
+                                <div class="stx-shell-ai-console-terminal" data-chat-shell-terminal></div>
+                            </section>
+                        {% endif %}
                     </div>
                     <!-- Console pane: JS moves AI panel here in console mode -->
                     <div class="workspace-pane" id="pane-console" data-pane="console"></div>

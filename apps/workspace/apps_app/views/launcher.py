@@ -22,6 +22,7 @@ from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.utils.translation import get_language
 
+from apps.infra.project_app.services.project_scope import find_accessible_project
 from apps.infra.project_app.services.project_utils import get_current_project
 from apps.infra.workspace_app.registry import get_all_modules
 
@@ -537,6 +538,15 @@ def launcher_context(request) -> dict:
         if request.user.is_authenticated
         else None
     )
+    # An explicitly scoped chat must never open a shell in a different project.
+    shell_project = current_project
+    project_keys = request.GET.getlist("project")
+    if request.user.is_authenticated and project_keys:
+        shell_project = (
+            find_accessible_project(request.user, project_keys[0])
+            if len(project_keys) == 1
+            else None
+        )
     apply_active_project(tiles, current_project)
     dock_apps = set(get_dock_apps(request.user)) - {APP_CREATOR_SLOT}
     grid_tiles = [tile for tile in tiles if tile["name"] not in dock_apps]
@@ -572,6 +582,7 @@ def launcher_context(request) -> dict:
         "is_guest_launcher": False,
         "guest_role": "",
         "current_project": current_project,
+        "chat_shell_project": shell_project,
     }
 
 

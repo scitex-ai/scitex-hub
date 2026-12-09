@@ -1,4 +1,4 @@
-{% load static %}
+{% load static i18n %}
 
 {% if user.is_authenticated %}
     <div class="ws-ai-pane"
@@ -70,6 +70,7 @@
                         <div class="stx-shell-ai-input-wrap">
                             <textarea id="stx-shell-ai-input"
                                       class="stx-shell-ai-input"
+                                      {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
                                       rows="1"
                                       placeholder="Ask anything"
                                       autocomplete="off"></textarea>
