@@ -10,15 +10,25 @@ async def with_keepalive(aiter, interval_s: float = 15.0):
     import asyncio
     import json as _json
 
-    ait = aiter.__aiter__()
-    while True:
-        try:
-            event = await asyncio.wait_for(ait.__anext__(), timeout=interval_s)
+    iterator = aiter.__aiter__()
+    pending = None
+    try:
+        while True:
+            if pending is None:
+                pending = asyncio.ensure_future(anext(iterator))
+            ready, _ = await asyncio.wait({pending}, timeout=interval_s)
+            if not ready:
+                yield ": keepalive\n\n"
+                continue
+            event = pending.result()
+            pending = None
             yield f"data: {_json.dumps(event)}\n\n"
-        except asyncio.TimeoutError:
-            yield ": keepalive\n\n"
-        except StopAsyncIteration:
-            break
+    except StopAsyncIteration:
+        return
+    finally:
+        if pending is not None and not pending.done():
+            pending.cancel()
+            await asyncio.gather(pending, return_exceptions=True)
 
 
 def build_multimodal_user_msg(prompt: str, attachments: list) -> dict:

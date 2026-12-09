@@ -253,6 +253,8 @@ class UserLLMService:
         max_tokens: int = 8192,
         temperature: float = 0.3,
         request=None,
+        *,
+        api_base: str | None = None,
     ) -> Dict[str, Any]:
         """
         Generate a completion with MCP tool access (async).
@@ -302,6 +304,7 @@ class UserLLMService:
             text, tools_used, loop_usage = await run_tool_loop(
                 litellm_model=litellm_model,
                 api_key=api_key,
+                api_base=api_base,
                 messages=messages,
                 tools=tools,
                 project_tools=scoped_tools,
@@ -361,6 +364,8 @@ class UserLLMService:
         temperature: float = 0.3,
         project_root: str | None = None,
         request=None,
+        *,
+        api_base: str | None = None,
     ):
         """
         Streaming version of complete_with_tools.
@@ -424,6 +429,7 @@ class UserLLMService:
             async for event in run_tool_loop_streaming(
                 litellm_model=litellm_model,
                 api_key=api_key,
+                api_base=api_base,
                 messages=messages,
                 tools=tools,
                 project_tools=scoped_tools,

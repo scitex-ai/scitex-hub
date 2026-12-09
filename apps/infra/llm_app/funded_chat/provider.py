@@ -120,6 +120,8 @@ def litellm_provider_call(
     config: FundedChatConfig,
     request_body: bytes,
     _dispatch_key: str = "",
+    *,
+    api_base: str,
 ) -> ProviderResult:
     """Call the allowlisted model once with bounded work and no fallbacks.
 
@@ -160,6 +162,7 @@ def litellm_provider_call(
     response = litellm.completion(
         model=config.litellm_model,
         api_key=config.api_key,
+        api_base=api_base,
         messages=messages,
         max_tokens=config.max_tokens,
         num_retries=0,
