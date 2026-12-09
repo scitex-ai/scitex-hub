@@ -100,10 +100,16 @@ async def _inject_project_root(prompt: str, user, project_slug: str) -> str:
 
 def _derive_app_name(context: dict) -> str:
     """Derive app_name from page context for accurate usage tracking."""
+    from django.conf import settings
+
     from apps.infra.llm_app.skills import get_skill_for_page
 
     page = context.get("page", "")
-    if page:
+    if isinstance(page, str) and page:
+        segments = page.partition("?")[0].split("/", 3)
+        if len(segments) >= 3 and segments[:2] == ["", "apps"]:
+            if segments[2] in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+                return segments[2]
         skill = get_skill_for_page(page)
         if skill:
             return f"{skill.app_name}_app"

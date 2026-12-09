@@ -359,6 +359,7 @@ async def api_chat_stream(request):
                         app_name=app_name,
                         feature="ai_chat_stream",
                         project_root=project_root_str,
+                        request=request,
                     )
                 ):
                     yield event
@@ -468,6 +469,7 @@ async def api_chat(request):
             messages=messages,
             app_name=app_name,
             feature="ai_chat",
+            request=request,
         )
         return JsonResponse(
             {
