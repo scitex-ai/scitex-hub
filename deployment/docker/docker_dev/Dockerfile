@@ -285,6 +285,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 ENV SCITEX_HUB_DEPENDENCY_RESOLUTION=${SCITEX_HUB_DEPENDENCY_RESOLUTION}
 LABEL org.scitex-hub.dependency-resolution=${SCITEX_HUB_DEPENDENCY_RESOLUTION}
 
+# Resolve leaf system dependencies against the packages installed in this image.
+ARG SCITEX_HUB_SYSTEM_DEPS_MODE=check
+COPY --chmod=644 deployment/docker/leaf-system-deps.apt scripts/deploy/install_image_system_deps.sh /opt/scitex-image-contract/
+RUN /bin/sh /opt/scitex-image-contract/install_image_system_deps.sh \
+    "$SCITEX_HUB_SYSTEM_DEPS_MODE" /opt/scitex-image-contract/leaf-system-deps.apt \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install Playwright browsers (must persist in image for runtime use)
 # Note: We already have chromium and dependencies installed above,
 # so we skip install-deps which tries to install Ubuntu packages on Debian
