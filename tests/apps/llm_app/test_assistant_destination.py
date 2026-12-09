@@ -95,5 +95,16 @@ def test_hub_uses_the_sdk_destination_only_after_confirmation(
         stale.status_code,
         accepted.status_code,
         unavailable.status_code,
+        unavailable.json(),
         received,
-    ) == ("qwen-test", 409, 200, 503, [("/v1/chat/completions", "qwen-test")])
+    ) == (
+        "qwen-test",
+        409,
+        200,
+        503,
+        {
+            "success": False,
+            "error": "The workspace AI destination is unavailable. Contact your administrator.",
+        },
+        [("/v1/chat/completions", "qwen-test")],
+    )

@@ -335,9 +335,10 @@ export class AIPanelChatMode {
 
     const destinationId = this.modelBadge?.dataset.destinationId;
     if (!destinationId) {
-      await refreshChatDestination(this.modelBadge);
-      this.createMsgEl("error").textContent =
-        "Review the AI destination before sending your message.";
+      if (await refreshChatDestination(this.modelBadge)) {
+        this.createMsgEl("error").textContent =
+          "Review the AI destination before sending your message.";
+      }
       return;
     }
 

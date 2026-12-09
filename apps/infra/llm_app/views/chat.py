@@ -171,14 +171,14 @@ async def _managed_assistant_events(destination, messages):
 
 
 def _destination_unavailable():
-    return JsonResponse(
-        {
-            "success": False,
-            "error": "No approved AI destination is configured.",
-            "settings_url": "/accounts/settings/ai-providers/",
-        },
-        status=503,
-    )
+    detail = {"success": False, "error": "No approved AI destination is configured."}
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        detail["error"] = "The workspace AI destination is unavailable. Contact your administrator."
+    else:
+        detail["settings_url"] = "/accounts/settings/ai-providers/"
+    response = JsonResponse(detail, status=503)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def _destination_changed():
