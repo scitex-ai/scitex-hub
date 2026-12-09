@@ -22,7 +22,8 @@ export function parentNavigationUrl(
   try {
     const target = new URL(href, origin);
     if (target.origin !== origin) return null;
-    if (target.protocol !== "http:" && target.protocol !== "https:") return null;
+    if (target.protocol !== "http:" && target.protocol !== "https:")
+      return null;
     return `${target.pathname}${target.search}${target.hash}`;
   } catch {
     return null;
@@ -42,6 +43,7 @@ export function embedUrl(
   path: string,
   title: string,
   theme?: EmbedTheme,
+  project?: string,
 ): string {
   const qs = new URLSearchParams({
     embed: "1",
@@ -49,5 +51,6 @@ export function embedUrl(
     ctx_title: title.slice(0, 120),
   });
   if (theme) qs.set("theme", theme);
+  if (project !== undefined) qs.set("project", project);
   return `${CHAT_URL}?${qs.toString()}`;
 }

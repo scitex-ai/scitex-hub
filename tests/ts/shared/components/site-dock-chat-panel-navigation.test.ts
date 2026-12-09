@@ -237,7 +237,7 @@ describe("agent panel on a phone", () => {
 });
 
 describe("agent panel frame and parent navigation", () => {
-  it("loads canonical embedded Chat lazily with the current page and theme", () => {
+  it("loads canonical embedded Chat lazily with the current page, theme and project", () => {
     // Arrange
     window.history.replaceState(null, "", "/apps/writer/?project=example");
     document.title = "Current manuscript";
@@ -251,7 +251,7 @@ describe("agent panel frame and parent navigation", () => {
     // Assert
     expect([before, loaded.pathname, Object.fromEntries(loaded.searchParams)]).toEqual([
       null, "/chat/", { embed: "1", ctx_path: "/apps/writer/",
-        ctx_title: "Current manuscript", theme: "dark" },
+        ctx_title: "Current manuscript", theme: "dark", project: "example" },
     ]);
   });
 
