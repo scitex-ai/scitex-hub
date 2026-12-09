@@ -31,22 +31,31 @@ def project_file(settings, tmp_path):
 
 @pytest.mark.django_db
 def test_collaborator_can_resolve_a_project_file(client, project_file):
+    # Arrange
     viewer, _, _, query = project_file
     client.force_login(viewer)
 
+    # Act
     response = client.get(reverse("apps_app:api_open_with"), query)
 
-    assert (response.status_code, response.json()) == (200, {"entries": []})
-    assert "no-store" in response.headers["Cache-Control"]
+    # Assert
+    assert (
+        response.status_code,
+        response.json(),
+        "no-store" in response.headers["Cache-Control"],
+    ) == (200, {"entries": []}, True)
 
 
 @pytest.mark.django_db
 def test_public_project_file_handoff_requires_membership(client, project_file):
+    # Arrange
     _, outsider, _, query = project_file
     client.force_login(outsider)
 
+    # Act
     response = client.get(reverse("apps_app:api_open_with"), query)
 
+    # Assert
     assert (response.status_code, response.json()) == (
         404,
         {"error": "File not found."},
@@ -55,6 +64,7 @@ def test_public_project_file_handoff_requires_membership(client, project_file):
 
 @pytest.mark.django_db
 def test_missing_or_outside_artifact_has_the_same_response(client, project_file):
+    # Arrange
     viewer, _, root, query = project_file
     external = root.parent / "external.recipe.yaml"
     external.write_text("{}")
@@ -62,6 +72,7 @@ def test_missing_or_outside_artifact_has_the_same_response(client, project_file)
     client.force_login(viewer)
     url = reverse("apps_app:api_open_with")
 
+    # Act
     responses = [
         client.get(url, {**query, "path": path})
         for path in (
@@ -71,6 +82,7 @@ def test_missing_or_outside_artifact_has_the_same_response(client, project_file)
         )
     ]
 
+    # Assert
     assert [(response.status_code, response.json()) for response in responses] == [
         (404, {"error": "File not found."})
     ] * 3
@@ -78,11 +90,14 @@ def test_missing_or_outside_artifact_has_the_same_response(client, project_file)
 
 @pytest.mark.django_db
 def test_request_requires_an_explicit_qualified_project(client, project_file):
+    # Arrange
     viewer, _, _, query = project_file
     client.force_login(viewer)
 
+    # Act
     response = client.get(
         reverse("apps_app:api_open_with"), {**query, "project": "figures"}
     )
 
+    # Assert
     assert response.status_code == 400
