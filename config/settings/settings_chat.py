@@ -7,7 +7,20 @@ Split out of settings_shared, which star-imports it at the same point, so the
 override order of every environment module is unchanged.
 """
 
+import json
+
 from config._env import getenv_with_legacy_alias as _getenv_alias
+
+# Provider API bases approved by this deployment. The browser displays them
+# before a prompt or its context can be sent.
+SCITEX_HUB_AI_CHAT_ENDPOINTS = json.loads(
+    _getenv_alias("SCITEX_HUB_AI_CHAT_ENDPOINTS", "{}") or "{}"
+)
+
+# Use the SDK's SCITEX_APP_LLM_* destination for all Workspace assistant requests.
+SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
+    _getenv_alias("SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
 
 # Campaign Chat Mode
 SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY = _getenv_alias(

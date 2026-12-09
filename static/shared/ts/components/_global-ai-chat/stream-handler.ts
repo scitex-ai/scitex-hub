@@ -3,7 +3,6 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
-import { setModelBadge } from "./model-badge";
 import { appendToolTags } from "./tool-tags";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
@@ -119,9 +118,7 @@ export async function processStream(
         continue;
       }
 
-      if (event.type === "model") {
-        setModelBadge(ctx.modelBadge, event.name as string);
-      } else if (event.type === "chunk") {
+      if (event.type === "chunk") {
         const chunk = event.text as string;
         textBuf += chunk;
         fullText += chunk;

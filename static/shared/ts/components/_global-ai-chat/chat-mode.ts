@@ -19,6 +19,7 @@ import type { SessionsPanel } from "./sessions-panel";
 import { ImageInputManager } from "./image-input";
 import { SketchCanvas } from "./sketch-canvas";
 import { WebcamCapture } from "./webcam-capture";
+import { refreshChatDestination } from "./model-badge";
 import { renderRequestError } from "./request-error";
 import {
   collectHistory,
@@ -332,6 +333,15 @@ export class AIPanelChatMode {
       return;
     }
 
+    const destinationId = this.modelBadge?.dataset.destinationId;
+    if (!destinationId) {
+      if (await refreshChatDestination(this.modelBadge)) {
+        this.createMsgEl("error").textContent =
+          "Review the AI destination before sending your message.";
+      }
+      return;
+    }
+
     this.currentAudio?.pause();
     this.currentAudio = null;
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
@@ -396,6 +406,7 @@ export class AIPanelChatMode {
         },
         body: JSON.stringify({
           prompt,
+          destination_id: destinationId,
           context: this.context,
           history,
           ...(images.length > 0 && { attachments: images }),
@@ -406,6 +417,10 @@ export class AIPanelChatMode {
         typing.remove();
         const errEl = this.createMsgEl("error");
         await renderRequestError(errEl, resp);
+        if (resp.status === 409 || resp.status === 503) {
+          if (this.inputEl && !this.inputEl.value) this.inputEl.value = prompt;
+          await refreshChatDestination(this.modelBadge);
+        }
         saveMessage({ role: "error", text: errEl.textContent ?? "" });
         return;
       }

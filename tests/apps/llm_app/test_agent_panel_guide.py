@@ -13,7 +13,6 @@ the answer's shape is asked for in the system text.
 
 from __future__ import annotations
 
-import json
 import re
 
 import pytest
@@ -217,19 +216,27 @@ def test_a_prompt_in_the_address_is_only_put_in_the_box_never_sent():
 
 
 @pytest.mark.django_db
-@override_settings(**FUNDED)
-def test_the_funded_route_shows_a_neutral_name_not_the_provider_model():
+@override_settings(
+    **FUNDED,
+    SCITEX_HUB_AI_CHAT_ENDPOINTS={"deepseek": "https://api.deepseek.com/v1"},
+)
+def test_the_funded_route_discloses_the_actual_destination():
     # Arrange
     user = _verified_user("panelname")
     client = Client()
     client.force_login(user)
     # Act
-    page = client.get("/chat/", {"embed": "1", "ctx_path": "/apps/writer/"})
-    model = client.get("/apps/llm/api/model/").json()
-    allowance = client.get("/apps/llm/api/funded/allowance/")
-    shown = page.content.decode() + json.dumps(model) + allowance.content.decode()
+    response = client.get("/apps/llm/api/model/")
+    data = response.json()
     # Assert
-    assert ("deepseek" in shown, model["display"]) == (False, "SciTeX AI")
+    destination = data["destination"]
+    assert (
+        response.status_code,
+        data["funded"],
+        destination["provider"],
+        destination["model"],
+        destination["api_base"],
+    ) == (200, True, "deepseek", "deepseek-chat", "https://api.deepseek.com/v1")
 
 
 def test_a_denied_funded_turn_says_why_in_one_sentence():

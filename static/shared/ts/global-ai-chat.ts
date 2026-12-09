@@ -14,11 +14,7 @@ import { SessionsPanel } from "./components/_global-ai-chat/sessions-panel";
 import { fetchAndPopulateSttModels } from "./components/_global-ai-chat/stt-models";
 import { fetchAndPopulateLlmModels } from "./components/_global-ai-chat/llm-model-selector";
 import { fetchMcpStatus } from "./components/_global-ai-chat/mcp-status";
-import {
-  MODEL_KEY,
-  fetchCurrentModel,
-  setModelBadge,
-} from "./components/_global-ai-chat/model-badge";
+import { refreshChatDestination } from "./components/_global-ai-chat/model-badge";
 import { initKeyboardShortcuts } from "./components/keyboard-shortcuts";
 import { AIPanelConfigMode } from "./components/_global-ai-chat/config-mode";
 import { populateChatLimits } from "./components/_global-ai-chat/chat-config-limits";
@@ -271,16 +267,7 @@ class GlobalAIChat {
       setTimeout(() => this.chatMode?.scrollToBottom(), 100);
     }
 
-    const savedModel = sessionStorage.getItem(MODEL_KEY);
-    const savedDisplay = sessionStorage.getItem("scitex_ai_model_display");
-    if (savedModel)
-      setModelBadge(
-        this.modelBadge,
-        savedModel,
-        false,
-        savedDisplay || undefined,
-      );
-    fetchCurrentModel((m, c, d) => setModelBadge(this.modelBadge, m, c, d));
+    void refreshChatDestination(this.modelBadge);
 
     // Start eval-js WebSocket relay for MCP tool bridge
     initEvalJsRelay();
