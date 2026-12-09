@@ -81,7 +81,8 @@ class ProjectMethodsMixin:
         # If base name exists, try with numbers
         counter = 1
         while True:
-            unique_name = f"{base_name}_{counter}"
+            suffix = f"_{counter}"
+            unique_name = f"{base_name[:100 - len(suffix)]}{suffix}"
             if not cls.objects.filter(name=unique_name, owner=owner).exists():
                 return unique_name
             counter += 1
@@ -114,7 +115,7 @@ class ProjectMethodsMixin:
         - Cannot be empty or whitespace only
         """
         # Check if empty or whitespace only
-        if not name or not name.strip():
+        if not isinstance(name, str) or not name or not name.strip():
             return False, "Repository name cannot be empty"
 
         # Check length
@@ -129,7 +130,7 @@ class ProjectMethodsMixin:
             )
 
         # Check for valid characters (alphanumeric, hyphens, underscores, periods)
-        if not re.match(r"^[a-zA-Z0-9._-]+$", name):
+        if not re.fullmatch(r"[a-zA-Z0-9._-]+", name):
             return (
                 False,
                 "Repository name can only contain letters, numbers, hyphens (-), underscores (_), and periods (.)",

@@ -151,7 +151,7 @@ def project_create(request):
         except gate.Refused as exc:
             return refusal_response(request, exc)
 
-        name = request.POST.get("name", "").strip()
+        name = request.POST.get("name", "")
         description = request.POST.get("description", "").strip()
         init_type = request.POST.get("init_type", "empty")
         template_type = request.POST.get("template_type", "research")

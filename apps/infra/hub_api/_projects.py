@@ -176,21 +176,11 @@ def find(project_id: str, user) -> Project:
 def availability(name: str, owner) -> tuple[str | None, str]:
     """``(reason, message)`` for a candidate name; ``reason`` None = available.
 
-    The same checks as the project-creation page: the scitex.project name
-    rule, uniqueness among the owner's projects, and an existing Git
-    repository under the slug the name would get.
+    The same name rule and uniqueness checks as the project-creation page.
     """
-    name = name.strip()
-    if not name:
-        return "invalid", "a project name is required"
-    try:
-        from scitex.project import validate_name
-    except ImportError:
-        validate_name = None
-    if validate_name is not None:
-        ok, error = validate_name(name)
-        if not ok:
-            return "invalid", str(error)
+    valid, error = Project.validate_repository_name(name)
+    if not valid:
+        return "invalid", error
     if Project.objects.filter(owner=owner, name=name).exists():
         return "exists", f'you already have a project named "{name}"'
     from django.utils.text import slugify
@@ -245,7 +235,7 @@ def _creation_gate(user) -> None:
 
 def create_project(call) -> dict:
     user = user_of(call)
-    name = call.params["name"].strip()
+    name = call.params["name"]
     reason, message = availability(name, user)
     if reason == "invalid":
         raise ApiProblem(400, "hub.invalid_name", message)
@@ -305,7 +295,7 @@ def delete_project(call) -> None:
 def validate_project(call) -> dict:
     from django.utils.text import slugify
 
-    name = call.params["name"].strip()
+    name = call.params["name"]
     reason, message = availability(name, user_of(call))
     return {
         "name": name,

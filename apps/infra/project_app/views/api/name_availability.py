@@ -37,22 +37,15 @@ def api_check_name_availability(request):
     Enforces strict 1:1 mapping: Local ↔ Django ↔ Gitea
     A name is only available if it's free in BOTH Django AND Gitea.
     """
-    name = request.GET.get("name", "").strip()
+    name = request.GET.get("name", "")
     project_type = request.GET.get("project_type", "local").strip()
 
     if not name:
         return JsonResponse({"available": False, "message": "Project name is required"})
 
-    # Validate name using scitex.project validator
-    try:
-        from scitex.project import validate_name
-
-        is_valid, error = validate_name(name)
-        if not is_valid:
-            return JsonResponse({"available": False, "message": error})
-    except ImportError:
-        # Fallback to basic validation if scitex.project not available
-        pass
+    valid, error = Project.validate_repository_name(name)
+    if not valid:
+        return JsonResponse({"available": False, "message": error})
 
     # Check 1: Django database (name must be unique per user)
     exists_in_django = Project.objects.filter(name=name, owner=request.user).exists()

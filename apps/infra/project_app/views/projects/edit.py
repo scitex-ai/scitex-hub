@@ -26,7 +26,7 @@ def project_edit(request, username, slug):
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
-        name = request.POST.get("name", "").strip()
+        name = request.POST.get("name", "")
         description = request.POST.get("description", "").strip()
 
         if name:
