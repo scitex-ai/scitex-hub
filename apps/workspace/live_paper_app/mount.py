@@ -128,7 +128,15 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 "project_app:detail", kwargs=project
             )
 
-        request.live_paper_evidence_links = project_evidence_links(project)
+        author_bundle = Path(AUTHOR_BUNDLE_RELPATH)
+        source_prefix = (
+            author_bundle
+            if resolved == Path(access.root).resolve() / author_bundle
+            else Path()
+        )
+        request.live_paper_evidence_links = project_evidence_links(
+            project, source_prefix=source_prefix
+        )
         request.live_paper_open_with_url = reverse("api-hub_artifact_openers_list")
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
@@ -158,15 +166,17 @@ def viewed_project(selection_id: str, default_owner: str = ""):
         return None
 
 
-def project_evidence_links(project: dict):
+def project_evidence_links(project: dict, *, source_prefix: Path = Path()):
     """``file_path -> {"file", "folder"}`` links into the project's file pages.
 
     ``project`` is ``{"username": owner, "slug": slug}``. The file pages apply
-    the project's own visibility rule, so these links never widen access.
+    the project's own visibility rule. Authored bundle files are relative to
+    the bundle, so their project URLs use its directory as a prefix.
     """
     from django.urls import reverse
 
     def evidence_links(file_path: Path) -> dict[str, str]:
+        file_path = source_prefix / file_path
         folder = file_path.parent
         return {
             "file": reverse(
