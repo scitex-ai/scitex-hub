@@ -34,7 +34,6 @@ urlpatterns = [
     ),
     # API — must come before <str:module_name> catch-all
     path("api/reorder/", views.api_reorder, name="api_reorder"),
-    path("api/open-with/", views.api_open_with, name="api_open_with"),
     path("api/dock/", views.api_dock, name="api_dock"),
     path(
         "api/planned/<str:app_id>/interest/",

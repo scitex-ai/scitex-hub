@@ -36,14 +36,14 @@ def test_collaborator_can_resolve_a_project_file(client, project_file):
     client.force_login(viewer)
 
     # Act
-    response = client.get(reverse("apps_app:api_open_with"), query)
+    response = client.get(reverse("api-hub_artifact_openers_list"), query)
 
     # Assert
     assert (
         response.status_code,
-        response.json(),
+        response.json()["data"],
         "no-store" in response.headers["Cache-Control"],
-    ) == (200, {"entries": []}, True)
+    ) == (200, [], True)
 
 
 @pytest.mark.django_db
@@ -53,12 +53,12 @@ def test_public_project_file_handoff_requires_membership(client, project_file):
     client.force_login(outsider)
 
     # Act
-    response = client.get(reverse("apps_app:api_open_with"), query)
+    response = client.get(reverse("api-hub_artifact_openers_list"), query)
 
     # Assert
-    assert (response.status_code, response.json()) == (
+    assert (response.status_code, response.json()["code"]) == (
         404,
-        {"error": "File not found."},
+        "api.not_found",
     )
 
 
@@ -70,7 +70,7 @@ def test_missing_or_outside_artifact_has_the_same_response(client, project_file)
     external.write_text("{}")
     (root / "shortcut.recipe.yaml").symlink_to(external)
     client.force_login(viewer)
-    url = reverse("apps_app:api_open_with")
+    url = reverse("api-hub_artifact_openers_list")
 
     # Act
     responses = [
@@ -83,20 +83,20 @@ def test_missing_or_outside_artifact_has_the_same_response(client, project_file)
     ]
 
     # Assert
-    assert [(response.status_code, response.json()) for response in responses] == [
-        (404, {"error": "File not found."})
-    ] * 3
+    assert [
+        (response.status_code, response.json()["code"]) for response in responses
+    ] == [(404, "api.not_found")] * 3
 
 
 @pytest.mark.django_db
-def test_request_requires_an_explicit_qualified_project(client, project_file):
+def test_request_requires_an_explicit_project(client, project_file):
     # Arrange
     viewer, _, _, query = project_file
     client.force_login(viewer)
 
     # Act
     response = client.get(
-        reverse("apps_app:api_open_with"), {**query, "project": "figures"}
+        reverse("api-hub_artifact_openers_list"), {"path": query["path"]}
     )
 
     # Assert

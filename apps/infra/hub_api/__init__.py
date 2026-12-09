@@ -18,6 +18,7 @@ from scitex_sdk.app.api_ops import build_plugin
 from scitex_sdk.app.api_plugin import ApiPluginRef
 
 from . import (
+    _artifact_openers,
     _capabilities,
     _changes,
     _docks,
@@ -39,6 +40,7 @@ OPERATIONS = (
     *_tokens.OPERATIONS,
     *_projects.OPERATIONS,
     *_files.OPERATIONS,
+    *_artifact_openers.OPERATIONS,
     *_uploads.OPERATIONS,
     *_events.OPERATIONS,
     *_docks.OPERATIONS,
