@@ -662,7 +662,7 @@ RUN uv pip install --system --no-cache \
     # ever serve the hub fallback. Pin stays exact per this file's convention.
     # 0.44.1 publishes the explicit native SDK project-jail capabilities.
     # 0.49.1 requires scitex-sdk>=0.5.14 in its published wheel.
-    "figrecipe==0.49.2" \
+    "figrecipe==0.49.3" \
     "scitex-io==0.2.3" \
     "scitex-stats==0.2.6" \
     "scitex-plt==0.24.0" \
