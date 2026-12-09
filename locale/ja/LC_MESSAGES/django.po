@@ -5061,8 +5061,8 @@ msgstr "開発中"
 msgid "Project name"
 msgstr "プロジェクト名"
 
-msgid "Choose a clear name (lowercase, hyphens for spaces)."
-msgstr "わかりやすい名前を付けてください（小文字、空白の代わりにハイフン）。"
+msgid "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number."
+msgstr "半角英数字、ハイフン、アンダースコア、ピリオドを使えます。先頭と末尾は英数字にしてください。"
 
 msgid "Repository URL"
 msgstr "リポジトリ URL"

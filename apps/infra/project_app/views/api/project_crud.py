@@ -41,11 +41,12 @@ def api_project_create(request):
     """API endpoint for project creation"""
     try:
         data = json.loads(request.body)
-        name = data.get("name", "").strip()
+        name = data.get("name", "")
         description = data.get("description", "").strip()
 
-        if not name:
-            return JsonResponse({"success": False, "error": "Project name is required"})
+        valid, error = Project.validate_repository_name(name)
+        if not valid:
+            return JsonResponse({"success": False, "error": error}, status=400)
 
         from apps.infra.project_app.views.projects.create_helpers import (
             generate_unique_slug,

@@ -63,7 +63,7 @@ def project_settings(request, username, slug):
             # escape their jail (path traversal / cross-tenant). The create
             # paths call Project.validate_repository_name(); the rename path
             # historically did not. See sec-nonclass-pathinjection-triage.
-            new_name = request.POST.get("name", "").strip()
+            new_name = request.POST.get("name", "")
             is_valid, error_message = Project.validate_repository_name(new_name)
             if not is_valid:
                 messages.error(request, error_message)

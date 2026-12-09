@@ -241,6 +241,9 @@ class RepositoryHealthChecker:
             # Create Django project linked to the existing Gitea repo
             from django.utils.text import slugify
 
+            valid, error = Project.validate_repository_name(project_name)
+            if not valid:
+                return False, error, None
             slug = slugify(project_name)
 
             # Check if project with this slug already exists
