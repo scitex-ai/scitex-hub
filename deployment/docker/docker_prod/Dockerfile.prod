@@ -404,6 +404,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-pictures \
     texlive-plain-generic \
     texlive-publishers \
+    # Writer declares texlive-xetex for manuscripts that opt into XeLaTeX.
+    texlive-xetex \
     # texcount is a REQUIRED tool of scitex-writer's compile (its dependency
     # check refuses to start without it); csv2latex is required whenever a
     # manuscript has table sources. Without them every editor compile on prod
@@ -828,6 +830,7 @@ RUN find /opt/scitex-image-contract -type d -exec chmod 755 {} +
 # --------------------------------------------
 USER scitex
 RUN pdflatex --version && \
+    xelatex --version && \
     bibtex --version && \
     latexmk --version && \
     convert --version && \
