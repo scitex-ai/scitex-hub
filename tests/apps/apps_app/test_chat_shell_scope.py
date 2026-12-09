@@ -50,3 +50,25 @@ def test_ambiguous_chat_project_does_not_open_a_shell(projects):
     user, _, _, _ = projects
     context = _context(user, project=["active", "chat-shell-owner/shared"])
     assert context["chat_shell_project"] is None
+
+
+def test_embedded_chat_renders_the_authorized_project_shell(projects, client):
+    user, _, shared, _ = projects
+    client.force_login(user)
+
+    response = client.get("/chat/", {"embed": "1", "project": "chat-shell-owner/shared"})
+
+    assert (
+        response.status_code,
+        b'id="chat-shell"' in response.content,
+        f'data-project-id="{shared.pk}"'.encode() in response.content,
+    ) == (200, True, True)
+
+
+def test_embedded_chat_omits_an_unauthorized_project_shell(projects, client):
+    user, _, _, _ = projects
+    client.force_login(user)
+
+    response = client.get("/chat/", {"embed": "1", "project": "chat-shell-owner/private"})
+
+    assert (response.status_code, b'id="chat-shell"' in response.content) == (200, False)
