@@ -86,7 +86,16 @@ def test_smoke_test_runs_every_writer_required_tool():
     )
 
 
-@pytest.mark.parametrize("package", ["texlive-extra-utils", "csv2latex"])
+def test_smoke_test_executes_the_optional_xelatex_compiler():
+    # Arrange
+    smoke = _smoke_test_block()
+    # Act
+    check = re.search(r"^\s+xelatex --version\s+&&", smoke, re.MULTILINE)
+    # Assert
+    assert check is not None
+
+
+@pytest.mark.parametrize("package", ["texlive-extra-utils", "csv2latex", "texlive-xetex"])
 def test_image_installs_the_writer_tool_package(package):
     # Arrange
     text = DOCKERFILE.read_text(encoding="utf-8")
