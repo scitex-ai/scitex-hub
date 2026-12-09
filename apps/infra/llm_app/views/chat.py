@@ -22,7 +22,6 @@ from apps.infra.llm_app.funded_chat.errors import provider_error_payload
 from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatService
 from apps.infra.llm_app.services import UserLLMService
-from apps.infra.llm_app.utils import litellm_model_string
 from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
     _build_system_prompt,
     _derive_app_name,
@@ -120,25 +119,18 @@ def _sanitized_provider_payload(exc: BaseException, *, model: str = "") -> dict:
     )
 
 
-def _service_model(service: UserLLMService) -> str:
-    if not service.connection or not service.llm_connection:
-        return ""
-    return litellm_model_string(
-        service.connection.service,
-        service.llm_connection.default_model,
-    )
-
-
 def _chat_destination(service):
     """Bind the advertised destination to the provider snapshot used for dispatch."""
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        return sdk_chat.configured_destination(), None, False
+
     config = None
-    if service.connection:
+    use_connection = bool(service.connection)
+    if use_connection:
         if not service.llm_connection:
             raise ValueError("Missing AI connection settings")
         provider = service.connection.service
         model = service.llm_connection.default_model
-    elif getattr(settings, "SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", False):
-        return sdk_chat.configured_destination(), None
     else:
         config = load_funded_chat_config()
         if not config.enabled:
@@ -149,7 +141,7 @@ def _chat_destination(service):
     if not isinstance(bases, dict) or not isinstance(bases.get(provider), str):
         raise ValueError("Missing approved AI endpoint")
     destination = sdk_chat.ChatDestination(provider, model, bases[provider].rstrip("/"))
-    return destination, config
+    return destination, config, use_connection
 
 
 async def _managed_assistant_events(destination, messages):
@@ -201,7 +193,7 @@ def _destination_changed():
 def api_current_model(request):
     """Return the destination clients must show before submitting a prompt."""
     try:
-        destination, funded_config = _chat_destination(UserLLMService(request.user))
+        destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
         return _destination_unavailable()
     response = JsonResponse(
@@ -334,14 +326,13 @@ async def api_chat_stream(request):
 
     service = await sync_to_async(_ULS)(user=request.user)
     try:
-        destination, funded_config = _chat_destination(service)
+        destination, funded_config, use_connection = _chat_destination(service)
     except (ValueError, FundedChatConfigurationError):
         return _destination_unavailable()
     if not destination.matches(data.get("destination_id")):
         return _destination_changed()
     use_funded = funded_config is not None
-    messages = await _chat_messages(data, request.user, can_act=bool(service.connection))
-    funded_model = destination.model if use_funded else ""
+    messages = await _chat_messages(data, request.user, can_act=use_connection)
 
     # Resolve project root for media detection in tool results
     project_slug = context.get("project_slug", "")
@@ -378,7 +369,7 @@ async def api_chat_stream(request):
                     _execute_funded_chat, thread_sensitive=True
                 )(request.user, messages, idempotency_key, funded_config, destination)
                 yield f"data: {_json.dumps({'type': 'chunk', 'text': result.text})}\n\n"
-            elif not service.connection:
+            elif not use_connection:
                 async for event in with_keepalive(
                     _managed_assistant_events(destination, messages)
                 ):
@@ -399,12 +390,14 @@ async def api_chat_stream(request):
         except FundedChatDenied as exc:
             payload = {
                 "type": "error",
-                **_funded_error_payload(exc, model=funded_model),
+                **_funded_error_payload(exc, model=destination.model),
             }
             yield f"data: {_json.dumps(payload)}\n\n"
         except Exception as exc:
-            model = funded_model if use_funded else _service_model(service)
-            payload = {"type": "error", **_sanitized_provider_payload(exc, model=model)}
+            payload = {
+                "type": "error",
+                **_sanitized_provider_payload(exc, model=destination.model),
+            }
             yield f"data: {_json.dumps(payload)}\n\n"
         yield "data: [DONE]\n\n"
 
@@ -446,13 +439,13 @@ async def api_chat(request):
 
     service = await sync_to_async(UserLLMService)(user=request.user)
     try:
-        destination, funded_config = _chat_destination(service)
+        destination, funded_config, use_connection = _chat_destination(service)
     except (ValueError, FundedChatConfigurationError):
         return _destination_unavailable()
     if not destination.matches(data.get("destination_id")):
         return _destination_changed()
 
-    messages = await _chat_messages(data, request.user, can_act=bool(service.connection))
+    messages = await _chat_messages(data, request.user, can_act=use_connection)
     if funded_config is not None:
         try:
             import time
@@ -485,7 +478,7 @@ async def api_chat(request):
             payload = _sanitized_provider_payload(exc, model=FUNDED_MODEL_LABEL)
             return JsonResponse({"success": False, **payload}, status=502)
 
-    if not service.connection:
+    if not use_connection:
         chunks = []
         async for event in _managed_assistant_events(destination, messages):
             if event["type"] == "error":
@@ -513,11 +506,11 @@ async def api_chat(request):
         )
 
     except RateLimitError as exc:
-        payload = _sanitized_provider_payload(exc, model=_service_model(service))
+        payload = _sanitized_provider_payload(exc, model=destination.model)
         return JsonResponse({"success": False, **payload}, status=429)
     except LLMProviderError as exc:
-        payload = _sanitized_provider_payload(exc, model=_service_model(service))
+        payload = _sanitized_provider_payload(exc, model=destination.model)
         return JsonResponse({"success": False, **payload}, status=502)
     except Exception as exc:
-        payload = _sanitized_provider_payload(exc, model=_service_model(service))
+        payload = _sanitized_provider_payload(exc, model=destination.model)
         return JsonResponse({"success": False, **payload}, status=502)

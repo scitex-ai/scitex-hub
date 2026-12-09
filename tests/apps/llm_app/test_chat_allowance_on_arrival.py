@@ -104,6 +104,17 @@ def test_the_chat_page_reports_the_real_remaining_count_on_arrival():
 
 
 @pytest.mark.django_db
+@override_settings(**FUNDED, SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
+def test_managed_assistant_hides_the_funded_allowance():
+    # Arrange
+    request = _chat_request(_verified_user("managed"))
+    # Act
+    allowance = allowance_for_request(request)
+    # Assert
+    assert (allowance["state"], allowance["remaining"]) == ("unknown", None)
+
+
+@pytest.mark.django_db
 @override_settings(**FUNDED)
 def test_pages_that_only_carry_the_hidden_pane_do_not_read_the_ledger(
     django_assert_num_queries,

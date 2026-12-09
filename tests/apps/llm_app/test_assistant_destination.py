@@ -9,6 +9,9 @@ from django.contrib.auth.models import User
 from django.test import Client, override_settings
 from django.urls import reverse
 
+from apps.infra.integrations_app.models import IntegrationConnection
+from apps.infra.llm_app.models import LLMConnection
+
 
 @pytest.fixture
 def inference_server():
@@ -35,9 +38,13 @@ def inference_server():
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("view_name", ["api_chat", "api_chat_stream"])
-@override_settings(SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
+@pytest.mark.parametrize("saved_connection", [False, True])
+@override_settings(
+    SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True,
+    SCITEX_HUB_AI_CHAT_ENDPOINTS={"openai": "http://127.0.0.1:1/v1"},
+)
 def test_hub_uses_the_sdk_destination_only_after_confirmation(
-    inference_server, monkeypatch, view_name
+    inference_server, monkeypatch, view_name, saved_connection
 ):
     # Arrange
     base, received = inference_server
@@ -45,15 +52,29 @@ def test_hub_uses_the_sdk_destination_only_after_confirmation(
     monkeypatch.setenv("SCITEX_APP_LLM_MODEL", "qwen-test")
     monkeypatch.setenv("SCITEX_APP_LLM_API_BASE", base)
     client = Client()
-    client.force_login(User.objects.create_user("assistant-destination-test"))
+    user = User.objects.create_user("assistant-destination-test")
+    if saved_connection:
+        connection = IntegrationConnection.objects.create(
+            user=user, service="openai", status="active"
+        )
+        LLMConnection.objects.update_or_create(
+            connection=connection, defaults={"default_model": "gpt-4o"}
+        )
+    client.force_login(user)
     disclosed = client.get(reverse("llm_app:api_current_model")).json()["destination"]
     url = reverse(f"llm_app:{view_name}")
 
     # Act
-    stale = client.post(url, {"prompt": "reject me", "destination_id": "stale"},
-                        content_type="application/json")
-    accepted = client.post(url, {"prompt": "hello", "destination_id": disclosed["id"]},
-                           content_type="application/json")
+    stale = client.post(
+        url,
+        {"prompt": "reject me", "destination_id": "stale"},
+        content_type="application/json",
+    )
+    accepted = client.post(
+        url,
+        {"prompt": "hello", "destination_id": disclosed["id"]},
+        content_type="application/json",
+    )
     if accepted.streaming:
         from asgiref.sync import async_to_sync
 
@@ -61,8 +82,18 @@ def test_hub_uses_the_sdk_destination_only_after_confirmation(
             return b"".join([part async for part in accepted.streaming_content])
 
         async_to_sync(read_stream)()
+    monkeypatch.delenv("SCITEX_APP_LLM_API_BASE")
+    unavailable = client.post(
+        url,
+        {"prompt": "do not reroute", "destination_id": disclosed["id"]},
+        content_type="application/json",
+    )
 
     # Assert
-    assert (stale.status_code, accepted.status_code, received) == (
-        409, 200, [("/v1/chat/completions", "qwen-test")]
-    )
+    assert (
+        disclosed["model"],
+        stale.status_code,
+        accepted.status_code,
+        unavailable.status_code,
+        received,
+    ) == ("qwen-test", 409, 200, 503, [("/v1/chat/completions", "qwen-test")])
