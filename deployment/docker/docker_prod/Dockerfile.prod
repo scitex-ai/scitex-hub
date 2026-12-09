@@ -795,6 +795,13 @@ RUN python scripts/deploy/installed_runtime_roots.py \
         /opt/scitex-image-contract/runtime-roots.manifest.json && \
     uv pip check --system
 
+# Resolve leaf system dependencies only after the final Python graph exists.
+ARG SCITEX_HUB_SYSTEM_DEPS_MODE=check
+COPY --chmod=644 deployment/docker/leaf-system-deps.apt scripts/deploy/install_image_system_deps.sh /opt/scitex-image-contract/
+RUN /bin/sh /opt/scitex-image-contract/install_image_system_deps.sh \
+    "$SCITEX_HUB_SYSTEM_DEPS_MODE" /opt/scitex-image-contract/leaf-system-deps.apt \
+    && rm -rf /var/lib/apt/lists/*
+
 # Bake the complete frontend closure after the final normal Python graph.
 # Source releases match installed versions; only verified wheel-owned SDK/LP
 # providers satisfy local npm peers. No editable Python install occurs here.
