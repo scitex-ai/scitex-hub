@@ -46,7 +46,7 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<string> {
+): Promise<{ answer: string; succeeded: boolean }> {
   const toolsUsed: string[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
@@ -99,6 +99,8 @@ export async function processStream(
 
   // Track raw text for storage
   let fullText = "";
+  let failed = false;
+  let completed = false;
 
   while (true) {
     const { value, done } = await reader.read();
@@ -110,7 +112,10 @@ export async function processStream(
     for (const line of lines) {
       if (!line.startsWith("data: ")) continue;
       const raw = line.slice(6).trim();
-      if (raw === "[DONE]") break;
+      if (raw === "[DONE]") {
+        completed = true;
+        break;
+      }
       let event: Record<string, unknown>;
       try {
         event = JSON.parse(raw);
@@ -187,6 +192,7 @@ export async function processStream(
             });
         }
       } else if (event.type === "error") {
+        failed = true;
         finalizeTextSegment();
         msgEl.remove();
         const errEl = document.createElement("div");
@@ -239,5 +245,5 @@ export async function processStream(
   }
   // The answer as written (markdown), so a reopened conversation renders it
   // the same; the bubble's text content would lose its line breaks.
-  return fullText;
+  return { answer: fullText, succeeded: completed && !failed };
 }
