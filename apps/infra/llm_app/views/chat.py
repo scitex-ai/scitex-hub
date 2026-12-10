@@ -198,14 +198,16 @@ def api_current_model(request):
         destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
         return _destination_unavailable(status=200)
-    response = JsonResponse(
-        {
-            "success": True,
-            "model": destination.model,
-            "destination": destination.as_dict(),
-            "funded": funded_config is not None,
-        }
-    )
+    detail = {
+        "success": True,
+        "model": destination.model,
+        "destination": destination.as_dict(),
+        "funded": funded_config is not None,
+    }
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        if health := sdk_chat.configured_health_status(destination):
+            detail["health"] = health
+    response = JsonResponse(detail)
     response["Cache-Control"] = "no-store"
     return response
 
