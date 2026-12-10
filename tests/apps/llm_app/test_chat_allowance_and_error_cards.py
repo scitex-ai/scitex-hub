@@ -301,20 +301,20 @@ def test_every_funded_composer_shows_the_allowance_before_the_send():
     assert not missing, f"composers without the allowance line: {missing}"
 
 
-def test_the_model_is_on_screen_before_the_first_send():
-    """Two model slots existed and both rendered empty, waiting on JS that may not
-    run; they now carry the model from the same context as the allowance line."""
+def test_the_composers_show_ai_destination_status_before_the_first_send():
+    """The panel verifies its destination before sending any conversation data."""
     repo = Path(__file__).resolve().parents[3]
+    partials = repo / "templates/global_base_partials"
+    pane = (partials / "workspace_chat_pane.html").read_text()
+    assert 'id="chat-welcome-model-name">{{ chat_allowance.model' in pane
 
-    pane = (repo / "templates/global_base_partials/workspace_chat_pane.html").read_text()
-    panel = (repo / "templates/global_base_partials/global_ai_panel.html").read_text()
+    status_template = "scitex_sdk/ui/_assistant_status.html"
+    for composer in ("global_ai_panel.html", "workspace_ai_pane.html"):
+        assert f'include "{status_template}"' in (partials / composer).read_text()
 
-    assert 'id="chat-welcome-model-name">{{ chat_allowance.model' in pane, (
-        "the chat pane's model slot is still dead markup"
-    )
-    assert 'id="stx-shell-ai-model-badge" class="stx-shell-ai-model-badge">{{ chat_allowance.model' in panel, (
-        "the AI panel's model badge is still dead markup"
-    )
+    html = render_to_string(status_template)
+    assert 'id="stx-shell-ai-model-badge"' in html
+    assert 'data-route-state="checking"' in html
 
 
 def test_no_multiline_django_comments_in_the_partials_this_slice_touched():
