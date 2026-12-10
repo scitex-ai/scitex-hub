@@ -439,7 +439,6 @@ export class AIPanelChatMode {
         scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
       });
       setChatRequestState(this.modelBadge, succeeded ? "succeeded" : "failed");
-      document.getElementById("pane-chat")?.classList.remove("ai-streaming");
       void this.sessionsPanel?.saveMessage(
         "assistant",
         answer || msgEl.textContent || "",
@@ -452,6 +451,7 @@ export class AIPanelChatMode {
       errEl.textContent = `Network error: ${err}`;
       saveMessage({ role: "error", text: errEl.textContent });
     } finally {
+      document.getElementById("pane-chat")?.classList.remove("ai-streaming");
       this.busy = false;
       if (this.sendBtn) this.sendBtn.disabled = false;
       this.inputEl?.focus();
