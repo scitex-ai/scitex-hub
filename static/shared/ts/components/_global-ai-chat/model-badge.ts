@@ -18,7 +18,10 @@ export async function refreshChatDestination(
   const status = badge.closest<HTMLElement>("[data-ai-status]");
   const plan = status?.querySelector<HTMLElement>("[data-ai-plan]");
   const planName = plan?.querySelector<HTMLElement>("[data-ai-plan-name]");
-  if (status) status.dataset.routeState = "checking";
+  if (status) {
+    status.dataset.routeState = "checking";
+    delete status.dataset.healthState;
+  }
   if (plan) plan.hidden = true;
   delete badge.dataset.destinationId;
   badge.textContent = status ? "" : "Checking AI destination…";
@@ -37,7 +40,10 @@ export async function refreshChatDestination(
       badge.textContent = `${destination.provider} · ${destination.model} · ${destination.api_base}`;
       badge.title = destination.api_base;
       badge.dataset.destinationId = destination.id;
-      if (status) status.dataset.routeState = "configured";
+      if (status) {
+        status.dataset.routeState = "configured";
+        if (typeof data.health === "string") status.dataset.healthState = data.health;
+      }
       return true;
     }
     renderErrorBody(badge, data, unavailable);

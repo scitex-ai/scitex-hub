@@ -734,7 +734,7 @@ RUN uv pip install --system --no-cache \
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
     # were being released while release 8 was built). Bump deliberately.
     "scitex-live-paper==0.5.21" \
-    "scitex-sdk==0.5.17" \
+    "scitex-sdk==0.5.18" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
