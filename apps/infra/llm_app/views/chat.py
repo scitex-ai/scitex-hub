@@ -174,6 +174,8 @@ def _destination_unavailable(*, status: int = 503):
     detail = {"success": False, "error": "No approved AI destination is configured."}
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
         detail["error"] = "The workspace AI destination is unavailable. Contact your administrator."
+        if planned := sdk_chat.planned_destination():
+            detail["planned_destination"] = planned
     else:
         detail["settings_url"] = "/accounts/settings/ai-providers/"
     response = JsonResponse(detail, status=status)

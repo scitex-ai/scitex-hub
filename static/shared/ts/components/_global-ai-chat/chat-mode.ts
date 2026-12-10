@@ -19,7 +19,7 @@ import type { SessionsPanel } from "./sessions-panel";
 import { ImageInputManager } from "./image-input";
 import { SketchCanvas } from "./sketch-canvas";
 import { WebcamCapture } from "./webcam-capture";
-import { refreshChatDestination } from "./model-badge";
+import { refreshChatDestination, setChatRequestState } from "./model-badge";
 import { renderRequestError } from "./request-error";
 import {
   collectHistory,
@@ -335,6 +335,7 @@ export class AIPanelChatMode {
 
     const destinationId = this.modelBadge?.dataset.destinationId;
     if (!destinationId) {
+      setChatRequestState(this.modelBadge, "blocked");
       if (await refreshChatDestination(this.modelBadge)) {
         this.createMsgEl("error").textContent =
           "Review the AI destination before sending your message.";
@@ -396,6 +397,7 @@ export class AIPanelChatMode {
       this.context.page = ctxPath;
     }
 
+    setChatRequestState(this.modelBadge, "sending");
     try {
       const resp = await fetch("/apps/llm/api/chat/stream/", {
         method: "POST",
@@ -414,6 +416,7 @@ export class AIPanelChatMode {
       });
 
       if (!resp.ok || !resp.body) {
+        setChatRequestState(this.modelBadge, "failed");
         typing.remove();
         const errEl = this.createMsgEl("error");
         await renderRequestError(errEl, resp);
@@ -428,13 +431,14 @@ export class AIPanelChatMode {
       typing.remove();
       const msgEl = this.createMsgEl("assistant");
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      const answer = await processStream(resp, msgEl, {
+      const { answer, succeeded } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
         scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
       });
+      setChatRequestState(this.modelBadge, succeeded ? "succeeded" : "failed");
       document.getElementById("pane-chat")?.classList.remove("ai-streaming");
       void this.sessionsPanel?.saveMessage(
         "assistant",
@@ -442,6 +446,7 @@ export class AIPanelChatMode {
       );
       this.showAnswerStart(msgEl);
     } catch (err) {
+      setChatRequestState(this.modelBadge, "failed");
       typing.remove();
       const errEl = this.createMsgEl("error");
       errEl.textContent = `Network error: ${err}`;
