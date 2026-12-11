@@ -27,6 +27,7 @@ from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
     _derive_app_name,
     _history_messages,
     _inject_project_root,
+    _owned_project_slug,
     is_guide,
     request_context,
 )
@@ -339,9 +340,10 @@ async def api_chat_stream(request):
     messages = await _chat_messages(data, request.user, can_act=use_connection)
 
     # Resolve project root for media detection in tool results
-    project_slug = context.get("project_slug", "")
-    project_root_str = None
     username = request.user.username
+    project_slug = _owned_project_slug(context.get("project_slug"), username)
+    project_root_str = None
+    project_found = False
     if project_slug:
         try:
             from apps.infra.project_app.models import Project
@@ -355,6 +357,7 @@ async def api_chat_stream(request):
                 ).first()
             )()
             if project:
+                project_found = True
                 root = await sync_to_async(get_project_root_path)(request.user, project)
                 if root:
                     project_root_str = str(root)
@@ -363,7 +366,7 @@ async def api_chat_stream(request):
 
     async def sse_generator():
         # Emit project context so frontend can build blob URLs for media
-        if project_slug and username:
+        if project_found:
             yield (
                 f"data: {_json.dumps({'type': 'context', 'username': username, 'slug': project_slug})}\n\n"
             )
