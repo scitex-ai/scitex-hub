@@ -216,36 +216,30 @@ def api_current_model(request):
 @login_required
 @require_http_methods(["POST"])
 def api_tts(request):
-    """Generate TTS audio bytes for browser playback.
-
-    Delegates to scitex.audio.generate_bytes() — backends tried in order:
-    elevenlabs (if ELEVENLABS_API_KEY set) → gtts (free, internet) → pyttsx3.
-    Returns audio/mpeg; browser creates a Blob URL and plays via Web Audio API.
-    Returns 503 when no backend is available so frontend falls back to
-    window.speechSynthesis.
-    """
-    import scitex.audio as _audio
-
+    """Read chat text using the Hub server's offline speech engine."""
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"error": "Invalid JSON"}, status=400)
-
-    text = data.get("text", "").strip()[:4096]
-    if not text:
+    if not isinstance(data, dict) or not isinstance(data.get("text"), str):
         return JsonResponse({"error": "text required"}, status=400)
-
-    voice = data.get("voice", None)
-    backend = data.get("backend", None)
+    text = data["text"].strip()[:4096]
+    voice = data.get("voice")
+    if not text or (voice is not None and not isinstance(voice, str)):
+        return JsonResponse({"error": "Invalid speech request"}, status=400)
+    if data.get("backend") not in (None, "", "pyttsx3"):
+        return JsonResponse({"error": "Only offline server speech is available."}, status=400)
 
     try:
-        audio_bytes = _audio.generate_bytes(text, backend=backend, voice=voice)
-        return HttpResponse(audio_bytes, content_type="audio/mpeg")
-    except ValueError as e:
-        # No backend available (missing packages / API keys)
-        return JsonResponse({"error": str(e)}, status=503)
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        from scitex_audio import generate_bytes
+
+        audio = generate_bytes(text, backend="pyttsx3", voice=voice)
+    except (ImportError, OSError, RuntimeError, ValueError):
+        return JsonResponse({"error": "Offline server speech is unavailable."}, status=503)
+    if not audio:
+        return JsonResponse({"error": "Offline server speech is unavailable."}, status=503)
+    content_type = "audio/wav" if audio[:4] == b"RIFF" and audio[8:12] == b"WAVE" else "audio/mpeg"
+    return HttpResponse(audio, content_type=content_type, headers={"Cache-Control": "no-store"})
 
 
 @login_required
