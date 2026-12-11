@@ -135,17 +135,23 @@ SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_ke
 # light compute tier, rate limits, admission (credit gate) and metering (the
 # credit ledger) are in settings_api_tier.
 SCITEX_API_CALLER = "apps.infra.accounts_app.services.api_caller.api_caller"
-def _extra_api_packages(variable: str) -> tuple[str, ...]:
+def _csv_setting(variable: str) -> tuple[str, ...]:
     return tuple(name.strip() for name in os.getenv(variable, "").split(",") if name.strip())
 
 
 SCITEX_API_TRUSTED_DISTRIBUTIONS = (
     "scitex-*",
     "figrecipe",
-    *_extra_api_packages("SCITEX_HUB_API_TRUSTED_DISTRIBUTIONS"),
+    *_csv_setting("SCITEX_HUB_API_TRUSTED_DISTRIBUTIONS"),
 )
-SCITEX_HUB_CHAT_PROJECT_API_PACKAGES = _extra_api_packages(
+SCITEX_HUB_CHAT_PROJECT_API_PACKAGES = _csv_setting(
     "SCITEX_HUB_CHAT_PROJECT_API_PACKAGES"
+)
+SCITEX_HUB_LAUNCHER_CUSTOM_APPS = tuple(
+    dict.fromkeys(_csv_setting("SCITEX_HUB_LAUNCHER_CUSTOM_APPS"))
+)
+SCITEX_HUB_LAUNCHER_CUSTOM_LABEL = (
+    os.getenv("SCITEX_HUB_LAUNCHER_CUSTOM_LABEL", "").strip() or "Custom"
 )
 SCITEX_API_IDEMPOTENCY_STORE = "scitex_sdk.app.api_serve.CacheIdempotencyStore"
 from .settings_api_tier import *  # noqa: F401,F403,E402 (public tier, §12)

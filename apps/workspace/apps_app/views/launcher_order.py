@@ -43,6 +43,8 @@ from __future__ import annotations
 # Clew can opt out of the grid via show_in_launcher=false.
 from dataclasses import dataclass
 
+from django.conf import settings
+
 LAUNCHER_COLUMNS = 4
 
 
@@ -116,6 +118,14 @@ _GROUP_RANK = {group.key: i for i, group in enumerate(LAUNCHER_GROUPS)}
 _DEFAULT_ORDER_INDEX = {name: i for i, name in enumerate(DEFAULT_LAUNCHER_ORDER)}
 
 
+def launcher_groups() -> tuple[LauncherGroup, ...]:
+    members = settings.SCITEX_HUB_LAUNCHER_CUSTOM_APPS
+    if not members:
+        return LAUNCHER_GROUPS
+    custom = LauncherGroup("custom", settings.SCITEX_HUB_LAUNCHER_CUSTOM_LABEL, members)
+    return (custom, *LAUNCHER_GROUPS)
+
+
 def default_order_value(name: str) -> int:
     """Curated launcher position (lower sorts earlier).
 
@@ -123,6 +133,9 @@ def default_order_value(name: str) -> int:
     label). Reorder positions written by api_reorder live at 1000+, well
     clear of both, so an explicit user choice always wins WITHIN a group.
     """
+    custom = settings.SCITEX_HUB_LAUNCHER_CUSTOM_APPS
+    if name in custom:
+        return (custom.index(name) + 1) * 10
     idx = _DEFAULT_ORDER_INDEX.get(name)
     if idx is not None:
         return (idx + 1) * 10
@@ -146,6 +159,8 @@ def group_of(name: str) -> str:
     """The group key an app belongs to."""
     from ..planned_apps import PLANNED_BY_ID
 
+    if name in settings.SCITEX_HUB_LAUNCHER_CUSTOM_APPS:
+        return "custom"
     if name in _GROUP_OF:
         return _GROUP_OF[name]
     planned = PLANNED_BY_ID.get(name)
@@ -156,7 +171,7 @@ def group_of(name: str) -> str:
 
 def group_rank(name: str) -> int:
     """Sort rank of an app's group (groups never interleave)."""
-    return _GROUP_RANK[group_of(name)]
+    return _GROUP_RANK.get(group_of(name), -1)
 
 
 def group_cells(tiles: list[dict]) -> list[dict]:
@@ -166,7 +181,7 @@ def group_cells(tiles: list[dict]) -> list[dict]:
     ``[{"key", "label", "cells"}]``. A group with no tiles is omitted.
     """
     groups = []
-    for group in LAUNCHER_GROUPS:
+    for group in launcher_groups():
         cells = [t for t in tiles if group_of(t["name"]) == group.key]
         if cells:
             groups.append({"key": group.key, "label": group.label, "cells": cells})
