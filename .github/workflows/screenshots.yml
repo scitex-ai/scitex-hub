@@ -215,7 +215,8 @@ jobs:
               owner=u,
               slug='screenshot-study',
               defaults={
-                  'name': 'Screenshot Study',
+                  'name': 'screenshot-study',
+                  'title': 'Screenshot Study',
                   'visibility': 'private',
                   'is_home': True,
               },

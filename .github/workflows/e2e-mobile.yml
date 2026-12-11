@@ -140,7 +140,8 @@ jobs:
               owner=u,
               slug='continuity-paper',
               defaults={
-                  'name': 'Continuity Paper',
+                  'name': 'continuity-paper',
+                  'title': 'Continuity Paper',
                   'description': 'Cross-app continuity fixture',
                   'visibility': 'private',
               },
