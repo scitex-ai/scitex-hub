@@ -43,7 +43,9 @@ def owner(db):
 
 def _legacy_project(owner, name, slug):
     """A row whose name was written before the rule (bypassing save)."""
-    project = Project.objects.create(name=slug, slug=slug, description="", owner=owner)
+    project = Project.objects.create(
+        name=f"{slug}-before", slug=slug, description="", owner=owner
+    )
     Project.objects.filter(pk=project.pk).update(name=name)
     return Project.objects.get(pk=project.pk)
 
