@@ -89,7 +89,7 @@ def test_home_continues_with_the_created_project(created):
     html = client.get("/").content.decode()
     # Assert
     assert (
-        'data-project-next-steps="continue"' in html,
+        '<details class="launcher-project-shortcuts" data-project-next-steps="continue">' in html,
         f"Continue with {NAME}" in html,
         'data-first-login-welcome="true"' in html,
     ) == (True, True, False)

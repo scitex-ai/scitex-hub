@@ -6,10 +6,18 @@
 {#                                                                              #}
 {# Context: project, steps (services/next_steps.project_next_steps), eyebrow,   #}
 {# title, lead, surface ("get-started" | "continue").                           #}
+{% if surface == "continue" %}
+<details class="launcher-project-shortcuts" data-project-next-steps="{{ surface }}">
+    <summary id="next-steps-title-{{ surface }}">{{ title }}</summary>
+    <div class="first-login">
+{% else %}
 <section class="first-login" data-project-next-steps="{{ surface }}" aria-labelledby="next-steps-title-{{ surface }}">
+{% endif %}
     <div class="first-login-panel">
         <p class="first-login-eyebrow">{{ eyebrow }}</p>
+        {% if surface != "continue" %}
         <h1 class="first-login-title" id="next-steps-title-{{ surface }}">{{ title }}</h1>
+        {% endif %}
         {% if lead %}<p class="first-login-lead">{{ lead }}</p>{% endif %}
         <div class="first-login-actions" role="group" aria-label="{% trans 'Next steps' %}">
             {% for step in steps %}
@@ -22,4 +30,9 @@
             {% endfor %}
         </div>
     </div>
+{% if surface == "continue" %}
+    </div>
+</details>
+{% else %}
 </section>
+{% endif %}
