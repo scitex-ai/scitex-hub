@@ -78,6 +78,17 @@ def project_list(json_output):
     console.info(table)
 
 
+def _exit_on_invalid_name(name):
+    """Refuse a name that is not a repository name before any server call."""
+    from scitex_hub.project import suggest_project_name, validate_project_name
+
+    valid, error = validate_project_name(name)
+    if not valid:
+        console.error(f"[red]Error: {error}[/red]")
+        console.error(f"Try: {suggest_project_name(name)}")
+        raise SystemExit(2)
+
+
 @project.command("create")
 @click.argument("name")
 @click.option("-d", "--description", default="", help="Project description")
@@ -94,6 +105,7 @@ def project_create(name, description, template, dry_run, yes):
         scitex-hub project create my-research --dry-run
         scitex-hub project create my-research --yes
     """
+    _exit_on_invalid_name(name)
     if dry_run:
         print_dry_run(
             f"create project '{name}' (template={template}, description={description!r})"
@@ -106,7 +118,9 @@ def project_create(name, description, template, dry_run, yes):
 
     try:
         result = _create(name, description=description, template=template)
-        console.success(f"[green]Created project: {result.get('message', name)}[/green]")
+        console.success(
+            f"[green]Created project: {result.get('message', name)}[/green]"
+        )
     except RuntimeError as e:
         console.error(f"[red]Error: {e}[/red]")
         raise SystemExit(1)
@@ -166,6 +180,7 @@ def project_rename(slug, new_name, dry_run, yes):
         scitex-hub project rename my-research new-name --yes
         scitex-hub project rename my-research new-name --dry-run
     """
+    _exit_on_invalid_name(new_name)
     if dry_run:
         print_dry_run(f"rename project '{slug}' -> '{new_name}'")
         return

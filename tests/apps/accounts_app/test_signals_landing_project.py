@@ -45,7 +45,8 @@ def user():
 def user_with_demo(user):
     """The same user, plus a non-home project standing in for the demo."""
     Project.objects.create(
-        name="Handwritten Digits (Example)",
+        name="default-project",
+        title="Handwritten Digits (Example)",
         slug="default-project",
         owner=user,
         visibility="private",
@@ -110,7 +111,7 @@ def test_get_active_project_drops_a_reference_the_user_does_not_own(user_with_de
     User = get_user_model()
     other = User.objects.create_user(username="visitor-998", password="x")
     foreign = Project.objects.create(
-        name="Not Yours", slug="not-yours", owner=other, visibility="private"
+        name="not-yours", slug="not-yours", owner=other, visibility="private"
     )
     user_with_demo.profile.last_active_repository = foreign
     user_with_demo.profile.save()

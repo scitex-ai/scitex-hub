@@ -37,7 +37,7 @@ DEFAULT_LIVE_PAPER_PATH = (
 )
 DEFAULT_OWNER_USERNAME = "test-user"
 DEFAULT_SLUG = "live-paper-demo"
-DEFAULT_NAME = "SciTeX Live Paper Demo"
+DEFAULT_TITLE = "SciTeX Live Paper Demo"
 DEFAULT_DESCRIPTION = (
     "Grant-material live-paper demo. Reads claims.json, the verification "
     "DAG, and the LaTeX manuscript directly from the bind-mounted "
@@ -68,9 +68,12 @@ class Command(BaseCommand):
             help=f"Project slug. Default: '{DEFAULT_SLUG}'.",
         )
         parser.add_argument(
-            "--name",
-            default=DEFAULT_NAME,
-            help=f"Project display name. Default: '{DEFAULT_NAME}'.",
+            "--title",
+            default=DEFAULT_TITLE,
+            help=(
+                f"Readable project title. Default: '{DEFAULT_TITLE}'. The "
+                "project name is the slug (GitHub repository-name rules)."
+            ),
         )
         parser.add_argument(
             "--local-path",
@@ -94,7 +97,7 @@ class Command(BaseCommand):
 
         owner_username = options["owner"]
         slug = options["slug"]
-        name = options["name"]
+        title = options["title"]
         local_path = options["local_path"]
         undo = options["undo"]
 
@@ -142,7 +145,8 @@ class Command(BaseCommand):
             owner=owner,
             slug=slug,
             defaults={
-                "name": name,
+                "name": slug,
+                "title": title,
                 "description": DEFAULT_DESCRIPTION,
                 "project_type": "local",
                 "visibility": "public",

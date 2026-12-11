@@ -253,7 +253,7 @@ def test_viewed_project_names_the_selected_project_for_the_tab_title():
 
     owner = User.objects.create_user(username="lp-title-owner", password="x-pw-title")
     project = Project.objects.create(
-        owner=owner, name="Paper Title", slug="paper-title", visibility="private"
+        owner=owner, name="paper-title", slug="paper-title", visibility="private"
     )
     # Act
     found = viewed_project("lp-title-owner/paper-title")
@@ -271,7 +271,7 @@ def test_viewed_project_uses_the_requester_for_an_unqualified_selection():
 
     owner = User.objects.create_user(username="lp-title-self", password="x-pw-self")
     project = Project.objects.create(
-        owner=owner, name="Own Paper", slug="own-paper", visibility="private"
+        owner=owner, name="own-paper", slug="own-paper", visibility="private"
     )
     # Act
     found = viewed_project("own-paper", "lp-title-self")

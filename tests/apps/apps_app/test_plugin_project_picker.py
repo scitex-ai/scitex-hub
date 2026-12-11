@@ -32,7 +32,7 @@ def unchosen_client(db):
     """A signed-in user who owns a project but has chosen none ("All Projects")."""
     owner = User.objects.create_user(username="picker-owner", password=PASSWORD)
     Project.objects.create(
-        slug="picker-study", owner=owner, name="Picker Study", visibility="private"
+        slug="picker-study", owner=owner, name="picker-study", visibility="private"
     )
     owner.profile.last_active_repository = None
     owner.profile.save(update_fields=["last_active_repository"])
