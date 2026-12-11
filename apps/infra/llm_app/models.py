@@ -226,6 +226,7 @@ class ChatMessage(models.Model):
     )
     role = models.CharField(max_length=10)  # user | assistant | error
     text = models.TextField()
+    history_scope = models.CharField(max_length=512, blank=True, default="")
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

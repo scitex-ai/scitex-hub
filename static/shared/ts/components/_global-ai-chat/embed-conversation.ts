@@ -83,12 +83,18 @@ export function writePageSession(
 }
 
 /** The last turns shown in ``messagesEl``, oldest first, bounded in size. */
-export function collectHistory(messagesEl: HTMLElement | null): HistoryTurn[] {
+export function collectHistory(
+  messagesEl: HTMLElement | null,
+  historyScope: string,
+): HistoryTurn[] {
   if (!messagesEl) return [];
   const turns: HistoryTurn[] = [];
   messagesEl
-    .querySelectorAll<HTMLElement>(".stx-shell-ai-msg.user, .stx-shell-ai-msg.assistant")
+    .querySelectorAll<HTMLElement>(
+      ".stx-shell-ai-msg.user, .stx-shell-ai-msg.assistant",
+    )
     .forEach((el) => {
+      if (el.dataset.historyScope !== historyScope) return;
       const text = (el.innerText || el.textContent || "").trim();
       if (!text) return;
       const role = el.classList.contains("user") ? "user" : "assistant";

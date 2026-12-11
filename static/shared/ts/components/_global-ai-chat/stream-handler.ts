@@ -17,6 +17,7 @@ import {
 export interface StreamContext {
   messagesEl: HTMLElement;
   modelBadge: HTMLElement | null;
+  historyScope: string;
   speak: (text: string) => void;
   autoSpeak: boolean;
   scrollIfNeeded?: () => void;
@@ -238,6 +239,7 @@ export async function processStream(
       role: "assistant",
       text: fullText,
       toolsUsed,
+      historyScope: completed && !failed ? ctx.historyScope : undefined,
       media: mediaRefs.length > 0 ? mediaRefs : undefined,
     } as StoredMessage);
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
