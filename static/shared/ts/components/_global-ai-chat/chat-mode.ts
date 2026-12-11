@@ -7,8 +7,7 @@ import {
   fillStoredMessage,
 } from "./stored-message";
 import { VoiceRecorder } from "./recorder";
-import { toggleChatMic } from "./mic-toggle";
-import { detectVoiceInputEnv, toggleVoiceInput } from "../voice-input";
+import { describeChatMic, toggleChatMic } from "./mic-toggle";
 import { speakText } from "./speech";
 import { clearMessages, loadMessages, saveMessage } from "./storage";
 import { processStream } from "./stream-handler";
@@ -96,6 +95,7 @@ export class AIPanelChatMode {
     this.context = context;
     this.autoSpeak = autoSpeak;
     this.recorder = new VoiceRecorder(refs.volBars, this.micBtn);
+    describeChatMic(this.micBtn);
     this.history = loadHistory();
 
     // Image, webcam, and sketch support
@@ -531,6 +531,7 @@ export class AIPanelChatMode {
     if (!this.autoSpeak) {
       this.currentAudio?.pause();
       this.currentAudio = null;
+      window.speechSynthesis?.cancel();
     }
   }
 
