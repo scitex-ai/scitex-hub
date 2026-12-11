@@ -70,29 +70,6 @@
   font-size: 12px;
 }
 
-.launcher-project-shortcuts {
-  margin: 0 4px 12px;
-}
-
-.launcher-project-shortcuts > summary {
-  width: fit-content;
-  max-width: 100%;
-  color: var(--workspace-text-secondary, var(--text-secondary));
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-.launcher-project-shortcuts > .first-login {
-  justify-content: flex-start;
-  padding: 8px 0 0;
-}
-
-.launcher-project-shortcuts .first-login-panel {
-  width: 100%;
-  padding: 12px;
-  box-shadow: none;
-}
-
 /* ---------- Section head ---------- */
 .launcher-section-head {
   display: flex;

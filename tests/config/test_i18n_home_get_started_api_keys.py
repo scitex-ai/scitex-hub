@@ -3,9 +3,8 @@
 # File: tests/config/test_i18n_home_get_started_api_keys.py
 """Japanese mode: Home, a new project's get-started page and API keys read in Japanese.
 
-UX journey 2026-12-06 (snag S24): under ja the Home "Continue with <project>"
-card, the get-started page shown after creating a project ("<name> is ready",
-four next steps) and Settings > API keys stayed English. The strings were
+UX journey 2026-12-06 (snag S24): under ja the get-started page shown after
+creating a project and Settings > API keys stayed English. The strings were
 wrapped for translation, but the ja catalog had no entries for them, and
 Django silently falls back to the English msgid.
 
@@ -47,7 +46,6 @@ SOURCES = [
     "templates/onboarding/first_login_welcome.html",
     "templates/onboarding/project_next_steps.html",
     "apps/infra/project_app/services/next_steps.py",
-    "apps/infra/project_app/templatetags/project_next_steps_tags.py",
     "apps/infra/project_app/views/projects/get_started.py",
     "apps/infra/accounts_app/templates/accounts_app/api_keys.html",
     "apps/infra/accounts_app/templates/accounts_app/partials/settings_nav.html",
@@ -124,7 +122,7 @@ def test_every_msgid_in_source_has_a_japanese_translation(ja_catalog, relative_p
 def test_the_extractor_finds_the_strings_the_audit_saw():
     # Arrange
     expected = {
-        (None, "Continue with %(name)s"),
+        (None, "Active project"),
         (None, "%(name)s is ready"),
         (None, "Open manuscript"),
         (None, "Getting Started: your first API call"),
@@ -143,12 +141,6 @@ PASSWORD = "pw-1234567890"  # pragma: allowlist secret
 NAME = "ja-study"
 
 #: English the audit saw under ja, per page.
-ENGLISH_HOME = [
-    "Your project",
-    f"Continue with {NAME}",
-    "Open manuscript",
-    "Browse files",
-]
 ENGLISH_GET_STARTED = [
     "Project created",
     f"{NAME} is ready",
@@ -196,21 +188,16 @@ def _present(html, phrases):
 
 
 @pytest.mark.django_db
-def test_home_continue_card_is_japanese(created):
+def test_launcher_project_picker_is_japanese(created):
     # Arrange
     client, _user, _project, _response = created
     # Act
-    ja, en = _get(client, "/", "ja"), _get(client, "/", "en")
+    ja, en = _get(client, "/apps/", "ja"), _get(client, "/apps/", "en")
     # Assert
     assert (
-        _present(ja, ENGLISH_HOME),
-        _present(en, ENGLISH_HOME),
-        f"{NAME} の作業を続ける" in ja,
-    ) == (
-        [],
-        ENGLISH_HOME,
-        True,
-    )
+        'class="launcher-active-project-label">アクティブなプロジェクト<' in ja,
+        'class="launcher-active-project-label">Active project<' in en,
+    ) == (True, True)
 
 
 @pytest.mark.django_db
