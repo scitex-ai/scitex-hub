@@ -145,6 +145,30 @@ def should_show_checklist(user) -> bool:
     )
 
 
+def dismiss_continue_card(user) -> FirstRunProgress:
+    """Hide Home's "Continue with <project>" row for good (the x button)."""
+    progress = progress_for(user)
+    if progress.continue_dismissed_at is None:
+        progress.continue_dismissed_at = timezone.now()
+        progress.save(update_fields=["continue_dismissed_at", "updated_at"])
+    return progress
+
+
+def should_show_continue_card(user) -> bool:
+    """Whether Home offers "Continue with <project>": only to a newcomer.
+
+    A person with established projects knows where they work, so the row is
+    for an account inside the new-user window that owns at most one project,
+    and never after it was dismissed.
+    """
+    progress = (
+        FirstRunProgress.objects.filter(user=user).only("continue_dismissed_at").first()
+    )
+    if progress is not None and progress.continue_dismissed_at is not None:
+        return False
+    return is_new_user(user) and len(_owned_projects(user)[:2]) <= 1
+
+
 # Only the newest few projects are looked at on disk, to keep Home cheap.
 _PROJECTS_SCANNED = 3
 _SAMPLE_FIGURE_STEM = "sample_plot"

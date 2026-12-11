@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 {# Next steps in one project — shared by the project's get-started page and   #}
 {# the home "Continue with <project>" card (UX audit M2). Same panel classes   #}
 {# as the first-login welcome (static/shared/css/components/                   #}
@@ -6,7 +6,16 @@
 {#                                                                              #}
 {# Context: project, steps (services/next_steps.project_next_steps), eyebrow,   #}
 {# title, lead, surface ("get-started" | "continue").                           #}
+{% if surface %}{# empty context: the continue row is hidden for this user #}
 {% if surface == "continue" %}
+<link rel="stylesheet" href="{% static 'shared/css/components/continue-project-row.css' %}?v={{ build_id }}" />
+<div class="continue-row">
+<form method="post" action="{% url 'first_run_dismiss_continue' %}" class="continue-row-dismiss-form">
+    {% csrf_token %}
+    <button type="submit" class="continue-row-dismiss" aria-label="{% trans 'Dismiss' %}" title="{% trans 'Dismiss' %}">
+        <i class="fas fa-xmark" aria-hidden="true"></i>
+    </button>
+</form>
 <details class="launcher-project-shortcuts" data-project-next-steps="{{ surface }}">
     <summary id="next-steps-title-{{ surface }}">{{ title }}</summary>
     <div class="first-login">
@@ -33,6 +42,8 @@
 {% if surface == "continue" %}
     </div>
 </details>
+</div>
 {% else %}
 </section>
+{% endif %}
 {% endif %}

@@ -127,6 +127,11 @@ urlpatterns = [
         name="first_run_dismiss",
     ),
     path(
+        "apps/getting-started/dismiss-continue/",
+        first_run_views.dismiss_continue,
+        name="first_run_dismiss_continue",
+    ),
+    path(
         "apps/getting-started/reshow/",
         first_run_views.reshow,
         name="first_run_reshow",

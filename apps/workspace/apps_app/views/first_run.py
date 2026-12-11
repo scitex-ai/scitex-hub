@@ -13,6 +13,7 @@ from ..services.first_run import (
     FOLLOW_COMPLETES,
     STEPS_BY_KEY,
     dismiss_checklist,
+    dismiss_continue_card,
     latest_owned_project,
     mark_step_done,
     reshow_checklist,
@@ -57,6 +58,13 @@ def follow_step(request, step_key):
 @require_POST
 def dismiss(request):
     dismiss_checklist(request.user, forever=request.POST.get("forever") == "1")
+    return redirect("/apps/")
+
+
+@login_required
+@require_POST
+def dismiss_continue(request):
+    dismiss_continue_card(request.user)
     return redirect("/apps/")
 
 

@@ -145,7 +145,7 @@ NAME = "ja-study"
 #: English the audit saw under ja, per page.
 ENGLISH_HOME = [
     "Your project",
-    f"Continue with {NAME}",
+    f"Continue with ja-user/{NAME}",
     "Open manuscript",
     "Browse files",
 ]
@@ -205,7 +205,7 @@ def test_home_continue_card_is_japanese(created):
     assert (
         _present(ja, ENGLISH_HOME),
         _present(en, ENGLISH_HOME),
-        f"{NAME} の作業を続ける" in ja,
+        f"ja-user/{NAME} の作業を続ける" in ja,
     ) == (
         [],
         ENGLISH_HOME,

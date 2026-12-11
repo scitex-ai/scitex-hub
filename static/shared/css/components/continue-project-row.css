@@ -1,0 +1,41 @@
+/* Home's collapsed "Continue with <owner/project>" row with its dismiss x.
+ * The x sits at the row's end; the details block (launcher/core.css) is
+ * untouched. Collapsed, the row is one line of at most 44px. */
+
+.continue-row {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: var(--spacing-xs, 4px);
+  margin: 0 4px;
+}
+
+.continue-row > .launcher-project-shortcuts {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.continue-row > .launcher-project-shortcuts > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.continue-row-dismiss-form {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.continue-row-dismiss {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #8b949e);
+  cursor: pointer;
+}
+
+.continue-row-dismiss:hover,
+.continue-row-dismiss:focus-visible {
+  color: var(--text-primary, #e6edf3);
+}

@@ -18,13 +18,23 @@ from ..services.next_steps import project_next_steps
 register = template.Library()
 
 
-@register.inclusion_tag("onboarding/project_next_steps.html")
-def continue_project_card(project):
+@register.inclusion_tag("onboarding/project_next_steps.html", takes_context=True)
+def continue_project_card(context, project):
+    """The collapsed home row; only for a newcomer who has not pressed its x."""
+    from apps.workspace.apps_app.services.first_run import should_show_continue_card
+
+    user = getattr(context.get("request"), "user", None)
+    if user is None or not user.is_authenticated or not should_show_continue_card(user):
+        return {}
     return {
         "project": project,
+        "csrf_token": context.get("csrf_token"),
+        "build_id": context.get("build_id", ""),
         "steps": project_next_steps(project),
         "eyebrow": _("Your project"),
-        "title": _("Continue with %(name)s") % {"name": project.name},
+        # The project identifier (owner/name), never a free-text title.
+        "title": _("Continue with %(name)s")
+        % {"name": f"{project.owner.username}/{project.slug}"},
         "lead": "",
         "surface": "continue",
     }

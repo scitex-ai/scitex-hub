@@ -84,13 +84,14 @@ def test_get_started_opens_each_app_in_the_project(created, app_root):
 @pytest.mark.django_db
 def test_home_continues_with_the_created_project(created):
     # Arrange
-    client, _user, _project, _response = created
+    client, user, _project, _response = created
     # Act
     html = client.get("/").content.decode()
     # Assert
     assert (
-        '<details class="launcher-project-shortcuts" data-project-next-steps="continue">' in html,
-        f"Continue with {NAME}" in html,
+        '<details class="launcher-project-shortcuts" data-project-next-steps="continue">'
+        in html,
+        f"Continue with {user.username}/{NAME}" in html,
         'data-first-login-welcome="true"' in html,
     ) == (True, True, False)
 
