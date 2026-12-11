@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 
 from django.template.loader import render_to_string
+from django.utils import translation
 
 ALLOWANCE = "chat/partials/chat_allowance.html"
 ERROR_CARD = "chat/partials/chat_error_card.html"
@@ -43,9 +44,16 @@ RAW_PROVIDER_TEXT = (
 def test_an_available_allowance_shows_model_remaining_and_utc_reset():
     html = render_to_string(
         ALLOWANCE,
-        {"allowance": {"state": "available", "model": "deepseek-chat",
-                       "remaining": 10, "total": 10,
-                       "reset_at": "2026-09-18T00:00:00Z", "reset_label": "2026-09-18 00:00 UTC"}},
+        {
+            "allowance": {
+                "state": "available",
+                "model": "deepseek-chat",
+                "remaining": 10,
+                "total": 10,
+                "reset_at": "2026-09-18T00:00:00Z",
+                "reset_label": "2026-09-18 00:00 UTC",
+            }
+        },
     )
 
     assert 'data-chat-allowance="true"' in html
@@ -63,9 +71,16 @@ def test_an_available_allowance_shows_model_remaining_and_utc_reset():
 def test_an_exhausted_allowance_preserves_the_draft_and_offers_a_way_forward():
     html = render_to_string(
         ALLOWANCE,
-        {"allowance": {"state": "exhausted", "model": "deepseek-chat",
-                       "remaining": 0, "total": 10,
-                       "reset_at": "2026-09-18T00:00:00Z", "reset_label": "2026-09-18 00:00 UTC"}},
+        {
+            "allowance": {
+                "state": "exhausted",
+                "model": "deepseek-chat",
+                "remaining": 0,
+                "total": 10,
+                "reset_at": "2026-09-18T00:00:00Z",
+                "reset_label": "2026-09-18 00:00 UTC",
+            }
+        },
     )
 
     assert 'data-allowance-state="exhausted"' in html
@@ -109,7 +124,10 @@ EXPECTED_CATEGORIES = {
 def _card_html(category: str, **extra) -> str:
     context = {"category": category}
     context.update(extra)
-    return render_to_string(ERROR_CARD, context)
+    # These tests assert English copy. Pin the language so a locale another
+    # test left active in the same worker cannot change the rendered text.
+    with translation.override("en"):
+        return render_to_string(ERROR_CARD, context)
 
 
 def _has_actionable_primary(html: str) -> bool:
@@ -118,11 +136,13 @@ def _has_actionable_primary(html: str) -> bool:
     Forcing a link would be wrong for "Retry" and "Choose another model", which
     act in place rather than navigate.
     """
-    if re.search(r'data-error-action-primary="true"[^>]*data-error-action="[^"]+"', html):
+    if re.search(
+        r'data-error-action-primary="true"[^>]*data-error-action="[^"]+"', html
+    ):
         return True
-    return bool(re.search(r'href="[^"#]+"[^>]*data-error-action-primary="true"', html)) or bool(
-        re.search(r'data-error-action-primary="true"[^>]*href="[^"#]+"', html)
-    )
+    return bool(
+        re.search(r'href="[^"#]+"[^>]*data-error-action-primary="true"', html)
+    ) or bool(re.search(r'data-error-action-primary="true"[^>]*href="[^"#]+"', html))
 
 
 def test_every_known_category_renders_who_acts_and_one_primary_action():
@@ -175,7 +195,7 @@ def test_an_unrecognised_category_falls_back_to_a_generic_card():
     html = _card_html("some_new_provider_failure", provider_message=RAW_PROVIDER_TEXT)
 
     assert 'data-error-category="unknown"' in html
-    assert 'data-error-actor=' in html
+    assert "data-error-actor=" in html
     assert _has_actionable_primary(html)
 
 
@@ -194,8 +214,9 @@ def test_a_rate_limited_card_states_when_to_retry():
 def test_a_raw_iso_timestamp_is_never_shown_to_a_reader():
     from apps.infra.llm_app.chat_allowance import allowance_context
 
-    ctx = allowance_context({"remaining": 5, "total": 10,
-                             "reset_at": "2026-09-18T00:00:00Z"})
+    ctx = allowance_context(
+        {"remaining": 5, "total": 10, "reset_at": "2026-09-18T00:00:00Z"}
+    )
 
     assert ctx["reset_label"] == "18 September 2026, 00:00 UTC", ctx["reset_label"]
     assert "T00:00:00" not in ctx["reset_label"]
@@ -205,8 +226,9 @@ def test_an_offset_timestamp_is_normalised_to_utc():
     """Read verbatim, +09:00 states the wrong instant to a reader in another zone."""
     from apps.infra.llm_app.chat_allowance import allowance_context
 
-    ctx = allowance_context({"remaining": 5, "total": 10,
-                             "reset_at": "2026-09-18T09:00:00+09:00"})
+    ctx = allowance_context(
+        {"remaining": 5, "total": 10, "reset_at": "2026-09-18T09:00:00+09:00"}
+    )
 
     assert ctx["reset_label"] == "18 September 2026, 00:00 UTC", ctx["reset_label"]
 
@@ -214,9 +236,14 @@ def test_an_offset_timestamp_is_normalised_to_utc():
 def test_an_explicit_label_wins_over_derivation():
     from apps.infra.llm_app.chat_allowance import allowance_context
 
-    ctx = allowance_context({"remaining": 5, "total": 10,
-                             "reset_at": "2026-09-18T00:00:00Z",
-                             "reset_label": "tomorrow morning"})
+    ctx = allowance_context(
+        {
+            "remaining": 5,
+            "total": 10,
+            "reset_at": "2026-09-18T00:00:00Z",
+            "reset_label": "tomorrow morning",
+        }
+    )
 
     assert ctx["reset_label"] == "tomorrow morning"
 
@@ -340,7 +367,8 @@ def test_no_multiline_django_comments_in_the_partials_this_slice_touched():
                 offenders.append(f"{path.name}:{lineno}")
 
     assert offenders == [], (
-        "use {% comment %}...{% endcomment %} instead of a multi-line {# #}: " + str(offenders)
+        "use {% comment %}...{% endcomment %} instead of a multi-line {# #}: "
+        + str(offenders)
     )
 
 
