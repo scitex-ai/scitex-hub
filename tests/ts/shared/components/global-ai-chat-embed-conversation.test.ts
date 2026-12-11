@@ -4,7 +4,7 @@
  * answer shown from its start, and one tap on an action asks about it.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   EMBED_SENT_MESSAGE,
@@ -17,6 +17,7 @@ import {
   scrollToStart,
   writePageSession,
 } from "@/components/_global-ai-chat/embed-conversation";
+import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
 import { isSentFromFrame } from "@/components/_site-dock/chat-panel";
 import { capabilityPrompt } from "@/components/chat-welcome";
 import { collapseBreaks } from "@/components/_global-ai-chat/markdown-render";
@@ -76,10 +77,12 @@ describe("agent panel conversation", () => {
 
   it("sends the last turns back, oldest first, without errors", () => {
     const box = document.createElement("div");
-    const add = (cls: string, text: string) => {
+    const scope = JSON.stringify(["qwen", "demo/seri"]);
+    const add = (cls: string, text: string, historyScope = scope) => {
       const el = document.createElement("div");
       el.className = `stx-shell-ai-msg ${cls}`;
       el.textContent = text;
+      if (historyScope) el.dataset.historyScope = historyScope;
       box.appendChild(el);
     };
     for (let i = 1; i <= 4; i++) {
@@ -87,7 +90,14 @@ describe("agent panel conversation", () => {
       add("assistant", `a${i}`);
     }
     add("error", "network");
-    const turns = collectHistory(box);
+    add("user", "legacy transcript", "");
+    add(
+      "assistant",
+      "different provider",
+      JSON.stringify(["other", "demo/seri"]),
+    );
+    add("user", "different project", JSON.stringify(["qwen", "demo/other"]));
+    const turns = collectHistory(box, scope);
     expect(turns.map((t) => `${t.role}:${t.text}`)).toEqual([
       "user:q2",
       "assistant:a2",
@@ -96,6 +106,53 @@ describe("agent panel conversation", () => {
       "user:q4",
       "assistant:a4",
     ]);
+  });
+
+  it("sends a new question without earlier turns after the AI destination changes", async () => {
+    const fetch = vi.fn(async (_url: string, _options: RequestInit) =>
+      new Response(JSON.stringify({ error: "Fixture stopped" }), { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    window.history.replaceState(null, "", "?project=demo%2Fseri");
+    const messagesEl = document.createElement("div");
+    const inputEl = document.createElement("textarea");
+    const modelBadge = document.createElement("span");
+    modelBadge.dataset.destinationId = "new-destination";
+    inputEl.value = "Summarize this synthetic survey";
+    const csrf = document.createElement("meta");
+    csrf.name = "csrf-token";
+    csrf.content = "fixture-only";
+    document.head.append(csrf);
+    const panel = new AIPanelChatMode();
+    try {
+      panel.init({
+        messagesEl, inputEl, modelBadge, volBars: [],
+        sendBtn: null, speakBtn: null, micBtn: null, sttModelSelect: null,
+        imagePreviewEl: null, imageFileInput: null, cameraBtn: null, sketchBtn: null,
+      }, {}, false);
+      panel.loadSessionMessages([{
+        id: 1, role: "user", text: "Earlier draft",
+        history_scope: JSON.stringify(["old-destination", "demo/seri"]),
+        tools_used: [], media: [],
+      }], 1);
+      await panel.send();
+
+      const [, options] = fetch.mock.calls[0];
+      expect(JSON.parse(String(options.body))).toMatchObject({
+        prompt: "Summarize this synthetic survey",
+        destination_id: "new-destination",
+        context: { project_slug: "demo/seri" },
+        history: [],
+      });
+      expect(messagesEl.textContent).toContain("Earlier draft");
+      expect(messagesEl.querySelector('[role="status"]')?.textContent)
+        .toContain("Earlier chat messages are excluded");
+    } finally {
+      vi.unstubAllGlobals();
+      csrf.remove();
+      window.history.replaceState(null, "", "/");
+      localStorage.clear();
+    }
   });
 
   it("tells the parent page only from inside the panel", () => {

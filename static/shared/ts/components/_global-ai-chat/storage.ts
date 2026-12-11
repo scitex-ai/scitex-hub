@@ -14,6 +14,7 @@ export interface MediaRef {
 export interface StoredMessage {
   role: "user" | "assistant" | "error";
   text: string;
+  historyScope?: string;
   toolsUsed?: string[];
   media?: MediaRef[];
 }

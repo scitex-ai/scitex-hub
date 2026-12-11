@@ -191,6 +191,7 @@ export class SessionsPanel {
     text: string,
     toolsUsed?: string[],
     media?: Array<{ type: string; path: string; ext: string }>,
+    historyScope?: string,
   ): Promise<void> {
     if (!this.currentSessionId) return;
     try {
@@ -205,6 +206,7 @@ export class SessionsPanel {
           body: JSON.stringify({
             role,
             text,
+            history_scope: historyScope,
             tools_used: toolsUsed || [],
             media: media || [],
           }),

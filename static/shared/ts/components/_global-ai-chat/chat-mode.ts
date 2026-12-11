@@ -15,6 +15,7 @@ import { processStream } from "./stream-handler";
 import { execBashCommand } from "./bash-exec";
 import { loadHistory, pushHistory } from "./history";
 import { getCsrfToken } from "../../utils/csrf";
+import type { SessionMessage } from "./session-types";
 import type { SessionsPanel } from "./sessions-panel";
 import { ImageInputManager } from "./image-input";
 import { SketchCanvas } from "./sketch-canvas";
@@ -159,15 +160,7 @@ export class AIPanelChatMode {
   }
 
   /** Load messages from a session into the chat area */
-  loadSessionMessages(
-    messages: Array<{
-      role: "user" | "assistant" | "error";
-      text: string;
-      tools_used: string[];
-      media: Array<{ type: string; path: string; ext: string }>;
-    }>,
-    _sessionId: number,
-  ): void {
+  loadSessionMessages(messages: SessionMessage[], _sessionId: number): void {
     if (!this.messagesEl) return;
     this.messagesEl.innerHTML = "";
     let last: HTMLElement | null = null;
@@ -177,6 +170,7 @@ export class AIPanelChatMode {
         msg.text,
         msg.tools_used,
         msg.media,
+        msg.history_scope,
       );
       if (msg.role === "assistant") last = el;
     }
@@ -244,7 +238,13 @@ export class AIPanelChatMode {
     if (stored.length === 0 || !this.messagesEl) return;
     this.messagesEl.innerHTML = "";
     for (const msg of stored)
-      this.renderStored(msg.role, msg.text, msg.toolsUsed, msg.media);
+      this.renderStored(
+        msg.role,
+        msg.text,
+        msg.toolsUsed,
+        msg.media,
+        msg.historyScope,
+      );
     // Scroll to bottom repeatedly — images may load/fail and shift layout
     this.scrollToBottom();
     const iv = setInterval(() => {
@@ -259,8 +259,17 @@ export class AIPanelChatMode {
     text: string,
     tools?: string[],
     media?: StoredMedia,
+    historyScope?: string,
   ): HTMLElement {
-    return fillStoredMessage(this.createMsgEl(role), role, text, tools, media);
+    const message = fillStoredMessage(
+      this.createMsgEl(role),
+      role,
+      text,
+      tools,
+      media,
+    );
+    if (historyScope) message.dataset.historyScope = historyScope;
+    return message;
   }
 
   /**
@@ -346,8 +355,18 @@ export class AIPanelChatMode {
     this.currentAudio?.pause();
     this.currentAudio = null;
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
-    // Prior turns, read before the new message is shown.
-    const history = collectHistory(this.messagesEl);
+    const project = readActiveProjectSlug();
+    const historyScope = JSON.stringify([destinationId, project]);
+    const history = collectHistory(this.messagesEl, historyScope);
+    if (
+      history.length === 0 &&
+      this.messagesEl.querySelector(".stx-shell-ai-msg.user")
+    ) {
+      const notice = this.createMsgEl("error");
+      notice.setAttribute("role", "status");
+      notice.textContent =
+        "Earlier chat messages are excluded from this request.";
+    }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
     const userEl = this.createMsgEl("user");
@@ -356,7 +375,6 @@ export class AIPanelChatMode {
     notifyParentSent();
     // Show inline thumbnails in the user message if images attached
     this.imageInput?.renderInlineThumbsInto(userEl);
-    saveMessage({ role: "user", text: prompt });
 
     // Collect image attachments before clearing
     const images = this.imageInput?.hasAttachments()
@@ -375,8 +393,6 @@ export class AIPanelChatMode {
         (prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt);
       await this.sessionsPanel.createSession(title);
     }
-    // Save user message to session
-    void this.sessionsPanel?.saveMessage("user", prompt);
 
     const typing = document.createElement("div");
     typing.className = "stx-shell-ai-typing";
@@ -385,8 +401,7 @@ export class AIPanelChatMode {
     this.busy = true;
     if (this.sendBtn) this.sendBtn.disabled = true;
 
-    const slug = readActiveProjectSlug();
-    if (slug) this.context.project_slug = slug;
+    this.context.project_slug = project || undefined;
     this.context.page_hints = this.collectPageHints();
     // Floating dock chat: answer about the page under the iframe, not /chat/.
     const qs = new URLSearchParams(window.location.search);
@@ -430,18 +445,34 @@ export class AIPanelChatMode {
 
       typing.remove();
       const msgEl = this.createMsgEl("assistant");
+      saveMessage({ role: "user", text: prompt, historyScope });
+      void this.sessionsPanel?.saveMessage(
+        "user",
+        prompt,
+        undefined,
+        undefined,
+        historyScope,
+      );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
       const { answer, succeeded } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
+        historyScope,
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
         scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
       });
+      if (succeeded) {
+        userEl.dataset.historyScope = historyScope;
+        msgEl.dataset.historyScope = historyScope;
+      }
       setChatRequestState(this.modelBadge, succeeded ? "succeeded" : "failed");
       void this.sessionsPanel?.saveMessage(
         "assistant",
         answer || msgEl.textContent || "",
+        undefined,
+        undefined,
+        succeeded ? historyScope : undefined,
       );
       this.showAnswerStart(msgEl);
     } catch (err) {
