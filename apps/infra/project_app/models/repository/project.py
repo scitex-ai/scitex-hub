@@ -88,8 +88,19 @@ class Project(
     ]
 
     # Basic Information
+    # The identifier: owner/name, part of the URL, GitHub repository-name
+    # rules (scitex_hub.project.validate_project_name). Never free text.
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, default="project")
+    # Optional human-readable label ("Record Forward, Verify Backward").
+    # Free text belongs here, never in ``name``.
+    title = models.CharField(
+        max_length=200,
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Optional readable title; the name stays the identifier",
+    )
     description = models.TextField()
     owner = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="project_app_owned_projects"
@@ -390,13 +401,34 @@ class Project(
     def __str__(self):
         return self.name
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        # Remember the stored name so save() checks only a new or changed one:
+        # a row created before the rule can still be saved for other edits.
+        instance._stored_name = instance.__dict__.get("name")
+        return instance
+
     def save(self, *args, **kwargs):
+        if self._state.adding or (
+            "name" in self.__dict__
+            and self.name != getattr(self, "_stored_name", self.name)
+        ):
+            from django.core.exceptions import ValidationError
+
+            from scitex_hub.project import validate_project_name
+
+            valid, error = validate_project_name(self.name)
+            if not valid:
+                raise ValidationError({"name": error})
         if not self.slug:
             self.slug = self.generate_unique_slug(self.name, owner=self.owner)
         # Home project is always private
         if self.is_home:
             self.visibility = "private"
         super().save(*args, **kwargs)
+        if "name" in self.__dict__:
+            self._stored_name = self.name
 
     def delete(self, *args, **kwargs):
         if self.is_home:

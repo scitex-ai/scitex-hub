@@ -148,7 +148,7 @@ def test_project_module_id_migration_merges_precreated_canonical_identity():
     canonical_only = User.objects.create_user(username="project-module-new-only")
     source_project = Project.objects.create(
         owner=old_only,
-        name="Legacy project app",
+        name="legacy-project-app",
         slug="legacy-project-app",
     )
     old = AppsModule.objects.create(

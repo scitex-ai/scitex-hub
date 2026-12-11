@@ -82,7 +82,7 @@ class ProjectMethodsMixin:
         counter = 1
         while True:
             suffix = f"_{counter}"
-            unique_name = f"{base_name[:100 - len(suffix)]}{suffix}"
+            unique_name = f"{base_name[: 100 - len(suffix)]}{suffix}"
             if not cls.objects.filter(name=unique_name, owner=owner).exists():
                 return unique_name
             counter += 1
@@ -101,70 +101,15 @@ class ProjectMethodsMixin:
 
     @classmethod
     def validate_repository_name(cls, name):
+        """Validate a project name against GitHub's repository-name rules.
+
+        Returns ``(is_valid, error_message)``. The single rule lives in
+        ``scitex_hub.project`` (also ``scitex.project``), shared with the CLI
+        and the Python API.
         """
-        Validate repository name according to GitHub/Gitea naming rules
+        from scitex_hub.project import validate_project_name
 
-        Returns:
-            Tuple of (is_valid: bool, error_message: str or None)
-
-        Rules:
-        - Cannot contain spaces
-        - Must be 1-100 characters
-        - Can only contain: alphanumeric, hyphens, underscores, periods
-        - Cannot start or end with special characters (-, _, .)
-        - Cannot be empty or whitespace only
-        """
-        # Check if empty or whitespace only
-        if not isinstance(name, str) or not name or not name.strip():
-            return False, "Repository name cannot be empty"
-
-        # Check length
-        if len(name) > 100:
-            return False, "Repository name must be 100 characters or less"
-
-        # Check for spaces
-        if " " in name:
-            return (
-                False,
-                "Repository name cannot contain spaces. Use hyphens (-) or underscores (_) instead.",
-            )
-
-        # Check for valid characters (alphanumeric, hyphens, underscores, periods)
-        if not re.fullmatch(r"[a-zA-Z0-9._-]+", name):
-            return (
-                False,
-                "Repository name can only contain letters, numbers, hyphens (-), underscores (_), and periods (.)",
-            )
-
-        # Check that it doesn't start or end with special characters
-        if re.match(r"^[._-]", name) or re.match(r"[._-]$", name):
-            return (
-                False,
-                "Repository name cannot start or end with hyphens, underscores, or periods",
-            )
-
-        return True, None
-
-    @classmethod
-    def validate_name_using_scitex(cls, name):
-        """
-        Validate project name using scitex.project validator.
-
-        Raises:
-            ValidationError: If name is invalid
-            ImportError: If scitex package is not installed
-        """
-        from django.core.exceptions import ValidationError
-
-        try:
-            from scitex.project import validate_name
-        except ImportError:
-            # Fall back to existing validator
-            return cls.validate_repository_name(name)
-
-        is_valid, error = validate_name(name)
-        if not is_valid:
-            raise ValidationError(error)
+        return validate_project_name(name)
 
     # ----------------------------------------
     # Name Conversion Methods
@@ -272,7 +217,6 @@ class ProjectMethodsMixin:
 
         if not user or not user.is_authenticated:
             return False
-
 
         # Owner can always edit
         if user == self.owner:

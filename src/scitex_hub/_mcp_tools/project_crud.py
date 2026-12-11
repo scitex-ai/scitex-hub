@@ -26,7 +26,8 @@ def register_project_crud_tools(mcp) -> None:
         """Use when the user asks to create a new SciTeX Hub project, start a new workspace, or scaffold from a template; replaces `scitex-hub project create` CLI invocations and raw HTTP calls to /api/v1/projects/create/.
 
         Args:
-            name: Project name (will be slugified for URL).
+            name: Project name, part of the URL like a GitHub repository
+                name: letters, digits, -, _ and . only (no spaces or commas).
             description: Optional project description.
             template: Template to use (default: scitex_minimal).
         """
@@ -49,11 +50,11 @@ def register_project_crud_tools(mcp) -> None:
 
     @mcp.tool()
     async def project_rename(slug: str, new_name: str) -> str:
-        """Use when the user asks to rename a SciTeX Hub project or change its display name; replaces `scitex-hub project rename <slug> <new-name>` CLI invocations.
+        """Use when the user asks to rename a SciTeX Hub project (the name follows GitHub repository-name rules); replaces `scitex-hub project rename <slug> <new-name>` CLI invocations.
 
         Args:
             slug: Current project slug.
-            new_name: New project name.
+            new_name: New project name (letters, digits, -, _ and . only).
         """
         result = _make_request(
             "POST",

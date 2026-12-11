@@ -146,7 +146,7 @@ class PublicLivePaperTest(TestCase):
         _write_bundle(cls.unflagged_root, claim_id="unflagged_only")
         cls.unflagged = Project.objects.create(
             owner=cls.owner,
-            name="Public but not showcase",
+            name="public-not-showcase",
             slug="unflagged",
             visibility="public",
             local_path=str(cls.unflagged_root),
@@ -470,7 +470,7 @@ class PublicLivePaperTest(TestCase):
         (bundle / "figz/fig1.png").symlink_to(outside)
         Project.objects.create(
             owner=self.owner,
-            name="Linked figure",
+            name="linked-figure",
             slug="linked-figure",
             visibility="public",
             local_path=str(root),

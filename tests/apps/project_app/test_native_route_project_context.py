@@ -40,7 +40,7 @@ def test_actual_public_repository_url_resolves_its_owned_project(attach_match):
 def _private_project_request(user):
     owner = User.objects.create_user(username="context-private-owner")
     project = Project.objects.create(
-        owner=owner, slug="hidden-study", name="Hidden Study", visibility="private"
+        owner=owner, slug="hidden-study", name="hidden-study", visibility="private"
     )
     request = RequestFactory().get(f"/{owner.username}/{project.slug}/live/")
     request.user = user if user is not None else owner
