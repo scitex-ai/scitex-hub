@@ -438,8 +438,13 @@ def test_the_spend_app_migration_reverses_and_reapplies_cleanly():
     from django.core.management import call_command
     from django.db import connection
 
-    call_command("migrate", "spend_app", "zero", verbosity=0)
-    # Act
-    call_command("migrate", "spend_app", verbosity=0)
-    # Assert
-    assert "spend_app_spendcontrol" in connection.introspection.table_names()
+    try:
+        call_command("migrate", "spend_app", "zero", verbosity=0)
+        # Act
+        call_command("migrate", "spend_app", verbosity=0)
+        # Assert
+        assert "spend_app_spendcontrol" in connection.introspection.table_names()
+    finally:
+        # Rolling back spend also unwinds dependent console migrations.
+        # Restore every app before this worker runs another test.
+        call_command("migrate", verbosity=0)
