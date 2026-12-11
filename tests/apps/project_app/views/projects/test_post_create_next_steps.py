@@ -5,8 +5,8 @@
 Creation used to land on a bare README viewer, and home kept showing the
 "Create project" welcome with "All Projects" active. Now creation (a) makes
 the new project the active project, (b) lands on the project's get-started
-page with Writer / FigRecipe / Live Paper scoped to it, and (c) home shows
-"Continue with <project>".
+page with Writer / FigRecipe / Live Paper scoped to it, and (c) the launcher
+shows the active project in its picker.
 
 Creation runs for real through /new/ (Blank, no Gitea configured: the
 degraded mode the view already supports), so no step is simulated.
@@ -82,29 +82,19 @@ def test_get_started_opens_each_app_in_the_project(created, app_root):
 
 
 @pytest.mark.django_db
-def test_home_continues_with_the_created_project(created):
+def test_launcher_keeps_project_picker_without_repeating_get_started(created):
     # Arrange
-    client, _user, _project, _response = created
+    client, user, project, _response = created
     # Act
-    html = client.get("/").content.decode()
+    html = client.get("/apps/").content.decode()
     # Assert
     assert (
-        '<details class="launcher-project-shortcuts" data-project-next-steps="continue">' in html,
-        f"Continue with {NAME}" in html,
+        'class="launcher-active-project"' in html,
+        f'data-active-project-key="{user.username}/{project.slug}"' in html,
+        'id="launcher-grid"' in html,
+        'data-project-next-steps="continue"' in html,
         'data-first-login-welcome="true"' in html,
-    ) == (True, True, False)
-
-
-@pytest.mark.django_db
-def test_home_continue_card_does_not_say_welcome_back_on_a_first_visit(created):
-    # Arrange — journey 2026-12-06 (card
-    # hub-journey-home-welcome-back-on-first-visit-20261206): a brand-new
-    # user was greeted "WELCOME BACK" right after creating a first project.
-    client, _user, _project, _response = created
-    # Act
-    html = client.get("/").content.decode()
-    # Assert
-    assert ("Welcome back" in html, "Your project" in html) == (False, True)
+    ) == (True, True, True, False, False)
 
 
 @pytest.mark.django_db
