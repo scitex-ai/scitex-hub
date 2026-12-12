@@ -49,15 +49,17 @@ def is_guest(user) -> bool:
     """Whether ``user`` is a signed-in guest account."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    if user.is_staff or user.is_superuser:
+    if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
         return False
     from apps.infra.accounts_app.models import UserProfile
 
+    # The guest flag lives on the profile, so an account without one (or a
+    # non-model user object) is never a guest.
     try:
         profile = user.profile
-    except UserProfile.DoesNotExist:
+    except (UserProfile.DoesNotExist, AttributeError):
         return False
-    return profile.account_type == UserProfile.ACCOUNT_GUEST
+    return getattr(profile, "account_type", None) == UserProfile.ACCOUNT_GUEST
 
 
 # ---------------------------------------------------------------------------

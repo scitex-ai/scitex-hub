@@ -977,6 +977,24 @@ class TestNoProgrammaticOrGitAccess:
         assert url == "/invitations/guest/"
 
 
+@pytest.mark.parametrize(
+    "user",
+    [
+        None,
+        type("Anon", (), {"is_authenticated": False})(),
+        type("SignedIn", (), {"is_authenticated": True})(),
+    ],
+)
+def test_is_guest_is_false_for_anything_without_a_guest_profile(user):
+    # Arrange
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    # Act
+    result = is_guest(user)
+    # Assert
+    assert result is False
+
+
 def _websocket_outcome(user):
     import asyncio
 
