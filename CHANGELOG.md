@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Project copy: the owner of a project can give an account (or themselves,
+  as `<name>-copy`) a private copy from Settings → Copy to…. The copy has
+  every branch and tag, every working-tree file (uncommitted edits,
+  `data/`, Live Paper bundles) and no collaborators; the source is only
+  read. The target's project and storage quotas are checked against the
+  full size first; symlinks leaving the project and nested repository data
+  are left out and listed. Progress shows on a status page; each copy is
+  recorded (`ProjectCopy`).
+
 - Dock favorites: the dock is a 4-column grid, and apps a user pins
   (Add to Favorites in an app's menu on Home) fill a second row above the
   dock apps, up to four, saved per user on the server. A long-press or

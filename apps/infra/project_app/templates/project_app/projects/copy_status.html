@@ -1,0 +1,36 @@
+{% extends "global_base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Copying project" %}{% endblock %}
+{% block extra_css %}
+    {# Progress without script: the page reloads every 2 s until the copy ends. #}
+    {% if not copy.finished %}<meta http-equiv="refresh" content="2" />{% endif %}
+    <link rel="stylesheet" href="{% static 'project_app/css/project-copy.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <main class="project-copy" data-copy-status="{{ copy.status }}">
+        <h1>{{ copy.source_label }} → {{ copy.target_label }}</h1>
+        <p class="project-copy-lede">{{ copy.get_status_display }}</p>
+        <div class="project-copy-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ copy.percent }}">
+            <span style="width: {{ copy.percent }}%"></span>
+        </div>
+        <p class="project-copy-count">
+            {% blocktrans with done=copy.files_done total=copy.files_total %}{{ done }} of {{ total }} files{% endblocktrans %}
+            · {{ copy.bytes_done|filesizeformat }} / {{ copy.bytes_total|filesizeformat }}
+        </p>
+        {% if copy.status == "failed" %}
+            <p class="project-copy-error" role="alert">{{ copy.error }}</p>
+        {% elif copy.status == "done" %}
+            {% if copy.target and copy.target.owner_id == request.user.pk %}
+                <p><a href="{{ copy.target.get_absolute_url }}">{% trans "Open the copy" %}</a></p>
+            {% else %}
+                <p>{% blocktrans with label=copy.target_label %}{{ label }} is ready; it is private to its owner.{% endblocktrans %}</p>
+            {% endif %}
+        {% endif %}
+        {% if copy.skipped %}
+            <details class="project-copy-skipped">
+                <summary>{% blocktrans count n=copy.skipped|length %}{{ n }} item left out{% plural %}{{ n }} items left out{% endblocktrans %}</summary>
+                <ul>{% for item in copy.skipped %}<li><code>{{ item.path }}</code> — {{ item.reason }}</li>{% endfor %}</ul>
+            </details>
+        {% endif %}
+    </main>
+{% endblock %}

@@ -29,6 +29,7 @@ from ..views.projects import (
     project_edit,
 )
 from ..views.projects.archive import project_archive_zip
+from ..views.projects.copy import project_copy_status, project_copy_view
 from ..views.projects.get_started import project_get_started
 from ..views.settings_views import (
     project_settings,
@@ -50,6 +51,9 @@ urlpatterns = [
     path("get-started/", project_get_started, name="get_started"),
     # Download ZIP (no trailing slash: never a directory browse path)
     path("archive.zip", project_archive_zip, name="archive_zip"),
+    # Copy the project (files + history) to an account; owner only
+    path("copy/", project_copy_view, name="copy"),
+    path("copy/<int:copy_id>/", project_copy_status, name="copy_status"),
     # Settings URLs (GitHub-style /settings/ pattern)
     path("settings/", project_settings, name="settings"),
     path("settings/collaboration/", project_collaborate, name="collaborate"),
