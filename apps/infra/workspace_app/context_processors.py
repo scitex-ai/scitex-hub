@@ -85,22 +85,38 @@ def workspace_context(request):
         active_label = active_name.capitalize()
 
     # Expose current_project for the worktree pane and other global partials.
-    # Priority: request.project (set by @project_access_required), then fallback
-    # to get_current_project() which checks session/profile/first-owned project.
+    # Project-scoped apps can select a project in the URL without persisting
+    # it as the last visited project. The file tree must use the same scope.
     current_project = getattr(request, "project", None)
-    if current_project is None and has_panes and request.user.is_authenticated:
+    workspace_project = None
+    if has_panes and request.user.is_authenticated:
         try:
-            from apps.infra.project_app.services.project_utils import (
-                get_current_project,
-            )
+            project_key = request.GET.get("project")
+            if project_key:
+                from apps.infra.project_app.services.project_scope import (
+                    find_accessible_project,
+                )
 
-            current_project = get_current_project(request)
+                workspace_project = find_accessible_project(request.user, project_key)
+            else:
+                from apps.infra.project_app.services.project_utils import (
+                    get_current_project,
+                )
+
+                workspace_project = current_project or get_current_project(request)
+            if workspace_project is not None:
+                current_project = workspace_project
         except Exception:
             pass
 
     return {
         "is_workspace_page": is_ws,
         "workspace_has_panes": has_panes,
+        "stx_project_workspace_shell": (
+            "workspace_app/project_workspace_shell.html"
+            if workspace_project is not None
+            else ""
+        ),
         "workspace_modules": modules,
         "workspace_pinned_modules": _pinned_modules_for_user(request, modules),
         # The root-mounted panes this user may be OFFERED, label + route +
@@ -163,11 +179,11 @@ def _is_user_profile_path(path: str) -> bool:
         "terms",
         "cookies",
         "demo",
+        "papers",
         "releases",
         "api-keys",
         "api-docs",
         "server-status",
-
         "__reload__",
         # --- Public marketing / legal / auth routes -------------------------
         # Measured missing 2026-08-15 on production, signed in as test-user:

@@ -200,9 +200,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ============================================
 # Baked into the image for consistency across dev / staging / production.
 # cmake + ffmpeg are the only build-time additions; no runtime host dependency.
-# Binary: /opt/whisper/bin/whisper-cli   Model: /opt/whisper/models/ggml-base.en.bin
+# The multilingual base model supports Japanese dictation in the dev Hub.
 ENV WHISPER_CLI=/opt/whisper/bin/whisper-cli \
-    WHISPER_MODEL=/opt/whisper/models/ggml-base.en.bin
+    WHISPER_MODEL=/opt/whisper/models/ggml-base.bin
 RUN apt-get update && apt-get install -y --no-install-recommends cmake ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
     && git clone --depth 1 https://github.com/ggerganov/whisper.cpp.git /tmp/whisper.cpp \
@@ -218,6 +218,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake ffmpeg \
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin" \
     && wget -q -O /opt/whisper/models/ggml-base.en.bin \
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin" \
+    && wget -q -O /opt/whisper/models/ggml-base.bin \
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin" \
+    && printf '%s  %s\n' 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /opt/whisper/models/ggml-base.bin \
+        | sha256sum -c - \
     && rm -rf /tmp/whisper.cpp /tmp/whisper-build
 
 # ============================================
@@ -284,6 +288,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --system ".[all]"
 ENV SCITEX_HUB_DEPENDENCY_RESOLUTION=${SCITEX_HUB_DEPENDENCY_RESOLUTION}
 LABEL org.scitex-hub.dependency-resolution=${SCITEX_HUB_DEPENDENCY_RESOLUTION}
+
+# Resolve leaf system dependencies against the packages installed in this image.
+ARG SCITEX_HUB_SYSTEM_DEPS_MODE=check
+COPY --chmod=644 deployment/docker/leaf-system-deps.apt scripts/deploy/install_image_system_deps.sh /opt/scitex-image-contract/
+RUN /bin/sh /opt/scitex-image-contract/install_image_system_deps.sh \
+    "$SCITEX_HUB_SYSTEM_DEPS_MODE" /opt/scitex-image-contract/leaf-system-deps.apt \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install Playwright browsers (must persist in image for runtime use)
 # Note: We already have chromium and dependencies installed above,

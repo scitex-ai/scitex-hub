@@ -73,6 +73,12 @@ def _tool_name_to_url_path(name: str) -> str:
 
 def _is_excluded(name: str) -> bool:
     """Return True if this tool should NOT be exposed as REST."""
+    from .store_bound import is_always_refused
+
+    # Re-execution tools are never run in the Hub's process (store_bound.py);
+    # other store-bound tools run against the caller's project store.
+    if is_always_refused(name):
+        return True
     names = [name]
     # Current and legacy Hub mount names must retain the same deny rules.
     if name.startswith(("cloud_", "hub_")):

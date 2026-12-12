@@ -52,9 +52,10 @@ _FRAME_DESTINATIONS = frozenset({"iframe", "frame", "embed", "object"})
 
 def is_embedded_request(request) -> bool:
     """Whether this document is explicitly or browser-declared as framed."""
-    return request.GET.get("embed") == "1" or request.headers.get(
-        "Sec-Fetch-Dest", ""
-    ) in _FRAME_DESTINATIONS
+    return (
+        request.GET.get("embed") == "1"
+        or request.headers.get("Sec-Fetch-Dest", "") in _FRAME_DESTINATIONS
+    )
 
 
 @dataclass(frozen=True)
@@ -197,27 +198,63 @@ def dock_items(path: str, user=None) -> list[DockItem]:
     /apps/my-projects/ must beat the broader app-leaf rule that would otherwise put the
     user "inside Apps" while they are looking at their own projects.
     """
-    from apps.workspace.apps_app.services.launcher_dock import get_dock_apps
+    return dock_rows(path, user)[1]
 
-    items = [
-        item
-        for item in (_dock_item(name, path) for name in get_dock_apps(user))
-        if item is not None
+
+def _resolved(names, path: str) -> list[DockItem]:
+    return [
+        item for item in (_dock_item(name, path) for name in names) if item is not None
     ]
-    active = active_dock_key([(item.key, item.url) for item in items], path)
-    return [replace(item, active=(item.key == active)) for item in items]
+
+
+def dock_rows(path: str, user=None) -> tuple[list[DockItem], list[DockItem]]:
+    """``(favorites, apps)``: the dock's two rows, with ONE active item.
+
+    Operator, 2026-12-12: the dock is 2 rows x 4 columns. The top row holds
+    the user's first favorites (the launcher's Favorites, pinned from an
+    app's menu), so a set of related apps is one tap away; the bottom row is
+    the dock as before. The top row is empty, and not drawn, until the user
+    pins something.
+
+    "Exactly one active" holds across BOTH rows: the most specific URL wins,
+    so inside a favorited app its favorite lights, not the App Store.
+    """
+    from apps.workspace.apps_app.services.launcher_display import get_favorites
+    from apps.workspace.apps_app.services.launcher_dock import (
+        DOCK_FAVORITES_CAPACITY,
+        get_dock_apps,
+    )
+
+    favorites = _resolved(get_favorites(user), path)[:DOCK_FAVORITES_CAPACITY]
+    apps = _resolved(get_dock_apps(user), path)
+    active = active_dock_key([(item.key, item.url) for item in favorites + apps], path)
+
+    def mark(items):
+        return [replace(item, active=(item.key == active)) for item in items]
+
+    return mark(favorites), mark(apps)
 
 
 _NO_DOCK_PATHS = ("/landing/",)
+
 
 def should_render_dock(request) -> bool:
     """The dock is for signed-in top-level documents only."""
     if is_embedded_request(request):
         return False  # no recursive Hub chrome inside a frame
-    if request is not None and getattr(request, "path", "").rstrip("/") + "/" in _NO_DOCK_PATHS:
+    if (
+        request is not None
+        and getattr(request, "path", "").rstrip("/") + "/" in _NO_DOCK_PATHS
+    ):
         return False  # marketing page: no app access before sign-in
     user = getattr(request, "user", None)
-    return bool(getattr(user, "is_authenticated", False))
+    if not getattr(user, "is_authenticated", False):
+        return False
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    # Every dock target (apps, chat, console, files) is closed to a guest
+    # account; showing them would only lead to refusals.
+    return not is_guest(user)
 
 
 # EOF

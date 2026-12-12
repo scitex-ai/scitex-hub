@@ -1,0 +1,116 @@
+/* ============================================================
+   Site dock favorites row (load after site-dock.css)
+
+   Operator 2026-12-12: "2 rows x 4 cols". Once the user pins an app, the dock
+   is two rows of four apps over the controls row: favorites on top, the dock
+   apps below. Both app rows share one 4-column grid so their icons line up
+   in columns, iPhone home-screen style; the favorites row fills from the
+   left. Without favorites the dock is exactly the one-row dock of
+   site-dock.css.
+
+   Markup: templates/global_base_partials/site_dock.html
+   Unpin menu: static/shared/ts/components/_site-dock/favorites-menu.ts
+   ============================================================ */
+
+.site-dock-favorites[hidden] {
+  display: none;
+}
+
+/* A favorite is drawn exactly like a dock app: icon over caption
+   (site-dock.css scopes those rules to .site-dock-apps). */
+.site-dock-favorites .site-dock-app {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  min-width: 44px;
+  max-width: calc(var(--site-dock-icon) + 16px);
+  height: var(--site-dock-app-height);
+  padding: 3px 0 0;
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+}
+
+.site-dock.site-dock--two-rows:not(.site-dock--minimized) {
+  --site-dock-row-app: calc(
+    var(--site-dock-app-height) + var(--site-dock-row1-gap, 6px) + 1px
+  );
+  --site-dock-height: calc(
+    2 * var(--site-dock-row-app) + var(--site-dock-row2, 52px) + 2 *
+      var(--site-dock-pad)
+  );
+  height: var(--site-dock-height);
+  grid-template-rows:
+    var(--site-dock-row-app)
+    var(--site-dock-row-app)
+    var(--site-dock-row2, 52px);
+}
+
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-favorites,
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-apps {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+  align-items: start;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
+  padding-bottom: var(--site-dock-row1-gap, 6px);
+  border-bottom: 1px solid var(--site-dock-border);
+}
+
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-favorites {
+  grid-row: 1;
+}
+
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-apps {
+  grid-row: 2;
+  padding-top: var(--site-dock-row1-gap, 6px);
+}
+
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-app {
+  width: 100%;
+}
+
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-grabber,
+.site-dock--two-rows:not(.site-dock--minimized) .site-dock-history {
+  grid-row: 3;
+}
+
+/* The one-item menu a long-press / right-click on a favorite opens. */
+.site-dock-menu {
+  position: fixed;
+  z-index: 10070;
+  min-width: 190px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--site-dock-bg-opaque, #ffffff);
+  border: 1px solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
+  box-shadow: var(--site-dock-shadow, 0 10px 30px rgba(0, 0, 0, 0.18));
+}
+
+.site-dock-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--site-dock-fg-active, #1f2430);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.site-dock-menu button:hover,
+.site-dock-menu button:focus-visible {
+  background: var(--site-dock-active-bg, rgba(0, 0, 0, 0.08));
+}
+
+/* EOF */

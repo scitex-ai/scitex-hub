@@ -404,6 +404,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-pictures \
     texlive-plain-generic \
     texlive-publishers \
+    # Writer declares texlive-xetex for manuscripts that opt into XeLaTeX.
+    texlive-xetex \
+    # texcount is a REQUIRED tool of scitex-writer's compile (its dependency
+    # check refuses to start without it); csv2latex is required whenever a
+    # manuscript has table sources. Without them every editor compile on prod
+    # stopped at "Missing required tools" (2026-12-04). The smoke test below
+    # and tests/config/test_prod_image_writer_tools.py keep this list in step
+    # with writer's own check_dependancy_commands.sh.
+    texlive-extra-utils \
+    csv2latex \
     latexdiff \
     latexmk \
     ghostscript \
@@ -651,7 +661,8 @@ RUN uv pip install --system --no-cache \
     # ==0.34.8 pin predates that surface, so any image built on it can only
     # ever serve the hub fallback. Pin stays exact per this file's convention.
     # 0.44.1 publishes the explicit native SDK project-jail capabilities.
-    "figrecipe==0.44.1" \
+    # 0.49.1 requires scitex-sdk>=0.5.14 in its published wheel.
+    "figrecipe==0.49.3" \
     "scitex-io==0.2.3" \
     "scitex-stats==0.2.6" \
     "scitex-plt==0.24.0" \
@@ -688,14 +699,51 @@ RUN uv pip install --system --no-cache \
     # ensure_workspace + manuscript compile produced a 5-page PDF.
     # 2.43.6 (2026-09-17): PDF provenance names the code that ran and both
     # stamp writers share one template.
-    # 2.43.19 is the current qualified public plugin/section implementation.
-    "scitex-writer==2.43.19" \
+    # 2.43.19 was the qualified public plugin/section implementation.
+    # 2.45.2 (2026-11-27): mounted by the GENERIC plugin mount (hub-side
+    # writer wrapper retired); manifest declares mount_policy.requires_project.
+    # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
+    # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
+    # 2.49.8: its engine subprocesses get the same store via their own env.
+    # 2.49.9: public claims_store_scope() (Hub MCP tools on the caller's store).
+    # 2.49.10: compile refusals/failures are worded in the editor; annotations
+    # answer 200 [] instead of 500 when their store is unavailable.
+    # 2.49.12 (2026-12-05, scitex-writer PR #589): the flattener never pastes a
+    # file inside a brace group and collapses the legacy IfFileExists claims
+    # wrapper, so projects from older templates compile with registered claims.
+    # 2.49.13 (2026-12-05, scitex-writer PR #591): every compile entry point
+    # runs TeX through one confined runner (private working directory, paranoid
+    # file access, no shell escape, allow-listed environment).
+    # 2.49.14 (2026-12-06, scitex-writer PR #598): first compile without a
+    # claim store builds the PDF; "Link to source" registers a claim from the editor.
+    # 2.49.15 (scitex-writer PR #600): workspaces carry only the manuscript
+    # tree, not the writer repository; no absolute template links.
+    # 2.49.16 (scitex-writer PR #602): section previews load the claim macros
+    # (no "exit code 12" on a new project); Compile fits a narrow container and
+    # shows on phones.
+    # 2.49.17 (scitex-writer PR #604): page refusals are HTML pages; the
+    # preview cache follows the claim values; readable phone PDF.
+    # 2.49.18 (scitex-writer PR #607): JSON refusals kept for JSON clients.
+    # 2.49.19 (scitex-writer PR #610): an empty compilation log is one line,
+    # not 45% of the window (#608).
+    # 2.51.4 (2026-12-07): figure claims for any recorded figure; needs
+    # scitex-clew>=0.46.0 (pyproject floor).
+    "scitex-writer==2.51.4" \
+    # Exact pins for the two leaves the ".[all]" layer above resolves from a
+    # ">=" floor: without them an image built on a release night picks up
+    # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
+    # were being released while release 8 was built). Bump deliberately.
+    "scitex-live-paper==0.5.21" \
+    "scitex-sdk==0.5.18" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
     # published wheel: clone_template / clone_scitex_minimal /
     # clone_template_result / CloneOutcome all exported.
-    "scitex-template==0.7.1" \
+    # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
+    # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
+    # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
+    "scitex-template==0.7.8" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
@@ -749,6 +797,13 @@ RUN python scripts/deploy/installed_runtime_roots.py \
         /opt/scitex-image-contract/runtime-roots.manifest.json && \
     uv pip check --system
 
+# Resolve leaf system dependencies only after the final Python graph exists.
+ARG SCITEX_HUB_SYSTEM_DEPS_MODE=check
+COPY --chmod=644 deployment/docker/leaf-system-deps.apt scripts/deploy/install_image_system_deps.sh /opt/scitex-image-contract/
+RUN /bin/sh /opt/scitex-image-contract/install_image_system_deps.sh \
+    "$SCITEX_HUB_SYSTEM_DEPS_MODE" /opt/scitex-image-contract/leaf-system-deps.apt \
+    && rm -rf /var/lib/apt/lists/*
+
 # Bake the complete frontend closure after the final normal Python graph.
 # Source releases match installed versions; only verified wheel-owned SDK/LP
 # providers satisfy local npm peers. No editable Python install occurs here.
@@ -775,11 +830,21 @@ RUN find /opt/scitex-image-contract -type d -exec chmod 755 {} +
 # --------------------------------------------
 USER scitex
 RUN pdflatex --version && \
+    xelatex --version && \
     bibtex --version && \
     latexmk --version && \
     convert --version && \
     yq --version && \
     python --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh):
+    # a missing one fails every editor compile, so it must fail the build.
+    # tests/config/test_prod_image_writer_tools.py checks this list against
+    # the installed writer's own dependency check.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     # Tools/extract-pdf: poppler pulls the text layer and the embedded
     # figures; tesseract is what makes a SCANNED page readable at all.
     pdftotext -v && \

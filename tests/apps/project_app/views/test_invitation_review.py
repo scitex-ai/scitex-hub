@@ -146,7 +146,7 @@ class TestInvitationRoute:
         alice = User.objects.create_user(username=actor, password="x")
         bob = User.objects.create_user(username=recipient, password="x")
         project = Project.objects.create(
-            name="Hippocampus Replay", slug="hippocampus-replay", owner=alice,
+            name="hippocampus-replay", slug="hippocampus-replay", owner=alice,
             visibility="private",
         )
         invitation = ProjectInvitation.objects.create(
@@ -180,7 +180,7 @@ class TestInvitationRoute:
 
         assert response.headers["Cache-Control"] == "no-store"
         assert response.headers["X-Robots-Tag"] == "noindex, nofollow"
-        assert response.headers["Referrer-Policy"] == "no-referrer"
+        assert response.headers["Referrer-Policy"] == "same-origin"
 
     def test_posting_accept_joins_and_lands_in_the_project(self):
         from django.test import Client
@@ -211,7 +211,7 @@ class TestInvitationRoute:
         response = client.get(f"/invitations/{invitation.token}/accept/")
         assert response.status_code == 200
         assert b'data-invite-state="not_yours"' in response.content
-        assert b"Hippocampus Replay" not in response.content
+        assert b"hippocampus-replay" not in response.content
 
         client.post(f"/invitations/{invitation.token}/accept/")
         invitation.refresh_from_db()

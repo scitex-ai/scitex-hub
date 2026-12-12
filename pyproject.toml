@@ -1,6 +1,6 @@
 [project]
 name = "scitex-hub"
-version = "0.22.0a7"
+version = "0.22.0a8"
 description = "A browser workspace connecting research projects, apps, and collaborators"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -37,11 +37,18 @@ dependencies = [
     "requests>=2.31",
     # Strict distribution-name validation uses canonicalize_name(validate=True).
     "packaging>=23.2",
+    # Docs Markdown exports import this converter at request time.
+    "html2text>=2024.2.26",
     # PS-220 requires shippable source to route human-facing output through
     # scitex-logging (src/scitex_hub/_logging.py is hub's one factory for it),
     # and an unguarded runtime import must resolve from
     # `[project.dependencies]` — not from an extra a minimal install skips.
     "scitex-logging>=0.2.5",
+    # Operator notification of new inquiries (scitex-hub#1235) goes through
+    # scitex_notification.send_email, the fleet's agent -> operator rail. It was
+    # already in every image transitively; an unguarded runtime import must
+    # still be declared here. 0.2.9 is the version prod and dev run.
+    "scitex-notification>=0.3.1",
     # App-contract surface (formerly `scitex-app`, archived 2026-10-09,
     # read-only) is sourced from scitex-sdk (card
     # hub-sdk-import-switch-20261015). Verified against the published
@@ -51,7 +58,7 @@ dependencies = [
     # _publish/_validate (incl. all six validate_*); `scitex_sdk.app`
     # also carries i18n, hosts_to_allow (_standalone) and _app_scope
     # (_inject_scope_meta). No floor bump needed for the switch.
-    "scitex-config>=0.3.6",
+    "scitex-config>=0.3.8",
     # `scitex-session` is consumed via the umbrella as `scitex.session.INJECTED`
     # (settings_shared.py / settings_auth.py / config/routing.py).
     # scitex >= 2.29 lazy-loads `scitex_session` and raises ImportError if
@@ -80,7 +87,41 @@ dependencies = [
     # must resolve; see Dockerfile.prod's own convention). Do NOT lower this
     # floor to re-green an env that has not published yet: below 2.43.9 the
     # generic plugin mount cannot enforce tenancy for this leaf.
-    "scitex-writer>=2.43.9",
+    # 2.45.2 (2026-11-27): /apps/writer/ is served by the generic plugin mount
+    # alone (the hub-side wrapper is retired); this floor is also enforced at
+    # mount time (plugin_apps._version_incompatibility), and 2.45.2 declares
+    # mount_policy.requires_project for the project-less redirect. 2.49.5 hands
+    # compile jobs to the sandboxed workers' uid (SCITEX_WRITER_COMPILE_SPOOL_OWNER)
+    # and exposes the worker parser the compose test checks its args against.
+    # 2.49.7 (2026-12-04): the editor compile renders claims from the project's
+    # own store (claims_store=, resolved via scitex_sdk.host.store_access in the
+    # request); with no store it refuses clearly instead of StoreTargetError.
+    # 2.49.8: the engine subprocesses (provenance checks, clew CLI) get the same
+    # store through their own env; the server's store is never inherited.
+    # 2.49.9: public claims_store_scope(), which the Hub's MCP middleware uses
+    # to run writer's claim/compile tools against the caller's project store.
+    # 2.49.10: a refused/failed compile says why (status `failure` field, reason
+    # beside the lamp); api/annotations never 500s when its store is unavailable.
+    # 2.49.13: the preview and the script-driven compiles run TeX through the
+    # same confined runner as the compile pool.
+    # 2.49.14: a first compile without a claim store builds the PDF (claims
+    # degrade to "No claims yet"); editor "Link to source" registers a claim
+    # from a selected number; claim endpoints bound to the project store.
+    # 2.49.15: new projects get the workspace tree only (~2.8 MB, not the
+    # ~45 MB scitex-writer repo), no absolute template links; the pre-compile
+    # check finds the scripts in the installed engine.
+    # 2.49.16: a new project's first open shows a clean section preview (the
+    # preview preamble loads the claim macros; no "exit code 12"); Compile stays
+    # visible beside the agent side panel and on phones.
+    # 2.49.17: a project still being created opens as a short page, not raw
+    # JSON; claim numbers replace [claim:...] once their values exist; the
+    # phone PDF fits the text block and is sharp.
+    # 2.49.18: a client that asks only for JSON keeps the JSON refusal on a
+    # page route (tests/apps/apps_app/test_plugin_project_picker.py).
+    # 2.49.19: an empty compilation log shrinks to one line instead of taking
+    # up to 45% of the window, so the editor and PDF stay visible.
+    # 2.51.4: figure claims for any recorded figure; needs scitex-clew>=0.46.0.
+    "scitex-writer>=2.51.4",
     # >=1.9.0 is a MOUNT requirement, not a feature preference. Below it the
     # leaf's client JS builds API urls from the SITE ROOT
     # (static/scholar/js/graph/citation-graph.js: fetch("/api/graph/health")),
@@ -99,15 +140,25 @@ dependencies = [
     # 1.12.0 supplies the optional graph capability report consumed by Hub.
     # 1.13.0 supplies storage.master_* (leaf owns MASTER writes; hub thin).
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
-    "scitex-scholar>=1.29.2",
+    # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
+    "scitex-scholar>=1.29.8",
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py
     # imports scitex_live_paper unguarded. 0.2.6 neutralises the AppHeader
     # bottom border (no accent separator under the global header, operator
     # rule). Without this floor the fresh image fails the sibling-floor
-    # preflight and the rebuild is refused.
-    "scitex-live-paper>=0.2.20",
+    # preflight and the rebuild is refused. 0.5.6 is the PDF reader line with
+    # hub file links, clickable figures and the evidence claim pane. 0.5.7 adds
+    # the not-peer-reviewed stage notice (#162) and live-paper contract 1.4.0
+    # with the graph-render port (#161: claim graphs arrive drawn, the hub
+    # only displays them). 0.5.8 shows figure claims by label and caption
+    # (#165) and opens a figure claim's figure (#166). 0.5.9: BundleNotFound
+    # carries a title and one action, which the mount uses to tell an
+    # uncompiled project to open Writer.
+    # 0.5.14: the version the dev hub runs from its source checkout after
+    # release 8; floor matches it.
+    "scitex-live-paper>=0.5.18",
     # THE FOUR SIBLINGS HUB IMPORTS BUT NEVER DECLARED — measured 2026-09-03/04
     # inside the dev image built from `.[all]` (sha256:70be677c04bf): hub's
     # `all` extra pulls the umbrella BARE (`scitex>=2.29.3`, below), whose base
@@ -126,10 +177,14 @@ dependencies = [
     # Versions are what `uv pip install --dry-run` resolved on a scitex 2.29.3
     # environment; scitex-template's floor equals its C0 pin (raise both
     # together, per the pin rule).
+    # 0.7.8: the starter pipeline (add_starter_pipeline / record_starter_run;
+    # run_starter_pipeline(record=False) without a store)
+    # that gives a new Minimal project's sample claim real lineage
+    # (first_project_samples).
     "scitex-container>=0.4.2",
     "scitex-decorators>=0.1.12",
     "scitex-sh>=0.2.0",
-    "scitex-template>=0.7.0",
+    "scitex-template>=0.7.8",
     # 0.16.1 is the first release where `audit_all_for_package`
     # honours the HYPHENATED rule-id format that tests/develop/
     # test_audit.py uses (`[PA-307 …]` <- skip_rules=("PA-307",)).
@@ -269,7 +324,8 @@ dependencies = [
     # configures nothing is exactly the caller that DOES reach it.
     # 0.56.8 is the version measured good here, not proven to be the minimum.
     # 0.62.11 preserves explicit skill ownership through metadata reads.
-    "scitex-dev>=0.62.20",
+    # 0.70.1: Store(open_timeout=), required by scitex-clew>=0.42.0.
+    "scitex-dev>=0.70.1",
     # `scitex-audio` owns the whisper.cpp transcription pipeline that
     # llm_app/views/stt.py delegates to (`scitex_audio.transcribe`).
     # Declared DIRECTLY rather than relied on transitively: llm_app/views/chat.py
@@ -301,7 +357,13 @@ dependencies = [
     # 0.3.19 binds generated CSS to genuine Vite source inputs; older SDK
     # project audits misclassify canonical bundled component CSS as local forks.
     # 0.3.20 supplies API-docs header lifecycle and inert wheel declarations.
-    "scitex-sdk>=0.3.23",
+    # 0.4.2 serves hosted MCP for user keys at /api/v1/mcp (api_mcp_http).
+    # 0.5.5 adds the manifest "opens" declaration (scitex_sdk.app.embed.normalize_opens)
+    # behind the "Open with" menu.
+    # 0.5.6 makes host.store_access refuse a non-str project reference with a
+    # clear TypeError (the reference is "owner/slug"), instead of crashing.
+    # 0.5.16 supplies the shared assistant destination and managed transport.
+    "scitex-sdk>=0.5.18",
     "gitpython>=3.1.51",
 ]
 
@@ -354,14 +416,53 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.3.23",
-    "scitex-agent-container>=0.38.4",
-    "scitex-cards[web]>=0.56.22",
-    "scitex-storage[gui]>=0.6.11",
-    "scitex-agentic-journal>=0.1.0a4",
+    "scitex-sdk[gui]>=0.5.16",
+    # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
+    # contract 1.4.0, the graph-render port live-paper calls).
+    # 0.42.1 adds the [graph] extra, which carries the drawing engine
+    # (figrecipe>=0.47.2).
+    # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
+    # store writer's editor compile renders claims through.
+    # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
+    # from its compiled manuscript (live_paper_app/built_bundle.py).
+    # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
+    # \vclaim number in the Live Paper is clickable (starter sample claim).
+    # 0.42.5: the evidence report states a non-reproducible environment
+    # (editable/local builds) beside the verdict, so a verified claim stays
+    # "supported" on a host that runs editable installs.
+    # 0.46.0: required by scitex-writer>=2.51.1.
+    "scitex-clew[gui,graph]>=0.46.0",
+    "scitex-agent-container>=0.42.4",
+    "scitex-cards[web]>=0.56.23",
+    "scitex-storage[gui]>=0.6.20",
+    # Dataset app at /apps/dataset/ (hub #1226): generic plugin mount from the
+    # leaf's scitex.apps entry point; 0.15.0 first ships scitex_dataset._django.
+    "scitex-dataset[server]>=0.16.0",
+    # 0.4.0: open_review, the review-ticket domain (open-review contract 1.0)
+    # that project_app.services.review_tickets calls; checked at startup.
+    "scitex-agentic-journal>=0.4.0",
     # 0.44.1 first publishes the scope capability declarations required by
     # the SDK's fail-closed project-jail admission.
-    "figrecipe[app,editor]>=0.44.4",
+    # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
+    # with; fan-in arrows leave their own box, labels fit their boxes.
+    # 0.47.3: empty editor states offer the project's own recipes (a
+    # Recommended-template project showed "No figures yet"; card
+    # hub-ux-figrecipe-template-figures-20261204).
+    # 0.47.4: the source tree's tracked editor bundle is rebuilt and stamped
+    # (0.47.3 shipped it only in the wheel; a Hub mounting the tag still
+    # served the old editor without that offer).
+    # 0.47.5: a New Figure's first plot fits its data (it stayed on the
+    # empty 0..1 view); ?recipe= no longer shows the server path (cards
+    # hub-journey-figrecipe-plot-axes-clip-data-20261206, -internal-path-in-url).
+    # 0.47.6: reopening that figure keeps the fitted view (the record's
+    # frozen 0..1 view of the empty panel no longer clips it on replay).
+    # 0.47.7: new figures land in the project's figures/ folder; Save
+    # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
+    # hub-journey-figrecipe-save-no-feedback-20261206).
+    "figrecipe[app,editor]>=0.47.7",
+    # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
+    # that the public light compute tier serves (settings_api_tier).
+    "scitex-stats[server]>=1.2.0",
     # --- Django stack (web framework + DRF + auth + ORM + ASGI) ---
     "Django>=5.2.11",
     "djangorestframework>=3.16",
@@ -392,9 +493,23 @@ all = [
     "celery[redis]>=5.4,<5.6",
     "kombu<5.6",
     "whitenoise>=6.11",
+    # --- User content (apps/user_content.py) ---
+    # Markdown renders READMEs and .md files; nh3 reduces the result to the
+    # formatting allowlist. Both were only present transitively before.
+    # markdown>=3.5: tables' `use_align_attribute`; nh3>=0.3: attribute_filter.
+    "markdown>=3.5",
+    "nh3>=0.3",
     # --- HTTP / async server / API ---
     "fastapi>=0.109",
     "uvicorn[standard]>=0.27",
+    # Upstream WebSocket client of the project JupyterLab proxy
+    # (services/jupyter_lab/_proxy_ws.py). Was transitive via uvicorn[standard];
+    # >=15.0 for the asyncio client's `proxy=` argument (set to None there).
+    "websockets>=15.0",
+    # Public Suffix List: the notebook site must be another registrable domain
+    # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
+    # list; no network at runtime.
+    "publicsuffixlist>=1.1.2.20261118,<1.2",  # list-data floor; raise it periodically (no == in metadata: PS-237)
     "python-multipart>=0.0.31",
     # `requests` moved to [project.dependencies] — it is a top-level import of
     # the shipped CLI, not an optional extra. See the comment there.
@@ -413,7 +528,8 @@ all = [
     # SCITEX_HUB_STRIPE_* env keys are configured) ---
     "stripe>=10.0",
     # --- AI / LLM / domain ---
-    "litellm>=1.82.0",
+    # 1.113.0 can fail before dispatch while resolving provider OAuth parameters.
+    "litellm>=1.82.0,!=1.113.0",
     "impact-factor>=1.1",
     # --- Notebook / docs / rendering ---
     "nbformat>=5.9",
@@ -433,7 +549,11 @@ all = [
     # `scitex-config==0.3.3` exact-pin on 2.29.0/2.29.1 was the original
     # ResolutionImpossible — see scitex-python#282, resolved). Floor at
     # 2.29.3 to skip the broken 2.29.0/2.29.1 entirely.
-    "scitex>=2.29.3",
+    # Raised to 2.30.11 (scitex-hub#1225): 2.29.3's `scitex.clew` re-exports
+    # `set_db`, which scitex-clew removed, so `import scitex.clew` fails
+    # against the clew floor below. A stale resolution must fail the install
+    # instead of serving the broken umbrella.
+    "scitex>=2.30.11",
     # >=0.8.0, and the floor is about what hub MOUNTS, not only what hub calls.
     #
     # 0.8.0 is where `shell_context()` grew its `panes` parameter (verified by
@@ -542,7 +662,8 @@ all = [
     "pyyaml>=6.0",
     # --- Test runtime (kept here, not [dev], because some tests run
     # against the deployed app inside the container) ---
-    "pytest>=8.4",
+    # pytest 9.2 breaks xdist 3.8 loadgroup scheduling (pytest #15303).
+    "pytest>=8.4,<9.2",
     "pytest-django>=4.5",
     "pytest-playwright>=0.7",
     "pytest-base-url>=2.1",
@@ -559,7 +680,11 @@ all = [
     "pytest-timeout>=2.0",
     # pytest-matrix passes `-n auto --dist loadgroup`; without xdist pytest
     # exits 4 on "unrecognized arguments: -n".
-    "pytest-xdist>=3.6",
+    # Keep the tested grouping pair: xdist 3.9 also splits groups on pytest 9.1.
+    "pytest-xdist>=3.6,<3.9",
+    # The SDK API contract test validates each dock's OpenAPI document
+    # (API-O002, tests/apps/hub_api/test_contract.py).
+    "openapi-spec-validator>=0.7",
     # --- Sphinx docs build (run by CI on tag) ---
     "sphinx>=7.0",
     "sphinx-rtd-theme>=2.0",
@@ -568,10 +693,15 @@ all = [
     "sphinx-autodoc-typehints>=1.25",
 ]
 dev = [
+    # tests/apps/integrations_app/test_field_encryption.py imports it (PS-210).
+    "cryptography>=48.0.1",
     "black>=23.0",
     "ruff>=0.1.0",
-    "pytest>=7.0",
+    "pytest>=7.0,<9.2",
     "pytest-cov>=4.0",
+    # tests/apps/public_app/_smtp_server.py mints a throwaway TLS certificate
+    # for its STARTTLS test server (scitex-hub#1235).
+    "cryptography>=48.0.1",
     # Floor moved 0.13.0 -> 0.34.5 -> 0.34.6 (both 2026-08-16). Below 0.34.5
     # the FigRecipe Template Gallery is empty in any INSTALLED deployment —
     # the asset dir resolved outside the package, so nothing shipped in the
@@ -600,9 +730,15 @@ dev = [
     # unguarded, so a fresh `pip install -e .[dev]` must include them too
     # to be self-sufficient (no `pytest.importorskip` dance).
     "channels>=4.3",
+    "websockets>=15.0",
+    # Public Suffix List: the notebook site must be another registrable domain
+    # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
+    # list; no network at runtime.
+    "publicsuffixlist>=1.1.2.20261118,<1.2",  # list-data floor; raise it periodically (no == in metadata: PS-237)
     "celery[redis]>=5.4,<5.6",
     "fastmcp>=2.14.5",
-    "scitex>=2.29.3",
+    "paramiko>=3.4",
+    "scitex>=2.30.11",
     # django-celery-beat is in INSTALLED_APPS (settings_shared.py), so
     # Django cannot even start without it — every Django test fails at
     # setup, not at some optional import. Matching [all]'s spec.
@@ -622,7 +758,7 @@ dev = [
     # decides the three required checks; the audit workflow's own pin cannot
     # substitute for it. Keep the two identical — if they drift, the matrix
     # and the audit test different versions and one of them is lying.
-    "scitex-dev>=0.62.20",
+    "scitex-dev>=0.70.1",
     # The board-tenancy suite is guarded by `_TODO_INSTALLED`
     # (middleware.py:115, find_spec("scitex_cards")). Without this package
     # installed, every one of those tests SKIPS and the job exits 0 — a
@@ -635,14 +771,53 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.3.23",
-    "scitex-agent-container>=0.38.4",
-    "scitex-cards[web]>=0.56.22",
-    "scitex-storage[gui]>=0.6.11",
-    "scitex-agentic-journal>=0.1.0a4",
+    "scitex-sdk[gui]>=0.5.16",
+    # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
+    # contract 1.4.0, the graph-render port live-paper calls).
+    # 0.42.1 adds the [graph] extra, which carries the drawing engine
+    # (figrecipe>=0.47.2).
+    # 0.42.2: project_store(dsn, project_scope=...), the per-thread explicit
+    # store writer's editor compile renders claims through.
+    # 0.42.3: export_live_paper_bundle, which builds a project's Live Paper
+    # from its compiled manuscript (live_paper_app/built_bundle.py).
+    # 0.42.4: that bundle carries the compile's pdf-anchors.json, so each
+    # \vclaim number in the Live Paper is clickable (starter sample claim).
+    # 0.42.5: the evidence report states a non-reproducible environment
+    # (editable/local builds) beside the verdict, so a verified claim stays
+    # "supported" on a host that runs editable installs.
+    # 0.46.0: required by scitex-writer>=2.51.1.
+    "scitex-clew[gui,graph]>=0.46.0",
+    "scitex-agent-container>=0.42.4",
+    "scitex-cards[web]>=0.56.23",
+    "scitex-storage[gui]>=0.6.20",
+    # Dataset app at /apps/dataset/ (hub #1226): generic plugin mount from the
+    # leaf's scitex.apps entry point; 0.15.0 first ships scitex_dataset._django.
+    "scitex-dataset[server]>=0.16.0",
+    # 0.4.0: open_review, the review-ticket domain (open-review contract 1.0)
+    # that project_app.services.review_tickets calls; checked at startup.
+    "scitex-agentic-journal>=0.4.0",
     # 0.44.1 first publishes the scope capability declarations required by
     # the SDK's fail-closed project-jail admission.
-    "figrecipe[app,editor]>=0.44.4",
+    # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
+    # with; fan-in arrows leave their own box, labels fit their boxes.
+    # 0.47.3: empty editor states offer the project's own recipes (a
+    # Recommended-template project showed "No figures yet"; card
+    # hub-ux-figrecipe-template-figures-20261204).
+    # 0.47.4: the source tree's tracked editor bundle is rebuilt and stamped
+    # (0.47.3 shipped it only in the wheel; a Hub mounting the tag still
+    # served the old editor without that offer).
+    # 0.47.5: a New Figure's first plot fits its data (it stayed on the
+    # empty 0..1 view); ?recipe= no longer shows the server path (cards
+    # hub-journey-figrecipe-plot-axes-clip-data-20261206, -internal-path-in-url).
+    # 0.47.6: reopening that figure keeps the fitted view (the record's
+    # frozen 0..1 view of the empty panel no longer clips it on replay).
+    # 0.47.7: new figures land in the project's figures/ folder; Save
+    # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
+    # hub-journey-figrecipe-save-no-feedback-20261206).
+    "figrecipe[app,editor]>=0.47.7",
+    # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
+    # that the public light compute tier serves (settings_api_tier).
+    "scitex-stats[server]>=1.2.0",
     # Same floor as [all], and it must STAY the same — the two are swept
     # together by tests/config/test_shell_pane_contract_floor.py, which reads
     # every dependency group rather than one, precisely so the copies cannot
@@ -692,6 +867,14 @@ scitex_hub = [
     "skills/references/*.md",
     "_skills/**/*.md",
     "_sphinx_html/**",
+]
+
+[tool.setuptools.exclude-package-data]
+"*" = [
+    "ssh_host_rsa_key",
+    "**/ssh_host_rsa_key",
+    ".ssh-host-key-*",
+    "**/.ssh-host-key-*",
 ]
 
 [tool.setuptools.package-dir]
@@ -751,7 +934,12 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 DJANGO_SETTINGS_MODULE = "config.settings.settings_dev"
-norecursedirs = ["data", "docs", "scripts", "static", "deployment", "node_modules", ".git", "__pycache__", "*.egg-info", ".dev"]
+# Basename patterns, matched at EVERY depth -- so only names that are never a
+# test directory belong here. The repo-root data/, docs/, scripts/, static/
+# and deployment/ are excluded by collect_ignore in the root conftest.py,
+# which is anchored to the root: as basenames here they also silently pruned
+# tests/scripts/ and tests/deployment/ from every run (2026-12-05).
+norecursedirs = ["node_modules", ".git", "__pycache__", "*.egg-info", ".dev"]
 # Global addopts intentionally exclude browser/E2E flags
 # (--browser/--headed/--slowmo/--video/--screenshot). Those launch a
 # headed Playwright browser and break the headless release gate
@@ -812,7 +1000,7 @@ exclude_lines = [
 # STX-I007 warns to use @stx.session-injected `logger` instead, which
 # does not apply to Django views/services that have no @stx.session context.
 disable = ["STX-I007"]
-library_dirs = ["src", "tests", "examples", "apps", "lib", "config"]
+library_dirs = ["src", "tests", "examples", "apps", "lib", "config", "scitex_jupyter_helper"]
 
 [tool.uv.extra-build-dependencies]
 # sktime==0.8.1 needs pkg_resources at build time but doesn't declare it.

@@ -81,7 +81,8 @@ class ProjectMethodsMixin:
         # If base name exists, try with numbers
         counter = 1
         while True:
-            unique_name = f"{base_name}_{counter}"
+            suffix = f"_{counter}"
+            unique_name = f"{base_name[: 100 - len(suffix)]}{suffix}"
             if not cls.objects.filter(name=unique_name, owner=owner).exists():
                 return unique_name
             counter += 1
@@ -100,70 +101,15 @@ class ProjectMethodsMixin:
 
     @classmethod
     def validate_repository_name(cls, name):
+        """Validate a project name against GitHub's repository-name rules.
+
+        Returns ``(is_valid, error_message)``. The single rule lives in
+        ``scitex_hub.project`` (also ``scitex.project``), shared with the CLI
+        and the Python API.
         """
-        Validate repository name according to GitHub/Gitea naming rules
+        from scitex_hub.project import validate_project_name
 
-        Returns:
-            Tuple of (is_valid: bool, error_message: str or None)
-
-        Rules:
-        - Cannot contain spaces
-        - Must be 1-100 characters
-        - Can only contain: alphanumeric, hyphens, underscores, periods
-        - Cannot start or end with special characters (-, _, .)
-        - Cannot be empty or whitespace only
-        """
-        # Check if empty or whitespace only
-        if not name or not name.strip():
-            return False, "Repository name cannot be empty"
-
-        # Check length
-        if len(name) > 100:
-            return False, "Repository name must be 100 characters or less"
-
-        # Check for spaces
-        if " " in name:
-            return (
-                False,
-                "Repository name cannot contain spaces. Use hyphens (-) or underscores (_) instead.",
-            )
-
-        # Check for valid characters (alphanumeric, hyphens, underscores, periods)
-        if not re.match(r"^[a-zA-Z0-9._-]+$", name):
-            return (
-                False,
-                "Repository name can only contain letters, numbers, hyphens (-), underscores (_), and periods (.)",
-            )
-
-        # Check that it doesn't start or end with special characters
-        if re.match(r"^[._-]", name) or re.match(r"[._-]$", name):
-            return (
-                False,
-                "Repository name cannot start or end with hyphens, underscores, or periods",
-            )
-
-        return True, None
-
-    @classmethod
-    def validate_name_using_scitex(cls, name):
-        """
-        Validate project name using scitex.project validator.
-
-        Raises:
-            ValidationError: If name is invalid
-            ImportError: If scitex package is not installed
-        """
-        from django.core.exceptions import ValidationError
-
-        try:
-            from scitex.project import validate_name
-        except ImportError:
-            # Fall back to existing validator
-            return cls.validate_repository_name(name)
-
-        is_valid, error = validate_name(name)
-        if not is_valid:
-            raise ValidationError(error)
+        return validate_project_name(name)
 
     # ----------------------------------------
     # Name Conversion Methods
@@ -262,24 +208,25 @@ class ProjectMethodsMixin:
         if user == self.owner:
             return True
 
-        # Check if user is a collaborator
-        return self.memberships.filter(user=user).exists()
+        # Check if user is a collaborator whose access has not expired
+        from .project import active_membership_q
+
+        return self.memberships.filter(active_membership_q(), user=user).exists()
 
     def can_edit(self, user):
         """Check if user can edit this repository"""
-        from .project import ProjectMembership
+        from .project import ProjectMembership, active_membership_q
 
         if not user or not user.is_authenticated:
             return False
-
 
         # Owner can always edit
         if user == self.owner:
             return True
 
-        # Check collaborator permissions
+        # Check collaborator permissions (expired access grants nothing)
         try:
-            membership = self.memberships.get(user=user)
+            membership = self.memberships.get(active_membership_q(), user=user)
             return membership.permission_level in ["write", "admin"]
         except ProjectMembership.DoesNotExist:
             return False

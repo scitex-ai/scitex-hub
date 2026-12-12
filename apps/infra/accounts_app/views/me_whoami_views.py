@@ -48,6 +48,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from apps.client_ip import get_client_ip
 from apps.infra.accounts_app.auth import resolve_api_key
 from apps.infra.accounts_app.models import APIKey, UserProfile
 from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
@@ -57,7 +58,7 @@ INVALID = "invalid"
 EXPIRED = "expired"
 REVOKED = "revoked"
 
-_API_KEY_PREFIX = "scitex_"
+_API_KEY_PREFIX = "scitex_"  # pragma: allowlist secret
 
 
 def _unauthorized(reason: str) -> JsonResponse:
@@ -97,8 +98,14 @@ def _resolve_jwt(raw_token: str):
 
 
 def _active_plan_id(user):
-    """The user's active plan id (``SubscriptionPlan.plan_type``) or ``None``."""
+    """The user's plan id: an active paid subscription's, else the Cloud plan's.
+
+    Every account is on the SciTeX Cloud plan (settings.CLOUD_PLAN, "free")
+    unless a legacy subscription row is active; ``None`` read as "no plan"
+    and contradicted every page that says the account is on the free plan.
+    """
     from apps.infra.public_app.models import Subscription
+    from apps.infra.public_app.plan_facts import plan_facts
 
     subscription = (
         Subscription.objects.filter(
@@ -110,7 +117,13 @@ def _active_plan_id(user):
         .order_by("-created_at")
         .first()
     )
-    return subscription.plan.plan_type if subscription else None
+    return subscription.plan.plan_type if subscription else plan_facts(user).id
+
+
+def _plans_offered(user) -> list[dict]:
+    from apps.infra.public_app.plan_facts import plan_facts, plans_payload
+
+    return plans_payload(plan_facts(user))
 
 
 def _identity_payload(user, api_key: APIKey | None) -> dict:
@@ -122,6 +135,8 @@ def _identity_payload(user, api_key: APIKey | None) -> dict:
         "is_staff": bool(user.is_staff),
         "is_superuser": bool(user.is_superuser),
         "plan": _active_plan_id(user),
+        # The plans offered (settings.CLOUD_PLAN); null amounts = to be announced.
+        "plans": _plans_offered(user),
         "key_id": api_key.id if api_key is not None else None,
         "expires_at": expires_at.isoformat() if expires_at else None,
     }
@@ -138,7 +153,7 @@ def api_me(request):
         if scheme != "Bearer" or not credential:
             return _unauthorized(INVALID)
         if credential.startswith(_API_KEY_PREFIX):
-            api_key, reason = resolve_api_key(credential)
+            api_key, reason = resolve_api_key(credential, get_client_ip(request))
             if api_key is None:
                 return _unauthorized(reason)
             if not api_key.user.is_active:

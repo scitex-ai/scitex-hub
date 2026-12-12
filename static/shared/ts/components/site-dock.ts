@@ -10,10 +10,12 @@
  * 2. Drag: the grabber moves the dock anywhere in the viewport. The position is
  *    remembered per device in localStorage. Dropping the dock back at the
  *    bottom, or Escape on the grabber, docks it again.
- * 3. Minimize: one tap / click on the grip collapses the dock
- *    to a grip pill; tapping the pill restores it. Enter / Space on the grip
+ * 3. Minimize: the dock starts collapsed to a grip pill so it never covers
+ *    page content by default; one tap / click on the pill restores it and
+ *    one tap on the grip collapses it again. Enter / Space on the grip
  *    toggles. A press that travels TAP_SLOP_PX is a drag and never toggles.
- *    Remembered per device.
+ *    Remembered per device. A press on the page, or following a dock link,
+ *    collapses it again (_site-dock/outside-press.ts).
  * 4. Back / Forward: history.back() / history.forward(), enabled from the
  *    in-site history stack (_site-dock/history-stack.ts). Where the browser has
  *    the Navigation API its canGoBack / canGoForward answer is used directly.
@@ -36,6 +38,7 @@ import {
   PHONE_MAX_WIDTH,
 } from "./_site-dock/content-scroll";
 import { enforceDockBoundary } from "./_site-dock/dock-boundary";
+import { initFavoritesMenu } from "./_site-dock/favorites-menu";
 import {
   FOCUS_AVOID_CLASS,
   FOCUS_SHIFT_VAR,
@@ -50,6 +53,8 @@ import {
   setMinimized,
   syncDockHeight,
 } from "./_site-dock/minimize";
+import { initOutsidePressCollapse } from "./_site-dock/outside-press";
+import { mirrorDockStateToRoot } from "./_site-dock/root-state";
 import {
   type DockPosition,
   clampDockToViewport,
@@ -128,7 +133,12 @@ class SiteDock {
     if (this.dock.parentElement !== document.body) {
       document.body.appendChild(this.dock);
     }
-    if (readMinimized()) setMinimized(this.dock, true);
+    // Page-wide CSS reads the dock state from <html>, never via :has()
+    // (_site-dock/root-state.ts).
+    mirrorDockStateToRoot(this.dock);
+    // The template renders the pill (no open-dock flash over the page);
+    // apply the saved preference without rewriting it.
+    setMinimized(this.dock, readMinimized(), false);
     this.restorePosition();
     syncDockHeight(this.dock);
     window.addEventListener("resize", () => {
@@ -165,8 +175,11 @@ class SiteDock {
       setMinimized(this.dock, true, false);
       this.avoidFocusedControl(document.activeElement);
     });
+    // A press on the page closes the open dock (it is a menu, not a panel).
+    initOutsidePressCollapse(this.dock, () => this.toggleMinimized(true));
     this.initHistory();
     initChatPanel(this.dock);
+    initFavoritesMenu(this.dock);
   }
 
   /* ── Keyboard focus visibility ──────────────────────────── */

@@ -5,6 +5,12 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
+# Re-exported for existing ``from apps.infra.auth_app.models import ...`` users.
+from apps.infra.auth_app.academic_domains import (  # noqa: F401
+    JAPANESE_ACADEMIC_DOMAINS,
+    is_japanese_academic_email,
+)
+
 # Account-linking tables (scitex.ai identity: one verified address -> one
 # human -> many provider identities). They live in their own package next to
 # the logic that uses them; re-exported here because Django's app registry
@@ -15,49 +21,18 @@ from apps.infra.auth_app.account_linking.models import (  # noqa: F401
     VerifiedEmail,
 )
 
-# Japanese Academic domains to recognize
-JAPANESE_ACADEMIC_DOMAINS = [
-    # Japanese Academic (.ac.jp) - All academic institutions
-    ".ac.jp",
-    ".u-tokyo.ac.jp",
-    ".kyoto-u.ac.jp",
-    ".osaka-u.ac.jp",
-    ".tohoku.ac.jp",
-    ".nagoya-u.ac.jp",
-    ".kyushu-u.ac.jp",
-    ".hokudai.ac.jp",
-    ".tsukuba.ac.jp",
-    ".hiroshima-u.ac.jp",
-    ".kobe-u.ac.jp",
-    ".waseda.jp",
-    ".keio.ac.jp",
-    # Government Research Institutions (.go.jp)
-    ".go.jp",  # Broader government research support
-    ".riken.jp",
-    ".aist.go.jp",
-    ".nict.go.jp",
-    ".jaxa.jp",
-    ".jst.go.jp",
-    ".nims.go.jp",
-    ".nies.go.jp",
-]
+# Linked accounts a person switches between (header menu), and the audit log
+# of every link, unlink and switch. See account_switching/__init__.py.
+from apps.infra.auth_app.account_switching.models import (  # noqa: F401
+    AccountLink,
+    AccountSwitchEvent,
+)
 
-
-def is_japanese_academic_email(email):
-    """Check if email belongs to Japanese academic institution"""
-    if not email:
-        return False
-    try:
-        domain = email.lower().split("@")[1]
-        # Check if domain matches exactly or ends with the academic domain
-        for academic_domain in JAPANESE_ACADEMIC_DOMAINS:
-            # Remove leading dot for exact matching
-            clean_domain = academic_domain.lstrip(".")
-            if domain == clean_domain or domain.endswith(academic_domain):
-                return True
-        return False
-    except (IndexError, AttributeError):
-        return False
+# Its own module, next to the code that writes it; re-exported so Django's app
+# registry (which only auto-imports ``<app>.models``) sees the table.
+from apps.infra.auth_app.mail_delivery_record import (  # noqa: F401
+    MailDeliveryAttempt,
+)
 
 
 class UserProfile(models.Model):
@@ -442,52 +417,6 @@ class EmailVerification(models.Model):
             return True
 
 
-# Signal handlers for automatic profile creation and Gitea sync
-class AuthenticatedDevice(models.Model):
-    """
-    Tracks which users have authenticated on a specific device/browser.
-    Enables multi-account switching like Google/GitHub.
-    """
-
-    device_id = models.CharField(
-        max_length=64,
-        unique=True,
-        db_index=True,
-        help_text="Unique identifier for this browser/device",
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    last_used = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["-last_used"]
-
-    def __str__(self):
-        return f"Device {self.device_id[:8]}..."
-
-
-class DeviceAccount(models.Model):
-    """
-    Links a user account to a device.
-    Allows switching between accounts authenticated on same device.
-    """
-
-    device = models.ForeignKey(
-        AuthenticatedDevice, on_delete=models.CASCADE, related_name="accounts"
-    )
-    user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="authenticated_devices"
-    )
-    authenticated_at = models.DateTimeField(auto_now_add=True)
-    last_used = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        unique_together = ("device", "user")
-        ordering = ["-last_used"]
-
-    def __str__(self):
-        return f"{self.user.username} on device {self.device.device_id[:8]}..."
-
-
 class LoginHistory(models.Model):
     """
     Tracks all user login events for security auditing.
@@ -537,12 +466,11 @@ class LoginHistory(models.Model):
         Usage:
             LoginHistory.log_login(user, request, method='email')
         """
-        # Get IP address (handle proxies)
-        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-        if x_forwarded_for:
-            ip_address = x_forwarded_for.split(",")[0].strip()
-        else:
-            ip_address = request.META.get("REMOTE_ADDR")
+        from apps.client_ip import UNKNOWN_IP, get_client_ip
+
+        ip_address = get_client_ip(request)
+        if ip_address == UNKNOWN_IP:
+            ip_address = None
 
         # Get user agent
         user_agent = request.META.get("HTTP_USER_AGENT", "")[:500]  # Limit length
@@ -555,68 +483,3 @@ class LoginHistory(models.Model):
             success=success,
             failure_reason=failure_reason,
         )
-
-
-import logging
-
-from django.contrib.auth.signals import user_logged_in
-from django.db.models.signals import post_save, pre_delete
-from django.dispatch import receiver
-
-logger = logging.getLogger(__name__)
-
-
-@receiver(post_save, sender=User)
-def create_user_profile(sender, instance, created, **kwargs):
-    """Automatically create UserProfile when User is created"""
-    if created:
-        UserProfile.objects.create(user=instance)
-
-
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save UserProfile when User is saved"""
-    if hasattr(instance, "auth_profile"):
-        instance.auth_profile.save()
-
-
-@receiver(pre_delete, sender=User)
-def delete_gitea_user(sender, instance, **kwargs):
-    """Delete corresponding Gitea user when Django user is deleted"""
-    try:
-        from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
-
-        client = GiteaClient()
-        client.delete_user(instance.username)
-        logger.info(f"Deleted Gitea user: {instance.username}")
-    except GiteaAPIError as e:
-        logger.warning(f"Failed to delete Gitea user {instance.username}: {e}")
-    except Exception as e:
-        logger.error(f"Error deleting Gitea user {instance.username}: {e}")
-
-
-@receiver(user_logged_in)
-def log_user_login(sender, request, user, **kwargs):
-    """Automatically log when a user logs in"""
-    try:
-        # Determine login method
-        method = "email"  # Default
-        if hasattr(request, "session"):
-            # Check if this was a social login
-            sociallogin = request.session.get("socialaccount_sociallogin")
-            if sociallogin:
-                provider = sociallogin.get("account", {}).get("provider", "")
-                if provider in ["google", "github"]:
-                    method = provider
-
-        LoginHistory.log_login(user, request, method=method)
-
-        # Also update UserProfile login tracking
-        if hasattr(user, "auth_profile"):
-            user.auth_profile.last_login_at = timezone.now()
-            user.auth_profile.total_login_count += 1
-            user.auth_profile.save(update_fields=["last_login_at", "total_login_count"])
-
-        logger.info(f"Login recorded: {user.username} via {method}")
-    except Exception as e:
-        logger.error(f"Failed to log login for {user.username}: {e}")

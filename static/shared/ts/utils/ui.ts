@@ -5,6 +5,25 @@
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
+export interface ToastOptions {
+  /**
+   * Place the notice just below the site header (never over its controls),
+   * in the brand look (navy with a gold edge). Omitted: the classic
+   * top-right box, unchanged for every existing caller.
+   */
+  belowHeader?: boolean;
+}
+
+const BELOW_HEADER_GAP_PX = 8;
+const HEADER_FALLBACK_PX = 16;
+
+/** Bottom edge of the site header, or a small inset when there is none. */
+export function headerBottomPx(): number {
+  const header = document.querySelector(".global-header");
+  const bottom = header ? header.getBoundingClientRect().bottom : 0;
+  return bottom > 0 ? bottom + BELOW_HEADER_GAP_PX : HEADER_FALLBACK_PX;
+}
+
 /**
  * Show a toast notification
  */
@@ -12,10 +31,37 @@ export function showToast(
   message: string,
   type: ToastType = "info",
   duration: number = 5000,
+  options: ToastOptions = {},
 ): void {
   const toast = document.createElement("div");
-  toast.className = `alert alert-${type === "error" ? "danger" : type} alert-dismissible fade show`;
   toast.setAttribute("role", "alert");
+  if (options.belowHeader) {
+    toast.className = "stx-toast stx-toast--below-header";
+    toast.textContent = message;
+    toast.style.cssText = `
+        position: fixed;
+        top: ${headerBottomPx()}px;
+        left: 16px;
+        right: 16px;
+        margin-left: auto;
+        max-width: 360px;
+        z-index: 1000;
+        box-sizing: border-box;
+        padding: 12px 16px;
+        border-radius: 10px;
+        border-left: 3px solid var(--stx-accent, #b8956a);
+        background: var(--stx-navy-900, #1a2a40);
+        color: #ffffff;
+        font-size: 0.9rem;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    `;
+    toast.addEventListener("click", () => toast.remove());
+    document.body.appendChild(toast);
+    if (duration > 0) setTimeout(() => toast.remove(), duration);
+    return;
+  }
+  toast.className = `alert alert-${type === "error" ? "danger" : type} alert-dismissible fade show`;
   toast.style.cssText = `
         position: fixed;
         top: 20px;

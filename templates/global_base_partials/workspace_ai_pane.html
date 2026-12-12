@@ -1,4 +1,4 @@
-{% load static %}
+{% load static i18n %}
 
 {% if user.is_authenticated %}
     <div class="ws-ai-pane"
@@ -65,11 +65,12 @@
                         </div>
                     </div>
                     <div class="stx-shell-ai-input-area" style="position:relative">
-                        <span id="stx-shell-ai-model-badge" class="stx-shell-ai-model-badge"></span>
+                        {% include "scitex_sdk/ui/_assistant_status.html" %}
                         <div id="stx-shell-ai-image-previews" class="stx-shell-ai-image-previews"></div>
                         <div class="stx-shell-ai-input-wrap">
                             <textarea id="stx-shell-ai-input"
                                       class="stx-shell-ai-input"
+                                      {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
                                       rows="1"
                                       placeholder="Ask anything"
                                       autocomplete="off"></textarea>

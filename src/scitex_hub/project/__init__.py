@@ -20,6 +20,15 @@ Sandboxed file-operation handlers (async, used by MCP tools) live in
 from __future__ import annotations
 
 from .._mcp_tools.api import _make_request
+from ._naming import suggest_project_name, validate_project_name
+
+
+def _require_valid_name(name: str) -> None:
+    """Refuse an invalid name before the server call, with the same message."""
+    valid, error = validate_project_name(name)
+    if not valid:
+        raise ValueError(error)
+
 
 #: Top-level project categories. Currently only ``"app"`` adds non-default
 #: semantics (sets ``is_app=True`` server-side + auto-suffixes the name with
@@ -111,6 +120,7 @@ def project_create(
         raise ValueError(
             f"app_category is only valid when category='app'; got category={category!r}"
         )
+    _require_valid_name(name)
 
     payload: dict[str, object] = {
         "name": name,
@@ -152,7 +162,11 @@ def project_rename(slug: str, new_name: str) -> dict:
 
     Returns:
         Dict with updated project info.
+
+    Raises:
+        ValueError: ``new_name`` is not a valid project name.
     """
+    _require_valid_name(new_name)
     result = _make_request(
         "POST",
         f"/api/v1/projects/{slug}/rename/",
@@ -162,5 +176,16 @@ def project_rename(slug: str, new_name: str) -> dict:
         return result
     raise RuntimeError(result.get("error", "Failed to rename project"))
 
+
+__all__ = [
+    "APP_NAME_SUFFIX",
+    "PROJECT_CATEGORIES",
+    "project_create",
+    "project_delete",
+    "project_list",
+    "project_rename",
+    "suggest_project_name",
+    "validate_project_name",
+]
 
 # EOF

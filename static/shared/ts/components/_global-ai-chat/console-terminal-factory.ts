@@ -8,6 +8,10 @@
 import { registerZoomZone } from "../context-zoom";
 import { uploadFiles } from "../../utils/file-upload";
 import { speakText } from "./speech";
+import {
+  nextReconnectDelay,
+  stoppedReconnectMessage,
+} from "./console-reconnect-policy";
 
 export interface TerminalInstance {
   terminal: any;
@@ -16,6 +20,10 @@ export interface TerminalInstance {
   connected: boolean;
   resizeObserver: ResizeObserver | null;
   resizeTimeout: ReturnType<typeof setTimeout> | null;
+  /** Consecutive failed reconnects since the last successful open. */
+  reconnectAttempt?: number;
+  reconnectTimer?: ReturnType<typeof setTimeout>;
+  manualSession?: { projectId: string; name: string };
 }
 
 // @xterm/xterm >= 5.5 keeps its font-measurement container inside the
@@ -92,6 +100,7 @@ export function createTerminalInstance(
   container: HTMLElement,
   TerminalClass: any,
   FitAddonClass: any,
+  manualSession?: TerminalInstance["manualSession"],
 ): TerminalInstance | null {
   if (!TerminalClass) return null;
 
@@ -112,6 +121,7 @@ export function createTerminalInstance(
     connected: false,
     resizeObserver: null,
     resizeTimeout: null,
+    manualSession,
   };
 
   if (FitAddonClass) {
@@ -138,8 +148,10 @@ export function createTerminalInstance(
     if (inst.ws?.readyState === WebSocket.OPEN) inst.ws.send(data);
   });
 
-  setupDropHandlers(container, inst);
-  setupRightClickHandler(container, inst);
+  if (!manualSession) {
+    setupDropHandlers(container, inst);
+    setupRightClickHandler(container, inst);
+  }
   setupClipboardHandler(terminal, inst);
   setupZoom(container, inst);
 
@@ -153,19 +165,24 @@ export function connectInstance(
     state: "connecting" | "connected" | "disconnected" | "error",
   ) => void,
 ): void {
-  if (inst.connected || !inst.terminal) return;
+  if (inst.ws || !inst.terminal) return;
   onStatusChange?.("connecting");
 
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const projectId =
-    document.querySelector<HTMLElement>(".project-selector-btn")?.dataset
-      .activeProjectId || "0";
-  const url = `${proto}//${window.location.host}/ws/console/terminal/?project_id=${projectId}`;
+    inst.manualSession?.projectId ??
+    (document.querySelector<HTMLElement>(".project-selector-btn")?.dataset
+      .activeProjectId ||
+      "0");
+  const params = new URLSearchParams({ project_id: projectId });
+  if (inst.manualSession) params.set("session", inst.manualSession.name);
+  const url = `${proto}//${window.location.host}/ws/console/terminal/?${params}`;
 
   inst.ws = new WebSocket(url);
 
   inst.ws.onopen = () => {
     inst.connected = true;
+    inst.reconnectAttempt = 0;
     onStatusChange?.("connected");
     sendResizeForInstance(inst);
   };
@@ -175,7 +192,7 @@ export function connectInstance(
   let writeRaf = 0;
   inst.ws.onmessage = (ev) => {
     const data: string = ev.data;
-    const processed = handleOscEscapes(data, inst);
+    const processed = inst.manualSession ? data : handleOscEscapes(data, inst);
     if (processed) {
       writeBuf += processed;
       if (!writeRaf) {
@@ -192,12 +209,23 @@ export function connectInstance(
 
   inst.ws.onclose = (ev) => {
     inst.connected = false;
+    inst.ws = null;
     onStatusChange?.(ev.code === 1000 ? "disconnected" : "error");
-    // Always reconnect — broker keeps shells alive and replays scrollback
-    setTimeout(
-      () => connectInstance(inst, onStatusChange),
-      ev.code === 1000 ? 1000 : 3000,
-    );
+    // The broker keeps shells alive and replays scrollback, so transient
+    // closes reconnect with backoff; permanent declines stop here.
+    const attempt = inst.reconnectAttempt ?? 0;
+    const delay = nextReconnectDelay(ev.code, attempt);
+    if (delay === null) {
+      inst.terminal?.write(
+        `\r\n\x1b[1;33m${stoppedReconnectMessage(ev.code)}\x1b[0m\r\n`,
+      );
+      return;
+    }
+    inst.reconnectAttempt = attempt + 1;
+    inst.reconnectTimer = setTimeout(() => {
+      inst.reconnectTimer = undefined;
+      connectInstance(inst, onStatusChange);
+    }, delay);
   };
 
   // Project switch handled by console-mode.ts via setupProjectSwitchHandler
@@ -220,10 +248,25 @@ export function sendResizeForInstance(inst: TerminalInstance): void {
   }
 }
 
+export function disconnectInstance(inst: TerminalInstance): void {
+  if (inst.reconnectTimer) clearTimeout(inst.reconnectTimer);
+  inst.reconnectTimer = undefined;
+  inst.reconnectAttempt = 0;
+  if (inst.ws) {
+    inst.ws.onclose = null;
+    inst.ws.onmessage = null;
+    inst.ws.onerror = null;
+    inst.ws.onopen = null;
+    inst.ws.close();
+    inst.ws = null;
+  }
+  inst.connected = false;
+}
+
 export function destroyInstance(inst: TerminalInstance): void {
   inst.resizeObserver?.disconnect();
   if (inst.resizeTimeout) clearTimeout(inst.resizeTimeout);
-  inst.ws?.close();
+  disconnectInstance(inst);
   inst.terminal?.dispose();
 }
 

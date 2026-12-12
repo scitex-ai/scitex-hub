@@ -45,7 +45,7 @@ class ServiceListAPI(ProjectServiceAPIView):
                         "service_id": "uuid",
                         "service_type": "tensorboard",
                         "port": 10100,
-                        "url": "/username/project/?port=10100",
+                        "url": "/username/project/jupyter/",
                         "status": "running",
                         "started_at": "2025-11-26T00:00:00Z",
                         "uptime": 3600
@@ -73,12 +73,15 @@ class ServiceListAPI(ProjectServiceAPIView):
 
             service_data = []
             for service in services:
+                # Honest status: SLURM state + health probe, not a stored flag.
+                if manager.refresh_status(service) not in ("starting", "running"):
+                    continue
                 service_data.append(
                     {
                         "service_id": str(service.service_id),
                         "service_type": service.service_type,
                         "port": service.port,
-                        "url": f"/{username}/{project_slug}/?port={service.port}",
+                        "url": f"/{username}/{project_slug}/{service.service_type}/",
                         "status": service.status,
                         "started_at": service.started_at.isoformat(),
                         "uptime": service.uptime,
@@ -113,23 +116,13 @@ def service_types_api(request):
             ]
         }
     """
+    # Only types with a working launcher (see project_service_manager).
     service_types = [
-        {
-            "id": "tensorboard",
-            "name": "TensorBoard",
-            "description": "TensorFlow visualization tool for training metrics",
-        },
         {
             "id": "jupyter",
             "name": "Jupyter Lab",
-            "description": "Interactive Python notebook environment",
+            "description": "Interactive Python notebook environment (SLURM job)",
         },
-        {
-            "id": "mlflow",
-            "name": "MLflow",
-            "description": "Machine learning experiment tracking",
-        },
-        {"id": "streamlit", "name": "Streamlit", "description": "Data app framework"},
     ]
 
     return Response({"success": True, "service_types": service_types})

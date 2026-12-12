@@ -1,0 +1,32 @@
+{% load i18n %}
+{% comment %}
+  Every provider's section, from the SDK API catalogue the Hub aggregates
+  (services.api_catalog; rule API-P001: each package provides its own
+  operations, the Hub only dispatches). One row per section, its operations
+  listed underneath, each linking to its own page.
+{% endcomment %}
+<section id="operations" class="api-section api-ops" data-api-operations>
+    <h2>{% trans "Operations by package" %}</h2>
+    {% if api_sections %}
+        <p class="api-lead">
+            {% blocktrans trimmed with key=api_key_env %}
+                Each package provides its own operations; every one is the same call over REST, the
+                Python client, the CLI and MCP. Examples read your key from <code>${{ key }}</code>.
+            {% endblocktrans %}
+        </p>
+        {% for pkg in api_sections %}
+            <div class="api-ops-package" id="package-{{ pkg.package }}">
+                <h3><a href="{{ pkg.docs_path }}">{{ pkg.title }}</a> <code class="api-ops-base">{{ pkg.base_path }}</code></h3>
+                <ul class="api-ops-toc">
+                    {% for op in pkg.operations %}
+                        <li><a href="{{ op.docs_path }}"><span class="method method-{{ op.method|lower }}">{{ op.method }}</span> <code>{{ op.path }}</code></a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+        <p class="api-ops-foot">
+            {% trans "Machine-readable:" %} <a href="{% url 'public_app:api_catalog_json' %}">catalog.json</a>
+            · {% trans "Python client and CLI:" %} <code>pip install scitex-sdk</code>
+        </p>
+    {% endif %}
+</section>

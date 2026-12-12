@@ -3,9 +3,10 @@ Collaboration Models
 Contains: ProjectWatch, ProjectStar, ProjectFork, ProjectInvitation
 """
 
-from django.db import models
-from django.contrib.auth.models import User
 from datetime import timedelta
+
+from django.contrib.auth.models import User
+from django.db import models
 from django.utils import timezone
 
 
@@ -187,11 +188,19 @@ class ProjectInvitation(models.Model):
         return timezone.now() > self.expires_at and self.status == "pending"
 
     def accept(self):
-        """Accept invitation and create membership."""
+        """Accept invitation and create membership.
+
+        Raises ``spend_app.services.gate.Refused`` when the project already has
+        ``max_collaborators_per_project`` members (the owner's quota).
+        """
         if self.status != "pending":
             return False
 
+        from apps.infra.spend_app.services import gate
+
         from ..repository.project import ProjectMembership
+
+        gate.check_collaborator_quota(self.project)
 
         ProjectMembership.objects.create(
             project=self.project,

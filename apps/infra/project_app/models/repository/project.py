@@ -3,6 +3,8 @@ Repository Project Models
 Contains: Project, ProjectMembership
 """
 
+import uuid
+
 from django.contrib.auth.models import User
 from django.db import models
 
@@ -51,12 +53,30 @@ class ProjectMembership(models.Model):
         blank=True,
         related_name="project_invitations_sent",
     )
+    # Time-boxed access (guest invitations). NULL = no end date. An expired
+    # row grants nothing (see active_membership_q) and is deleted lazily by
+    # project_app.services.guest_access.expire_due_access.
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
         unique_together = ("project", "user")
 
     def __str__(self):
         return f"{self.user.username} - {self.project.name} ({self.role})"
+
+
+def active_membership_q(prefix: str = ""):
+    """``Q`` matching memberships that still grant access (not expired).
+
+    ``prefix`` is the lookup path to the membership, e.g. ``"memberships__"``
+    when filtering projects.
+    """
+    from django.db.models import Q
+    from django.utils import timezone
+
+    return Q(**{f"{prefix}expires_at__isnull": True}) | Q(
+        **{f"{prefix}expires_at__gt": timezone.now()}
+    )
 
 
 class Project(
@@ -86,8 +106,19 @@ class Project(
     ]
 
     # Basic Information
+    # The identifier: owner/name, part of the URL, GitHub repository-name
+    # rules (scitex_hub.project.validate_project_name). Never free text.
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, default="project")
+    # Optional human-readable label ("Record Forward, Verify Backward").
+    # Free text belongs here, never in ``name``.
+    title = models.CharField(
+        max_length=200,
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Optional readable title; the name stays the identifier",
+    )
     description = models.TextField()
     owner = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="project_app_owned_projects"
@@ -223,6 +254,22 @@ class Project(
     last_activity = models.DateTimeField(
         auto_now=True, help_text="Last activity in project directory"
     )
+    # True from the first save of a /new/ creation until its last step (the
+    # template, the starter run, the claims) has finished. The row is visible
+    # to other requests from its first save, so apps opened in that window
+    # are shown a "Preparing your project" page instead of a half-made
+    # workspace (services.project_readiness). db_default keeps code that does
+    # not know the column able to insert rows.
+    preparing = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="The project is still being created",
+    )
+
+    # Immutable public identity (API contract v1, decision 2): the handle
+    # owner/slug can be renamed, this cannot. Exposed as ``prj_<hex>``.
+    # Added by migrations 0045-0047 (nullable -> per-row backfill -> unique).
+    uid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 
     # SciTeX Integration (scitex.project package)
     scitex_project_id = models.CharField(
@@ -372,13 +419,34 @@ class Project(
     def __str__(self):
         return self.name
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        # Remember the stored name so save() checks only a new or changed one:
+        # a row created before the rule can still be saved for other edits.
+        instance._stored_name = instance.__dict__.get("name")
+        return instance
+
     def save(self, *args, **kwargs):
+        if self._state.adding or (
+            "name" in self.__dict__
+            and self.name != getattr(self, "_stored_name", self.name)
+        ):
+            from django.core.exceptions import ValidationError
+
+            from scitex_hub.project import validate_project_name
+
+            valid, error = validate_project_name(self.name)
+            if not valid:
+                raise ValidationError({"name": error})
         if not self.slug:
             self.slug = self.generate_unique_slug(self.name, owner=self.owner)
         # Home project is always private
         if self.is_home:
             self.visibility = "private"
         super().save(*args, **kwargs)
+        if "name" in self.__dict__:
+            self._stored_name = self.name
 
     def delete(self, *args, **kwargs):
         if self.is_home:

@@ -15,10 +15,32 @@ from django.urls import path
 
 from . import api_views, views
 from .account_linking import views as account_linking_views
+from .account_switching import views as account_switching_views
 
 app_name = "auth_app"
 
 urlpatterns = [
+    # Linked accounts and switching between them (header menu).
+    path(
+        "accounts/",
+        account_switching_views.linked_accounts_page,
+        name="linked_accounts",
+    ),
+    path(
+        "accounts/link/",
+        account_switching_views.link_account,
+        name="link_account",
+    ),
+    path(
+        "accounts/unlink/",
+        account_switching_views.unlink_account,
+        name="unlink_account",
+    ),
+    path(
+        "accounts/switch/",
+        account_switching_views.switch_account,
+        name="switch_account",
+    ),
     # Identity surface for the cards board — "who is this session?".
     path(
         "api/whoami/",
@@ -69,13 +91,6 @@ urlpatterns = [
         name="api_save_theme",
     ),
     path("api/get-theme/", views.api_get_theme_preference, name="api_get_theme"),
-    # Account switcher (multi-account support)
-    path("switch/<int:user_id>/", views.switch_account, name="switch_account"),
-    path(
-        "api/authenticated-accounts/",
-        views.get_authenticated_accounts,
-        name="api_authenticated_accounts",
-    ),
 ]
 
 # EOF

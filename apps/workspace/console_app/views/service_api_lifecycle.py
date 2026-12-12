@@ -5,6 +5,7 @@ API views for Project Service lifecycle management (start/stop).
 
 import json
 import logging
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import JsonResponse
@@ -13,6 +14,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 
 from apps.infra.project_app.models.repository.project import Project
+from apps.infra.spend_app.services.gate import Refused, refusal_json
 from apps.workspace.console_app.services.project_service_manager import (
     ProjectServiceManager,
 )
@@ -37,7 +39,7 @@ class ServiceStartAPI(ProjectServiceAPIView):
 
         Request body:
             {
-                "service_type": "tensorboard",  # or "jupyter", "mlflow", etc.
+                "service_type": "jupyter",
                 "config": {}  # Optional service configuration
             }
 
@@ -45,10 +47,10 @@ class ServiceStartAPI(ProjectServiceAPIView):
             {
                 "success": true,
                 "service_id": "uuid",
-                "service_type": "tensorboard",
-                "port": 10100,
-                "url": "/username/project/?port=10100",
-                "status": "running"
+                "service_type": "jupyter",
+                "port": 18800,
+                "url": "/username/project/jupyter/",
+                "status": "starting"  # "running" only once SLURM + probe agree
             }
         """
         try:
@@ -76,8 +78,8 @@ class ServiceStartAPI(ProjectServiceAPIView):
                 config=config,
             )
 
-            # Build URL
-            service_url = f"/{username}/{project_slug}/?port={service.port}"
+            # The hub proxy is the only way in; no port is exposed.
+            service_url = f"/{username}/{project_slug}/{service.service_type}/"
 
             return JsonResponse(
                 {
@@ -90,6 +92,8 @@ class ServiceStartAPI(ProjectServiceAPIView):
                 }
             )
 
+        except Refused as e:
+            return refusal_json(e)
         except PermissionDenied as e:
             return JsonResponse({"success": False, "error": str(e)}, status=403)
         except ValidationError as e:

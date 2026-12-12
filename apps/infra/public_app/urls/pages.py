@@ -17,6 +17,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from .. import views
+from ..views import api_reference
 
 urlpatterns = [
     # SEO files
@@ -72,10 +73,51 @@ urlpatterns = [
     path("billing/portal/", views.open_billing_portal, name="billing_portal"),
     # Demo page
     path("demo/", views.demo, name="demo"),
+    # Stable paper addresses (SCITEX_HUB_PUBLISHED_PAPERS); registered here,
+    # before the <str:username>/ catch-all, which also reserves "papers".
+    path("papers/<path:alias>/", views.paper_alias, name="paper_alias"),
     # Web API documentation
     path("docs/web-api/", views.api_docs, name="api_docs"),
     path("docs/web-api/skill/", views.api_docs_skill, name="api_docs_skill"),
     path("docs/web-api/catalog.json", views.api_docs_catalog, name="api_docs_catalog"),
+    path(
+        "docs/web-api/operations.json",
+        api_reference.legacy_operations_json,
+        name="api_docs_operations",
+    ),
+    # API and skills reference: one URL shape for both, keyed by the
+    # providing distribution (scitex-sdk api_docs_path / skill_docs_path).
+    path("docs/api/", api_reference.api_index, name="api_index"),
+    path(
+        "docs/api/catalog.json",
+        api_reference.api_catalog_json,
+        name="api_catalog_json",
+    ),
+    path(
+        "docs/api/<str:distribution>/",
+        api_reference.api_section,
+        name="api_section",
+    ),
+    path(
+        "docs/api/<str:distribution>/catalog.json",
+        api_reference.api_catalog_json,
+        name="api_section_json",
+    ),
+    path(
+        "docs/api/<str:distribution>/<str:operation_id>/",
+        api_reference.api_operation,
+        name="api_operation",
+    ),
+    path(
+        "docs/skills/<str:distribution>/",
+        api_reference.skills_index,
+        name="skills_index",
+    ),
+    path(
+        "docs/skills/<str:distribution>/<str:namespace>/<str:name>/",
+        api_reference.skill_page,
+        name="skill_page",
+    ),
     path(
         "docs/web-api/<str:section>/",
         views.api_docs_section,

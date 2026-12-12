@@ -157,7 +157,8 @@ class Command(BaseCommand):
                 owner=user,
                 slug="default-project",
                 defaults={
-                    "name": "Default Project",
+                    "name": "default-project",
+                    "title": "Default Project",
                     "description": "Default project for testing and development.",
                     "visibility": "public",
                 },

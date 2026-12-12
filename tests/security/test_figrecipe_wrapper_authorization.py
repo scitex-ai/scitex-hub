@@ -394,10 +394,12 @@ def test_caller_supplied_working_dir_is_overwritten_with_the_own_project(
 ):
     # Arrange
     url = MOUNT + "api/tree"
+    own_file = caller_project_dir / "my-figrecipe-workspace.txt"
+    own_file.write_text(CALLER_SENTINEL, encoding="utf-8")
     # Act
     response = client.get(url, {"working_dir": "/tmp"})
-    # Assert — the listing is rooted at the caller's OWN project, never /tmp
-    assert json.loads(response.content)["working_dir"] == str(caller_project_dir)
+    # Assert
+    assert own_file.name in {entry["path"] for entry in response.json()["tree"]}
 
 
 def test_caller_supplied_working_dir_never_lists_the_requested_directory(client):

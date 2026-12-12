@@ -3,6 +3,7 @@
 # File: /home/ywatanabe/proj/scitex-hub/apps/docs_app/urls.py
 
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
@@ -24,6 +25,16 @@ urlpatterns = [
     path("api/", views.docs_api, name="api"),
     # Raw Sphinx HTML for iframe embedding (no Django template wrapping)
     path("sphinx/<str:module>/", views.sphinx_raw, name="sphinx_raw"),
+    # A package root without its trailing slash must reach the route above.
+    # Without this, the generic "<module>/<page>" route below captures it as
+    # module="sphinx", which resolves to no documentation and answers 503.
+    path(
+        "sphinx/<str:module>",
+        RedirectView.as_view(
+            pattern_name="docs_app:sphinx_raw", permanent=True, query_string=True
+        ),
+        name="sphinx_raw_root",
+    ),
     path("sphinx/<str:module>/<path:page>", views.sphinx_raw, name="sphinx_raw_page"),
     # Serve specific documentation pages (for Sphinx assets)
     path("<str:module>/<path:page>", views.docs_page, name="page"),

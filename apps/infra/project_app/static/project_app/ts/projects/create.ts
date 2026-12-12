@@ -95,6 +95,12 @@
 
   // Prevent form submission if name is not available
   form?.addEventListener("submit", function (e: Event) {
+    // One creation per page: a second submit (double click, Enter) would
+    // race the first for the same name.
+    if (isSubmitting) {
+      e.preventDefault();
+      return;
+    }
     const name = nameInput?.value.trim();
     if (!name) {
       e.preventDefault();
@@ -123,6 +129,72 @@
       );
       return;
     }
+    showCreationProgress();
+  });
+
+  // =============================================================================
+  // Creation progress (hub#1273): a template project takes 20-40 s to build.
+  // Show that it is working, count the seconds, say so when it runs long, and
+  // block a second submit (which would race the first for the same name).
+  // =============================================================================
+
+  const progressPanel = document.getElementById(
+    "create-progress",
+  ) as HTMLElement | null;
+  let progressTimer: number | undefined;
+  let isSubmitting = false;
+  let idleButtonLabel = "";
+
+  // The button itself says it is working (spinner + label), so the feedback
+  // sits where the user just clicked even when the panel is below the fold.
+  function setButtonBusy(busy: boolean): void {
+    if (!submitButton) return;
+    if (busy) {
+      idleButtonLabel = submitButton.textContent || "";
+      const spinner = document.createElement("span");
+      spinner.className = "create-submit-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      submitButton.replaceChildren(
+        spinner,
+        document.createTextNode(
+          submitButton.dataset.busyLabel || idleButtonLabel,
+        ),
+      );
+      submitButton.disabled = true;
+      submitButton.setAttribute("aria-busy", "true");
+    } else {
+      if (idleButtonLabel) submitButton.textContent = idleButtonLabel;
+      submitButton.removeAttribute("aria-busy");
+    }
+  }
+
+  function showCreationProgress(): void {
+    isSubmitting = true;
+    setButtonBusy(true);
+    if (!progressPanel) return;
+    progressPanel.hidden = false;
+    progressPanel.scrollIntoView?.({ block: "nearest" });
+    const seconds = document.getElementById("create-progress-seconds");
+    const detail = document.getElementById("create-progress-detail");
+    const slowAfter = Number(progressPanel.dataset.slowAfterSeconds || "90");
+    const started = Date.now();
+    progressTimer = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - started) / 1000);
+      if (seconds) seconds.textContent = String(elapsed);
+      if (elapsed >= slowAfter && detail && progressPanel.dataset.slowMessage) {
+        detail.textContent = progressPanel.dataset.slowMessage;
+      }
+    }, 1000);
+  }
+
+  // Back/forward cache restores the page mid-"Creating": reset it.
+  window.addEventListener("pageshow", (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    window.clearInterval(progressTimer);
+    isSubmitting = false;
+    if (progressPanel) progressPanel.hidden = true;
+    setButtonBusy(false);
+    nameInput?.dispatchEvent(new Event("input"));
   });
 
   nameInput?.addEventListener("input", function (this: HTMLInputElement) {
@@ -237,6 +309,12 @@
       }
     }, 500);
   });
+
+  // A form the server sent back (a failed creation keeps the user's input)
+  // arrives with a name already typed: check it, so the button reflects it.
+  if (nameInput && nameInput.value.trim()) {
+    nameInput.dispatchEvent(new Event("input"));
+  }
 
   // =============================================================================
   // Template Selection

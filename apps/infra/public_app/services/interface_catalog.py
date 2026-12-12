@@ -1,7 +1,7 @@
 """Public documentation projection of Dev/SDK provider metadata, never leaf code."""
 
 from collections import Counter
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 from packaging.utils import canonicalize_name
 
@@ -20,9 +20,11 @@ def _distribution_name(value):
 
 
 def api_docs_url(package):
-    """Normalize an explicit registered distribution into the host docs route."""
-    name = _distribution_name(package)
-    return "/docs/web-api/?" + urlencode({"package": name})
+    """Where a registered distribution is documented (never an empty page):
+    its API section when it provides operations, else its skills."""
+    from .api_catalog import docs_url_for
+
+    return docs_url_for(_distribution_name(package))
 
 
 def documentation_providers():

@@ -57,8 +57,8 @@ SWITCHER_TEMPLATE = "global_base_partials/language_switcher.html"
 # One string per surface, chosen because each proves a DIFFERENT link in the
 # chain: the constant path (branding.py -> context processor), the plain
 # template path, and the interpolating one (blocktrans).
-CTA_EN = "Try SciTeX® Cloud with 30-day Free Trial"
-CTA_JA = "30日間無料トライアルで SciTeX® クラウドを試す"
+CTA_EN = "Try SciTeX® Cloud free"
+CTA_JA = "SciTeX® Cloud を無料で試す"
 
 
 def _reverse_or_none(name):
@@ -566,20 +566,22 @@ def _landing(client_cookie=None):
 
 def test_landing_pricing_renders_fully_english_by_default():
     html = _landing()
-    # Unified compare-plans table (Free-on-Cool, 662f236fc): four columns,
-    # one CTA per column, Pro recommended, academic in-cell. Prices are
-    # ALWAYS USD on the marketing card (operator: "drop the yen at all").
+    # Unified compare-plans table: the one free Cloud plan (settings.CLOUD_PLAN,
+    # operator 2026-12-04: free plan + prepaid credits, no subscriptions) and
+    # the two Self-Hosted licenses. Prices are ALWAYS USD on the marketing
+    # card (operator: "drop the yen at all"). No paid Cloud column.
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    gb = plan_facts().storage_gb
     assert '<html lang="en"' in html
-    assert "SciTeX® Cloud Free" in html and "SciTeX® Cloud Pro" in html
+    assert plan_facts().name in html
     assert "SciTeX® Self-Hosted (AGPL)" in html
     assert "SciTeX® Self-Hosted (Enterprise)" in html
-    assert "Recommended" in html
-    assert "Create a free account" in html and "Start with Pro" in html
+    assert "Create a free account" in html
     assert "Get the source" in html and "Contact us" in html
-    assert "$39/mo" in html and "$19/mo" in html
-    assert "academic (50% off)" in html
-    assert "2 GB included" in html and "32 GB included" in html
-    assert "$10 compute credit per billing cycle (Coming soon)" in html
+    assert f"{gb} GB included" in html
+    assert "$1 compute credit per billing cycle" in html
+    assert [s for s in ("Start with Pro", "$39/mo", "$19/mo") if s in html] == []
     # Free needs no card: no card-required copy anywhere on the page.
     assert "Card required" not in html
     # NO Japanese price data leaks into the English default
@@ -591,15 +593,16 @@ def test_landing_pricing_renders_fully_japanese_when_selected():
     html = _landing(client_cookie="ja")
     # JA renders the plan copy Japanese, but prices stay USD (operator:
     # "always use USD for clarity" — the yen reference lives on /tokushoho/).
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    gb = plan_facts().storage_gb
     assert '<html lang="ja"' in html
-    assert "おすすめ" in html and "セルフホスト" in html
-    assert "無料アカウントを作成" in html and "Pro で始める" in html
+    assert "セルフホスト" in html
+    assert "無料アカウントを作成" in html
     assert "ソースを取得" in html and "お問い合わせ" in html
     assert "無料" in html
-    assert "$39/mo" in html and "$19/mo" in html
-    assert "アカデミック (50% オフ)" in html
-    assert "2 GB 込み" in html and "32 GB 込み" in html
-    assert "計算クレジット $10 / 請求サイクル（近日提供）" in html
+    assert f"{gb} GB 込み" in html
+    assert [s for s in ("Pro で始める", "$39/mo", "$19/mo") if s in html] == []
     # Free needs no card: no card-required copy anywhere on the page.
     assert "Card required" not in html
     # NO Japanese yen price (the SSoT yen values) leaks onto the USD card

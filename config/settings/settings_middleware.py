@@ -8,7 +8,16 @@ comments on each entry.
 """
 
 MIDDLEWARE = [
+    # Plain-HTTP visitors (edge scheme "http") are redirected to https before
+    # anything else runs. Internal callers carry no edge header and pass.
+    "config.security_headers.EdgeHttpsRedirectMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Exposes the current request to the error store's logging handler, so
+    # any ERROR logged during the view is stored with method, path (no query
+    # string), user id and app. Early, so it wraps every later middleware.
+    "apps.infra.errors_app.middleware.ErrorContextMiddleware",
+    # CSP (report-only by default) + Permissions-Policy on every response.
+    "config.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     # i18n rails (F: tokushoho/commerce pages). Locale resolution must sit
@@ -35,9 +44,22 @@ MIDDLEWARE = [
     # apps/infra/accounts_app/middleware.OnboardingGateMiddleware.
     "apps.infra.accounts_app.middleware.OnboardingGateMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    # Admin URLs answer 404 unless request.user is active staff (and inside
+    # ADMIN_ALLOWED_NETWORKS when set). After every authentication source.
+    "config.security_headers.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Guest accounts (one invited project, no compute/billing/keys/terminal):
+    # a fail-closed allowlist plus per-request audit and lazy expiry. After
+    # every authentication source so request.user is final,
+    # and before any project-session or app middleware does work for it. See
+    # apps/infra/project_app/services/guest_access.py.
+    "apps.infra.project_app.middleware_guest.GuestAccessMiddleware",
     "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
+    # App pages of a project whose creation is still running answer a short
+    # self-reloading "Preparing your project" page instead of a half-made
+    # workspace. After Authentication (needs the final request.user).
+    "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
     # Desktop 90% content frame for leaf apps that render scitex-ui's own shell.
     "apps.infra.workspace_app.middleware_site_content_frame.SiteContentFrameMiddleware",
     # Generic mount-policy guard for plugin apps (scitex.apps): enforces each
@@ -54,4 +76,12 @@ MIDDLEWARE = [
     # SCITEX_UI_ELEMENT_INSPECTOR is on (see settings_shared.py).
     # Async-capable as of scitex-ui 0.6.1 — do not downgrade below that pin.
     "scitex_ui.middleware.ElementInspectorMiddleware",
+    # API contract v1, API-H003: legacy public API routes answer as before and
+    # also carry Deprecation / Sunset / Link headers pointing at their v1
+    # successor (families in config/api_surface.py LEGACY_DEPRECATIONS).
+    "scitex_sdk.app.api_deprecation.LegacyApiDeprecationMiddleware",
+    # Every /api/v1/ answer is `Cache-Control: no-store` unless it says
+    # otherwise: an answer may hold a one-time value (a new token, a generated
+    # password). See config/api_no_store.py.
+    "config.api_no_store.ApiNoStoreMiddleware",
 ]

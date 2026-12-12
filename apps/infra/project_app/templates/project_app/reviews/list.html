@@ -1,0 +1,115 @@
+{% extends 'global_base.html' %}
+
+{% load static %}
+
+{% block title %}Review - {{ project.name }} - SciTeX Hub{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
+    <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
+    <link rel="stylesheet" href="{% static 'project_app/css/reviews.css' %}" />
+{% endblock %}
+{% block content %}
+    <div class="container-fluid browse-container">
+        {% include 'project_app/repository/browse_partials/browse_header.html' %}
+        {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='review' %}
+        <div class="rv-wrap">
+            {% for message in messages %}<div class="rv-flash rv-flash-{{ message.tags }}">{{ message }}</div>{% endfor %}
+            <section class="rv-banner {% if submission %}rv-banner-open{% endif %}">
+                {% if submission %}
+                    <div>
+                        <strong>Open for review</strong>
+                        <span class="rv-muted">since {{ submission.created_at|date:"j M Y" }}</span>
+                        <div class="rv-muted">Anyone who can see this project can open a ticket, people and agents alike.</div>
+                    </div>
+                    <div class="rv-banner-actions">
+                        <a class="rv-btn" href="{{ live_paper_url }}">Read the paper</a>
+                        {% if is_owner %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="withdraw" />
+                                <button class="rv-btn rv-btn-quiet" type="submit">Close review</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% elif is_owner %}
+                    <form method="post" class="rv-submit">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="submit" />
+                        <div>
+                            <strong>Open your paper for review</strong>
+                            <div class="rv-muted">People and agents can then ask, question and reproduce each claim.</div>
+                        </div>
+                        <input class="rv-input"
+                               name="note"
+                               maxlength="2000"
+                               placeholder="What should reviewers look at? (optional)" />
+                        <button class="rv-btn rv-btn-primary" type="submit">Submit for review</button>
+                    </form>
+                {% else %}
+                    <div class="rv-muted">This paper is not open for review yet.</div>
+                {% endif %}
+            </section>
+            <nav class="rv-filters" aria-label="Filter tickets">
+                {% for name, count in filters %}
+                    <a href="?status={{ name }}{% if claim %}&claim={{ claim|urlencode }}{% endif %}"
+                       class="rv-chip {% if status == name %}rv-chip-active{% endif %}">{{ name|capfirst }} <span>{{ count }}</span></a>
+                {% endfor %}
+                {% if claim %}
+                    <a href="?status={{ status }}" class="rv-chip rv-chip-claim">Claim {{ claim }} ×</a>
+                {% endif %}
+            </nav>
+            <ul class="rv-list">
+                {% for t in tickets %}
+                    <li class="rv-item">
+                        <span class="rv-type rv-type-{{ t.type }}">{{ t.type_label }}</span>
+                        <div class="rv-item-main">
+                            <a class="rv-item-title" href="{{ t.web_url }}">{{ t.title }}</a>
+                            <div class="rv-meta">
+                                #{{ t.number }} ·
+                                {% include 'project_app/reviews/_person.html' with person=t.author %}
+                                {% if t.claim %}
+                                    · <a class="rv-claim" href="?claim={{ t.claim|urlencode }}&status=all">{{ t.claim }}</a>
+                                {% endif %}
+                                {% if t.replies %}· {{ t.replies }} repl{{ t.replies|pluralize:"y,ies" }}{% endif %}
+                            </div>
+                        </div>
+                        <span class="rv-status rv-status-{{ t.status }}">{{ t.status|capfirst }}</span>
+                    </li>
+                {% empty %}
+                    <li class="rv-empty">No tickets here.</li>
+                {% endfor %}
+            </ul>
+            {% if submission %}
+                <details class="rv-new" {% if preselect_claim %}open{% endif %}>
+                    <summary class="rv-btn rv-btn-primary">New ticket</summary>
+                    <form method="post" class="rv-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="open" />
+                        <label>Type
+                            <select class="rv-input" name="type" required>
+                                {% for value, label in types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                            </select>
+                        </label>
+                        <label>Claim
+                            <select class="rv-input" name="claim">
+                                <option value="">Whole paper</option>
+                                {% for cid, text in claims %}
+                                    <option value="{{ cid }}" {% if cid == preselect_claim %}selected{% endif %}>
+                                        {{ cid }}{% if text %} · {{ text|truncatechars:60 }}{% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label>Title
+                            <input class="rv-input" name="title" maxlength="200" required />
+                        </label>
+                        <label>Details
+                            <textarea class="rv-input" name="body" rows="6" required></textarea>
+                        </label>
+                        <button class="rv-btn rv-btn-primary" type="submit">Open ticket</button>
+                    </form>
+                </details>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

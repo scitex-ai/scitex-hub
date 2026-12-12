@@ -1,0 +1,281 @@
+/**
+ * API Documentation - Operations reference
+ * Template: api-docs-partials/operations.html (generated from the SDK
+ * API catalogue). Example tabs are radio inputs, no JavaScript.
+ */
+
+.api-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.85rem;
+}
+
+.api-ref-meta {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.api-op-id {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.skills-list {
+  padding: 0;
+  list-style: none;
+}
+
+.skills-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.skills-list-summary {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.method-patch {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.api-ops-index {
+  width: 100%;
+  margin: 0.75rem 0 1.5rem;
+  font-size: 0.9rem;
+  border-collapse: collapse;
+}
+
+.api-ops-index th,
+.api-ops-index td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.api-ops-package {
+  margin: 1.5rem 0 2rem;
+}
+
+.api-ops-base {
+  font-size: 0.8em;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.api-ops-toc {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.2rem 1rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.api-ops-toc a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.15rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.api-ops-toc code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-op {
+  margin: 1rem 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.5rem;
+  scroll-margin-top: 4.5rem;
+}
+
+.api-op:target {
+  border-color: var(--status-info);
+  box-shadow: 0 0 0 2px var(--status-info-bg);
+}
+
+.api-op-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.api-op-path {
+  font-size: 0.95rem;
+  word-break: break-all;
+}
+
+.api-op-anchor {
+  margin-left: auto;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.4;
+}
+
+.api-op-summary {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.api-op-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.9rem;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.api-op-facts dt {
+  font-weight: 600;
+}
+
+.api-op-facts dd {
+  margin: 0;
+}
+
+.api-op-params {
+  width: 100%;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  border-collapse: collapse;
+}
+
+.api-op-params th,
+.api-op-params td {
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.api-op-req {
+  font-size: 0.75em;
+  color: var(--status-warning);
+}
+
+/* Example tabs: inputs, then labels, then panels, all siblings. */
+.api-op-tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.api-op-tab-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.api-op-tab {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid var(--border-default);
+  border-bottom: none;
+  border-radius: 0.35rem 0.35rem 0 0;
+  opacity: 0.7;
+}
+
+.api-op-tab-input:focus-visible + .api-op-tab {
+  outline: 2px solid var(--status-info);
+}
+
+.api-op-tab-input:checked + .api-op-tab {
+  font-weight: 600;
+  opacity: 1;
+  background: var(--bg-secondary, rgb(128 128 128 / 10%));
+}
+
+.api-op-panel {
+  display: none;
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+  font: 0.8rem/1.5 "JetBrains Mono", "Fira Code", monospace;
+  white-space: pre;
+  user-select: all;
+  background: var(--bg-secondary, rgb(128 128 128 / 10%));
+  border: 1px solid var(--border-default);
+  border-radius: 0 0.35rem 0.35rem;
+}
+
+/* A snippet never wraps (a wrapped "\" continuation or URL is wrong to
+ * copy and hard to read on a phone): it scrolls sideways inside its panel,
+ * including the line-number table the site's code-block enhancer adds. */
+.api-op-panel code,
+.api-op-panel .hljs-ln-code {
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.api-op-panel table {
+  width: max-content;
+}
+
+.api-op-tab-input--curl:checked ~ .api-op-panel--curl,
+.api-op-tab-input--python:checked ~ .api-op-panel--python,
+.api-op-tab-input--cli:checked ~ .api-op-panel--cli,
+.api-op-tab-input--mcp:checked ~ .api-op-panel--mcp {
+  display: block;
+}
+
+.api-ops-foot {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+@media (max-width: 600px) {
+  .api-op {
+    padding: 0.75rem;
+  }
+
+  .api-op-facts {
+    gap: 0.15rem 0.6rem;
+  }
+
+  /* One input per row: name, where and type on one line, then the description. */
+  .api-op-params thead {
+    display: none;
+  }
+
+  .api-op-params tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .api-op-params td {
+    padding: 0;
+    border: none;
+  }
+
+  .api-op-params td:nth-child(2),
+  .api-op-params td:nth-child(3) {
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+
+  .api-op-params td:last-child {
+    flex: 1 0 100%;
+  }
+}

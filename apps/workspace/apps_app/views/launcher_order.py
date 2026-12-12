@@ -27,7 +27,7 @@ from __future__ import annotations
 # each group starts a new row and gets a soft colour band, and a group's last
 # row keeps its empty cells rather than pulling the next group's app up:
 #   FOUNDATION (基盤): My Projects, Agents, Cards, Storage, Files
-#   WORK (作業):       Scholar, Stats, FigRecipe, Writer, Chat, Tools
+#   WORK (作業):       Scholar, Stats, FigRecipe, Writer, Dataset, Chat, Tools
 #   PUBLISH (発信):    Public Projects — showing work outside
 #                      (proposed 2026-09-14, Telegram 6040; pending operator)
 #   SYSTEM (システム): Settings, Docs, App Store
@@ -42,6 +42,8 @@ from __future__ import annotations
 # Chat and Settings are link tiles (services/launcher_links.py). Console and
 # Clew can opt out of the grid via show_in_launcher=false.
 from dataclasses import dataclass
+
+from django.conf import settings
 
 LAUNCHER_COLUMNS = 4
 
@@ -67,6 +69,11 @@ LAUNCHER_GROUPS: tuple[LauncherGroup, ...] = (
             "stats",  # real mounted leaf or planned_apps.py fallback
             "figrecipe",
             "writer",
+            # Dataset leaf (scitex-dataset plugin, #1226). After Writer, not
+            # inside the Scholar..Writer span the operator keeps contiguous
+            # (Telegram 4794 / 2026-09-14); a lifecycle-order position needs
+            # an operator ruling.
+            "dataset",
             "chat",  # link tile -> /chat/
             "clew",
             "create-app",  # App Creator: the empty "+" slot, always last in Work
@@ -111,6 +118,14 @@ _GROUP_RANK = {group.key: i for i, group in enumerate(LAUNCHER_GROUPS)}
 _DEFAULT_ORDER_INDEX = {name: i for i, name in enumerate(DEFAULT_LAUNCHER_ORDER)}
 
 
+def launcher_groups() -> tuple[LauncherGroup, ...]:
+    members = settings.SCITEX_HUB_LAUNCHER_CUSTOM_APPS
+    if not members:
+        return LAUNCHER_GROUPS
+    custom = LauncherGroup("custom", settings.SCITEX_HUB_LAUNCHER_CUSTOM_LABEL, members)
+    return (custom, *LAUNCHER_GROUPS)
+
+
 def default_order_value(name: str) -> int:
     """Curated launcher position (lower sorts earlier).
 
@@ -118,6 +133,9 @@ def default_order_value(name: str) -> int:
     label). Reorder positions written by api_reorder live at 1000+, well
     clear of both, so an explicit user choice always wins WITHIN a group.
     """
+    custom = settings.SCITEX_HUB_LAUNCHER_CUSTOM_APPS
+    if name in custom:
+        return (custom.index(name) + 1) * 10
     idx = _DEFAULT_ORDER_INDEX.get(name)
     if idx is not None:
         return (idx + 1) * 10
@@ -141,6 +159,8 @@ def group_of(name: str) -> str:
     """The group key an app belongs to."""
     from ..planned_apps import PLANNED_BY_ID
 
+    if name in settings.SCITEX_HUB_LAUNCHER_CUSTOM_APPS:
+        return "custom"
     if name in _GROUP_OF:
         return _GROUP_OF[name]
     planned = PLANNED_BY_ID.get(name)
@@ -151,7 +171,7 @@ def group_of(name: str) -> str:
 
 def group_rank(name: str) -> int:
     """Sort rank of an app's group (groups never interleave)."""
-    return _GROUP_RANK[group_of(name)]
+    return _GROUP_RANK.get(group_of(name), -1)
 
 
 def group_cells(tiles: list[dict]) -> list[dict]:
@@ -161,10 +181,11 @@ def group_cells(tiles: list[dict]) -> list[dict]:
     ``[{"key", "label", "cells"}]``. A group with no tiles is omitted.
     """
     groups = []
-    for group in LAUNCHER_GROUPS:
+    for group in launcher_groups():
         cells = [t for t in tiles if group_of(t["name"]) == group.key]
         if cells:
             groups.append({"key": group.key, "label": group.label, "cells": cells})
     return groups
+
 
 # EOF

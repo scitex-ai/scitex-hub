@@ -138,7 +138,8 @@ class TestManifestMissFailLoud:
     """A manifest-lookup miss must fail LOUD, never silently return ''.
 
     DEBUG: TemplateSyntaxError (loud in dev).
-    Production: a console.error <script> tag (visible to browser/QA console
+    Production: a data-stx-load-error marker the page banner shows (and an
+    ERROR log), formerly a console.error <script> tag (visible to browser/QA console
     capture — a server-side log alone leaves the page silently blank).
     """
 
@@ -187,7 +188,7 @@ class TestManifestMissFailLoud:
             with pytest.raises(TemplateSyntaxError, match="workspace-shell"):
                 vite_with_empty_manifest.vite_script("workspace_app/workspace-shell")
 
-    def test_vite_script_manifest_miss_in_production_emits_console_error_tag(
+    def test_vite_script_manifest_miss_in_production_emits_load_error_marker(
         self, vite_with_empty_manifest
     ):
         # Arrange
@@ -197,7 +198,10 @@ class TestManifestMissFailLoud:
         with override_settings(DEBUG=False):
             html = vite_with_empty_manifest.vite_script("workspace_app/workspace-shell")
         # Assert
-        assert "console.error" in html and "workspace_app/workspace-shell" in html
+        assert (
+            'data-stx-load-error="missing-entry"' in html
+            and "workspace_app/workspace-shell" in html
+        )
 
     def test_vite_preload_manifest_miss_in_debug_raises_template_syntax_error(
         self, vite_with_empty_manifest
@@ -213,7 +217,7 @@ class TestManifestMissFailLoud:
             with pytest.raises(TemplateSyntaxError, match="workspace-shell"):
                 vite_with_empty_manifest.vite_preload("workspace_app/workspace-shell")
 
-    def test_vite_preload_manifest_miss_in_production_emits_console_error_tag(
+    def test_vite_preload_manifest_miss_in_production_emits_load_error_marker(
         self, vite_with_empty_manifest
     ):
         # Arrange
@@ -225,7 +229,10 @@ class TestManifestMissFailLoud:
                 "workspace_app/workspace-shell"
             )
         # Assert
-        assert "console.error" in html and "workspace_app/workspace-shell" in html
+        assert (
+            'data-stx-load-error="missing-entry"' in html
+            and "workspace_app/workspace-shell" in html
+        )
 
 
 class TestViteCss:
@@ -289,7 +296,7 @@ class TestViteCss:
             html = vite_with_manifest.vite_css("shared/no-such-entry")
 
         # Assert
-        assert "console.error" in html
+        assert 'data-stx-load-error="missing-entry"' in html
 
 
 class TestAllTemplateEntries:

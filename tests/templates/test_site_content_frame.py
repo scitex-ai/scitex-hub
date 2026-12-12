@@ -207,6 +207,30 @@ def test_leaf_page_with_a_global_header_class_gets_no_second_header():
     assert "mobile-hamburger-btn" not in rendered
 
 
+def _body_classes(rendered: str) -> str:
+    tag = re.search(r"<body\b[^>]*>", rendered).group(0)
+    return re.search(r'(?<![\w-])class="([^"]*)"', tag).group(1)
+
+
+def test_standalone_leaf_body_carries_the_shell_and_header_classes():
+    """Leaf CSS keys on body classes, never body:has() (perf audit 2026-12-06)."""
+    # Arrange
+    html = STANDALONE_PAGE
+    # Act
+    classes = _body_classes(_inject(html))
+    # Assert
+    assert classes == "stx-leaf-shell stx-leaf-host-header"
+
+
+def test_leaf_body_classes_merge_with_the_existing_class_attribute():
+    # Arrange
+    html = STANDALONE_PAGE.replace("<body>", '<body data-class="x" class="app">')
+    # Act
+    classes = _body_classes(_inject(html, path="/apps/scholar/?embed=1"))
+    # Assert
+    assert classes == "app stx-leaf-shell"
+
+
 def test_standalone_leaf_tab_icon_is_the_hub_favicon():
     # Arrange
     from django.templatetags.static import static
@@ -235,10 +259,9 @@ def test_page_without_standalone_shell_gets_only_registered_docs_metadata():
     # Act
     rendered = _inject(html)
 
-    # Assert
-    expected = html.replace(
-        "<body>", '<body data-stx-api-docs-url="/docs/web-api/?package=scitex-scholar">'
-    )
+    # Assert: Scholar provides no Web API operations, so its page is stamped
+    # empty and the SDK header shows no API action (rule API-P003).
+    expected = html.replace("<body>", '<body data-stx-api-docs-url="">')
     assert (
         rendered,
         FRAME_STYLESHEET in rendered,

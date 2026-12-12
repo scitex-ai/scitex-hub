@@ -6,32 +6,15 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
-
-interface Session {
-  id: number;
-  title: string;
-  share_token: string;
-  is_shared: boolean;
-  updated_at: string;
-  message_count?: number;
-  preview?: string;
-}
-
-interface SessionMessage {
-  id: number;
-  role: "user" | "assistant" | "error";
-  text: string;
-  tools_used: string[];
-  media: Array<{ type: string; path: string; ext: string }>;
-}
-
-function getCsrf(): string {
-  return (
-    document.querySelector<HTMLInputElement>("[name=csrfmiddlewaretoken]")
-      ?.value ??
-    (document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "")
-  );
-}
+import {
+  embedPagePath,
+  embedPageTitle,
+  pageConversationId,
+  readPageSession,
+  writePageSession,
+} from "./embed-conversation";
+import { startSessionRename } from "./session-rename";
+import { type Session, type SessionMessage, getCsrf } from "./session-types";
 
 export class SessionsPanel {
   currentSessionId: number | null = null;
@@ -40,6 +23,9 @@ export class SessionsPanel {
   private chatCounter = 0;
   private contextMenu: HTMLElement | null = null;
   private _pendingToken: string | null = null;
+  /** Agent panel: the page whose one conversation this chat shows. */
+  private pagePath: string | null = null;
+  private pageRestored = false;
   private selectedIds: Set<number> = new Set();
   private onSwitch:
     | ((messages: SessionMessage[], sessionId: number) => void)
@@ -73,8 +59,10 @@ export class SessionsPanel {
       /^\/chat\/([0-9a-f-]{36})\//,
     );
     this._pendingToken = urlPathMatch?.[1] || urlToken || null;
+    // In the agent panel the conversation belongs to the page under it.
+    this.pagePath = embedPagePath(window.location.search);
     const savedId = sessionStorage.getItem("scitex_ai_session_id");
-    if (savedId && !this._pendingToken) {
+    if (savedId && !this._pendingToken && !this.pagePath) {
       this.currentSessionId = parseInt(savedId, 10);
     }
 
@@ -110,8 +98,11 @@ export class SessionsPanel {
       const data = (await resp.json()) as { sessions: Session[] };
       this.sessions = data.sessions;
       this.render(data.sessions);
-      // Auto-create C1 if no sessions exist (like T1 for console)
-      if (data.sessions.length === 0) {
+      if (this.pagePath) {
+        this.restorePageConversation(data.sessions);
+      } else if (data.sessions.length === 0) {
+        // Auto-create C1 if no sessions exist (like T1 for console). Not in
+        // the agent panel: it starts its conversation with the first message.
         await this.createSession("C1");
       }
       // Resolve pending UUID token from URL to numeric session ID
@@ -129,6 +120,19 @@ export class SessionsPanel {
     }
   }
 
+  /** Reopen the page's conversation once: the one kept for it, else none. */
+  private restorePageConversation(sessions: Session[]): void {
+    if (this.pageRestored || !this.pagePath) return;
+    this.pageRestored = true;
+    const id = pageConversationId(
+      sessions,
+      readPageSession(window.localStorage, this.pagePath),
+      embedPageTitle(window.location.search),
+    );
+    writePageSession(window.localStorage, this.pagePath, id);
+    if (id) void this.switchSession(id);
+  }
+
   async createSession(title?: string): Promise<number | null> {
     try {
       const resp = await fetch(API_URLS.llm.sessions, {
@@ -143,6 +147,8 @@ export class SessionsPanel {
       const session = (await resp.json()) as Session;
       this.currentSessionId = session.id;
       sessionStorage.setItem("scitex_ai_session_id", String(session.id));
+      if (this.pagePath)
+        writePageSession(window.localStorage, this.pagePath, session.id);
       this.updateChatUrl(session.share_token);
       void this.loadSessions();
       return session.id;
@@ -185,6 +191,7 @@ export class SessionsPanel {
     text: string,
     toolsUsed?: string[],
     media?: Array<{ type: string; path: string; ext: string }>,
+    historyScope?: string,
   ): Promise<void> {
     if (!this.currentSessionId) return;
     try {
@@ -199,6 +206,7 @@ export class SessionsPanel {
           body: JSON.stringify({
             role,
             text,
+            history_scope: historyScope,
             tools_used: toolsUsed || [],
             media: media || [],
           }),
@@ -214,6 +222,9 @@ export class SessionsPanel {
   newChat(): void {
     this.currentSessionId = null;
     sessionStorage.removeItem("scitex_ai_session_id");
+    // "+" in the agent panel: the next message starts the page's new one.
+    if (this.pagePath)
+      writePageSession(window.localStorage, this.pagePath, null);
     this.onClear?.();
     this.highlightActive();
     this.updateShareButton();
@@ -268,6 +279,8 @@ export class SessionsPanel {
   /** Update browser URL to reflect current chat session (UUID) */
   private updateChatUrl(token: string): void {
     if (!window.location.pathname.startsWith("/chat")) return;
+    // The agent panel keeps its own address: it names the page it is about.
+    if (new URLSearchParams(window.location.search).get("embed") === "1") return;
     const newUrl = `/chat/${token}/`;
     if (window.location.pathname !== newUrl) {
       history.replaceState({ chatSession: token }, "", newUrl);
@@ -449,42 +462,16 @@ export class SessionsPanel {
   }
 
   private startRename(chip: HTMLElement, id: number, current: string): void {
-    const titleEl = chip.querySelector(".stx-shell-ai-session-title");
-    if (!titleEl) return;
-
-    const input = document.createElement("input");
-    input.className = "stx-shell-ai-session-rename";
-    input.value = current;
-    titleEl.replaceWith(input);
-    input.focus();
-    input.select();
-
-    const finish = async () => {
-      const val = input.value.trim() || current;
-      input.replaceWith(titleEl);
-      titleEl.textContent = val;
-      if (val !== current) {
-        await fetch(`${API_URLS.llm.sessions}${id}/`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": getCsrf(),
-          },
-          body: JSON.stringify({ title: val }),
-        });
-      }
-    };
-
-    input.addEventListener("blur", () => void finish());
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        input.blur();
-      } else if (e.key === "Escape") {
-        input.value = current;
-        input.blur();
-      }
-    });
+    startSessionRename(chip, current, (title) =>
+      fetch(`${API_URLS.llm.sessions}${id}/`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrf(),
+        },
+        body: JSON.stringify({ title }),
+      }),
+    );
   }
 
   private async deleteSession(id: number): Promise<void> {

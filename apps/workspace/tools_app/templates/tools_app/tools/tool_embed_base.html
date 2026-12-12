@@ -1,10 +1,13 @@
-{% load static branding_tags %}
+{% load static branding_tags vite %}
 
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {# Embedded tools fail visibly too: same banner as every hub page. #}
+        {% include 'global_base_partials/load_error_bootstrap.html' %}
+        {% vite_script 'shared/utils/load-error-banner' %}
         {# Same tab-title policy as the hub shell: config/branding.py #}
         <title>
             {% block title %}{% page_title %}{% endblock %}
@@ -56,7 +59,7 @@
                  background: var(--bg-primary);
                  color: var(--text-primary);
                  overflow: auto;
-                 font-family: 'JetBrains Mono', monospace">
+                 font-family: var(--base-font-family, system-ui, sans-serif)">
         {% block content %}{% endblock %}
         {% block extra_js %}{% endblock %}
         <!-- Listen for theme changes from parent -->

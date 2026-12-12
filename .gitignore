@@ -220,6 +220,9 @@ data/ssh_keys/
 !docs/images/**/*.svg
 !docs/images/**/*.gif
 
+# Gitea's robots.txt is deployment config, bind-mounted by docker_prod
+!deployment/docker/common/gitea/public/robots.txt
+
 ### Source: /home/ywatanabe/.git-templates/.gitignore-templates/Python.gitignore ###
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -764,6 +767,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 package-lock.json
+# The hub's own lock is committed: CI installs it with `npm ci`.
+!/package-lock.json
 media/users/
 coverage/
 
@@ -868,6 +873,7 @@ containers/docker/.env.dev
 # New deployment structure env files (contain secrets)
 deployment/docker/envs/.env*
 !deployment/docker/envs/.env.example
+!deployment/docker/envs/.env.jupyter-gateway.example
 
 # PgBouncer userlist (contains database credentials)
 deployment/docker/common/pgbouncer/userlist.txt

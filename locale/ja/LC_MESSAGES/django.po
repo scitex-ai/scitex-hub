@@ -98,6 +98,10 @@ msgid "Billing terms"
 msgstr "お支払い条件"
 
 #: apps/infra/auth_app/templates/auth_app/signup.html
+msgid "Free to start, no card needed."
+msgstr "無料で始められます。カードは不要です。"
+
+#: apps/infra/auth_app/templates/auth_app/signup.html
 msgid "Academic email examples:"
 msgstr "学術機関のメールアドレスの例:"
 
@@ -1258,8 +1262,8 @@ msgstr "問題を報告"
 msgid "Discussions"
 msgstr "ディスカッション"
 
-msgid "Four Freedoms for Research"
-msgstr "研究のための4つの自由"
+msgid "Four Freedoms for Scientific Research"
+msgstr "科学研究のための4つの自由"
 
 msgid "0. The freedom to run your research anywhere — your machine, your terms."
 msgstr "0. どこでも研究を実行する自由 — あなたのマシン、あなたの条件で。"
@@ -2226,20 +2230,20 @@ msgid "/tmp is shared and readable by other users. It is mode 1777 with the stic
 msgstr "/tmp は共有されており、他の利用者からも読み取り可能です。パーミッションは 1777（スティッキービット付き）で、誰でも読み取りとディレクトリの移動ができ、スティッキービットが防ぐのは、ある利用者が他の利用者のファイルを削除することだけです。一時的な作業領域として扱ってください。機密情報や個人情報を置かないでください。"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
-msgid "Private Working Storage (/scratch/&lt;user&gt;)"
-msgstr "非公開の作業用ストレージ（/scratch/&lt;user&gt;）"
+msgid "Private Working Storage"
+msgstr "非公開の作業用ストレージ"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
-msgid "Your own directory under /scratch is private to you (mode 0700). Working data belongs there."
-msgstr "/scratch 配下のあなた自身のディレクトリは、あなただけがアクセスできます（パーミッション 0700）。作業データはそこに置いてください。"
+msgid "Your own working directory is private to you (mode 0700). Working data belongs there."
+msgstr "あなた自身の作業用ディレクトリは、あなただけがアクセスできます（パーミッション 0700）。作業データはそこに置いてください。"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
 msgid "Why the Distinction Exists"
 msgstr "この区別が存在する理由"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
-msgid "The root filesystem is the small volume, while /scratch is the large one. Bulk work should therefore not be performed under your home directory or in /tmp."
-msgstr "ルートファイルシステムは容量の小さいボリュームであり、/scratch が大容量のボリュームです。したがって、大量の処理をホームディレクトリ配下や /tmp で実行しないでください。"
+msgid "The system volume is small, while your private working storage is large. Bulk work should therefore not be performed under your home directory or in /tmp."
+msgstr "システムボリュームは容量が小さく、非公開の作業用ストレージは大容量です。したがって、大量の処理をホームディレクトリ配下や /tmp で実行しないでください。"
 
 #: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
 msgid "You are responsible for where you place your data. If you expose data by placing it in shared temporary space, that exposure is yours to own. This section exists so the difference is stated rather than silent."
@@ -3944,8 +3948,8 @@ msgid "API Keys"
 msgstr "API キー"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "API keys for programmatic access to SciTeX Hub. Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.) to <strong>https://scitex.ai/mcp</strong> for AI-powered scientific tools."
-msgstr "SciTeX Hub にプログラムからアクセスするための API キーです。REST API の呼び出しや、外部の MCP クライアント（Claude Desktop など）を <strong>https://scitex.ai/mcp</strong> に接続して AI を活用した研究ツールを使う際に利用します。"
+msgid "API keys for programmatic access to SciTeX Hub. Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.) to <strong>%(mcp_url)s</strong> for AI-powered scientific tools."
+msgstr "SciTeX Hub にプログラムからアクセスするための API キーです。REST API の呼び出しや、外部の MCP クライアント（Claude Desktop など）を <strong>%(mcp_url)s</strong> に接続して AI を活用した研究ツールを使う際に利用します。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Connect an MCP client (Claude Desktop / Claude Code)"
@@ -4236,8 +4240,8 @@ msgid "Name*"
 msgstr "名前*"
 
 #: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
-msgid "e.g., Spartan HPC, AWS Server"
-msgstr "例: Spartan HPC、AWS サーバー"
+msgid "e.g., University HPC, AWS Server"
+msgstr "例: 大学の HPC、AWS サーバー"
 
 #: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
 msgid "A friendly name to identify this remote system"
@@ -5057,8 +5061,8 @@ msgstr "開発中"
 msgid "Project name"
 msgstr "プロジェクト名"
 
-msgid "Choose a clear name (lowercase, hyphens for spaces)."
-msgstr "わかりやすい名前を付けてください（小文字、空白の代わりにハイフン）。"
+msgid "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number."
+msgstr "半角英数字、ハイフン、アンダースコア、ピリオドを使えます。先頭と末尾は英数字にしてください。"
 
 msgid "Repository URL"
 msgstr "リポジトリ URL"
@@ -6014,6 +6018,27 @@ msgstr "原稿を作成できませんでした"
 msgid "Getting started"
 msgstr "はじめに"
 
+msgid "Welcome to SciTeX"
+msgstr "SciTeX へようこそ"
+
+msgid "Start with a project"
+msgstr "プロジェクトから始めましょう"
+
+msgid "Your own Linux account"
+msgstr "専用の Linux アカウント"
+
+msgid "%(gb)s GB %(tier)s storage"
+msgstr "%(tier)s ストレージ %(gb)s GB"
+
+msgid "Compute on demand"
+msgstr "必要なときに計算資源"
+
+msgid "Choose how to start"
+msgstr "始め方を選ぶ"
+
+msgid "Import a project"
+msgstr "プロジェクトをインポート"
+
 #: apps/workspace/apps_app/services/first_run.py
 msgid "Create your first project"
 msgstr "最初のプロジェクトを作成"
@@ -6023,20 +6048,60 @@ msgid "Open the sample data"
 msgstr "サンプルデータを開く"
 
 #: apps/workspace/apps_app/services/first_run.py
+msgid "Make your first figure"
+msgstr "最初の図を作成"
+
+#: apps/infra/project_app/services/next_steps.py
 msgid "Make a figure"
 msgstr "図を作成"
 
 #: apps/workspace/apps_app/services/first_run.py
-msgid "Draft your manuscript"
-msgstr "原稿を書き始める"
+msgid "Compile your first PDF"
+msgstr "最初の PDF をコンパイル"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First project created"
+msgstr "最初のプロジェクトを作成しました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First data file opened"
+msgstr "最初のデータファイルを開きました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First figure made"
+msgstr "最初の図を作成しました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First PDF compiled"
+msgstr "最初の PDF をコンパイルしました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First references added"
+msgstr "最初の参考文献を追加しました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "First question asked"
+msgstr "最初の質問をしました"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "Try a sample project"
+msgstr "サンプルプロジェクトを試す"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "Feedback sent."
+msgstr "フィードバックを送信しました。"
+
+#: apps/workspace/apps_app/services/first_run.py
+msgid "Create your first project to begin."
+msgstr "最初のプロジェクトを作成しましょう。"
 
 #: apps/workspace/apps_app/services/first_run.py
 msgid "Add references"
 msgstr "参考文献を追加"
 
 #: apps/workspace/apps_app/services/first_run.py
-msgid "Ask the AI agent"
-msgstr "AIエージェントに頼む"
+msgid "Ask the agent"
+msgstr "エージェントに質問する"
 
 #: apps/workspace/apps_app/templates/apps_app/partials/first_run_checklist.html
 msgid "Done"
@@ -6351,6 +6416,10 @@ msgstr "最大化"
 #: templates/global_base_partials/site_dock.html
 msgid "Restore"
 msgstr "元に戻す"
+
+#: templates/global_base_partials/site_dock.html
+msgid "Resize"
+msgstr "幅を変更"
 
 #: templates/global_base_partials/workspace_chat_pane.html
 msgid "Ask about this page or your project"
@@ -6794,8 +6863,8 @@ msgid "SMTP for sign-up, password reset and notifications."
 msgstr "登録、パスワード再設定、通知に使う SMTP。"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
-msgid "Where site-down alerts go. Unset means nobody is alerted."
-msgstr "サイト停止アラートの送信先。未設定の場合、誰にも通知されません。"
+msgid "Where site-down alerts go. Defaults to the ops alert address."
+msgstr "サイト停止アラートの送信先。既定は運用アラート用アドレスです。"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
 msgid "Optional Google and ORCID sign-in (with their client secrets)."
@@ -6850,8 +6919,8 @@ msgid "Backups"
 msgstr "バックアップ"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
-msgid "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>/opt/scitex/data/users</code> in production, <code>data/users/</code> in dev) and your env file."
-msgstr "<code>db-backup</code> は、タイムスタンプ付きの <code>pg_dump</code> を <code>deployment/backups/</code> に書き出します（先にディレクトリを作成してください）。あわせて Gitea ボリューム、ユーザーデータディレクトリ（本番は <code>/opt/scitex/data/users</code>、開発は <code>data/users/</code>）、env ファイルもバックアップしてください。"
+msgid "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>data/users/</code> under the deployment's data root) and your env file."
+msgstr "<code>db-backup</code> は、タイムスタンプ付きの <code>pg_dump</code> を <code>deployment/backups/</code> に書き出します（先にディレクトリを作成してください）。あわせて Gitea ボリューム、ユーザーデータディレクトリ（デプロイのデータルート配下の <code>data/users/</code>）、env ファイルもバックアップしてください。"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
 msgid "Start with <code>make status</code>, <code>make ENV=&lt;env&gt; ps</code> and <code>make ENV=&lt;env&gt; logs-error</code>."
@@ -6905,6 +6974,10 @@ msgstr "ツール一覧に戻る"
 #: apps/workspace/tools_app/templates/tools_app/tools/x2pdf.html
 msgid "Drop any file, or paste a web page URL, and get a PDF back. Conversion is best effort and runs on SciTeX servers."
 msgstr "ファイルをドロップするか、WebページのURLを貼り付けるとPDFに変換します。変換はベストエフォートで、SciTeXのサーバー上で行われます。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/x2pdf.html
+msgid "Turn a file or a web page into a PDF."
+msgstr "ファイルやWebページをPDFに変換します。"
 
 #: apps/workspace/tools_app/templates/tools_app/tools/x2pdf.html
 msgid "Choose a file or drop it here"
@@ -7729,6 +7802,39 @@ msgstr "計算クレジット"
 #: apps/infra/public_app/pricing.py
 msgid "Data transfer"
 msgstr "データ転送"
+
+msgid "core-hours"
+msgstr "コア時間"
+
+msgid "Sessions"
+msgstr "セッション"
+
+msgid "Billed by allocated time."
+msgstr "割り当て時間で課金されます。"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Your files"
+msgstr "あなたのファイル"
+
+msgid "%(gb)s GB %(tier)s storage included. Backups are not counted."
+msgstr "%(tier)s ストレージ %(gb)s GB 込み。バックアップは含みません。"
+
+msgid "Not measured yet"
+msgstr "未計測"
+
+msgid "Not charged."
+msgstr "課金されません。"
+
+msgid "Usage records"
+msgstr "利用記録"
+
+msgid "estimate"
+msgstr "概算"
+
+msgid "An estimate until full usage metering is live."
+msgstr "正式な利用量計測が始まるまでの概算です。"
 
 #: apps/infra/public_app/pricing.py
 msgid "Overage and cap"
@@ -8875,6 +8981,68 @@ msgid "Try SciTeX® Cloud with 30-day Free Trial"
 msgstr "30日間無料トライアルで SciTeX® クラウドを試す"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
+msgid "See a finished paper verify itself"
+msgstr "完成した論文が自らを検証する様子を見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
+msgid "2 min, no sign-up"
+msgstr "2分・登録不要"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Guided demo · read-only · no sign-up"
+msgstr "ガイド付きデモ・閲覧のみ・登録不要"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "A finished SciTeX project, read-only: click a number in the paper and see the file, hash and run it came from."
+msgstr "完成した SciTeX プロジェクトを閲覧のみで公開しています。論文中の数値をクリックすると、その数値を生んだファイル、ハッシュ、実行が表示されます。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+#, python-format
+msgid "<strong>%(name)s</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. Nothing runs here: you are reading the recorded result."
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文が報告するすべての数値はクレームとして登録され、それを生んだデータ、コード、実行までたどれます。ここでは何も実行されません。記録済みの結果を閲覧しています。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Demo steps"
+msgstr "デモの手順"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+#, python-format
+msgid "%(title)s of the showcase project"
+msgstr "ショーケースプロジェクトの%(title)s"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Browse all project files"
+msgstr "プロジェクトの全ファイルを見る"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Live Paper"
+msgstr "Live Paper"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Live Paper: click a highlighted number"
+msgstr "Live Paper: ハイライトされた数値をクリック"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Open full screen"
+msgstr "全画面で開く"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Live Paper of the showcase project"
+msgstr "ショーケースプロジェクトの Live Paper"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Do the same with your own data and code."
+msgstr "ご自身のデータとコードで同じことができます。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Start free"
+msgstr "無料で始める"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "Watch the demo videos"
+msgstr "デモ動画を見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
 msgid "See Plans"
 msgstr "プランを見る"
 
@@ -9995,9 +10163,1119 @@ msgid "Add development skills (optional)"
 msgstr "開発用スキルを追加（任意）"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_modules.html
-msgid "Link selected skills from ~/.scitex/dev/skills/ to your agent’s supported skills directory."
-msgstr "~/.scitex/dev/skills/ から必要なスキルを選び、エージェントが対応するスキル用ディレクトリへリンクしてください。"
+msgid "Installs the skills and links them into your agent’s skills directory."
+msgstr "スキルをインストールし、エージェントのスキルディレクトリにリンクします。"
+
+#: apps/infra/project_app/templatetags/project_next_steps_tags.py
+msgid "Your project"
+msgstr "あなたのプロジェクト"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_opensource.html
 msgid "Source repositories"
 msgstr "ソースリポジトリ"
+
+msgid "Self-hosted licensing"
+msgstr "セルフホストのライセンス"
+
+msgid "AGPL-3.0 is available to anyone under its terms."
+msgstr "AGPL-3.0 は、その条件に従ってどなたでも利用できます。"
+
+msgid "Enterprise and custom licensing terms and prices are agreed by consultation."
+msgstr "Enterprise およびカスタムライセンスの条件・価格は個別相談で合意します。"
+
+msgid "Cloud Academic is a hosted pricing plan, not a separate self-hosted license."
+msgstr "Cloud Academic はホスティングの料金プランであり、別個のセルフホストライセンスではありません。"
+
+msgid "Keep data in-house. Choose AGPL-3.0 or discuss an Enterprise license with SciTeX."
+msgstr "データを自社・自組織内に保管できます。AGPL-3.0 を選択するか、Enterprise ライセンスについて SciTeX にご相談ください。"
+
+msgid "Yes. SciTeX Self-Hosted is available under AGPL-3.0. Enterprise and custom licenses are available by consultation."
+msgstr "はい。SciTeX Self-Hosted は AGPL-3.0 で利用できます。Enterprise およびカスタムライセンスは個別相談で提供します。"
+
+msgid "SciTeX Hub is free software under AGPL-3.0. Anyone may use it under its terms. Enterprise and custom licenses are available by consultation."
+msgstr "SciTeX Hub は AGPL-3.0 の自由ソフトウェアです。その条件に従ってどなたでも利用できます。Enterprise およびカスタムライセンスは個別相談で提供します。"
+
+msgid "Pay-per-use (Self-Hosted setup support, custom development, consulting): after a quote and contract, payment is due by the date stated on the invoice (card or bank transfer). Self-Hosted maintenance support (monthly): payment is due by the date stated on each invoice. Enterprise licensing prices and payment terms are agreed by consultation."
+msgstr "都度払い(セルフホスト導入サポート・カスタム開発・コンサルティング): お見積り・ご契約後、請求書に記載の期日までにお支払いいただきます(クレジットカード決済または銀行振込)。セルフホスト保守サポート(月額): 請求書に記載の期日までにお支払いいただきます。Enterprise ライセンスの価格・支払条件は個別相談で合意します。"
+
+msgid "Subscription: available immediately after signup (card registration) is complete. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract."
+msgstr "サブスクリプション: お申し込み(カード登録)完了後、直ちにご利用いただけます。導入サポート・保守サポート・カスタム開発・コンサルティング・Enterprise ライセンス: ご契約時に取り決めた日程で提供します。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Spend controls - Settings - SciTeX Hub"
+msgstr "利用上限 - 設定 - SciTeX Hub"
+
+#: apps/infra/accounts_app/templates/accounts_app/partials/settings_nav_links.html
+msgid "Spend controls"
+msgstr "利用上限"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "A monthly cap on usage charges beyond your plan fee. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted."
+msgstr "プラン料金を超える従量料金の月額上限です。50%・80%・100% でお知らせし、100% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "A payment did not go through. Everything keeps working until %(until)s UTC; after that the account becomes read-only until the payment is settled. Nothing is deleted."
+msgstr "お支払いが完了しませんでした。%(until)s UTC までは通常どおりご利用いただけます。それ以降はお支払いが完了するまでアカウントが読み取り専用になります。データは削除されません。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Update payment method"
+msgstr "支払い方法を更新"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Your account is restricted after a failed payment: your data is kept and readable, but new compute and uploads are paused."
+msgstr "お支払いが完了しなかったため、アカウントが制限されています。データは保持され閲覧できますが、新しい計算とアップロードは停止しています。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Monthly spend cap reached."
+msgstr "月額の利用上限に達しました。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "New compute sessions and jobs are refused and storage is read-only until next month, or until you raise your cap below."
+msgstr "翌月まで、または下で上限を引き上げるまで、新しい計算セッションとジョブは受け付けず、ストレージは読み取り専用になります。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "Work that is already running is stopped at %(at)s UTC."
+msgstr "実行中の処理は %(at)s UTC に停止されます。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "You have used %(p)s%% of your monthly spend cap. Nothing is paused yet."
+msgstr "月額の利用上限の %(p)s%% を使用しました。まだ何も停止していません。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "You have used %(p)s%% of your monthly spend cap."
+msgstr "月額の利用上限の %(p)s%% を使用しました。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "This month (%(period)s)"
+msgstr "今月（%(period)s）"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Computed from launch and storage records until full usage metering is live."
+msgstr "正式な利用量計測が始まるまでは、起動記録とストレージの記録から算出しています。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "provisional"
+msgstr "暫定"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "shadow mode: not enforced"
+msgstr "シャドーモード: 制限は未適用"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "of"
+msgstr "／"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Share of monthly cap used"
+msgstr "月額上限の使用率"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Resource"
+msgstr "リソース"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Quantity"
+msgstr "数量"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Amount"
+msgstr "金額"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Source"
+msgstr "算出元"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Included compute credit"
+msgstr "付帯の計算クレジット"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Monthly cap"
+msgstr "月額上限"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "You are on your plan's default cap of $%(cap)s."
+msgstr "プランの既定上限 $%(cap)s が適用されています。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "Your cap is $%(cap)s."
+msgstr "上限は $%(cap)s です。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "Plan default $%(default)s; you can set anything from $0 to $%(max)s."
+msgstr "プランの既定値は $%(default)s です。$0 から $%(max)s までの任意の額に設定できます。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Cap (USD)"
+msgstr "上限（USD）"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Save cap"
+msgstr "上限を保存"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Use plan default"
+msgstr "プランの既定値に戻す"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Alerts"
+msgstr "お知らせ"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "emailed"
+msgstr "メール送信済み"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Email not sent"
+msgstr "メールを送信できませんでした"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "No alerts this month."
+msgstr "今月のお知らせはありません。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Cancel within 30 days"
+msgstr "30日以内の解約"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "Until %(ends)s you can cancel at any time and pay only for what you actually used up to that moment. Your data is kept; the account continues on the Free plan."
+msgstr "%(ends)s まではいつでも解約でき、その時点までの実際の利用分のみをお支払いいただきます。データは保持され、アカウントは Free プランで継続します。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Cancel now and pay actual usage"
+msgstr "今すぐ解約して実際の利用分を支払う"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "The 30-day cancellation window has closed. You can still cancel at the end of the billing period from Payment method."
+msgstr "30日間の解約期間は終了しました。支払い方法の画面から、請求期間の終了時に解約できます。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+#, python-format
+msgid "$%(spend)s of $%(cap)s. New compute is paused and storage is read-only; nothing is deleted."
+msgstr "$%(cap)s 中 $%(spend)s。新しい計算は停止し、ストレージは読み取り専用です。データは削除されません。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "Raise your cap"
+msgstr "上限を引き上げる"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "80% of your monthly spend cap used."
+msgstr "月額の利用上限の 80% を使用しました。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+#, python-format
+msgid "$%(spend)s of $%(cap)s."
+msgstr "$%(cap)s 中 $%(spend)s。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "View usage or change your cap"
+msgstr "利用量の確認・上限の変更"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "A payment did not go through."
+msgstr "お支払いが完了しませんでした。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+#, python-format
+msgid "Everything keeps working until %(until)s."
+msgstr "%(until)s までは通常どおりご利用いただけます。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "Account restricted."
+msgstr "アカウントが制限されています。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "Your data is kept and readable; new compute and uploads are paused."
+msgstr "データは保持され閲覧できますが、新しい計算とアップロードは停止しています。"
+
+#: apps/infra/spend_app/views.py
+#, python-format
+msgid "Monthly cap set to $%(cap)s."
+msgstr "月額上限を $%(cap)s に設定しました。"
+
+#: apps/infra/spend_app/views.py
+msgid "Enter an amount in USD."
+msgstr "USD で金額を入力してください。"
+
+#: apps/infra/spend_app/views.py
+#, python-format
+msgid "The cancellation could not be completed (%(err)s). Nothing was changed."
+msgstr "解約を完了できませんでした（%(err)s）。何も変更されていません。"
+
+#: apps/infra/spend_app/views.py
+#, python-format
+msgid "Your plan is cancelled. You are billed only for actual usage ($%(usd)s). Your data is kept."
+msgstr "プランを解約しました。請求は実際の利用分（$%(usd)s）のみです。データは保持されます。"
+
+# Free plan + prepaid credits copy (operator direction 2026-11-29)
+msgid "Start free"
+msgstr "無料で始める"
+
+msgid "Try SciTeX® Cloud free"
+msgstr "SciTeX® Cloud を無料で試す"
+
+msgid "Start free on SciTeX Cloud — no card needed. Metered work uses a free monthly credit."
+msgstr "SciTeX Cloud を無料で始められます（カード不要）。従量制の処理には毎月の無料クレジットが使われます。"
+
+msgid "Start free — no card needed. Metered work uses a free monthly credit."
+msgstr "無料で始められます（カード不要）。従量制の処理には毎月の無料クレジットが使われます。"
+
+msgid "No card needed. Buying more credit is coming soon."
+msgstr "カードは不要です。追加クレジットの購入は近日提供予定です。"
+
+msgid "Join SciTeX, the open-source platform for scientific research. Create a free SciTeX Cloud account for managing, analyzing, and publishing your research."
+msgstr "研究のためのオープンソースプラットフォーム SciTeX に参加しましょう。無料の SciTeX Cloud アカウントで、研究の管理・解析・公開ができます。"
+
+msgid "SciTeX Cloud starts on the Free plan with a monthly free credit, and no card is needed. Buying more credit opens after Stripe's corporate review (see the"
+msgstr "SciTeX Cloud は無料プランで始まり、毎月の無料クレジットが付きます。カードは不要です。追加クレジットの購入は、Stripe の審査完了後に開始します（詳しくは"
+
+msgid "SciTeX Cloud is free to start, with a monthly free credit. Buying more credit opens after Stripe's corporate review; until then, please contact us for larger needs or a quote."
+msgstr "SciTeX Cloud は無料で始められ、毎月の無料クレジットが付きます。追加クレジットの購入は Stripe の審査完了後に開始します。それまでは、より大きな利用やお見積りについてお問い合わせください。"
+
+msgid "Start on the Free plan: metered compute, storage and transfer are paid from credit, starting with a free monthly credit. The Pro plans are announced and not on sale yet."
+msgstr "無料プランで始められます。従量制の計算・ストレージ・転送はクレジットから支払われ、毎月の無料クレジットが付きます。Pro プランは発表済みで、まだ販売していません。"
+
+# Free plan + prepaid credits: Billing page
+msgid "SciTeX Cloud is free to use. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: a free monthly credit, plus any credit you add. There is no subscription and no recurring charge."
+msgstr "SciTeX Cloud は無料で利用できます。従量制の処理（計算・ストレージ・転送、および統計・図・PDF 生成などの API 呼び出し）は、毎月の無料クレジットと追加したクレジットから支払われます。サブスクリプションや定期課金はありません。"
+
+msgid "SciTeX Cloud Free"
+msgstr "SciTeX Cloud 無料プラン"
+
+msgid "Each month you receive free credit. Unused free credit does not roll over; credit you add never expires."
+msgstr "毎月、無料クレジットが付与されます。使わなかった無料クレジットは翌月に繰り越されません。追加したクレジットに有効期限はありません。"
+
+msgid "Verify your email address to receive the monthly free credit."
+msgstr "毎月の無料クレジットを受け取るには、メールアドレスを確認してください。"
+
+msgid "Credit balance"
+msgstr "クレジット残高"
+
+msgid "Free monthly credit left"
+msgstr "無料クレジットの残り"
+
+msgid "Credit you added"
+msgstr "追加したクレジット"
+
+msgid "Free credit is used first. When credit runs out, metered calls are refused with a link back here; nothing already saved is affected."
+msgstr "無料クレジットから先に使われます。クレジットがなくなると、従量制の呼び出しはこのページへのリンク付きで拒否されます。保存済みのデータには影響しません。"
+
+msgid "Add credit"
+msgstr "クレジットを追加"
+
+msgid "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves."
+msgstr "テストモード：決済には Stripe のテストカード（例：4242 4242 4242 4242）を使い、実際のお金は動きません。"
+
+msgid "You left the payment page before paying. Nothing was charged."
+msgstr "支払いの前に決済ページを離れました。請求は発生していません。"
+
+msgid "A one-time payment on Stripe's page. SciTeX never sees your card, and nothing is charged again."
+msgstr "Stripe のページで 1 回だけ支払います。SciTeX がカード情報を見ることはなく、再度請求されることもありません。"
+
+msgid "Payments coming soon."
+msgstr "お支払いは近日提供予定です。"
+
+msgid "For now every account runs on the free monthly credit."
+msgstr "現在、すべてのアカウントは毎月の無料クレジットで利用できます。"
+
+msgid "Key"
+msgstr "キー"
+
+msgid "Calls"
+msgstr "呼び出し回数"
+
+msgid "Credit used"
+msgstr "使用クレジット"
+
+msgid "Signed-in browser"
+msgstr "ログイン中のブラウザ"
+
+msgid "No metered usage this month."
+msgstr "今月の従量利用はありません。"
+
+msgid "Credit history"
+msgstr "クレジット履歴"
+
+msgid "Date"
+msgstr "日付"
+
+msgid "What"
+msgstr "内容"
+
+msgid "Change"
+msgstr "増減"
+
+msgid "Balance"
+msgstr "残高"
+
+msgid "No credit movements yet."
+msgstr "クレジットの動きはまだありません。"
+
+msgid "Receipts"
+msgstr "領収書"
+
+msgid "Receipt"
+msgstr "領収書"
+
+msgid "No purchases yet."
+msgstr "購入履歴はまだありません。"
+
+msgid "$%(credit)s credit — pay %(price)s (tax included)"
+msgstr "$%(credit)s のクレジット — 支払額 %(price)s（税込）"
+
+msgid ""
+"Charged in US dollars (tax included). The amount in yen or your own currency "
+"is set by your card issuer at its rate on the day of payment, and the issuer "
+"may add a fee."
+msgstr ""
+"米ドル建て（税込）で決済されます。円換算額は、決済時にカード会社が定めるレートによって決まり、"
+"カード会社所定の手数料がかかる場合があります。"
+
+msgid "Usage this month (%(period)s) by API key"
+msgstr "今月（%(period)s）の API キー別利用量"
+
+msgid "Resource usage and quotas are on <a href=\"%(spend_href)s\">Spend controls</a>."
+msgstr "リソースの利用量と上限は<a href=\"%(spend_href)s\">利用制限</a>にあります。"
+
+msgid "Receipts could not be loaded from Stripe (%(error)s)."
+msgstr "Stripe から領収書を読み込めませんでした（%(error)s）。"
+
+msgid "Payments are coming soon. Nothing was charged."
+msgstr "お支払いは近日提供予定です。請求は発生していません。"
+
+msgid "SciTeX Cloud has no subscriptions: it is free, and metered work is paid from credit. Nothing was charged."
+msgstr "SciTeX Cloud にサブスクリプションはありません。無料で利用でき、従量制の処理はクレジットから支払われます。請求は発生していません。"
+
+msgid "Stripe has not confirmed the payment yet. Refresh in a minute."
+msgstr "Stripe はまだ支払いを確認していません。1 分ほどしてから再読み込みしてください。"
+
+msgid "We could not confirm the payment with Stripe yet (%(err)s). Refresh in a minute."
+msgstr "Stripe で支払いをまだ確認できませんでした（%(err)s）。1 分ほどしてから再読み込みしてください。"
+
+msgid "Stripe could not open the payment page (%(err)s). Nothing was charged."
+msgstr "Stripe の決済ページを開けませんでした（%(err)s）。請求は発生していません。"
+
+msgid "Monthly free grant"
+msgstr "毎月の無料クレジット"
+
+msgid "Unused grant expired"
+msgstr "未使用の無料クレジットの失効"
+
+msgid "Credit pack purchase"
+msgstr "クレジットの購入"
+
+msgid "Metered usage"
+msgstr "従量利用"
+
+msgid "Usage paid by the promotion budget"
+msgstr "プロモーション予算で支払われた利用"
+
+msgid "Operator adjustment"
+msgstr "運営による調整"
+
+msgid "Invoice"
+msgstr "請求書"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "This is taking longer than usual. Please keep waiting: if creation fails, nothing is kept and you will be brought back here with your entries."
+msgstr "通常より時間がかかっています。このままお待ちください。作成に失敗した場合は何も残らず、入力内容を保ったままこの画面に戻ります。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Creating your project…"
+msgstr "プロジェクトを作成しています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Setting up its repository, manuscript workspace and examples. This usually takes 20 to 40 seconds; please keep this page open."
+msgstr "リポジトリ、原稿ワークスペース、サンプルを準備しています。通常 20〜40 秒かかります。このページを開いたままお待ちください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "seconds"
+msgstr "秒"
+
+#: apps/infra/public_app/pricing_attributes.py
+msgid "No card needed"
+msgstr "カードは不要"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "No card needed."
+msgstr "カードは不要です。"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "One free plan, plus prepaid credit"
+msgstr "無料プラン + 前払いクレジット"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_plan_story.html
+msgid "%(plan)s is free: %(gb)s GB of storage and $%(credit)s of compute credit each month are included. Usage beyond that is paid from prepaid credit. There is no subscription and no card is needed to sign up."
+msgstr "%(plan)s は無料です。ストレージ %(gb)s GB と、毎月 $%(credit)s 分のコンピュートクレジットが含まれます。それを超える利用分は前払いのクレジットから支払われます。サブスクリプションはなく、登録時にカードは不要です。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_plan_story.html
+msgid "Buying credit by card is coming soon; until then, <a href=\"%(contact)s\">contact us</a> if you need more."
+msgstr "クレジットのカード購入は近日提供予定です。それまでに追加が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_included.html
+msgid "Included with %(plan)s"
+msgstr "%(plan)s に含まれるもの"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "SciTeX pricing in USD: the SciTeX Cloud free plan with prepaid credit, SciTeX Self-Hosted licenses, professional services, and the storage, network and compute rate card."
+msgstr "SciTeX の料金(USD): 前払いクレジット付きの SciTeX Cloud 無料プラン、SciTeX Self-Hosted ライセンス、プロフェッショナルサービス、ストレージ・ネットワーク・コンピュートの料金表。"
+
+#: apps/infra/auth_app/templates/auth_app/signup.html
+msgid "Academic email recognized."
+msgstr "学術機関のメールアドレスとして認識されました。"
+
+#: apps/infra/public_app/pricing_pages.py
+msgid "Internet egress included per month"
+msgstr "月あたりの無料インターネット送信量"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "One free plan. Usage beyond the free allowance is paid from prepaid credit, starting with a free monthly credit. No subscription."
+msgstr "無料プランは 1 つです。無料枠を超える利用分は、毎月の無料クレジットから順に前払いクレジットで支払います。サブスクリプションはありません。"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "The SciTeX Cloud free storage allowance is on this tier"
+msgstr "SciTeX Cloud の無料ストレージ枠はこの階層にあります"
+
+#: apps/infra/spend_app/templates/spend_app/credits_billing.html
+msgid "Card payment is coming soon."
+msgstr "カード決済は近日提供予定です。"
+
+#: apps/infra/spend_app/templates/spend_app/credits_billing.html
+msgid "For now every account runs on the free monthly credit. If you need more, <a href=\"%(contact)s\">contact us</a>."
+msgstr "現在、すべてのアカウントは毎月の無料クレジットで利用できます。追加が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Free monthly credit"
+msgstr "毎月の無料クレジット"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "Nothing is charged on your plan yet, so there is nothing to cap. Usage beyond the free allowance will be paid from prepaid credit; see <a href=\"%(billing_href)s\">Billing</a>."
+msgstr "現在のプランでは何も課金されないため、上限を設定する対象はありません。無料枠を超える利用分は前払いクレジットから支払われます。<a href=\"%(billing_href)s\">お支払い</a>をご覧ください。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted."
+msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100% でお知らせし、100% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "The SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
+msgstr "SciTeX Cloud のプランです。カードは不要で、無料枠を超える利用分は前払いクレジットから支払います。"
+
+#: config/branding_public_pages.py
+msgid "Verify email"
+msgstr "メール確認"
+
+#: config/branding_public_pages.py
+msgid "Reset password"
+msgstr "パスワード再設定"
+
+#: config/branding_public_pages.py
+msgid "Security"
+msgstr "セキュリティ"
+
+#: apps/infra/auth_app/templates/auth_app/signin.html
+msgid "Show password"
+msgstr "パスワードを表示"
+
+#: apps/infra/accounts_app/templates/accounts_app/ai_setup_section_deferred.html
+msgid "Could not load this section. Reload to retry."
+msgstr "このセクションを読み込めませんでした。再読み込みしてください。"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+msgid "6-digit verification code"
+msgstr "6 桁の確認コード"
+
+#: apps/infra/auth_app/templates/auth_app/email_verification.html
+#, python-format
+msgid "Digit %(n)s of 6"
+msgstr "6 桁中 %(n)s 桁目"
+
+#: apps/infra/public_app/plan_facts.py (settings.CLOUD_PLAN plans, 2026-12-04)
+msgid "SciTeX Cloud Monthly"
+msgstr "SciTeX Cloud マンスリープラン"
+
+msgid "to be announced"
+msgstr "未定(近日発表)"
+
+msgid "free"
+msgstr "無料"
+
+#, python-format
+msgid "$%(usd)s per month"
+msgstr "$%(usd)s / 月"
+
+#, python-format
+msgid "%(plan)s is free: %(gb)s GB of storage and $%(credit)s of compute credit each month are included. Usage beyond that is paid from prepaid credit, and no card is needed to sign up."
+msgstr "%(plan)s は無料です。毎月 %(gb)s GB のストレージと $%(credit)s 分のコンピュートクレジットが含まれます。それを超える利用は前払いクレジットから差し引かれ、登録にカードは不要です。"
+
+#, python-format
+msgid "%(plan)s: price %(price)s. Included each month: storage %(storage)s, usage credit %(credit)s."
+msgstr "%(plan)s: 料金 %(price)s。毎月含まれるもの: ストレージ %(storage)s、利用クレジット %(credit)s。"
+
+msgid "Usage beyond the included credit is metered."
+msgstr "含まれるクレジットを超えた利用は従量課金です。"
+
+msgid "First month free."
+msgstr "初月無料。"
+
+#, python-format
+msgid "First %(n)s days free."
+msgstr "最初の %(n)s 日間は無料。"
+
+msgid "Cancel anytime."
+msgstr "いつでも解約できます。"
+
+#, python-format
+msgid "Subscribing and card payment are coming soon; until then, <a href=\"%(contact)s\">contact us</a> if you need more than the free plan."
+msgstr "マンスリープランのお申し込みとカード決済は近日開始予定です。それまでに無料プラン以上が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+msgid "A free plan, and one monthly plan"
+msgstr "無料プランとマンスリープラン"
+
+msgid "SciTeX pricing in USD: the SciTeX Cloud free and monthly plans, SciTeX Self-Hosted licenses, professional services, and the storage, network and compute rate card."
+msgstr "SciTeX の料金(米ドル): SciTeX Cloud の無料プランとマンスリープラン、SciTeX Self-Hosted ライセンス、プロフェッショナルサービス、ストレージ・ネットワーク・計算資源の料金表。"
+
+msgid "A free plan and one monthly plan with included usage credit. Usage beyond an included allowance is metered."
+msgstr "無料プランと、利用クレジット込みのマンスリープランがあります。含まれる分を超えた利用は従量課金です。"
+
+msgid "SciTeX Cloud has a free plan and one monthly plan. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit the monthly plan includes. Nothing is charged while you are on the free plan."
+msgstr "SciTeX Cloud には無料プランとマンスリープランがあります。従量制の処理(計算、ストレージ、転送、および統計・図・PDF ビルドなどの API 呼び出し)はクレジットから支払われます: 毎月の無料クレジット、またはマンスリープランに含まれる利用クレジットです。無料プランの間は料金は発生しません。"
+
+#, python-format
+msgid "For now every account runs on the free plan and its monthly credit; the monthly plan opens with card payment. If you need more, <a href=\"%(contact)s\">contact us</a>."
+msgstr "現在、すべてのアカウントは無料プランとその毎月のクレジットで利用できます。マンスリープランはカード決済の開始とともに提供します。追加が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+#, python-format
+msgid "Nothing is charged on the free plan, so there is nothing to cap: free usage stops at the included credit. On the monthly plan, usage beyond its included credit will be metered; see <a href=\"%(billing_href)s\">Billing</a>."
+msgstr "無料プランでは料金が発生しないため、上限の設定は不要です。無料の利用は含まれるクレジットまでで停止します。マンスリープランでは、含まれるクレジットを超えた利用が従量課金になります。<a href=\"%(billing_href)s\">お支払い</a>をご覧ください。"
+
+msgid "Subscribing to the monthly plan is coming soon; every account is on the free plan for now. Nothing was charged."
+msgstr "マンスリープランのお申し込みは近日開始予定です。現在、すべてのアカウントは無料プランです。料金は発生していません。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/storage_banner.html
+#, python-format
+msgid "Your plan now includes %(gb)s GB of storage."
+msgstr "現在のプランのストレージは %(gb)s GB です。"
+
+#, python-format
+msgid "You keep your previous %(kept)s GB until %(until)s. After that, uploads pause while you are above %(gb)s GB; you can always read, download and delete. Nothing is deleted automatically."
+msgstr "%(until)s までは従来の %(kept)s GB をそのままご利用いただけます。その後は %(gb)s GB を超えている間アップロードが停止しますが、閲覧・ダウンロード・削除はいつでも可能です。自動で削除されることはありません。"
+
+msgid "View storage"
+msgstr "ストレージを確認"
+
+msgid "Storage full."
+msgstr "ストレージが上限に達しています。"
+
+#, python-format
+msgid "%(used)s GB of %(gb)s GB used. Uploads and new projects are paused; you can still read, download and delete files. Nothing is deleted automatically."
+msgstr "%(gb)s GB 中 %(used)s GB を使用中です。アップロードと新規プロジェクトの作成は停止中ですが、ファイルの閲覧・ダウンロード・削除は可能です。自動で削除されることはありません。"
+
+#: apps/infra/public_app/templates/public_app/legal/terms_of_use.html (operator 2026-12-04 uid 426)
+msgid "Service Availability and Changes"
+msgstr "サービスの提供と変更"
+
+msgid "The platform is provided as is. We do not guarantee that it is available 24 hours a day, 7 days a week; maintenance and outages may occur."
+msgstr "本サービスは現状有姿で提供されます。当社は 24 時間 365 日の稼働を保証しません。保守作業や障害により停止することがあります。"
+
+#, python-format
+msgid "Current status and the uptime record are on the <a href=\"%(status_href)s\">status page</a>."
+msgstr "現在の稼働状況と稼働記録は<a href=\"%(status_href)s\">ステータスページ</a>でご確認いただけます。"
+
+msgid "We may change or end all or part of the platform. Where possible, we will give advance notice."
+msgstr "当社は本サービスの全部または一部を変更または終了することがあります。可能な場合は事前にお知らせします。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/credit_packs_story.html (operator 2026-12-04 uid 431, USD packs)
+msgid "Usage beyond the free allowance is paid from prepaid credit:"
+msgstr "無料枠を超えた利用は前払いクレジットから差し引きます。クレジットは"
+
+#, python-format
+msgid "%(price)s for %(credit)s of credit"
+msgstr "%(price)s で %(credit)s 分"
+
+msgid ", "
+msgstr "・"
+
+msgid "(tax included), each giving the same amount of credit."
+msgstr "(税込)で、購入額と同額のクレジットが付与されます。"
+
+msgid "(tax included)."
+msgstr "(税込)です。"
+
+msgid "Charged in US dollars; your card issuer sets the conversion rate and may add a fee."
+msgstr "米ドル建てで決済され、円換算額は決済時にカード会社が定めるレートによって決まり、カード会社所定の手数料がかかる場合があります。"
+
+msgid "Purchased credit never expires and is not refundable, except where a refund is required by law."
+msgstr "クレジットに有効期限はなく、返金はできません(法令により返金が必要な場合を除きます)。"
+
+#, python-format
+msgid "The PDF compile API costs %(fee)s of credit per accepted compile; failed or refused calls are free."
+msgstr "PDF コンパイル API は、受付に成功したコンパイル 1 回につき %(fee)s 分です(失敗・拒否された呼び出しには課金しません)。"
+
+msgid "Buying credit by card is coming soon."
+msgstr "クレジットのカード購入は近日開始予定です。"
+
+#: apps/infra/public_app/templates/public_app/legal/terms_of_use.html (Prepaid Credit, operator uids 421-423, 431)
+msgid "Prepaid Credit"
+msgstr "前払いクレジット"
+
+msgid "You may buy prepaid credit (hereafter Credit) by the method we provide. Credit pays only for the paid features of the SciTeX platform."
+msgstr "利用者は、当社所定の方法で前払いクレジット(以下「クレジット」)を購入できます。クレジットは本サービスの有料機能の利用料にのみ充当されます。"
+
+msgid "Fees are deducted from free credit first, then from purchased Credit."
+msgstr "利用料は、無料クレジット、購入クレジットの順に差し引かれます。"
+
+#, python-format
+msgid "The PDF compile API is charged %(fee)s of Credit per accepted call."
+msgstr "PDF コンパイル API の利用料は、受付に成功した呼び出し 1 回ごとに %(fee)s 分のクレジットが差し引かれます。"
+
+msgid "Credit does not expire. It cannot be transferred to anyone else or exchanged for cash or other property."
+msgstr "クレジットに有効期限はありません。クレジットは第三者に譲渡できず、現金その他の財産と交換できません。"
+
+msgid "Purchased Credit is not refundable, except where a refund is required by law."
+msgstr "購入済みのクレジットは返金しません(法令により返金が必要な場合を除きます)。"
+
+msgid "Payments are processed by Stripe; we do not store card numbers. On suspected fraud or a chargeback we may suspend or cancel the Credit concerned."
+msgstr "決済は Stripe を通じて行い、当社はカード番号を保持しません。不正利用またはチャージバックが疑われる場合、当社は当該クレジットの利用を停止し、または取り消すことがあります。"
+
+msgid "Deleting your account forfeits unused Credit."
+msgstr "アカウントを削除した場合、未使用のクレジットは失効します。"
+
+#: credit at service end + USD-only note (operator 2026-12-05, uid 443)
+msgid "Purchased credit does not expire while the service is provided and is not refundable, except where a refund is required by law."
+msgstr "クレジットは本サービスの提供期間中は失効せず、返金はできません(法令により返金が必要な場合を除きます)。"
+
+msgid "Each month you receive free credit. Unused free credit does not roll over; credit you add does not expire while the service is provided."
+msgstr "毎月、無料クレジットが付与されます。使わなかった無料クレジットは翌月に繰り越されません。購入したクレジットは本サービスの提供期間中は失効しません。"
+
+msgid "Credit does not expire while the service is provided. It cannot be transferred to anyone else or exchanged for cash or other property."
+msgstr "クレジットは本サービスの提供期間中は失効しません。クレジットは第三者に譲渡できず、現金その他の財産と交換できません。"
+
+msgid "We may change or end all or part of the platform. We will announce this in advance where reasonably possible. In an emergency, such as a security or system emergency, the platform may be suspended or ended without prior notice."
+msgstr "当社は本サービスの全部または一部を変更または終了することがあります。その場合は、合理的に可能な限り事前にお知らせします。ただし、セキュリティやシステム上の緊急事態の場合は、事前の通知なく本サービスを停止または終了することがあります。"
+
+msgid "Unused Credit expires when the service ends and is not refunded."
+msgstr "本サービスが終了した場合、未使用のクレジットは失効し、返金はいたしません。"
+
+msgid "Create a project first, then “%(step)s”."
+msgstr "先にプロジェクトを作成してから、「%(step)s」に進んでください。"
+
+# Home, project get-started page and API keys page in Japanese (UX journey S24, 2026-12-06).
+#: apps/workspace/apps_app/templates/apps_app/partials/launcher_tile_badges.html
+msgid "Experimental"
+msgstr "試験運用中"
+
+#: templates/onboarding/project_next_steps.html
+msgid "Next steps"
+msgstr "次のステップ"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "Open manuscript"
+msgstr "原稿を開く"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "See it as a Live Paper"
+msgstr "Live Paper で見る"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "Browse files"
+msgstr "ファイルを見る"
+
+#: apps/infra/project_app/views/projects/get_started.py
+msgid "Project created"
+msgstr "プロジェクトを作成しました"
+
+#: apps/infra/project_app/views/projects/get_started.py
+#, python-format
+msgid "%(name)s is ready"
+msgstr "%(name)s の準備ができました"
+
+#: apps/infra/project_app/views/projects/get_started.py
+msgid "Pick where to start. Every app opens inside this project, and it is now your active project."
+msgstr "始める場所を選んでください。どのアプリもこのプロジェクト内で開きます。このプロジェクトは現在のアクティブなプロジェクトになりました。"
+
+#: apps/infra/project_app/templatetags/project_next_steps_tags.py
+msgid "Welcome back"
+msgstr "おかえりなさい"
+
+#: apps/infra/project_app/templatetags/project_next_steps_tags.py
+#, python-format
+msgid "Continue with %(name)s"
+msgstr "%(name)s の作業を続ける"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Read everything you can see (default)"
+msgstr "閲覧できるすべてを読み取る(既定)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Create and edit projects"
+msgstr "プロジェクトの作成と編集"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Write project files"
+msgstr "プロジェクトファイルの書き込み"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Upload files"
+msgstr "ファイルのアップロード"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Manage API keys (rotate and revoke without a browser)"
+msgstr "API キーの管理(ブラウザなしで更新・無効化)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Post events (CLI and agent progress reports)"
+msgstr "イベントの送信(CLI やエージェントの進捗報告)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Full access (every permission; use only for trusted tools)"
+msgstr "フルアクセス(すべての権限。信頼できるツールにのみ使用)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Getting Started: your first API call"
+msgstr "はじめての API 呼び出し"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Create a key, check it with one curl, then search papers or connect an agent over MCP."
+msgstr "キーを作成し、curl で 1 回確認したら、論文を検索したり、MCP でエージェントを接続したりできます。"
+
+#: apps/infra/auth_app/views/account.py
+msgid "Invalid password. Please try again."
+msgstr "パスワードが正しくありません。もう一度お試しください。"
+
+#: apps/infra/auth_app/views/account.py
+#, python-format
+msgid "Please type exactly: delete %(username)s"
+msgstr "「delete %(username)s」と正確に入力してください。"
+
+#: apps/infra/auth_app/views/account.py
+#, python-format
+msgid "Account @%(username)s has been deactivated and signed out, but some of its data could not be removed yet (reference #%(reference)s). The removal is recorded and will be completed; contact support if you need confirmation."
+msgstr "アカウント @%(username)s を無効にし、サインアウトしました。一部のデータはまだ削除できていません(参照番号 #%(reference)s)。削除は記録されており、後で完了します。確認が必要な場合はサポートにお問い合わせください。"
+
+#: apps/infra/auth_app/views/account.py
+#, python-format
+msgid "Account @%(username)s has been permanently deleted."
+msgstr "アカウント @%(username)s を完全に削除しました。"
+
+# --- Password generator tool (apps/workspace/tools_app) ---
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Password generator | SciTeX"
+msgstr "パスワード生成 | SciTeX"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Make strong random passwords in your browser. Nothing is sent or stored."
+msgstr "ブラウザ内で強力なランダムパスワードを作成します。送信も保存もされません。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Password generator"
+msgstr "パスワード生成"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Made in your browser. Nothing is sent or stored."
+msgstr "ブラウザ内で生成します。送信も保存もされません。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Strength: {bits} bits"
+msgstr "強度：{bits} ビット"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Choose at least one character type."
+msgstr "文字の種類を1つ以上選んでください。"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Copy"
+msgstr "コピー"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Copied"
+msgstr "コピーしました"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Generate again"
+msgstr "もう一度生成"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Length"
+msgstr "長さ"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Allowed symbols"
+msgstr "使用できる記号"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Avoid look-alike characters"
+msgstr "紛らわしい文字を除く"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "How many"
+msgstr "個数"
+
+#: apps/workspace/tools_app/views/tools_views.py
+msgid "Symbols"
+msgstr "記号"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "Use from a script"
+msgstr "スクリプトから使う"
+
+#: apps/workspace/tools_app/templates/tools_app/tools/generate-password.html
+msgid "The API makes the password on our server and returns it over HTTPS. It is not stored or logged."
+msgstr "API ではサーバーでパスワードを生成し、HTTPS で返します。保存も記録もしません。"
+
+#: apps/infra/llm_app/chat_error_cards.py
+#: templates/chat/partials/chat_allowance.html
+msgid "Verify your email to use the assistant"
+msgstr "アシスタントを使うにはメールアドレスの確認が必要です"
+
+#: apps/infra/llm_app/chat_error_cards.py
+msgid "Your draft is kept. We send a 6-digit code to your address."
+msgstr "下書きは保持されています。6桁の確認コードをメールでお送りします。"
+
+#: apps/infra/llm_app/chat_error_cards.py
+#: templates/chat/partials/chat_allowance.html
+#: apps/infra/accounts_app/templates/accounts_app/profile_edit.html
+msgid "Send verification code"
+msgstr "確認コードを送る"
+
+#: apps/infra/accounts_app/templates/accounts_app/profile_edit.html
+#, python-format
+msgid ""
+"Your email %(email)s is not verified yet. The assistant needs a verified "
+"address."
+msgstr ""
+"メールアドレス %(email)s はまだ確認されていません。アシスタントを使うには確認"
+"済みのアドレスが必要です。"
+
+#: templates/global_base_partials/load_error_bootstrap.html
+msgid "Something on this page failed to load."
+msgstr "このページの一部を読み込めませんでした。"
+
+#: templates/global_base_partials/load_error_bootstrap.html
+msgid "Reload"
+msgstr "再読み込み"
+
+#: templates/global_base_partials/site_dock.html
+msgid "Loading the assistant…"
+msgstr "アシスタントを読み込んでいます…"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Guests"
+msgstr "ゲスト"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Invite a guest"
+msgstr "ゲストを招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Someone outside SciTeX can use this project only. Access ends automatically."
+msgstr "外部の方がこのプロジェクトだけを使えます。期限が来ると自動で終了します。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "New invite link (shown once)"
+msgstr "招待リンク（一度だけ表示）"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Email (optional)"
+msgstr "メール（任意）"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Role"
+msgstr "役割"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Viewer"
+msgstr "閲覧のみ"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Editor"
+msgstr "編集可"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Days"
+msgstr "日数"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Invite"
+msgstr "招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Leave the email empty to create a one-time link."
+msgstr "メールを空欄にすると、1回だけ使えるリンクを作成します。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Link invite"
+msgstr "リンク招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "until"
+msgstr "期限"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Expired"
+msgstr "期限切れ"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Revoked"
+msgstr "取り消し済み"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Revoke"
+msgstr "取り消す"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Guest access"
+msgstr "ゲストアクセス"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Sign out"
+msgstr "サインアウト"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Project invite"
+msgstr "プロジェクトへの招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "You are invited to a project"
+msgstr "プロジェクトに招待されています"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "From"
+msgstr "招待者"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Access"
+msgstr "期間"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "%(days)s days"
+msgstr "%(days)s日間"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Accept"
+msgstr "参加する"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Opening this page does not join you. The owner can end access at any time."
+msgstr "このページを開いただけでは参加しません。所有者はいつでもアクセスを終了できます。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Sign in, or create a free guest account, to see it."
+msgstr "表示するには、サインインするか無料のゲストアカウントを作成してください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Create account"
+msgstr "アカウントを作成"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "This invite is for another account"
+msgstr "この招待は別のアカウント宛てです"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Sign in with the email address the invite was sent to."
+msgstr "招待が送られたメールアドレスでサインインしてください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Too many attempts"
+msgstr "試行回数が多すぎます"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Please wait a few minutes and try again."
+msgstr "数分待ってから、もう一度お試しください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Could not accept the invite"
+msgstr "招待を受け付けられませんでした"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "This invite is not valid"
+msgstr "この招待は無効です"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "It may have been used, revoked or expired. Ask the project owner for a new one."
+msgstr "使用済み・取り消し・期限切れの可能性があります。所有者に新しい招待を依頼してください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Your shared projects"
+msgstr "共有されたプロジェクト"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "No projects are shared with you right now."
+msgstr "現在共有されているプロジェクトはありません。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Create a full account"
+msgstr "通常アカウントを作成"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "A full account adds your own projects, compute and apps."
+msgstr "通常アカウントでは、自分のプロジェクト・計算資源・アプリを使えます。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Not available"
+msgstr "利用できません"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Not available for guests"
+msgstr "ゲストは利用できません"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Guest accounts can only use the projects shared with them."
+msgstr "ゲストアカウントは共有されたプロジェクトだけを使えます。"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgctxt "app name"
+msgid "Shared with you"
+msgstr "共有されたプロジェクト"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "People with access"
+msgstr "アクセスできる人"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Pending invites"
+msgstr "未承諾の招待"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Ended"
+msgstr "終了"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "One-time link"
+msgstr "1回限りのリンク"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "sent"
+msgstr "送信"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "link valid until"
+msgstr "リンク有効期限"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Remove access for %(who)s"
+msgstr "%(who)s のアクセスを削除"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Remove access"
+msgstr "アクセスを削除"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel invite"
+msgstr "招待を取り消す"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel the invite to %(who)s"
+msgstr "%(who)s への招待を取り消す"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel the one-time link"
+msgstr "1回限りのリンクを取り消す"
