@@ -12,6 +12,9 @@ export interface PopoverActions {
   onEditDisplay: (tile: HTMLElement) => void;
 }
 
+/** Asked of the grid; edit-controls.ts owns the favorites API call. */
+export const TOGGLE_FAVORITE_EVENT = "launcher:toggle-favorite";
+
 export class LauncherPopover {
   private grid: HTMLElement;
   private actions: PopoverActions;
@@ -59,6 +62,18 @@ export class LauncherPopover {
     // override, or App Store page.
     const linkOnly = tile.dataset.linkOnly === "1";
     if (!linkOnly) {
+      // Favorites fill the dock's top row (operator 2026-12-12).
+      const favorite = tile.dataset.favorite === "1";
+      pop.appendChild(
+        this.item(
+          favorite ? "fas fa-star" : "far fa-star",
+          favorite ? "Remove from Favorites" : "Add to Favorites",
+          () =>
+            this.grid.dispatchEvent(
+              new CustomEvent(TOGGLE_FAVORITE_EVENT, { detail: { tile } }),
+            ),
+        ),
+      );
       pop.appendChild(
         this.item(
           "fas fa-pen",

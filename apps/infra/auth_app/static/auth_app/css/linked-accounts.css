@@ -1,0 +1,109 @@
+/* Linked accounts page and the administrator re-auth step.
+   Templates: auth_app/linked_accounts.html, auth_app/account_switch_reauth.html */
+
+.linked-accounts {
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 16px 160px;
+}
+
+.linked-accounts h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.linked-accounts h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.linked-accounts-lede,
+.linked-accounts-form p {
+  color: var(--text-secondary, #5b6475);
+  font-size: 0.92rem;
+}
+
+.linked-accounts-messages {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linked-accounts-messages li {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-secondary, #f2f4f7);
+}
+
+.linked-accounts-messages .is-error {
+  color: #a8321e;
+}
+
+.linked-accounts-list {
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linked-accounts-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color, rgba(0, 0, 0, 0.1));
+}
+
+.linked-accounts-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linked-accounts-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.linked-accounts-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.linked-accounts-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.2));
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px; /* no iOS zoom on focus */
+}
+
+.linked-accounts-primary,
+.linked-accounts-quiet {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.linked-accounts-primary {
+  border: 0;
+  background: var(--stx-navy-900, #1a2a40);
+  color: #ffffff;
+}
+
+.linked-accounts-quiet {
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.2));
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}

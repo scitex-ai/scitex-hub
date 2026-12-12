@@ -1,5 +1,8 @@
+import { syncDockFavorite } from "@/components/_site-dock/favorites-menu";
 import { showToast } from "@utils/ui";
 import { getCsrf } from "./csrf";
+import { dockButtonFromTile } from "./dock-editor";
+import { TOGGLE_FAVORITE_EVENT } from "./popover";
 
 export class LauncherEditControls {
   private tile: HTMLElement | null = null;
@@ -34,7 +37,19 @@ export class LauncherEditControls {
     }, true);
     document.getElementById("launcher-display-cancel")?.addEventListener("click", () => this.dialog?.close());
     document.getElementById("launcher-display-reset")?.addEventListener("click", () => void this.save(true));
-    document.getElementById("launcher-display-favorite")?.addEventListener("click", () => void this.toggleFavorite());
+    document.getElementById("launcher-display-favorite")?.addEventListener("click", () => {
+      if (this.tile) void this.toggleFavorite(this.tile);
+    });
+    // The right-click menu's Add/Remove Favorites (popover.ts).
+    this.grid.addEventListener(TOGGLE_FAVORITE_EVENT, (event) => {
+      const tile = (event as CustomEvent<{ tile: HTMLElement }>).detail?.tile;
+      if (tile) void this.toggleFavorite(tile);
+    });
+    // Unpinned from the dock's favorites row (_site-dock/favorites-menu.ts).
+    document.addEventListener("stx:favorite-changed", (event) => {
+      const { name, favorite } = (event as CustomEvent<{ name: string; favorite: boolean }>).detail || {};
+      if (name) this.markFavorite(name, Boolean(favorite));
+    });
     document.getElementById("launcher-display-uninstall")?.addEventListener("click", () => {
       if (this.tile) void this.uninstall(this.tile, true);
     });
@@ -96,22 +111,31 @@ export class LauncherEditControls {
     if (button) button.innerHTML = `<i class="${favorite ? "fas" : "far"} fa-star" aria-hidden="true"></i> ${favorite ? "Remove from Favorites" : "Add to Favorites"}`;
   }
 
-  private async toggleFavorite(): Promise<void> {
-    const name = this.tile?.dataset.module || "";
+  async toggleFavorite(source: HTMLElement): Promise<void> {
+    const name = source.dataset.module || "";
     if (!name) return;
-    const favorite = this.tile?.dataset.favorite !== "1";
+    const favorite = source.dataset.favorite !== "1";
     try {
       await this.post(`/apps/store/api/${encodeURIComponent(name)}/launcher-display/`, { favorite });
-      this.grid.querySelectorAll<HTMLElement>(".launcher-tile")
-        .forEach((tile) => {
-          if (tile.dataset.module === name) tile.dataset.favorite = favorite ? "1" : "0";
-        });
-      this.syncFavoritePage(name, favorite);
-      this.syncFavoriteButton(favorite);
+      this.markFavorite(name, favorite);
+      // The dock's top row shows the first favorites (operator 2026-12-12).
+      const original = Array.from(this.grid.querySelectorAll<HTMLElement>(".launcher-tile:not([data-favorite-alias])"))
+        .find((tile) => tile.dataset.module === name);
+      syncDockFavorite(name, favorite, original ? dockButtonFromTile(original) : undefined);
       showToast(favorite ? "Added to Favorites." : "Removed from Favorites.", "success");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Could not update Favorites.", "error");
     }
+  }
+
+  /** Reflect a saved favorite flag on every tile, the page and the dialog. */
+  private markFavorite(name: string, favorite: boolean): void {
+    this.grid.querySelectorAll<HTMLElement>(".launcher-tile")
+      .forEach((tile) => {
+        if (tile.dataset.module === name) tile.dataset.favorite = favorite ? "1" : "0";
+      });
+    this.syncFavoritePage(name, favorite);
+    if (this.tile?.dataset.module === name) this.syncFavoriteButton(favorite);
   }
 
   private syncFavoritePage(name: string, favorite: boolean): void {

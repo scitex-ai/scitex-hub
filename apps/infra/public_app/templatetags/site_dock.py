@@ -8,7 +8,7 @@ Used by ``templates/global_base.html`` on every hub page, and by
 
 from django import template
 
-from apps.infra.workspace_app.site_dock import dock_items, should_render_dock
+from apps.infra.workspace_app.site_dock import dock_rows, should_render_dock
 from apps.workspace.apps_app.services.launcher_dock import DOCK_CAPACITY
 
 register = template.Library()
@@ -18,8 +18,10 @@ def dock_context(request) -> dict:
     """Context for ``global_base_partials/site_dock.html``."""
     if request is None or not should_render_dock(request):
         return {"site_dock_items": None, "site_dock_enabled": False}
+    favorites, items = dock_rows(request.path, request.user)
     return {
-        "site_dock_items": dock_items(request.path, request.user),
+        "site_dock_favorites": favorites,
+        "site_dock_items": items,
         "site_dock_capacity": DOCK_CAPACITY,
         "site_dock_enabled": True,
     }
