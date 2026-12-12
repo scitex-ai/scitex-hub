@@ -143,7 +143,13 @@ def _links_of(user):
 
 def linked_accounts(user) -> list:
     """The accounts ``user`` may switch to: current links to active accounts."""
-    if not getattr(user, "is_authenticated", False):
+    # Only a stored account can have links (request.user may be a token
+    # identity, or a stand-in that is not a saved user row).
+    if (
+        not isinstance(user, get_user_model())
+        or not user.is_authenticated
+        or user.pk is None
+    ):
         return []
     others = []
     for link in _links_of(user):

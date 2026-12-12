@@ -137,8 +137,8 @@ def _chrome_neutralized():
             create=True,
         ),
         mock.patch(
-            "apps.infra.public_app.templatetags.site_dock.dock_items",
-            return_value=[],
+            "apps.infra.public_app.templatetags.site_dock.dock_rows",
+            return_value=([], []),
         ),
     )
 
@@ -169,7 +169,10 @@ def test_retired_per_app_mount_code_is_not_installed():
     middleware = list(settings.MIDDLEWARE)
 
     # Assert — the bespoke wrappers are deleted; nothing may re-add them.
-    assert "apps.workspace.todo_app.middleware.TodoBoardTenancyMiddleware" not in middleware
+    assert (
+        "apps.workspace.todo_app.middleware.TodoBoardTenancyMiddleware"
+        not in middleware
+    )
     assert "apps.workspace.storage_app.views" not in str(middleware)
 
 
@@ -323,8 +326,13 @@ def test_old_direct_parity_reference_passes_through_untouched():
     # mount_policy must not intercept them at the middleware — otherwise
     # an anonymous old-direct API call 302s here instead of reaching the
     # hub view's own 401 (writer #1077: section/pdf anonymous sisters).
-    anon = _request(AnonymousUser(), path="/apps/writer/old-direct/api/project/26/section/abstract/")
-    signed = _request(_user(username="visitor"), path="/apps/writer/old-direct/api/project/26/section/abstract/")
+    anon = _request(
+        AnonymousUser(), path="/apps/writer/old-direct/api/project/26/section/abstract/"
+    )
+    signed = _request(
+        _user(username="visitor"),
+        path="/apps/writer/old-direct/api/project/26/section/abstract/",
+    )
     # A writer-shaped mount table: without the exemption, the prefix match
     # below would govern old-direct by the leaf policy and 302 the
     # anonymous call. The leaf default itself must STAY governed.
@@ -385,7 +393,8 @@ def test_tile_predicate_agrees_with_the_request_guard():
 def test_wants_html_distinguishes_navigations_from_fetches():
     # Arrange
     navigation = _request(
-        _user(), HTTP_ACCEPT="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        _user(),
+        HTTP_ACCEPT="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     )
     fetch = _request(_user(), HTTP_ACCEPT="*/*")
 
@@ -471,7 +480,17 @@ def test_missing_project_fails_closed_with_the_new_project_hint():
 def test_absolute_tenant_store_declaration_is_refused(tmp_path):
     # Arrange — a leaf declaring an absolute tenant_store is misconfigured;
     # the resolver must refuse rather than serve outside the workspace.
-    table = [("/apps/x/", "X", {**OPEN_POLICY, "tenant_store": "/etc/x.yaml", "tenant_attribute": "scitex_store"})]
+    table = [
+        (
+            "/apps/x/",
+            "X",
+            {
+                **OPEN_POLICY,
+                "tenant_store": "/etc/x.yaml",
+                "tenant_attribute": "scitex_store",
+            },
+        )
+    ]
     request = _request(_user(), path="/apps/x/")
 
     # Act
@@ -489,7 +508,9 @@ def test_restricted_mount_without_writable_routes_denies_all_writes():
     # Arrange — fail closed: a restricted mount with no allowlist denies
     # every non-safe method, even for staff.
     table = [("/apps/x/", "X", {"audience": "staff"})]
-    request = _request(_user(is_staff=True), path="/apps/x/dm/thread/bob", method="post")
+    request = _request(
+        _user(is_staff=True), path="/apps/x/dm/thread/bob", method="post"
+    )
 
     # Act
     response, seen = _run(request, table=table)
@@ -536,7 +557,9 @@ def test_post_to_an_allowlisted_route_re_arms_csrf(tmp_path):
         slug="p1", owner=SimpleNamespace(username="alice"), is_org_owned=False
     )
     request = _request(
-        _user(is_staff=True, username="alice"), path="/apps/cards/dm/thread/bob", method="post"
+        _user(is_staff=True, username="alice"),
+        path="/apps/cards/dm/thread/bob",
+        method="post",
     )
 
     # Act
@@ -561,7 +584,9 @@ def test_post_to_an_allowlisted_route_re_arms_csrf(tmp_path):
 def test_open_mount_without_an_allowlist_keeps_raw_mount_behaviour():
     # Arrange — unrestricted plugins with no writable_routes keep no method
     # gate: their behaviour is unchanged from a raw mount.
-    request = _request(_user(), path="/apps/agent-container/worker/action", method="post")
+    request = _request(
+        _user(), path="/apps/agent-container/worker/action", method="post"
+    )
 
     # Act
     response, seen = _run(request, table=OPEN_TABLE)
