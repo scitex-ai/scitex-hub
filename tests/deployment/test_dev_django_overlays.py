@@ -202,3 +202,17 @@ def test_recreate_refuses_loudly_when_the_directory_is_not_set_up(tmp_path, caps
         2,
         True,
     )
+
+
+def test_the_recreate_is_forced_even_when_the_binds_did_not_change(world):
+    # Arrange: moving an overlay into a role file keeps every bind, so a plain
+    # `up` keeps the old container and its label (dev, 2026-12-13).
+    d, _ = world
+    files = overlays.compose_files(d)
+    # Act
+    command = overlays.compose_up("p", "/w", [a for f in files for a in ("-f", f)], "django")
+    # Assert
+    assert command[command.index("up"):] == [
+        "up", "-d", "--no-deps", "--no-build", "--force-recreate",
+        "--wait", "--wait-timeout", "360", "django",
+    ]
