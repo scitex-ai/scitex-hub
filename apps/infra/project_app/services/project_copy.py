@@ -89,6 +89,20 @@ def _source_root(project: Project) -> Path:
     return root
 
 
+def _contained(base: Path, candidate: Path) -> Path:
+    """``candidate`` normalised, if it lies strictly under ``base``; else raise.
+
+    Every path this module writes or reads goes through here, so no name (a
+    project name, a file name in the tree) can address anything outside the
+    directory it belongs to.
+    """
+    root = os.path.normpath(str(base))
+    path = os.path.normpath(str(candidate))
+    if not path.startswith(root + os.sep):
+        raise CopyRefused("A path in this project cannot be copied safely.")
+    return Path(path)
+
+
 def _inside(root: Path, candidate: Path) -> bool:
     try:
         candidate.relative_to(root)
@@ -231,12 +245,11 @@ def plan_copy(actor, source: Project, target_username: str, name: str) -> Projec
         bytes_total=tree_bytes,
         skipped=skipped[:_SKIPPED_CAP],
     )
+    # Names live in the row; the log carries only numbers (no user text in logs).
     logger.info(
-        "Project copy #%s planned by %s: %s -> %s (%d files, %d bytes)",
+        "Project copy #%s planned by user %s (%d files, %d bytes)",
         record.pk,
-        actor.username,
-        record.source_label,
-        record.target_label,
+        actor.pk,
         len(files),
         incoming,
     )
@@ -323,7 +336,9 @@ def _source_head(root: Path) -> tuple[str, str]:
 def _create_target(record: ProjectCopy, source: Project) -> tuple[Project, Path]:
     owner = record.target_owner
     name = record.target_label.split("/", 1)[1]
-    path = user_project_path(owner, name)
+    path = _contained(
+        user_project_path(owner, "x").parent, user_project_path(owner, name)
+    )
     leftover = find_leftover(owner, name)
     if leftover is not None:
         move_leftover_aside(owner, leftover)
@@ -420,13 +435,14 @@ def _copy_tree(record: ProjectCopy, source_root: Path, dest: Path) -> None:
         rel = PurePosixPath(entry.relative)
         if rel.is_absolute() or ".." in rel.parts:
             continue  # cannot come from a directory walk; refused anyway
-        out = dest.joinpath(*rel.parts)
+        out = _contained(dest, dest.joinpath(*rel.parts))
         if entry.kind == "dir":
             out.mkdir(mode=0o755)
         elif entry.kind == "symlink":
             os.symlink(entry.link, out)
         else:
-            record.bytes_done += _copy_file(source_root.joinpath(*rel.parts), out)
+            src = _contained(source_root, source_root.joinpath(*rel.parts))
+            record.bytes_done += _copy_file(src, out)
             record.files_done += 1
             if time.monotonic() - last >= _PROGRESS_EVERY_SECONDS:
                 record.save(update_fields=["files_done", "bytes_done"])
@@ -488,13 +504,7 @@ def run_copy(copy_id: int) -> ProjectCopy:
             discard_failed_creation(project, dest)
     record.finished_at = timezone.now()
     record.save()
-    logger.info(
-        "Project copy #%s %s: %s -> %s",
-        record.pk,
-        record.status,
-        record.source_label,
-        record.target_label,
-    )
+    logger.info("Project copy #%s %s", record.pk, record.status)
     return record
 
 
