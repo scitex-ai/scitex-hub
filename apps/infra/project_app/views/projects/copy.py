@@ -1,7 +1,7 @@
 """Copy a project to another account (or to yourself under a new name).
 
 ``GET/POST /<owner>/<slug>/copy/`` -- owner only; the form names the target
-account and the new project name. ``GET /<owner>/<slug>/copy/<id>/`` -- the
+account (the new name is derived from the source's, see ``copy_name``). ``GET /<owner>/<slug>/copy/<id>/`` -- the
 progress of one copy, for the person who started it.
 
 The work itself is ``services.project_copy``; see its docstring for the rules.
@@ -40,14 +40,10 @@ def _owned_project(request, username, slug) -> Project:
 def project_copy_view(request, username, slug):
     project = _owned_project(request, username, slug)
     target = request.POST.get("target", request.user.username).strip()
-    default_name = (
-        project.slug if target != request.user.username else f"{project.slug}-copy"
-    )
-    name = request.POST.get("name", default_name).strip()
     error = ""
     if request.method == "POST":
         try:
-            record = project_copy.plan_copy(request.user, project, target, name)
+            record = project_copy.plan_copy(request.user, project, target)
         except project_copy.CopyRefused as refusal:
             error = str(refusal)
         else:
@@ -61,7 +57,7 @@ def project_copy_view(request, username, slug):
     return render(
         request,
         FORM_TEMPLATE,
-        {"project": project, "target": target, "name": name, "error": error},
+        {"project": project, "target": target, "error": error},
         status=400 if error else 200,
     )
 

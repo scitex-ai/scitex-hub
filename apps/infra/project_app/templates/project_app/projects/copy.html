@@ -19,9 +19,9 @@
             <label>{% trans "To account" %}
                 <input name="target" value="{{ target }}" required autocapitalize="none" spellcheck="false" />
             </label>
-            <label>{% trans "New project name" %}
-                <input name="name" value="{{ name }}" required autocapitalize="none" spellcheck="false" maxlength="100" />
-            </label>
+            <p class="project-copy-lede">
+                {% blocktrans with name=project.slug %}The copy is named {{ name }} in another account, or {{ name }}-copy in yours (a number is added if that name is taken).{% endblocktrans %}
+            </p>
             <div class="project-copy-actions">
                 <button type="submit" class="project-copy-primary">{% trans "Copy" %}</button>
                 <a href="{% url 'project_app:settings' username=project.owner.username slug=project.slug %}">{% trans "Cancel" %}</a>

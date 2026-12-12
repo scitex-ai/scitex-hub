@@ -3,14 +3,10 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 from django.contrib.auth import get_user_model
 
-from apps.infra.platform_app.services.paths import resolve_within
-
 from ...models import Project, ProjectCopy
-from ..project_creation import user_project_path
 from ._common import (
     _SKIPPED_CAP,
     GIB,
@@ -21,6 +17,9 @@ from ._common import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: How many "-copy-N" names to try before giving up.
+_MAX_COPY_SUFFIX = 99
 
 
 def _check_quotas(target_owner, incoming: int) -> None:
@@ -43,65 +42,54 @@ def _check_quotas(target_owner, incoming: int) -> None:
         )
 
 
-def _single_component(base: Path, text: str) -> str:
-    """``text`` if it names exactly one entry directly under ``base``, else "".
+def _taken(target_owner, name: str) -> bool:
+    return (
+        Project.objects.filter(owner=target_owner, slug=name).exists()
+        or Project.objects.filter(owner=target_owner, name=name).exists()
+        or PendingCopies.target_taken(target_owner, name)
+    )
 
-    Goes through ``platform_app.services.paths.resolve_within``, the hub's one
-    containment check (and the barrier the CodeQL model pack knows), so the
-    value returned is the validated path's own name, not the form text.
+
+def copy_name(source: Project, target_owner) -> str:
+    """The new project's name, made from the source's own name.
+
+    Never typed by anyone: the source name in another account, else
+    ``<name>-copy``, ``<name>-copy-2``, ... -- the first that passes the
+    project-name rule and is free in the target account. (The owner can
+    rename the copy afterwards like any project.)
     """
-    text = (text or "").strip()
-    if not text or text in (".", ".."):
-        return ""
-    resolved = resolve_within(base, text)
-    if resolved is None or resolved.name != text:
-        return ""
-    if resolved.parent != resolve_within(base, ""):
-        return ""
-    return resolved.name
+    from scitex_hub.project import validate_project_name
+
+    base = source.slug
+    candidates = [] if target_owner.pk == source.owner_id else [base]
+    candidates.append(f"{base}-copy")
+    candidates += [f"{base}-copy-{n}" for n in range(2, _MAX_COPY_SUFFIX + 1)]
+    for name in candidates:
+        if validate_project_name(name)[0] and not _taken(target_owner, name):
+            return name
+    raise CopyRefused("That account has no free name for this copy.")
 
 
-def plan_copy(actor, source: Project, target_username: str, name: str) -> ProjectCopy:
+def plan_copy(actor, source: Project, target_username: str) -> ProjectCopy:
     """Check everything, then record a pending copy. Raises :class:`CopyRefused`.
 
     Owner only: ``actor`` must own ``source``. A collaborator, the target, or
     anyone else is refused with the same message, so the answer does not
     reveal more than the project page already does.
     """
-    from scitex_hub.project import validate_project_name
-
     if not getattr(actor, "is_authenticated", False) or source.owner_id != actor.pk:
         raise CopyRefused("Only the owner of a project can copy it.")
     root = _source_root(source)
 
-    User = get_user_model()
-    # The account name becomes a folder (data/users/<name>/): accept it only as
-    # one path component under the users folder, never as raw form text.
-    users_dir = user_project_path(actor, "x").parent.parent.parent
-    account = _single_component(users_dir, (target_username or "").lstrip("@"))
+    wanted = (target_username or "").strip().lstrip("@")
     target_owner = (
-        User.objects.filter(username=account, is_active=True).first()
-        if account
+        get_user_model().objects.filter(username=wanted, is_active=True).first()
+        if wanted
         else None
     )
     if target_owner is None:
         raise CopyRefused("There is no active account with that name.")
-
-    name = (name or "").strip()
-    valid, error = validate_project_name(name)
-    if not valid:
-        raise CopyRefused(error or "That name is not a valid project name.")
-    # From here on the name is the last component of a path proven to sit
-    # directly under the target's project folder, never the raw form value.
-    name = _single_component(user_project_path(target_owner, "x").parent, name)
-    if not name:
-        raise CopyRefused("That name is not a valid project name.")
-    if Project.objects.filter(owner=target_owner, slug=name).exists() or (
-        Project.objects.filter(owner=target_owner, name=name).exists()
-    ):
-        raise CopyRefused("That account already has a project with this name.")
-    if PendingCopies.target_taken(target_owner, name):
-        raise CopyRefused("A copy with this name is already in progress.")
+    name = copy_name(source, target_owner)
 
     entries, skipped = scan(root)
     files = [e for e in entries if e.kind == "file"]

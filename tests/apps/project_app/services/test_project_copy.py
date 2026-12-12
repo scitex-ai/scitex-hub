@@ -152,11 +152,20 @@ def test_an_anonymous_visitor_is_sent_to_sign_in(env):
     assert response.status_code == 302 and not ProjectCopy.objects.exists()
 
 
-def test_a_name_breaking_the_project_name_rule_is_refused(env):
+def test_a_name_sent_with_the_form_is_ignored(env):
     # Arrange
     user = env["owner"]
     # Act
-    response = _copy(env, user, name="../escape")
+    _copy(env, user, name="../escape")
+    # Assert
+    assert ProjectCopy.objects.get().target_label == "copy-target/study"
+
+
+def test_a_target_name_with_a_path_finds_no_account(env):
+    # Arrange
+    user = env["owner"]
+    # Act
+    response = _copy(env, user, target="../copy-target")
     # Assert
     assert response.status_code == 400 and not ProjectCopy.objects.exists()
 
@@ -170,13 +179,13 @@ def test_an_unknown_target_account_is_refused(env):
     assert response.status_code == 400
 
 
-def test_a_taken_name_in_the_target_account_is_refused(env):
+def test_a_taken_name_in_the_target_account_gets_a_copy_suffix(env):
     # Arrange
     Project.objects.create(name="study", slug="study", owner=env["target"])
     # Act
-    response = _copy(env, env["owner"])
+    _copy(env, env["owner"])
     # Assert
-    assert response.status_code == 400
+    assert ProjectCopy.objects.get().target_label == "copy-target/study-copy"
 
 
 def test_a_target_at_its_project_quota_is_refused(env):

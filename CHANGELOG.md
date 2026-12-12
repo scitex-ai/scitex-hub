@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Project copy: the owner of a project can give an account (or themselves,
-  under a new name) a private copy from Settings → Copy to…. The copy has
+  as `<name>-copy`) a private copy from Settings → Copy to…. The copy has
   every branch and tag, every working-tree file (uncommitted edits,
   `data/`, Live Paper bundles) and no collaborators; the source is only
   read. The target's project and storage quotas are checked against the
