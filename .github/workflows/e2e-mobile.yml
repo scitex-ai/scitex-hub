@@ -312,6 +312,7 @@ jobs:
             tests/e2e/playwright/test_dom_insert_style_cost.py \
             tests/e2e/playwright/test_tool_copy_feedback.py \
             tests/e2e/playwright/test_guest_access_browser.py \
+            tests/e2e/playwright/test_iphone_file_tree.py \
             --browser chromium \
             -v -rs --tb=short \
             --screenshot=only-on-failure \
