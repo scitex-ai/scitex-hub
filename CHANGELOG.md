@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tenant Clew stores follow Clew schema upgrades at deploy time.
+  `manage.py migrate_tenant_stores` adds newly declared fields to every
+  tenant store as the store owner (scitex-dev `migrate_stores`, now
+  required at >= 0.72.0). Every dev and prod entrypoint runs it after
+  `manage.py migrate` and before serving; a store it cannot migrate stops
+  the boot. Before this, Clew 0.55's `claims_rows.source_references` broke
+  the Writer compile on existing projects until the column was added by
+  hand.
+
 - Project copy: the owner of a project can give an account (or themselves,
   as `<name>-copy`) a private copy from Settings → Copy to…. The copy has
   every branch and tag, every working-tree file (uncommitted edits,

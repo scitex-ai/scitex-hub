@@ -45,6 +45,7 @@ __all__ = [
     "ProvisioningUnavailable",
     "deprovision_tenant",
     "list_tenant_principals",
+    "migrate_tenant_stores",
     "provision_project_store",
     "provisioning_configured",
 ]
@@ -293,3 +294,44 @@ def provision_project_store(project: Project) -> ProjectStoreScope:
         tenant.tenant_id,
     )
     return stored
+
+
+@sensitive_variables("admin_dsn")
+def migrate_tenant_stores(*, dry_run: bool = False) -> list:
+    """Add newly declared Clew fields to every tenant's stores, as their owner.
+
+    Equivalent to ``scitex-dev store migrate --dsn <provisioner> --schema
+    scitex_clew.tenant:tenant_schemas --owner-role <owner> --all-namespaces``.
+    Runtime opens never run DDL on a tenant store (scitex-dev >= 0.72 raises
+    ``StoreSchemaOutdatedError`` instead), so a deploy runs this once before
+    serving. A store that is already current is left untouched.
+
+    Returns scitex-dev's per-store ``StoreMigrationResult`` list; a store that
+    failed carries ``error`` and the others still ran, so the caller decides
+    what a failure means. Raises :class:`ProvisioningUnavailable` when the
+    deployment has no administration connection or the store database could
+    not be reached; the driver error is logged by type only, because driver
+    messages can quote a DSN.
+    """
+    admin_dsn = _provisioner_dsn()
+    if not admin_dsn:
+        raise ProvisioningUnavailable("Store provisioning is not configured")
+
+    from scitex_clew.tenant import tenant_schemas
+    from scitex_dev.store import StoreError, StoreTarget, migrate_stores
+
+    try:
+        return migrate_stores(
+            StoreTarget.postgres(admin_dsn, pkg="scitex_dev", name="migration"),
+            tenant_schemas(),
+            all_namespaces=True,
+            owner_role=_owner_role(),
+            dry_run=dry_run,
+        )
+    except StoreError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - sanitized at this boundary
+        logger.error("Clew store migration failed: %s", type(exc).__name__)
+        raise ProvisioningUnavailable(
+            f"Store migration failed ({type(exc).__name__})"
+        ) from None
