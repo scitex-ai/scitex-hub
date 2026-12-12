@@ -78,7 +78,10 @@ def is_project_member(user, project: Project) -> bool:
         return False
     if project.owner_id == user.pk:
         return True
-    return project.collaborators.filter(pk=user.pk).exists()
+    from apps.infra.project_app.models.repository.project import active_membership_q
+
+    # An expired time-boxed (guest) membership grants nothing.
+    return project.memberships.filter(active_membership_q(), user_id=user.pk).exists()
 
 
 def get_user_data_root(user: User) -> Path:
@@ -88,7 +91,7 @@ def get_user_data_root(user: User) -> Path:
 
 def can_access_project(user: User, project: Project) -> bool:
     """Check if user has access to a project."""
-    return project.owner == user or user in project.collaborators.all()
+    return project.owner == user or is_project_member(user, project)
 
 
 def can_modify_project(user: User, project: Project) -> bool:

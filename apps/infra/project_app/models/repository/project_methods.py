@@ -208,12 +208,14 @@ class ProjectMethodsMixin:
         if user == self.owner:
             return True
 
-        # Check if user is a collaborator
-        return self.memberships.filter(user=user).exists()
+        # Check if user is a collaborator whose access has not expired
+        from .project import active_membership_q
+
+        return self.memberships.filter(active_membership_q(), user=user).exists()
 
     def can_edit(self, user):
         """Check if user can edit this repository"""
-        from .project import ProjectMembership
+        from .project import ProjectMembership, active_membership_q
 
         if not user or not user.is_authenticated:
             return False
@@ -222,9 +224,9 @@ class ProjectMethodsMixin:
         if user == self.owner:
             return True
 
-        # Check collaborator permissions
+        # Check collaborator permissions (expired access grants nothing)
         try:
-            membership = self.memberships.get(user=user)
+            membership = self.memberships.get(active_membership_q(), user=user)
             return membership.permission_level in ["write", "admin"]
         except ProjectMembership.DoesNotExist:
             return False

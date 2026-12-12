@@ -1,0 +1,42 @@
+{% extends "project_app/guest/_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Project invite" %}{% endblock %}
+{% block card %}
+<div data-guest-invite="true" data-guest-invite-state="{{ state }}">
+{% if state == "review" %}
+    <h1>{% trans "You are invited to a project" %}</h1>
+    <dl>
+        <dt>{% trans "Project" %}</dt><dd data-guest-fact="project">{{ project_name }}</dd>
+        <dt>{% trans "From" %}</dt><dd data-guest-fact="inviter">{{ inviter_name }}</dd>
+        <dt>{% trans "Role" %}</dt><dd data-guest-fact="role">{{ role }}</dd>
+        <dt>{% trans "Access" %}</dt><dd data-guest-fact="days">{% blocktrans with days=access_days %}{{ days }} days{% endblocktrans %}</dd>
+    </dl>
+    <form method="post" action="{{ accept_url }}">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="btn btn-primary" data-guest-action="accept">{% trans "Accept" %}</button>
+        </div>
+    </form>
+    <p class="muted">{% trans "Opening this page does not join you. The owner can end access at any time." %}</p>
+{% elif state == "sign_in" %}
+    <h1>{% trans "You are invited to a project" %}</h1>
+    <p>{% trans "Sign in, or create a free guest account, to see it." %}</p>
+    <div class="actions">
+        <a class="btn btn-primary" href="{{ signup_url }}" data-guest-action="signup">{% trans "Create account" %}</a>
+        <a class="btn" href="{{ login_url }}" data-guest-action="signin">{% trans "Sign in" %}</a>
+    </div>
+{% elif state == "not_yours" %}
+    <h1>{% trans "This invite is for another account" %}</h1>
+    <p>{% trans "Sign in with the email address the invite was sent to." %}</p>
+{% elif state == "rate_limited" %}
+    <h1>{% trans "Too many attempts" %}</h1>
+    <p>{% trans "Please wait a few minutes and try again." %}</p>
+{% elif state == "error" %}
+    <h1>{% trans "Could not accept the invite" %}</h1>
+    <p class="error">{{ error }}</p>
+{% else %}
+    <h1>{% trans "This invite is not valid" %}</h1>
+    <p>{% trans "It may have been used, revoked or expired. Ask the project owner for a new one." %}</p>
+{% endif %}
+</div>
+{% endblock %}

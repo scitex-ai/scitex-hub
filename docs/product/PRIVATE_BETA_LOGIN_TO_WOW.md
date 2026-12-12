@@ -342,6 +342,19 @@ for two strictly separate products.
 - Revocation prevents future redemption. Existing membership, role changes, and
   ownership transfer remain separate audited operations.
 
+### Invite a guest (one project, time-boxed)
+
+- For an outside person (a partner organisation, a procurement evaluator), the
+  owner invites a guest from Settings > Guests: by email or single-use link,
+  viewer or editor, 30 days by default, revocable at any time.
+- A guest still has an individual, email-verified account; a person without
+  one signs up from the invite and gets a guest account. It reaches only the
+  invited projects: no own projects, compute, billing, API keys, SSH,
+  terminal, agents or project copying, and nothing is provisioned for it.
+- Access expires on its own; every guest action is audit-logged. The guest can
+  later become a full account through the normal signup funnel.
+- Code: `apps/infra/project_app/services/guest_access/`.
+
 ### Refer a new SciTeX user
 
 - A referral URL attributes acquisition and may award promotional usage credit;

@@ -131,6 +131,12 @@ CELERY_BEAT_SCHEDULE = {
     # re-enabling it.
     # JupyterLab: re-cancel sessions whose cancel the host helper could not
     # confirm (rows left "stopping"; review M1) and stop idle sessions.
+    # Guest access: sweep expired time-boxed project memberships.
+    "expire-guest-access": {
+        "task": "apps.infra.project_app.tasks.expire_guest_access",
+        "schedule": 3600.0,
+        "options": {"expire_seconds": 3000},
+    },
     "jupyter-service-maintenance": {
         "task": "apps.workspace.console_app.tasks.jupyter_service_maintenance",
         "schedule": 120.0,

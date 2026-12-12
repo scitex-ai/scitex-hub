@@ -211,7 +211,17 @@ def payment_required(user) -> bool:
     """
     if step_for(user) != PAYMENT:
         return False
+    if _is_guest(user):
+        # A guest uses only a project someone else shared and is billed
+        # nothing; its own gate is project_app's GuestAccessMiddleware.
+        return False
     return deployment_can_take_a_payment()
+
+
+def _is_guest(user) -> bool:
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    return is_guest(user)
 
 
 def next_url(user) -> str:
@@ -225,6 +235,10 @@ def next_url(user) -> str:
 
     from apps.infra.accounts_app.funnel import payment_step_url
 
+    if _is_guest(user):
+        from django.urls import reverse
+
+        return reverse("guest_home")
     if step_for(user) == PAYMENT:
         return payment_step_url()
     return getattr(settings, "LOGIN_REDIRECT_URL", "/") or "/"
@@ -245,11 +259,17 @@ def resolve_post_login_url(user, unsafe_next=None, request=None) -> str:
     from django.conf import settings
     from django.utils.http import url_has_allowed_host_and_scheme
 
-    if step_for(user) == PAYMENT:
+    guest = _is_guest(user)
+    if step_for(user) == PAYMENT and not guest:
         from apps.infra.accounts_app.funnel import payment_step_url
 
         return payment_step_url()
-    default = getattr(settings, "LOGIN_REDIRECT_URL", "/") or "/"
+    if guest:
+        from django.urls import reverse
+
+        default = reverse("guest_home")
+    else:
+        default = getattr(settings, "LOGIN_REDIRECT_URL", "/") or "/"
     if unsafe_next and request is not None:
         if url_has_allowed_host_and_scheme(
             unsafe_next,
