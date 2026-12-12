@@ -16,6 +16,21 @@
   display: none;
 }
 
+/* A favorite is drawn exactly like a dock app: icon over caption
+   (site-dock.css scopes those rules to .site-dock-apps). */
+.site-dock-favorites .site-dock-app {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  min-width: 44px;
+  max-width: calc(var(--site-dock-icon) + 16px);
+  height: var(--site-dock-app-height);
+  padding: 3px 0 0;
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+}
+
 .site-dock.site-dock--two-rows:not(.site-dock--minimized) {
   --site-dock-row-app: calc(
     var(--site-dock-app-height) + var(--site-dock-row1-gap, 6px) + 1px
