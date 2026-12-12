@@ -332,7 +332,10 @@ dependencies = [
     # 0.56.8 is the version measured good here, not proven to be the minimum.
     # 0.62.11 preserves explicit skill ownership through metadata reads.
     # 0.70.1: Store(open_timeout=), required by scitex-clew>=0.42.0.
-    "scitex-dev>=0.70.1",
+    # 0.72.0: store.migrate_stores, the owner-side migration that
+    # `manage.py migrate_tenant_stores` runs at every boot; tenant opens no
+    # longer run DDL (StoreSchemaOutdatedError instead).
+    "scitex-dev>=0.72.0",
     # `scitex-audio` owns the whisper.cpp transcription pipeline that
     # llm_app/views/stt.py delegates to (`scitex_audio.transcribe`).
     # Declared DIRECTLY rather than relied on transitively: llm_app/views/chat.py
@@ -765,7 +768,7 @@ dev = [
     # decides the three required checks; the audit workflow's own pin cannot
     # substitute for it. Keep the two identical — if they drift, the matrix
     # and the audit test different versions and one of them is lying.
-    "scitex-dev>=0.70.1",
+    "scitex-dev>=0.72.0",
     # The board-tenancy suite is guarded by `_TODO_INSTALLED`
     # (middleware.py:115, find_spec("scitex_cards")). Without this package
     # installed, every one of those tests SKIPS and the job exits 0 — a
