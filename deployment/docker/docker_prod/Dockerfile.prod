@@ -716,7 +716,10 @@ RUN uv pip install --system --no-cache \
     # scitex-clew>=0.46.0 (pyproject floor).
     # 2.51.19 (2026-12-13, release 9): stamps the correct version into PDFs on
     # every compile path; its [all] extra asks for scitex-clew>=0.54.1.
-    "scitex-writer==2.51.19" \
+    # 2.51.20 (2026-12-13): section preview and Compile work for projects
+    # whose LaTeX styles lack the \noclaim macro (no "Undefined control
+    # sequence \noclaim").
+    "scitex-writer==2.51.20" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7

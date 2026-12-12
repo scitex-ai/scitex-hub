@@ -121,7 +121,9 @@ dependencies = [
     # 2.49.19: an empty compilation log shrinks to one line instead of taking
     # up to 45% of the window, so the editor and PDF stay visible.
     # 2.51.4: figure claims for any recorded figure; needs scitex-clew>=0.46.0.
-    "scitex-writer>=2.51.4",
+    # 2.51.20: the section preview and Compile work for projects whose LaTeX
+    # styles lack the \noclaim macro (no "Undefined control sequence").
+    "scitex-writer>=2.51.20",
     # Writer's compile requires the xlsx2csv command whenever a manuscript has
     # table sources (check_dependancy_commands.sh), but scitex-writer does not
     # depend on it. Prod got it only through Layer 0's scitex[all]; the dev
