@@ -335,6 +335,9 @@ def render_project_tree(request, project, username, **tree_kwargs):
     context = {"current_project": project, "project": project}
     context.update(build_project_tree_context(request, project, **tree_kwargs))
     context["project_tree_public_read"] = True
+    # A signed-in reader here is a guest on a project shared with them: the
+    # pane says so instead of "Public Projects" (the project may be private).
+    context["project_tree_shared"] = request.user.is_authenticated
     return render(request, "project_app/repository/public_tree.html", context)
 
 

@@ -66,11 +66,11 @@
 {% if not minimal_shell %}{% vite_script 'shared/workspace-panel-resizer' %}{% endif %}
 <!-- Unified resizer system (horizontal + vertical data-attribute resizers) -->
 {% vite_script 'shared/resizer' %}
-{% vite_script 'shared/global-ai-chat' %}
+{% if not is_guest_account %}{% vite_script 'shared/global-ai-chat' %}{% endif %}
 <!-- Workspace Sidebar — pane switching, expand/collapse, mobile drawer -->
 {% if not minimal_shell %}{% vite_script 'shared/workspace-sidebar' %}{% endif %}
 <!-- Chat Welcome — bridges welcome input to AI chat backend -->
-{% vite_script 'shared/components/chat-welcome' %}
+{% if not is_guest_account %}{% vite_script 'shared/components/chat-welcome' %}{% endif %}
 <!-- Context-aware zoom: Ctrl+Wheel / Ctrl++/-/0 per pane (self-initializing) -->
 {% vite_script 'shared/components/context-zoom-init' %}
 <!-- App Navigation History (unified back/forward via browser history API) -->

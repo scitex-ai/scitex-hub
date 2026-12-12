@@ -1,8 +1,17 @@
 """
 Project App Celery Tasks
+
+Every task module must be imported here: Celery's autodiscovery imports only
+``apps.infra.project_app.tasks`` (this package). A sibling ``tasks.py`` module
+is shadowed by the package and never imported, which is how the two remote
+mount tasks went unregistered (tests/apps/project_app/test_celery_task_registry.py).
 """
 
 from .guest_tasks import expire_guest_access
+from .remote_mount_tasks import (
+    auto_unmount_inactive_remote_projects,
+    cleanup_stale_mounts,
+)
 from .workflow_tasks import (
     execute_workflow_job,
     execute_workflow_run,
@@ -10,6 +19,8 @@ from .workflow_tasks import (
 )
 
 __all__ = [
+    "auto_unmount_inactive_remote_projects",
+    "cleanup_stale_mounts",
     "expire_guest_access",
     "execute_workflow_run",
     "execute_workflow_job",

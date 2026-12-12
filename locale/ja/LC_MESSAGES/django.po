@@ -11230,3 +11230,52 @@ msgstr "ゲストは利用できません"
 #: apps/infra/project_app/templates/project_app/guest
 msgid "Guest accounts can only use the projects shared with them."
 msgstr "ゲストアカウントは共有されたプロジェクトだけを使えます。"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgctxt "app name"
+msgid "Shared with you"
+msgstr "共有されたプロジェクト"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "People with access"
+msgstr "アクセスできる人"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Pending invites"
+msgstr "未承諾の招待"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Ended"
+msgstr "終了"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "One-time link"
+msgstr "1回限りのリンク"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "sent"
+msgstr "送信"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "link valid until"
+msgstr "リンク有効期限"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Remove access for %(who)s"
+msgstr "%(who)s のアクセスを削除"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Remove access"
+msgstr "アクセスを削除"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel invite"
+msgstr "招待を取り消す"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel the invite to %(who)s"
+msgstr "%(who)s への招待を取り消す"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel the one-time link"
+msgstr "1回限りのリンクを取り消す"

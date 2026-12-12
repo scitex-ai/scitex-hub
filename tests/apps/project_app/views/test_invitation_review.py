@@ -180,7 +180,7 @@ class TestInvitationRoute:
 
         assert response.headers["Cache-Control"] == "no-store"
         assert response.headers["X-Robots-Tag"] == "noindex, nofollow"
-        assert response.headers["Referrer-Policy"] == "no-referrer"
+        assert response.headers["Referrer-Policy"] == "same-origin"
 
     def test_posting_accept_joins_and_lands_in_the_project(self):
         from django.test import Client
