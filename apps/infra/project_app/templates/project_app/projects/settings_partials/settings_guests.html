@@ -93,6 +93,12 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="revoke">
                                 <input type="hidden" name="invite_id" value="{{ invite.pk }}">
+                                {# What the owner saw. If the guest accepted (or the invite ended) #}
+                                {# after this page was drawn, the server refuses instead of acting #}
+                                {# on a state the owner never saw (dev re-walk, 2026-12-12).       #}
+                                <input type="hidden"
+                                       name="expected_status"
+                                       value="{% if group.key == 'access' %}accepted{% else %}pending{% endif %}">
                                 {% if group.key == "access" %}
                                     <button type="submit"
                                             class="btn btn-sm btn-danger"
