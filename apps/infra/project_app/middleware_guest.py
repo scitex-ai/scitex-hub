@@ -77,6 +77,13 @@ class GuestAccessMiddleware:
         if not guest_access.is_guest(user):
             return self.get_response(request)
 
+        # Templates read this to leave out what a guest cannot use (workspace
+        # panes, AI chat, console jobs, feedback). It is set HERE, by the gate
+        # itself, and not by a settings-registered context processor: a deploy
+        # that carried the templates but not that one settings line rendered
+        # the full workspace for guests (dev re-walk, 2026-12-12).
+        request.is_guest_account = True
+
         decision = guest_access.guest_request_decision(request)
         if decision.allowed:
             response = self.get_response(request)

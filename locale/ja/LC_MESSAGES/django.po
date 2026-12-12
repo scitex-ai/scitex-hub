@@ -10417,9 +10417,7 @@ msgid "Your plan is cancelled. You are billed only for actual usage ($%(usd)s). 
 msgstr "プランを解約しました。請求は実際の利用分（$%(usd)s）のみです。データは保持されます。"
 
 # Free plan + prepaid credits copy (operator direction 2026-11-29)
-msgid "Start free"
-msgstr "無料で始める"
-
+# ("Start free" is already translated above, under public_app/demo.html.)
 msgid "Try SciTeX® Cloud free"
 msgstr "SciTeX® Cloud を無料で試す"
 

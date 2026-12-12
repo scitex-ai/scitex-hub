@@ -96,8 +96,28 @@ def project_guests(request, username, slug):
         )
         if invite is None:
             raise Http404("Invite not found")
+        current = invite.display_status()
+        if request.POST.get("expected_status") != current:
+            # The page was drawn before the guest accepted (or before the
+            # invite ended): "Cancel invite" on a now-active guest would
+            # silently remove their access. Show the current state instead.
+            if current == GuestInvite.STATUS_ACCEPTED:
+                who = invite.accepted_by.username if invite.accepted_by else "The guest"
+                messages.warning(
+                    request,
+                    f"{who} has just accepted this invite. Nothing was changed; "
+                    "use Remove access to end their access.",
+                )
+            else:
+                messages.warning(
+                    request, "This invite changed since the page loaded. Nothing was changed."
+                )
+            return back
         guest_access.revoke_invite(invite, request.user, request=request)
-        messages.success(request, "Guest access revoked.")
+        if current == GuestInvite.STATUS_ACCEPTED:
+            messages.success(request, "Access removed.")
+        else:
+            messages.success(request, "Invite cancelled.")
         return back
 
     messages.error(request, "Unknown action.")
