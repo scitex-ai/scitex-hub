@@ -343,27 +343,36 @@ def _acquire(lock, opts) -> None:
             time.sleep(5)
 
 
+def compose_up(project: str, workdir: str, args: list[str], service: str) -> list[str]:
+    """The ``docker compose up`` that recreates ``service`` from exactly ``args``.
+
+    ``--force-recreate``: when a new list binds exactly what the old one did
+    (moving an overlay into a role file, say), compose sees no change, keeps
+    the container, and its label still names the old files -- so the label
+    check would fail on a container that was never rebuilt (dev, 2026-12-13).
+    """
+    return [
+        "docker",
+        "compose",
+        "-p",
+        project,
+        "--project-directory",
+        workdir,
+        *args,
+        "up",
+        "-d",
+        "--no-deps",
+        "--no-build",
+        "--force-recreate",
+        "--wait",
+        "--wait-timeout",
+        "360",
+        service,
+    ]
+
+
 def _recreate(opts, project: str, workdir: str, args: list[str]) -> None:
-    _run(
-        [
-            "docker",
-            "compose",
-            "-p",
-            project,
-            "--project-directory",
-            workdir,
-            *args,
-            "up",
-            "-d",
-            "--no-deps",
-            "--no-build",
-            "--wait",
-            "--wait-timeout",
-            "360",
-            opts.service,
-        ],
-        timeout=900,
-    )
+    _run(compose_up(project, workdir, args, opts.service), timeout=900)
 
 
 def main(argv=None) -> int:
