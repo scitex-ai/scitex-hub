@@ -55,9 +55,18 @@ def plan_copy(actor, source: Project, target_username: str, name: str) -> Projec
     root = _source_root(source)
 
     User = get_user_model()
-    target_owner = User.objects.filter(
-        username=(target_username or "").strip().lstrip("@"), is_active=True
-    ).first()
+    # The account name becomes a folder (data/users/<name>/): accept it only as
+    # a single path component under the users folder, never as raw form text.
+    users_dir = user_project_path(actor, "x").parent.parent.parent
+    wanted = (target_username or "").strip().lstrip("@")
+    target_owner = None
+    if wanted and wanted not in (".", ".."):
+        try:
+            account = _contained(users_dir, users_dir / wanted).name
+        except CopyRefused:
+            account = ""
+        if account == wanted:
+            target_owner = User.objects.filter(username=account, is_active=True).first()
     if target_owner is None:
         raise CopyRefused("There is no active account with that name.")
 
