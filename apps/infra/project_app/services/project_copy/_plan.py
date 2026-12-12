@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+
+from apps.infra.platform_app.services.paths import resolve_within
 
 from ...models import Project, ProjectCopy
 from ..project_creation import user_project_path
@@ -12,7 +15,6 @@ from ._common import (
     _SKIPPED_CAP,
     GIB,
     CopyRefused,
-    _contained,
     _source_root,
     _tree_bytes,
     scan,
@@ -41,6 +43,24 @@ def _check_quotas(target_owner, incoming: int) -> None:
         )
 
 
+def _single_component(base: Path, text: str) -> str:
+    """``text`` if it names exactly one entry directly under ``base``, else "".
+
+    Goes through ``platform_app.services.paths.resolve_within``, the hub's one
+    containment check (and the barrier the CodeQL model pack knows), so the
+    value returned is the validated path's own name, not the form text.
+    """
+    text = (text or "").strip()
+    if not text or text in (".", ".."):
+        return ""
+    resolved = resolve_within(base, text)
+    if resolved is None or resolved.name != text:
+        return ""
+    if resolved.parent != resolve_within(base, ""):
+        return ""
+    return resolved.name
+
+
 def plan_copy(actor, source: Project, target_username: str, name: str) -> ProjectCopy:
     """Check everything, then record a pending copy. Raises :class:`CopyRefused`.
 
@@ -56,17 +76,14 @@ def plan_copy(actor, source: Project, target_username: str, name: str) -> Projec
 
     User = get_user_model()
     # The account name becomes a folder (data/users/<name>/): accept it only as
-    # a single path component under the users folder, never as raw form text.
+    # one path component under the users folder, never as raw form text.
     users_dir = user_project_path(actor, "x").parent.parent.parent
-    wanted = (target_username or "").strip().lstrip("@")
-    target_owner = None
-    if wanted and wanted not in (".", ".."):
-        try:
-            account = _contained(users_dir, users_dir / wanted).name
-        except CopyRefused:
-            account = ""
-        if account == wanted:
-            target_owner = User.objects.filter(username=account, is_active=True).first()
+    account = _single_component(users_dir, (target_username or "").lstrip("@"))
+    target_owner = (
+        User.objects.filter(username=account, is_active=True).first()
+        if account
+        else None
+    )
     if target_owner is None:
         raise CopyRefused("There is no active account with that name.")
 
@@ -76,8 +93,9 @@ def plan_copy(actor, source: Project, target_username: str, name: str) -> Projec
         raise CopyRefused(error or "That name is not a valid project name.")
     # From here on the name is the last component of a path proven to sit
     # directly under the target's project folder, never the raw form value.
-    projects_dir = user_project_path(target_owner, "x").parent
-    name = _contained(projects_dir, projects_dir / name).name
+    name = _single_component(user_project_path(target_owner, "x").parent, name)
+    if not name:
+        raise CopyRefused("That name is not a valid project name.")
     if Project.objects.filter(owner=target_owner, slug=name).exists() or (
         Project.objects.filter(owner=target_owner, name=name).exists()
     ):
