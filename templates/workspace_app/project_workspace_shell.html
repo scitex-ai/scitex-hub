@@ -1,6 +1,8 @@
 {% extends "global_base.html" %}
+{% load scitex_static %}
 
 {% block content %}
     {% include "scitex_sdk/ui/_mount_marker.html" %}
+    <link rel="stylesheet" href="{% app_static 'workspace_app/css/project-app-files.css' %}" data-project-app-files>
     {% block app_content %}{% endblock %}
 {% endblock %}
