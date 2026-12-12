@@ -20,7 +20,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VENDOR = PROJECT_ROOT / "static" / "vendor" / "bootstrap"
 PARTIALS = PROJECT_ROOT / "templates" / "global_base_partials"
 HEAD_STYLES = PARTIALS / "global_head_styles.html"
-BODY_SCRIPTS = PARTIALS / "global_body_scripts.html"
 LOADER = PROJECT_ROOT / "static" / "shared" / "ts" / "utils" / "bootstrap-loader.ts"
 
 
@@ -59,15 +58,18 @@ def test_the_vendored_css_matches_the_integrity_the_shell_pins():
     assert pinned == _sri(VENDOR / "bootstrap-5.2.3.min.css")
 
 
-def test_the_shell_names_the_vendored_bootstrap_js_for_the_loader():
-    # Arrange
-    body = BODY_SCRIPTS.read_text()
+def test_the_loader_loads_the_vendored_bootstrap_js():
+    # Arrange: a fixed path under STATIC_URL, never a URL read from the page.
+    loader = LOADER.read_text()
 
     # Act
-    named = re.search(r'id="stx-bootstrap-js"\s+data-src="([^"]+)"', body).group(1)
+    src = re.search(r'script\.src\s*=\s*"([^"]+)"', loader).group(1)
 
     # Assert
-    assert named == "{% static 'vendor/bootstrap/bootstrap-5.2.3.bundle.min.js' %}"
+    assert (src, (VENDOR / "bootstrap-5.2.3.bundle.min.js").is_file()) == (
+        "/static/vendor/bootstrap/bootstrap-5.2.3.bundle.min.js",
+        True,
+    )
 
 
 def test_the_vendored_js_matches_the_integrity_the_loader_pins():

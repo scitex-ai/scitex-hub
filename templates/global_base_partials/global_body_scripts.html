@@ -11,10 +11,7 @@
 {% vite_script 'shared/utils/template-cleanup' %}
 <!-- Bootstrap 5 JavaScript Bundle (includes Popper) -->
 <!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader.
-     Served from our static files (static/vendor/bootstrap/README.md); the
-     loader reads the URL here. -->
-<template id="stx-bootstrap-js"
-          data-src="{% static 'vendor/bootstrap/bootstrap-5.2.3.bundle.min.js' %}"></template>
+     Served from our static files (static/vendor/bootstrap/README.md). -->
 {% vite_script 'shared/utils/bootstrap-loader' %}
 <!-- Global Autocomplete Disabler -->
 {% vite_script 'shared/utils/autocomplete-disabler' %}
