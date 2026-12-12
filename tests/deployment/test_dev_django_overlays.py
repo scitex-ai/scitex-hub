@@ -188,3 +188,17 @@ def test_the_command_exits_non_zero_when_the_directory_is_not_set_up(tmp_path, c
         2,
         True,
     )
+
+
+def test_recreate_refuses_loudly_when_the_directory_is_not_set_up(tmp_path, capsys):
+    # Arrange: the rollback line every apply writes names this command.
+    empty = tmp_path / "none"
+    empty.mkdir()
+    lock = tmp_path / "compose.lock"
+    # Act
+    code = overlays.main(["--overlays", str(empty), "--lock", str(lock), "recreate"])
+    # Assert
+    assert (code, "base-config-files.txt missing" in capsys.readouterr().err) == (
+        2,
+        True,
+    )

@@ -244,17 +244,7 @@ def cmd_apply(opts) -> int:
     source = Path(opts.file).resolve()
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with open(opts.lock, "a") as lock:
-        deadline = time.monotonic() + opts.lock_wait
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() > deadline:
-                    raise OverlayError(
-                        f"compose lock {opts.lock} still held after {opts.lock_wait}s"
-                    ) from None
-                time.sleep(5)
+        _acquire(lock, opts)
         if health(opts.container) != "healthy":
             raise OverlayError(
                 f"{opts.container} is not healthy: wait for the change in progress"
@@ -299,6 +289,60 @@ def cmd_apply(opts) -> int:
         return 0
 
 
+def cmd_recreate(opts) -> int:
+    """Recreate django from the files as they stand (a rollback's second step).
+
+    No role changes, so no version may change; a container that is not
+    healthy is allowed, since this is how one is put back.
+    """
+    overlays = Path(opts.overlays)
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(opts.lock, "a") as lock:
+        _acquire(lock, opts)
+        files = compose_files(overlays)
+        args = [a for f in files for a in ("-f", f)]
+        check_complete(files, args)
+        try:
+            before = versions(opts.container, overlays)
+        except OverlayError:
+            before = {}
+        with open(opts.rollback_log, "a", encoding="utf-8") as log:
+            log.write(
+                f"\n## {stamp} dev django overlay: recreate from {overlays} ({len(files)} files;"
+                f" deployment/dev/dev_django_overlays.py)\nVersions before: {json.dumps(before)}\n"
+            )
+        _recreate(
+            opts,
+            label(opts.container, LABEL_PROJECT),
+            label(opts.container, LABEL_DIR),
+            args,
+        )
+        check_label(files, label(opts.container, LABEL_FILES))
+        after = versions(opts.container, overlays)
+        with open(opts.rollback_log, "a", encoding="utf-8") as log:
+            log.write(
+                f"- recreated {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}: versions {json.dumps(after)},"
+                f" {health(opts.container)}\n"
+            )
+        print(f"recreated; {len(files)} compose files; versions {after}")
+        return 0
+
+
+def _acquire(lock, opts) -> None:
+    """Take the dev compose lock, waiting up to ``opts.lock_wait`` seconds."""
+    deadline = time.monotonic() + opts.lock_wait
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.monotonic() > deadline:
+                raise OverlayError(
+                    f"compose lock {opts.lock} still held after {opts.lock_wait}s"
+                ) from None
+            time.sleep(5)
+
+
 def _recreate(opts, project: str, workdir: str, args: list[str]) -> None:
     _run(
         [
@@ -329,13 +373,16 @@ def main(argv=None) -> int:
     parser.add_argument("--lock-wait", type=int, default=1800)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("show")
+    sub.add_parser("recreate")
     apply = sub.add_parser("apply")
     apply.add_argument("--role", required=True)
     apply.add_argument("--file", required=True)
     apply.add_argument("--dry-run", action="store_true")
     opts = parser.parse_args(argv)
     try:
-        return {"show": cmd_show, "apply": cmd_apply}[opts.command](opts)
+        return {"show": cmd_show, "apply": cmd_apply, "recreate": cmd_recreate}[
+            opts.command
+        ](opts)
     except OverlayError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
