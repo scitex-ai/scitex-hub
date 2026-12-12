@@ -370,6 +370,9 @@ WORKDIR /app
 # These are runtime-only (no -dev packages, no compilers).
 # Grouped by purpose for readability. This layer is large (~1GB with texlive)
 # but changes rarely — only when adding/removing system dependencies.
+# Writer's compile toolchain comes from the APT list the dev image installs too
+# (deployment/docker/writer-compile-tools.apt): one list, no dev/prod drift.
+COPY --chmod=644 deployment/docker/writer-compile-tools.apt /opt/scitex-image-contract/writer-compile-tools.apt
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # --- Process management ---
     tini \
@@ -379,7 +382,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     jq \
     git \
     gosu \
-    parallel \
     # Fast file finder (Storage page scan needs fd or fdfind on PATH)
     fd-find \
     rsync \
@@ -393,31 +395,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # --- PostgreSQL client library (runtime only, not libpq-dev) ---
     libpq5 \
     # --- LaTeX toolchain ---
-    # Full scientific LaTeX: base + extras + fonts + bibtex + science packages
-    texlive-latex-base \
-    texlive-latex-extra \
-    texlive-latex-recommended \
-    texlive-fonts-recommended \
-    texlive-fonts-extra \
-    texlive-bibtex-extra \
-    texlive-science \
-    texlive-pictures \
-    texlive-plain-generic \
-    texlive-publishers \
-    # Writer declares texlive-xetex for manuscripts that opt into XeLaTeX.
-    texlive-xetex \
-    # texcount is a REQUIRED tool of scitex-writer's compile (its dependency
-    # check refuses to start without it); csv2latex is required whenever a
-    # manuscript has table sources. Without them every editor compile on prod
-    # stopped at "Missing required tools" (2026-12-04). The smoke test below
-    # and tests/config/test_prod_image_writer_tools.py keep this list in step
-    # with writer's own check_dependancy_commands.sh.
-    texlive-extra-utils \
-    csv2latex \
-    latexdiff \
-    latexmk \
-    ghostscript \
-    poppler-utils \
+    # Full scientific LaTeX (texlive-*, texcount, csv2latex, latexdiff,
+    # latexmk, parallel, ghostscript, poppler) is the shared
+    # writer-compile-tools.apt list, appended at the end of this install.
+    # Without texcount/csv2latex every editor compile on prod stopped at
+    # "Missing required tools" (2026-12-04). The smoke test below and
+    # tests/config/test_image_writer_tools.py keep the list in step with
+    # writer's own check_dependancy_commands.sh.
     # --- Image processing ---
     imagemagick \
     # --- OCR (scanned PDFs / figure text) ---
@@ -459,6 +443,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 \
     libpango-1.0-0 \
     libasound2 \
+    # --- Writer's compile toolchain, shared with docker_dev/Dockerfile ---
+    $(sed -e 's/#.*//' /opt/scitex-image-contract/writer-compile-tools.apt) \
     && rm -rf /var/lib/apt/lists/*
 
 # Microsoft core fonts (Arial, Times New Roman) for publication-quality figures
@@ -843,8 +829,8 @@ RUN pdflatex --version && \
     python --version && \
     # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh):
     # a missing one fails every editor compile, so it must fail the build.
-    # tests/config/test_prod_image_writer_tools.py checks this list against
-    # the installed writer's own dependency check.
+    # tests/config/test_image_writer_tools.py checks this list against the
+    # installed writer's own dependency check and the dev image's smoke test.
     texcount --version && \
     latexdiff --version && \
     parallel --version && \

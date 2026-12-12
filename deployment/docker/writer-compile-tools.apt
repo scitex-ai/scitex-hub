@@ -1,0 +1,33 @@
+# scitex-writer's compile toolchain: APT packages BOTH Hub application images
+# install. docker_dev/Dockerfile and docker_prod/Dockerfile.prod each feed this
+# file to their main apt-get install, so the two images cannot drift apart.
+#
+# It covers every tool writer's dependency check requires
+# (check_dependancy_commands.sh): pdflatex/bibtex (texlive), texcount
+# (texlive-extra-utils), latexdiff, parallel, and csv2latex for manuscripts
+# with table sources; plus XeLaTeX and latexmk. xlsx2csv is a Python
+# dependency of the Hub (pyproject.toml), not an APT package here.
+#
+# This is an install list, unlike leaf-system-deps.apt, which may only name
+# packages a leaf declares (scitex-dev ecosystem system-deps validate-superset)
+# and must stay a subset of this file.
+# tests/config/test_image_writer_tools.py keeps this list, both images' smoke
+# tests and writer's own dependency check in step.
+csv2latex
+ghostscript
+latexdiff
+latexmk
+parallel
+poppler-utils
+texlive-bibtex-extra
+texlive-extra-utils
+texlive-fonts-extra
+texlive-fonts-recommended
+texlive-latex-base
+texlive-latex-extra
+texlive-latex-recommended
+texlive-pictures
+texlive-plain-generic
+texlive-publishers
+texlive-science
+texlive-xetex
