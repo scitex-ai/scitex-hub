@@ -323,7 +323,10 @@ def render_project_tree(request, project, username, **tree_kwargs):
         default = _default_open_file(project)
         if default:
             tree_kwargs["open_file"] = default
-    if request.user.is_authenticated:
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    # A guest has no workspace: it gets the standalone read-only page.
+    if request.user.is_authenticated and not is_guest(request.user):
         from apps.workspace.my_projects_app.views.index import render_project_tree_ui
 
         return render_project_tree_ui(

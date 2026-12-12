@@ -1,0 +1,123 @@
+{% load i18n %}
+{% comment %}Guest access (card hub-guest-access-20261212). Its own forms, so it
+   sits OUTSIDE the main settings form; posts to settings/guests/.{% endcomment %}
+<div class="settings-section" id="guests" data-guest-settings="true">
+    <div class="settings-section-header">
+        <h2 class="settings-title">{% trans "Invite a guest" %}</h2>
+        <p class="settings-description">
+            {% trans "Someone outside SciTeX can use this project only. Access ends automatically." %}
+        </p>
+    </div>
+    {% if guest_new_link %}
+        <div class="invite-link-row" data-guest-new-link="true">
+            <label class="invite-link-label" for="guest-new-link">{% trans "New invite link (shown once)" %}</label>
+            <input type="text"
+                   readonly
+                   id="guest-new-link"
+                   class="invite-link-input"
+                   value="{{ guest_new_link }}"
+                   onclick="this.select()">
+            <button type="button" class="btn btn-sm" data-copy-guest-link="guest-new-link">{% trans "Copy" %}</button>
+        </div>
+    {% endif %}
+    <form method="post"
+          action="{% url 'project_app:guests' username=project.owner.username slug=project.slug %}"
+          class="guest-invite-form"
+          data-guest-invite-form="true">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="invite">
+        <div class="guest-invite-fields">
+            <label class="guest-field">
+                <span>{% trans "Email (optional)" %}</span>
+                <input type="email" name="email" autocomplete="off" placeholder="name@example.org">
+            </label>
+            <label class="guest-field">
+                <span>{% trans "Role" %}</span>
+                <select name="role">
+                    <option value="viewer" selected>{% trans "Viewer" %}</option>
+                    <option value="editor">{% trans "Editor" %}</option>
+                </select>
+            </label>
+            <label class="guest-field guest-field-days">
+                <span>{% trans "Days" %}</span>
+                <input type="number"
+                       name="access_days"
+                       value="{{ guest_days_default }}"
+                       min="{{ guest_days_min }}"
+                       max="{{ guest_days_max }}"
+                       required>
+            </label>
+            <button type="submit" class="btn btn-sm btn-primary">{% trans "Invite" %}</button>
+        </div>
+        <p class="guest-hint">{% trans "Leave the email empty to create a one-time link." %}</p>
+    </form>
+    {% if guest_invites %}
+        <ul class="guest-list" data-guest-list="true">
+            {% for invite in guest_invites %}
+                <li class="guest-row" data-guest-status="{{ invite.shown_status }}">
+                    <div class="guest-who">
+                        <strong>{% if invite.accepted_by %}{{ invite.accepted_by.username }}{% elif invite.email %}{{ invite.email }}{% else %}{% trans "Link invite" %}{% endif %}</strong>
+                        <span class="guest-meta">
+                            {% if invite.role == "editor" %}{% trans "Editor" %}{% else %}{% trans "Viewer" %}{% endif %}
+                            ·
+                            {% if invite.shown_status == "pending" %}
+                                {% trans "Pending" %}
+                            {% elif invite.shown_status == "accepted" %}
+                                {% trans "Active" %} · {% trans "until" %} {{ invite.access_expires_at|date:"Y-m-d" }}
+                            {% elif invite.shown_status == "expired" %}
+                                {% trans "Expired" %}
+                            {% else %}
+                                {% trans "Revoked" %}
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if invite.shown_status == "pending" or invite.shown_status == "accepted" %}
+                        <form method="post"
+                              action="{% url 'project_app:guests' username=project.owner.username slug=project.slug %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="revoke">
+                            <input type="hidden" name="invite_id" value="{{ invite.pk }}">
+                            <button type="submit" class="btn btn-sm btn-danger" data-guest-revoke="{{ invite.pk }}">{% trans "Revoke" %}</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+<style>
+    .guest-invite-fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+    .guest-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--color-fg-muted); }
+    .guest-field input, .guest-field select {
+        padding: 6px 10px; border: 1px solid var(--color-border-default); border-radius: 6px;
+        background: var(--color-canvas-default); color: var(--color-fg-default); font-size: 14px;
+    }
+    .guest-field input[type="email"] { min-width: 240px; }
+    .guest-field-days input { width: 80px; }
+    .guest-hint { font-size: 12px; color: var(--color-fg-muted); margin: 6px 0 16px; }
+    .guest-list { list-style: none; padding: 0; margin: 0; }
+    .guest-row {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        padding: 10px 12px; border: 1px solid var(--color-border-default); border-radius: 6px; margin-bottom: 8px;
+    }
+    .guest-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+    .guest-meta { font-size: 12px; color: var(--color-fg-muted); }
+    .guest-row[data-guest-status="expired"], .guest-row[data-guest-status="revoked"] { opacity: 0.6; }
+</style>
+{# hook-bypass: inline-script — copying must not depend on the JS bundle loading #}
+<script>
+(function () {
+    document.querySelectorAll("[data-copy-guest-link]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var input = document.getElementById(btn.getAttribute("data-copy-guest-link"));
+            if (!input) return;
+            input.select();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value);
+            } else {
+                try { document.execCommand("copy"); } catch (e) { /* field is selected */ }
+            }
+        });
+    });
+})();
+</script>

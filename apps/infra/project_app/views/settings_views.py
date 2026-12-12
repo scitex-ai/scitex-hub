@@ -210,8 +210,25 @@ def project_settings(request, username, slug):
 
         return redirect("project_app:settings", username=username, slug=slug)
 
+    from apps.infra.project_app.models.projects.guest import (
+        DEFAULT_ACCESS_DAYS,
+        MAX_ACCESS_DAYS,
+        MIN_ACCESS_DAYS,
+    )
+
+    guest_invites = list(
+        project.guest_invites.select_related("accepted_by").order_by("-created_at")[:50]
+    )
+    for invite in guest_invites:
+        invite.shown_status = invite.display_status()
     context = {
         "project": project,
+        "guest_invites": guest_invites,
+        # The raw invite link exists only here, once, right after creation.
+        "guest_new_link": request.session.pop("guest_new_link", None),
+        "guest_days_default": DEFAULT_ACCESS_DAYS,
+        "guest_days_min": MIN_ACCESS_DAYS,
+        "guest_days_max": MAX_ACCESS_DAYS,
     }
     return render(request, "project_app/projects/settings.html", context)
 

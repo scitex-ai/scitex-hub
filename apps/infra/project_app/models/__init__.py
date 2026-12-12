@@ -30,6 +30,8 @@ from .project_copy import ProjectCopy
 from .projects import (
     ProjectFork,
     ProjectInvitation,
+    GuestInvite,
+    GuestAccessEvent,
     ProjectStar,
     ProjectWatch,
 )
@@ -86,6 +88,8 @@ __all__ = [
     "ProjectFork",
     "ProjectCopy",
     "ProjectInvitation",
+    "GuestInvite",
+    "GuestAccessEvent",
     # Issue models
     "Issue",
     "IssueComment",

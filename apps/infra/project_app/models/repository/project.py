@@ -53,12 +53,30 @@ class ProjectMembership(models.Model):
         blank=True,
         related_name="project_invitations_sent",
     )
+    # Time-boxed access (guest invitations). NULL = no end date. An expired
+    # row grants nothing (see active_membership_q) and is deleted lazily by
+    # project_app.services.guest_access.expire_due_access.
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
         unique_together = ("project", "user")
 
     def __str__(self):
         return f"{self.user.username} - {self.project.name} ({self.role})"
+
+
+def active_membership_q(prefix: str = ""):
+    """``Q`` matching memberships that still grant access (not expired).
+
+    ``prefix`` is the lookup path to the membership, e.g. ``"memberships__"``
+    when filtering projects.
+    """
+    from django.db.models import Q
+    from django.utils import timezone
+
+    return Q(**{f"{prefix}expires_at__isnull": True}) | Q(
+        **{f"{prefix}expires_at__gt": timezone.now()}
+    )
 
 
 class Project(

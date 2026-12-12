@@ -9,7 +9,9 @@ makes are already open to anonymous visitors for public projects:
   /<owner>/<slug>/api/file-tree/        (project_app.views.api.file_tree)
   /api/workspace/file-content/<path>    (workspace_api.views.file_content)
 The workspace shell (sidebar, chat, console) is a signed-in surface, so the two
-panes are placed on a standalone page. The GitHub-style screen stays at
+panes are placed on a standalone page. A guest account (one shared project,
+no workspace) is shown this page as well; its file reads are allowed by
+project_app.services.guest_access for its invited projects only. The GitHub-style screen stays at
 ?view=repository.
 {% endcomment %}
 {% block content %}
@@ -22,7 +24,12 @@ panes are placed on a standalone page. The GitHub-style screen stays at
             {% if project.description %}
                 <span class="public-project-tree__description">{{ project.description|truncatechars:160 }}</span>
             {% endif %}
-            <a class="public-project-tree__signin" href="{% url 'auth_app:signin' %}?next={{ request.path|urlencode }}">{% trans "Sign in" %}</a>
+            {% if user.is_authenticated %}
+                {# A guest account (read-only shared project) gets this page too. #}
+                <a class="public-project-tree__signin" href="{% url 'guest_home' %}" data-guest-home-link>{% trans "Your shared projects" %}</a>
+            {% else %}
+                <a class="public-project-tree__signin" href="{% url 'auth_app:signin' %}?next={{ request.path|urlencode }}">{% trans "Sign in" %}</a>
+            {% endif %}
         </div>
         <div class="editor-split-layout public-project-tree__split">
             <div class="editor-split-left">{% include 'global_base_partials/workspace_worktree_pane.html' %}</div>

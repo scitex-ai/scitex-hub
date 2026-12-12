@@ -20,6 +20,7 @@ from apps.infra.auth_app.oauth_views import userinfo as oauth_userinfo  # noqa: 
 from apps.infra.hub_api import _export as hub_export
 from apps.infra.hub_api import _transfer as hub_transfer
 from apps.infra.platform_app.views.media import serve_media
+from apps.infra.project_app.views import guest_views
 from apps.infra.project_app.views import (
     accept_invitation,
     decline_invitation,
@@ -356,6 +357,19 @@ urlpatterns = [
     ),
     # --- GitHub-like operations ---
     path("new/", project_create, name="project_create"),
+    # --- Guest access (one project, expiring; see project_app guest_access) ---
+    path("invitations/guest/", guest_views.guest_home, name="guest_home"),
+    path(
+        "invitations/guest/upgrade/", guest_views.guest_upgrade, name="guest_upgrade"
+    ),
+    path(
+        "invitations/guest/<str:token>/", guest_views.guest_invite, name="guest_invite"
+    ),
+    path(
+        "invitations/guest/<str:token>/signup/",
+        guest_views.guest_signup,
+        name="guest_signup",
+    ),
     path(
         "invitations/<str:token>/accept/", accept_invitation, name="accept_invitation"
     ),

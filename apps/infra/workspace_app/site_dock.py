@@ -248,7 +248,13 @@ def should_render_dock(request) -> bool:
     ):
         return False  # marketing page: no app access before sign-in
     user = getattr(request, "user", None)
-    return bool(getattr(user, "is_authenticated", False))
+    if not getattr(user, "is_authenticated", False):
+        return False
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    # Every dock target (apps, chat, console, files) is closed to a guest
+    # account; showing them would only lead to refusals.
+    return not is_guest(user)
 
 
 # EOF

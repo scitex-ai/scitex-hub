@@ -49,6 +49,12 @@ MIDDLEWARE = [
     "config.security_headers.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Guest accounts (one invited project, no compute/billing/keys/terminal):
+    # a fail-closed allowlist plus per-request audit and lazy expiry. After
+    # every authentication source so request.user is final,
+    # and before any project-session or app middleware does work for it. See
+    # apps/infra/project_app/services/guest_access.py.
+    "apps.infra.project_app.middleware_guest.GuestAccessMiddleware",
     "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
     # App pages of a project whose creation is still running answer a short
     # self-reloading "Preparing your project" page instead of a half-made

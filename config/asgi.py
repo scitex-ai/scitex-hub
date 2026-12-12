@@ -23,9 +23,10 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", settings_module)
 django.setup()
 
 # Import routing after Django setup (must come after django.setup())
-from apps.workspace.console_app import routing as code_routing  # noqa: E402
 from apps.infra.llm_app import routing as llm_routing  # noqa: E402
 from apps.infra.project_app import routing as project_routing  # noqa: E402
+from apps.infra.project_app.middleware_guest import GuestWebsocketGuard  # noqa: E402
+from apps.workspace.console_app import routing as code_routing  # noqa: E402
 from apps.workspace.writer_app import routing as writer_routing  # noqa: E402
 
 logger = logging.getLogger("config.asgi")
@@ -154,7 +155,7 @@ application = ProtocolTypeRouter(
     {
         "http": _http_router,
         "websocket": AllowedHostsOriginValidator(
-            AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
+            AuthMiddlewareStack(GuestWebsocketGuard(URLRouter(websocket_urlpatterns)))
         ),
     }
 )

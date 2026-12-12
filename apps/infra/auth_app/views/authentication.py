@@ -232,6 +232,20 @@ def signup(request):
             # Create user profile (should be auto-created by signal, but ensure it exists)
             UserProfile.objects.get_or_create(user=user)
 
+            # Signing up from a guest invite makes a GUEST account: the
+            # least-authority kind (one invited project, nothing provisioned).
+            # Set BEFORE activation, so verification provisions nothing for
+            # it. The flag can only lower the new account's authority.
+            if request.session.get("guest_pending_invite"):
+                from apps.infra.accounts_app.models import (
+                    UserProfile as AccountProfile,
+                )
+
+                AccountProfile.objects.update_or_create(
+                    user=user,
+                    defaults={"account_type": AccountProfile.ACCOUNT_GUEST},
+                )
+
             # THE TYPED MARKER (PR #775 fifth review). This is the ONE place a
             # PendingSignup may be created, and it is what makes this account a
             # SIGNUP AWAITING VERIFICATION rather than merely an inactive row.
@@ -301,7 +315,10 @@ def signup(request):
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
                 return redirect(_verify_page(email))
     else:
-        form = SignupForm()
+        # Arriving from a guest invite sent by email: offer that address.
+        form = SignupForm(
+            initial={"email": request.session.get("guest_pending_email", "")}
+        )
 
     context = {
         "form": form,
