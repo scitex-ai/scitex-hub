@@ -44,6 +44,9 @@ WORKDIR /app
 # Ordered by update frequency (least to most)
 # Large, stable packages first for maximum cache reuse
 
+# Writer's compile toolchain comes from the APT list prod installs too
+# (deployment/docker/writer-compile-tools.apt): one list, no dev/prod drift.
+COPY --chmod=644 deployment/docker/writer-compile-tools.apt /opt/scitex-image-contract/writer-compile-tools.apt
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # Core build tools (rarely change)
     build-essential \
@@ -65,32 +68,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rsync \
     # Database (rarely change)
     libpq-dev \
-    # LaTeX suite (large, rarely change - install early for caching)
-    # Writer Dependencies
-    texlive-latex-base \
-    texlive-latex-extra \
-    texlive-latex-recommended \
-    texlive-fonts-recommended \
-    texlive-fonts-extra \
-    texlive-science \
-    texlive-publishers \
+    # LaTeX suite (large, rarely change - install early for caching).
+    # Writer's shared toolchain is the writer-compile-tools.apt list below; these
+    # are dev-only extras on top of it.
     texlive-luatex \
-    texlive-xetex \
-    texlive-bibtex-extra \
-    texlive-pictures \
-    texlive-plain-generic \
     texlive-lang-european \
     texlive-lang-english \
-    texlive-extra-utils \
-    latexdiff \
-    latexmk \
     chktex \
-    ghostscript \
-    poppler-utils \
     # Document conversion (markdown to PDF)
     pandoc \
     perl \
-    parallel \
     # Image processing
     imagemagick \
     # Browser automation dependencies
@@ -123,6 +110,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-bibtexparser \
     # Munge for SLURM authentication
     munge \
+    # Writer's compile toolchain, shared with Dockerfile.prod.
+    $(sed -e 's/#.*//' /opt/scitex-image-contract/writer-compile-tools.apt) \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Microsoft core fonts (Arial, Times New Roman, Courier New, etc.)
@@ -324,12 +313,22 @@ RUN mkdir -p staticfiles media logs run .cache/containers
 # ============================================
 # Verification
 # ============================================
-# Verify installations - fails fast if something is wrong
+# Smoke test (fail the build early if critical tools are broken)
 
 RUN pdflatex --version && \
+    xelatex --version && \
     bibtex --version && \
-    latexdiff --version && \
     latexmk --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh),
+    # the same checks as Dockerfile.prod's smoke test. Dev lacked xlsx2csv
+    # and csv2latex, so every compile of a manuscript with table sources
+    # stopped at "Missing required tools" (2026-12-13).
+    # tests/config/test_image_writer_tools.py keeps both lists in step.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     convert --version && \
     mmdc --version && \
     yq --version && \

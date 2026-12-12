@@ -17,7 +17,12 @@ The production and development application images run Dev's
 `system-deps validate-superset` after installing the Python packages. The
 [baseline](../leaf-system-deps.apt) covers existing APT packages declared by
 the supported Writer release. A missing declaration fails the build and names
-the package. Image bootstrap, browser libraries, and other image-owned
+the package. Writer's compile toolchain (texlive, texcount, csv2latex,
+latexdiff, parallel) is installed by both images from one list,
+[writer-compile-tools.apt](../writer-compile-tools.apt), which both
+Dockerfiles feed to their main `apt-get install`;
+`tests/config/test_image_writer_tools.py` keeps it, the baseline and both
+smoke tests in step. Image bootstrap, browser libraries, and other image-owned
 packages are installed by their existing Dockerfile layers.
 
 To qualify the aggregate installer in an isolated candidate image, add
