@@ -728,9 +728,9 @@ RUN uv pip install --system --no-cache \
     # not 45% of the window (#608).
     # 2.51.4 (2026-12-07): figure claims for any recorded figure; needs
     # scitex-clew>=0.46.0 (pyproject floor).
-    # 2.51.18 (2026-12-12, release 9): the version the Clew paper pipeline
-    # records with; its [all] extra asks for scitex-clew>=0.54.1.
-    "scitex-writer==2.51.18" \
+    # 2.51.19 (2026-12-13, release 9): stamps the correct version into PDFs on
+    # every compile path; its [all] extra asks for scitex-clew>=0.54.1.
+    "scitex-writer==2.51.19" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
