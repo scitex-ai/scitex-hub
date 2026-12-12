@@ -30,6 +30,11 @@ Unmarked pages and desktop widths are unchanged. Source:
 `static/shared/css/components/site-dock-frame-clearance.css`; contract:
 `tests/templates/test_site_dock_frame_clearance.py`.
 
+Live Paper no longer uses the band (2026-12-13): scitex-live-paper 0.5.38 and
+later measure the dock and the launcher themselves and pad their scrollers
+clear of them on a phone, so the band only cost the paper about 60 pixels.
+An app whose scrollers cannot do that can still opt in.
+
 Source: `static/shared/ts/components/site-dock.ts` and
 `_site-dock/content-scroll.ts` and `_site-dock/minimize.ts`. DOM regressions are in
 `tests/ts/shared/components/site-dock-content-scroll.test.ts`; the existing

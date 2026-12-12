@@ -76,13 +76,16 @@ def _launcher_rules() -> list[tuple[str, str]]:
     return [(s, b) for s, b in _phone_rules() if s.endswith(".site-agent-launcher")]
 
 
-def test_live_paper_declares_the_marker():
-    # Arrange
-    expected = {MARKER, "live-paper-page"}  # the app's own class stays too
+def test_live_paper_no_longer_declares_the_marker():
+    # Arrange: scitex-live-paper >= 0.5.38 measures the dock and launcher and
+    # pads its own scrollers clear of them on a phone, so the band only took
+    # ~60 px of paper away (2026-12-13: 53% of an iPhone 13 screen with it,
+    # 62% without; the page itself does not scroll either way).
+    expected = {"live-paper-page"}
     # Act
     classes = set(_body_classes())
     # Assert
-    assert expected <= classes
+    assert (expected <= classes, MARKER in classes) == (True, False)
 
 
 def test_dock_partial_loads_the_clearance_stylesheet_with_a_cache_buster():
