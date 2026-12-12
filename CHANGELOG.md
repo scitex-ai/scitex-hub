@@ -11,7 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Dock favorites: the dock is a 4-column grid, and apps a user pins
+  (Add to Favorites in an app's menu on Home) fill a second row above the
+  dock apps, up to four, saved per user on the server. A long-press or
+  right-click on a favorite in the dock unpins it.
+- Account switching from the header menu between accounts a person has
+  linked on the new Linked accounts page (`/auth/accounts/`). Linking needs
+  both accounts' passwords (and a second factor when an account has one); a
+  password change ends the link; switching is a CSRF-protected POST that
+  rotates the session and is written to an audit log
+  (`AccountSwitchEvent`); staff and superuser accounts are never entered
+  without their password.
+
 ### Changed
+
+- The dock holds four apps per row (was five).
 
 - Review tickets (Agentic Journal) now run on `scitex-agentic-journal`'s
   `open_review` domain (>=0.4.0): ticket types, statuses, who may open,

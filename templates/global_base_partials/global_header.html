@@ -1,6 +1,6 @@
 {% load i18n landing_i18n %}
 {% load static scitex_static %}
-{% load module_icons branding_tags page_api %}
+{% load module_icons branding_tags page_api account_switch %}
 {% hub_package_metadata as hub_package %}
 <link rel="stylesheet" href="{% app_static 'shared/css/components/cloud-alpha-notice.css' %}" />
 
@@ -131,6 +131,24 @@
             <a href="/accounts/profile/" class="mobile-menu-item mobile-menu-item--user mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-user-circle"></i>
                 <span>@{{ user.username }}</span>
+            </a>
+            {# Account switcher (operator 2026-12-12): one row per linked #}
+            {# account, each a CSRF-protected POST; linking happens on the #}
+            {# Linked accounts page (auth_app/account_switching).          #}
+            {% linked_accounts_for user as switch_accounts %}
+            {% for other in switch_accounts %}
+                <form method="post" action="{% url 'auth_app:switch_account' %}" class="mobile-menu-switch-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="account" value="{{ other.pk }}" />
+                    <button type="submit" class="mobile-menu-item mobile-menu-item--indent" data-account-switch="{{ other.username }}">
+                        <i aria-hidden="true" class="fas fa-right-left"></i>
+                        <span>{% blocktrans with name=other.username %}Switch to @{{ name }}{% endblocktrans %}</span>
+                    </button>
+                </form>
+            {% endfor %}
+            <a href="{% url 'auth_app:linked_accounts' %}" class="mobile-menu-item mobile-menu-item--indent">
+                <i aria-hidden="true" class="fas fa-user-plus"></i>
+                <span>{% if switch_accounts %}{% trans "Manage accounts" %}{% else %}{% trans "Add account" %}{% endif %}</span>
             </a>
             <a href="/accounts/settings/" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-cog"></i>

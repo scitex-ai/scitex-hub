@@ -21,6 +21,13 @@ from apps.infra.auth_app.account_linking.models import (  # noqa: F401
     VerifiedEmail,
 )
 
+# Linked accounts a person switches between (header menu), and the audit log
+# of every link, unlink and switch. See account_switching/__init__.py.
+from apps.infra.auth_app.account_switching.models import (  # noqa: F401
+    AccountLink,
+    AccountSwitchEvent,
+)
+
 # Its own module, next to the code that writes it; re-exported so Django's app
 # registry (which only auto-imports ``<app>.models``) sees the table.
 from apps.infra.auth_app.mail_delivery_record import (  # noqa: F401
