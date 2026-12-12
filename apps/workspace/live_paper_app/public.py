@@ -13,8 +13,10 @@ Rules, all enforced before the Live Paper leaf sees the request:
   page). Then a non-member reads it only when it is public AND named by
   ``SCITEX_HUB_SHOWCASE_PROJECT`` (``apps.infra.project_app.showcase``);
   members (owner, collaborators, staff) read their own project. Everything
-  else is a 404; for a private project it is the very 404 a missing project
-  gets, so a stranger cannot tell it exists.
+  else is refused alike, so a stranger cannot tell a private project exists:
+  the viewer page sends a signed-out visitor to sign in (then back), and
+  shows a signed-in one a plain 404 page (``unavailable_page``); the API
+  answers 404, for a private project the very 404 a missing project gets.
 * **Rate limited.** The existing tier limiter
   (``scholar_app.middleware.rate_limit``): per IP when signed out.
 * **Read-only.** Only ``GET``/``HEAD`` and only the endpoints that read the
@@ -204,6 +206,28 @@ def _figure_in_scope(project, figure_id: str) -> bool:
     return True
 
 
+#: What a signed-in visitor reads when the paper is not theirs to open. It
+#: names no project and covers both cases, so it never tells a private project
+#: from a missing one.
+UNAVAILABLE_MESSAGE = "This paper doesn't exist, or your account can't open it."
+
+
+def unavailable_page(request):
+    """The viewer page a visitor gets for a paper they may not read.
+
+    Signed out: the sign-in page, then back to this same URL, for every
+    project alike (missing, private or not shared), so the answer reveals
+    nothing and a member who signs in lands on the paper. Signed in: a plain
+    404 page with a link home (rendered here, not Django's error page).
+    """
+    from django.contrib.auth.views import redirect_to_login
+    from django.shortcuts import render
+
+    if not getattr(request.user, "is_authenticated", False):
+        return redirect_to_login(request.get_full_path())
+    return render(request, "404.html", {"message": UNAVAILABLE_MESSAGE}, status=404)
+
+
 def _read_only(view):
     """Rate limit + visibility/showcase gate + read-only gate around a leaf view."""
     from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
@@ -213,12 +237,17 @@ def _read_only(view):
     def gated(request, username, slug, endpoint=None):
         from apps.infra.project_app.decorators import visible_project_or_404
 
-        project = visible_project_or_404(request, username, slug)
-        if not may_read(request, project, username, slug):
-            # A public project that is not the flagged showcase: its Live
-            # Paper is not served to outsiders. (Private projects already got
-            # the missing-project 404 above, so nothing private is revealed.)
-            raise Http404("Project not found")
+        try:
+            project = visible_project_or_404(request, username, slug)
+            if not may_read(request, project, username, slug):
+                # A public project that is not the flagged showcase: its Live
+                # Paper is not served to outsiders. (Private projects already
+                # got the missing-project 404 above, so nothing is revealed.)
+                raise Http404("Project not found")
+        except Http404:
+            if endpoint is None and request.method in READ_METHODS:
+                return unavailable_page(request)
+            raise
         request.project = project
         if request.method not in READ_METHODS:
             return JsonResponse(
@@ -280,10 +309,18 @@ def read_only_target(request):
     user = getattr(request, "user", None)
     if getattr(user, "is_authenticated", False):
         from apps.infra.project_app.decorators import is_project_member
-        from apps.infra.project_app.models import Project
+        from apps.infra.project_app.utils.project_lookup import (
+            get_project_by_owner_slug,
+        )
 
-        project = Project.objects.filter(owner__username=owner, slug=slug).first()
-        if project is None or is_project_member(user, project):
+        # The gate's own lookup (user- or organisation-owned). A missing
+        # project goes through the gate too, so it answers exactly like a
+        # private one.
+        try:
+            project = get_project_by_owner_slug(owner, slug)
+        except Http404:
+            return owner, slug
+        if is_project_member(user, project):
             return None
     return owner, slug
 
