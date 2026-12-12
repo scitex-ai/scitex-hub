@@ -160,6 +160,23 @@ describe("load-error-banner", () => {
     expect(banner()?.textContent).toContain("required-app.js");
   });
 
+  it("ignores an optional stylesheet but still reports a required one", async () => {
+    await importFresh();
+    const fonts = document.createElement("link");
+    fonts.rel = "stylesheet";
+    fonts.href = "https://fonts.example/css2?family=Mono";
+    fonts.setAttribute("data-stx-resource-role", "optional");
+    document.head.append(fonts);
+    fonts.dispatchEvent(new Event("error"));
+    expect(banner()).toBeNull();
+    const layout = document.createElement("link");
+    layout.rel = "stylesheet";
+    layout.href = "/static/vendor/bootstrap/bootstrap-5.2.3.min.css";
+    document.head.append(layout);
+    layout.dispatchEvent(new Event("error"));
+    expect(banner()?.textContent).toContain("bootstrap-5.2.3.min.css");
+  });
+
   it("keeps an explicitly required application script visible", async () => {
     await importFresh();
     const required = document.createElement("script");

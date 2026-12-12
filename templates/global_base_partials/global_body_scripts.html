@@ -10,7 +10,8 @@
 <!-- Template cleanup (removes stray Django template text from linter reformatting) -->
 {% vite_script 'shared/utils/template-cleanup' %}
 <!-- Bootstrap 5 JavaScript Bundle (includes Popper) -->
-<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader -->
+<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader.
+     Served from our static files (static/vendor/bootstrap/README.md). -->
 {% vite_script 'shared/utils/bootstrap-loader' %}
 <!-- Global Autocomplete Disabler -->
 {% vite_script 'shared/utils/autocomplete-disabler' %}
