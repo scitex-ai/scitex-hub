@@ -50,3 +50,16 @@ def project_context(request):
         "default_project_url": default_project_url,
         "is_guest_session": False,
     }
+
+
+def guest_context(request):
+    """``is_guest_account``: the signed-in account may use only shared projects.
+
+    Templates use it to leave out the widgets a guest cannot use (AI chat,
+    console jobs, feedback): their background calls would only collect 403s
+    from GuestAccessMiddleware.
+    """
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    return {"is_guest_account": is_guest(getattr(request, "user", None))}
+

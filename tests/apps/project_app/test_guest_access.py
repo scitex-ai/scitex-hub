@@ -234,7 +234,7 @@ class TestInviteReview:
         "header,value",
         [
             ("Cache-Control", "no-store"),
-            ("Referrer-Policy", "no-referrer"),
+            ("Referrer-Policy", "same-origin"),
             ("X-Robots-Tag", "noindex, nofollow"),
         ],
     )
@@ -1037,3 +1037,109 @@ def test_a_full_account_websocket_is_not_refused_by_the_guard():
     connected, _ = _websocket_outcome(alice)
     # Assert
     assert connected is True
+
+
+# ---------------------------------------------------------------------------
+# dev walk 2026-12-12 (browser-found defects; browser tests in
+# tests/e2e/playwright/test_guest_access_browser.py)
+# ---------------------------------------------------------------------------
+
+
+class TestDevWalkFixes:
+    def test_an_email_invite_is_actually_mailed(self, world):
+        # Arrange
+        from django.core import mail
+
+        client = _client_for(world["alice"])
+        # Act
+        client.post(
+            "/alice/seri-demo/settings/guests/",
+            {"action": "invite", "email": "partner@example.org", "role": "viewer",
+             "access_days": "30"},
+        )
+        # Assert
+        assert [m.to for m in mail.outbox] == [["partner@example.org"]]
+
+    @pytest.mark.parametrize(
+        "marker",
+        [b'id="stx-shell-ai-fab"', b'id="pane-editor"', b'id="quick-feedback"',
+         b"global-ai-chat"],
+    )
+    def test_the_guest_page_leaves_out_what_a_guest_cannot_use(
+        self, accepted, bob_client, marker
+    ):
+        # Arrange
+        url = "/alice/seri-demo/"
+        # Act
+        response = bob_client.get(url)
+        # Assert
+        assert marker not in response.content
+
+    def test_the_guest_page_has_exactly_one_file_tree(self, accepted, bob_client):
+        # Arrange
+        url = "/alice/seri-demo/"
+        # Act
+        response = bob_client.get(url)
+        # Assert
+        assert response.content.count(b'id="ws-worktree-tree"') == 1
+
+    def test_the_pane_says_shared_with_you(self, accepted, bob_client):
+        # Arrange
+        url = "/alice/seri-demo/"
+        # Act
+        response = bob_client.get(url)
+        # Assert
+        assert b'data-project-tree-label="shared"' in response.content
+
+    def test_a_path_the_owner_cannot_open_either_answers_the_guest_the_same(
+        self, world, accepted, bob_client
+    ):
+        # Arrange: the dev walk read a 403 on /raw/... as "guest blocked"; no
+        # such route exists for anyone
+        url = "/alice/seri-demo/raw/main/notes/results.md"
+        owner_status = _client_for(world["alice"]).get(url).status_code
+        # Act
+        response = bob_client.get(url)
+        # Assert
+        assert response.status_code == owner_status
+
+    @pytest.mark.parametrize(
+        "marker",
+        [b'data-guest-list="access"', b'data-guest-remove-access="bob"',
+         b'data-guest-list="pending"', b"data-guest-cancel-invite="],
+    )
+    def test_settings_separate_people_from_pending_invites(
+        self, world, accepted, marker
+    ):
+        # Arrange
+        from apps.infra.project_app.services import guest_access
+
+        guest_access.create_invite(world["demo"], world["alice"], email="", role="editor")
+        client = _client_for(world["alice"])
+        # Act
+        page = client.get("/alice/seri-demo/settings/")
+        # Assert
+        assert marker in page.content
+
+    def test_accept_survives_the_browsers_origin_check(self, world, pending):
+        # Arrange: a real browser sends Origin; with no-referrer it sent "null"
+        from django.test import Client
+
+        _, raw = pending
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(world["bob"])
+        page = client.get(f"/invitations/guest/{raw}/")
+        token = page.cookies["csrftoken"].value
+        # Act
+        response = client.post(
+            f"/invitations/guest/{raw}/",
+            {"csrfmiddlewaretoken": token},
+            HTTP_ORIGIN="http://testserver",
+            HTTP_REFERER=f"http://testserver/invitations/guest/{raw}/",
+        )
+        # Assert
+        assert (page.headers["Referrer-Policy"], response.status_code) == (
+            "same-origin",
+            302,
+        )
+

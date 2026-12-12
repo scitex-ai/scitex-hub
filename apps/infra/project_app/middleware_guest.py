@@ -84,6 +84,12 @@ class GuestAccessMiddleware:
         elif decision.redirect_home:
             response = redirect("guest_home")
             action = "request"
+        elif decision.reason == "unresolved":
+            # Nothing serves this path for anyone: answer what an owner gets
+            # (404), not a 403 that suggests something is there.
+            from django.http import Http404
+
+            raise Http404("Not found")
         else:
             response = _refusal(request)
             action = "denied"

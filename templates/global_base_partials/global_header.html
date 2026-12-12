@@ -55,7 +55,7 @@
                     <span class="header-alpha-line">{% trans "Alpha — Features may change. Keep backups." %}</span>
                 </span>
             </span>
-            {% if user.is_authenticated %}
+            {% if user.is_authenticated and not is_guest_account %}
                 <!-- AI Assistant Toggle (right of logo) -->
                 <button id="stx-shell-ai-fab"
                         class="header-ai-toggle"
@@ -94,7 +94,7 @@
         {% include 'global_base_partials/global_header/search.html' %}
         {# This page's API operations (SDK catalogue); renders nothing when it has none. #}
         {% page_api %}
-        {% if user.is_authenticated %}
+        {% if user.is_authenticated and not is_guest_account %}
             <a class="workspace-feedback-trigger"
                href="{% url 'workspace_app:feedback' %}"
                aria-haspopup="dialog"
@@ -274,7 +274,8 @@
     </div>
     {% include 'global_base_partials/global_header/hamburger_inline.html' %}
 </header>
-{% if user.is_authenticated %}
+{# Same condition as the header's feedback trigger: the dialog's script needs it. #}
+{% if user.is_authenticated and not is_guest_account %}
     {% include 'workspace_app/quick_feedback.html' %}
 {% endif %}
 <!-- JavaScript for dropdown menu -->

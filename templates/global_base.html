@@ -163,7 +163,11 @@
                 {% endfor %}
             </div>
         {% endif %}
-        {% if workspace_has_panes and user.is_authenticated %}
+        {% comment %}A guest account (one shared project) gets no workspace panes:
+           no chat/console/AI, and no second hidden file tree or viewer whose
+           duplicate #ws-worktree-tree / viewer ids would capture the shared
+           project page's tree and viewer (dev walk 2026-12-12).{% endcomment %}
+        {% if workspace_has_panes and user.is_authenticated and not is_guest_account %}
             <!-- ═══ Workspace Layout: Sidebar + Single Active Pane ═══ -->
             <div id="workspace-layout" class="workspace-layout">
                 {% include 'global_base_partials/workspace_sidebar.html' %}
@@ -229,7 +233,7 @@
                           {% if active_module_name %}data-app-accent="{{ active_module_name }}"{% endif %}>
                         {% block content %}{% endblock %}
                     </main>
-                    {% if workspace_has_panes and user.is_authenticated %}
+                    {% if workspace_has_panes and user.is_authenticated and not is_guest_account %}
                     </div>
                 </div>
             </div>
@@ -237,7 +241,8 @@
         {% if request.GET.embed != '1' %}{% include 'global_base_partials/global_footer.html' %}{% endif %}
         {# Site-wide dock on every page (signed-in users only; the tag decides). #}
         {% site_dock %}
-        {% if not is_workspace_page %}
+        {# A guest account (one shared project) has no AI chat, console or jobs. #}
+        {% if not is_workspace_page and not is_guest_account %}
             {% include 'global_base_partials/global_ai_panel.html' %}
         {% endif %}
         {% include 'global_base_partials/global_body_scripts.html' %}

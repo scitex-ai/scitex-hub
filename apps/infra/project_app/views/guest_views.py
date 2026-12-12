@@ -26,10 +26,16 @@ SESSION_PENDING_INVITE = "guest_pending_invite"
 
 
 def _hygiene(response):
-    """No caching, no indexing, and no Referer leak of the token in the URL."""
+    """No caching, no indexing, and no Referer leak of the token in the URL.
+
+    ``same-origin``, not ``no-referrer``: with ``no-referrer`` the browser sends
+    ``Origin: null`` on the page's own accept POST and Django's CSRF origin
+    check refuses it (dev walk, 2026-12-12). ``same-origin`` still keeps the
+    token-bearing URL away from every third-party origin the page loads.
+    """
     response["Cache-Control"] = "no-store"
     response["X-Robots-Tag"] = "noindex, nofollow"
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 
@@ -107,25 +113,26 @@ def _send_invite_email(request, invite, link):
     project_text = invite.project.title or invite.project.name
     # Owner-controlled text goes into HTML mail: escape it.
     inviter, project = escape(inviter_text), escape(project_text)
-    try:
-        EmailService().send_email(
-            to_email=invite.email,
-            subject=f"{inviter_text} shared a project with you on SciTeX",
-            html_content=(
-                f"<p>{inviter} invited you to <strong>{project}</strong> on SciTeX "
-                f"as a {invite.get_role_display().lower()} for {invite.access_days} days.</p>"
-                f'<p><a href="{link}">Open the invite</a></p>'
-                "<p>You will sign in or create a free guest account first. "
-                "The link works once and expires in 7 days.</p>"
-            ),
-            plain_content=(
-                f"{inviter_text} invited you to {project_text} on SciTeX. Open: {link} "
-                "(works once, expires in 7 days)."
-            ),
-        )
+    sent, detail = EmailService.send_email(
+        to_email=invite.email,
+        subject=f"{inviter_text} shared a project with you on SciTeX",
+        html_content=(
+            f"<p>{inviter} invited you to <strong>{project}</strong> on SciTeX "
+            f"as a {invite.get_role_display().lower()} for {invite.access_days} days.</p>"
+            f'<p><a href="{link}">Open the invite</a></p>'
+            "<p>You will sign in or create a free guest account first. "
+            "The link works once and expires in 7 days.</p>"
+        ),
+        plain_content=(
+            f"{inviter_text} invited you to {project_text} on SciTeX. Open: {link} "
+            "(works once, expires in 7 days)."
+        ),
+        purpose="guest_invite",
+    )
+    if sent:
         messages.success(request, f"Invite sent to {invite.email}.")
-    except Exception:
-        logger.exception("guest invite email failed")
+    else:
+        logger.warning("guest invite email not sent: %s", detail)
         messages.warning(
             request, "Invite created, but the email failed. Copy the link below."
         )

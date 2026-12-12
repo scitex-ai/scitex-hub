@@ -19,7 +19,9 @@ projects; no write is offered (data-read-only="true").
                 <span class="stx-shell-sidebar__title-full">
                     {% if project_tree_ui %}
                         <i class="fas fa-folder-tree"></i>
-                        {% if project_tree_public_read %}
+                        {% if project_tree_shared %}
+                            <span data-project-tree-label="shared">{% trans "Shared with you" context "app name" %}</span>
+                        {% elif project_tree_public_read %}
                             {% trans "Public Projects" context "app name" %}
                         {% else %}
                             {% trans "My Projects" context "app name" %}
@@ -76,7 +78,7 @@ projects; no write is offered (data-read-only="true").
                 {# signed-in workspace feature, so the monitor never connects.      #}
                 <div class="ws-repo-monitor-area collapsed"
                      id="ws-repo-monitor"
-                     {% if current_project and user.is_authenticated %}data-project-id="{{ current_project.id }}"{% endif %}>
+                     {% if current_project and user.is_authenticated and not is_guest_account %}data-project-id="{{ current_project.id }}"{% endif %}>
                     <div class="repo-monitor-header" id="repo-monitor-header">
                         <i class="fas fa-clock-rotate-left"></i>
                         <span>Recent</span>

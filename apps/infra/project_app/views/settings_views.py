@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
 
@@ -152,7 +153,7 @@ def project_settings(request, username, slug):
                                         f"/invitations/{invitation.token}/decline/"
                                     )
 
-                                    email_service.send_email(
+                                    sent, detail = email_service.send_email(
                                         to_email=collaborator.email,
                                         subject=f"{request.user.username} invited you to collaborate on {project.name}",
                                         html_content=f"""
@@ -165,6 +166,8 @@ def project_settings(request, username, slug):
                                         """,
                                         plain_content=f"{request.user.username} invited you to collaborate on {project.name}. Visit {accept_url} to accept.",
                                     )
+                                    if not sent:
+                                        raise RuntimeError(detail)
                                     logger.info(
                                         f"Sent invitation email to {collaborator.email}"
                                     )
@@ -221,9 +224,29 @@ def project_settings(request, username, slug):
     )
     for invite in guest_invites:
         invite.shown_status = invite.display_status()
+    guest_groups = [
+        {
+            "key": "access",
+            "title": _("People with access"),
+            "invites": [i for i in guest_invites if i.shown_status == "accepted"],
+        },
+        {
+            "key": "pending",
+            "title": _("Pending invites"),
+            "invites": [i for i in guest_invites if i.shown_status == "pending"],
+        },
+        {
+            "key": "ended",
+            "title": _("Ended"),
+            "invites": [
+                i for i in guest_invites if i.shown_status in ("expired", "revoked")
+            ][:10],
+        },
+    ]
     context = {
         "project": project,
         "guest_invites": guest_invites,
+        "guest_groups": guest_groups,
         # The raw invite link exists only here, once, right after creation.
         "guest_new_link": request.session.pop("guest_new_link", None),
         "guest_days_default": DEFAULT_ACCESS_DAYS,
