@@ -33,3 +33,5 @@ import "/static/shared/css/components/repo-monitor.css";
 import "/static/shared/css/components/media-viewer.css";
 import "/static/shared/css/components/context-zoom-indicator.css";
 import "/static/shared/css/components/notification-center.css";
+/* The immersive contract: an app asks for the whole screen (data-stx-immersive). */
+import "/static/shared/css/components/host-immersive.css";
