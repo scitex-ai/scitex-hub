@@ -199,6 +199,14 @@ class PublicLivePaperTest(TestCase):
         # Assert
         assert "svc_accuracy" in response.json()["mermaid"]
 
+    def test_signed_out_visitor_reads_public_claim_supports(self):
+        # Arrange: what each sentence claim rests on (scitex-live-paper 0.5.40+).
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/claim-supports")
+        # Assert
+        assert (response.status_code, "supports" in response.json()) == (200, True)
+
     def test_signed_in_stranger_reads_public_claims(self):
         # Arrange
         client = self._as(self.stranger)

@@ -66,6 +66,9 @@ READ_ENDPOINTS = frozenset(
         "api/dashboard",
         "api/pdf",
         "api/dag",
+        # scitex-live-paper >= 0.5.40: what each sentence claim rests on, read
+        # from the bundle's own evidence report (the reader's spines).
+        "api/claim-supports",
         "paper.html",
         "graph.html",
         "preview.json",

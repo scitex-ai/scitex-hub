@@ -167,7 +167,7 @@ dependencies = [
     # uncompiled project to open Writer.
     # 0.5.14: the version the dev hub runs from its source checkout after
     # release 8; floor matches it.
-    "scitex-live-paper>=0.5.18",
+    "scitex-live-paper>=0.5.40",
     # THE FOUR SIBLINGS HUB IMPORTS BUT NEVER DECLARED — measured 2026-09-03/04
     # inside the dev image built from `.[all]` (sha256:70be677c04bf): hub's
     # `all` extra pulls the umbrella BARE (`scitex>=2.29.3`, below), whose base
