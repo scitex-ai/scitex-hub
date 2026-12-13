@@ -50,6 +50,7 @@ from scitex_live_paper import (
 )
 
 from .mount import bundle_directory, load_bundle_in_scope, project_evidence_links
+from .paper_version import version_context
 
 #: The leaf endpoints this route serves. Each one only reads the bundle (or,
 #: for the evidence pages, the bundle's ``evidence-report.json`` and the
@@ -160,6 +161,8 @@ def public_resolver(request, username, slug, **_url_kwargs) -> BundleContext:
         # Manuscript text and evidence files are named project-relative by
         # the report; the leaf reads them through its rooted reader.
         resource_root=root,
+        # The paper's version from the project repository's tags.
+        **version_context(root),
     )
 
 

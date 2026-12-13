@@ -21,6 +21,7 @@ from scitex_live_paper import (
     mount,
 )
 
+from .paper_version import version_context
 from .built_bundle import (
     AUTHOR_BUNDLE_RELPATH,
     BUILT_BUNDLE_RELPATH,
@@ -43,6 +44,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
 
     raw = (request.GET.get("working_dir") or "").strip()
     view_selection = None
+    project_root = None  # the project's repository, for the paper's version
     if not raw:
         from scitex_sdk.host import AccessError, project_access
 
@@ -63,6 +65,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             _refresh_project_bundle(request, access)
         raw = str(bundle_directory(access.root))
         view_selection = ProjectSelection("project", access.id)
+        project_root = Path(access.root)
     candidate = Path(raw)
     if not candidate.is_absolute():
         raise BundleNotFound(f"paper path is not absolute: {raw!r}")
@@ -143,6 +146,8 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         paper_state=PaperState(),
         api_base=api_ping.removesuffix("ping"),
         options=RendererOptions(embed_mode=False),
+        # The paper's version from the project repository's tags.
+        **(version_context(project_root) if project_root is not None else {}),
     )
 
 
