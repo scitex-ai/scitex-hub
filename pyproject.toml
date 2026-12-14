@@ -480,7 +480,7 @@ all = [
     # --- Django stack (web framework + DRF + auth + ORM + ASGI) ---
     "Django>=5.2.11",
     "djangorestframework>=3.16",
-    "djangorestframework-simplejwt>=5.3",
+    "djangorestframework-simplejwt>=5.5",  # ExpiredTokenError (JWTBearerToSessionMiddleware)
     "django-cors-headers>=4.9",
     "django-extensions>=4.1",
     "django-browser-reload>=1.12",
