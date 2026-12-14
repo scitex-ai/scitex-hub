@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
@@ -431,8 +432,10 @@ def login_view(request):
             if user is not None:
                 login(request, user)
 
-                # Handle remember me
-                if not form.cleaned_data.get("remember_me"):
+                # Remember me: REMEMBER_ME_SESSION_AGE; otherwise browser close.
+                if form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
+                else:
                     request.session.set_expiry(0)
 
                 # Funnel is the authority (payment gate wins); otherwise honor
