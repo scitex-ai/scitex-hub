@@ -483,6 +483,10 @@ except (ImportError, Exception):
     SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
 SESSION_COOKIE_AGE = 86400
+#: A sign-in with "Remember me" ticked lasts this long (14 days), instead of
+#: SESSION_COOKIE_AGE: with only one day, a remembered sign-in still asked for
+#: the password every day. Unticked, the session ends with the browser.
+REMEMBER_ME_SESSION_AGE = 14 * 24 * 60 * 60
 
 # ---------------------------------------
 # Channel Layers
