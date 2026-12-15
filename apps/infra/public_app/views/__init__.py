@@ -71,9 +71,6 @@ from .pages import (
     video_player,
 )
 
-# Utility views
-from .papers import paper_alias
-
 # SEO views
 from .seo import robots_txt
 
@@ -152,7 +149,6 @@ __all__ = [
     "robots_txt",
     # Utils
     "demo",
-    "paper_alias",
 ]
 
 # EOF

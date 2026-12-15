@@ -1,11 +1,4 @@
 {% load i18n %}
-{# Next steps in one project — shared by the project's get-started page and   #}
-{# the home "Continue with <project>" card (UX audit M2). Same panel classes   #}
-{# as the first-login welcome (static/shared/css/components/                   #}
-{# first-login-welcome.css), so it stays in the existing design system.        #}
-{#                                                                              #}
-{# Context: project, steps (services/next_steps.project_next_steps), eyebrow,   #}
-{# title, lead, surface ("get-started" | "continue").                           #}
 <section class="first-login" data-project-next-steps="{{ surface }}" aria-labelledby="next-steps-title-{{ surface }}">
     <div class="first-login-panel">
         <p class="first-login-eyebrow">{{ eyebrow }}</p>

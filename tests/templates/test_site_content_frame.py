@@ -259,10 +259,9 @@ def test_page_without_standalone_shell_gets_only_registered_docs_metadata():
     # Act
     rendered = _inject(html)
 
-    # Assert
-    expected = html.replace(
-        "<body>", '<body data-stx-api-docs-url="/docs/web-api/?package=scitex-scholar">'
-    )
+    # Assert: Scholar provides no Web API operations, so its page is stamped
+    # empty and the SDK header shows no API action (rule API-P003).
+    expected = html.replace("<body>", '<body data-stx-api-docs-url="">')
     assert (
         rendered,
         FRAME_STYLESHEET in rendered,

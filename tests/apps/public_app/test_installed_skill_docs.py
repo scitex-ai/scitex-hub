@@ -2,7 +2,7 @@
 
 from importlib import metadata
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 import hashlib
 import json
 
@@ -73,11 +73,10 @@ def test_exact_listed_resource_is_read_through_public_dev_reader(guide_provider)
     _, marker, content = guide_provider
     listing = installed_skill_guides("demo-guide")
     link = next(r["url"] for r in listing["entries"] if r["name"] == "api")
-    query = parse_qs(urlsplit(link).query)
+    # /docs/skills/<package>/<namespace>/<name>/ (the skills URL shape)
+    _, _docs, _skills, package, namespace, name, _ = urlsplit(link).path.split("/")
     # Act
-    result = read_installed_skill(
-        query["package"][0], query["namespace"][0], query["name"][0]
-    )
+    result = read_installed_skill(package, namespace, name)
     # Assert
     assert (
         result["content"],
@@ -160,16 +159,15 @@ def test_http_selected_package_lists_real_installed_leaf_guidance(client):
     owned = list_skills(package="scitex-scholar")
     namespace, entries = next(iter(owned.items()))
     name = next(row["name"] for row in entries if row["name"] != "SKILL")
-    # Act
-    response = client.get("/docs/web-api/", {"package": "SciTex_Scholar"})
+    # Act: the old address moves to the provider's skills (no Web operations).
+    response = client.get("/docs/web-api/", {"package": "SciTex_Scholar"}, follow=True)
     html = unquote(response.content.decode())
     # Assert
     assert (
         response.status_code,
-        "Installed leaf guidance" in html,
-        f"namespace={namespace}&amp;name={name}" in html,
-        "No canonical Web API provider registered" in html,
-    ) == (200, True, True, True)
+        response.redirect_chain[-1],
+        f'href="/docs/skills/scitex-scholar/{namespace}/{name}/"' in html,
+    ) == (200, ("/docs/skills/scitex-scholar/", 301), True)
 
 
 @pytest.mark.django_db
@@ -184,6 +182,7 @@ def test_http_leaf_resource_is_actual_installed_documentation(client):
     response = client.get(
         "/docs/web-api/skill/",
         {"package": "scitex-scholar", "namespace": namespace, "name": name},
+        follow=True,
     )
     # Assert
     assert (
@@ -213,6 +212,7 @@ def test_http_skill_reader_refuses_unlisted_paths(client, name):
     response = client.get(
         "/docs/web-api/skill/",
         {"package": "scitex-scholar", "namespace": "scitex-scholar", "name": name},
+        follow=True,
     )
     # Assert
     assert response.status_code == 404
@@ -221,15 +221,17 @@ def test_http_skill_reader_refuses_unlisted_paths(client, name):
 @pytest.mark.django_db
 def test_http_legacy_docs_alias_uses_the_same_provider_projection(client):
     # Arrange
-    # The former page had unsupported universal API examples.
+    # The former page had unsupported universal API examples. The alias now
+    # lands where the dispatcher sends the package: Scholar provides no Web
+    # operations, so its skills.
     # Act
-    response = client.get("/apps/docs/api/", {"package": "scitex-scholar"})
+    response = client.get("/apps/docs/api/", {"package": "scitex-scholar"}, follow=True)
     # Assert
     assert (
         response.status_code,
-        b"Installed leaf guidance" in response.content,
-        b"No canonical Web API provider registered" in response.content,
-    ) == (200, True, True)
+        response.redirect_chain[-1][0],
+        b'href="/docs/skills/scitex-scholar/' in response.content,
+    ) == (200, "/docs/skills/scitex-scholar/", True)
 
 
 def test_old_reader_capability_does_not_advertise_unsafe_ownerless_links(
@@ -316,6 +318,7 @@ def test_http_namespace_collision_keeps_the_selected_owner(
     response = client.get(
         "/docs/web-api/skill/",
         {"package": owner, "namespace": "shared-guide", "name": "api"},
+        follow=True,
     )
     # Assert
     assert (
@@ -364,6 +367,7 @@ def test_http_sdk_alias_guidance_ignores_an_archived_namespace_owner(
             "namespace": "scitex-app",
             "name": "24_web-api-contract",
         },
+        follow=True,
     )
     # Assert
     assert (

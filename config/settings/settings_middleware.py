@@ -16,6 +16,11 @@ MIDDLEWARE = [
     # any ERROR logged during the view is stored with method, path (no query
     # string), user id and app. Early, so it wraps every later middleware.
     "apps.infra.errors_app.middleware.ErrorContextMiddleware",
+    # With DEBUG on (the dev server, which outside users reach) visitors get
+    # the hub's 500/404 pages, never Django's traceback or URL listing. Early,
+    # so every later middleware and view is covered. See
+    # config/plain_error_pages.py.
+    "config.plain_error_pages.PlainErrorPagesMiddleware",
     # CSP (report-only by default) + Permissions-Policy on every response.
     "config.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -58,6 +63,12 @@ MIDDLEWARE = [
     "config.security_headers.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Guest accounts (one invited project, no compute/billing/keys/terminal):
+    # a fail-closed allowlist plus per-request audit and lazy expiry. After
+    # every authentication source so request.user is final,
+    # and before any project-session or app middleware does work for it. See
+    # apps/infra/project_app/services/guest_access.py.
+    "apps.infra.project_app.middleware_guest.GuestAccessMiddleware",
     "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
     # App pages of a project whose creation is still running answer a short
     # self-reloading "Preparing your project" page instead of a half-made

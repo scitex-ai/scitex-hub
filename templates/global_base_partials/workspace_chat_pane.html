@@ -38,6 +38,7 @@
                               class="chat-welcome-input"
                               rows="4"
                               placeholder="{% trans 'Ask about this page or your project' %}&#10;{{ bullet }}{% trans 'How do I use this page?' %}&#10;{{ bullet }}{% trans 'Summarise project A' %}&#10;{{ bullet }}{% trans 'Where was that data?' %}"
+                              {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
                               autocomplete="off">{{ request.GET.prompt|default:""|truncatechars:500 }}</textarea>
                     <div class="chat-welcome-input-actions">
                         <button class="chat-welcome-attach" title="Attach file">

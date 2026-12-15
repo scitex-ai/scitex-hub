@@ -58,6 +58,7 @@ export class WorkspaceFilesTree {
   private sortMode: SortMode = "name";
   private isLoading = false;
   private lastTreeHash = "";
+  private boundTreeEls = new WeakSet<Element>();
 
   constructor(config: TreeConfig) {
     this.config = { showFolderActions: true, showGitStatus: true, ...config };
@@ -269,6 +270,9 @@ export class WorkspaceFilesTree {
           this.treeData,
         );
         this.render();
+        // Interactive as soon as it is visible: a tap made while the focus
+        // path below is still being applied used to be dropped.
+        this.attachEventListeners();
         const newTreeEl = this.container?.querySelector(".wft-tree");
         if (newTreeEl && scrollTop > 0) newTreeEl.scrollTop = scrollTop;
         await this.pathNavigator.autoExpandFocusPath(
@@ -331,6 +335,11 @@ export class WorkspaceFilesTree {
   private boundKeyboardHandler: ((e: KeyboardEvent) => void) | null = null;
   private attachEventListeners(): void {
     if (!this.container) return;
+    // Each render replaces .wft-tree; bind each one exactly once. Binding the
+    // same element twice ran every tap twice, so a folder opened and closed.
+    const treeEl = this.container.querySelector(".wft-tree");
+    if (!treeEl || this.boundTreeEls.has(treeEl)) return;
+    this.boundTreeEls.add(treeEl);
     this.eventHandlers.attachEventListeners(this.container);
     // Read-only: no drop-to-upload and no drag-to-move.
     if (!this.config.readOnly)

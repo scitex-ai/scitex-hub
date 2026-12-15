@@ -102,12 +102,19 @@ def visible_project_or_404(request, username, slug):
 
 
 def is_project_member(user, project) -> bool:
-    """Whether ``user`` is the project's owner, a collaborator, or staff."""
+    """Whether ``user`` is the project's owner, a collaborator, or staff.
+
+    A collaborator whose time-boxed (guest) access has expired is not one.
+    """
+    from apps.infra.project_app.models.repository.project import (
+        active_membership_q,
+    )
+
     return bool(
         user.is_authenticated
         and (
             project.owner == user
-            or project.collaborators.filter(id=user.id).exists()
+            or project.memberships.filter(active_membership_q(), user=user).exists()
             or user.is_staff
         )
     )

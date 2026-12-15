@@ -10,7 +10,8 @@
  * Auto-hides welcome when the session already has messages.
  */
 
-import { toggleVoiceInput } from "./voice-input";
+import { describeChatMic, toggleChatMic } from "./_global-ai-chat/mic-toggle";
+import { VoiceRecorder } from "./_global-ai-chat/recorder";
 
 function initChatWelcome(): void {
   const welcomePane = document.querySelector<HTMLElement>(".ws-chat-pane");
@@ -122,10 +123,14 @@ function initChatWelcome(): void {
       if (aiSketch) aiSketch.click();
     });
 
-  const welcomeMic = document.getElementById("chat-welcome-mic");
-  welcomeMic?.addEventListener("click", () => {
-    toggleVoiceInput(welcomeInput, welcomeMic);
-  });
+  const welcomeMic = document.querySelector<HTMLButtonElement>("#chat-welcome-mic");
+  if (welcomeMic) {
+    describeChatMic(welcomeMic);
+    const recorder = new VoiceRecorder([], welcomeMic);
+    welcomeMic.addEventListener("click", () => {
+      toggleChatMic(recorder, welcomeInput, welcomeMic, () => "");
+    });
+  }
 
   // Click on input-wrap area focuses the textarea (extends hit area)
   document

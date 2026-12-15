@@ -232,9 +232,6 @@ GATED_MOUNTS = frozenset(
         "llm",
         "notebook",
         "open-source",
-        # /papers/<alias>/ only redirects to the Live Paper (/apps/...), which is
-        # gated for this account anyway; classified with its destination, like demo.
-        "papers",
         "publications",
         "recruit",
         "releases",

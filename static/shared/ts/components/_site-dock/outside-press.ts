@@ -15,7 +15,8 @@ import { isMinimized, MINIMIZED_KEY } from "./minimize";
 export function isOwnedByDock(dock: HTMLElement, target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    (dock.contains(target) || !!target.closest("[data-dock-chat-panel]"))
+    (dock.contains(target) ||
+      !!target.closest("[data-dock-chat-panel], [data-dock-menu]"))
   );
 }
 

@@ -170,6 +170,7 @@ class CompletedDeletionTest(DeletionTestBase):
             "clew_store": "absent",
             "files": "ok",
             "database": "ok",
+            "files_final": "absent",
         }
 
     def test_audit_record_says_who_and_when(self):

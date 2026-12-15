@@ -4,7 +4,7 @@
     <input type="text"
            class="form-control"
            id="name"
-           name="name"
+           name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?"
            value="{{ project.name }}"
            required />
 </div>

@@ -1,15 +1,17 @@
 """Open review tickets on a project's Live Paper (Agentic Journal v0).
 
-A *submission* opens a project to review; a *review ticket* is one finding,
-question or reproduction report by anyone who can see the project, human or
-agent. Both are ordinary project issues (``project_app.Issue``), so the
-issue pages keep working and no table is added:
+The review concepts and every rule (ticket types and statuses, who may open,
+reply, address and resolve, claim anchoring, agent-vs-human attribution,
+opening and withdrawing a submission) live in the leaf package
+``scitex_agentic_journal.open_review``. The hub provides the screens and the
+storage: ``HubReviewStore`` keeps everything in ordinary project issues, so
+the issue pages keep working and no table is added:
 
 * submission  = an issue labelled ``Submission`` opened by the owner;
   open = the project accepts reviews, closed = withdrawn.
 * ticket      = an issue labelled ``Review`` + a type label + ``Agent`` or
-  ``Human``. Its journal data (type, claim, who posted it and how) lives in
-  the ``metadata["review"]`` of its ``created`` event, written only here.
+  ``Human``; its journal data is the ``metadata["review"]`` of its
+  ``created`` event.
 * status      = open (issue open), addressed (open + label ``Addressed``),
   resolved (issue closed).
 * reply       = an ``IssueComment``; how it was posted and the commit it
@@ -20,10 +22,14 @@ posting with that account's key. A browser session is "Human". Provenance
 is never read from user text.
 
 Every function takes plain values (no request object), so the web views,
-the /api/v1/hub/ handlers and the tests share one set of rules.
+the /api/v1/hub/ handlers and the tests share one set of rules. The hub
+states the contract version it was written for (``CONTRACT``) and checks it
+at startup (``ProjectAppConfig.ready``).
 """
 
 from __future__ import annotations
+
+from scitex_agentic_journal import open_review as _aj
 
 from ._claims import claims_of
 from ._common import (
@@ -37,11 +43,11 @@ from ._common import (
     VIAS,
     Poster,
     ReviewError,
-    open_submission,
-    status_of,
+    viewer_of,
 )
-from ._describe import describe, describe_submission, thread, ticket_id
-from ._submissions import submit, withdraw
+from ._describe import describe, describe_submission, status_of, thread, ticket_id
+from ._store import HubReviewStore
+from ._submissions import open_submission, submit, withdraw
 from ._tickets import (
     get_ticket,
     list_tickets,
@@ -51,17 +57,30 @@ from ._tickets import (
     ticket_queryset,
 )
 
+#: The open-review contract (``scitex_agentic_journal.open_review``) this hub
+#: code was written for.
+CONTRACT = "1.0"
+
+
+def check_contract() -> str:
+    """Fail loudly if the installed leaf does not offer ``CONTRACT``."""
+    return _aj.check_contract(CONTRACT)
+
+
 __all__ = [
     "ADDRESSED",
     "AGENT",
+    "CONTRACT",
     "HUMAN",
     "REVIEW",
     "STATUSES",
     "SUBMISSION",
     "TYPES",
     "VIAS",
+    "HubReviewStore",
     "Poster",
     "ReviewError",
+    "check_contract",
     "claims_of",
     "describe",
     "describe_submission",
@@ -76,6 +95,7 @@ __all__ = [
     "thread",
     "ticket_id",
     "ticket_queryset",
+    "viewer_of",
     "withdraw",
 ]
 

@@ -1262,8 +1262,8 @@ msgstr "問題を報告"
 msgid "Discussions"
 msgstr "ディスカッション"
 
-msgid "Four Freedoms for Research"
-msgstr "研究のための4つの自由"
+msgid "Four Freedoms for Scientific Research"
+msgstr "科学研究のための4つの自由"
 
 msgid "0. The freedom to run your research anywhere — your machine, your terms."
 msgstr "0. どこでも研究を実行する自由 — あなたのマシン、あなたの条件で。"
@@ -5061,8 +5061,8 @@ msgstr "開発中"
 msgid "Project name"
 msgstr "プロジェクト名"
 
-msgid "Choose a clear name (lowercase, hyphens for spaces)."
-msgstr "わかりやすい名前を付けてください（小文字、空白の代わりにハイフン）。"
+msgid "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number."
+msgstr "半角英数字、ハイフン、アンダースコア、ピリオドを使えます。先頭と末尾は英数字にしてください。"
 
 msgid "Repository URL"
 msgstr "リポジトリ URL"
@@ -10417,9 +10417,7 @@ msgid "Your plan is cancelled. You are billed only for actual usage ($%(usd)s). 
 msgstr "プランを解約しました。請求は実際の利用分（$%(usd)s）のみです。データは保持されます。"
 
 # Free plan + prepaid credits copy (operator direction 2026-11-29)
-msgid "Start free"
-msgstr "無料で始める"
-
+# ("Start free" is already translated above, under public_app/demo.html.)
 msgid "Try SciTeX® Cloud free"
 msgstr "SciTeX® Cloud を無料で試す"
 
@@ -11066,3 +11064,216 @@ msgstr "再読み込み"
 #: templates/global_base_partials/site_dock.html
 msgid "Loading the assistant…"
 msgstr "アシスタントを読み込んでいます…"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Guests"
+msgstr "ゲスト"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Invite a guest"
+msgstr "ゲストを招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Someone outside SciTeX can use this project only. Access ends automatically."
+msgstr "外部の方がこのプロジェクトだけを使えます。期限が来ると自動で終了します。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "New invite link (shown once)"
+msgstr "招待リンク（一度だけ表示）"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Email (optional)"
+msgstr "メール（任意）"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Role"
+msgstr "役割"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Viewer"
+msgstr "閲覧のみ"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Editor"
+msgstr "編集可"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Days"
+msgstr "日数"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Invite"
+msgstr "招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Leave the email empty to create a one-time link."
+msgstr "メールを空欄にすると、1回だけ使えるリンクを作成します。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Link invite"
+msgstr "リンク招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "until"
+msgstr "期限"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Expired"
+msgstr "期限切れ"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Revoked"
+msgstr "取り消し済み"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Revoke"
+msgstr "取り消す"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Guest access"
+msgstr "ゲストアクセス"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Sign out"
+msgstr "サインアウト"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Project invite"
+msgstr "プロジェクトへの招待"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "You are invited to a project"
+msgstr "プロジェクトに招待されています"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "From"
+msgstr "招待者"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Access"
+msgstr "期間"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "%(days)s days"
+msgstr "%(days)s日間"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Accept"
+msgstr "参加する"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Opening this page does not join you. The owner can end access at any time."
+msgstr "このページを開いただけでは参加しません。所有者はいつでもアクセスを終了できます。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Sign in, or create a free guest account, to see it."
+msgstr "表示するには、サインインするか無料のゲストアカウントを作成してください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Create account"
+msgstr "アカウントを作成"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "This invite is for another account"
+msgstr "この招待は別のアカウント宛てです"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Sign in with the email address the invite was sent to."
+msgstr "招待が送られたメールアドレスでサインインしてください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Too many attempts"
+msgstr "試行回数が多すぎます"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Please wait a few minutes and try again."
+msgstr "数分待ってから、もう一度お試しください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Could not accept the invite"
+msgstr "招待を受け付けられませんでした"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "This invite is not valid"
+msgstr "この招待は無効です"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "It may have been used, revoked or expired. Ask the project owner for a new one."
+msgstr "使用済み・取り消し・期限切れの可能性があります。所有者に新しい招待を依頼してください。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Your shared projects"
+msgstr "共有されたプロジェクト"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "No projects are shared with you right now."
+msgstr "現在共有されているプロジェクトはありません。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Create a full account"
+msgstr "通常アカウントを作成"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "A full account adds your own projects, compute and apps."
+msgstr "通常アカウントでは、自分のプロジェクト・計算資源・アプリを使えます。"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Not available"
+msgstr "利用できません"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Not available for guests"
+msgstr "ゲストは利用できません"
+
+#: apps/infra/project_app/templates/project_app/guest
+msgid "Guest accounts can only use the projects shared with them."
+msgstr "ゲストアカウントは共有されたプロジェクトだけを使えます。"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgctxt "app name"
+msgid "Shared with you"
+msgstr "共有されたプロジェクト"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "People with access"
+msgstr "アクセスできる人"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Pending invites"
+msgstr "未承諾の招待"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Ended"
+msgstr "終了"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "One-time link"
+msgstr "1回限りのリンク"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "sent"
+msgstr "送信"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "link valid until"
+msgstr "リンク有効期限"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Remove access for %(who)s"
+msgstr "%(who)s のアクセスを削除"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Remove access"
+msgstr "アクセスを削除"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel invite"
+msgstr "招待を取り消す"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel the invite to %(who)s"
+msgstr "%(who)s への招待を取り消す"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
+msgid "Cancel the one-time link"
+msgstr "1回限りのリンクを取り消す"

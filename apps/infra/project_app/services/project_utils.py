@@ -201,12 +201,12 @@ def get_or_create_default_project(user, is_guest=False):
 
     # Create default project (without writer directory - created on-demand)
     if is_guest:
-        project_name = "Guest Demo Project"
+        project_name = "guest-demo-project"
         description = (
             "Temporary demo project for guest user. Sign up to keep your work!"
         )
     else:
-        project_name = f"{user.username}'s Project"
+        project_name = "my-project"
         description = f"Default project for {user.username}"
 
     # Generate unique slug (per-owner uniqueness)

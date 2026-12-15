@@ -124,6 +124,9 @@ class APIKey(models.Model):
         Returns:
             tuple: (APIKey instance, full_key_string)
         """
+        if _is_guest(user):
+            # Guests have no programmatic access at all (least authority).
+            raise APIKeyLimitReached("Guest accounts cannot create API keys.")
         cls.check_quota(user)
         full_key = cls.generate_key()
         key_hash = cls.hash_key(full_key)
@@ -152,6 +155,8 @@ class APIKey(models.Model):
         """Check account status, key status and expiration."""
         if not self.is_active or not self.user.is_active:
             return False
+        if _is_guest(self.user):
+            return False
         if self.expires_at and self.expires_at <= timezone.now():
             return False
         return True
@@ -159,3 +164,9 @@ class APIKey(models.Model):
     def has_scope(self, scope: str) -> bool:
         """Check if key has a specific scope/permission."""
         return scope in self.scopes or "*" in self.scopes
+
+
+def _is_guest(user) -> bool:
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    return is_guest(user)

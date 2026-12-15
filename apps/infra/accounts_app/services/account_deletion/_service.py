@@ -133,6 +133,10 @@ def _execute(
     if not record.failed_steps():
         if user is not None:
             _run(record, "database", lambda: _delete_database_rows(record, user))
+            # Deleting the row fires signals and on_commit hooks; a directory
+            # they recreated for the now-gone user must not outlive it.
+            if not record.failed_steps():
+                _run(record, "files_final", lambda: _remove_dirs(username, user_id))
         elif "database" not in record.steps:
             _record_step(record, "database", ABSENT, "user row already gone")
 

@@ -135,7 +135,24 @@ SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_ke
 # light compute tier, rate limits, admission (credit gate) and metering (the
 # credit ledger) are in settings_api_tier.
 SCITEX_API_CALLER = "apps.infra.accounts_app.services.api_caller.api_caller"
-SCITEX_API_TRUSTED_DISTRIBUTIONS = ("scitex-*", "figrecipe")
+def _csv_setting(variable: str) -> tuple[str, ...]:
+    return tuple(name.strip() for name in os.getenv(variable, "").split(",") if name.strip())
+
+
+SCITEX_API_TRUSTED_DISTRIBUTIONS = (
+    "scitex-*",
+    "figrecipe",
+    *_csv_setting("SCITEX_HUB_API_TRUSTED_DISTRIBUTIONS"),
+)
+SCITEX_HUB_CHAT_PROJECT_API_PACKAGES = _csv_setting(
+    "SCITEX_HUB_CHAT_PROJECT_API_PACKAGES"
+)
+SCITEX_HUB_LAUNCHER_CUSTOM_APPS = tuple(
+    dict.fromkeys(_csv_setting("SCITEX_HUB_LAUNCHER_CUSTOM_APPS"))
+)
+SCITEX_HUB_LAUNCHER_CUSTOM_LABEL = (
+    os.getenv("SCITEX_HUB_LAUNCHER_CUSTOM_LABEL", "").strip() or "Custom"
+)
 SCITEX_API_IDEMPOTENCY_STORE = "scitex_sdk.app.api_serve.CacheIdempotencyStore"
 from .settings_api_tier import *  # noqa: F401,F403,E402 (public tier, §12)
 # Legacy public API families and their v1 successors (API-H003). Sunset is the
@@ -469,6 +486,10 @@ except (ImportError, Exception):
     SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
 SESSION_COOKIE_AGE = 86400
+#: A sign-in with "Remember me" ticked lasts this long (14 days), instead of
+#: SESSION_COOKIE_AGE: with only one day, a remembered sign-in still asked for
+#: the password every day. Unticked, the session ends with the browser.
+REMEMBER_ME_SESSION_AGE = 14 * 24 * 60 * 60
 
 # ---------------------------------------
 # Channel Layers

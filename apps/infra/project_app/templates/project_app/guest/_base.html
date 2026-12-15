@@ -1,0 +1,52 @@
+{% load i18n static %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{% static 'shared/images/favicons/favicon.png' %}">
+    <title>{% block title %}{% trans "Guest access" %}{% endblock %} · SciTeX</title>
+    <style>
+        :root { --navy: #1c2b4a; --gold: #c9a227; --bg: #f6f7f9; --card: #fff; --fg: #1d2330; --muted: #5b6475; --border: #d9dde5; --danger: #b42318; }
+        @media (prefers-color-scheme: dark) {
+            :root { --bg: #0f1522; --card: #172033; --fg: #e6e9ef; --muted: #9aa3b5; --border: #2a3550; --navy: #8fb0ff; }
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif; }
+        .guest-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 3px solid var(--gold); background: #1c2b4a; color: #fff; }
+        .guest-top a { color: #fff; text-decoration: none; font-weight: 600; }
+        .guest-top .spacer { flex: 1; }
+        .guest-top form { margin: 0; }
+        .guest-top button { background: none; border: 0; color: #fff; cursor: pointer; font: inherit; opacity: .85; }
+        main { max-width: 640px; margin: 32px auto; padding: 0 16px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+        h1 { font-size: 22px; margin: 0 0 12px; }
+        p { margin: 0 0 12px; }
+        .muted { color: var(--muted); font-size: 13px; }
+        dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+        dt { color: var(--muted); }
+        dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .btn { display: inline-block; padding: 9px 18px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--fg); text-decoration: none; font: inherit; cursor: pointer; }
+        .btn-primary { background: #1c2b4a; border-color: #1c2b4a; color: #fff; }
+        ul.projects { list-style: none; padding: 0; margin: 12px 0 0; }
+        ul.projects li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+        ul.projects a { color: var(--navy); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+        .error { color: var(--danger); }
+    </style>
+</head>
+<body>
+<header class="guest-top">
+    <a href="/">SciTeX</a>
+    <span class="spacer"></span>
+    {% if user.is_authenticated %}
+        <form method="post" action="{% url 'auth_app:logout' %}">{% csrf_token %}<button type="submit">{% trans "Sign out" %}</button></form>
+    {% endif %}
+</header>
+<main>
+    <div class="card">
+        {% block card %}{% endblock %}
+    </div>
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {% extends "global_base.html" %}
 
-{% load i18n static vite scitex_project_picker project_next_steps_tags %}
+{% load i18n static vite scitex_project_picker %}
 
 {% block title %}{% trans "Home" %}{% endblock %}
 {# body.has-app-launcher: launcher/mobile.css keys on it (no body:has()) #}
@@ -67,14 +67,8 @@
             {# Ask which project to open — never open one for a new account. #}
             {# One onboarding surface: the welcome carries the checklist itself. #}
             {% include "onboarding/first_login_welcome.html" with actions=first_login.actions storage_tier=first_login.storage_tier workspace_gb=first_login.workspace_gb active_project=first_login.active_project %}
-        {% else %}
-            {% if current_project and not is_guest_launcher %}
-                {# A chosen project: the welcome becomes "Continue with <project>". #}
-                {% continue_project_card current_project %}
-            {% endif %}
-            {% if first_run %}
-                {% include "apps_app/partials/first_run_checklist.html" %}
-            {% endif %}
+        {% elif first_run %}
+            {% include "apps_app/partials/first_run_checklist.html" %}
         {% endif %}
         <div class="launcher-section-head">
             <h2>{% trans "All apps" %}</h2>

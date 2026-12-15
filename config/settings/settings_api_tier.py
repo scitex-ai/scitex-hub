@@ -178,3 +178,9 @@ SCITEX_API_KEYS_URL = "/accounts/settings/api-keys/"
 SCITEX_API_ADMISSION = "apps.infra.spend_app.services.api_admission.ApiAdmission"
 #: The credit ledger books every call after it ran (payer caller or promotion).
 SCITEX_API_METER = "apps.infra.spend_app.credits.meter.ApiUsageMeter"
+
+#: A leaf operation that hands out file bytes answers a signed download_url
+#: (scitex_sdk.host.download_link, scitex-sdk >= 0.5.12); a leaf write asks the
+#: upload path's spend and quota check (scitex_sdk.host.require_storage_write).
+SCITEX_DOWNLOAD_LINKS = "apps.infra.hub_api._host_providers.DownloadLinks"
+SCITEX_STORAGE_GATE = "apps.infra.hub_api._host_providers.StorageGate"

@@ -23,7 +23,8 @@
  *
  * Not shown for harmless noise: images and non-stylesheet links (preload,
  * icons), browser-extension URLs, optional analytics (Cloudflare beacon,
- * anything tagged data-stx-resource-role="analytics"), "Script error." with
+ * anything tagged data-stx-resource-role="analytics"), stylesheets tagged
+ * data-stx-resource-role="optional" (web fonts, icons), "Script error." with
  * no file (opaque cross-origin, usually extensions), ResizeObserver loop
  * notices, aborted requests, and anything after the page starts unloading
  * (cancelled navigations).
@@ -210,6 +211,9 @@ function describeTarget(target: EventTarget | null): string | null {
     // A failed preload, icon or manifest does not break the page.
     const rel = (el.getAttribute("rel") || "stylesheet").toLowerCase();
     if (!rel.split(/\s+/).includes("stylesheet")) return null;
+    // Nor does a stylesheet the page marks optional (web fonts, icon sets):
+    // the page still reads without it.
+    if (el.getAttribute("data-stx-resource-role") === "optional") return null;
   } else if (tag !== "script") {
     return null; // images, media, frames: not a broken page
   }

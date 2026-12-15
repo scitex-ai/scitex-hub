@@ -302,6 +302,12 @@ else
     wait_for_database # Still wait for DB to be ready
 fi
 
+# Tenant stores: EVERY start, not only the first. Editable ecosystem packages
+# (Clew included) change across hot-reload restarts, and a store missing a
+# newly declared field refuses to open until its owner adds it. A no-op when
+# every store is current; a failure aborts the boot (see django.src).
+run_tenant_store_migrations
+
 # Accounts live in each container's writable layer; the migration marker lives
 # on a shared persistent mount. A recreated role needs its accounts even when
 # another role already wrote the marker. Preserve existing file ownership and
