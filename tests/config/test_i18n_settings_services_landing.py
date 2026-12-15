@@ -197,7 +197,7 @@ def test_settings_nav_under_english_says_projects_and_has_no_japanese():
 
 
 @pytest.mark.django_db
-@override_settings(STRIPE_SECRET_KEY="")
+@override_settings(STRIPE_SECRET_KEY="", SUBSCRIPTIONS_ENABLED=True)
 def test_billing_unavailable_under_english_points_users_to_contact(signed_in_client):
     # Arrange
     contact_href = 'href="%s"' % reverse("public_app:contact")
@@ -208,7 +208,7 @@ def test_billing_unavailable_under_english_points_users_to_contact(signed_in_cli
 
 
 @pytest.mark.django_db
-@override_settings(STRIPE_SECRET_KEY="")
+@override_settings(STRIPE_SECRET_KEY="", SUBSCRIPTIONS_ENABLED=True)
 def test_billing_unavailable_under_japanese_has_no_english_sentences(signed_in_client):
     # Arrange — brand names are the same in both languages.
     brands = re.compile(r"\b(Stripe|SciTeX)\b")

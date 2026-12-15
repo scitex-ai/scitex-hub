@@ -24,8 +24,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
+from django.conf import settings
+
 AVAILABLE = "available"
 EXHAUSTED = "exhausted"
+#: Signed in, but the email address is not proven yet: no allowance until it is.
+UNVERIFIED = "unverified"
 UNKNOWN = "unknown"
 
 #: Where a user without their own provider key goes, and where a paid allowance
@@ -69,7 +73,7 @@ def allowance_context(payload: Optional[Mapping[str, Any]]) -> dict:
 
     remaining = payload.get("remaining")
     state = payload.get("state")
-    if state not in (AVAILABLE, EXHAUSTED):
+    if state not in (AVAILABLE, EXHAUSTED, UNVERIFIED):
         # Derive it rather than trust a missing/odd state: a reported zero is
         # exhausted, anything else with a count is available, and no count is
         # unknown. This keeps the surface truthful even if the backend adds a
@@ -90,6 +94,39 @@ def allowance_context(payload: Optional[Mapping[str, Any]]) -> dict:
         # partial must never print a raw timestamp at a reader.
         "reset_label": payload.get("reset_label") or _utc_label(reset_at),
     }
+
+
+def allowance_for_request(request) -> dict:
+    """The signed-in user's allowance on the chat page; ``unknown`` elsewhere.
+
+    The chat pane is in the markup of every workspace page, hidden. Only the
+    chat page itself (``/chat/``, which the dock panel embeds) shows a composer
+    on arrival, so only there is the ledger read. A user with their own
+    provider connection or a managed assistant does not use the allowance.
+    """
+    user = getattr(request, "user", None)
+    if (
+        settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED
+        or user is None
+        or not user.is_authenticated
+        or getattr(request, "initial_pane", "") != "chat"
+    ):
+        return allowance_context(None)
+    from apps.infra.llm_app.funded_chat.config import (
+        FundedChatConfigurationError,
+        load_funded_chat_config,
+    )
+    from apps.infra.llm_app.funded_chat.service import FundedChatService
+    from apps.infra.llm_app.services.llm_service import UserLLMService
+
+    if UserLLMService(user=user).connection:
+        return allowance_context(None)
+    try:
+        config = load_funded_chat_config()
+    except FundedChatConfigurationError:
+        return allowance_context(None)
+    snapshot = FundedChatService(config=config).snapshot(user)
+    return allowance_context(snapshot.as_payload())
 
 
 # EOF

@@ -39,6 +39,8 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.utils import timezone
 
+from config.settings.quotas import ABUSE_LIMITS as _ABUSE_LIMITS
+
 __all__ = [
     "PENDING_SIGNUP_WINDOW",
     "RESENDS_ALLOWED_PER_WINDOW",
@@ -58,7 +60,7 @@ PENDING_SIGNUP_WINDOW = timedelta(hours=1)
 
 #: Resends permitted per address per window. Small on purpose: a legitimate
 #: user needs one, occasionally two; a mail-bomb needs thousands.
-RESENDS_ALLOWED_PER_WINDOW = 3
+RESENDS_ALLOWED_PER_WINDOW = int(_ABUSE_LIMITS["signup_resends_per_window"])
 
 _RL_PREFIX = "pending_signup:resend:"
 

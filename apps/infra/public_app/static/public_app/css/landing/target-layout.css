@@ -115,6 +115,17 @@
   background: var(--color-primary-hover);
 }
 
+/* One primary action: "Start free", then a single reassurance line. */
+.landing-v2-hero #cta-start-free {
+  min-width: 14rem;
+}
+
+.landing-v2-hero .landing-v2-cta-note {
+  margin: 0.6rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
 
 .landing-v2-hero-gallery {
   min-width: 0;

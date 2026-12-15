@@ -1,0 +1,32 @@
+# JupyterLab (isolated launcher) — compose override, used together with the
+# `jupyter` profile, in the prod window only (design rollout plan):
+#
+#   make ENV=prod JUPYTER=1 <target>
+#   = docker compose -f docker-compose.yml -f docker-compose.jupyter.yml --profile jupyter ...
+#
+# django (stop/revoke hooks: membership, deletion, ownership transfer) and
+# celery_worker (the beat retry of unconfirmed cancels) must reach the root
+# helper, or every revocation stays `stopping` while the job keeps running
+# (review N4). The helper checks SO_PEERCRED against hub_uid (1000 = the
+# image's `scitex` user, which both services run as after gosu), and its socket
+# is root:<hub_gid> 0660, so root-init.sh / image-runtime.sh add `scitex` to
+# SCITEX_HUB_JUPYTER_HELPER_GID before dropping privileges.
+#
+# The directory is mounted, not the socket file, so a helper restart (new
+# socket inode) is picked up without recreating the containers. connect()
+# works through a read-only bind.
+
+services:
+  django:
+    volumes:
+      - /run/scitex-jupyter-helper:/run/scitex-jupyter-helper:ro
+    environment:
+      - SCITEX_HUB_JUPYTER_HELPER_SOCKET=/run/scitex-jupyter-helper/helper.sock
+      - SCITEX_HUB_JUPYTER_HELPER_GID=${SCITEX_HUB_JUPYTER_HELPER_GID:?required with JUPYTER=1 — the helper's hub_gid}
+
+  celery_worker:
+    volumes:
+      - /run/scitex-jupyter-helper:/run/scitex-jupyter-helper:ro
+    environment:
+      - SCITEX_HUB_JUPYTER_HELPER_SOCKET=/run/scitex-jupyter-helper/helper.sock
+      - SCITEX_HUB_JUPYTER_HELPER_GID=${SCITEX_HUB_JUPYTER_HELPER_GID:?required with JUPYTER=1 — the helper's hub_gid}

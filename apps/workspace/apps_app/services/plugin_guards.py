@@ -22,6 +22,9 @@ the plugin were mounted raw)::
       "writable_routes": ["dm/thread/<str:peer>"],  # non-safe methods only
                                   # here (Django converter syntax, anchored
                                   # full match on the mount sub-path)
+      "requires_project": true,   # a page navigation by a user with no
+                                  # project goes to the hub's create-project
+                                  # page instead of the leaf's 404
     }
 
 Notes on the individual rules:
@@ -48,7 +51,9 @@ from __future__ import annotations
 
 import logging
 import re
-from functools import cached_property, lru_cache
+from functools import lru_cache
+
+from .plugin_project_picker import pick_project_response, project_resolves
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +74,9 @@ _CONVERTER_RES = {
 
 _MOUNT_POLICY_KEY = "mount_policy"
 
+#: Manifest ``scope`` of apps that work inside one Hub project.
+_PROJECT_SCOPE = "project"
+
 
 def _configs() -> list:
     try:
@@ -82,10 +90,26 @@ def _configs() -> list:
         return []
 
 
-def _policy_of(config) -> dict:
-    manifest = getattr(config, "manifest", None) or {}
+def policy_from_manifest(manifest: dict) -> dict:
+    """The mount policy a leaf manifest declares, as the guard enforces it.
+
+    A project-scope app (``scope: "project"``, the manifest fact the
+    launcher already reads to append ``?project=``) cannot open without a
+    project, so it requires one unless it says otherwise: every such app
+    gets the hub's picker on a project-less page navigation, never the
+    leaf's bare JSON 404. Only a declared policy is completed; a manifest
+    without one stays ungoverned.
+    """
     policy = manifest.get(_MOUNT_POLICY_KEY, {})
-    return policy if isinstance(policy, dict) else {}
+    if not isinstance(policy, dict) or not policy:
+        return {}
+    if manifest.get("scope") == _PROJECT_SCOPE and "requires_project" not in policy:
+        return {**policy, "requires_project": True}
+    return policy
+
+
+def _policy_of(config) -> dict:
+    return policy_from_manifest(getattr(config, "manifest", None) or {})
 
 
 def _route_of(config) -> str:
@@ -138,6 +162,19 @@ def plugin_mount_prefixes():
         return tuple(f"/{mount_route(c).strip('/')}/" for c in _configs())
     except Exception:
         return ()
+
+
+#: Hub-side read-only gates by mount prefix. A gate is a callable
+#: ``request -> bool``: True means the request is served by that mount's own
+#: read-only gate (which decides visibility itself, e.g. a public showcase),
+#: so the login boundary and the policy below do not apply to it. Registered
+#: by the hub module that owns the gate, never declared by a leaf.
+_READ_ONLY_GATES: dict = {}
+
+
+def register_read_only_gate(prefix: str, gate) -> None:
+    """Let ``gate(request)`` route a mount's requests to its read-only gate."""
+    _READ_ONLY_GATES[prefix] = gate
 
 
 def _match_mount(path: str):
@@ -200,7 +237,9 @@ def _compile_route(pattern: str) -> re.Pattern:
         converter, _name = match.group(1) or "str", match.group(2)
         return _CONVERTER_RES.get(converter, "[^/]+")
 
-    return re.compile("^" + re.sub(r"<(?:(str|slug|uuid|int|path):)?(\w+)>", _convert, pattern) + "$")
+    return re.compile(
+        "^" + re.sub(r"<(?:(str|slug|uuid|int|path):)?(\w+)>", _convert, pattern) + "$"
+    )
 
 
 def _writable_compiled(policy):
@@ -265,7 +304,9 @@ def _server_route_store(prefix: str, path: str):
     """
     from django.conf import settings
 
-    bindings = getattr(settings, "PLUGIN_STORE_ROUTE_SECRET_BINDINGS", {}).get(prefix, {})
+    bindings = getattr(settings, "PLUGIN_STORE_ROUTE_SECRET_BINDINGS", {}).get(
+        prefix, {}
+    )
     subpath = path[len(prefix) :]
     for route, store in sorted(bindings.items(), key=lambda item: -len(item[0])):
         if (
@@ -300,17 +341,21 @@ def _plugin_mount_rejection(request, mount_path: str):
     request path or deriving policy authority from client parameters.
     """
     from django.conf import settings
+    from django.contrib.auth.views import redirect_to_login
     from django.http import JsonResponse
-    from django.shortcuts import redirect, render
+    from django.shortcuts import render
 
     match = _match_mount(mount_path)
     if match is None:
         return None
     prefix, label, policy = match
+    gate = _READ_ONLY_GATES.get(prefix)
+    if gate is not None and gate(request):
+        return None
 
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
-        return redirect(f"{settings.LOGIN_URL}?next={request.path}")
+        return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
 
     if not plugin_access_allowed(user, policy):
         if _wants_html(request):
@@ -327,6 +372,16 @@ def _plugin_mount_rejection(request, mount_path: str):
             },
             status=403,
         )
+
+    if (
+        policy.get("requires_project")
+        and request.method in _SAFE_METHODS
+        and _wants_html(request)
+        and not project_resolves(request)
+    ):
+        # A navigation with no resolvable project gets the in-shell picker
+        # (or /new/ with nothing to pick); fetches keep the leaf's JSON.
+        return pick_project_response(request, label)
 
     tenant_store = policy.get("tenant_store", "")
     tenant_attr = policy.get("tenant_attribute", "")
@@ -362,16 +417,22 @@ def _plugin_mount_rejection(request, mount_path: str):
 
     if request.method not in _SAFE_METHODS:
         compiled = _writable_compiled(policy)
-        subpath = mount_path[len(prefix):].strip("/")
+        subpath = mount_path[len(prefix) :].strip("/")
         if compiled is None:
             if policy.get("audience") == _AUDIENCE_STAFF:
                 return JsonResponse(
-                    {"error": "Writes are not enabled on this mount.", "reason": "plugin-mount-readonly"},
+                    {
+                        "error": "Writes are not enabled on this mount.",
+                        "reason": "plugin-mount-readonly",
+                    },
                     status=403,
                 )
         elif not _is_writable_subpath(subpath, compiled):
             return JsonResponse(
-                {"error": "Writes are not enabled for this route.", "reason": "plugin-mount-readonly"},
+                {
+                    "error": "Writes are not enabled for this route.",
+                    "reason": "plugin-mount-readonly",
+                },
                 status=403,
             )
         else:

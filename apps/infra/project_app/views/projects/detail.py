@@ -173,7 +173,11 @@ def project_detail(request, username, slug):
 
         gitea_https_url = f"{gitea_url}/{project.owner.username}/{project.slug}.git"
         gitea_ssh_url = f"ssh://git@{gitea_ssh_domain}:{gitea_ssh_port}/{project.owner.username}/{project.slug}.git"
-        download_zip_url = f"{gitea_url}/{project.owner.username}/{project.slug}/archive/{current_branch}.zip"
+        # The Hub streams the project's files itself (views.projects.archive):
+        # the Gitea archive URL pointed at an internal host.
+        download_zip_url = reverse(
+            "project_app:archive_zip", kwargs={"username": username, "slug": slug}
+        )
 
     # Get remote config for remote projects (includes connection_mode)
     trip_config = None
@@ -319,7 +323,10 @@ def render_project_tree(request, project, username, **tree_kwargs):
         default = _default_open_file(project)
         if default:
             tree_kwargs["open_file"] = default
-    if request.user.is_authenticated:
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    # A guest has no workspace: it gets the standalone read-only page.
+    if request.user.is_authenticated and not is_guest(request.user):
         from apps.workspace.my_projects_app.views.index import render_project_tree_ui
 
         return render_project_tree_ui(
@@ -328,6 +335,9 @@ def render_project_tree(request, project, username, **tree_kwargs):
     context = {"current_project": project, "project": project}
     context.update(build_project_tree_context(request, project, **tree_kwargs))
     context["project_tree_public_read"] = True
+    # A signed-in reader here is a guest on a project shared with them: the
+    # pane says so instead of "Public Projects" (the project may be private).
+    context["project_tree_shared"] = request.user.is_authenticated
     return render(request, "project_app/repository/public_tree.html", context)
 
 
@@ -361,9 +371,9 @@ def _get_trip_contents(project):
             try:
                 content = backend.read_file(readme_name)
                 readme_content = content
-                import markdown
+                from apps.user_content import render_user_markdown
 
-                readme_html = markdown.markdown(
+                readme_html = render_user_markdown(
                     content, extensions=["fenced_code", "tables"]
                 )
                 break

@@ -1,0 +1,38 @@
+Bootstrap: docker
+# python:3.12-slim-bookworm, pinned by digest only (2026-12-04; apptainer refuses tag+digest); bump deliberately, then rebuild and update the
+# helper config's sif_sha256 plus an ISMS row.
+From: library/python@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+
+%labels
+    org.scitex.image scitex-jupyter
+    org.scitex.design GITIGNORED/design/jupyter-isolation-20261204.md
+
+%files
+    requirements.lock /opt/scitex/requirements.lock
+
+%post
+    set -eu
+    export PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+    python -m pip install --require-hashes --no-deps -r /opt/scitex/requirements.lock
+    # Mount points for the helper's binds (the job template binds exactly these).
+    mkdir -p /project /datasets /run/jupyter /home/jovyan
+    # No setuid/setgid programs in the image: a notebook must not be able to
+    # gain anything inside the container either.
+    find / -xdev \( -perm -4000 -o -perm -2000 \) -type f -exec chmod ug-s {} + 2>/dev/null || true
+    if [ -n "$(find / -xdev \( -perm -4000 -o -perm -2000 \) -type f 2>/dev/null)" ]; then
+        echo "setuid/setgid files remain" >&2
+        exit 1
+    fi
+    # No cleanup step on purpose. In an unprivileged (fakeroot) build, /tmp is
+    # the HOST's /tmp, bind-mounted, and a `rm -rf /tmp/*` here deleted the
+    # builder's host files (incident 2026-12-04). PIP_NO_CACHE_DIR leaves
+    # nothing to clean.
+
+%environment
+    export PYTHONNOUSERSITE=1
+
+%test
+    set -eu
+    python -c "import jupyterlab, jupyterlab_code_formatter"
+    python -m ruff --version
+    test -z "$(find / -xdev \( -perm -4000 -o -perm -2000 \) -type f 2>/dev/null)"

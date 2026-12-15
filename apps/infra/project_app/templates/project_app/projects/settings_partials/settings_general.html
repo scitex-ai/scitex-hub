@@ -6,7 +6,7 @@
     </div>
     <div class="form-group">
         <label for="name">Repository name</label>
-        <input type="text" id="name" name="name" value="{{ project.name }}" required />
+        <input type="text" id="name" name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?" value="{{ project.name }}" required />
         <p class="form-help">Used in URLs: /{{ project.owner.username }}/{{ project.slug }}/</p>
     </div>
     <div class="form-group">

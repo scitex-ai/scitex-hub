@@ -12,6 +12,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
+from apps.infra.spend_app.decorators import storage_write
 
 from apps.infra.project_app.services.filesystem.permissions import (
     validate_path_in_user_jail,
@@ -29,6 +30,7 @@ def _get_downloads_dir(user) -> Path:
 
 @login_required
 @require_POST
+@storage_write
 def api_upload_files(request):
     """Upload files dropped into the AI chat input.
 
@@ -64,6 +66,7 @@ def api_upload_files(request):
 
 @login_required
 @require_POST
+@storage_write
 def api_copy_project_files(request):
     """Copy project files to the user's downloads directory.
 

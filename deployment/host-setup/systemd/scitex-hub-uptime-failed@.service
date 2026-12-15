@@ -1,0 +1,10 @@
+[Unit]
+Description=Mail ops that the off-host uptime probe for %i failed
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.scitex/hub/uptime-%i.env
+# At most one mail per hour per unit (stable dedupe key in the verb).
+ExecStart=/usr/bin/timeout 120 %h/.venv-hub-uptime/bin/scitex-hub uptime report-failure --unit scitex-hub-uptime@%i.service --yes
+StandardOutput=append:%h/.scitex/hub/logs/uptime-%i.log
+StandardError=append:%h/.scitex/hub/logs/uptime-%i.log

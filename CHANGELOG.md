@@ -11,6 +11,220 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Clew claims through the API (scitex-clew 0.62.0): `clew.claims.list`,
+  `clew.claims.get`, `clew.claims.create` and `clew.claims.validate` (Clew's
+  verify, with each claim's outcome, exit code and evidence state), at
+  `/api/v1/clew/claims` and as MCP tools `clew_claims_*`. Added to the
+  operation allowlist; the Hub imports nothing from Clew.
+
+### Fixed
+
+- Every API operation that takes a project accepts each identifier
+  `hub.projects.create` returns: `id` (`owner~slug`), `uid` (`prj_<hex>`) and
+  `handle` (`owner/slug`). Before, `?project=` on hub files, uploads,
+  artifact openers and live-paper operations accepted only the handle. One
+  parser (`project_scope.project_lookup`) serves them all; access is
+  unchanged. `DELETE /api/v1/hub/projects/{id}` takes any of the three as
+  `confirm`. An unknown project, or another user's private one, is 404
+  `api.unknown_project` (RFC 9457) naming the parameter and the accepted
+  forms, instead of `api.not_found` "not found".
+
+### Added
+
+- The Hub opts in each leaf API operation it serves:
+  `SCITEX_API_ENABLED_OPERATIONS` (config/settings/settings_api_tier.py)
+  lists the exact operation ids (datasets, figrecipe, Live Paper, Scholar
+  search and BibTeX enrichment, the SDK skills index, statistics, Writer
+  compile). Default deny (scitex-sdk >= 0.5.24): an operation a leaf
+  declares but the list does not name is a 404 on `/api/v1/`, is not a
+  hosted MCP tool and is not in the catalogue, so a new leaf release never
+  widens the public API by itself. A deployment may add ids with
+  `SCITEX_HUB_API_ENABLED_OPERATIONS` (comma-separated). The Hub's own
+  `hub.*` operations are not affected.
+
+- Tenant Clew stores follow Clew schema upgrades at deploy time.
+  `manage.py migrate_tenant_stores` adds newly declared fields to every
+  tenant store as the store owner (scitex-dev `migrate_stores`, now
+  required at >= 0.72.0). Every dev and prod entrypoint runs it after
+  `manage.py migrate` and before serving; a store it cannot migrate stops
+  the boot. Before this, Clew 0.55's `claims_rows.source_references` broke
+  the Writer compile on existing projects until the column was added by
+  hand.
+
+- Project copy: the owner of a project can give an account (or themselves,
+  as `<name>-copy`) a private copy from Settings → Copy to…. The copy has
+  every branch and tag, every working-tree file (uncommitted edits,
+  `data/`, Live Paper bundles) and no collaborators; the source is only
+  read. The target's project and storage quotas are checked against the
+  full size first; symlinks leaving the project and nested repository data
+  are left out and listed. Progress shows on a status page; each copy is
+  recorded (`ProjectCopy`).
+
+- Dock favorites: the dock is a 4-column grid, and apps a user pins
+  (Add to Favorites in an app's menu on Home) fill a second row above the
+  dock apps, up to four, saved per user on the server. A long-press or
+  right-click on a favorite in the dock unpins it.
+- Account switching from the header menu between accounts a person has
+  linked on the new Linked accounts page (`/auth/accounts/`). Linking needs
+  both accounts' passwords (and a second factor when an account has one); a
+  password change ends the link; switching is a CSRF-protected POST that
+  rotates the session and is written to an audit log
+  (`AccountSwitchEvent`); staff and superuser accounts are never entered
+  without their password.
+
+### Changed
+
+- The dock holds four apps per row (was five).
+
+- Review tickets (Agentic Journal) now run on `scitex-agentic-journal`'s
+  `open_review` domain (>=0.4.0): ticket types, statuses, who may open,
+  reply, address and resolve, claim checks, agent/human attribution and
+  submissions are decided there. The hub keeps the screens, the API and the
+  storage on its issue tables (`HubReviewStore`); endpoints and answers are
+  unchanged. The hub checks open-review contract 1.0 at startup and refuses
+  to start against a leaf that does not offer it.
+
+### Security
+
+- Staff and superuser accounts must use TOTP two-factor authentication
+  (`allauth.mfa`: TOTP and recovery codes). A staff session with no device is
+  sent to enrolment before it can reach any other page. Once enrolled, the
+  hub's sign-in page asks for the code before the session is logged in. The
+  Django admin refuses (403) any staff session that has not completed MFA in
+  that session. 2FA stays optional for other accounts, and once they enable it
+  sign-in asks for the code. Deploy: install the `django-allauth[mfa]` extra
+  and run `migrate` (allauth's `mfa_authenticator` table). See
+  [docs/security/staff-two-factor.md](docs/security/staff-two-factor.md).
+
+### Fixed
+
+- The `scitex-hub` client talks to the v1 API. `project list/get/create/
+  update/delete` (CLI, Python API and local MCP tools) call
+  `/api/v1/hub/projects` with the API key as a Bearer token, an
+  `Idempotency-Key` on writes and cursor pagination; they used
+  `/api/v1/projects/`, which answers 404. A refusal prints the server's
+  problem (`HTTP 401 api.unauthenticated: ...`). `account whoami` reads
+  `/api/v1/hub/users/me` and shows the email. Projects created through the
+  API can be app projects (`is_app`, `app_category`). A test holds every
+  operation the client calls against the server's descriptor.
+- One default server for every command: `https://scitex.ai`, overridable by
+  `--url`/`--server`, `SCITEX_HUB_URL` or the config key `hub.url`.
+  `workspace`, `app list/submit` and `sdk` defaulted to `localhost:8000` or
+  `127.0.0.1:8000`, and the config example to `scitex-hub.com`.
+
+- A new "SciTeX Minimal" project's sample claim traces back to its data.
+  The starter is now scitex-template's starter pipeline: `data/sample.csv`,
+  its config and `scripts/analyze_sample.py`, one `@stx.session` run that
+  draws the figure, saves a summary and registers the abstract's two numbers
+  as claims. At creation the Hub runs it once, as a normal Python run in the
+  project bound to the project's own Clew store (minimal environment: the
+  store DSN and scope, no Hub settings). In the Live Paper the numbers
+  (`\vclaim`) are then "Supported by evidence", with the graph
+  data/sample.csv -> run -> results/sample_summary.json. Without a project
+  store nothing runs and the abstract keeps plain numbers. The static
+  figure and abstract payloads are gone; the figure comes from the run.
+
+- The Recommended "SciTeX Minimal" template creates the project again
+  (#1273). Gitea's post_save clone seeded the generic Writer structure into
+  the new project's path, and the template step then refused that path as
+  "already exists"; only the research template was exempt. Every template
+  creation now flags the clone as the template's, the scaffold is written into
+  it and published to the repository, like the research template.
+- A failed creation leaves nothing behind (#1274): the row, its Gitea
+  repository and the working tree are removed on every failure path
+  (unexpected exceptions included), and `/new/` comes back with the name,
+  description, visibility and tab the user chose and the reason. A folder at
+  the target path that no project owns is moved aside to
+  `data/users/<owner>/.project-leftovers/` before creating, and the name check
+  reports it (`"leftover": true`) instead of calling the name simply free.
+- `/new/` shows a progress panel with elapsed seconds while the creation runs,
+  says so when it runs long, and blocks a second submit; the git calls in the
+  creation path are time-bounded.
+- New CI workflow `project-create-every-template` creates a project from every
+  tab `/new/` offers against a throwaway Gitea
+  (`scripts/testing/start_test_gitea.sh`) and the released template packages,
+  on every PR and nightly, so a template cannot silently break again.
+
+### Changed
+
+- Outgoing mail follows the per-purpose routing policy of 2026-11-27
+  (docs/ops/mail-routing.md). Django error mail (`ADMINS`/`MANAGERS`) and the
+  site-down, recovery and flood alarms go to `dev@scitex.ai` instead of the
+  operator's personal inbox; override with `SCITEX_HUB_ADMINS`,
+  `SCITEX_HUB_MANAGERS` and `SCITEX_HUB_HEALTH_NOTIFICATION_RECIPIENT`.
+  `SERVER_EMAIL` and `DEFAULT_FROM_EMAIL` are explicit settings
+  (`no-reply@scitex.ai`; `SCITEX_HUB_SERVER_EMAIL`,
+  `SCITEX_HUB_DEFAULT_FROM_EMAIL`) rather than the SMTP login.
+- The same error subject is mailed at most once per hour across all workers:
+  the repeat window moved from per-process memory to the shared cache, ids in
+  the message are folded, and the window defaults to 3600 s
+  (`SCITEX_HUB_ADMIN_MAIL_REPEAT_WINDOW_SECONDS`).
+
+### Added
+
+- Spend controls at Settings > Spend controls (`apps/infra/spend_app`). Each account has a
+  monthly usage cap in USD (default and maximum per plan from the price catalog's
+  `spend_cap`), alerts at 50/80/100 % in-app and by email, and a hard stop at 100 %:
+  new terminals, services and jobs are refused with a link to raise the cap, running
+  work gets a grace window and is then stopped, and storage turns read-only (never
+  deleted). Failed Stripe payments get a grace period with reminders, then the account
+  is restricted (read-only, no new compute). Cancelling within 30 days bills actual
+  usage only (Stripe test mode). Interactive terminals auto-stop after 30 idle
+  minutes. Usage is read through a `UsageSource` interface that the usage ledger
+  (#1232) will implement; until then every figure is labelled provisional.
+  `spend_cap` is an enforcement-only catalog attribute: `pricing.py` validates its
+  shape (`default_usd` <= `max_usd`, USD per billing cycle) and never prints it on
+  /pricing/, /services/ or /tokushoho/. `public_app/pricing.py` is split into
+  `pricing_format` / `pricing_attributes` / `pricing_metered` / `pricing_comparison`
+  / `pricing_fx`, re-exported unchanged.
+- The SLURM, storage and project quotas in `config/settings/quotas.py` (with
+  per-user `UserQuota` overrides) are now enforced at job submission, uploads and
+  project creation.
+
+- Dataset app at `/apps/dataset/` (#1226): scitex-dataset[server] >= 0.15.0 is
+  mounted through the generic `scitex.apps` plugin mount (no hub-side views).
+  Project members list datasets with size and SHA-256, maintainers upload or
+  register a path/URL, non-members get 404; provenance (which scripts read a
+  dataset) comes from installed providers via the leaf's versioned contract.
+
+### Fixed
+
+- The site dock renders collapsed to its grip pill by default, so it no longer sits open
+  over the middle of every page. A tap on the pill opens it, and that choice is remembered
+  per device.
+
+- Apply the selected research scaffold to new Full projects after the Gitea
+  clone, retain its Git identity, and publish the populated project. Refuse
+  existing research contents and report template failures instead of silently
+  creating an empty project.
+
+- Record issue events with the model's `user` field. Creating, editing,
+  closing, reopening, assigning, labelling and milestoning an issue passed
+  `actor=` to `IssueEvent` and answered HTTP 500 after the change was saved.
+  Reopen now passes the acting user to `Issue.reopen`, and close/reopen no
+  longer record a second event on top of the one the model method records.
+
+## [0.22.0a8] - 2026-11-12
+
+### Changed
+
+- Adopt the qualified public Config 0.3.8, Dev 0.62.26, SDK 0.3.24,
+  Cards 0.56.23 and FigRecipe 0.44.7 releases across the runtime and
+  development profiles. FigRecipe includes the source-bound frontend and
+  rendered-token CSRF handling needed with HttpOnly cookies.
+
+### Fixed
+
+- Keep the gateway SSH host identity in persistent private state across
+  container starts. Refuse unsafe paths and preserve existing key ownership
+  and permissions instead of replacing identity during startup.
+- Upload browser console diagnostics only when Django advertises the
+  DEBUG-only upload endpoint. Retain local console history without issuing
+  requests to an unavailable production endpoint.
+
+
 ## [0.22.0a7] - 2026-11-09
 
 ### Changed

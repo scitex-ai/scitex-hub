@@ -1,9 +1,6 @@
 {% extends 'global_base.html' %}
 {% load static %}
-{% block title %}
-    Delete {{
-    project.name }} - SciTeX Hub
-{% endblock %}
+{% block title %}Delete {{ project.name }} - SciTeX Hub{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet"
           href="{% static 'project_app/css/project_app.css' %}" />
@@ -11,6 +8,7 @@
           href="{% static 'project_app/css/shared/buttons.css' %}" />
 {% endblock %}
 {% block content %}
+    {# Django template tags cannot span lines: keep every include on one line. #}
     <div class="container-fluid">
         <!-- Breadcrumb -->
         {% include 'project_app/projects/delete_partials/delete_breadcrumb.html' %}
@@ -19,16 +17,13 @@
             <!-- Warning Box -->
             {% include 'project_app/projects/delete_partials/delete_warning_box.html' %}
             <!-- Project Info -->
-            {%include 'project_app/projects/delete_partials/delete_project_info.html'%}
+            {% include 'project_app/projects/delete_partials/delete_project_info.html' %}
             <!-- Consequences List -->
-            {% include
-            'project_app/projects/delete_partials/delete_consequences_list.html' %}
+            {% include 'project_app/projects/delete_partials/delete_consequences_list.html' %}
             <!-- Confirmation Form -->
-            {% include
-            'project_app/projects/delete_partials/delete_confirmation_form.html' %}
+            {% include 'project_app/projects/delete_partials/delete_confirmation_form.html' %}
             <!-- Confirmation Script -->
-            {% include
-            'project_app/projects/delete_partials/delete_confirmation_script.html' %}
+            {% include 'project_app/projects/delete_partials/delete_confirmation_script.html' %}
         </div>
     </div>
 {% endblock %}

@@ -13,6 +13,24 @@ run_migrations() {
     fi
 }
 
+# Add newly declared Clew fields to every tenant store, as the store owner.
+# Tenant logins may not run DDL, so a store missing a column the installed Clew
+# declares refuses to open (StoreSchemaOutdatedError) until this runs. Call it
+# after the packages are installed and before the server starts, as a plain
+# statement (never inside `if`/`||`): under the entrypoints' `set -e` its
+# non-zero exit aborts the boot, so a failed migration fails the deploy
+# instead of serving pages that break on first use. No-op when every store is
+# current or the deployment has no SCITEX_HUB_STORE_PROVISIONER_DSN.
+run_tenant_store_migrations() {
+    if type run_timed &>/dev/null; then
+        run_timed "Migrating tenant stores" python manage.py migrate_tenant_stores
+    else
+        echo -e "🔄 Migrating tenant stores..."
+        python manage.py migrate_tenant_stores || return 1
+        echo -e "✅ Tenant stores current!"
+    fi
+}
+
 collect_static_files() {
     if type run_timed &>/dev/null; then
         run_timed "Collecting static files" python manage.py collectstatic --noinput

@@ -9,6 +9,8 @@ import logging
 from pathlib import Path
 from typing import Optional, Tuple
 
+from django.conf import settings
+
 from ...models import Project
 
 logger = logging.getLogger(__name__)
@@ -76,9 +78,20 @@ class TemplateOperationsManager:
     def copy_from_example_template(
         self, project_path: Path, project: Project, template_type: str = "research"
     ) -> bool:
-        """Copy template structure from local or remote source."""
+        """Copy template structure from local or remote source.
+
+        A new project's path normally already holds its fresh Gitea clone
+        (the post_save signal makes it). The scaffold is then written INTO
+        that clone, which only a creation that flagged
+        ``_template_scaffold_pending`` may ask for: an existing project's
+        directory is never overwritten. Until hub#1273 only the research
+        template carried that flag, so the Recommended (minimal) template
+        refused its own clone and every new user's first project failed.
+        """
         try:
-            if project_path.exists():
+            if project_path.exists() and not getattr(
+                project, "_template_scaffold_pending", False
+            ):
                 logger.info(
                     f"Project path already exists: {project_path}, skipping template"
                 )
@@ -87,18 +100,48 @@ class TemplateOperationsManager:
             if not project_path.parent.exists():
                 project_path.parent.mkdir(parents=True, exist_ok=True)
 
-            from scitex.template import clone_template
+            from scitex_template import clone_template_result
 
-            template_id = (
-                "minimal" if template_type in ("minimal", "research") else template_type
-            )
             git_strategy = "child" if template_type in ("minimal", "research") else None
+            # The minimal template IS the Writer workspace; it follows the
+            # deployment's Writer template version like WriterService does.
+            version = {}
+            if template_type == "minimal":
+                version = {
+                    "branch": _writer_setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
+                    "tag": _writer_setting("SCITEX_WRITER_TEMPLATE_TAG"),
+                }
 
-            success = clone_template(
-                template_id=template_id,
-                project_dir=str(project_path),
-                git_strategy=git_strategy,
-            )
+            def clone(target, strategy):
+                outcome = clone_template_result(
+                    template_id=template_type,
+                    project_dir=str(target),
+                    git_strategy=strategy,
+                    **version,
+                )
+                if not outcome:
+                    logger.error(
+                        "Template %s failed at %s: %s",
+                        template_type,
+                        project_path,
+                        outcome.reason,
+                    )
+                return bool(outcome)
+
+            if project_path.exists():
+                from .new_repository_template import populate_new_repository
+
+                success = populate_new_repository(
+                    project_path, lambda target: clone(target, None)
+                )
+                if not success:
+                    logger.error(
+                        "Could not apply the %s template to the new clone %s",
+                        template_type,
+                        project_path,
+                    )
+            else:
+                success = clone(project_path, git_strategy)
 
             if success:
                 self._customize_after_clone(project_path, project, template_type)
@@ -119,7 +162,7 @@ class TemplateOperationsManager:
         self, project_path: Path, project: Project, template_type: str
     ):
         """Customize template after cloning — delegates to scitex.template."""
-        from scitex.template import customize_minimal_template, customize_template
+        from scitex_template import customize_minimal_template, customize_template
 
         meta = _project_metadata(project)
         if template_type == "minimal":
@@ -130,31 +173,62 @@ class TemplateOperationsManager:
     def initialize_scitex_writer_template(
         self, project: Project
     ) -> Tuple[bool, Optional[Path]]:
-        """Initialize SciTeX Writer template structure for a project."""
-        try:
-            try:
-                from apps.workspace.writer_app.services import WriterService
-            except ImportError:
-                logger.warning("WriterService not available - writer_app not installed")
-                return False, None
+        """Make the project's Writer workspace ready to open and compile.
 
-            writer_service = WriterService(project.id, project.owner.id)
-            writer_path = writer_service.writer_dir
-
-            if writer_path and writer_path.exists():
-                logger.info(f"Writer template initialized at: {writer_path}")
-                return True, writer_path
-
-            logger.warning(
-                f"Writer initialization returned path but directory doesn't exist: {writer_path}"
-            )
-            return False, None
-
-        except Exception as e:
+        Delegates to ``scitex_writer.ensure_workspace`` on the project root.
+        That creates a workspace when there is none, and — the research
+        template's case — installs the writer engine around a manuscript the
+        template shipped in ``.scitex/writer``, adding only what is missing so
+        a repeat call never touches the author's text. This used to compute
+        the workspace path and only test that it existed, so a project whose
+        template shipped no workspace reported "initialization failed" and
+        opened as a 404 in Writer (scitex-template#84).
+        """
+        project_root = self.manager.get_project_root_path(project)
+        if project_root is None:
             logger.error(
-                f"Error initializing SciTeX Writer template: {e}", exc_info=True
+                "Writer initialization: no directory for project %s", project.pk
             )
             return False, None
+        workspace = ensure_writer_workspace(project_root)
+        if workspace is None:
+            logger.error("Writer workspace not ready for project %s", project.pk)
+            return False, None
+        return True, workspace
+
+
+def _writer_setting(name):
+    value = getattr(settings, name, None)
+    return None if value in (None, "", "null") else value
+
+
+def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
+    """Ready the Writer workspace under ``project_root``; ``None`` if it is not.
+
+    ``scitex_writer.ensure_workspace`` creates a missing workspace, or installs
+    the engine around a template-shipped manuscript (additive only). The
+    template version follows ``SCITEX_WRITER_TEMPLATE_BRANCH`` /
+    ``SCITEX_WRITER_TEMPLATE_TAG`` like ``WriterService``. Ready means the
+    manuscript directory the Writer opens exists afterwards.
+    """
+    from apps.infra.project_app.services.writer_workspace_layout import (
+        ensure_writer_workspace_at,
+        get_manuscript_path,
+    )
+
+    try:
+        workspace = ensure_writer_workspace_at(
+            project_root,
+            git_strategy="parent",
+            branch=_writer_setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
+            tag=_writer_setting("SCITEX_WRITER_TEMPLATE_TAG"),
+        )
+    except Exception:
+        logger.exception("Writer workspace initialization failed")
+        return None
+    if not get_manuscript_path(project_root).is_dir():
+        return None
+    return workspace
 
 
 # EOF

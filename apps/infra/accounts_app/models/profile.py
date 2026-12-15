@@ -67,7 +67,24 @@ class UserProfile(models.Model):
         ("private", "Private"),
     ]
 
+    ACCOUNT_FULL = "full"
+    ACCOUNT_GUEST = "guest"
+    ACCOUNT_TYPE_CHOICES = [
+        (ACCOUNT_FULL, "Full account"),
+        (ACCOUNT_GUEST, "Guest"),
+    ]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    # A guest is a real, individually verified account that may only reach the
+    # projects it was invited to (project_app.services.guest_access). No
+    # workspace, Gitea or Linux account is provisioned for it; it becomes
+    # "full" only through the normal signup funnel (guest_views.upgrade).
+    account_type = models.CharField(
+        max_length=10,
+        choices=ACCOUNT_TYPE_CHOICES,
+        default=ACCOUNT_FULL,
+        db_default=ACCOUNT_FULL,
+    )
     # Opaque identity for API callers (GET /api/me/). Deliberately NOT
     # User.pk: a sequential pk leaks user count and registration order into
     # every client/agent log that records it, and once published it can never
@@ -167,6 +184,13 @@ class UserProfile(models.Model):
     analytics_opt_out = models.BooleanField(
         default=False,
         help_text="Opt out of anonymized usage analytics (Umami)",
+    )
+    # Claimed once by accounts_app.umami_events.record_first_compile, so the
+    # funnel's first_compile event fires for an account's first success only.
+    first_compile_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When this account first compiled a manuscript successfully",
     )
 
     # Academic institution recognition

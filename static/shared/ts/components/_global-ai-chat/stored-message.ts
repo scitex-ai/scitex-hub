@@ -1,0 +1,40 @@
+/** A saved chat message, rendered into its bubble as it was first shown. */
+
+import { readActiveProjectSlug } from "./context";
+import { renderMedia } from "./media-renderer";
+import {
+  fixExternalLinks,
+  highlightCodeBlocks,
+  renderMarkdown,
+} from "./markdown-render";
+import { appendToolTags } from "./tool-tags";
+
+export type StoredRole = "user" | "assistant" | "error";
+export type StoredMedia = Array<{ type: string; path: string; ext: string }>;
+
+export function fillStoredMessage(
+  el: HTMLElement,
+  role: StoredRole,
+  text: string,
+  tools?: string[],
+  media?: StoredMedia,
+): HTMLElement {
+  if (role === "assistant" && text) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "ai-md-segment";
+    wrapper.innerHTML = renderMarkdown(text);
+    highlightCodeBlocks(wrapper);
+    fixExternalLinks(wrapper);
+    el.appendChild(wrapper);
+  } else {
+    el.appendChild(document.createTextNode(text));
+  }
+  if (tools?.length) appendToolTags(el, tools);
+  const slug = readActiveProjectSlug() || "";
+  const user =
+    document.querySelector<HTMLElement>("[data-project-owner]")?.dataset
+      .projectOwner || "";
+  if (media?.length && user && slug)
+    for (const ref of media) el.appendChild(renderMedia(ref, user, slug));
+  return el;
+}

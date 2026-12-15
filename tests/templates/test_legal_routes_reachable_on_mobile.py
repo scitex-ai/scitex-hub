@@ -183,7 +183,7 @@ def test_the_mobile_menu_scrolls_terminal_controls_clear_of_the_dock():
     css = _css("static/shared/css/components/header/14-responsive.css")
     # Act
     menu_rule = re.search(
-        r"body:has\([^{}]*\.site-dock[^{}]*\)[^{]*"
+        r"html\.stx-site-dock-docked\s*"
         r"\.mobile-header-menu\s*\{([^}]*)\}",
         css,
     )
@@ -205,12 +205,12 @@ def test_the_footer_uses_scroll_alignment_instead_of_dock_padding():
     css = _css("static/shared/css/components/site-dock.css")
     # Act
     focus_alignment = re.search(
-        r"body:has\(>\s*\.site-dock[^{]*"
+        r"html\.stx-site-dock-docked[^{]*"
         r":focus-visible[^}]*\{[^}]*scroll-margin-bottom",
         css,
     )
     permanent_padding = re.search(
-        r"body:has\(>\s*\.site-dock[^{]*\{[^}]*"
+        r"html\.stx-site-dock-docked[^{]*\{[^}]*"
         r"(?<!scroll-)padding-bottom\s*:",
         css,
     )

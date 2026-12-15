@@ -19,6 +19,12 @@ def api_search_users(request):
     Returns:
         JSON response with matching users
     """
+    if not getattr(request.user, "is_authenticated", False):
+        from apps.infra.accounts_app.auth import authenticate_api_key
+
+        if authenticate_api_key(request) is None:
+            return JsonResponse({"error": "authentication required"}, status=401)
+
     query = request.GET.get("q", "").strip()
 
     if len(query) < 2:

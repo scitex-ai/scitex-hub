@@ -198,6 +198,20 @@
                 <div class="settings-group-label settings-group-label-private">
                     <i class="fas fa-lock"></i> {% trans "Private" %}
                 </div>
+                {% if email_unverified %}
+                    <!-- Unproven address: one button mails a code to it (the change-email flow, same address). -->
+                    <form method="post" class="form-section settings-verify-email" id="verify-email">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="change_email" />
+                        <input type="hidden" name="new_email" value="{{ user.email }}" />
+                        <p class="current-email-text">
+                            {% blocktrans with email=user.email %}Your email {{ email }} is not verified yet. The assistant needs a verified address.{% endblocktrans %}
+                        </p>
+                        <button type="submit" class="btn-save" data-verify-email-send>
+                            <i class="fas fa-paper-plane"></i> {% trans "Send verification code" %}
+                        </button>
+                    </form>
+                {% endif %}
                 <!-- Change Email -->
                 <details class="settings-details">
                     <summary class="settings-summary">
@@ -243,6 +257,7 @@
                                        required />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="current_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -259,6 +274,7 @@
                                        minlength="8" />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="new_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -275,6 +291,7 @@
                                        minlength="8" />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="confirm_password">
                                     <i class="fas fa-eye"></i>
                                 </button>

@@ -28,10 +28,14 @@ on anything malformed):
 
 from __future__ import annotations
 
+import json
+from datetime import timedelta
+
+import jwt as pyjwt
 import pytest
 from django.contrib.auth.models import User
 from django.test import Client
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.infra.project_app.models import Project
 
@@ -101,6 +105,127 @@ def test_garbage_bearer_leaves_request_anonymous_and_denies():
     # request, the private owner-only project denied access, and the JSON
     # body says so verbatim.
     assert b"Permission denied" in response.content
+
+
+# --- A token this Hub signed that can no longer be used: 401, not CSRF 403 ---
+#
+# Found by the TSUBAME P5 Hub demo (2026-12-12): an API client POSTed to the
+# DataStore with an expired access token. The middleware left the request
+# anonymous, the view is not CSRF-exempt, and Django answered with its CSRF
+# 403 page, which the client took as a final refusal instead of "refresh".
+
+DATASTORE_URL = "/platform/api/data/bearer-probe/record/"
+
+
+def _expired_access_token(user: User) -> str:
+    token = AccessToken.for_user(user)
+    token.set_exp(lifetime=-timedelta(minutes=5))
+    return str(token)
+
+
+@pytest.fixture
+def expired_post_response(db):
+    """A CSRF-enforcing client POSTs to the DataStore with an expired token."""
+    user = User.objects.create_user(
+        username="jwt-expired-post", email="jwt-expired-post@example.com"
+    )
+    return Client(enforce_csrf_checks=True).post(
+        DATASTORE_URL,
+        data=json.dumps({"project_id": 1, "data": {}}),
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {_expired_access_token(user)}",
+    )
+
+
+def test_expired_bearer_on_post_is_401_not_csrf_403(expired_post_response):
+    # Arrange
+    response = expired_post_response
+    # Act
+    status = response.status_code
+    # Assert
+    assert status == 401
+
+
+def test_expired_bearer_401_body_says_token_not_valid(expired_post_response):
+    # Arrange
+    response = expired_post_response
+    # Act
+    body = response.json()
+    # Assert
+    assert body["code"] == "token_not_valid"
+
+
+def test_expired_bearer_401_names_invalid_token_scheme(expired_post_response):
+    # Arrange
+    response = expired_post_response
+    # Act
+    challenge = response["WWW-Authenticate"]
+    # Assert
+    assert 'error="invalid_token"' in challenge
+
+
+@pytest.mark.django_db
+def test_expired_bearer_on_get_is_401_not_login_redirect():
+    # Arrange
+    user = User.objects.create_user(
+        username="jwt-expired-get", email="jwt-expired-get@example.com"
+    )
+    token = _expired_access_token(user)
+    # Act
+    response = Client().get(DATASTORE_URL, HTTP_AUTHORIZATION=f"Bearer {token}")
+    # Assert
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_bearer_of_inactive_user_is_401():
+    # Arrange
+    user = User.objects.create_user(
+        username="jwt-inactive", email="jwt-inactive@example.com"
+    )
+    token = _mint_access_token(user)
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    # Act
+    response = Client().get(DATASTORE_URL, HTTP_AUTHORIZATION=f"Bearer {token}")
+    # Assert
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_jwt_signed_with_another_key_stays_anonymous():
+    """A JWT-shaped value this Hub did not sign may belong to another Bearer
+    scheme; it must not be answered as an invalid Hub token."""
+    # Arrange
+    user = User.objects.create_user(
+        username="jwt-foreign", email="jwt-foreign@example.com"
+    )
+    claims = dict(AccessToken.for_user(user).payload)
+    foreign = pyjwt.encode(claims, "not-this-hubs-signing-key", algorithm="HS256")
+    # Act
+    response = Client().get(DATASTORE_URL, HTTP_AUTHORIZATION=f"Bearer {foreign}")
+    # Assert: @login_required redirects the anonymous request, as before
+    assert response.status_code == 302
+
+
+@pytest.mark.django_db
+def test_refresh_endpoint_accepts_a_stale_bearer_header():
+    """A client that still sends its expired access token while refreshing
+    gets its new pair, not a 401 from this middleware."""
+    # Arrange
+    user = User.objects.create_user(
+        username="jwt-refresh", email="jwt-refresh@example.com"
+    )
+    refresh = RefreshToken.for_user(user)
+    # Act
+    response = Client().post(
+        "/api/token/refresh/",
+        data=json.dumps({"refresh": str(refresh)}),
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {_expired_access_token(user)}",
+    )
+    # Assert
+    assert response.status_code == 200
 
 
 # EOF

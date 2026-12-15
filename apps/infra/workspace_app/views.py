@@ -106,42 +106,45 @@ def workspace_status_api(request):
         )
 
 
-@login_required
-def exec_command(request):
-    """Execute command in user's workspace container"""
-    if request.method == "POST":
-        command = request.POST.get("command", "").strip()
+def exec_command(request, *args, **kwargs):
+    """Retired: answer 410 Gone without reading the request body.
 
-        if not command:
-            return JsonResponse({"error": "No command provided"}, status=400)
+    This endpoint used to run the posted command through ``docker exec`` in a
+    per-user workspace container driven from the web application. User
+    commands now run only in the project terminal and SLURM jobs. The route
+    stays mounted so old clients get a clear answer instead of a 404.
+    """
+    return JsonResponse(
+        {
+            "success": False,
+            "error": (
+                "Running commands from the workspace dashboard has been "
+                "retired. Use the project terminal."
+            ),
+        },
+        status=410,
+    )
 
-        manager = UserContainerManager()
 
-        try:
-            # Parse command into list
-            import shlex
+def ssh_bridge_authorize(request):
+    """nginx ``auth_request`` target for the SSH-over-WebSocket bridge.
 
-            cmd_list = shlex.split(command)
+    204 when the request carries a signed-in Hub session or an active API key
+    (``Authorization: Bearer ...``, for ``websocat -H`` in an ssh
+    ProxyCommand); 401 otherwise. The SSH gateway behind the bridge then still
+    requires one of the user's registered keys.
+    """
+    from django.http import HttpResponse
 
-            exit_code, output = manager.exec_command(request.user, cmd_list)
+    from apps.infra.accounts_app.auth import authenticate_api_key
 
-            return JsonResponse(
-                {
-                    "success": True,
-                    "exit_code": exit_code,
-                    "output": output,
-                }
-            )
-        except Exception as e:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": str(e),
-                },
-                status=500,
-            )
-
-    return JsonResponse({"error": "Only POST allowed"}, status=405)
+    user = getattr(request, "user", None)
+    if user is not None and user.is_authenticated and user.is_active:
+        return HttpResponse(status=204)
+    api_key = authenticate_api_key(request)
+    if api_key is not None and api_key.user.is_active:
+        return HttpResponse(status=204)
+    return HttpResponse(status=401)
 
 
 def workspace_shell(request, module="chat"):
@@ -201,11 +204,11 @@ def workspace_module_content(request, module):
         get_current_project(request) if request.user.is_authenticated else None
     )
 
-    ctx = mod_config.build_context(request, current_project)
     from ._api_docs_metadata import stamp_module_docs_response
+    from .content import render_module_content
 
     return stamp_module_docs_response(
-        render(request, mod_config.partial_template, ctx), mod_config
+        render_module_content(request, mod_config, current_project), mod_config
     )
 
 

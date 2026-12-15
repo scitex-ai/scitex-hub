@@ -66,6 +66,14 @@ DEVELOPER_TOOLS = [
         "icon": "📱",
     },
     {
+        "name": "Password Generator",
+        "slug": "password-generator",
+        "description": "Make strong random passwords in your browser; nothing is sent or stored.",
+        "use_case": "Create a password that matches a site's length and symbol rules",
+        "bookmarklet_url": "/apps/tools/generate-password/",
+        "icon": "🔑",
+    },
+    {
         "name": "Element Inspector",
         "slug": "element-inspector",
         "description": "Visual debugging tool with AI-ready output format.",
