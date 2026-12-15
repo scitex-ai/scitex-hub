@@ -577,13 +577,16 @@ def test_landing_pricing_renders_fully_english_by_default():
     assert plan_facts().name in html
     assert "SciTeX® Self-Hosted (AGPL)" in html
     assert "SciTeX® Self-Hosted (Enterprise)" in html
-    assert "Create a free account" in html
+    assert "Start free" in html
     assert "Get the source" in html and "Contact us" in html
     assert f"{gb} GB included" in html
     assert "$1 compute credit per billing cycle" in html
-    assert [s for s in ("Start with Pro", "$39/mo", "$19/mo") if s in html] == []
-    # Free needs no card: no card-required copy anywhere on the page.
-    assert "Card required" not in html
+    # Beta decision 2026-12-15: the Academic and General plans are listed with
+    # their prices and marked coming soon; there is no "Pro" plan.
+    assert [s for s in ("Start with Pro",) if s in html] == []
+    assert "$39/mo" in html and "$19/mo" in html and "Coming soon" in html
+    # The free plan needs no card.
+    assert "No card needed." in html
     # NO Japanese price data leaks into the English default
     for ja in ("クラウド", "無料アカウントを作成", "込み", "円相当", "月額"):
         assert ja not in html, f"Japanese {ja!r} leaked into the English default landing"
@@ -598,11 +601,11 @@ def test_landing_pricing_renders_fully_japanese_when_selected():
     gb = plan_facts().storage_gb
     assert '<html lang="ja"' in html
     assert "セルフホスト" in html
-    assert "無料アカウントを作成" in html
+    assert "無料で始める" in html
     assert "ソースを取得" in html and "お問い合わせ" in html
     assert "無料" in html
     assert f"{gb} GB 込み" in html
-    assert [s for s in ("Pro で始める", "$39/mo", "$19/mo") if s in html] == []
+    assert [s for s in ("Pro で始める",) if s in html] == []
     # Free needs no card: no card-required copy anywhere on the page.
     assert "Card required" not in html
     # NO Japanese yen price (the SSoT yen values) leaks onto the USD card
