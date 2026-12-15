@@ -197,7 +197,7 @@ def track(event: str, data: dict | None = None, *, user=None) -> bool:
     """
     try:
         if event not in ALL_EVENTS:
-            logger.warning("Refusing unknown Umami funnel event %r", event)
+            logger.warning("Refusing an Umami event name not in FUNNEL_EVENTS")
             return False
         website = _website_id()
         endpoint = _endpoint()
@@ -221,7 +221,7 @@ def track(event: str, data: dict | None = None, *, user=None) -> bool:
         )
         return True
     except Exception:
-        logger.exception("Umami funnel event %r not scheduled", event)
+        logger.exception("Umami funnel event not scheduled")
         return False
 
 
@@ -265,7 +265,7 @@ def track_page_view(event: str):
                     signed_in = bool(getattr(user, "is_authenticated", False))
                     track(event, {"signed_in": signed_in}, user=user)
             except Exception:
-                logger.exception("Umami page event %r not recorded", event)
+                logger.exception("Umami page event not recorded")
             return response
 
         wrapped.funnel_event = event
