@@ -716,6 +716,9 @@ services:
   writer_compile_spool_init:
     image: scitex-writer-compile-worker:2.52.8
     pull_policy: never
+    # The worker image ships no tini; Docker's init reaps at PID 1 instead
+    # (tests/config/test_compose_entrypoints_keep_tini.py).
+    init: true
     entrypoint: ["sh", "-c", "chown 1000:1000 /spool && chmod 0755 /spool"]
     user: "0:0"
     network_mode: none
@@ -729,6 +732,8 @@ services:
       dockerfile: scripts/containers/Dockerfile.compile-worker
     image: scitex-writer-compile-worker:2.52.8
     command: ["--spool", "/spool", "--pool", "public"]
+    # A reaper at PID 1 for TeX children orphaned when a job hits its limits.
+    init: true
     depends_on:
       writer_compile_spool_init:
         condition: service_completed_successfully

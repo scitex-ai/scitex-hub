@@ -112,6 +112,7 @@ def test_the_worker_is_sandboxed(services, name):
         "cap_drop": s.get("cap_drop"),
         "security_opt": s.get("security_opt"),
         "user": s.get("user"),
+        "init": s.get("init"),
         "bounded": all(s.get(k) for k in ("pids_limit", "mem_limit", "cpus")),
     }
     # Assert
@@ -122,6 +123,7 @@ def test_the_worker_is_sandboxed(services, name):
         "cap_drop": ["ALL"],
         "security_opt": ["no-new-privileges:true"],
         "user": WORKER_UID,
+        "init": True,
         "bounded": True,
     }
 
