@@ -10951,6 +10951,10 @@ msgid "Write project files"
 msgstr "プロジェクトファイルの書き込み"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Enrich BibTeX (look up DOIs, abstracts and citation counts)"
+msgstr "BibTeX の補完(DOI・要旨・被引用数の取得)"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Upload files"
 msgstr "ファイルのアップロード"
 

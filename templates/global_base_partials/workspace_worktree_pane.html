@@ -36,6 +36,15 @@ projects; no write is offered (data-read-only="true").
                     {% endif %}
                 </span>
                 <div class="stx-shell-sidebar__header-actions ws-worktree-actions">
+                    {% if current_project and user.is_authenticated and current_project.owner_id == user.id %}
+                        {# Share: owner only; opens Settings > Guests (invite link / guest). #}
+                        <a class="stx-shell-ai-action-btn ws-share-btn"
+                           data-project-share href="{% url 'project_app:settings' username=current_project.owner.username slug=current_project.slug %}#guests"
+                           title="{% trans 'Share this project' %}">
+                            <i class="fas fa-user-plus" aria-hidden="true"></i>
+                            <span>{% trans "Share" %}</span>
+                        </a>
+                    {% endif %}
                     {% if current_project %}
                         {# Secondary route to the GitHub-style repository screen, #}
                         {# which is no longer the default Project UI (TODO 189). #}

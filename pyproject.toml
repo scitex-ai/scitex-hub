@@ -155,7 +155,10 @@ dependencies = [
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
     # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
     # 1.30.0: required by scitex-writer 2.52.8's citation check.
-    "scitex-scholar>=1.30.0",
+    # 1.31.1: the /api/v1/scholar operations (scholar.papers.list, the
+    # successor the legacy /api/v1/scholar/search/ names, and
+    # scholar.bibtex-entries.enrich) ship as its scitex.apis plugin.
+    "scitex-scholar>=1.31.1",
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py
@@ -501,7 +504,7 @@ all = [
     "django-extensions>=4.1",
     "django-browser-reload>=1.12",
     "django-axes>=6.3",
-    "django-allauth[socialaccount]>=65.14.1",
+    "django-allauth[socialaccount,mfa]>=65.14.1",  # mfa: staff TOTP (qrcode, fido2)
     "django-oauth-toolkit>=3.0",
     "django-widget-tweaks>=1.5",
     "django-celery-results>=2.5",

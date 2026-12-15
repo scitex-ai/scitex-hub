@@ -42,9 +42,9 @@ class CloudClient:
         base_url: Optional[str] = None,
     ):
         self.api_key = api_key or os.environ.get("SCITEX_HUB_API_KEY")
-        self.base_url = (
-            base_url or os.environ.get("SCITEX_HUB_URL") or "https://scitex.ai"
-        )
+        from ._config._url import hub_url
+
+        self.base_url = hub_url(base_url)
 
     def _request(
         self,

@@ -651,7 +651,7 @@ RUN uv pip install --system --no-cache \
     # 0.53.2 (2026-12-16, release 10): exact pin; figrecipe is no longer in
     # the C1 blanket upgrade below, so this is the version the image ships.
     "figrecipe==0.53.2" \
-    # 0.7.2: scitex-scholar 1.30.0 (pinned below) requires scitex-io>=0.7.2,
+    # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
     # so the old ==0.2.3 anchor made this RUN unresolvable.
     "scitex-io==0.7.2" \
     "scitex-stats==0.2.6" \
@@ -733,12 +733,13 @@ RUN uv pip install --system --no-cache \
     # Release 9 (2026-12-13): live-paper 0.5.36 and clew 0.55.0, the
     # versions the dev hub's reader and the paper pipeline run.
     # Release 10 (2026-12-16): live-paper 0.5.56, sdk 0.5.25, clew 0.63.0
-    # (source-free claims follow their supports), scholar 1.30.0.
+    # (source-free claims follow their supports), scholar 1.31.1 (pyproject floor;
+    # writer 2.52.8 needs >=1.30.0).
     "scitex-live-paper==0.5.56" \
     # 0.5.25 (2026-12-16): URL-grammar checks and the catalogue grammar section.
     "scitex-sdk==0.5.25" \
     "scitex-clew[gui,graph]==0.63.0" \
-    "scitex-scholar==1.30.0" \
+    "scitex-scholar==1.31.1" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
