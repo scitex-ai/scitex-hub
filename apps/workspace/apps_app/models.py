@@ -41,6 +41,8 @@ VISIBILITY_CHOICES = [
     # = staff/operators only (WIP apps before dogfood is stable). The launcher
     # already gates on it; the store listing must too.
     ("internal", "Internal (staff only)"),
+    # Restricted to an audience (AppAudience): hidden from everyone else.
+    ("restricted", "Restricted"),
 ]
 
 # Launcher-tile availability (card hub-launcher-tile-availability-states).
@@ -487,5 +489,7 @@ class PlannedAppInterest(models.Model):
     def __str__(self):
         return f"{self.user.username} → {self.app_id} ({self.kind})"
 
+
+from .audience_models import AppAudience  # noqa: E402,F401  (model discovery)
 
 # EOF

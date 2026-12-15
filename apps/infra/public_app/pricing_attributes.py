@@ -33,6 +33,10 @@ def _credit_text(value: dict[str, Any], basis: str = "") -> str:
 
 
 def _trial_text(value: dict[str, Any]) -> str:
+    if "storage_gb" not in value and "compute_credit" not in value:
+        # Beta decision 2026-12-15: the trial is the plan itself, free for
+        # the first days (the plan's own allowances apply).
+        return _("%(days)s-day free trial") % {"days": value["days"]}
     # The trial compute credit is a compute credit, which is not live yet.
     return _(
         "%(days)s-day free trial with %(storage)s GB Cool storage "
@@ -135,6 +139,18 @@ def _no_card_required_text(value: bool) -> str:
     return _("No card needed")
 
 
+def _card_required_text(value: bool) -> str:
+    if value is not True:
+        raise ValueError(f"unknown card_required value {value!r}")
+    return _("Card required")
+
+
+def _cancel_anytime_text(value: bool) -> str:
+    if value is not True:
+        raise ValueError(f"unknown cancel_anytime value {value!r}")
+    return _("Cancel anytime")
+
+
 def _workspace_limits_text(value: dict[str, Any]) -> str:
     gpu = _(", with GPU") if value.get("gpu") else _("")
     return _("%(cpu)s CPU, %(mem)s GB memory workspace%(gpu)s") % {
@@ -155,6 +171,8 @@ def _idle_reclaim_text(value: dict[str, Any]) -> str:
 
 _ATTRIBUTE_TEXT = {
     "no_card_required": _no_card_required_text,
+    "card_required": _card_required_text,
+    "cancel_anytime": _cancel_anytime_text,
     "workspace_limits": _workspace_limits_text,
     "idle_reclaim": _idle_reclaim_text,
     "free_trial": _trial_text,

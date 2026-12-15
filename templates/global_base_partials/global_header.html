@@ -108,6 +108,15 @@
              no longer a visitor/readonly role, so the badge, popover, and its
              inline handler are dead. Anonymous users get the Sign in / Sign up
              buttons in the shared menu below. -->
+        {# Desktop account entry for anonymous visitors (beta review 2026-12-15: #}
+        {# no Sign in / Sign up above the fold). Phones keep them in the shared #}
+        {# menu below, which carries the same two links at every width.         #}
+        {% if not user.is_authenticated %}
+            <nav class="header-auth-actions" id="header-auth-actions" aria-label="{% trans 'Account' %}">
+                <a href="{% url 'auth_app:signin' %}" class="header-btn">{% trans "Sign in" %}</a>
+                <a href="{% url 'auth_app:signup' %}" class="header-btn header-btn-primary">{% trans "Sign up" %}</a>
+            </nav>
+        {% endif %}
         <!-- Shared Hamburger Button (rightmost at every viewport width).
              Inline fail-safe wiring lives in global_header/hamburger_inline.html
              (included after the menu markup below). -->
@@ -225,13 +234,13 @@
              no longer a visitor/readonly role. -->
         {% if not user.is_authenticated %}
             <div class="mobile-menu-item mobile-menu-item--section">{% trans "Account" %}</div>
-            <a href="/auth/signin/" class="mobile-menu-item mobile-menu-item--indent">
+            <a href="{% url 'auth_app:signin' %}" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-sign-in-alt"></i>
-                <span>{% trans "Sign In" %}</span>
+                <span>{% trans "Sign in" %}</span>
             </a>
-            <a href="/auth/signup/" class="mobile-menu-item mobile-menu-item--indent">
+            <a href="{% url 'auth_app:signup' %}" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-user-plus"></i>
-                <span>{% trans "Sign Up" %}</span>
+                <span>{% trans "Sign up" %}</span>
             </a>
         {% endif %}
         {% comment %}

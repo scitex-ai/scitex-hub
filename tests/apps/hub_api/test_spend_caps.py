@@ -33,7 +33,8 @@ def _auth(raw):
 
 
 def _monthly_plan():
-    return override_settings(CLOUD_PLAN={**settings.CLOUD_PLAN, "id": "monthly"})
+    # A paid monthly plan (beta 2026-12-15: "academic" or "general").
+    return override_settings(CLOUD_PLAN={**settings.CLOUD_PLAN, "id": "general"})
 
 
 #: A catalog plan whose spend_cap allows usage beyond the included credit
