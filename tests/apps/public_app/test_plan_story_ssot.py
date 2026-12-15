@@ -4,18 +4,20 @@
 
 UX audit 2026-12-04 (M1, card hub-ux-pricing-story-inconsistent-20261204)
 found five different plan stories across the site. Operator decision
-2026-12-04 (card hub-ux-monthly-plan-model-20261204): a small FREE plan plus
-ONE cheap MONTHLY plan — included usage credit, first month free, cancel
-anytime, overage metered, price "to be announced" until set, subscribing
-"coming soon" while card payment is off.
+2026-12-04 (card hub-ux-monthly-plan-model-20261204), revised for the beta
+2026-12-15: a FREE plan plus two MONTHLY plans, Academic and General, with
+the same terms (included usage credit, card required, first month free,
+cancel anytime, overage metered up to a user-set cap); prices are the
+pricing.json rows CLOUD_PLAN cites, and subscribing is "coming soon" while
+card payment is off.
 
 Every surface (landing, signup, pricing, Billing, Spend controls, the home
 welcome, both 特商法 pages and /api/me) is rendered through the real URLconf
 and middleware and must (a) state the CLOUD_PLAN facts, (b) carry none of the
-retired paid-plan copy ("Pro", the $19/$39 prices) and (c) state no storage
-figure other than the SSOT's. A second test changes CLOUD_PLAN (and the
-enforced quota and credit grant) and checks every page follows, so no surface
-can be hard-coding a value.
+retired paid-plan copy ("Pro", the academic coupon) and (c) state no storage
+figure other than the SSOT's. A second test changes CLOUD_PLAN, the catalogue
+rows it cites (and the enforced quota and credit grant) and checks every page
+follows, so no surface can be hard-coding a value.
 """
 
 from __future__ import annotations
@@ -45,13 +47,11 @@ SIGNED_IN = {
 STORY = ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
 
 #: Retired paid-plan copy. ``\bPro\b`` is word-bounded so "Professional
-#: services" does not trip it; the prices are the old Pro / Academic ones.
+#: services" does not trip it; the academic price is its own plan, never a
+#: coupon or a "50% off" line.
 BANNED = {
     "Pro": re.compile(r"\bPro\b"),
-    "$19": re.compile(r"\$\s?19(?:\.00)?\b"),
-    "$39": re.compile(r"\$\s?39(?:\.00)?\b"),
-    "30-day trial": re.compile(r"30-day", re.I),
-    "card required": re.compile(r"card required", re.I),
+    "academic coupon": re.compile(r"ACADEMIC50|50\s?% off", re.I),
     # Operator 2026-12-04 (uid 417): purchased credit is non-refundable (except
     # where the law requires) and never expires. No page may promise a refund
     # window or an expiry.
@@ -82,21 +82,6 @@ STORAGE_FIGURE = re.compile(
     r"(\d+)\s*GB of storage|storage\s+(\d+)\s*GB|ストレージ\s*(\d+)\s*GB"
     r"|(\d+)\s*GB\s+(?:Cool\s+storage\s+)?included"
 )
-
-
-def _paid_plan_prices() -> dict:
-    """Every paid catalogue plan's "/mo" price (a monthly PLAN price from the
-    retired catalogue rows must not appear; service floors such as the
-    Self-Hosted maintenance contract are a different product and stay)."""
-    from apps.infra.public_app.pricing import format_amount, load_pricing
-
-    return {
-        f"/mo plan price {row['id']}": re.compile(
-            re.escape(format_amount(row["amount"], row.get("unit", "month")))
-        )
-        for row in load_pricing()["published_prices"]
-        if row.get("category") == "subscription" and (row.get("amount") or 0) > 0
-    }
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -159,21 +144,21 @@ def _story_values(facts, *, lang: str) -> tuple[str, ...]:
     """What a story page must say, in the page's language, from the facts."""
     with translation.override(lang):
         live = plan_facts()
-        free, monthly = live.free, live.monthly
+        free, terms = live.free, live.paid_terms
         values = [
             free.name,
-            monthly.name,
             f"{free.storage_gb} GB",
             f"${free.included_credit_usd:.2f}",
-            monthly.price_text,
         ]
-        if not monthly.storage_tba:
-            values.append(f"{monthly.storage_gb} GB")
-        if not monthly.credit_tba:
-            values.append(monthly.credit_text)
-        if monthly.first_month_free:
+        for plan in live.paid:
+            values += [plan.name, plan.price_text]
+        if not terms.storage_tba:
+            values.append(f"{terms.storage_gb} GB")
+        if not terms.credit_tba:
+            values.append(terms.credit_text)
+        if terms.first_month_free:
             values.append(translation.gettext("First month free."))
-        if monthly.cancel_anytime:
+        if terms.cancel_anytime:
             values.append(translation.gettext("Cancel anytime."))
     return tuple(values)
 
@@ -196,7 +181,9 @@ def _check(pages, facts) -> tuple:
         if "coming soon" not in pages[name].lower()
     ] + ([] if "近日開始予定" in pages["tokushoho"] else ["tokushoho"])
     allowed = {str(facts.free.storage_gb)} | (
-        set() if facts.monthly.storage_tba else {str(facts.monthly.storage_gb)}
+        set()
+        if facts.paid_terms.storage_tba
+        else {str(facts.paid_terms.storage_gb)}
     )
     stray_storage = sorted(
         {
@@ -210,7 +197,7 @@ def _check(pages, facts) -> tuple:
     banned = [
         (name, label, pattern.search(text).group(0))
         for name, text in pages.items()
-        for label, pattern in {**BANNED, **_paid_plan_prices()}.items()
+        for label, pattern in BANNED.items()
         if pattern.search(text)
     ]
     api = (
@@ -243,20 +230,8 @@ def test_every_plan_surface_states_the_two_plans_and_no_retired_copy(
         [],
         [],
         [],
-        (facts.id, ["free", "monthly"], None),
+        (facts.id, ["free", "academic", "general"], str(facts.paid[0].price_usd_month)),
     )
-
-
-@pytest.mark.django_db
-def test_an_unset_monthly_price_renders_as_to_be_announced(
-    plan_defaults, django_user_model
-):
-    # Arrange
-    tba = "to be announced"
-    # Act
-    pages = _render_all(django_user_model, "plan-tba")
-    # Assert
-    assert [name for name in STORY if tba not in pages[name]] == []
 
 
 @pytest.fixture
@@ -271,25 +246,43 @@ def storage_quota_73gb():
     quotas.STORAGE_QUOTAS["total_gb"] = before
 
 
+@pytest.fixture
+def changed_catalogue(monkeypatch):
+    """The paid rows as an operator edit of pricing.json would leave them."""
+    import copy
+
+    from apps.infra.public_app import pricing
+
+    original = pricing.load_pricing
+
+    def load():
+        data = copy.deepcopy(original())
+        for row in data["published_prices"]:
+            if row["id"] not in ("subscription-student", "subscription-general"):
+                continue
+            row["amount"] = 7 if row["id"] == "subscription-student" else 11
+            attrs = row["attributes"]
+            attrs["included_storage"]["amount"] = 96
+            attrs["included_compute_credit"]["amount"] = 12.5
+            attrs["free_trial"]["days"] = 14
+            attrs.pop("cancel_anytime", None)
+        return data
+
+    monkeypatch.setattr(pricing, "load_pricing", load)
+
+
 @pytest.mark.django_db
 def test_changing_cloud_plan_changes_every_rendered_surface(
-    plan_defaults, django_user_model, storage_quota_73gb
+    plan_defaults, django_user_model, storage_quota_73gb, changed_catalogue
 ):
     # Arrange
-    free, monthly = plan_defaults.CLOUD_PLAN["plans"]
+    free, academic, general = plan_defaults.CLOUD_PLAN["plans"]
     plan_defaults.CLOUD_PLAN = {
         **plan_defaults.CLOUD_PLAN,
         "plans": [
             {**free, "name": "SciTeX Cloud Plan-Z"},
-            {
-                **monthly,
-                "name": "SciTeX Cloud Plan-M",
-                "price_usd_month": 7,
-                "storage_gb": 96,
-                "included_credit_usd": "12.5",
-                "trial_days": 14,
-                "cancel_anytime": False,
-            },
+            {**academic, "name": "SciTeX Cloud Plan-A"},
+            {**general, "name": "SciTeX Cloud Plan-G"},
         ],
     }
     plan_defaults.CREDITS = {**plan_defaults.CREDITS, "free_monthly_grant_usd": "7.25"}
@@ -305,10 +298,12 @@ def test_changing_cloud_plan_changes_every_rendered_surface(
             v in pages[name]
             for v in (
                 "SciTeX Cloud Plan-Z",
-                "SciTeX Cloud Plan-M",
+                "SciTeX Cloud Plan-A",
+                "SciTeX Cloud Plan-G",
                 "73 GB",
                 "$7.25",
                 "$7.00 per month",
+                "$11.00 per month",
                 "96 GB",
                 "$12.50",
                 "First 14 days free.",
@@ -319,21 +314,27 @@ def test_changing_cloud_plan_changes_every_rendered_surface(
     assert (followed, missing, stray, api[2]) == ([], [], [], "7")
 
 
-def test_cloud_plan_is_a_free_plan_plus_one_monthly_plan_with_payment_off(settings):
+def test_cloud_plan_is_a_free_plan_plus_two_catalogue_plans_with_payment_off(
+    settings,
+):
     # Arrange
     plans = {p["id"]: p for p in settings.CLOUD_PLAN["plans"]}
     # Act
     observed = (
         sorted(plans),
-        plans["free"]["price_usd_month"],
-        plans["monthly"]["trial_days"] >= 28,
-        plans["monthly"]["cancel_anytime"],
-        plans["monthly"]["overage"],
+        plans["academic"]["catalog_id"],
+        plans["general"]["catalog_id"],
         settings.SUBSCRIPTIONS_ENABLED,
         bool(settings.CREDITS.get("purchases_enabled")),
     )
     # Assert
-    assert observed == (["free", "monthly"], 0, True, True, "metered", False, False)
+    assert observed == (
+        ["academic", "free", "general"],
+        "subscription-student",
+        "subscription-general",
+        False,
+        False,
+    )
 
 
 def test_the_free_plan_allowances_are_never_restated_in_cloud_plan(settings):
