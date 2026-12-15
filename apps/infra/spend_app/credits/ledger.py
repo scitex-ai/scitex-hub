@@ -359,6 +359,25 @@ def usage_totals(
     ]
 
 
+def overage_usd(user, *, since=None, until=None, period=None) -> Decimal:
+    """Rated usage the balance could not cover (debited as a shortfall).
+
+    On a prepaid plan this is only the small overrun of a call admitted at a
+    positive balance; on a metered plan it is the overage billed beyond the
+    included credit, bounded by the holder's monthly cap.
+    """
+    from django.db.models import Sum
+
+    totals = entries(
+        user, kind=CreditEntry.Kind.DEBIT, since=since, until=until, period=period
+    ).aggregate(
+        rated=Sum("rated_usd"), grant=Sum("grant_delta_usd"), paid=Sum("paid_delta_usd")
+    )
+    return (
+        (totals["rated"] or ZERO) + (totals["grant"] or ZERO) + (totals["paid"] or ZERO)
+    )
+
+
 def usage_by_key(user, *, period=None) -> list[dict]:
     """Debits this period grouped by API key prefix ("" = browser session)."""
     return usage_totals(user, group_by="token", period=period or current_period())
