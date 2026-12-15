@@ -38,7 +38,8 @@ RESTRICTED = "restricted"
 _API_PREFIX = "/api/v1/"
 
 
-def _manifest_restricted() -> set[str]:
+def manifest_restricted_app_names() -> set[str]:
+    """Apps whose own manifest restricts them (no database needed)."""
     from apps.infra.workspace_app.registry import get_all_modules
 
     return {m.name for m in get_all_modules() if m.visibility == RESTRICTED}
@@ -57,7 +58,7 @@ def _recorded() -> set[str]:
 
 def restricted_app_names() -> set[str]:
     """Every app restricted by its manifest or by an admin record."""
-    return _manifest_restricted() | _recorded()
+    return manifest_restricted_app_names() | _recorded()
 
 
 def _is_operator(user) -> bool:
@@ -205,6 +206,7 @@ __all__ = [
     "app_for_path",
     "can_see_app",
     "hidden_app_names",
+    "manifest_restricted_app_names",
     "restricted_api_owner",
     "restricted_app_names",
 ]
