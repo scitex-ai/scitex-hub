@@ -90,12 +90,22 @@ def _key(kind: str, value: str) -> str:
     return f"login-fail:{kind}:{_digest(namespace + '|' + value)}"
 
 
+def _pair_key(account: str, ip: str) -> str:
+    """The (account, address) bucket, under the account's current generation.
+
+    :func:`unlock` bumps the generation, which retires every pair bucket of
+    the account at once without knowing the addresses involved.
+    """
+    generation = cache.get(_key("generation", account), 0)
+    return _key("pair", f"{account}|{generation}|{ip}")
+
+
 def _buckets(identity: str | None, ip: str | None) -> list[tuple[str, int]]:
     cfg = _config()
     account = _account(identity)
     buckets = []
     if account and ip:
-        buckets.append((_key("pair", account + "|" + ip), cfg["pair_limit"]))
+        buckets.append((_pair_key(account, ip), cfg["pair_limit"]))
     if account:
         buckets.append((_key("account", account), cfg["account_limit"]))
     if ip:
@@ -138,26 +148,32 @@ def record_failure(identity: str | None, ip: str | None) -> None:
 def clear_success(identity: str | None, ip: str | None) -> None:
     account = _account(identity)
     if account and ip:
-        cache.delete(_key("pair", account + "|" + ip))
+        cache.delete(_pair_key(account, ip))
 
 
 def unlock(identity: str | None = None, ip: str | None = None) -> int:
-    """Operator recovery: drop the counters for an account and/or an address.
+    """Operator recovery: lift the lockouts on an account and/or an address.
 
-    With ``identity`` the account bucket goes (and, with ``ip`` too, that
-    pair); with ``ip`` the address bucket goes. Returns the number of buckets
-    named. Used by ``manage.py unlock_sign_in``.
+    With ``identity``: the account bucket and every (account, address)
+    bucket of that account go, wherever the failures came from. With ``ip``:
+    the address bucket goes. Returns the number of lockout kinds cleared.
+    Used by ``manage.py unlock_sign_in``.
     """
     account = _account(identity)
-    keys = []
+    cleared = 0
     if account:
-        keys.append(_key("account", account))
-    if account and ip:
-        keys.append(_key("pair", account + "|" + ip))
+        cache.delete(_key("account", account))
+        generation_key = _key("generation", account)
+        try:
+            cache.incr(generation_key)
+        except ValueError:
+            # No generation yet: start one (outlives every pair bucket).
+            cache.set(generation_key, 1, timeout=None)
+        cleared += 2
     if ip:
-        keys.append(_key("ip", ip))
-    cache.delete_many(keys)
-    return len(keys)
+        cache.delete(_key("ip", ip))
+        cleared += 1
+    return cleared
 
 
 def identity_of(credentials: dict) -> str | None:

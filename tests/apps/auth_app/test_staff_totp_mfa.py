@@ -540,3 +540,40 @@ def test_staff_with_an_unverified_address_still_reaches_the_code_step(
         302,
         reverse("mfa_authenticate"),
     )
+
+
+@pytest.mark.django_db
+def test_a_background_request_never_redraws_the_enrolment_secret(
+    client, django_user_model
+):
+    # Arrange: the enrolment page is open with its secret in the session
+    _make_user(django_user_model, "mfa-staff-bg", staff=True)
+    _sign_in(client, "mfa-staff-bg")
+    _reauthenticate_with_password(client)
+    client.get(reverse("mfa_activate_totp"))
+    secret = client.session[SECRET_SESSION_KEY]
+
+    # Act: a script on the page polls something (EventSource / fetch)
+    response = client.get("/", HTTP_SEC_FETCH_MODE="cors")
+
+    # Assert: refused without a redirect, and the secret is unchanged
+    assert (response.status_code, client.session[SECRET_SESSION_KEY]) == (
+        403,
+        secret,
+    )
+
+
+@pytest.mark.django_db
+def test_a_page_load_is_still_sent_to_enrolment(client, django_user_model):
+    # Arrange
+    _make_user(django_user_model, "mfa-staff-nav", staff=True)
+    _sign_in(client, "mfa-staff-nav")
+
+    # Act
+    response = client.get("/", HTTP_SEC_FETCH_MODE="navigate")
+
+    # Assert
+    assert (response.status_code, response["Location"]) == (
+        302,
+        reverse("mfa_activate_totp"),
+    )
