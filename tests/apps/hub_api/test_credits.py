@@ -408,10 +408,11 @@ class HubCreditsPlanAndPricesTest(TestCase):
 
 def test_every_billing_read_is_unbooked_by_the_meter():
     # Arrange
-    from apps.infra.hub_api import _credits
+    from apps.infra.hub_api import _credits, _spend_caps
     from apps.infra.spend_app.credits.meter import UNBOOKED_OPERATIONS
 
     # Act
-    ids = {op.operation_id for op in _credits.OPERATIONS}
+    ops = (*_credits.OPERATIONS, *_spend_caps.OPERATIONS)
+    ids = {op.operation_id for op in ops}
     # Assert
     assert ids == set(UNBOOKED_OPERATIONS)

@@ -13,8 +13,15 @@ nouns:
   # why: SSH is the domain noun whose implementation is delegated to
   # scitex-ssh; leaves such as `validate` remain canonical verbs.
   - ssh
+  # why: `scitex-hub uptime` is the off-host availability probe of a hub
+  # deployment; "uptime" is the domain noun (as in uptime monitoring).
+  - uptime
 
-transitive_verbs: []
+transitive_verbs:
+  # why: `scitex-hub uptime probe` sends ONE request to a URL and records the
+  # answer -- the monitoring term for exactly that. `validate` would claim a
+  # verdict about the target's correctness; a probe only observes reachability.
+  - probe
 
 intransitive_verbs:
   # audit-cli §1 escape hatch (the same mechanism `next`, scitex-ssh's

@@ -12,6 +12,12 @@ MIDDLEWARE = [
     # anything else runs. Internal callers carry no edge header and pass.
     "config.security_headers.EdgeHttpsRedirectMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Error answers (status >= 400) never show absolute server paths: a path
+    # inside a user's project becomes project-relative, any other keeps only
+    # its file name; the full text is logged. Outermost after the security
+    # middleware, so it sees every error answer, including the pages built
+    # below. See config/error_path_sanitiser.py.
+    "config.error_path_sanitiser.ErrorPathSanitiserMiddleware",
     # Exposes the current request to the error store's logging handler, so
     # any ERROR logged during the view is stored with method, path (no query
     # string), user id and app. Early, so it wraps every later middleware.

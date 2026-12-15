@@ -26,13 +26,15 @@ from . import ledger, promotion, rates
 
 logger = logging.getLogger("scitex")
 
-#: Billing self-reads (``apps/infra/hub_api/_credits.py``): never booked.
+#: Billing self-service (``hub_api/_credits.py``, ``_spend_caps.py``): never booked.
 UNBOOKED_OPERATIONS = frozenset(
     {
         "hub.credits.get",
         "hub.credit-entries.list",
         "hub.usage-totals.list",
         "hub.prices.list",
+        "hub.spend-caps.get",
+        "hub.spend-caps.update",
     }
 )
 
