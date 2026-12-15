@@ -184,6 +184,16 @@ class StripeBillingProvider:
 
                 purchase.apply_paid_session(session)
                 return
+            if _field(session, "mode") == "subscription":
+                # A monthly plan bought on Checkout. The subscription's own
+                # events mirror the plan and invoice.paid grants its credit,
+                # so the session itself changes nothing here.
+                logger.info(
+                    "Plan checkout %s completed (subscription %s)",
+                    _field(session, "id"),
+                    _field(session, "subscription"),
+                )
+                return
             client = self._client() if self.secret_key else None
             row = stripe_setup.apply_setup_completed(event, stripe_client=client)
             if row is None:
@@ -204,9 +214,14 @@ class StripeBillingProvider:
 
             dunning.on_payment_failed(event)
         elif event_type in INVOICE_PAID_EVENT_TYPES:
+            from apps.infra.spend_app.credits import plan_grants
             from apps.infra.spend_app.services import dunning
 
             dunning.on_payment_succeeded(event)
+            # One paid invoice of a monthly plan = one billing period: grant the
+            # plan's included credit (idempotent by invoice id; no-op for a
+            # credit pack's invoice, which has no subscription).
+            plan_grants.grant_for_invoice(_field(_field(event, "data"), "object"))
 
     def activate_trial_from_setup(self, event, card, *, stripe_client=None):
         """Create the trial the payment step promised, from the completed setup.
@@ -370,10 +385,12 @@ class StripeBillingProvider:
         return self._sync_subscription(stripe_subscription, user=subscription.user)
 
     def customer_portal_url(self, user, *, return_url):
-        customer_id = stripe_setup._existing_customer_id(user)
+        from .plan_checkout import customer_id_for
+
+        customer_id = customer_id_for(user)
         if not customer_id:
             raise BillingOperationRefused(
-                "Add a card before opening the billing portal."
+                "Choose a plan before opening the billing portal."
             )
         session = self._client().billing_portal.Session.create(
             customer=customer_id, return_url=return_url

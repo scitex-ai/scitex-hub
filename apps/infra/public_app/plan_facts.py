@@ -364,6 +364,21 @@ def anonymous_api_limits() -> tuple[KeylessLimit, ...]:
     )
 
 
+def current_plan_id(user) -> str:
+    """The CLOUD_PLAN plan id (``free`` / ``academic`` / ``general``) ``user`` is on.
+
+    A provider-confirmed paid subscription decides it (``catalog.plan_id_for``),
+    mapped through each plan's ``catalog_id``; anything else is the Free plan.
+    """
+    from apps.infra.spend_app.services import catalog
+
+    pricing_id = catalog.plan_id_for(user)
+    for entry in _cloud_plan().get("plans") or ():
+        if entry.get("catalog_id") and entry["catalog_id"] == pricing_id:
+            return entry["id"]
+    return _cloud_plan()["id"]
+
+
 def plan_facts(user=None) -> PlanFacts:
     from django.urls import reverse
 

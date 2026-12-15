@@ -361,6 +361,46 @@ def start_subscription(request):
 
 @login_required
 @require_POST
+@_subscriptions_only
+def start_subscription_checkout(request):
+    """Send the user to Stripe Checkout for a monthly plan (card, first month free).
+
+    The plan must be on the deployment's allowlist (a pricing.json row with a
+    configured TEST price); nothing is charged here, and the plan becomes the
+    account's only when Stripe confirms the subscription.
+    """
+    from apps.client_ip import get_client_ip
+    from apps.infra.spend_app.credits.views import _stripe_client
+
+    from ..services import plan_checkout
+
+    base = _billing_settings_url(request)
+    try:
+        url = plan_checkout.start_checkout(
+            request.user,
+            (request.POST.get("pricing_id") or "").strip(),
+            stripe_client=_stripe_client(),
+            # Stripe substitutes the session id; braces must stay unescaped.
+            success_url=f"{base}?subscribe=complete&session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{base}?subscribe=cancelled",
+            client_ip=get_client_ip(request),
+        )
+    except BillingOperationRefused as exc:
+        messages.error(request, str(exc))
+        return redirect("accounts_app:billing")
+    except Exception as exc:  # noqa: BLE001 - Stripe refused; say so, charge nothing
+        logger.exception("plan checkout failed for %s", request.user.pk)
+        messages.error(
+            request,
+            _("Stripe could not open the payment page (%(err)s). Nothing was charged.")
+            % {"err": type(exc).__name__},
+        )
+        return redirect("accounts_app:billing")
+    return redirect(url)
+
+
+@login_required
+@require_POST
 def cancel_subscription(request):
     """Stop renewal at the end of the paid period (no proration, per 特商法)."""
     subscription = get_object_or_404(

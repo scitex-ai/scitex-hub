@@ -233,7 +233,7 @@ def lc_browser_ctx(run):
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(
-            base_url=run.base_url, viewport={"width": 1440, "height": 900}
+            base_url=run.base_url, viewport={"width": 1280, "height": 900}
         )
         ctx.set_default_timeout(30_000)
         yield ctx
