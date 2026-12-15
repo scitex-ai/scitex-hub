@@ -62,6 +62,17 @@ class DeletedUserHomeTest(DeletionTestBase):
             # Assert
             ensure_workspace_sync(home, "leaver", "default")
 
+    def test_a_new_account_reusing_the_name_gets_its_home(self):
+        # Arrange
+        User.objects.create_user(
+            username="leaver", password="x"
+        )  # pragma: allowlist secret
+        home = self.workspace
+        # Act
+        ensure_workspace_sync(home, "leaver", "default")
+        # Assert
+        assert (home / "proj" / "default").is_dir()
+
     def test_project_clone_does_not_create_home(self):
         # Arrange
         project = Project(slug="study", name="Study")

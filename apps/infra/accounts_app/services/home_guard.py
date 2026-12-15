@@ -24,14 +24,16 @@ def home_refusal_reason(username: str) -> str | None:
 
     if not username:
         return "empty username"
-    if AccountDeletion.objects.filter(username=username).exists():
-        # pending / failed / completed: the account is being, or has been, removed.
-        return "account deletion in progress or completed"
     user = get_user_model().objects.filter(username=username).first()
     if user is None:
         return "user does not exist"
     if not user.is_active:
         return "user is inactive"
+    # Matched by user id, not name: a later account that reuses the name of a
+    # deleted one is a different user and gets its home as usual.
+    if AccountDeletion.objects.filter(user_id=user.pk).exists():
+        # pending / failed / completed: this account is being, or was, removed.
+        return "account deletion in progress or completed"
     return None
 
 
