@@ -176,11 +176,8 @@ urlpatterns = [
     # <path:name> so a render that keeps its own folder can be served from it; the
     # view still resolves every request through demo_library.resolve_media, which
     # allows at most one folder level and refuses anything that escapes.
-    path(
-        "internal/demos/media/<path:name>",
-        views.internal_demo_media,
-        name="internal_demo_media",
-    ),
+    path("internal/demos/media/<path:name>", views.internal_demo_media,
+         name="internal_demo_media"),
 ]
 
 # EOF

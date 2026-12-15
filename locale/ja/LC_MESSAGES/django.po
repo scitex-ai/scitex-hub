@@ -3960,8 +3960,8 @@ msgid "Add this to your MCP client configuration to use SciTeX tools remotely:"
 msgstr "SciTeX のツールをリモートで使うには、MCP クライアントの設定に次の内容を追加してください:"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Replace <code>YOUR_API_KEY</code> with a key generated below (use <em>Full Access</em> or the <em>MCP tools</em> scope)."
-msgstr "<code>YOUR_API_KEY</code> を、下で発行したキーに置き換えてください（<em>フルアクセス</em> または <em>MCP ツール</em> のスコープを使用）。"
+msgid "Replace <code>YOUR_API_KEY</code> with a key generated below. Any key works; its permissions decide which tools appear."
+msgstr "<code>YOUR_API_KEY</code> を、下で発行したキーに置き換えてください。どのキーでも使えます。表示されるツールはキーの権限で決まります。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "API Key Created: %(name)s"
@@ -4000,8 +4000,8 @@ msgid "Full Access (All permissions)"
 msgstr "フルアクセス（すべての権限）"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "MCP tools (connect Claude Desktop / Claude Code)"
-msgstr "MCP ツール（Claude Desktop / Claude Code を接続）"
+msgid "Operator host MCP (staff only)"
+msgstr "運用者向けホスト MCP（スタッフのみ）"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Read Projects"
