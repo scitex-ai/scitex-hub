@@ -207,6 +207,7 @@ def build_shell_in_allocation_cmd(
     project_slug: str = "",
     uid: int | None = None,
     gid: int | None = None,
+    home: Path | None = None,
 ) -> list[str]:
     """Build ``srun --overlap`` command to attach shell inside existing allocation."""
     import inspect
@@ -215,7 +216,7 @@ def build_shell_in_allocation_cmd(
     kwargs = dict(job_id=job_id, instance_name=instance_name, username=username)
     if "project_slug" in sig.parameters:
         kwargs["project_slug"] = project_slug
-    return as_compute_user(build_shell_in_allocation_command(**kwargs), uid, gid)
+    return as_compute_user(build_shell_in_allocation_command(**kwargs), uid, gid, home)
 
 
 # EOF

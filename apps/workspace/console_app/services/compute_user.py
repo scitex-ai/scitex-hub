@@ -84,7 +84,9 @@ def with_sbatch_identity(
     return [cmd[0], f"--uid={uid}", f"--gid={gid}", *cmd[1:]]
 
 
-def as_compute_user(cmd: list[str], uid: int | None, gid: int | None) -> list[str]:
+def as_compute_user(
+    cmd: list[str], uid: int | None, gid: int | None, home: Path | None = None
+) -> list[str]:
     """Drop to the user's uid/gid right before ``apptainer`` inside an srun step.
 
     ``srun --overlap`` from root runs the step as root, and apptainer
@@ -94,6 +96,10 @@ def as_compute_user(cmd: list[str], uid: int | None, gid: int | None) -> list[st
         return list(cmd)
     i = cmd.index("apptainer")
     drop = ["setpriv", f"--reuid={uid}", f"--regid={gid}", "--clear-groups"]
+    if home is not None:
+        # apptainer keeps instance state under $HOME: the same private home
+        # the job started the instance with, never the broker's.
+        drop += ["env", f"HOME={home}"]
     return [*cmd[:i], *drop, *cmd[i:]]
 
 

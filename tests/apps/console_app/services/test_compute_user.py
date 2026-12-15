@@ -180,6 +180,20 @@ class TestShellDrop:
         ]
 
 
+class TestShellHome:
+    def test_the_shell_uses_the_private_home_not_the_brokers(self):
+        # Arrange
+        cmd = ["srun", "--overlap", "--jobid=7", "apptainer", "exec", "x"]
+        home = compute_home(20001)
+        # Act
+        argv = as_compute_user(cmd, 20001, 20001, home)
+        # Assert
+        assert argv[3:10] == [
+            "setpriv", "--reuid=20001", "--regid=20001", "--clear-groups",
+            "env", f"HOME={home}", "apptainer",
+        ]  # fmt: skip
+
+
 class TestProvisionCommands:
     def test_one_account_script_per_node_plus_the_home(self):
         # Arrange

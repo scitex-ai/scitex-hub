@@ -351,6 +351,7 @@ class Allocation:
             project_slug=project_slug or self.project_slug,
             uid=self.uid,
             gid=self.gid,
+            home=self.host_user_dir if self.uid is not None else None,
         )
 
     def check_alive(self) -> bool:
@@ -423,6 +424,7 @@ class Allocation:
                         ],
                         self.uid,
                         self.gid,
+                        self.host_user_dir if self.uid is not None else None,
                     ),
                     capture_output=True,
                     text=True,
