@@ -13,6 +13,8 @@ rendered the abstract before its claim values existed.
 
 Readiness is decided here, where the project is made: the creation marks the
 row ``preparing`` before its first save and clears it after its last step.
+The starter run, the slowest step, now finishes after the redirect
+(project_setup_background), so the row stays ``preparing`` past the response.
 Apps reached in between get a short "Preparing your project" page that
 continues by itself (``middleware_preparing``).
 """

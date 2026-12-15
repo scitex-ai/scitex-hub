@@ -41,7 +41,7 @@ class LandingHeroCtaTest(TestCase):
         # Act
         resp = self.client.get("/landing/")
         # Assert — explicit, clearly-labeled visitor-entry button
-        assert b"Try SciTeX" in resp.content
+        assert b"Start free" in resp.content
 
     def test_hero_cta_targets_signup(self):
         # Arrange — the entry path, reversed so a route rename cannot rot this
@@ -73,7 +73,7 @@ class LandingHeroCtaTest(TestCase):
         # plan + prepaid credits, no trial or subscription; supersedes the 2026-09-12
         # "30-day Free Trial" wording). The CTA itself is the promise.
         body = resp.content
-        assert "Try SciTeX® Cloud free".encode() in body
+        assert "Free to start. No card needed.".encode() in body
 
     def test_landing_offers_sign_up(self):
         # Arrange: an anonymous visitor

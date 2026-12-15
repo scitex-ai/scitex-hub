@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 {% load static %}
-{% load i18n %}
+{% load i18n plan_facts %}
 
 {% block title %}{% trans "Spend controls - Settings - SciTeX Hub" %}{% endblock %}
 {% block extra_css %}
@@ -76,7 +76,7 @@
 
                 <div class="settings-card" data-spend-section="summary">
                     <h2>{% blocktrans with period=status.snapshot.period %}This month ({{ period }}){% endblocktrans %}
-                        {% if status.snapshot.provisional %}<span class="spend-badge" title="{% trans 'An estimate until full usage metering is live.' %}">{% trans "estimate" %}</span>{% endif %}
+                        {% if status.snapshot.provisional %} <span class="spend-badge" title="{% trans 'An estimate until full usage metering is live.' %}">{% trans "estimate" %}</span>{% endif %}
                         {% if status.mode == 'shadow' %}<span class="spend-badge">{% trans "shadow mode: not enforced" %}</span>{% endif %}
                     </h2>
                     <p>
@@ -97,8 +97,8 @@
                                 <tr data-spend-line="{{ line.resource }}">
                                     <td>{{ line.label }}</td>
                                     <td>{{ line.quantity }} {{ line.unit }}</td>
-                                    <td class="num">${{ line.amount_usd|floatformat:4 }}</td>
-                                    <td>{{ line.source }}{% if line.estimate %}<span class="spend-badge">{% trans "estimate" %}</span>{% endif %}<div class="spend-note">{{ line.note }}</div></td>
+                                    <td class="num">{{ line.amount_usd|usd }}</td>
+                                    <td>{{ line.source }}{% if line.estimate %} <span class="spend-badge">{% trans "estimate" %}</span>{% endif %}<div class="spend-note">{{ line.note }}</div></td>
                                 </tr>
                             {% endfor %}
                             {% if status.snapshot.compute_credit_usd %}
@@ -123,7 +123,7 @@
                         {% else %}
                             {% blocktrans with cap=status.cap_usd|floatformat:2 %}Your cap is ${{ cap }}.{% endblocktrans %}
                         {% endif %}
-                        {% blocktrans with max=status.terms.max_cap_usd|floatformat:2 default=status.terms.default_cap_usd|floatformat:2 %}Plan default ${{ default }}; you can set anything from $0 to ${{ max }}.{% endblocktrans %}
+                        {% blocktrans with min=0|floatformat:2 max=status.terms.max_cap_usd|floatformat:2 default=status.terms.default_cap_usd|floatformat:2 %}Plan default ${{ default }}; you can set anything from ${{ min }} to ${{ max }}.{% endblocktrans %}
                     </p>
                     <form method="post" action="{% url 'spend_app:set_cap' %}" class="spend-cap-form" data-spend-cap-form>
                         {% csrf_token %}
