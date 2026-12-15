@@ -76,6 +76,8 @@ def _scan_targets() -> list[Path]:
     """Public-facing templates and views that a visitor's price could come from."""
     targets: list[Path] = []
     targets.extend((PUBLIC_APP / "templates").rglob("*.html"))
+    # The legal texts are Markdown templates (legal/v2/*.md) and state prices too.
+    targets.extend((PUBLIC_APP / "templates").rglob("*.md"))
     targets.extend((PUBLIC_APP / "views").rglob("*.py"))
     # Settings > Billing and Spend state plan prices, caps and credit too
     # (beta review 2026-12-15): they read plan_facts, never a literal.

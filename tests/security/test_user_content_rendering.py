@@ -389,8 +389,6 @@ class TestUserContentOverHttp(TestCase):
         ) == (200, "text/plain; charset=utf-8", SANDBOX_CSP, "nosniff")
 
 
-
-
 class TestSharedChatSession(TestCase):
     def test_shared_session_message_has_no_active_markup(self):
         # Arrange
@@ -443,14 +441,24 @@ def _apps_python():
     ]
 
 
+# Markdown the Hub itself authors (no user input reaches it) may be rendered
+# directly. Each entry renders only its own templates.
+_HUB_AUTHORED_MARKDOWN = {
+    # Terms of Use / Privacy Policy, from public_app/legal/v2/*.md; the only
+    # variables are plan facts read from the Hub's pricing catalogue.
+    "apps/infra/public_app/legal_v2.py",
+}
+
+
 def test_markdown_is_rendered_only_by_the_shared_renderer():
     # Arrange
     sources = _apps_python()
+    allowed = {_HELPER} | _HUB_AUTHORED_MARKDOWN
     # Act
     offenders = [
         f.path
         for f in sources
-        if f.path != _HELPER and _MARKDOWN_CALL.search(f.text(errors="replace"))
+        if f.path not in allowed and _MARKDOWN_CALL.search(f.text(errors="replace"))
     ]
     # Assert
     assert offenders == []
