@@ -53,6 +53,6 @@ def test_auth_location_is_internal_and_targets_the_bridge_view():
     bodies = _location_body(text, "location = /_auth/ws-ssh")
     # Assert
     assert bodies and all(
-        "internal;" in b and "/apps/workspace/api/ssh-bridge/authorize/" in b
+        "internal;" in b and "/apps/workspace/ssh-bridge/authorize/" in b
         for b in bodies
     )

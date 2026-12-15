@@ -19,9 +19,11 @@ urlpatterns = [
     path("stop/", views.stop_workspace, name="stop"),
     path("api/status/", views.workspace_status_api, name="status_api"),
     path("api/exec/", views.exec_command, name="exec"),
-    # nginx auth_request target for the SSH-over-WebSocket bridge (/ws/ssh/)
+    # nginx auth_request target for the SSH-over-WebSocket bridge (/ws/ssh/).
+    # Not under api/: it is an nginx subrequest answering 204/401, not part of
+    # the Hub API surface (config/api_surface.py).
     path(
-        "api/ssh-bridge/authorize/",
+        "ssh-bridge/authorize/",
         views.ssh_bridge_authorize,
         name="ssh_bridge_authorize",
     ),

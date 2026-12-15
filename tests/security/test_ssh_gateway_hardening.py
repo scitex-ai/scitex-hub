@@ -31,7 +31,7 @@ from apps.infra.workspace_app.services.ssh_gateway import (
 pytestmark = [pytest.mark.security]
 
 PASSWORD = "Correct-horse-1!"  # pragma: allowlist secret
-BRIDGE_URL = "/apps/workspace/api/ssh-bridge/authorize/"
+BRIDGE_URL = "/apps/workspace/ssh-bridge/authorize/"
 
 
 class Gateway:
