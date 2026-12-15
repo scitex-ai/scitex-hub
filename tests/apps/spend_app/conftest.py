@@ -8,6 +8,33 @@ from django.core.cache import cache
 from django.utils import timezone
 
 
+@pytest.fixture
+def no_included_credit(monkeypatch):
+    """The paid plans' included compute credit set to 0, for tests that pin the
+    cap, alert and invoicing MECHANICS with cents-sized workloads.
+
+    Since the beta decision (2026-12-15) the monthly plans' included credit is
+    live, so it offsets usage first; these tests isolate the cap from that
+    offset. ``test_included_credit_offsets_usage_before_the_cap`` pins the
+    offset itself.
+    """
+    import copy
+
+    from apps.infra.spend_app.services import catalog
+
+    original = catalog._pricing
+
+    def without_credit():
+        data = copy.deepcopy(original())
+        for row in data["published_prices"]:
+            credit = row.get("attributes", {}).get("included_compute_credit")
+            if row.get("category") == "subscription" and credit:
+                credit["amount"] = 0
+        return data
+
+    monkeypatch.setattr(catalog, "_pricing", without_credit)
+
+
 @pytest.fixture(autouse=True)
 def _fresh_cache():
     cache.clear()

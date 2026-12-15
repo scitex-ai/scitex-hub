@@ -271,6 +271,12 @@ def signup(request):
                     pass
             PendingSignup.objects.create(user=user, email=email, plan=signup_plan)
 
+            # Only a NEW account reaches here (every collision branch returned
+            # above), so the funnel counts each signup exactly once.
+            from ..onboarding import begin_signup
+
+            begin_signup(user, email, source="email")
+
             # No Gitea or Linux account yet: those are created when the
             # address is verified and the account becomes active
             # (accounts_app.signals.create_user_profile).
@@ -453,12 +459,28 @@ def login_view(request):
                 response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
                 return response
 
-            pending_redirect = _resume_pending_signup_on_signin(
-                request, username, password
-            )
-            if pending_redirect is not None:
-                return pending_redirect
-            messages.error(request, "Invalid username or password.")
+            from ..login_throttle import client_ip, retry_after
+
+            wait = retry_after(username, client_ip(request))
+            if not wait:
+                # Checks the password of a pending signup itself, so it runs
+                # only while the sign-in throttle would let the attempt
+                # through.
+                pending_redirect = _resume_pending_signup_on_signin(
+                    request, username, password
+                )
+                if pending_redirect is not None:
+                    return pending_redirect
+            if wait:
+                # Same text whether or not the account exists.
+                minutes = max(1, (wait + 59) // 60)
+                messages.error(
+                    request,
+                    "Too many failed sign-in attempts. Try again in "
+                    f"{minutes} minute{'s' if minutes != 1 else ''}.",
+                )
+            else:
+                messages.error(request, "Invalid username or password.")
     else:
         form = LoginForm()
 

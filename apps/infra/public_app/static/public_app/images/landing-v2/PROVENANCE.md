@@ -43,6 +43,15 @@ normal control; only faithful resize/compression followed the privacy filter.
 This records actual interface state, not complete backend feature health or
 production availability.
 
+### Agent Container slide removed (2026-12-16)
+
+The Agent Container capture showed the cached agent roster, whose names are
+internal. It is no longer published on the public landing: its entry was removed
+from `product-captures-eleven-apps-20261103.json` (which now indexes ten
+applications and thirty renditions; the file name is kept for stable
+references) and the `agent-container-20261102-*` renditions were deleted. The
+historical manifests below still describe the capture as it was taken.
+
 ## Nine leaf application capture set
 
 `product-captures-nine-apps-20261103.json` indexes the nine leaf applications:

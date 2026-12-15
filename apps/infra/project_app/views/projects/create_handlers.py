@@ -149,28 +149,57 @@ def handle_template_creation(request, project, manager, template_type):
         )
         return False
 
+    seeded_root = None
     if template_type == "minimal":
         from apps.infra.project_app.services.first_project_samples import (
-            record_first_project_run,
             try_seed_first_project_samples,
         )
 
         root = manager.get_project_root_path(project) or path
-        # The sample claim gets real lineage: the starter script runs once,
-        # recorded in the project's own store, before the scaffold is published.
         if try_seed_first_project_samples(root):
-            record_first_project_run(request, project, root)
+            seeded_root = root
 
     if getattr(project, "_template_scaffold_pending", False) and not _publish(
         request, path, f"Initialize {label} template", label
     ):
         return False
 
+    if seeded_root is not None:
+        # The sample claim gets real lineage: the starter script runs once,
+        # recorded in the project's own store. It takes ~10 s and never fails
+        # a creation, so the view finishes it after the redirect
+        # (project_setup_background) and publishes what it made.
+        project._finish_setup = _starter_run_then_publish(
+            request, project, seeded_root, path
+        )
+
     messages.success(
         request,
         f'Project "{project.name}" created with the {label} template',
     )
     return True
+
+
+def _starter_run_then_publish(request, project, root, project_dir):
+    """The deferred starter run, then its figure and claims pushed to the repository."""
+    from apps.infra.project_app.services.first_project_samples import (
+        first_project_run_step,
+    )
+    from apps.infra.project_app.services.git_service import git_commit_and_push
+
+    run = first_project_run_step(request, project, root)
+
+    def step():
+        run()
+        if not (Path(project_dir) / ".git").is_dir():
+            return
+        published, detail = git_commit_and_push(
+            project_dir, "Add the example analysis results", branch="HEAD"
+        )
+        if not published:
+            logger.error("Publishing the starter run failed: %s", detail)
+
+    return step
 
 
 def handle_git_clone(request, project, manager, git_url):
