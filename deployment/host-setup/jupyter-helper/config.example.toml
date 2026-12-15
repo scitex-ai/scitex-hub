@@ -14,6 +14,13 @@ uid_min = 20000           # hub ComputeIdentity uids (SCITEX_HUB_COMPUTE_UID_BAS
 uid_max = 999999
 gid_min = 1000000         # project groups sxp-<id> (SCITEX_HUB_PROJECT_GID_BASE)
 gid_max = 1999999
+# Optional. Extra peer uids served besides hub_uid: [0] where the hub's terminal
+# broker runs as root (it submits workspace jobs as the user's compute uid).
+# client_uids = [0]
+# Optional. ensure_identity also creates <compute_home_root>/scitex-u<uid>
+# (0700, owned by the uid); = the hub's SCITEX_HUB_COMPUTE_HOME_ROOT.
+# The directory must be root-owned and not group/other-writable.
+# compute_home_root = "/storage/cool/compute-homes"
 node = "scitex-compute-03"
 partition = "express"
 

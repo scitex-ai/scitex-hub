@@ -89,4 +89,4 @@ def test_compute_home_is_the_identitys_own_home(cara_with_compute_identity):
     # Act
     path = _volumes_by_key(user)["compute-home"]["path"]
     # Assert
-    assert path.endswith("cara-compute")
+    assert path.endswith("/scitex-u61001")

@@ -92,6 +92,9 @@ services:
       - /var/spool/slurmctld:/var/spool/slurmctld:ro
       # Mount host passwd for SLURM UID synchronization (prevents "Security violation" errors)
       - /etc/passwd:/host/etc/passwd:ro
+      # Host groups too: a compute uid is never issued over a host account or
+      # group (services/host_accounts.py, audit_compute_uids).
+      - /etc/group:/host/etc/group:ro
 
       # TypeScript compiled JS output - Docker only, never syncs to host
       - /app/.jsbuild
@@ -510,6 +513,9 @@ services:
       - /var/log/slurm:/var/log/slurm
       # Mount host passwd for SLURM UID synchronization
       - /etc/passwd:/host/etc/passwd:ro
+      # Host groups too: a compute uid is never issued over a host account or
+      # group (services/host_accounts.py, audit_compute_uids).
+      - /etc/group:/host/etc/group:ro
       # The local bibliographic databases, SAME sources and targets as the
       # django service above. warm_public_status_cache runs HERE (celery beat
       # -> this worker) and computes the public /status/ page's verdicts by

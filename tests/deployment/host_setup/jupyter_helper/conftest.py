@@ -38,11 +38,11 @@ echo "groupadd $gid $name" >> "@LOG@/calls"
 echo "$name:x:$gid:" >> "@ETC@/group"
 """,
     "useradd": r"""
-uid=""; gid=""; home=""; shell=""; name=""
+uid=""; gid=""; home=""; shell=""; name=""; comment=""
 while [ $# -gt 0 ]; do case "$1" in -u) uid="$2"; shift 2;; -g) gid="$2"; shift 2;;
- -d) home="$2"; shift 2;; -s) shell="$2"; shift 2;; -c) shift 2;; --system|-M) shift;; *) name="$1"; shift;; esac; done
+ -d) home="$2"; shift 2;; -s) shell="$2"; shift 2;; -c) comment="$2"; shift 2;; --system|-M) shift;; *) name="$1"; shift;; esac; done
 echo "useradd $uid $name" >> "@LOG@/calls"
-echo "$name:x:$uid:$gid::$home:$shell" >> "@ETC@/passwd"
+echo "$name:x:$uid:$gid:$comment:$home:$shell" >> "@ETC@/passwd"
 """,
     "passwd": r"""
 if [ "$1" = "-l" ]; then echo "$2" >> "@ETC@/locked"; echo "passwd -l $2" >> "@LOG@/calls"; exit 0; fi

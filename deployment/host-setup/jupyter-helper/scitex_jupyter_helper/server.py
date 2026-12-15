@@ -94,7 +94,7 @@ def handle(cfg: Config, state: State, conn: socket.socket) -> None:
     uid, pid = peer_uid_pid(conn)
     entry: dict = {"ts": round(time.time(), 3), "peer_uid": uid, "peer_pid": pid}
     try:
-        if uid != cfg.hub_uid:
+        if uid != cfg.hub_uid and uid not in cfg.client_uids:
             raise HelperError("forbidden")
         verb, req = parse_request(read_request(conn))
         entry["verb"] = verb

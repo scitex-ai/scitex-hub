@@ -9,3 +9,6 @@ class ConsoleAppConfig(AppConfig):
     def ready(self):
         # Membership/project changes stop JupyterLab sessions that lost access.
         from .services.jupyter_lab import _hooks  # noqa: F401
+
+        # Startup report of compute uids that collide with host accounts.
+        from . import checks  # noqa: F401

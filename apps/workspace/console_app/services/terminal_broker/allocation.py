@@ -224,6 +224,12 @@ class Allocation:
             bind_error = foreign_bind_error(self, script_content)
             if bind_error:
                 raise RuntimeError(bind_error)
+            if self.uid is not None:
+                from ..compute_user import wrap_script_with_dirs
+
+                script_content = wrap_script_with_dirs(
+                    script_content, [self.host_project_dir]
+                )
 
             # 2. Write script to shared volume (accessible by both Docker and host)
             # Docker writes here; sbatch reads from here (Docker path).

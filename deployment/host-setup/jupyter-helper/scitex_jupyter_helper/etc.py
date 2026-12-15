@@ -18,6 +18,7 @@ class PasswdEntry:
     gid: int
     home: str
     shell: str
+    comment: str = ""
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,7 @@ def passwd(etc: Path) -> list[PasswdEntry]:
     out = []
     for f in _lines(etc / "passwd"):
         if len(f) >= 7 and f[2].isdigit() and f[3].isdigit():
-            out.append(PasswdEntry(f[0], int(f[2]), int(f[3]), f[5], f[6]))
+            out.append(PasswdEntry(f[0], int(f[2]), int(f[3]), f[5], f[6], f[4]))
     return out
 
 
