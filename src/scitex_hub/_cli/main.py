@@ -10,6 +10,7 @@ from scitex_hub._logging import get_console
 
 from .. import __version__
 from .._dev_preview._cli import dev_preview
+from .._uptime._cli import uptime
 from ._click_compat import (
     HAS_CLI_HELPERS,
     register_error_redirect,
@@ -168,6 +169,9 @@ main.add_command(mcp)
 # every 2 min on compute-03 (see scitex_hub._jobs). Service, like docker/mcp:
 # it operates infrastructure, not project data.
 main.add_command(dev_preview)
+# Off-host uptime probe (scitex_hub._uptime): runs on a host other than the
+# hub and mails the ops profile when the public health URL stops answering.
+main.add_command(uptime)
 main.add_command(dev)
 main.add_command(context_group, "context")
 
