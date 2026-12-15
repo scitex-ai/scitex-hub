@@ -67,6 +67,14 @@ SCITEX_API_ENABLED_OPERATIONS = (
     "clew.claims.get",
     "clew.claims.create",
     "clew.claims.validate",
+    # short Python jobs on the isolated platform (scitex-hpc; runner:
+    # console_app.services.light_jobs, 503 unless SCITEX_HUB_LIGHT_JOBS_ENABLED
+    # and the host helper are configured)
+    "compute.jobs.list",
+    "compute.jobs.get",
+    "compute.jobs.create",
+    "compute.jobs.cancel",
+    "compute.jobs.tail",
     # datasets: open public datasets (scitex-dataset)
     "dataset.datasets.list",
     "dataset.datasets.get",

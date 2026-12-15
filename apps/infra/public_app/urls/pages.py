@@ -22,6 +22,15 @@ from ..views import api_reference
 urlpatterns = [
     # SEO files
     path("robots.txt", views.robots_txt, name="robots_txt"),
+    # Agent discovery (llmstxt.org; MCP server card), generated from the
+    # operation catalogue. Files, so no trailing slash.
+    path("llms.txt", api_reference.llms_txt, name="llms_txt"),
+    path("llms-full.txt", api_reference.llms_full_txt, name="llms_full_txt"),
+    path(
+        ".well-known/mcp.json",
+        api_reference.mcp_server_card,
+        name="mcp_server_card",
+    ),
     # Landing
     path("", views.index, name="index"),
     path("landing/", views.index, name="landing"),
@@ -90,6 +99,18 @@ urlpatterns = [
     # API and skills reference: one URL shape for both, keyed by the
     # providing distribution (scitex-sdk api_docs_path / skill_docs_path).
     path("docs/api/", api_reference.api_index, name="api_index"),
+    # The page the legacy routes' Deprecation/Link headers name (scitex-sdk
+    # api_deprecation.DEFAULT_DOC), at exactly that address; before the
+    # <distribution> route, which would read it as a package.
+    path(
+        "docs/api/deprecations",
+        api_reference.api_deprecations,
+        name="api_deprecations",
+    ),
+    path(
+        "docs/api/deprecations/",
+        RedirectView.as_view(pattern_name="public_app:api_deprecations"),
+    ),
     path(
         "docs/api/catalog.json",
         api_reference.api_catalog_json,
@@ -149,7 +170,6 @@ urlpatterns = [
     path("status/", views.public_status_view, name="public-status"),
     path("server-status/", views.server_status, name="server_status"),
     path("healthz/", views.healthz, name="healthz"),
-
     # SciTeX API Key Management
     path("api-keys/", views.scitex_api_keys, name="scitex_api_keys"),
     # Release Notes

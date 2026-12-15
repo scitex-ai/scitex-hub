@@ -15,14 +15,29 @@ body. Change an example only together with its route.
             <code>{{ base }}</code>, and answers with JSON.
         {% endblocktrans %}
     </p>
+    {% url 'public_app:llms_txt' as llms_url %}
+    {% url 'public_app:api_catalog_json' as catalog_url %}
+    {% url 'public_app:mcp_server_card' as mcp_card_url %}
+    <p>
+        {% blocktrans trimmed %}
+            Scripts and AI agents are welcome users of this API; the only limits are the rate limits
+            described under Errors. An agent can start from
+            <a href="{{ llms_url }}"><code>{{ llms_url }}</code></a> (every operation, auth and the
+            rules below, as plain text), the machine-readable
+            <a href="{{ catalog_url }}"><code>catalog.json</code></a>, or the MCP server card at
+            <a href="{{ mcp_card_url }}"><code>{{ mcp_card_url }}</code></a>.
+        {% endblocktrans %}
+    </p>
 </section>
 <section id="create-key" class="api-section">
     <h3>{% trans "1. Create an API key" %}</h3>
     <p>
         {% blocktrans trimmed %}
             Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default
-            scope, <em>Read everything you can see</em>. Add <em>MCP tools</em> if an agent will
-            connect over MCP. The key starts with <code>scitex_</code> and is shown only once.
+            scope, <em>Read everything you can see</em>. To create or change things, also tick the
+            write permissions you need, for example <em>Create and edit projects</em>. The same key
+            works over MCP; no extra scope is needed. The key starts with <code>scitex_</code> and is
+            shown only once.
         {% endblocktrans %}
     </p>
     <p>
@@ -103,11 +118,60 @@ body. Change an example only together with its route.
         </div>
     </div>
 </section>
+<section id="first-write" class="api-section">
+    <h3>{% trans "Writes need an Idempotency-Key" %}</h3>
+    <p>
+        {% blocktrans trimmed %}
+            Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> under
+            <code>/api/v1/</code> must carry an <code>Idempotency-Key</code> header: any unique string,
+            for example a UUID. Without it the call answers <code>400</code>
+            <code>idempotency_key_required</code>. Sending the same key with the same body again
+            replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a
+            second time, so a retry after a timeout is safe. The same key with a different body
+            answers <code>409</code>. This call needs a key with <em>Create and edit projects</em>.
+        {% endblocktrans %}
+    </p>
+    <div class="api-example">
+        <div class="api-example-header">
+            <span class="method method-post">POST</span>
+            <code>/api/v1/hub/projects</code>
+        </div>
+        <div class="api-example-body">
+            <pre data-api-write-example data-expect-status="201"><code>curl -X POST {{ base }}/api/v1/hub/projects \
+  -H "Authorization: Bearer $SCITEX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 6f1d2c9e-first-project" \
+  -d '{"name": "my-first-project"}'</code></pre>
+        </div>
+    </div>
+</section>
+<section id="clients" class="api-section">
+    <h3>{% trans "Python client and command line" %}</h3>
+    <p>
+        {% blocktrans trimmed %}
+            <code>pip install scitex-sdk</code> gives a small client that calls any operation by its id
+            (listed in the reference and in <code>catalog.json</code>). It reads the key from
+            <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> to every write.
+        {% endblocktrans %}
+    </p>
+    <div class="api-example">
+        <div class="api-example-body">
+            <pre><code class="language-python">from scitex_sdk.app.api_client import ApiClient
+
+api = ApiClient("{{ base }}")  # key from $SCITEX_API_KEY
+api.call("hub.projects.create", name="my-first-project")
+api.call("hub.projects.list", limit=5)</code></pre>
+            <pre><code>export SCITEX_API_URL={{ base }}
+scitex-sdk api call hub.projects.list -p limit=5</code></pre>
+        </div>
+    </div>
+</section>
 <section id="mcp" class="api-section">
     <h3>{% trans "4. Connect an agent over MCP" %}</h3>
     <p>
         {% blocktrans trimmed %}
-            The hosted MCP endpoint serves the same operations as tools, filtered by the key's scopes.
+            The hosted MCP endpoint serves the same operations as tools. Any API key works; its scopes
+            decide which tools appear, so a read-only key lists only read tools.
         {% endblocktrans %}
     </p>
     <div class="api-example">
@@ -134,6 +198,13 @@ body. Change an example only together with its route.
             Errors use HTTP status codes and an RFC 9457 <code>application/problem+json</code> body:
             <code>401</code> missing or invalid key, <code>403</code> the key lacks a scope,
             <code>404</code> no such resource, <code>429</code> rate limit reached.
+        {% endblocktrans %}
+    </p>
+    <p>
+        {% blocktrans trimmed %}
+            Rate limits are reported on responses in the <code>RateLimit-Policy</code> and
+            <code>RateLimit</code> headers. Over the limit the answer is <code>429</code> with a
+            <code>Retry-After</code> header: wait that many seconds, then retry.
         {% endblocktrans %}
     </p>
     <div class="api-example">
