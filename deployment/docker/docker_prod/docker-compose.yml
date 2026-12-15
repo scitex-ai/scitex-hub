@@ -137,6 +137,10 @@ services:
       - SCITEX_OROCHI_AGENTS_DIR=/app/agents-orochi
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_ENV=prod
+      # The WebSocket SSH bridge connects for many users: exempt it from the
+      # per-address SSH limits (usernames are still banned; nginx requires a
+      # Hub session/API key for the bridge). See docs/ops/ssh-gateway.md.
+      - SCITEX_HUB_SSH_GATEWAY_TRUSTED_PROXIES=ws_ssh_proxy
       - SCITEX_HUB_OIDC_RSA_PRIVATE_KEY_FILE=/run/secrets/scitex-hub-oidc-rsa-key
       - PYTHONPATH=/home/scitex/.local/lib/python3.11/site-packages:/app
       - CROSSREF_LOCAL_DB=/data/crossref/crossref.db
@@ -653,7 +657,8 @@ services:
       start_period: 30s
 
   # WebSocket to SSH Proxy - Enables SSH access via Cloudflare Tunnel
-  # Users connect with: ssh -o ProxyCommand='websocat wss://scitex.ai/ws/ssh/' user@localhost
+  # nginx admits /ws/ssh/ only with a Hub session or API key; client setup in
+  # docs/ops/ssh-gateway.md. Never publish 8022: that would skip the gate.
   ws_ssh_proxy:
     build:
       context: ../ws_ssh_proxy
