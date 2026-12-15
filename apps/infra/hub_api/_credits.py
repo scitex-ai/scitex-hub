@@ -192,11 +192,28 @@ def get_credits(call) -> dict:
             "cap_reached": free_cap.free_cap_reached(),
             "resets_at": free_cap.resets_at_text(),
         },
+        # The monthly cap on usage beyond the included credit
+        # (hub.spend-caps.get / update for details and to change it).
+        "spend_cap": _spend_cap(user),
         "free_grant_requires_verified_email": True,
         "email_verified": grants.is_email_verified(user),
         "purchase_available": config.purchases_enabled(),
         "billing_url": request.build_absolute_uri(billing) if request else billing,
     }
+
+
+def _spend_cap(user) -> dict:
+    from ._spend_caps import serialize
+
+    cap = serialize(user)
+    keys = (
+        "monthly_cap_usd",
+        "max_cap_usd",
+        "overage_usd",
+        "cap_reached",
+        "overage_metered",
+    )
+    return {k: cap[k] for k in keys}
 
 
 # ------------------------------------------------------------------ entries

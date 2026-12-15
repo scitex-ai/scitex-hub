@@ -144,7 +144,7 @@ class HubProjectExportTest(TestCase):
         # Assert
         assert (response.status_code, response.json()["code"]) == (
             404,
-            "api.not_found",
+            "api.unknown_project",
         )
 
     def test_a_token_without_projects_read_is_forbidden(self):
