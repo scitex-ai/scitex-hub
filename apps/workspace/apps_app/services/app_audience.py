@@ -25,7 +25,6 @@ from __future__ import annotations
 import logging
 from functools import lru_cache
 
-from django.db import DatabaseError
 from django.db.models import Q
 from django.http import Http404
 
@@ -48,12 +47,7 @@ def manifest_restricted_app_names() -> set[str]:
 def _recorded() -> set[str]:
     from ..models import AppAudience
 
-    try:
-        return set(AppAudience.objects.values_list("app_name", flat=True))
-    except DatabaseError:
-        # Table not migrated yet: manifest restrictions still apply.
-        logger.exception("[app_audience] cannot read audience records")
-        return set()
+    return set(AppAudience.objects.values_list("app_name", flat=True))
 
 
 def restricted_app_names() -> set[str]:
@@ -86,13 +80,25 @@ def _granted(user, names: set[str]) -> set[str]:
 
 
 def hidden_app_names(user) -> frozenset[str]:
-    """Names of the apps ``user`` may not see (empty for most deployments)."""
-    restricted = restricted_app_names()
-    if not restricted or _is_operator(user):
+    """Names of the apps ``user`` may not see (empty for most deployments).
+
+    Never raises: it runs on every page (chrome) and every app request. When
+    the audience records cannot be read, the apps whose manifest restricts
+    them stay hidden (fail closed) and a recorded-only restriction is
+    skipped, the same as a deployment whose table is not migrated yet.
+    """
+    if _is_operator(user):
         return frozenset()
-    if user is None or not getattr(user, "is_authenticated", False):
-        return frozenset(restricted)
-    return frozenset(restricted - _granted(user, restricted))
+    try:
+        restricted = restricted_app_names()
+        if not restricted:
+            return frozenset()
+        if user is None or not getattr(user, "is_authenticated", False):
+            return frozenset(restricted)
+        return frozenset(restricted - _granted(user, restricted))
+    except Exception:
+        logger.exception("[app_audience] cannot resolve app visibility")
+        return frozenset(manifest_restricted_app_names())
 
 
 def can_see_app(user, name: str) -> bool:
@@ -156,9 +162,14 @@ def api_owner_map(refs) -> dict[str, tuple[str, ...]]:
     """
     from apps.infra.workspace_app.registry import get_all_modules
 
+    from .plugin_apps import _HUB_DISTRIBUTION
+
+    # The hub's own distribution ships every built-in app and the platform
+    # API; restricting one built-in must never close the whole platform API.
+    host = _canonical(_HUB_DISTRIBUTION)
     by_dist: dict[str, list[str]] = {}
     for module in get_all_modules():
-        if module.pip_package:
+        if module.pip_package and _canonical(module.pip_package) != host:
             by_dist.setdefault(_canonical(module.pip_package), []).append(module.name)
     owners = {}
     for ref in refs:

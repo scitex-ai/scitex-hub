@@ -421,6 +421,14 @@ class ApiOwnerMapTest(_AudienceCase):
         # Assert
         assert owners == {"acme": (APP,)}
 
+    def test_the_hub_own_api_belongs_to_no_app(self):
+        # Arrange: built-in apps ship in the hub's own distribution.
+        refs = [SimpleNamespace(name="hub", distribution="scitex-hub")]
+        # Act
+        owners = api_owner_map(refs)
+        # Assert
+        assert owners == {}
+
 
 class AppAudienceCommandTest(_AudienceCase):
     """``manage.py app_audience`` is the admin's tool for the record."""

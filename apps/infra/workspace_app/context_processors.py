@@ -67,7 +67,9 @@ def workspace_context(request):
         ):
             has_panes = True
 
-    hidden = _hidden_apps(getattr(request, "user", None))
+    from apps.workspace.apps_app.services.app_audience import hidden_app_names
+
+    hidden = hidden_app_names(getattr(request, "user", None))
     all_modules = [m for m in get_all_modules() if m.name not in hidden]
     modules = _filter_modules_for_user(request, all_modules)
 
@@ -235,27 +237,6 @@ def _is_org_profile_path(path: str) -> bool:
         return Organization.objects.filter(slug=first).exists()
     except Exception:
         return False
-
-
-def _hidden_apps(user) -> frozenset:
-    """Apps this user may not see (per-app visibility), for the chrome only.
-
-    Never raises: a context processor that raises would 500 every page. On a
-    failure the apps that restrict themselves in their manifest stay hidden
-    (fail closed); app routes are enforced separately by AppAudienceMiddleware.
-    """
-    from apps.workspace.apps_app.services.app_audience import (
-        hidden_app_names,
-        manifest_restricted_app_names,
-    )
-
-    try:
-        return hidden_app_names(user)
-    except Exception:
-        logger.exception("[workspace] Could not resolve app visibility")
-        if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
-            return frozenset()
-        return frozenset(manifest_restricted_app_names())
 
 
 def _filter_modules_for_user(request, modules):
