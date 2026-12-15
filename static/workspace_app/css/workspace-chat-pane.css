@@ -247,10 +247,8 @@
   padding: 0 !important;
 }
 
-/* Kill all BR-based spacing and streaming preview gaps */
-#pane-chat .stx-shell-ai-msg br + br {
-  display: none;
-}
+/* Runs of breaks are collapsed by markdown-render.ts (collapseBreaks); a
+   "br + br" rule here hid every break after the first in a paragraph. */
 
 /* Streaming preview + segments: compact paragraphs */
 #pane-chat .ai-md-streaming p,

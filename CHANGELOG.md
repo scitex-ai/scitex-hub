@@ -11,6 +11,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Tenant Clew stores follow Clew schema upgrades at deploy time.
+  `manage.py migrate_tenant_stores` adds newly declared fields to every
+  tenant store as the store owner (scitex-dev `migrate_stores`, now
+  required at >= 0.72.0). Every dev and prod entrypoint runs it after
+  `manage.py migrate` and before serving; a store it cannot migrate stops
+  the boot. Before this, Clew 0.55's `claims_rows.source_references` broke
+  the Writer compile on existing projects until the column was added by
+  hand.
+
+- Project copy: the owner of a project can give an account (or themselves,
+  as `<name>-copy`) a private copy from Settings → Copy to…. The copy has
+  every branch and tag, every working-tree file (uncommitted edits,
+  `data/`, Live Paper bundles) and no collaborators; the source is only
+  read. The target's project and storage quotas are checked against the
+  full size first; symlinks leaving the project and nested repository data
+  are left out and listed. Progress shows on a status page; each copy is
+  recorded (`ProjectCopy`).
+
+- Dock favorites: the dock is a 4-column grid, and apps a user pins
+  (Add to Favorites in an app's menu on Home) fill a second row above the
+  dock apps, up to four, saved per user on the server. A long-press or
+  right-click on a favorite in the dock unpins it.
+- Account switching from the header menu between accounts a person has
+  linked on the new Linked accounts page (`/auth/accounts/`). Linking needs
+  both accounts' passwords (and a second factor when an account has one); a
+  password change ends the link; switching is a CSRF-protected POST that
+  rotates the session and is written to an audit log
+  (`AccountSwitchEvent`); staff and superuser accounts are never entered
+  without their password.
+
+### Changed
+
+- The dock holds four apps per row (was five).
+
+- Review tickets (Agentic Journal) now run on `scitex-agentic-journal`'s
+  `open_review` domain (>=0.4.0): ticket types, statuses, who may open,
+  reply, address and resolve, claim checks, agent/human attribution and
+  submissions are decided there. The hub keeps the screens, the API and the
+  storage on its issue tables (`HubReviewStore`); endpoints and answers are
+  unchanged. The hub checks open-review contract 1.0 at startup and refuses
+  to start against a leaf that does not offer it.
+
+### Fixed
+
+- A new "SciTeX Minimal" project's sample claim traces back to its data.
+  The starter is now scitex-template's starter pipeline: `data/sample.csv`,
+  its config and `scripts/analyze_sample.py`, one `@stx.session` run that
+  draws the figure, saves a summary and registers the abstract's two numbers
+  as claims. At creation the Hub runs it once, as a normal Python run in the
+  project bound to the project's own Clew store (minimal environment: the
+  store DSN and scope, no Hub settings). In the Live Paper the numbers
+  (`\vclaim`) are then "Supported by evidence", with the graph
+  data/sample.csv -> run -> results/sample_summary.json. Without a project
+  store nothing runs and the abstract keeps plain numbers. The static
+  figure and abstract payloads are gone; the figure comes from the run.
+
+- The Recommended "SciTeX Minimal" template creates the project again
+  (#1273). Gitea's post_save clone seeded the generic Writer structure into
+  the new project's path, and the template step then refused that path as
+  "already exists"; only the research template was exempt. Every template
+  creation now flags the clone as the template's, the scaffold is written into
+  it and published to the repository, like the research template.
+- A failed creation leaves nothing behind (#1274): the row, its Gitea
+  repository and the working tree are removed on every failure path
+  (unexpected exceptions included), and `/new/` comes back with the name,
+  description, visibility and tab the user chose and the reason. A folder at
+  the target path that no project owns is moved aside to
+  `data/users/<owner>/.project-leftovers/` before creating, and the name check
+  reports it (`"leftover": true`) instead of calling the name simply free.
+- `/new/` shows a progress panel with elapsed seconds while the creation runs,
+  says so when it runs long, and blocks a second submit; the git calls in the
+  creation path are time-bounded.
+- New CI workflow `project-create-every-template` creates a project from every
+  tab `/new/` offers against a throwaway Gitea
+  (`scripts/testing/start_test_gitea.sh`) and the released template packages,
+  on every PR and nightly, so a template cannot silently break again.
+
 ### Changed
 
 - Outgoing mail follows the per-purpose routing policy of 2026-11-27

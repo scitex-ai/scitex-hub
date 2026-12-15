@@ -1,7 +1,7 @@
 {% extends "global_base.html" %}
 
 {% load static landing_i18n %}
-{% load i18n %}
+{% load i18n plan_facts %}
 
 {% block title %}
     Specified Commercial Transactions Act Disclosures
@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="{% static 'public_app/css/pricing-rate-card.css' %}" />
 {% endblock %}
 {% block content %}
+{% get_cloud_plan as cloud_plan %}
     <div class="container py-4">
         <header class="minimal-hero">
             <h1 class="minimal-hero-title">{% trans "Specified Commercial Transactions Act Disclosures" %}</h1>
@@ -76,25 +77,14 @@
                         <tr>
                             <th>{% trans "Sale price and consideration" %}</th>
                             <td>
-                                {% if billing_plans %}
-                                    <ul>
-                                        {% for plan in billing_plans %}
-                                            <li>
-                                                {{ plan.name }}: ¥{{ plan.price_tax_included }}{% trans "(tax included)" %}
-                                                {% if plan.interval == "month" %}
-                                                    {% trans "/ month" %}
-                                                {% elif plan.interval == "year" %}
-                                                    {% trans "/ year" %}
-                                                {% endif %}
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                    <p>
-                                        {% trans "Please see the " %}<a href="{% url 'public_app:pricing' %}">{% trans "pricing page" %}</a>{% trans " for the latest prices. All prices are shown tax-inclusive (total)." %}
-                                    </p>
-                                {% else %}
-                                    <p>{% trans "Please refer to the table below. All prices are shown tax-inclusive (total)." %}</p>
-                                {% endif %}
+                                <p>{% trans "Please refer to the table below. All prices are shown tax-inclusive (total)." %}</p>
+                                {# Credit packs and the compile fee from settings.CREDITS (plan_facts); never restated here. #}
+                                <p data-tokushoho-credit-packs>{% trans "SciTeX Cloud usage credit (prepaid):" %}
+                                    {% for pack in cloud_plan.packs %}{% if pack.credit_equals_price %}{{ pack.price_text }}{% else %}{% blocktrans trimmed with price=pack.price_text credit=pack.credit_text %}{{ price }} for {{ credit }} of credit{% endblocktrans %}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                                    {% if cloud_plan.packs_credit_equals_price %}{% trans "(tax included), giving the same amount of credit." %}{% else %}{% trans "(tax included)." %}{% endif %}
+                                    {% trans "Charged in US dollars; the amount in yen or your currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}
+                                    {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}PDF compile API: {{ fee }} of credit per accepted compile; failed or refused calls are free.{% endblocktrans %}{% endif %}
+                                    {% trans "The free plan's monthly credit is used first." %}</p>
                             </td>
                         </tr>
                     </table>
@@ -102,8 +92,6 @@
             </div>
         </div>
     </section>
-    {% if billing_plans %}
-    {% else %}
     <section class="price-table-section">
         <div class="container">
             <h2 class="price-table-heading">{% trans "Services and pricing" %}</h2>
@@ -114,7 +102,6 @@
                             <tr>
                                 <th>{% trans "Item" %}</th>
                                 <th>{% trans "Price (tax incl.)" %}</th>
-                                <th>{% trans "Yen (reference)" %}</th>
                                 <th>{% trans "Storage" %}</th>
                                 <th>{% trans "Compute credit" %}</th>
                                 <th>{% trans "Overage" %}</th>
@@ -127,14 +114,13 @@
                                 <td class="price-cell" data-label="{% trans "Price (tax incl.)" %}">
                                     <span class="tokushoho-sale-price">{{ row.price }}</span>
                                 </td>
-                                <td class="muted-cell" data-label="{% trans "Yen (reference)" %}">{{ row.price_jpy }}</td>
                                 <td class="muted-cell" data-label="{% trans "Storage" %}">{{ row.storage|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "Compute credit" %}">{{ row.compute_credit|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "Overage" %}">{{ row.overage|default:"—" }}</td>
                             </tr>
                             {% if row.remarks or row.description %}
                             <tr class="tokushoho-detail-row">
-                                <td class="tokushoho-detail-cell" colspan="6">
+                                <td class="tokushoho-detail-cell" colspan="5">
                                     <span class="tokushoho-detail-label">{% trans "Notes" %}</span>
                                     {% if row.remarks %}
                                         <ul class="tokushoho-remarks-list">
@@ -151,27 +137,15 @@
                         </tbody>
                         {% endfor %}
                     </table>
-                    <p class="tokushoho-fx-note">
-                        {% if fx_rate_display %}
-                            {% blocktrans with rate=fx_rate_display date=fx_as_of_display source=fx_source_display %}
-                            Prices are denominated in USD. The "Yen (reference)" column is an
-                            estimate: the exchange rate published by {{ source }},
-                            1 US dollar = {{ rate }} yen (as of {{ date }}; this site fetches it
-                            hourly), × the USD amount, rounded to the nearest 10 yen. It is a guide
-                            only, not a quoted yen price. Actual billing is performed in USD. If you
-                            pay in yen, the amount charged is set by your card issuer's exchange
-                            rate and fees at settlement, and will differ from this estimate.
-                            {% endblocktrans %}
-                        {% else %}
-                            {% trans "Prices are denominated in USD. The exchange rate could not be retrieved, so no yen estimate is shown. Actual billing is performed in USD. If you pay in yen, the amount charged is set by your card issuer's exchange rate and fees at settlement." %}
-                        {% endif %}
+                    {# USD only, no yen estimate (operator 2026-12-05, uid 443). #}
+                    <p class="tokushoho-fx-note" data-tokushoho-currency-note="usd">
+                        {% trans "Prices are shown and charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}
                     </p>
                     <p>
                         {% trans "Overage: storage and internet egress above the amounts included in a plan are metered at the rate card below. Compute credit, the user-set monthly spending cap, and GPU / external compute billing are coming soon. There is no contractual SLA during beta." %}
                     </p>
                     <h3 class="price-table-heading">{% trans "Metered rates (storage, network, compute)" %}</h3>
                     {% include "public_app/pricing_partials/rate_card.html" %}
-                    {% endif %}
             </div>
         </div>
     </section>
@@ -197,23 +171,48 @@
                         <tr>
                             <th>{% trans "Timing of payment" %}</th>
                             <td>
+                                {% if cloud_plan.subscriptions %}
                                 {% trans "Subscription (recurring billing): at signup you register an email address and a credit/debit card. The 30 days after registration are a free trial. If you choose to continue during the trial, the first 30 days are billed retroactively from the registration date, and thereafter you are billed on the monthly renewal date. If you do not continue, the registered email and card details are retained in our database and discarded after 7 days. One 30-day trial may be used per email address or card." %}
+                                {% else %}
+                                {# The plans from settings.CLOUD_PLAN (operator 2026-12-04): free plan + one monthly plan; subscribing not live yet. #}
+                                <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.free.name gb=cloud_plan.free.storage_gb credit=cloud_plan.free.included_credit_usd|floatformat:2 %}
+                                    {{ plan }}: free. {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included; usage beyond that is paid from prepaid credit, and no card is registered at signup.
+                                {% endblocktrans %}</span>
+                                <span data-tokushoho-plan="{{ cloud_plan.monthly.id }}">{% blocktrans trimmed with plan=cloud_plan.monthly.name price=cloud_plan.monthly.price_text storage=cloud_plan.monthly.storage_text credit=cloud_plan.monthly.credit_text %}
+                                    {{ plan }} (price: {{ price }}; included each month: storage {{ storage }}, usage credit {{ credit }}): billed monthly in advance on the renewal date. Usage beyond the included credit is metered and billed with the next monthly invoice.
+                                {% endblocktrans %}
+                                {% if cloud_plan.monthly.first_month_free %}{% trans "First month free." %}{% elif cloud_plan.monthly.trial_days %}{% blocktrans with n=cloud_plan.monthly.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
+                                {% if cloud_plan.monthly.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}</span>
+                                <span data-tokushoho-credit-timing>{% trans "Usage credit: paid in full at purchase (prepaid); buying credit is not a recurring charge." %}</span>
+                                {% trans "Subscribing to the monthly plan by card is coming soon." %}
+                                {% endif %}
                                 <br>
                                 {% trans "Pay-per-use (Self-Hosted setup support, custom development, consulting): after a quote and contract, payment is due by the date stated on the invoice (card or bank transfer). Self-Hosted maintenance support (monthly): payment is due by the date stated on each invoice. Enterprise licensing prices and payment terms are agreed by consultation." %}
                             </td>
                         </tr>
                         <tr>
                             <th>{% trans "Service provision timing" %}</th>
-                            <td>{% trans "Subscription: available immediately after signup (card registration) is complete. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}</td>
+                            <td>{% if cloud_plan.subscriptions %}{% trans "Subscription: available immediately after signup (card registration) is complete. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}{% else %}{% trans "SciTeX Cloud free plan: available immediately after signup (email confirmation) is complete. Monthly plan: available as soon as the subscription payment completes. Usage credit: added to your balance immediately after payment. Setup support, maintenance support, custom development, consulting and Enterprise License: provided on the schedule agreed at the time of contract." %}{% endif %}</td>
                         </tr>
                         <tr>
                             <th>{% trans "Returns and cancellation" %}</th>
                             <td>
+                                {% if cloud_plan.subscriptions %}
                                 <ol>
                                     <li>{% trans "The 30 days from signup are a free trial. If you choose to continue during this period, the first 30 days are billed retroactively from the registration date, and thereafter you are billed on the monthly renewal date." %}</li>
                                     <li>{% trans "If you cancel after billing has started, there is no pro-rata refund. Cancellation stops the next renewal; you can use the service until the end of the period you have paid for." %}</li>
                                     <li>{% trans "One 30-day trial may be used per email address or card." %}</li>
                                 </ol>
+                                {% else %}
+                                <ol>
+                                    <li>{% trans "The free plan has no cancellation procedure and no cancellation fee. You can delete your account at any time." %}</li>
+                                    <li>{% trans "The monthly plan can be cancelled anytime. Cancelling stops the next renewal; you can use the plan until the end of the month you have paid for, with no pro-rata refund. Cancelling during the free first month costs nothing." %}</li>
+                                    <li data-tokushoho-credit-refund>{% trans "Purchased credit is not refundable or cancellable, except where a refund is required by law." %}</li>
+                                    <li data-tokushoho-credit-forfeit>{% trans "Credit does not expire while the service is provided, can be used only for SciTeX Cloud fees, and cannot be transferred or exchanged for cash. Deleting your account forfeits unused credit." %}</li>
+                                    <li>{% trans "The service is not guaranteed to be available 24/7." %}</li>
+                                    <li data-tokushoho-service-end>{% trans "The service may change or end. We announce this in advance where reasonably possible; in an emergency, such as a security or system emergency, the service may be suspended or ended without prior notice. Unused credit expires when the service ends and is not refunded." %}</li>
+                                </ol>
+                                {% endif %}
                                 <p>
                                     {% trans "Because this service is digital content and an online service, we do not accept returns or refunds for a change of mind after the service has started." %}
                                 </p>

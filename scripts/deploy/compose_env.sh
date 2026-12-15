@@ -50,6 +50,10 @@ resolve_compose_env() {
         # any manual `compose.sh` call resolve the same env-file every time.
         DOCKER_DIR="$project_root/deployment/docker/docker_prod"
         COMPOSE_CMD="docker compose --env-file $project_root/deployment/docker/envs/.env.prod"
+        # JupyterLab, prod window only (docker-compose.jupyter.yml, review N4).
+        if [ "${JUPYTER:-}" = 1 ]; then
+            COMPOSE_CMD="$COMPOSE_CMD -f docker-compose.yml -f docker-compose.jupyter.yml --profile jupyter"
+        fi
         ;;
     dev)
         DOCKER_DIR="$project_root/deployment/docker/docker_dev"

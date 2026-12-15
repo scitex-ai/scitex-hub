@@ -320,10 +320,10 @@ def pricing(request):
 
     The rendered public state stays the truthful announced-but-not-billing
     framing: ``pricing.json`` ``_subscription_status.state`` keeps this page,
-    ``BILLING_PLANS`` (empty) and the 特商法 disclosure saying the SAME thing.
+    and the 特商法 disclosure saying the SAME thing. Prices are always USD: the
+    legacy BILLING_PLANS list (a yen plan price) is not rendered here any more
+    (operator 2026-12-05).
     """
-    from django.conf import settings
-
     from ..pricing import load_pricing
     from ..pricing_pages import pricing_page_context
 
@@ -333,10 +333,8 @@ def pricing(request):
         request,
         "public_app/pages/pricing.html",
         {
-            "billing_plans": settings.BILLING_PLANS,
-            "stripe_configured": bool(settings.STRIPE_SECRET_KEY),
             # Not cosmetic: pricing.json's _subscription_status is the key that
-            # keeps this page, BILLING_PLANS (empty) and the 特商法 disclosure
+            # keeps this page and the 特商法 disclosure
             # saying the SAME thing.
             "subscription_state": pricing_data["_subscription_status"]["state"],
             # Plans, included resources, rate card and policies from the SSOT —

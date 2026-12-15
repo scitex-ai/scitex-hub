@@ -1,0 +1,32 @@
+{% extends "project_app/guest/_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Your shared projects" %}{% endblock %}
+{% block card %}
+<div data-guest-home="true">
+    <h1>{% trans "Your shared projects" %}</h1>
+    {% if memberships %}
+        <ul class="projects">
+            {% for m in memberships %}
+                <li>
+                    <a href="{{ m.project.get_absolute_url }}" data-guest-project="{{ m.project.slug }}">{{ m.project.title|default:m.project.name }}</a>
+                    <span class="muted">
+                        {% if m.permission_level == "read" %}{% trans "Viewer" %}{% else %}{% trans "Editor" %}{% endif %}
+                        · {% trans "until" %} {{ m.expires_at|date:"Y-m-d" }}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>{% trans "No projects are shared with you right now." %}</p>
+    {% endif %}
+    {% if is_guest %}
+        <form method="post" action="{% url 'guest_upgrade' %}">
+            {% csrf_token %}
+            <div class="actions">
+                <button type="submit" class="btn" data-guest-action="upgrade">{% trans "Create a full account" %}</button>
+            </div>
+        </form>
+        <p class="muted">{% trans "A full account adds your own projects, compute and apps." %}</p>
+    {% endif %}
+</div>
+{% endblock %}

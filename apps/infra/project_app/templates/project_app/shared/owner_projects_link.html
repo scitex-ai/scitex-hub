@@ -1,0 +1,8 @@
+{% comment %}
+"My Projects" / "Projects" breadcrumb link for a project page.
+
+The owner's project list lives at the My Projects app (own projects) or at the
+owner's profile (someone else's). There is no /<owner>/projects/ route: the
+URL catch-all reads "projects" as a project slug and 404s (UX audit M9).
+{% endcomment %}
+{% if project.owner == user %}<a href="{% url 'my_projects_app:index' %}">My Projects</a>{% else %}<a href="/{{ project.owner.username }}/">Projects</a>{% endif %}

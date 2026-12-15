@@ -111,8 +111,22 @@ def subscription_pricing_rows() -> list[dict]:
     ]
 
 
+def subscriptions_enabled() -> bool:
+    """Whether subscription plans may be sold at all (``SCITEX_HUB_SUBSCRIPTIONS_ENABLED``).
+
+    OFF by default. Operator direction 2026-11-29: a Free plan plus prepaid
+    credits, no subscriptions and no stored-card recurring charges. While off,
+    no plan is chargeable, card registration is closed, and the signup funnel
+    places every account on the Free plan; Stripe keys on a deployment then
+    serve only one-time credit-pack payments (spend_app.credits.purchase).
+    """
+    return bool(getattr(settings, "SUBSCRIPTIONS_ENABLED", False))
+
+
 def configured_price_ids(price_ids=None) -> dict:
-    """``{pricing_id: provider_price_id}`` for this deployment."""
+    """``{pricing_id: provider_price_id}`` for this deployment ({} while subscriptions are off)."""
+    if not subscriptions_enabled():
+        return {}
     if price_ids is None:
         price_ids = getattr(settings, "STRIPE_PRICE_IDS", {}) or {}
     return {key: value for key, value in dict(price_ids).items() if value}
@@ -146,7 +160,11 @@ def resolve_signup_plan(pricing_id, price_ids=None) -> dict | None:
     if not pricing_id:
         return None
     return next(
-        (row for row in signup_plan_allowlist(price_ids) if row.get("id") == pricing_id),
+        (
+            row
+            for row in signup_plan_allowlist(price_ids)
+            if row.get("id") == pricing_id
+        ),
         None,
     )
 
@@ -227,11 +245,15 @@ def price_environment_problems(provider) -> list[str]:
     if environment == "unknown":
         return ["the configured Stripe secret key is not a recognisable test/live key"]
     problems = []
-    for pricing_id, price_id in sorted(configured_price_ids(getattr(provider, "price_ids", None)).items()):
+    for pricing_id, price_id in sorted(
+        configured_price_ids(getattr(provider, "price_ids", None)).items()
+    ):
         try:
             price = provider._client().Price.retrieve(price_id)
         except Exception as exc:  # pragma: no cover - network/credential failure
-            problems.append(f"{pricing_id} ({price_id}): could not be read back ({exc})")
+            problems.append(
+                f"{pricing_id} ({price_id}): could not be read back ({exc})"
+            )
             continue
         if bool(_event_field(price, "livemode")) != (environment == "live"):
             problems.append(
@@ -242,12 +264,16 @@ def price_environment_problems(provider) -> list[str]:
 
 
 def pricing_row_price_text(row: dict) -> str:
-    return format_amount(row["amount"], row.get("unit", "once"), row.get("from_price", False))
+    return format_amount(
+        row["amount"], row.get("unit", "once"), row.get("from_price", False)
+    )
 
 
 def trial_days() -> int:
     rows = subscription_pricing_rows()
-    return max(row.get("attributes", {}).get("free_trial", {}).get("days", 0) for row in rows)
+    return max(
+        row.get("attributes", {}).get("free_trial", {}).get("days", 0) for row in rows
+    )
 
 
 def confirmed_trial_window(user):

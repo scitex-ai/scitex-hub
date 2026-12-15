@@ -183,49 +183,60 @@ class TestHandlersAreActuallyWired:
         # Act
         handlers = logger.get("handlers", [])
         # Assert
-        assert "mail_admins" in handlers, (
+        assert "error_store" in handlers, (
             f"logger {logger_name!r} carries operational failures but does not "
-            "attach 'mail_admins', so its errors reach a rotating log file and "
+            "attach 'error_store', so its errors reach a rotating log file and "
             "nobody else. This is how the visitor pool sat 14/16 quarantined "
             "for four days in August 2026."
         )
 
-    def test_mail_admins_suppresses_repeated_errors(self):
+    def test_the_rail_is_the_error_store_not_one_mail_per_error(self):
+        """2026-12-04: one mail per error became 289 identical mails an hour."""
         # Arrange
-        handler = LOGGING["handlers"]["mail_admins"]
+        handler = LOGGING["handlers"]["error_store"]
         # Act
-        filters = handler["filters"]
+        cls = handler["class"]
         # Assert
-        assert "suppress_repeated_errors" in filters, (
-            "mail_admins has no repeat suppression. AdminEmailHandler has no "
-            "throttle of its own, so one crash-looping view delivers hundreds "
-            "of identical emails and the operator mutes the channel -- the "
-            "same outcome as sending nothing."
+        assert cls == "apps.infra.errors_app.handler.ErrorStoreHandler"
+        assert "mail_admins" not in LOGGING["handlers"], (
+            "AdminEmailHandler is back on the rail: every error mails again"
         )
 
-    def test_mail_admins_stays_off_developer_machines(self):
+    def test_the_store_records_on_every_machine(self):
+        """Whether a machine MAILS has one gate (ERRORS_NOTIFY_ENABLED); storing
+        must not carry a debug filter that silently drops records."""
         # Arrange
-        handler = LOGGING["handlers"]["mail_admins"]
+        handler = LOGGING["handlers"]["error_store"]
         # Act
-        filters = handler["filters"]
+        filters = handler.get("filters", [])
         # Assert
-        assert "require_debug_false" in filters
+        assert "require_debug_false" not in filters
+        assert "require_debug_true" not in filters
 
-    def test_the_suppressor_dotted_path_resolves_to_a_real_class(self):
-        """Django resolves this filter by STRING at startup, not by import."""
+    def test_the_degraded_mail_window_is_shared_across_workers(self):
         # Arrange
-        dotted = LOGGING["filters"]["suppress_repeated_errors"]["()"]
+        handler = LOGGING["handlers"]["error_store"]
+        # Act
+        alias = handler.get("cache_alias")
+        # Assert
+        assert alias == "default", (
+            "without a cache alias the degraded-store mail window is per "
+            "process: N workers send N copies"
+        )
+
+    def test_the_handler_dotted_path_resolves_to_a_real_class(self):
+        """dictConfig resolves this by STRING at startup, not by import."""
+        # Arrange
+        dotted = LOGGING["handlers"]["error_store"]["class"]
         module_path, class_name = dotted.rsplit(".", 1)
-        source = SETTINGS_DIR / f"{module_path.rsplit('.', 1)[1]}.py"
+        source = SETTINGS_DIR.parents[1] / (module_path.replace(".", "/") + ".py")
         # Act
         defines_it = source.is_file() and f"class {class_name}" in source.read_text()
         # Assert
         assert defines_it, (
-            f"settings_logging names {dotted!r} as a filter, but no such class "
-            f"was found at {source}. Django resolves this string at startup, so "
-            "a rename that misses it does not fail here -- it fails when the "
-            "first error tries to reach the operator, which is the worst "
-            "possible moment to discover it."
+            f"settings_logging names {dotted!r} as a handler, but no such class "
+            f"was found at {source}. A rename that misses it fails only when "
+            "the first error tries to reach the operator."
         )
 
 

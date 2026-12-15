@@ -135,6 +135,29 @@ def _body_open_tag(body: str):
     return None
 
 
+#: Body classes the leaf stylesheets key on instead of ``body:has(...)``: a
+#: ``:has()`` anchored on <body> re-checks the whole document on every DOM
+#: change (a PDF.js text layer took 392 s instead of 1 s, 2026-12-06).
+LEAF_SHELL_CLASS = "stx-leaf-shell"  # platform-backdrop.css
+LEAF_HEADER_CLASS = "stx-leaf-host-header"  # leaf-host-chrome.css
+
+
+def _add_body_classes(body: str, classes: list[str]) -> str:
+    """Add ``classes`` to the real ``<body>`` tag's class attribute."""
+    body_open = _body_open_tag(body)
+    if not body_open or not classes:
+        return body
+    tag = body_open.group(0)
+    match = re.search(r"""(?<![\w-])class\s*=\s*(["'])(.*?)\1""", tag, re.S)
+    if match:
+        present = match.group(2).split()
+        merged = " ".join(present + [c for c in classes if c not in present])
+        new_tag = tag[: match.start(2)] + merged + tag[match.end(2):]
+    else:
+        new_tag = tag[:-1].rstrip("/").rstrip() + f' class="{" ".join(classes)}">'
+    return body[: body_open.start()] + new_tag + body[body_open.end():]
+
+
 def inject_frame_stylesheet(request, response) -> None:
     """Give a standalone leaf page the hub frame, header and themed ground."""
     from ._api_docs_metadata import inject_api_docs_metadata
@@ -167,6 +190,10 @@ def inject_frame_stylesheet(request, response) -> None:
     body = body[:head_end] + link + body[head_end:]
     body = _hub_favicon(request, body)
     header = _leaf_header(request, body)
+    classes = [LEAF_SHELL_CLASS]
+    if header or 'class="global-header"' in body:
+        classes.append(LEAF_HEADER_CLASS)
+    body = _add_body_classes(body, classes)
     if header:
         body_open = _body_open_tag(body)
         if body_open:

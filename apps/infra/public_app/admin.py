@@ -95,9 +95,12 @@ class APIKeyAdmin(admin.ModelAdmin):
     list_display = ["user", "name", "prefix", "is_active", "last_used", "created_at"]
     list_filter = ["is_active", "created_at"]
     search_fields = ["user__username", "user__email", "name", "prefix"]
-    readonly_fields = ["key", "prefix", "created_at", "last_used"]
+    # The legacy ``key`` column holds a raw value and is never shown: an
+    # admin page is not a place to read credentials back.
+    exclude = ["key"]
+    readonly_fields = ["prefix", "created_at", "last_used"]
     fieldsets = (
-        ("Basic Information", {"fields": ("user", "name", "key", "prefix")}),
+        ("Basic Information", {"fields": ("user", "name", "prefix")}),
         (
             "Permissions",
             {"fields": ("can_read", "can_write", "can_delete", "rate_limit_per_hour")},

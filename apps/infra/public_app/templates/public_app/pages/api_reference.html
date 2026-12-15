@@ -1,0 +1,79 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{% comment %}
+  /docs/api/ (mode=index), /docs/api/<dist>/ (mode=section) and
+  /docs/api/<dist>/<operation_id>/ (mode=operation). Every row comes from the
+  SDK catalogue the Hub aggregates from its providers (views.api_reference).
+{% endcomment %}
+{% block title %}{% if op %}{{ op.operation_id }} - {% endif %}{% if section %}{{ section.title }} - {% endif %}{% trans "API reference" %} - SciTeX{% endblock %}
+{% block meta_description %}{% if op %}{{ op.summary }}{% elif section %}{{ section.title }}: {% trans "every operation with auth, inputs and curl, Python, CLI and MCP examples." %}{% else %}{% trans "Every SciTeX Web API operation, grouped by the package that provides it." %}{% endif %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'public_app/css/api-docs.css' %}" />
+{% endblock %}
+{% block content %}
+    <div class="container py-2">
+        <nav class="api-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+            <a href="{% url 'public_app:api_docs' %}">{% trans "Web API" %}</a>
+            <span aria-hidden="true">/</span>
+            <a href="{% url 'public_app:api_index' %}">{% trans "Operations" %}</a>
+            {% if section %}
+                <span aria-hidden="true">/</span>
+                <a href="{{ section.docs_path }}">{{ section.title }}</a>
+            {% endif %}
+            {% if op %}
+                <span aria-hidden="true">/</span>
+                <span aria-current="page"><code>{{ op.operation_id }}</code></span>
+            {% endif %}
+        </nav>
+        <div class="api-layout">
+            <aside class="api-sidebar">
+                <nav class="api-nav" aria-label="{% trans 'API sections' %}">
+                    <div class="api-nav-group">
+                        <h4><a href="{% url 'public_app:api_docs' %}#getting-started">{% trans "Getting started" %}</a></h4>
+                        <ul>
+                            <li><a href="{% url 'public_app:api_docs' %}#create-key">{% trans "Create an API key" %}</a></li>
+                            <li><a href="{% url 'public_app:api_docs' %}#first-call">{% trans "Authenticate" %}</a></li>
+                            <li><a href="{% url 'public_app:api_docs' %}#domain-call">{% trans "Call an operation" %}</a></li>
+                        </ul>
+                    </div>
+                    <div class="api-nav-group">
+                        <h4><a href="{% url 'public_app:api_index' %}">{% trans "Operations" %}</a></h4>
+                        <ul>
+                            {% for pkg in api_sections %}
+                                <li><a href="{{ pkg.docs_path }}"{% if pkg.distribution == current_distribution %} aria-current="page"{% endif %}>{{ pkg.title }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </nav>
+            </aside>
+            <main class="api-main">
+                {% if mode == "index" %}
+                    <h1 class="api-section-title">{% trans "API reference" %}</h1>
+                    {% include "public_app/pages/api-docs-partials/operations.html" %}
+                {% else %}
+                    <header class="api-ref-head">
+                        <h1 class="api-section-title">{{ section.title }}</h1>
+                        <p class="api-ref-meta">
+                            <code>{{ section.distribution }}</code> · <code>{{ section.base_path }}</code>
+                            · <a href="{{ skills_path }}">{% trans "Skills" %}</a>
+                            · <a href="{% url 'public_app:api_section_json' section.distribution %}">catalog.json</a>
+                        </p>
+                    </header>
+                    {% if mode == "operation" %}
+                        {% include "public_app/pages/api-docs-partials/operation_entry.html" %}
+                        <p><a href="{{ section.docs_path }}">{% blocktrans with title=section.title %}All operations of {{ title }}{% endblocktrans %}</a></p>
+                    {% else %}
+                        <ul class="api-ops-toc">
+                            {% for entry in section.operations %}
+                                <li><a href="#{{ entry.operation_id }}"><span class="method method-{{ entry.method|lower }}">{{ entry.method }}</span> <code>{{ entry.path }}</code></a></li>
+                            {% endfor %}
+                        </ul>
+                        {% for op in section.operations %}
+                            {% include "public_app/pages/api-docs-partials/operation_entry.html" %}
+                        {% endfor %}
+                    {% endif %}
+                {% endif %}
+            </main>
+        </div>
+    </div>
+{% endblock %}

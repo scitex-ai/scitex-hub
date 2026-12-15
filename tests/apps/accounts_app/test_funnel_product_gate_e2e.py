@@ -39,6 +39,15 @@ from apps.infra.accounts_app.funnel import (
     request_is_gated,
 )
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 REPO = Path(__file__).resolve().parents[3]
 
 #: Product surfaces a verified-but-unpaid account must not reach. Each one was
@@ -83,6 +92,11 @@ _CONVERTER_VALUES = {
 #: helper and the ``__reload__`` SSE route under ``if settings.DEBUG``): the
 #: audit must not call them dead when they are simply absent.
 _DEBUG_ONLY_MOUNTS = frozenset({"static", "__reload__"})
+
+#: Mounts only an explicitly opted-in deployment adds (``config/urls.py``:
+#: ``/dev/`` exists only when ``DEV_TOOLS_ENABLED``). Declared on the gated
+#: side for when they are mounted; absent from the test URLconf otherwise.
+_OPT_IN_MOUNTS = frozenset({"dev"})
 
 
 def _segment(route: str) -> str:
@@ -598,7 +612,12 @@ class TestTheGateIsAuditedAgainstTheRealResolverTree:
             "the mounts only a DEBUG URLconf adds must still be declared: "
             f"{sorted(_DEBUG_ONLY_MOUNTS - (EXEMPT_MOUNTS | GATED_MOUNTS))}"
         )
-        dead = (EXEMPT_MOUNTS | GATED_MOUNTS) - realized - _DEBUG_ONLY_MOUNTS
+        dead = (
+            (EXEMPT_MOUNTS | GATED_MOUNTS)
+            - realized
+            - _DEBUG_ONLY_MOUNTS
+            - _OPT_IN_MOUNTS
+        )
         assert not dead, (
             "these mounts are declared on one side of the product gate but no "
             f"route in the URLconf realizes them: {sorted(dead)}"

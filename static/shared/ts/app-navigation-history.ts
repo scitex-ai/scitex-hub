@@ -184,7 +184,7 @@ class AppNavigationHistory {
       "[data-project-tree-list] a[data-project-row][aria-current='page']",
     );
     return buildNavUrl(
-      { pathname: location.pathname, search: location.search },
+      location,
       state,
       projectRow?.getAttribute("href") ?? null,
     );
@@ -192,7 +192,7 @@ class AppNavigationHistory {
 
   private detectModule(): string {
     const match = location.pathname.match(
-      /^\/(?:apps\/|workspace\/)?([a-z][a-z0-9_-]+)\//,
+      /^\/(?:apps\/workspace\/|apps\/|workspace\/)?([a-z][a-z0-9_-]+)\//,
     );
     return match ? match[1] : "writer";
   }

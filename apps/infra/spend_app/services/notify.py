@@ -29,6 +29,10 @@ def _site() -> str:
     return getattr(settings, "SITE_URL", "").rstrip("/")
 
 
+#: ``email_error`` of a lower alert whose event went out in the higher one's mail.
+COVERED_BY_HIGHER_ALERT = "covered by the higher alert"
+
+
 def send_account_email(user, subject: str, body: str) -> str:
     """Send one account email. Returns '' on success, else the error text."""
     if not user.email:
@@ -42,11 +46,14 @@ def send_account_email(user, subject: str, body: str) -> str:
             fail_silently=False,
         )
     except Exception as exc:
+        # The raw error belongs in the logs; the Spend page shows only a short
+        # "Email not sent" note (SpendAlert.email_state).
         logger.error(
-            "spend: email %r to user %s failed: %s",
+            "spend: email %r to user %s failed: %s: %s",
             subject,
             user.pk,
             type(exc).__name__,
+            exc,
         )
         return f"{type(exc).__name__}: {exc}"[:2_000]
     return ""
@@ -111,7 +118,7 @@ def evaluate_alerts(user, status: gate.AccountStatus) -> list:
         now = timezone.now()
         for alert in created:
             alert.emailed_at = now if not error and alert is top else None
-            alert.email_error = error if alert is top else "covered by the higher alert"
+            alert.email_error = error if alert is top else COVERED_BY_HIGHER_ALERT
             alert.save(update_fields=["emailed_at", "email_error"])
     return created
 

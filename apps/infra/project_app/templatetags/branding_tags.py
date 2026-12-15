@@ -96,7 +96,7 @@ def page_title(context):
     path = getattr(request, "path", "") or ""
 
     app = branding.app_for_path(path)
-    if path in branding.EXACT_PAGE_NAMES:
+    if path in branding.EXACT_PAGE_NAMES or app in branding.TRANSLATED_LABELS:
         app = gettext(app)
 
     return branding.page_title(

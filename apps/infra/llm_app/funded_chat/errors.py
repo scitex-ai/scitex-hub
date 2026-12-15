@@ -14,6 +14,14 @@ ERROR_CATEGORIES: Final = {
     "provider_outage",
 }
 
+#: Refusals decided by the hub's own policy before any provider is involved.
+#: Kept apart from ERROR_CATEGORIES, which is the provider classifier's range.
+#: ``email_unverified``: the account has no free allowance until its email
+#: address is proven; telling that reader "you used today's messages" was wrong.
+POLICY_CATEGORIES: Final = {"email_unverified"}
+
+DENIAL_CATEGORIES: Final = ERROR_CATEGORIES | POLICY_CATEGORIES
+
 _INSUFFICIENT_TYPES = frozenset(
     {"BudgetExceededError", "InsufficientCreditsError", "PaymentRequiredError"}
 )

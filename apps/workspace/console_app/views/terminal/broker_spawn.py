@@ -29,6 +29,7 @@ from .decline import send_decline
 from .execution import (
     check_slurm_status,
     exec_slurm_shell,
+    require_base_container,
     select_container,
 )
 from .workspace import ensure_workspace
@@ -36,11 +37,19 @@ from .workspace import ensure_workspace
 logger = slogging.getLogger(__name__)
 
 
-async def _send_pipeline_failure(consumer, pipeline: PipelineStatus) -> None:
-    """Send pipeline diagnostic flowchart to the user's terminal."""
+async def _send_pipeline_failure(
+    consumer, pipeline: PipelineStatus, *, expected: bool = False
+) -> None:
+    """Send pipeline diagnostic flowchart to the user's terminal.
+
+    ``expected`` marks a known configuration state (e.g. no terminal image on
+    this server): it is logged at WARNING so it is not mailed to the admins
+    on every connection attempt. Real faults stay at ERROR.
+    """
     rendered = pipeline.render()
     await consumer.send(text_data=rendered)
-    logger.error(f"Pipeline failure: {pipeline.render_plain()}")
+    log = logger.warning if expected else logger.error
+    log(f"Pipeline failure: {pipeline.render_plain()}")
 
 
 async def _wait_for_slurm_ready(consumer) -> bool:
@@ -130,14 +139,16 @@ async def spawn_via_broker(consumer):
         await send_decline(consumer, stage, exc, code=4010)
         return
 
+    # The broker session runs the base image (SLURM_CONTAINER_PATH below), so
+    # availability is decided by that image alone.
     try:
-        await asyncio.to_thread(select_container, user_data_dir, project_dir)
+        await asyncio.to_thread(require_base_container)
     except Exception as e:
         from .execution import ContainerNotFoundError
 
         if isinstance(e, ContainerNotFoundError):
-            pipeline.fail_stage("apptainer", str(e))
-            await _send_pipeline_failure(consumer, pipeline)
+            pipeline.fail_stage("apptainer", e.user_message)
+            await _send_pipeline_failure(consumer, pipeline, expected=True)
             await consumer.close(code=4003)
             return
         await send_decline(consumer, "container selection", e, code=4010)
@@ -272,7 +283,7 @@ async def spawn_direct(consumer):
         from .execution import ContainerNotFoundError
 
         if isinstance(e, ContainerNotFoundError):
-            await consumer.send(text_data=f"\x1b[1;31m❌ {e}\x1b[0m\r\n")
+            await consumer.send(text_data=f"\x1b[1;33m{e.user_message}\x1b[0m\r\n")
             await consumer.close(code=4003)
             return
         await send_decline(consumer, "container selection", e, code=4010)

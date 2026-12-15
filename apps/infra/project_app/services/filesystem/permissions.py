@@ -13,9 +13,7 @@ from django.contrib.auth.models import User
 
 from ...models import Project
 
-VCS_METADATA_COMPONENTS = frozenset(
-    {".git", ".hg", ".svn", ".bzr", "_darcs", "cvs"}
-)
+VCS_METADATA_COMPONENTS = frozenset({".git", ".hg", ".svn", ".bzr", "_darcs", "cvs"})
 
 
 def canonical_repository_relative_path(value: str) -> PurePosixPath | None:
@@ -64,6 +62,28 @@ def resolve_repository_path(project_path: Path, value: str) -> Path | None:
     return target
 
 
+def is_hidden_repository_path(relative: PurePosixPath | str) -> bool:
+    """True when any component of a repository-relative path starts with '.'.
+
+    Hidden files (``.mcp.json``, ``.agents/``, ``.claude/``, ``.envrc`` ...)
+    hold per-user tool configuration that is not part of what a project
+    publishes, even when the project itself is public.
+    """
+    return any(part.startswith(".") for part in PurePosixPath(relative).parts)
+
+
+def is_project_member(user, project: Project) -> bool:
+    """Owner or collaborator: the readers allowed to see hidden paths."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if project.owner_id == user.pk:
+        return True
+    from apps.infra.project_app.models.repository.project import active_membership_q
+
+    # An expired time-boxed (guest) membership grants nothing.
+    return project.memberships.filter(active_membership_q(), user_id=user.pk).exists()
+
+
 def get_user_data_root(user: User) -> Path:
     """Return the root data directory for a user (their filesystem jail)."""
     return Path(settings.BASE_DIR) / "data" / "users" / str(user.username)
@@ -71,7 +91,7 @@ def get_user_data_root(user: User) -> Path:
 
 def can_access_project(user: User, project: Project) -> bool:
     """Check if user has access to a project."""
-    return project.owner == user or user in project.collaborators.all()
+    return project.owner == user or is_project_member(user, project)
 
 
 def can_modify_project(user: User, project: Project) -> bool:

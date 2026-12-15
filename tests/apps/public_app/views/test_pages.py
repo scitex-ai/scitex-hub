@@ -248,3 +248,33 @@ class TestVideoPlayerIntegration:
 
 if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__), "-v"])
+
+
+@pytest.mark.skipif(not DJANGO_AVAILABLE, reason="Django not available")
+@pytest.mark.django_db
+class TestDemoEntryIsNotADeadEnd:
+    """``/demo/`` is linked as "Try Demo" / "Watch Demo" from public pages.
+
+    Its old template did not exist, so every such click answered HTTP 500.
+    The route must lead a visitor to a page that shows the product.
+    """
+
+    def test_demo_redirects_to_the_demo_catalogue(self):
+        # Arrange
+        from django.test import Client
+
+        client = Client()
+        # Act
+        response = client.get("/demo/")
+        # Assert
+        assert (response.status_code, response["Location"]) == (302, "/demos/")
+
+    def test_following_demo_ends_on_a_rendered_catalogue(self):
+        # Arrange
+        from django.test import Client
+
+        client = Client()
+        # Act
+        landed = client.get("/demo/", follow=True)
+        # Assert
+        assert (landed.status_code, landed.redirect_chain) == (200, [("/demos/", 302)])

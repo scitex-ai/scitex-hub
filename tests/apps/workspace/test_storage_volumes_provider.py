@@ -6,18 +6,18 @@ hub infrastructure (user -> workspace mapping) consumed via
 ``SCITEX_STORAGE_VOLUMES_PROVIDER`` by any leaf that measures storage. It
 names no plugin.
 
-Real request objects; stub users; the compute-identity lookup stubbed with
-``unittest.mock``; no ORM (this dev container's database role cannot create
-test databases).
+Real request objects, real users and real ComputeIdentity rows in the test
+database. (This file used to define ``StorageVolumesProviderTests``, which
+does not match ``python_classes = ["Test*"]``, so none of it ever ran.)
 """
 
-from types import SimpleNamespace
-from unittest import mock
-
+import pytest
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory
 
 from apps.workspace.apps_app.services.plugin_volumes import user_volumes
+from apps.workspace.console_app.models import ComputeIdentity
 
 
 def _request(user, path="/apps/storage/"):
@@ -26,57 +26,67 @@ def _request(user, path="/apps/storage/"):
     return request
 
 
-def _no_compute_identity():
-    from apps.workspace.console_app.models import ComputeIdentity
-
-    manager = mock.Mock()
-    manager.filter.return_value.first.return_value = None
-    return mock.patch.object(ComputeIdentity, "objects", manager)
+def _user(username):
+    return get_user_model().objects.create_user(
+        username=username, email=f"{username}@example.com", password="x-unused-x"
+    )
 
 
-class StorageVolumesProviderTests:
-    def test_anonymous_gets_no_volumes(self):
-        # Arrange
-        request = _request(AnonymousUser())
-        # Act
-        volumes = user_volumes(request)
-        # Assert
-        assert volumes == []
+def _volumes_by_key(user):
+    return {volume["key"]: volume for volume in user_volumes(_request(user))}
 
-    def test_workspace_volume_is_the_users_own_data_root(self):
-        # Arrange
-        user = SimpleNamespace(username="vol_alice", is_authenticated=True)
-        request = _request(user)
-        # Act
-        with _no_compute_identity():
-            volumes = user_volumes(request)
-        # Assert
-        assert [v["key"] for v in volumes] == ["workspace"]
-        assert volumes[0]["path"].endswith("/data/users/vol_alice")
 
-    def test_no_compute_home_without_a_compute_identity(self):
-        # Arrange
-        user = SimpleNamespace(username="vol_bob", is_authenticated=True)
-        request = _request(user)
-        # Act
-        with _no_compute_identity():
-            volumes = user_volumes(request)
-        # Assert
-        assert "compute-home" not in [v["key"] for v in volumes]
+@pytest.fixture
+def cara_with_compute_identity(db):
+    user = _user("vol_cara")
+    ComputeIdentity.objects.create(
+        user=user, username="cara-compute", uid=61001, gid=61001
+    )
+    return user
 
-    def test_compute_home_appears_with_a_compute_identity(self):
-        # Arrange
-        from apps.workspace.console_app.models import ComputeIdentity
 
-        user = SimpleNamespace(username="vol_cara", is_authenticated=True)
-        request = _request(user)
-        identity = SimpleNamespace(username="cara-compute")
-        manager = mock.Mock()
-        manager.filter.return_value.first.return_value = identity
-        # Act
-        with mock.patch.object(ComputeIdentity, "objects", manager):
-            volumes = user_volumes(request)
-        # Assert
-        by_key = {v["key"]: v for v in volumes}
-        assert set(by_key) == {"workspace", "compute-home"}
-        assert by_key["compute-home"]["path"].endswith("cara-compute")
+def test_anonymous_gets_no_volumes():
+    # Arrange
+    request = _request(AnonymousUser())
+    # Act
+    volumes = user_volumes(request)
+    # Assert
+    assert volumes == []
+
+
+@pytest.mark.django_db
+def test_without_a_compute_identity_only_the_workspace_volume_is_offered():
+    # Arrange
+    user = _user("vol_alice")
+    # Act
+    keys = list(_volumes_by_key(user))
+    # Assert
+    assert keys == ["workspace"]
+
+
+@pytest.mark.django_db
+def test_workspace_volume_is_the_users_own_data_root():
+    # Arrange
+    user = _user("vol_bob")
+    # Act
+    path = _volumes_by_key(user)["workspace"]["path"]
+    # Assert
+    assert path.endswith("/data/users/vol_bob")
+
+
+def test_compute_identity_adds_the_compute_home_volume(cara_with_compute_identity):
+    # Arrange
+    user = cara_with_compute_identity
+    # Act
+    keys = set(_volumes_by_key(user))
+    # Assert
+    assert keys == {"workspace", "compute-home"}
+
+
+def test_compute_home_is_the_identitys_own_home(cara_with_compute_identity):
+    # Arrange
+    user = cara_with_compute_identity
+    # Act
+    path = _volumes_by_key(user)["compute-home"]["path"]
+    # Assert
+    assert path.endswith("cara-compute")

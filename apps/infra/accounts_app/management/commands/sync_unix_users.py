@@ -1,10 +1,11 @@
 """
 Management command: sync_unix_users
 
-Backfills Linux accounts and data directory ownership for all existing Django users.
-Run this:
-  - On container startup (root-init.sh) to provision any users that predate the UID system
-  - After importing users in bulk (e.g., LDAP sync)
+Ensures the in-container Linux account and the hub-owned data directory of
+every Django user, and reports directories the hub cannot use. It never changes
+the ownership or mode of existing user data (see
+``unix_user.ensure_user_data_dir``); repairing a mislabelled directory is a
+host operation.
 
 Usage:
     python manage.py sync_unix_users
@@ -15,14 +16,14 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
 from apps.infra.accounts_app.services.unix_user import (
-    enforce_data_dir_ownership,
     ensure_linux_account,
+    ensure_user_data_dir,
     get_unix_uid,
 )
 
 
 class Command(BaseCommand):
-    help = "Provision Linux accounts and data-dir ownership for all Django users"
+    help = "Ensure Linux accounts and hub-usable data dirs for all Django users"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -33,7 +34,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--accounts-only",
             action="store_true",
-            help="Restore container accounts without changing user files or profile records",
+            help="Restore container accounts without touching data dirs or profile records",
         )
 
     def handle(self, *args, **options):
@@ -50,7 +51,7 @@ class Command(BaseCommand):
         )
 
         created = 0
-        ownership_fixed = 0
+        dirs_usable = 0
         errors = 0
 
         for user in users:
@@ -60,7 +61,7 @@ class Command(BaseCommand):
                 action = (
                     "would ensure account"
                     if accounts_only
-                    else "would ensure account + chown data dir"
+                    else "would ensure account + check data dir"
                 )
                 self.stdout.write(f"  {user.username}: UID={uid} ({action})")
                 continue
@@ -69,15 +70,15 @@ class Command(BaseCommand):
             if ok_account:
                 created += 1
 
-            ok_ownership = True if accounts_only else enforce_data_dir_ownership(user)
-            if ok_ownership and not accounts_only:
-                ownership_fixed += 1
+            ok_data_dir = True if accounts_only else ensure_user_data_dir(user)
+            if ok_data_dir and not accounts_only:
+                dirs_usable += 1
 
-            if not ok_account or not ok_ownership:
+            if not ok_account or not ok_data_dir:
                 errors += 1
                 self.stderr.write(
                     f"  WARN: partial failure for {user.username} "
-                    f"(account={ok_account}, ownership={ok_ownership})"
+                    f"(account={ok_account}, data_dir={ok_data_dir})"
                 )
 
             if accounts_only:
@@ -99,7 +100,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.SUCCESS(
                     f"Done: {created} accounts ensured, "
-                    f"{ownership_fixed} data dirs owned, "
+                    f"{dirs_usable} data dirs usable, "
                     f"{errors} errors"
                 )
             )

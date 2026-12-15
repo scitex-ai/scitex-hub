@@ -52,8 +52,28 @@ def _digest(value: str) -> str:
 
 
 def _account(identity: str | None) -> str | None:
+    """The bucket name for the account ``identity`` names.
+
+    An existing account is keyed on its username whichever identifier was
+    typed (username or e-mail, any case), so alternating between them does
+    not double the guesses one account allows. An identity that names no
+    account is keyed on its own text, so the answer never depends on whether
+    the account exists.
+    """
     identity = (identity or "").strip().lower()
-    return identity or None
+    if not identity:
+        return None
+    from django.contrib.auth import get_user_model
+    from django.db.models import Q
+
+    username = (
+        get_user_model()
+        .objects.filter(Q(username__iexact=identity) | Q(email__iexact=identity))
+        .order_by("pk")
+        .values_list("username", flat=True)
+        .first()
+    )
+    return (username or identity).lower()
 
 
 def client_ip(request) -> str | None:
@@ -119,6 +139,25 @@ def clear_success(identity: str | None, ip: str | None) -> None:
     account = _account(identity)
     if account and ip:
         cache.delete(_key("pair", account + "|" + ip))
+
+
+def unlock(identity: str | None = None, ip: str | None = None) -> int:
+    """Operator recovery: drop the counters for an account and/or an address.
+
+    With ``identity`` the account bucket goes (and, with ``ip`` too, that
+    pair); with ``ip`` the address bucket goes. Returns the number of buckets
+    named. Used by ``manage.py unlock_sign_in``.
+    """
+    account = _account(identity)
+    keys = []
+    if account:
+        keys.append(_key("account", account))
+    if account and ip:
+        keys.append(_key("pair", account + "|" + ip))
+    if ip:
+        keys.append(_key("ip", ip))
+    cache.delete_many(keys)
+    return len(keys)
 
 
 def identity_of(credentials: dict) -> str | None:

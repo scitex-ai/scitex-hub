@@ -38,3 +38,17 @@
 @import url("../../../scitex_ui/css/primitives/spacing.css");
 @import url("../utilities/effects.css");
 @import url("../../../scitex_ui/css/primitives/z-index.css");
+
+/* Sticky site header height: header-inner height + its 1px border + the iOS
+   safe-area top inset. Keep in step with .global-header-inner in
+   components/header/01-container.css (64px) and 14-responsive.css (44px at
+   <=768px). Consumed by the anchor scroll offset in layouts/layout.css. */
+:root {
+  --site-header-height: calc(65px + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 768px) {
+  :root {
+    --site-header-height: calc(45px + env(safe-area-inset-top, 0px));
+  }
+}
