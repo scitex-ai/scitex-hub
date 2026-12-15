@@ -66,6 +66,10 @@ services:
       # is needed, so it doesn't re-fetch from the network every time.
       - uv_cache_volume:/app/.cache/uv
       - npm_cache_volume:/app/.cache/npm
+      # PDF compile spool, shared with the sandboxed writer_compile_* workers
+      # (Writer API compiles). django only stages jobs and reads results here;
+      # TeX never runs in this container.
+      - writer_compile_spool:/var/spool/scitex-writer-compiles
 
       # User workspace data directory (must match SCITEX_SLURM_USER_DATA_ROOT for terminal passwd files)
       - ${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}:/app/data/users
@@ -151,6 +155,14 @@ services:
       - NPM_CONFIG_CACHE=/app/.cache/npm
       - SCITEX_APPS_PYTHON_MODE=image-only
       - SCITEX_HUB_FRONTEND_MODE=baked
+      # Writer API compiles go to the sandboxed workers through this spool.
+      # Unset = the API answers 503 "PDF compilation is not configured".
+      - SCITEX_WRITER_COMPILE_SPOOL=/var/spool/scitex-writer-compiles
+      # Jobs must belong to the workers' uid. Prod django already runs as
+      # uid 1000 (root-init.sh: `exec gosu scitex`, Dockerfile.prod:
+      # `useradd -u 1000 scitex`), the same uid as the workers, so no chown
+      # happens; the setting makes the writer refuse loudly if they ever differ.
+      - SCITEX_WRITER_COMPILE_SPOOL_OWNER=1000:1000
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -673,6 +685,74 @@ services:
       retries: 3
       start_period: 10s
 
+  # ------------------------------------------------------------------
+  # Sandboxed PDF compile workers (Writer API: POST /api/v1/writer/compiles)
+  # ------------------------------------------------------------------
+  # Untrusted TeX runs here, never in django: no network, read-only root,
+  # tmpfs /tmp, no capabilities, no new privileges, non-root, bounded
+  # pids/memory/cpus. Only the spool is writable.
+  #
+  # The image is built from a PINNED scitex-writer commit, with its own
+  # Dockerfile (git build context): no source tree is mounted, so a worker
+  # always runs the _pool.py baked into that commit. Bump the commit and the
+  # tag together with the scitex-writer pin in Dockerfile.prod.
+  #   0af19d00 = v2.52.8 + scitex-writer PR #714 (the image ships
+  #   _compile/_confine.py beside _rest/_pool.py). The v2.52.8 image itself
+  #   cannot start a worker (FileNotFoundError: /opt/_compile/_confine.py);
+  #   _rest/ and _confine.py are byte-identical to v2.52.8, only the
+  #   Dockerfile differs. Move to the first release tag that carries #714.
+  # The image's ENTRYPOINT runs the worker; `command:` carries ONLY its
+  # arguments (tests/deployment/test_compile_worker_compose.py parses them
+  # with the worker's own argparse).
+  #
+  # One public + one member worker: nas-03 already runs at load 8-10 on 12
+  # cores, so prod starts with the smallest pool that serves both queues
+  # (dev runs two public). cpu_shares below the default 1024 lets the web
+  # stack win under contention. Worst case 2 x (2 CPU, 2 GiB).
+  #
+  # The workers run as uid 1000; writer_compile_spool_init hands the spool
+  # volume to that uid once before any worker starts. django is uid 1000 too.
+  # ------------------------------------------------------------------
+  writer_compile_spool_init:
+    image: scitex-writer-compile-worker:2.52.8
+    pull_policy: never
+    entrypoint: ["sh", "-c", "chown 1000:1000 /spool && chmod 0755 /spool"]
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - writer_compile_spool:/spool
+    restart: "no"
+
+  writer_compile_public: &writer_compile
+    build:
+      context: https://github.com/scitex-ai/scitex-writer.git#0af19d00829431064c91ec1e5ba9f4e26f07e309
+      dockerfile: scripts/containers/Dockerfile.compile-worker
+    image: scitex-writer-compile-worker:2.52.8
+    command: ["--spool", "/spool", "--pool", "public"]
+    depends_on:
+      writer_compile_spool_init:
+        condition: service_completed_successfully
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "1000:1000"
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    cpu_shares: 512
+    volumes:
+      - writer_compile_spool:/spool
+    deploy:
+      replicas: 1
+    restart: unless-stopped
+
+  writer_compile_member:
+    <<: *writer_compile
+    command: ["--spool", "/spool", "--pool", "member"]
+
   # Gitea - Git server (core feature)
   gitea:
     image: gitea/gitea:1.25.2@sha256:534428e78fc00d3ac8647f3467a3f91252acf23a46ea0c872f03191e3c878f7d
@@ -951,6 +1031,10 @@ volumes:
   uv_cache_volume:
     driver: local
   npm_cache_volume:
+    driver: local
+  # Writer compile spool (django <-> writer_compile_* workers). Transient jobs
+  # only, so auto-created.
+  writer_compile_spool:
     driver: local
 
 networks:
