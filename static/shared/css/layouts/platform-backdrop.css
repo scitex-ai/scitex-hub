@@ -15,8 +15,11 @@ body {
   isolation: isolate;
 }
 
-/* SDK shells lack the native body containing block. */
-body:has(> .workspace-three-col) {
+/* SDK shells lack the native body containing block. body.stx-leaf-shell is set
+   by SiteContentFrameMiddleware, the only place that loads this file, on the
+   standalone shell's <body> (never body:has(): an ancestor :has() re-checks the
+   whole document on every DOM change). */
+body.stx-leaf-shell {
   position: relative;
 }
 

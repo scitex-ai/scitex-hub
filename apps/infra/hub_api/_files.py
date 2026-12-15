@@ -1,0 +1,368 @@
+"""``hub/files``: a project's files over /api/v1/hub/files (rows #15, #17-#20, #25-#27).
+
+Metadata and small text edits are JSON; bytes go through signed URLs
+(decision §6 "Files", see ``_transfer``):
+
+* ``GET    /api/v1/hub/files?project=&prefix=&recursive=``  list a directory
+* ``GET    /api/v1/hub/files/{file_id}``          metadata + ``download_url``
+* ``POST   /api/v1/hub/files``                    create a file or directory
+* ``PATCH  /api/v1/hub/files/{file_id}``          replace a file's UTF-8 text
+* ``DELETE /api/v1/hub/files/{file_id}``          delete (204)
+* ``POST   /api/v1/hub/files/{file_id}/move``     move to ``to_path``
+* ``POST   /api/v1/hub/files/{file_id}/copy``     copy to ``to_path``
+
+``file_id`` is the project-relative path with ``/`` written as ``~``
+(``data/raw.csv`` → ``data~raw.csv``, API-F004). Request parameters that name
+a path (``path``, ``prefix``, ``to_path``) take ordinary ``/`` paths.
+
+Paths resolve through the repository barrier
+(``resolve_repository_path``): no ``..``, no absolute path, no VCS metadata,
+no symlink out of the project. A path that fails it is a 404 as an id and a
+400 ``hub.invalid_path`` as a parameter. Listings apply the workspace file
+tree's rule (``file_tree_builder.is_listed_name``): hidden dot-entries and
+tool directories are not listed; a project member may still address them.
+Writes of new bytes pass the Hub's storage gate first.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scitex_sdk.app.api_exec import ApiPage, ApiProblem
+from scitex_sdk.app.api_ops import ApiOperation
+from scitex_sdk.app.api_plugin import ApiError, ApiField
+
+from apps.infra.project_app.services.file_tree_builder import is_listed_name
+from apps.infra.project_app.services.filesystem.permissions import (
+    canonical_repository_relative_path,
+    resolve_repository_path,
+)
+from apps.infra.project_app.services.project_scope import find_accessible_project
+
+from . import _transfer
+from ._common import not_found, rfc3339, user_of
+
+_H = __name__
+
+_INVALID_PATH = ApiError("hub.invalid_path", 400, "The path is not inside the project")
+_EXISTS = ApiError("hub.file_exists", 409, "Something already exists at that path")
+_NOT_A_FILE = ApiError("hub.not_a_file", 422, "The path is a directory")
+_TO_PATH = (ApiField("to_path", "string", True, "Target project-relative path"),)
+
+OPERATIONS = (
+    ApiOperation(
+        "hub",
+        "files",
+        "list",
+        f"{_H}:list_files",
+        summary="Entries of a project directory, sorted by path",
+        params=(
+            ApiField("prefix", "string", False, "Directory to list; default the root"),
+            ApiField("recursive", "boolean", False, "Include subdirectories' entries"),
+        ),
+        project_scoped=True,
+        paginated=True,
+        default_limit=100,
+        max_limit=200,
+        errors=(_INVALID_PATH,),
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "get",
+        f"{_H}:get_file",
+        summary="A file's metadata and a 15-minute signed download_url",
+        project_scoped=True,
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "create",
+        f"{_H}:create_file",
+        summary="Create a file (optional UTF-8 content) or a directory",
+        params=(
+            ApiField("path", "string", True, "Project-relative path"),
+            ApiField(
+                "kind",
+                "string",
+                False,
+                "file (default) or directory",
+                enum=("file", "directory"),
+            ),
+            ApiField("content", "string", False, "UTF-8 text of a new file"),
+        ),
+        project_scoped=True,
+        errors=(_INVALID_PATH, _EXISTS),
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "update",
+        f"{_H}:update_file",
+        summary="Replace a file's content with UTF-8 text",
+        params=(ApiField("content", "string", True, "The new UTF-8 text"),),
+        project_scoped=True,
+        errors=(_NOT_A_FILE,),
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "delete",
+        f"{_H}:delete_file",
+        summary="Delete a file or a directory with its contents",
+        project_scoped=True,
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "move",
+        f"{_H}:move_file",
+        item=True,
+        summary="Move a file or directory to to_path",
+        params=_TO_PATH,
+        project_scoped=True,
+        errors=(_INVALID_PATH, _EXISTS),
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "copy",
+        f"{_H}:copy_file",
+        item=True,
+        summary="Copy a file or directory to to_path",
+        params=_TO_PATH,
+        project_scoped=True,
+        errors=(_INVALID_PATH, _EXISTS),
+    ),
+)
+
+
+# --------------------------------------------------------------------------
+# ids and paths
+# --------------------------------------------------------------------------
+
+
+def file_id(relative: str) -> str:
+    """The API id of a project-relative path (``/`` → ``~``)."""
+    return relative.replace("/", "~")
+
+
+def _root(call) -> Path:
+    return Path(call.project.root).resolve()
+
+
+def _relative(call, target: Path) -> str:
+    return target.relative_to(_root(call)).as_posix()
+
+
+def resolve(call, value: str, *, param: str | None = None) -> Path:
+    """The resolved path ``value`` names inside the project, or a problem.
+
+    ``param`` names the request field (400 ``hub.invalid_path``); without it
+    ``value`` is an item id and a bad one is 404.
+    """
+    relative = canonical_repository_relative_path(value or "")
+    target = None
+    if relative is not None:
+        target = resolve_repository_path(_root(call), relative.as_posix())
+    if target is None or target == _root(call):
+        if param is None:
+            raise not_found()
+        raise ApiProblem(
+            400,
+            "hub.invalid_path",
+            f"{param} must be a path inside the project",
+            errors=[{"field": param, "code": "invalid", "message": str(value)}],
+        )
+    return target
+
+
+def _item(call) -> Path:
+    target = resolve(call, (call.id or "").replace("~", "/"))
+    if not os.path.lexists(target):
+        raise not_found()
+    return target
+
+
+def _absent(target: Path, field: str) -> None:
+    if os.path.lexists(target):
+        raise ApiProblem(
+            409,
+            "hub.file_exists",
+            f"{field} already exists",
+            errors=[{"field": field, "code": "exists", "message": "exists"}],
+        )
+
+
+def project_of(call):
+    """The Project row behind ``call.project`` (already authorized)."""
+    project = find_accessible_project(user_of(call), call.project.id)
+    if project is None:  # access withdrawn between checks
+        raise not_found()
+    return project
+
+
+def serialize(call, target: Path) -> dict:
+    relative = _relative(call, target)
+    stat = target.stat()
+    is_dir = target.is_dir()
+    return {
+        "id": file_id(relative),
+        "path": relative,
+        "kind": "directory" if is_dir else "file",
+        "size_bytes": None if is_dir else stat.st_size,
+        "updated_at": rfc3339(datetime.fromtimestamp(stat.st_mtime, timezone.utc)),
+    }
+
+
+def _tree_size(target: Path) -> int:
+    if not target.is_dir():
+        return target.stat().st_size
+    return sum(
+        (Path(base) / name).stat().st_size
+        for base, _dirs, names in os.walk(target)
+        for name in names
+    )
+
+
+# --------------------------------------------------------------------------
+# handlers
+# --------------------------------------------------------------------------
+
+
+def _entries(call, directory: Path, recursive: bool):
+    try:
+        children = list(os.scandir(directory))
+    except (FileNotFoundError, NotADirectoryError, PermissionError):
+        return
+    for entry in children:
+        if not is_listed_name(entry.name):
+            continue
+        # The same barrier as an addressed path: a symlink out of the
+        # project, or into VCS metadata, is not listed.
+        relative = Path(entry.path).relative_to(_root(call)).as_posix()
+        if resolve_repository_path(_root(call), relative) is None:
+            continue
+        yield Path(entry.path)
+        if recursive and entry.is_dir(follow_symlinks=False):
+            yield from _entries(call, Path(entry.path), recursive)
+
+
+def list_files(call) -> ApiPage:
+    prefix = call.params.get("prefix")
+    directory = resolve(call, prefix, param="prefix") if prefix else _root(call)
+    if not directory.is_dir():
+        raise not_found()
+    paths = sorted(
+        _entries(call, directory, bool(call.params.get("recursive"))),
+        key=lambda p: p.relative_to(_root(call)).as_posix(),
+    )
+    page = paths[call.offset : call.offset + call.limit]
+    rows = []
+    for path in page:
+        row = serialize(call, path.resolve())
+        # The listed name, not the resolved target of an in-project link.
+        relative = path.relative_to(_root(call)).as_posix()
+        rows.append({**row, "id": file_id(relative), "path": relative})
+    return ApiPage(
+        rows, has_more=call.offset + len(page) < len(paths), total=len(paths)
+    )
+
+
+def get_file(call) -> dict:
+    target = _item(call)
+    data = serialize(call, target)
+    url = expires_at = None
+    if target.is_file():
+        token, expires_at = _transfer.download_token(
+            project_of(call), data["path"], user_of(call)
+        )
+        url = f"/signed/files/{token}"
+    return {**data, "download_url": url, "download_expires_at": expires_at}
+
+
+def create_file(call) -> dict:
+    target = resolve(call, call.params["path"], param="path")
+    _absent(target, "path")
+    kind = call.params.get("kind") or "file"
+    content = (call.params.get("content") or "").encode("utf-8")
+    if kind == "directory":
+        if content:
+            raise ApiProblem(
+                400, "api.invalid_parameter", "a directory takes no content"
+            )
+        target.mkdir(parents=True)
+    else:
+        _transfer.storage_gate(user_of(call), [len(content)])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "xb") as out:
+            out.write(content)
+    data = serialize(call, target)
+    return {**data, "created_at": data["updated_at"]}
+
+
+def write_atomically(target: Path, content: bytes) -> None:
+    """Replace ``target`` with ``content`` via a temp file and a rename."""
+    fd, temp = tempfile.mkstemp(dir=target.parent, prefix=".write-")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(content)
+        os.replace(temp, target)
+    except BaseException:
+        os.unlink(temp)
+        raise
+
+
+def update_file(call) -> dict:
+    target = _item(call)
+    if target.is_dir():
+        raise ApiProblem(422, "hub.not_a_file", "a directory has no content")
+    content = call.params["content"].encode("utf-8")
+    _transfer.storage_gate(user_of(call), [len(content)])
+    write_atomically(target, content)
+    return serialize(call, target)
+
+
+def delete_file(call) -> None:
+    target = _item(call)
+    if target.is_dir():
+        shutil.rmtree(target)
+    else:
+        target.unlink()
+    return None
+
+
+def _to(call, source: Path) -> Path:
+    target = resolve(call, call.params["to_path"], param="to_path")
+    _absent(target, "to_path")
+    if target.is_relative_to(source):
+        raise ApiProblem(
+            400,
+            "hub.invalid_path",
+            "to_path is inside the path being moved or copied",
+            errors=[{"field": "to_path", "code": "invalid", "message": "inside"}],
+        )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+def move_file(call) -> dict:
+    source = _item(call)
+    target = _to(call, source)
+    shutil.move(str(source), str(target))
+    return serialize(call, target)
+
+
+def copy_file(call) -> dict:
+    source = _item(call)
+    _transfer.storage_gate(user_of(call), [_tree_size(source)])
+    target = _to(call, source)
+    if source.is_dir():
+        shutil.copytree(source, target, symlinks=True)
+    else:
+        shutil.copy2(source, target)
+    return serialize(call, target)

@@ -1,34 +1,52 @@
-/** Floating Chat panel lifecycle around parent navigation. */
+/** Agent panel lifecycle: open, collapse, close, remembered state, parent navigation. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PANEL_STATE_KEY } from "@/components/_site-dock/agent-panel-state";
 import { initChatPanel } from "@/components/_site-dock/chat-panel";
 import { EMBED_PARENT_NAVIGATION } from "@/components/_site-dock/embed-navigation";
 
 const SETTINGS = "/accounts/settings/ai-providers/";
+
+function setViewport(width: number, height: number): void {
+  Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
+  Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
+}
 
 function mountPanel() {
   document.body.innerHTML = `
     <nav data-site-dock>
       <a href="/chat/" data-dock-chat-toggle aria-expanded="false">Chat</a>
     </nav>
+    <button data-dock-chat-launcher hidden>Ask</button>
     <section data-dock-chat-panel hidden>
-      <button data-dock-chat-minimize>Minimize</button>
-      <button data-dock-chat-maximize data-label-max="Maximize" data-label-restore="Restore">Maximize</button>
-      <button data-dock-chat-close>Close</button>
+      <div data-dock-chat-resize tabindex="0"></div>
+      <header data-dock-chat-head>
+        <span data-dock-chat-title data-fallback="Chat">Chat</span>
+        <button data-dock-chat-maximize data-label-max="Maximize" data-label-restore="Restore">Maximize</button>
+        <button data-dock-chat-minimize>Minimize</button>
+        <button data-dock-chat-close>Close</button>
+      </header>
       <iframe data-dock-chat-frame></iframe>
     </section>`;
-  const dock = document.querySelector<HTMLElement>("[data-site-dock]")!;
-  dock.getBoundingClientRect = () =>
-    ({ left: 100, top: 700, width: 380, height: 80 }) as DOMRect;
+  const one = <T extends HTMLElement>(selector: string) =>
+    document.querySelector<T>(selector)!;
   return {
-    dock,
-    toggle: document.querySelector<HTMLElement>("[data-dock-chat-toggle]")!,
-    panel: document.querySelector<HTMLElement>("[data-dock-chat-panel]")!,
-    frame: document.querySelector<HTMLIFrameElement>("[data-dock-chat-frame]")!,
-    close: document.querySelector<HTMLButtonElement>("[data-dock-chat-close]")!,
-    maximize: document.querySelector<HTMLButtonElement>("[data-dock-chat-maximize]")!,
+    dock: one("[data-site-dock]"),
+    toggle: one("[data-dock-chat-toggle]"),
+    launcher: one<HTMLButtonElement>("[data-dock-chat-launcher]"),
+    panel: one("[data-dock-chat-panel]"),
+    title: one("[data-dock-chat-title]"),
+    resizer: one("[data-dock-chat-resize]"),
+    frame: one<HTMLIFrameElement>("[data-dock-chat-frame]"),
+    minimize: one<HTMLButtonElement>("[data-dock-chat-minimize]"),
+    close: one<HTMLButtonElement>("[data-dock-chat-close]"),
+    maximize: one<HTMLButtonElement>("[data-dock-chat-maximize]"),
   };
+}
+
+function saved(): Record<string, unknown> {
+  return JSON.parse(localStorage.getItem(PANEL_STATE_KEY) ?? "{}");
 }
 
 function trustedNavigation(frame: HTMLIFrameElement): MessageEvent {
@@ -39,18 +57,187 @@ function trustedNavigation(frame: HTMLIFrameElement): MessageEvent {
   });
 }
 
-describe("floating Chat parent-navigation recovery", () => {
-  beforeEach(() => {
-    sessionStorage.clear();
-    window.history.replaceState(null, "", "/");
-    document.title = "";
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn(() => ({ matches: false, addEventListener: vi.fn() })),
-    );
+const root = document.documentElement;
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  root.className = "";
+  root.removeAttribute("style");
+  setViewport(1280, 720);
+  window.history.replaceState(null, "", "/");
+  document.title = "";
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({ matches: false, addEventListener: vi.fn() })),
+  );
+});
+
+describe("agent panel on a wide screen", () => {
+  it("opens beside the page and gives the page its remaining width", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    // Act
+    ui.toggle.click();
+    // Assert
+    expect([
+      ui.panel.hidden,
+      ui.panel.dataset.mode,
+      root.classList.contains("stx-agent-side"),
+      root.style.getPropertyValue("--stx-agent-panel-width"),
+      ui.launcher.hidden,
+    ]).toEqual([false, "side", true, "380px", true]);
   });
 
-  it("loads canonical embedded Chat lazily with the current page and theme", () => {
+  it("collapses to the launcher, releases the page width and keeps the conversation", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    const src = ui.frame.getAttribute("src");
+    // Act
+    ui.minimize.click();
+    // Assert
+    expect([
+      ui.panel.hidden,
+      ui.launcher.hidden,
+      root.classList.contains("stx-agent-side"),
+      root.style.getPropertyValue("--stx-agent-panel-width"),
+      ui.frame.getAttribute("src"),
+    ]).toEqual([true, false, false, "", src]);
+  });
+
+  it("one press on the launcher restores the same conversation frame", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    const src = ui.frame.getAttribute("src");
+    ui.minimize.click();
+    const assigned = vi.spyOn(ui.frame, "src", "set");
+    // Act
+    ui.launcher.click();
+    // Assert
+    expect([ui.panel.hidden, ui.frame.getAttribute("src"), assigned.mock.calls.length])
+      .toEqual([false, src, 0]);
+  });
+
+  it("names the page in its header instead of Chat", () => {
+    // Arrange
+    document.title = "first-study · SciTeX";
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    // Act
+    ui.toggle.click();
+    // Assert
+    expect(ui.title.textContent).toBe("first-study");
+  });
+
+  it("remembers open and width for the next page and the next visit", () => {
+    // Arrange
+    const first = mountPanel();
+    initChatPanel(first.dock, { navigate: vi.fn() });
+    first.toggle.click();
+    first.resizer.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+    // Act: a new page load reads the same browser storage
+    const next = mountPanel();
+    initChatPanel(next.dock, { navigate: vi.fn() });
+    // Assert
+    expect([
+      saved(),
+      next.panel.hidden,
+      root.style.getPropertyValue("--stx-agent-panel-width"),
+      new URL(next.frame.src).pathname,
+    ]).toEqual([{ open: true, width: 404, sheet: "peek" }, false, "404px", "/chat/"]);
+  });
+
+  it("a remembered collapse stays collapsed and loads no frame", () => {
+    // Arrange
+    localStorage.setItem(
+      PANEL_STATE_KEY,
+      JSON.stringify({ open: false, width: 500, sheet: "peek" }),
+    );
+    const ui = mountPanel();
+    // Act
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    // Assert
+    expect([ui.panel.hidden, ui.launcher.hidden, ui.frame.hasAttribute("src")])
+      .toEqual([true, false, false]);
+  });
+
+  it("the edge cannot be dragged past the page's minimum width", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    // Act
+    for (let i = 0; i < 40; i += 1) {
+      ui.resizer.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+      );
+    }
+    // Assert
+    expect(root.style.getPropertyValue("--stx-agent-panel-width")).toBe("720px");
+  });
+});
+
+describe("agent panel on a phone", () => {
+  beforeEach(() => setViewport(390, 844));
+
+  it("opens as a bottom sheet at peek and does not narrow the page", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    // Act
+    ui.toggle.click();
+    // Assert
+    expect([
+      ui.panel.dataset.mode,
+      ui.panel.dataset.sheet,
+      root.classList.contains("stx-agent-sheet"),
+      root.classList.contains("stx-agent-side"),
+      root.style.getPropertyValue("--stx-agent-sheet-height"),
+    ]).toEqual(["sheet", "peek", true, false, "253px"]);
+  });
+
+  it("switches between peek and tall and remembers the height", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    // Act
+    ui.maximize.click();
+    const tall = [
+      root.style.getPropertyValue("--stx-agent-sheet-height"),
+      root.classList.contains("stx-agent-sheet-tall"),
+      ui.maximize.getAttribute("aria-label"),
+      saved().sheet,
+    ];
+    ui.maximize.click();
+    // Assert
+    expect([tall, root.style.getPropertyValue("--stx-agent-sheet-height"), saved().sheet])
+      .toEqual([["726px", true, "Restore", "tall"], "253px", "peek"]);
+  });
+
+  it("is dismissed by its minimize button and returns from the launcher", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    // Act
+    ui.minimize.click();
+    const dismissed = [ui.panel.hidden, root.classList.contains("stx-agent-sheet")];
+    ui.launcher.click();
+    // Assert
+    expect([dismissed, ui.panel.hidden]).toEqual([[true, false], false]);
+  });
+});
+
+describe("agent panel frame and parent navigation", () => {
+  it("loads canonical embedded Chat lazily with the current page, theme and project", () => {
     // Arrange
     window.history.replaceState(null, "", "/apps/writer/?project=example");
     document.title = "Current manuscript";
@@ -64,11 +251,11 @@ describe("floating Chat parent-navigation recovery", () => {
     // Assert
     expect([before, loaded.pathname, Object.fromEntries(loaded.searchParams)]).toEqual([
       null, "/chat/", { embed: "1", ctx_path: "/apps/writer/",
-        ctx_title: "Current manuscript", theme: "dark" },
+        ctx_title: "Current manuscript", theme: "dark", project: "example" },
     ]);
   });
 
-  it.each(["minimize", "escape"])("%s discards the frame and reopens fresh Chat", (action) => {
+  it.each(["minimize", "escape"])("%s then reopen replaces a frame that left Chat", (action) => {
     // Arrange
     const ui = mountPanel();
     initChatPanel(ui.dock, { navigate: vi.fn() });
@@ -76,27 +263,30 @@ describe("floating Chat parent-navigation recovery", () => {
     ui.frame.src = SETTINGS;
     // Act
     if (action === "minimize") {
-      ui.panel.querySelector<HTMLButtonElement>("[data-dock-chat-minimize]")!.click();
+      ui.minimize.click();
     } else {
       ui.panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     }
-    const closed = [ui.panel.hidden, ui.frame.hasAttribute("src")];
+    const closed = ui.panel.hidden;
     ui.toggle.click();
     // Assert
     expect([closed, ui.panel.hidden, new URL(ui.frame.src).pathname]).toEqual([
-      [true, false], false, "/chat/",
+      true, false, "/chat/",
     ]);
   });
 
-  it("restores a remembered open panel with a real canonical frame", () => {
+  it("reloads the frame for the page now under the panel", () => {
     // Arrange
-    sessionStorage.setItem("stx-site-dock-chat-open", "1");
+    window.history.replaceState(null, "", "/apps/writer/");
     const ui = mountPanel();
-    // Act
     initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    ui.minimize.click();
+    // Act
+    window.history.replaceState(null, "", "/apps/live-paper/");
+    ui.launcher.click();
     // Assert
-    expect([ui.panel.hidden, new URL(ui.frame.src).pathname,
-      new URL(ui.frame.src).searchParams.get("embed")]).toEqual([false, "/chat/", "1"]);
+    expect(new URL(ui.frame.src).searchParams.get("ctx_path")).toBe("/apps/live-paper/");
   });
 
   it("rejects untrusted frame navigation while keeping Chat open", () => {
@@ -124,7 +314,6 @@ describe("floating Chat parent-navigation recovery", () => {
     const navigate = vi.fn();
     initChatPanel(ui.dock, { navigate });
     ui.toggle.click();
-    ui.maximize.click();
     expect(ui.panel.hidden).toBe(false);
     expect(ui.frame.getAttribute("src")).toContain("/chat/?embed=1");
 
@@ -136,10 +325,9 @@ describe("floating Chat parent-navigation recovery", () => {
     expect(navigate).toHaveBeenCalledWith(SETTINGS);
     expect(ui.panel.hidden).toBe(true);
     expect(ui.toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(ui.panel.classList.contains("is-maximized")).toBe(false);
+    expect(root.classList.contains("stx-agent-side")).toBe(false);
     expect(ui.frame.hasAttribute("src")).toBe(false);
-    expect(sessionStorage.getItem("stx-site-dock-chat-open")).toBeNull();
-    expect(sessionStorage.getItem("stx-site-dock-chat-max")).toBeNull();
+    expect(saved().open).toBe(false);
   });
 
   it("Back or Cancel restores a fresh panel that can navigate again", () => {
@@ -158,11 +346,10 @@ describe("floating Chat parent-navigation recovery", () => {
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
-  it("Close discards a nested frame and reopen starts canonical Chat", () => {
+  it("Close discards the frame and reopen starts canonical Chat", () => {
     const ui = mountPanel();
     initChatPanel(ui.dock, { navigate: vi.fn() });
     ui.toggle.click();
-    ui.frame.setAttribute("src", "/accounts/settings/ai-providers/");
 
     ui.close.click();
     expect(ui.panel.hidden).toBe(true);
@@ -171,6 +358,5 @@ describe("floating Chat parent-navigation recovery", () => {
     ui.toggle.click();
     expect(ui.panel.hidden).toBe(false);
     expect(ui.frame.getAttribute("src")).toContain("/chat/?embed=1");
-    expect(ui.frame.getAttribute("src")).not.toContain("ai-providers");
   });
 });

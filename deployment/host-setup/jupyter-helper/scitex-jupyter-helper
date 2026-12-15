@@ -1,0 +1,19 @@
+#!/usr/bin/python3 -I
+# stx-allow-file: STX-S001  (reason: entry point of a root host service; stdlib only, no data products)
+"""Entry point: ``python3 -I`` ignores PYTHONPATH and the cwd, so the package dir is added
+explicitly. Installed root:root next to the package under /usr/local/libexec/scitex-jupyter-helper."""
+
+import sys
+
+LIBEXEC = "/usr/local/libexec/scitex-jupyter-helper"
+
+
+def main() -> int:
+    sys.path.insert(0, LIBEXEC)
+    from scitex_jupyter_helper.__main__ import main as helper_main
+
+    return helper_main()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

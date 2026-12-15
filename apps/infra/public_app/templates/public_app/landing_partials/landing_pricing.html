@@ -1,17 +1,19 @@
 {% load i18n landing_i18n %}
 {% comment %}
    Unified plans table: the Pricing cards and the Compare-plans matrix
-   merged into one. Four columns (SciTeX® Cloud Free / SciTeX® Cloud Pro /
-   SciTeX® Self-Hosted AGPL / SciTeX® Self-Hosted Enterprise), one CTA per
-   column, Pro recommended. Every cell renders from data/pricing.json
-   through pricing.plan_comparison() — never a hand-written copy. Academic
-   pricing lives in the Pro price cell, not in a footnote. Rows flagged
-   with code/coupon_input_col render the in-cell coupon form.
+   merged into one. Columns: the SciTeX Cloud plan (name from
+   settings.CLOUD_PLAN), a paid-plan column ONLY while subscriptions are
+   sold (off: free plan + prepaid credits, operator 2026-12-04), and the two
+   Self-Hosted licenses; one CTA per column. Every cell renders from
+   data/pricing.json through pricing.plan_comparison(), never a
+   hand-written copy. Rows flagged with code/coupon_input_col render the
+   in-cell coupon form.
 {% endcomment %}
 <section class="landing-v2-section section-pricing" id="pricing">
     <div class="container landing-v2-shell">
         <p class="landing-v2-eyebrow"><a class="landing-v2-section-label" href="#pricing"><i class="fa-solid fa-link" aria-hidden="true"></i> {% trans "Pricing" %}</a></p>
         <h2 class="section-heading">{% trans "Planned beta pricing" %}</h2>
+        <p class="pricing-note">{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
         {% if plan_comparison %}
         <div class="table-responsive">
             <table class="plan-compare-table">
@@ -29,14 +31,13 @@
                     {% for row in plan_comparison.rows %}
                     {% if row.group %}
                     <tr class="plan-compare-grouprow">
-                        <th scope="row" colspan="5">{{ row.group }}</th>
+                        <th scope="row" colspan="{{ plan_comparison.columns|length|add:1 }}">{{ row.group }}</th>
                     </tr>
                     {% else %}
                     <tr{% if row.code == "price" %} data-price-row{% endif %}>
                         <th scope="row">{{ row.label|safe|linebreaksbr }}</th>
-                        {% for cell in row.cells %}
-                        {# Columns 2-3 are self-hosted: repeated lines collapse via rowspan (see _merge_repeated_cells). #}
-                        {% if forloop.counter0 == 2 and row.skip2 %}{% elif forloop.counter0 == 3 and row.skip3 %}{% else %}<td{% if forloop.counter0 == 1 %} class="plan-col-recommended"{% endif %}{% if forloop.counter0 == 2 and row.rs2 %} rowspan="{{ row.rs2 }}"{% endif %}{% if forloop.counter0 == 3 and row.rs3 %} rowspan="{{ row.rs3 }}"{% endif %}>{% if row.code == "coupons" and forloop.counter0 == row.coupon_input_col %}<form class="coupon-cell-form" data-coupon-form data-unknown-message="{% trans 'Unknown coupon code.' %}"><input name="coupon" type="text" autocomplete="off" spellcheck="false" placeholder="{% trans 'COUPON CODE' %}" aria-label="{% trans 'Coupon code' %}" data-coupon-input /><button type="submit" class="btn btn-sm" data-coupon-apply>{% trans "Apply" %}</button><span class="coupon-codes" aria-hidden="true">{% for c in plan_comparison.coupon_codes %}<span data-coupon-code="{{ c.code }}" data-coupon-price="{{ c.price }}" data-coupon-description="{{ c.description }}"></span>{% endfor %}</span></form><p class="coupon-message" role="status" data-coupon-message></p>{% else %}{{ cell|linebreaksbr }}{% endif %}</td>{% endif %}
+                        {# Merged cells (rowspan) and the coupon form come from plan_comparison's per-cell layout. #}
+                        {% for cell in row.layout %}{% if not cell.skip %}<td{% if cell.recommended %} class="plan-col-recommended"{% endif %}{% if cell.rowspan %} rowspan="{{ cell.rowspan }}"{% endif %}>{% if cell.coupon_form %}<form class="coupon-cell-form" data-coupon-form data-unknown-message="{% trans 'Unknown coupon code.' %}"><input name="coupon" type="text" autocomplete="off" spellcheck="false" placeholder="{% trans 'COUPON CODE' %}" aria-label="{% trans 'Coupon code' %}" data-coupon-input /><button type="submit" class="btn btn-sm" data-coupon-apply>{% trans "Apply" %}</button><span class="coupon-codes" aria-hidden="true">{% for c in plan_comparison.coupon_codes %}<span data-coupon-code="{{ c.code }}" data-coupon-price="{{ c.price }}" data-coupon-description="{{ c.description }}"></span>{% endfor %}</span></form><p class="coupon-message" role="status" data-coupon-message></p>{% else %}{{ cell.text|linebreaksbr }}{% endif %}</td>{% endif %}
                         {% endfor %}
                     </tr>
                     {% endif %}

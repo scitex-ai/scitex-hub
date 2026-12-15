@@ -25,6 +25,17 @@ def test_launcher_identifies_the_active_project_in_its_dom_contract():
     )
 
 
+def test_launcher_offers_the_sdk_picker_on_the_current_project_in_source():
+    # Arrange
+    template = ROOT / "apps/workspace/apps_app/templates/apps_app/launcher.html"
+    # Act
+    source = template.read_text(encoding="utf-8")
+    # Assert
+    assert (
+        '{% scitex_project_picker scope="project" current=current_project %}' in source
+    )
+
+
 def test_launcher_tile_exposes_manifest_scope_once():
     # Arrange
     template = (
@@ -68,14 +79,22 @@ def test_project_scoped_manifest_metadata_reaches_the_registry():
     assert module.scope == "project"
 
 
-def test_hub_scope_overlay_keeps_available_stats_project_scoped():
-    # Old manifests may omit scope; the host's current Stats contract is real,
-    # available project-scoped analysis. Launcher route admission is separate.
+def test_hub_scope_overlay_keeps_stats_project_scoped():
+    # Arrange: old manifests may omit scope; the host's current Stats contract
+    # is real, project-scoped analysis. Launcher route admission is separate.
     manifest = {"name": "stats", "label": "Stats", "app_name": "stats_app"}
     # Act
     module = _manifest_to_module_config(manifest)
     # Assert
     assert module.scope == "project"
+
+
+def test_hub_scope_overlay_keeps_stats_available():
+    # Arrange
+    manifest = {"name": "stats", "label": "Stats", "app_name": "stats_app"}
+    # Act
+    module = _manifest_to_module_config(manifest)
+    # Assert
     assert module.availability == "available"
 
 
@@ -128,9 +147,8 @@ def test_launcher_never_discloses_project_identity_to_an_external_url():
     urls = ["https://evil.example/collect?source=hub", "//evil.example/collect"]
     # Act
     launched = [launcher.project_launch_url(url, project) for url in urls]
-    # Assert
+    # Assert: unchanged, so no project= was added
     assert launched == urls
-    assert all("project=" not in url for url in launched)
 
 
 def test_active_project_is_applied_only_to_launchable_project_scoped_tiles():

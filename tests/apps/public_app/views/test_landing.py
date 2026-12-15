@@ -69,11 +69,11 @@ class LandingHeroCtaTest(TestCase):
         # Arrange: an anonymous visitor
         # Act
         resp = self.client.get("/landing/")
-        # Assert — the hero CTA states the 30-day trial (operator 2026-09-12:
-        # "Try SciTeX® Cloud with 30-day Free Trial") and the old free-account
-        # note is gone (the CTA itself is the promise).
+        # Assert — the hero CTA offers the Free plan (operator 2026-11-29: Free
+        # plan + prepaid credits, no trial or subscription; supersedes the 2026-09-12
+        # "30-day Free Trial" wording). The CTA itself is the promise.
         body = resp.content
-        assert "Try SciTeX® Cloud with 30-day Free Trial".encode() in body
+        assert "Try SciTeX® Cloud free".encode() in body
 
     def test_landing_offers_sign_up(self):
         # Arrange: an anonymous visitor

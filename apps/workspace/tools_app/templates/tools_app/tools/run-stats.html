@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% load static vite %}
 
@@ -22,20 +23,12 @@
           href="{% static 'public_app/css/tools/run-stats-datatable.css' %}" />
     <link rel="stylesheet"
           href="{% static 'public_app/css/tools/run-stats-flowchart.css' %}" />
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1>Run Stats</h1>
-                <p class="tool-description">
-                    Statistical analysis with 30+ tests, effect sizes, post-hoc comparisons, and APA formatting
-                </p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool">
+        {% trans "Run Stats" as stx_title %}{% trans "Run a statistical test on your data." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="stats-three-column">
             {# Left Column: Test Selection #}
             <div class="stats-test-panel collapsible-panel">

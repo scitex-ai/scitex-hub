@@ -111,19 +111,25 @@ _UI_ACTION_TOOL: dict[str, Any] = {
 }
 
 
-async def load_openai_tools() -> list[dict[str, Any]]:
+async def load_openai_tools(project_tools=None) -> list[dict[str, Any]]:
     """Fetch tool definitions from the in-process scitex MCP server (OpenAI format)."""
     from fastmcp import Client
 
     async with Client(_get_mcp()) as client:
         mcp_tools = await client.list_tools()
     tools = [_mcp_tool_to_openai(t) for t in mcp_tools]
+    if project_tools is not None:
+        tools.extend(project_tools.definitions())
     tools.append(_UI_ACTION_TOOL)
     return tools
 
 
-async def execute_tool_call(name: str, arguments: dict[str, Any]) -> str:
+async def execute_tool_call(name: str, arguments: dict[str, Any], project_tools=None) -> str:
     """Execute a single tool call in-process, return text result."""
+    if project_tools is not None and name in project_tools.entries:
+        from asgiref.sync import sync_to_async
+
+        return await sync_to_async(project_tools.execute)(name, arguments)
     from fastmcp import Client
 
     async with Client(_get_mcp()) as client:
@@ -152,10 +158,12 @@ async def run_tool_loop(
     *,
     litellm_model: str,
     api_key: str | None,
+    api_base: str | None = None,
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
     max_tokens: int = 8192,
     temperature: float = 0.3,
+    project_tools=None,
 ) -> tuple[str, list[str], dict[str, Any]]:
     """
     Run the LLM + tool-call loop until a text response is produced.
@@ -190,6 +198,8 @@ async def run_tool_loop(
             messages=messages,
             tools=tools,
             api_key=api_key,
+            api_base=api_base,
+            num_retries=0,
             max_tokens=max_tokens,
             temperature=temperature,
         )
@@ -223,7 +233,7 @@ async def run_tool_loop(
             logger.info("MCP tool call: %s(%s)", tool_name, list(args.keys()))
 
             try:
-                result_text = await execute_tool_call(tool_name, args)
+                result_text = await execute_tool_call(tool_name, args, project_tools)
             except Exception as exc:
                 logger.error("MCP tool %s failed: %s", tool_name, exc)
                 result_text = f"Error executing {tool_name}: {exc}"
@@ -235,6 +245,8 @@ async def run_tool_loop(
         model=litellm_model,
         messages=messages,
         api_key=api_key,
+        api_base=api_base,
+        num_retries=0,
         max_tokens=max_tokens,
         temperature=temperature,
     )
@@ -252,10 +264,12 @@ async def run_tool_loop_streaming(
     *,
     litellm_model: str,
     api_key: str | None,
+    api_base: str | None = None,
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
     max_tokens: int = 8192,
     temperature: float = 0.3,
+    project_tools=None,
     project_root: str | None = None,
 ):
     """
@@ -284,6 +298,8 @@ async def run_tool_loop_streaming(
             messages=messages,
             tools=tools,
             api_key=api_key,
+            api_base=api_base,
+            num_retries=0,
             max_tokens=max_tokens,
             temperature=temperature,
             stream=True,
@@ -413,7 +429,7 @@ async def run_tool_loop_streaming(
                 continue
 
             try:
-                result_text = await execute_tool_call(tool_name, args)
+                result_text = await execute_tool_call(tool_name, args, project_tools)
             except Exception as exc:
                 logger.error("MCP tool %s failed: %s", tool_name, exc)
                 result_text = f"Error executing {tool_name}: {exc}"
@@ -469,6 +485,8 @@ async def run_tool_loop_streaming(
         model=litellm_model,
         messages=messages,
         api_key=api_key,
+        api_base=api_base,
+        num_retries=0,
         max_tokens=max_tokens,
         temperature=temperature,
         stream=True,

@@ -1,48 +1,55 @@
-/**
- * Model badge display and current-model fetch for the AI chat panel.
- *
- * Display names are derived dynamically by the backend from LiteLLM
- * and LLM_PROVIDERS registry — no hardcoded model names here.
- */
+/** Display the verified destination and keep its identity on the same badge. */
 
 import { API_URLS } from "../../utils/api-urls";
+import { renderErrorBody } from "./request-error";
 
-const MODEL_KEY = "scitex_ai_model";
-const MODEL_DISPLAY_KEY = "scitex_ai_model_display";
-
-export { MODEL_KEY };
-
-export function fetchCurrentModel(
-  onModel: (name: string, campaign?: boolean, display?: string) => void,
+export function setChatRequestState(
+  badge: HTMLElement | null,
+  state: "blocked" | "sending" | "succeeded" | "failed",
 ): void {
-  fetch(API_URLS.llm.model)
-    .then((r) => r.json())
-    .then((data) => {
-      if (data.success && data.model)
-        onModel(data.model, data.campaign, data.display);
-    })
-    .catch(() => {});
+  const status = badge?.closest<HTMLElement>("[data-ai-status]");
+  if (status) status.dataset.requestState = state;
 }
 
-export function setModelBadge(
+export async function refreshChatDestination(
   badge: HTMLElement | null,
-  modelName: string,
-  campaign?: boolean,
-  displayName?: string,
-): void {
-  if (!badge) return;
-  if (!modelName || modelName === "undefined" || modelName === "null") {
-    badge.innerHTML =
-      '<a href="/accounts/settings/ai-providers/" class="ai-model-configure-link">' +
-      '<i class="fas fa-cog"></i> Configure AI Provider</a>';
-    badge.title = "No AI provider configured — click to set up";
-    return;
+): Promise<boolean> {
+  if (!badge) return false;
+  const status = badge.closest<HTMLElement>("[data-ai-status]");
+  const plan = status?.querySelector<HTMLElement>("[data-ai-plan]");
+  const planName = plan?.querySelector<HTMLElement>("[data-ai-plan-name]");
+  if (status) {
+    status.dataset.routeState = "checking";
+    delete status.dataset.healthState;
   }
-  // Use backend-provided display name; fallback to raw model string
-  const display = displayName || modelName;
-  const suffix = campaign ? " (Campaign)" : "";
-  badge.textContent = display + suffix;
-  badge.title = campaign ? `${modelName} — Campaign mode (limited)` : modelName;
-  sessionStorage.setItem(MODEL_KEY, modelName);
-  if (displayName) sessionStorage.setItem(MODEL_DISPLAY_KEY, displayName);
+  if (plan) plan.hidden = true;
+  delete badge.dataset.destinationId;
+  badge.textContent = status ? "" : "Checking AI destination…";
+  badge.style.overflowWrap = "anywhere";
+  badge.title = "";
+  const unavailable = "AI destination unavailable";
+  try {
+    const response = await fetch(API_URLS.llm.model, { cache: "no-store" });
+    const data = await response.json();
+    const { destination } = data;
+    if (plan && planName && typeof data.planned_destination === "string") {
+      planName.textContent = data.planned_destination;
+      plan.hidden = !data.planned_destination;
+    }
+    if (response.ok && destination?.id) {
+      badge.textContent = `${destination.provider} · ${destination.model} · ${destination.api_base}`;
+      badge.title = destination.api_base;
+      badge.dataset.destinationId = destination.id;
+      if (status) {
+        status.dataset.routeState = "configured";
+        if (typeof data.health === "string") status.dataset.healthState = data.health;
+      }
+      return true;
+    }
+    renderErrorBody(badge, data, unavailable);
+  } catch {
+    badge.textContent = unavailable;
+  }
+  if (status) status.dataset.routeState = "unavailable";
+  return false;
 }

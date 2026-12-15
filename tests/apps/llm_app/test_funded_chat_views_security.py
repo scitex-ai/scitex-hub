@@ -13,6 +13,7 @@ from django.urls import reverse
 from apps.infra.llm_app.funded_chat.service import ProviderResult
 
 FUNDED_SETTINGS = {
+    "SCITEX_HUB_AI_CHAT_ENDPOINTS": {"deepseek": "https://example.invalid/v1"},
     "SCITEX_FUNDED_CHAT_ENABLED": True,
     "SCITEX_FUNDED_CHAT_PROVIDER": "deepseek",
     "SCITEX_FUNDED_CHAT_MODEL": "deepseek-chat",
@@ -58,7 +59,7 @@ def test_no_byok_request_uses_authenticated_tenant_and_ignores_client_billing_fi
     user = User.objects.create_user("tenant-a", password="unused")
     captured = {}
 
-    def execute(tenant, messages, idempotency_key):
+    def execute(tenant, messages, idempotency_key, config, destination):
         captured.update(
             tenant=tenant,
             messages=messages,
@@ -90,11 +91,13 @@ def test_no_byok_request_uses_authenticated_tenant_and_ignores_client_billing_fi
             "apps.infra.llm_app.views.chat._execute_funded_chat", side_effect=execute
         ),
     ):
+        destination = client.get(reverse("llm_app:api_current_model")).json()["destination"]
         response = client.post(
             reverse("llm_app:api_chat"),
             data=json.dumps(
                 {
                     "prompt": "hello",
+                    "destination_id": destination["id"],
                     "provider": "attacker",
                     "model": "attacker/model",
                     "cost": "0",

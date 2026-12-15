@@ -132,7 +132,7 @@ def _license_terms_text(value: dict[str, Any]) -> str:
 def _no_card_required_text(value: bool) -> str:
     if value is not True:
         raise ValueError(f"unknown no_card_required value {value!r}")
-    return _("No credit card required")
+    return _("No card needed")
 
 
 def _workspace_limits_text(value: dict[str, Any]) -> str:

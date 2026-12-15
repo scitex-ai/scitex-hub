@@ -104,7 +104,7 @@ def api_session_messages(request, session_id):
         return JsonResponse({"error": "Session not found"}, status=404)
 
     messages = session.messages.all().values(
-        "id", "role", "text", "tools_used", "media", "created_at"
+        "id", "role", "text", "history_scope", "tools_used", "media", "created_at"
     )
     return JsonResponse(
         {
@@ -137,10 +137,15 @@ def api_session_add_message(request, session_id):
     if not text:
         return JsonResponse({"error": "Text required"}, status=400)
 
+    history_scope = body.get("history_scope", "")
+    if not isinstance(history_scope, str) or len(history_scope) > 512:
+        return JsonResponse({"error": "Invalid history scope"}, status=400)
+
     msg = ChatMessage.objects.create(
         session=session,
         role=role,
         text=text,
+        history_scope=history_scope,
         tools_used=body.get("tools_used", []),
         media=body.get("media", []),
     )

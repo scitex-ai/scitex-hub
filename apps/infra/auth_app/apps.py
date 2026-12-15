@@ -11,4 +11,6 @@ class AuthAppConfig(AppConfig):
         # Registers the allauth ``user_logged_in`` receiver that records
         # linked identities. Imported for its side effect; the receiver
         # carries a dispatch_uid so a double import cannot double-fire.
+        # Profile creation, Gitea cleanup and login history receivers.
+        from apps.infra.auth_app import signals as _auth_signals  # noqa: F401
         from apps.infra.auth_app.account_linking import signals  # noqa: F401

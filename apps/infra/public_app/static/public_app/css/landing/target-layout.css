@@ -115,6 +115,13 @@
   background: var(--color-primary-hover);
 }
 
+/* "2 min, no sign-up" beside the primary (guided demo) button label. */
+.landing-v2-hero .hero-cta-note {
+  font-size: 0.85em;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
 
 .landing-v2-hero-gallery {
   min-width: 0;

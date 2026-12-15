@@ -44,6 +44,9 @@ WORKDIR /app
 # Ordered by update frequency (least to most)
 # Large, stable packages first for maximum cache reuse
 
+# Writer's compile toolchain comes from the APT list prod installs too
+# (deployment/docker/writer-compile-tools.apt): one list, no dev/prod drift.
+COPY --chmod=644 deployment/docker/writer-compile-tools.apt /opt/scitex-image-contract/writer-compile-tools.apt
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # Core build tools (rarely change)
     build-essential \
@@ -65,32 +68,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rsync \
     # Database (rarely change)
     libpq-dev \
-    # LaTeX suite (large, rarely change - install early for caching)
-    # Writer Dependencies
-    texlive-latex-base \
-    texlive-latex-extra \
-    texlive-latex-recommended \
-    texlive-fonts-recommended \
-    texlive-fonts-extra \
-    texlive-science \
-    texlive-publishers \
+    # LaTeX suite (large, rarely change - install early for caching).
+    # Writer's shared toolchain is the writer-compile-tools.apt list below; these
+    # are dev-only extras on top of it.
     texlive-luatex \
-    texlive-xetex \
-    texlive-bibtex-extra \
-    texlive-pictures \
-    texlive-plain-generic \
     texlive-lang-european \
     texlive-lang-english \
-    texlive-extra-utils \
-    latexdiff \
-    latexmk \
     chktex \
-    ghostscript \
-    poppler-utils \
     # Document conversion (markdown to PDF)
     pandoc \
     perl \
-    parallel \
     # Image processing
     imagemagick \
     # Browser automation dependencies
@@ -123,6 +110,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-bibtexparser \
     # Munge for SLURM authentication
     munge \
+    # Writer's compile toolchain, shared with Dockerfile.prod.
+    $(sed -e 's/#.*//' /opt/scitex-image-contract/writer-compile-tools.apt) \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Microsoft core fonts (Arial, Times New Roman, Courier New, etc.)
@@ -200,9 +189,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ============================================
 # Baked into the image for consistency across dev / staging / production.
 # cmake + ffmpeg are the only build-time additions; no runtime host dependency.
-# Binary: /opt/whisper/bin/whisper-cli   Model: /opt/whisper/models/ggml-base.en.bin
+# The multilingual base model supports Japanese dictation in the dev Hub.
 ENV WHISPER_CLI=/opt/whisper/bin/whisper-cli \
-    WHISPER_MODEL=/opt/whisper/models/ggml-base.en.bin
+    WHISPER_MODEL=/opt/whisper/models/ggml-base.bin
 RUN apt-get update && apt-get install -y --no-install-recommends cmake ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
     && git clone --depth 1 https://github.com/ggerganov/whisper.cpp.git /tmp/whisper.cpp \
@@ -218,6 +207,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake ffmpeg \
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin" \
     && wget -q -O /opt/whisper/models/ggml-base.en.bin \
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin" \
+    && wget -q -O /opt/whisper/models/ggml-base.bin \
+        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin" \
+    && printf '%s  %s\n' 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /opt/whisper/models/ggml-base.bin \
+        | sha256sum -c - \
     && rm -rf /tmp/whisper.cpp /tmp/whisper-build
 
 # ============================================
@@ -285,6 +278,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 ENV SCITEX_HUB_DEPENDENCY_RESOLUTION=${SCITEX_HUB_DEPENDENCY_RESOLUTION}
 LABEL org.scitex-hub.dependency-resolution=${SCITEX_HUB_DEPENDENCY_RESOLUTION}
 
+# Resolve leaf system dependencies against the packages installed in this image.
+ARG SCITEX_HUB_SYSTEM_DEPS_MODE=check
+COPY --chmod=644 deployment/docker/leaf-system-deps.apt scripts/deploy/install_image_system_deps.sh /opt/scitex-image-contract/
+RUN /bin/sh /opt/scitex-image-contract/install_image_system_deps.sh \
+    "$SCITEX_HUB_SYSTEM_DEPS_MODE" /opt/scitex-image-contract/leaf-system-deps.apt \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install Playwright browsers (must persist in image for runtime use)
 # Note: We already have chromium and dependencies installed above,
 # so we skip install-deps which tries to install Ubuntu packages on Debian
@@ -313,12 +313,22 @@ RUN mkdir -p staticfiles media logs run .cache/containers
 # ============================================
 # Verification
 # ============================================
-# Verify installations - fails fast if something is wrong
+# Smoke test (fail the build early if critical tools are broken)
 
 RUN pdflatex --version && \
+    xelatex --version && \
     bibtex --version && \
-    latexdiff --version && \
     latexmk --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh),
+    # the same checks as Dockerfile.prod's smoke test. Dev lacked xlsx2csv
+    # and csv2latex, so every compile of a manuscript with table sources
+    # stopped at "Missing required tools" (2026-12-13).
+    # tests/config/test_image_writer_tools.py keeps both lists in step.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     convert --version && \
     mmdc --version && \
     yq --version && \

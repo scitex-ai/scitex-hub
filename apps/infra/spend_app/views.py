@@ -45,6 +45,56 @@ def _status_json(status: gate.AccountStatus) -> dict:
     }
 
 
+def display_lines(status: gate.AccountStatus) -> list[dict]:
+    """The usage lines in the user's words.
+
+    ``UsageLine.source`` is an internal meter id (table and scanner names) kept
+    for the JSON API and the ledger; the settings page shows a short label and
+    note instead (operator onboarding review, 2026-12-05).
+    """
+    terms = status.terms
+    words = {
+        "compute": (
+            _("Compute"),
+            _("core-hours"),
+            _("Sessions"),
+            _("Billed by allocated time."),
+        ),
+        "storage": (
+            _("Storage"),
+            _("GB"),
+            _("Your files"),
+            _("%(gb)s GB %(tier)s storage included. Backups are not counted.")
+            % {"gb": f"{terms.included_storage_gb:g}", "tier": terms.storage_tier},
+        ),
+        "egress": (
+            _("Data transfer"),
+            _("GB"),
+            _("Not measured yet"),
+            _("Not charged."),
+        ),
+    }
+    rows = []
+    for line in status.snapshot.lines:
+        label, unit, source, note = words.get(
+            line.resource,
+            (line.resource.capitalize(), line.unit, _("Usage records"), ""),
+        )
+        rows.append(
+            {
+                "resource": line.resource,
+                "label": label,
+                "quantity": line.quantity,
+                "unit": unit,
+                "amount_usd": line.amount_usd,
+                "source": source,
+                "note": note,
+                "estimate": line.provisional,
+            }
+        )
+    return rows
+
+
 @login_required
 def spend_settings(request):
     status = gate.account_status(request.user, fresh=True)
@@ -62,7 +112,7 @@ def spend_settings(request):
     context = {
         "active": "spend",
         "status": status,
-        "lines": status.snapshot.lines,
+        "lines": display_lines(status),
         "alerts": alerts,
         "verdict": verdict,
         "new_work_refused": policy.decide(

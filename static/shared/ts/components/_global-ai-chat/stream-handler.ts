@@ -3,11 +3,11 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
-import { setModelBadge } from "./model-badge";
 import { appendToolTags } from "./tool-tags";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
 import { renderMedia, MediaRef } from "./media-renderer";
+import { type ChatErrorBody, renderErrorBody } from "./request-error";
 import {
   renderMarkdown,
   highlightCodeBlocks,
@@ -17,6 +17,7 @@ import {
 export interface StreamContext {
   messagesEl: HTMLElement;
   modelBadge: HTMLElement | null;
+  historyScope: string;
   speak: (text: string) => void;
   autoSpeak: boolean;
   scrollIfNeeded?: () => void;
@@ -46,7 +47,7 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<void> {
+): Promise<{ answer: string; succeeded: boolean }> {
   const toolsUsed: string[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
@@ -99,6 +100,8 @@ export async function processStream(
 
   // Track raw text for storage
   let fullText = "";
+  let failed = false;
+  let completed = false;
 
   while (true) {
     const { value, done } = await reader.read();
@@ -110,7 +113,10 @@ export async function processStream(
     for (const line of lines) {
       if (!line.startsWith("data: ")) continue;
       const raw = line.slice(6).trim();
-      if (raw === "[DONE]") break;
+      if (raw === "[DONE]") {
+        completed = true;
+        break;
+      }
       let event: Record<string, unknown>;
       try {
         event = JSON.parse(raw);
@@ -118,9 +124,7 @@ export async function processStream(
         continue;
       }
 
-      if (event.type === "model") {
-        setModelBadge(ctx.modelBadge, event.name as string);
-      } else if (event.type === "chunk") {
+      if (event.type === "chunk") {
         const chunk = event.text as string;
         textBuf += chunk;
         fullText += chunk;
@@ -189,13 +193,18 @@ export async function processStream(
             });
         }
       } else if (event.type === "error") {
+        failed = true;
         finalizeTextSegment();
         msgEl.remove();
         const errEl = document.createElement("div");
         errEl.className = "stx-shell-ai-msg error";
         ctx.messagesEl.appendChild(errEl);
-        errEl.textContent = `AI request failed: ${event.error as string}`;
-        saveMessage({ role: "error", text: errEl.textContent });
+        renderErrorBody(
+          errEl,
+          event as ChatErrorBody,
+          `AI request failed: ${event.error as string}`,
+        );
+        saveMessage({ role: "error", text: errEl.textContent ?? "" });
       }
     }
   }
@@ -230,9 +239,13 @@ export async function processStream(
       role: "assistant",
       text: fullText,
       toolsUsed,
+      historyScope: completed && !failed ? ctx.historyScope : undefined,
       media: mediaRefs.length > 0 ? mediaRefs : undefined,
     } as StoredMessage);
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);
   }
+  // The answer as written (markdown), so a reopened conversation renders it
+  // the same; the bubble's text content would lose its line breaks.
+  return { answer: fullText, succeeded: completed && !failed };
 }

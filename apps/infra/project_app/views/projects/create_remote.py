@@ -15,6 +15,7 @@ from django.utils.html import format_html
 
 from ...models import Project, RemoteCredential, RemoteProjectConfig
 from ...ssh_safety import validate_remote_path
+from .create_helpers import report_creation_failure
 
 logger = logging.getLogger(__name__)
 
@@ -206,8 +207,7 @@ def _create_remote_project_db(
         return redirect("project_app:detail", username=request.user.username, slug=slug)
 
     except Exception as e:
-        logger.error(f"Failed to create remote project: {e}")
-        messages.error(request, f"Failed to create remote project: {str(e)}")
+        report_creation_failure(request, "Failed to create the remote project.", e)
         return redirect("project_create")
 
 

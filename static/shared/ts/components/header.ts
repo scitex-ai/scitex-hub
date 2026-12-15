@@ -67,9 +67,27 @@ export function initializeHeaderMenu(): void {
     setState(!menu.classList.contains("open"));
   });
 
-  // Close menu when clicking a link
-  menu.querySelectorAll("a.mobile-menu-item").forEach((link) => {
-    link.addEventListener("click", () => close(false));
+  // Choosing an entry closes the menu (mirrors the inline handler). Kept
+  // open: the theme toggle and anything that opens a sub-menu.
+  menu.addEventListener("click", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const item = target.closest(
+      "a.mobile-menu-item, button.mobile-menu-item, button.mobile-menu-lang-toggle",
+    );
+    if (!item || !menu.contains(item)) return;
+    if (
+      item.matches(
+        '#theme-toggle, [data-keep-menu-open], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]',
+      )
+    ) {
+      return;
+    }
+    close(false);
+    if (item.tagName !== "A") {
+      const active = document.activeElement;
+      if (!active || active === document.body || menu.contains(active)) btn.focus();
+    }
   });
 
   document.addEventListener("click", (event) => {
@@ -332,9 +350,19 @@ function initializeHeaderCollapse(): void {
   const isCollapsed = isLanding
     ? false
     : localStorage.getItem(HEADER_COLLAPSE_STORAGE_KEY) === "true";
+  // Page-wide CSS (landing section nav) reads the state from <html>, never
+  // via :root:has(.global-header.collapsed): an ancestor :has() re-checks the
+  // whole document on every DOM change.
+  const publishCollapsed = (): void => {
+    document.documentElement.classList.toggle(
+      "global-header-collapsed",
+      header.classList.contains("collapsed"),
+    );
+  };
   if (isCollapsed) {
     header.classList.add("collapsed");
   }
+  publishCollapsed();
 
   // Set initial tooltip
   updateHeaderToggleTooltip(toggleBtn, isCollapsed);
@@ -343,6 +371,7 @@ function initializeHeaderCollapse(): void {
   const doToggle = () => {
     const willCollapse = !header.classList.contains("collapsed");
     header.classList.toggle("collapsed");
+    publishCollapsed();
 
     // Update tooltip dynamically
     updateHeaderToggleTooltip(toggleBtn, willCollapse);

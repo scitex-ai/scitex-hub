@@ -266,8 +266,38 @@ def _payment_step_url(request, **query):
     return request.build_absolute_uri(url)
 
 
+def _subscriptions_only(view):
+    """Close a card/subscription endpoint while subscriptions are off (the default).
+
+    Operator direction 2026-11-29: Free plan + prepaid credits, no
+    subscriptions and no stored cards. Before this guard a Free account's
+    "Add card" bounced to ``/new/`` and an established account's looped back
+    to Billing (journey audit 2026-11-29, drop point #2); now every such POST
+    lands on Billing with one sentence saying what is true.
+    """
+    from functools import wraps
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        from ..services.billing_provider import subscriptions_enabled
+
+        if not subscriptions_enabled():
+            messages.info(
+                request,
+                _(
+                    "Subscribing to the monthly plan is coming soon; every account "
+                    "is on the free plan for now. Nothing was charged."
+                ),
+            )
+            return redirect("accounts_app:billing")
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
 @login_required
 @require_POST
+@_subscriptions_only
 def start_card_setup(request):
     """Send the user to the provider's hosted card form (setup, no charge).
 
@@ -311,9 +341,9 @@ def start_card_setup(request):
     return redirect(hosted_url)
 
 
-
 @login_required
 @require_POST
+@_subscriptions_only
 def start_subscription(request):
     """Continue the trial into the chosen paid plan (``pricing_id`` from pricing.json)."""
     try:
@@ -348,6 +378,7 @@ def cancel_subscription(request):
 
 @login_required
 @require_POST
+@_subscriptions_only
 def open_billing_portal(request):
     """Open the provider's self-service portal (change card or plan, invoices)."""
     try:

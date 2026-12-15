@@ -7,7 +7,20 @@ Split out of settings_shared, which star-imports it at the same point, so the
 override order of every environment module is unchanged.
 """
 
+import json
+
 from config._env import getenv_with_legacy_alias as _getenv_alias
+
+# Provider API bases approved by this deployment. The browser displays them
+# before a prompt or its context can be sent.
+SCITEX_HUB_AI_CHAT_ENDPOINTS = json.loads(
+    _getenv_alias("SCITEX_HUB_AI_CHAT_ENDPOINTS", "{}") or "{}"
+)
+
+# Use the SDK's SCITEX_APP_LLM_* destination for all Workspace assistant requests.
+SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
+    _getenv_alias("SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
 
 # Campaign Chat Mode
 SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY = _getenv_alias(
@@ -63,6 +76,32 @@ SCITEX_FUNDED_CHAT_MAX_MESSAGES = int(
 )
 SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS = int(
     _getenv_alias("SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS", "32768") or "32768"
+)
+
+
+# Site guide: what GET /api/v1/hub/capabilities serves (the same rows feed the
+# chat's "What can I do here?"). The budget is the most characters one answer
+# holds when the request names none; a request may ask for less or more
+# (?budget=). Every installed package is listed with one line; PACKAGES names
+# the ones whose usage and full skill text (level 1 and 2) are served too
+# (comma-separated skill names). Empty serves that text for none.
+# DENIED_HOSTS replaces the host-name patterns (comma-separated regular
+# expressions) of apps.infra.workspace_app.capability_guard; empty keeps its
+# default list.
+SCITEX_HUB_CAPABILITIES_BUDGET_CHARS = int(
+    _getenv_alias("SCITEX_HUB_CAPABILITIES_BUDGET_CHARS", "24000") or "24000"
+)
+SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_PACKAGES", "") or "").split(",")
+    if name.strip()
+)
+SCITEX_HUB_CAPABILITIES_DENIED_HOSTS = tuple(
+    name.strip()
+    for name in (
+        _getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or ""
+    ).split(",")
+    if name.strip()
 )
 
 

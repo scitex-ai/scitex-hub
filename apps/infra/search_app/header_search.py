@@ -50,7 +50,10 @@ def search_apps(request, query: str) -> list[dict]:
         if not tile["is_launchable"]:
             continue
         shown_label = pgettext("app name", tile["label"])
-        if _matches(query, tile["label"], shown_label, tile["name"]):
+        # The description names what an app is for ("claims", "provenance"),
+        # which is what a researcher types when the app's name says otherwise.
+        description = tile.get("description", "")
+        if _matches(query, tile["label"], shown_label, tile["name"], description):
             results.append(_result(shown_label, tile["launch_url"], tile["icon_fa"]))
         if len(results) == RESULTS_PER_GROUP:
             break

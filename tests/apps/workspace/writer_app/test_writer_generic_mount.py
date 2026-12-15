@@ -20,13 +20,15 @@ request tests exactly one thing — is THIS view gated.
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import re
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
-from django.test import RequestFactory
-from django.urls import resolve, reverse
+from django.test import RequestFactory, override_settings
+from django.urls import Resolver404, clear_url_caches, resolve, reverse
+from django.urls.resolvers import RoutePattern, URLResolver
 
 from ._old_direct_gate import writer_old_direct  # noqa: F401 - pytest fixture
 
@@ -116,12 +118,22 @@ def test_assistant_skill_route_reverses_to_the_leaf_editor():
 
 
 def test_old_direct_is_not_hub_served_without_the_dev_gate():
-    # Arrange
-    url = ROOT + "old-direct/"
-    # Act
-    match = resolve(url)
-    # Assert — the ambient (prod-shaped) suite has no hub legacy mount
-    assert match.namespace != "writer_app"
+    import config.urls as root_urlconf
+
+    # URL patterns are built at import time. Exercise the production rule
+    # even when pytest first imports the development URL configuration.
+    try:
+        with override_settings(DEBUG=False, WRITER_OLD_DIRECT_ENABLED=False):
+            patterns = importlib.reload(root_urlconf).urlpatterns
+            resolver = URLResolver(RoutePattern(""), patterns)
+            try:
+                match = resolver.resolve("apps/writer/old-direct/")
+            except Resolver404:
+                return
+            assert match.namespace != "writer_app"
+    finally:
+        importlib.reload(root_urlconf)
+        clear_url_caches()
 
 
 def test_old_direct_reference_wins_over_the_leaf_catch_all(writer_old_direct):  # noqa: F811

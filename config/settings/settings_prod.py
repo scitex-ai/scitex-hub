@@ -66,9 +66,18 @@ def _require_production_credential(name):
     return value
 
 
-# Allow DEBUG override via environment variable for troubleshooting
-# WARNING: Set DEBUG=False in production after debugging!
-DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
+# Never on in production. It used to read a generic DEBUG env var, so any
+# stray DEBUG=1 in a shared env file would have exposed tracebacks and
+# settings to the public; troubleshoot from logs instead.
+DEBUG = False
+
+# Developer endpoints (/dev/) are never mounted in production. Refuse to start
+# rather than silently ignore an environment that asks for them.
+if DEV_TOOLS_ENABLED:
+    raise ImproperlyConfigured(
+        "SCITEX_HUB_DEV_TOOLS_ENABLED must not be set in production settings"
+    )
+DEV_TOOLS_ENABLED = False
 
 # ---------------------------------------
 # SciTeX Settings
@@ -104,10 +113,14 @@ SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_PRELOAD = True
 SECURE_REDIRECT_EXEMPT = []
 
-# SSL handled by Cloudflare Tunnel
-SECURE_SSL_REDIRECT = (
-    _getenv_alias("SCITEX_HUB_ENABLE_SSL_REDIRECT", "false").lower() == "true"
-)
+# TLS ends at Cloudflare; the tunnel reaches nginx/Django over plain HTTP.
+# Django's SECURE_SSL_REDIRECT stays OFF on purpose: it would redirect every
+# request not proven https, including internal callers (http://django:8000
+# from gitea webhooks, health checks, container-to-container OAuth). The
+# visitor-facing redirect is EdgeHttpsRedirectMiddleware (edge scheme "http"
+# only) plus the same rule in nginx_prod.conf. See settings_security_headers.
+SECURE_SSL_REDIRECT = False
+EDGE_HTTPS_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 X_FRAME_OPTIONS = "SAMEORIGIN"  # Allow same-site iframes (needed for PDF viewer)
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
@@ -333,39 +346,38 @@ LOGGING = merge_logging(
         "loggers": {
             # Loggers redefined for production. Every logger NOT named here --
             # scitex.errors and the four app loggers among them -- keeps the
-            # base's handlers, mail_admins included.
+            # base's handlers, error_store included.
             "django": {
-                "handlers": ["django_file"],
+                "handlers": ["django_file", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
-            # mail_admins is re-listed because redefining a logger replaces its
+            # error_store is re-listed because redefining a logger replaces its
             # handler list. Dropping it here is the exact defect this file had:
             # a 500 reached error.log and nobody else.
             "django.request": {
-                "handlers": ["file_error", "mail_admins"],
+                "handlers": ["file_error", "error_store"],
                 "level": "ERROR",
                 "propagate": False,
             },
             "django.security": {
-                "handlers": ["file_security", "mail_admins"],
+                "handlers": ["file_security", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["file_app", "file_error"],
+                "handlers": ["file_app", "file_error", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
         },
-        # Root logger catches everything else. Deliberately NOT on the operator
-        # rail: root is the catch-all for loggers nobody enumerated, so its
-        # message set is unbounded and mostly third-party. Mailing an unbounded
-        # message set is how an operator learns to mute the channel, which is
-        # the same outcome as sending nothing. hub's own failure paths are the
-        # enumerated loggers above.
+        # Root logger catches everything else. On the operator rail since the
+        # rail became the grouped error store (2026-12-04): an unbounded message
+        # set now costs one counter per group and only NEW groups mail (capped
+        # per hour), so the old reason to keep root off it -- a mailbox the
+        # operator learns to mute -- no longer applies.
         "root": {
-            "handlers": ["file_error"],
+            "handlers": ["file_error", "error_store"],
             "level": "ERROR",
         },
     },

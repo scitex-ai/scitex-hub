@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 from django.urls import path
 
-from . import views
+from . import feedback, views
 
 app_name = "workspace_app"
 
@@ -25,6 +25,7 @@ urlpatterns = [
         views.ssh_bridge_authorize,
         name="ssh_bridge_authorize",
     ),
+    path("feedback/", feedback.feedback, name="feedback"),
     # SPA module entry (e.g. /workspace/writer/, /workspace/scholar/)
     # Must be last to avoid shadowing the routes above
     path("<str:module>/", views.workspace_shell, name="shell_module"),

@@ -138,7 +138,13 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
         validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(SLURM_USER_DATA_ROOT))
         asyncio.run(ensure_workspace(user_data_dir, username, project.slug))
         select_container(user_data_dir, project_dir)
-    except (TerminalConfigurationError, ContainerNotFoundError) as e:
+    except ContainerNotFoundError as e:
+        # A known deployment state, not a fault: log the checked path for the
+        # operator and show the user the shared terminal-unavailable message.
+        logger.warning("Shell setup refused for %s: %s", username, e)
+        _refuse(channel, e.user_message)
+        return
+    except TerminalConfigurationError as e:
         logger.error("Shell setup refused for %s: %s", username, e)
         _refuse(channel, "Your workspace is not available right now.")
         return

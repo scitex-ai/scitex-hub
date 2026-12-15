@@ -3,14 +3,28 @@ Settings Views
 Handles project settings and configuration.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.contrib.auth.models import User
-from apps.infra.project_app.models import Project, ProjectMembership, ProjectInvitation
 import logging
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+
+from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
+
 logger = logging.getLogger(__name__)
+
+
+def _collaborator_cap_message(project) -> str:
+    """The refusal text when inviting would pass the collaborator cap, else ''."""
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.check_collaborator_quota(project, pending_invites=True)
+    except gate.Refused as exc:
+        return exc.message
+    return ""
 
 
 @login_required
@@ -30,7 +44,7 @@ def project_settings(request, username, slug):
 
     if request.method == "POST":
         action = request.POST.get("action")
-        logger.info(f"[Settings POST] ===== POST RECEIVED =====")
+        logger.info("[Settings POST] ===== POST RECEIVED =====")
         logger.info(f"[Settings POST] Action: '{action}'")
         logger.info(f"[Settings POST] User: {request.user.username}")
         logger.info(f"[Settings POST] Project: {project.slug}")
@@ -50,13 +64,11 @@ def project_settings(request, username, slug):
             # escape their jail (path traversal / cross-tenant). The create
             # paths call Project.validate_repository_name(); the rename path
             # historically did not. See sec-nonclass-pathinjection-triage.
-            new_name = request.POST.get("name", "").strip()
+            new_name = request.POST.get("name", "")
             is_valid, error_message = Project.validate_repository_name(new_name)
             if not is_valid:
                 messages.error(request, error_message)
-                return redirect(
-                    "project_app:settings", username=username, slug=slug
-                )
+                return redirect("project_app:settings", username=username, slug=slug)
             project.name = new_name
             project.description = request.POST.get("description", "").strip()
             project.save()
@@ -114,6 +126,8 @@ def project_settings(request, username, slug):
                             request,
                             f"Invitation already sent to {collaborator_username}",
                         )
+                    elif _collaborator_cap_message(project):
+                        messages.error(request, _collaborator_cap_message(project))
                     else:
                         # Create invitation
                         try:
@@ -139,7 +153,7 @@ def project_settings(request, username, slug):
                                         f"/invitations/{invitation.token}/decline/"
                                     )
 
-                                    email_service.send_email(
+                                    sent, detail = email_service.send_email(
                                         to_email=collaborator.email,
                                         subject=f"{request.user.username} invited you to collaborate on {project.name}",
                                         html_content=f"""
@@ -152,6 +166,8 @@ def project_settings(request, username, slug):
                                         """,
                                         plain_content=f"{request.user.username} invited you to collaborate on {project.name}. Visit {accept_url} to accept.",
                                     )
+                                    if not sent:
+                                        raise RuntimeError(detail)
                                     logger.info(
                                         f"Sent invitation email to {collaborator.email}"
                                     )
@@ -197,8 +213,45 @@ def project_settings(request, username, slug):
 
         return redirect("project_app:settings", username=username, slug=slug)
 
+    from apps.infra.project_app.models.projects.guest import (
+        DEFAULT_ACCESS_DAYS,
+        MAX_ACCESS_DAYS,
+        MIN_ACCESS_DAYS,
+    )
+
+    guest_invites = list(
+        project.guest_invites.select_related("accepted_by").order_by("-created_at")[:50]
+    )
+    for invite in guest_invites:
+        invite.shown_status = invite.display_status()
+    guest_groups = [
+        {
+            "key": "access",
+            "title": _("People with access"),
+            "invites": [i for i in guest_invites if i.shown_status == "accepted"],
+        },
+        {
+            "key": "pending",
+            "title": _("Pending invites"),
+            "invites": [i for i in guest_invites if i.shown_status == "pending"],
+        },
+        {
+            "key": "ended",
+            "title": _("Ended"),
+            "invites": [
+                i for i in guest_invites if i.shown_status in ("expired", "revoked")
+            ][:10],
+        },
+    ]
     context = {
         "project": project,
+        "guest_invites": guest_invites,
+        "guest_groups": guest_groups,
+        # The raw invite link exists only here, once, right after creation.
+        "guest_new_link": request.session.pop("guest_new_link", None),
+        "guest_days_default": DEFAULT_ACCESS_DAYS,
+        "guest_days_min": MIN_ACCESS_DAYS,
+        "guest_days_max": MAX_ACCESS_DAYS,
     }
     return render(request, "project_app/projects/settings.html", context)
 

@@ -227,6 +227,29 @@ def test_the_spend_page_shows_the_80_percent_alert(
     assert b'data-spend-alert="80"' in page.content
 
 
+
+def test_the_free_plan_spend_page_explains_there_is_nothing_to_cap(client, user):
+    # Arrange: no subscription = the free plan, whose catalog cap maximum is $0
+    client.force_login(user)
+    # Act
+    page = client.get(reverse("spend_app:settings"), HTTP_ACCEPT_LANGUAGE="en")
+    # Assert: no "$0 to $0.00" editor; a pointer to Billing instead
+    html = page.content.decode()
+    assert 'data-spend-cap="not-applicable"' in html
+    assert "data-spend-cap-form" not in html
+    assert "anything from $0 to $0.00" not in html
+
+
+def test_a_paid_plan_spend_page_still_offers_the_cap_editor(client, user, subscription):
+    # Arrange
+    client.force_login(user)
+    # Act
+    page = client.get(reverse("spend_app:settings"), HTTP_ACCEPT_LANGUAGE="en")
+    # Assert
+    html = page.content.decode()
+    assert "data-spend-cap-form" in html
+    assert 'data-spend-cap="not-applicable"' not in html
+
 # ---------------------------------------------------------------- hard stop
 
 
@@ -415,8 +438,13 @@ def test_the_spend_app_migration_reverses_and_reapplies_cleanly():
     from django.core.management import call_command
     from django.db import connection
 
-    call_command("migrate", "spend_app", "zero", verbosity=0)
-    # Act
-    call_command("migrate", "spend_app", verbosity=0)
-    # Assert
-    assert "spend_app_spendcontrol" in connection.introspection.table_names()
+    try:
+        call_command("migrate", "spend_app", "zero", verbosity=0)
+        # Act
+        call_command("migrate", "spend_app", verbosity=0)
+        # Assert
+        assert "spend_app_spendcontrol" in connection.introspection.table_names()
+    finally:
+        # Rolling back spend also unwinds dependent console migrations.
+        # Restore every app before this worker runs another test.
+        call_command("migrate", verbosity=0)

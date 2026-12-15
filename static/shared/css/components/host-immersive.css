@@ -1,0 +1,12 @@
+/* The immersive contract (scitex-sdk documents it): while <html> carries
+ * `data-stx-immersive`, an app has asked for the whole screen -- Live Paper
+ * sets it for its full-screen view and, on a phone, while the reader scrolls
+ * the paper down. The hub hides its own chrome (global header, dock, agent
+ * launcher); the app clears the attribute to bring them back. The hub never
+ * reads the app's elements, and the app never touches these. */
+
+:root[data-stx-immersive] .global-header,
+:root[data-stx-immersive] .site-dock,
+:root[data-stx-immersive] .site-agent-launcher {
+  display: none !important;
+}
