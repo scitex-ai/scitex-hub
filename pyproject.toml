@@ -126,7 +126,8 @@ dependencies = [
     # 2.51.4: figure claims for any recorded figure; needs scitex-clew>=0.46.0.
     # 2.51.20: the section preview and Compile work for projects whose LaTeX
     # styles lack the \noclaim macro (no "Undefined control sequence").
-    "scitex-writer>=2.51.20",
+    # 2.52.8 (release 10): the citation check reaches scitex-scholar>=1.30.0.
+    "scitex-writer>=2.52.8",
     # Writer's compile requires the xlsx2csv command whenever a manuscript has
     # table sources (check_dependancy_commands.sh), but scitex-writer does not
     # depend on it. Prod got it only through Layer 0's scitex[all]; the dev
@@ -153,6 +154,7 @@ dependencies = [
     # 1.13.0 supplies storage.master_* (leaf owns MASTER writes; hub thin).
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
     # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
+    # 1.30.0: required by scitex-writer 2.52.8's citation check.
     # 1.31.1: the /api/v1/scholar operations (scholar.papers.list, the
     # successor the legacy /api/v1/scholar/search/ names, and
     # scholar.bibtex-entries.enrich) ship as its scitex.apis plugin.
@@ -489,7 +491,8 @@ all = [
     # 0.47.7: new figures land in the project's figures/ folder; Save
     # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
     # hub-journey-figrecipe-save-no-feedback-20261206).
-    "figrecipe[app,editor]>=0.47.7",
+    # 0.53.2: the release-10 image version.
+    "figrecipe[app,editor]>=0.53.2",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
@@ -846,7 +849,8 @@ dev = [
     # 0.47.7: new figures land in the project's figures/ folder; Save
     # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
     # hub-journey-figrecipe-save-no-feedback-20261206).
-    "figrecipe[app,editor]>=0.47.7",
+    # 0.53.2: the release-10 image version.
+    "figrecipe[app,editor]>=0.53.2",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
