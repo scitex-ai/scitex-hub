@@ -177,12 +177,27 @@
     const seconds = document.getElementById("create-progress-seconds");
     const detail = document.getElementById("create-progress-detail");
     const slowAfter = Number(progressPanel.dataset.slowAfterSeconds || "90");
+    // Plain step texts, one after another; the last one stays until the
+    // server answers. A plain POST cannot report its real step, so these
+    // follow the usual order of the work at its usual pace.
+    const steps = (progressPanel.dataset.steps || "")
+      .split("|")
+      .map((step) => step.trim())
+      .filter(Boolean);
+    const stepSeconds = Number(progressPanel.dataset.stepSeconds || "3") || 3;
+    if (detail && steps.length) detail.textContent = steps[0];
     const started = Date.now();
     progressTimer = window.setInterval(() => {
       const elapsed = Math.floor((Date.now() - started) / 1000);
       if (seconds) seconds.textContent = String(elapsed);
       if (elapsed >= slowAfter && detail && progressPanel.dataset.slowMessage) {
         detail.textContent = progressPanel.dataset.slowMessage;
+      } else if (detail && steps.length) {
+        const index = Math.min(
+          Math.floor(elapsed / stepSeconds),
+          steps.length - 1,
+        );
+        detail.textContent = steps[index];
       }
     }, 1000);
   }

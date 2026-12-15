@@ -122,7 +122,7 @@
                             <tr class="tokushoho-item-row">
                                 <td class="item-cell" data-label="{% trans "内容" %}">{{ row.label|translate_dynamic }}</td>
                                 <td class="price-cell" data-label="{% trans "料金（税込）" %}">
-                                    <span class="tokushoho-sale-price">{{ row.price }}</span>
+                                    <span class="tokushoho-sale-price">{{ row.price }}</span>{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "近日提供" %}</span>{% endif %}
                                 </td>
                                 <td class="muted-cell" data-label="{% trans "ストレージ" %}">{{ row.storage|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "計算クレジット" %}">{{ row.compute_credit|default:"—" }}</td>
@@ -160,7 +160,7 @@
                         {% trans "料金は米ドル建て（税込）で表示し、米ドルで決済されます。円換算額は、決済時にカード会社が定めるレートによって決まり、カード会社所定の手数料がかかる場合があります。" %}
                     </p>
                     <p>
-                        {% trans "超過分：プランに含まれる量を超えたストレージとインターネット送信（egress）は、下記の料金表に従って従量課金します。計算クレジット・月間上限（利用者設定）・GPU／外部計算資源の課金は近日提供です。ベータ期間中は契約上の SLA はありません。" %}
+                        {% trans "超過分：プランに含まれる量を超えた利用は、下記の料金表に従ってクレジットから差し引きます。マンスリープランでは、利用者が設定する月間上限まで従量課金します。GPU／外部計算資源の課金は近日提供です。ベータ期間中は契約上の SLA はありません。" %}
                     </p>
                     <h3 class="price-table-heading">{% trans "従量料金（ストレージ・通信・計算）" %}</h3>
                     {% include "public_app/pricing_partials/rate_card.html" %}
@@ -190,17 +190,21 @@
                             <th>{% trans "支払時期" %}</th>
                             <td>
                                 {% if cloud_plan.subscriptions %}
-                                {% trans "サブスクリプション(定期課金): お申し込み時にメールアドレスとクレジットカード/デビットカードをご登録いただきます。登録後30日間が無料トライアル期間です。トライアル期間内に継続を選択された場合、初回30日分を登録日から遡って課金し、以降は毎月の更新日に課金されます。継続しなかった場合、登録したメールアドレスとカード情報は当方のデータベースに保持され、7日後に破棄されます。同一のメールアドレスまたはカード情報では、30日間トライアルを一度しか利用できません。" %}
+                                {% blocktrans trimmed with n=cloud_plan.paid_terms.trial_days %}マンスリープラン(定期課金): お申し込み時にメールアドレスとクレジットカード/デビットカードをご登録いただきます。お申し込みから{{ n }}日間は、プランに含まれる利用クレジットを含めて無料で、この期間の料金はかかりません。無料期間の終了時に課金を開始し、以降は毎月の更新日に前払いで課金されます。無料期間中に解約された場合、料金はかかりません。無料期間は同一のメールアドレスまたはカード情報につき一度限りです。{% endblocktrans %}
                                 {% else %}
                                 {# The plans from settings.CLOUD_PLAN (operator 2026-12-04): free plan + one monthly plan; subscribing not live yet. #}
                                 <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.free.name gb=cloud_plan.free.storage_gb credit=cloud_plan.free.included_credit_usd|floatformat:2 %}
                                     {{ plan }}: 無料です。毎月ストレージ {{ gb }} GB と ${{ credit }} 分のコンピュートクレジットが含まれます。それを超える利用は前払いクレジットから差し引きます。登録時のカード登録は不要です。
                                 {% endblocktrans %}</span>
-                                <span data-tokushoho-plan="{{ cloud_plan.monthly.id }}">{% blocktrans trimmed with plan=cloud_plan.monthly.name price=cloud_plan.monthly.price_text storage=cloud_plan.monthly.storage_text credit=cloud_plan.monthly.credit_text %}
-                                    {{ plan }}(料金: {{ price }}、毎月含まれるもの: ストレージ {{ storage }}、利用クレジット {{ credit }}): 毎月の更新日に当月分を前払いでお支払いいただきます。含まれるクレジットを超えた利用分は従量課金とし、翌月の請求に含めます。
+                                {% for plan in cloud_plan.paid %}<span data-tokushoho-plan="{{ plan.id }}">{% blocktrans trimmed with plan=plan.name price=plan.price_text %}{{ plan }}: {{ price }}。{% endblocktrans %}{% if plan.eligibility %}{% trans "対象: 大学・研究機関のメールアドレスをお持ちの方。" %}{% endif %}</span>
+                                {% endfor %}{% with terms=cloud_plan.paid_terms %}<span data-tokushoho-plan-terms="paid">{% blocktrans trimmed with storage=terms.storage_text credit=terms.credit_text %}
+                                    マンスリープラン(毎月含まれるもの: ストレージ {{ storage }}、利用クレジット {{ credit }}): 毎月の更新日に当月分を前払いでお支払いいただきます。含まれるクレジットを超えた利用分は従量課金とし、翌月の請求に含めます。
                                 {% endblocktrans %}
-                                {% if cloud_plan.monthly.first_month_free %}{% trans "First month free." %}{% elif cloud_plan.monthly.trial_days %}{% blocktrans with n=cloud_plan.monthly.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
-                                {% if cloud_plan.monthly.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}</span>
+                                {% if terms.first_month_free %}{% trans "First month free." %}{% elif terms.trial_days %}{% blocktrans with n=terms.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
+                                {% if terms.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}
+                                {% if terms.card_required %}{% trans "カードの登録が必要です。" %}{% endif %}
+                                {% if terms.has_spend_cap %}{% blocktrans trimmed with default=terms.spend_cap_default_usd|floatformat:2 max=terms.spend_cap_max_usd|floatformat:2 %}従量課金は、利用者が設定する月間上限（初期値 ${{ default }}、最大 ${{ max }}）で止まります。{% endblocktrans %}{% endif %}</span>{% endwith %}
+                                {% if cloud_plan.free_usage_cap_usd is not None %}<span data-tokushoho-free-budget>{% blocktrans trimmed with budget=cloud_plan.free_usage_cap_usd|floatformat:2 %}無料プランの利用は、全利用者で月 ${{ budget }} の予算を共有します。予算を使い切ると翌月まで無料の計算は停止しますが、閲覧と保存は引き続き利用できます。{% endblocktrans %}</span>{% endif %}
                                 <span data-tokushoho-credit-timing>{% trans "利用クレジット: 購入時に一括でお支払いいただきます(前払い)。クレジットの購入は定期課金ではありません。" %}</span>
                                 {% trans "マンスリープランのカードでのお申し込みは近日開始予定です。" %}
                                 {% endif %}
@@ -217,10 +221,10 @@
                             <td>
                                 {% comment %}
                                 返品・キャンセル: operator ruling 2026-09-10 (trial model revision).
-                                30-day trial; if continuing, the first 30 days are billed
-                                retroactively from the registration date; if not continuing,
-                                email+card discarded in 7 days; one trial per email/card
-                                identity; no proration after billing. The old "no email link
+                                Beta decision 2026-12-15: the first month is free (the full
+                                plan including its credit, length from the SSOT trial_days);
+                                billing starts when it ends, never retroactively; one free
+                                period per email/card identity; no proration after billing. The old "no email link
                                 needed" sentence was removed per operator.
                                 The trial rows render only while subscriptions are sold
                                 (SUBSCRIPTIONS_ENABLED); superseded 2026-12-04 by the free
@@ -228,7 +232,7 @@
                                 {% endcomment %}
                                 {% if cloud_plan.subscriptions %}
                                 <ol>
-                                    <li>{% trans "お申し込みから30日間が無料トライアル期間です。この期間内に継続を選択された場合、初回30日分を登録日から遡って課金し、以降は毎月の更新日に課金されます。" %}</li>
+                                    <li>{% blocktrans trimmed with n=cloud_plan.paid_terms.trial_days %}お申し込みから{{ n }}日間は、プランに含まれる利用クレジットを含めて無料です。この期間中の解約には料金がかかりません。解約しない場合は無料期間の終了時に課金を開始し、以降は毎月の更新日に課金されます。{% endblocktrans %}</li>
                                     <li>{% trans "課金開始後に解約された場合、日割りの返金はありません。解約は次回更新の停止であり、お支払い済みの期間の末日までご利用いただけます。" %}</li>
                                     <li>{% trans "同一のメールアドレスまたはカード情報では、30日間トライアルを一度しか利用できません。" %}</li>
                                 </ol>

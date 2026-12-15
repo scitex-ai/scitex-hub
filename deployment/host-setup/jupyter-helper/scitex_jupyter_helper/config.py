@@ -35,6 +35,17 @@ class Caps:
     max_relabel_entries: int = 200_000
     max_log_mb: int = 50
     max_file_mb: int = 4096
+    # Batch jobs (short programs) have their own per-job caps and their own
+    # concurrency pool, so an open JupyterLab never blocks a batch job and
+    # vice versa. The per-job caps are further clamped to the global
+    # max_cpus / max_mem_gb / max_time_min (jobs.submit).
+    batch_max_cpus: int = 2
+    batch_max_mem_gb: int = 4
+    batch_max_time_min: int = 30
+    batch_max_per_uid: int = 2
+    batch_max_active: int = 8
+    # A short program's log; jobs.submit uses it instead of max_log_mb.
+    batch_max_log_mb: int = 5
 
 
 @dataclass(frozen=True)
@@ -62,6 +73,7 @@ BINARIES = (
     "sbatch",
     "scancel",
     "squeue",
+    "sacct",
     "apptainer",
     "useradd",
     "groupadd",
@@ -136,9 +148,21 @@ def parse(data: dict) -> Config:
         max_active=_int(caps_t, "max_active", 1, 10_000),
         max_per_uid=_int(caps_t, "max_per_uid", 1, 100),
         max_pids=_int(caps_t, "max_pids", 64, 65536),
-        **{k: _int(caps_t, k, lo, hi) for k, lo, hi in (
-            ("max_relabel_entries", 1, 10_000_000), ("max_log_mb", 1, 10_240),
-            ("max_file_mb", 1, 1_048_576)) if k in caps_t},
+        **{
+            k: _int(caps_t, k, lo, hi)
+            for k, lo, hi in (
+                ("max_relabel_entries", 1, 10_000_000),
+                ("max_log_mb", 1, 10_240),
+                ("max_file_mb", 1, 1_048_576),
+                ("batch_max_cpus", 1, 256),
+                ("batch_max_mem_gb", 1, 4096),
+                ("batch_max_time_min", 1, 7 * 24 * 60),
+                ("batch_max_per_uid", 1, 100),
+                ("batch_max_active", 1, 10_000),
+                ("batch_max_log_mb", 1, 10_240),
+            )
+            if k in caps_t
+        },
     )
     bin_t = data.get("bin")
     if not isinstance(bin_t, dict) or set(bin_t) != set(BINARIES):

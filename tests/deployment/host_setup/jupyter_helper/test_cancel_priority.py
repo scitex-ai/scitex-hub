@@ -3,7 +3,9 @@
 The submit holds no state lock while sbatch runs. A cancel that arrives
 meanwhile returns at once, and the submit then scancels its own new job and
 fails, so no job of the session outlives the cancel. Real helper functions,
-real fake-host scripts (sbatch sleeps 3 s), no patching.
+real fake-host scripts (sbatch sleeps 8 s), no patching. The property is
+checked by ordering (the submit is still inside sbatch when the cancel
+returns), not by wall-clock seconds, so a loaded CI runner cannot fail it.
 """
 
 from __future__ import annotations
@@ -19,14 +21,16 @@ from scitex_jupyter_helper.system import HostCommandError
 from .conftest import ME
 from .test_jobs import SID, _req, ready  # noqa: F401  (ready is a fixture)
 
-SBATCH_SECONDS = 3
+SBATCH_SECONDS = 8
+#: Generous: a loaded runner spawns the fake host scripts slowly.
+JOIN_SECONDS = 60
 
 
 @pytest.fixture
 def cancel_during_slow_submit(ready):  # noqa: F811
-    """Start a submit whose sbatch takes 3 s, cancel it mid-sbatch.
+    """Start a submit whose sbatch takes 8 s, cancel it mid-sbatch.
 
-    Returns (cancel_seconds, cancel_reply, submit_error, host)."""
+    Returns (submit_still_running, cancel_reply, submit_error, host)."""
     (ready.log / "slow-sbatch").write_text(str(SBATCH_SECONDS))
     ready.set_squeue([("4242", ME, jobs.job_name(SID))])  # SLURM knows the new job
     errors: list[BaseException] = []
@@ -42,20 +46,19 @@ def cancel_during_slow_submit(ready):  # noqa: F811
     deadline = time.monotonic() + 5
     while not (ready.log / "sbatch-0.argv").exists() and time.monotonic() < deadline:
         time.sleep(0.02)
-    started = time.monotonic()
     reply = jobs.cancel(ready.cfg, ready.state(), SID)
-    seconds = time.monotonic() - started
-    thread.join(timeout=10)
-    return seconds, reply, (errors[0] if errors else None), ready
+    submit_still_running = thread.is_alive()
+    thread.join(timeout=JOIN_SECONDS)
+    return submit_still_running, reply, (errors[0] if errors else None), ready
 
 
 def test_a_cancel_returns_without_waiting_for_sbatch(cancel_during_slow_submit):
     # Arrange
-    seconds, _, _, _ = cancel_during_slow_submit
+    submit_still_running, _, _, _ = cancel_during_slow_submit
     # Act
-    waited_for_sbatch = seconds >= SBATCH_SECONDS / 2
+    waited_for_sbatch = not submit_still_running
     # Assert
-    assert not waited_for_sbatch, f"cancel took {seconds:.2f} s"
+    assert not waited_for_sbatch
 
 
 def test_a_job_submitted_after_its_cancel_is_scancelled(cancel_during_slow_submit):
@@ -117,7 +120,7 @@ def cancel_whose_scancel_fails(ready):  # noqa: F811
     while not (ready.log / "sbatch-0.argv").exists() and time.monotonic() < deadline:
         time.sleep(0.02)
     jobs.cancel(ready.cfg, ready.state(), SID)
-    thread.join(timeout=10)
+    thread.join(timeout=JOIN_SECONDS)
     return ready
 
 

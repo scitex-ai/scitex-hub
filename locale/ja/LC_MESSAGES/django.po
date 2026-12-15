@@ -101,6 +101,10 @@ msgstr "お支払い条件"
 msgid "Free to start, no card needed."
 msgstr "無料で始められます。カードは不要です。"
 
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
+msgid "Free to start. No card needed."
+msgstr "無料で始められます。カードは不要です。"
+
 #: apps/infra/auth_app/templates/auth_app/signup.html
 msgid "Academic email examples:"
 msgstr "学術機関のメールアドレスの例:"
@@ -3013,11 +3017,8 @@ msgstr "含まれる量を超えたストレージと送信は従量課金"
 msgid "Monthly spending cap set by the user"
 msgstr "月間の利用上限を利用者が設定"
 
-msgid "SciTeX Cloud Pro - Academic"
-msgstr "SciTeX Cloud Pro - Academic（学術）"
-
-msgid "SciTeX Cloud Pro - Non-Academic"
-msgstr "SciTeX Cloud Pro - Non-Academic（一般）"
+msgid "SciTeX Cloud General"
+msgstr "SciTeX Cloud 一般プラン"
 
 msgid "SciTeX Self-Hosted — AGPL v3.0"
 msgstr "SciTeX セルフホスト — AGPL v3.0"
@@ -3960,8 +3961,8 @@ msgid "Add this to your MCP client configuration to use SciTeX tools remotely:"
 msgstr "SciTeX のツールをリモートで使うには、MCP クライアントの設定に次の内容を追加してください:"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Replace <code>YOUR_API_KEY</code> with a key generated below (use <em>Full Access</em> or the <em>MCP tools</em> scope)."
-msgstr "<code>YOUR_API_KEY</code> を、下で発行したキーに置き換えてください（<em>フルアクセス</em> または <em>MCP ツール</em> のスコープを使用）。"
+msgid "Replace <code>YOUR_API_KEY</code> with a key generated below. Any key works; its permissions decide which tools appear."
+msgstr "<code>YOUR_API_KEY</code> を、下で発行したキーに置き換えてください。どのキーでも使えます。表示されるツールはキーの権限で決まります。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "API Key Created: %(name)s"
@@ -4000,8 +4001,8 @@ msgid "Full Access (All permissions)"
 msgstr "フルアクセス（すべての権限）"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "MCP tools (connect Claude Desktop / Claude Code)"
-msgstr "MCP ツール（Claude Desktop / Claude Code を接続）"
+msgid "Operator host MCP (staff only)"
+msgstr "運用者向けホスト MCP（スタッフのみ）"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Read Projects"
@@ -9348,7 +9349,7 @@ msgid "After signing in you'll return to the page you requested."
 msgstr "サインイン後にリクエストしたページに戻ります。"
 
 msgid "SciTeX Cloud Academic"
-msgstr "SciTeX Cloud Academic（学術）"
+msgstr "SciTeX Cloud 学術プラン"
 
 msgid "SciTeX Cloud Standard"
 msgstr "SciTeX Cloud Standard（一般）"
@@ -9846,48 +9847,45 @@ msgid "Research"
 msgstr "研究"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "1 of 11: Hub"
-msgstr "11枚中1枚目：Hub"
+msgid "1 of 10: Hub"
+msgstr "10枚中1枚目：Hub"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "2 of 11: SDK"
-msgstr "11枚中2枚目：SDK"
+msgid "2 of 10: SDK"
+msgstr "10枚中2枚目：SDK"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "3 of 11: Agent Container"
-msgstr "11枚中3枚目：Agent Container"
+#: apps/infra/public_app/templates/public_app/landing_partials
+msgid "3 of 10: Cards"
+msgstr "10枚中3枚目：Cards"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "4 of 11: Cards"
-msgstr "11枚中4枚目：Cards"
+msgid "4 of 10: Storage"
+msgstr "10枚中4枚目：Storage"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "5 of 11: Storage"
-msgstr "11枚中5枚目：Storage"
+msgid "5 of 10: Scholar"
+msgstr "10枚中5枚目：Scholar"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "6 of 11: Scholar"
-msgstr "11枚中6枚目：Scholar"
+msgid "6 of 10: Stats"
+msgstr "10枚中6枚目：Stats"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "7 of 11: Stats"
-msgstr "11枚中7枚目：Stats"
+msgid "7 of 10: FigRecipe"
+msgstr "10枚中7枚目：FigRecipe"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "8 of 11: FigRecipe"
-msgstr "11枚中8枚目：FigRecipe"
+msgid "8 of 10: Writer"
+msgstr "10枚中8枚目：Writer"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "9 of 11: Writer"
-msgstr "11枚中9枚目：Writer"
+msgid "9 of 10: Live Paper"
+msgstr "10枚中9枚目：Live Paper"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
-msgid "10 of 11: Live Paper"
-msgstr "11枚中10枚目：Live Paper"
-
-#: apps/infra/public_app/templates/public_app/landing_partials
-msgid "11 of 11: Agentic Journal"
-msgstr "11枚中11枚目：Agentic Journal"
+msgid "10 of 10: Agentic Journal"
+msgstr "10枚中10枚目：Agentic Journal"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
 msgid "Application launcher and research workspace; development capture."
@@ -10696,9 +10694,6 @@ msgstr "6 桁の確認コード"
 msgid "Digit %(n)s of 6"
 msgstr "6 桁中 %(n)s 桁目"
 
-#: apps/infra/public_app/plan_facts.py (settings.CLOUD_PLAN plans, 2026-12-04)
-msgid "SciTeX Cloud Monthly"
-msgstr "SciTeX Cloud マンスリープラン"
 
 msgid "to be announced"
 msgstr "未定(近日発表)"
@@ -10900,6 +10895,40 @@ msgstr "%(name)s の準備ができました"
 msgid "Pick where to start. Every app opens inside this project, and it is now your active project."
 msgstr "始める場所を選んでください。どのアプリもこのプロジェクト内で開きます。このプロジェクトは現在のアクティブなプロジェクトになりました。"
 
+#: apps/infra/project_app/views/projects/get_started.py
+#, python-format
+msgid "%(name)s is almost ready"
+msgstr "%(name)s はもうすぐ準備ができます"
+
+#: apps/infra/project_app/views/projects/get_started.py
+msgid "You can pick where to start now; the app opens as soon as the project is ready."
+msgstr "始める場所はもう選べます。プロジェクトの準備ができしだいアプリが開きます。"
+
+#: apps/infra/project_app/templates/project_app/projects/get_started.html
+msgid "Adding the example analysis. This page updates by itself."
+msgstr "サンプル解析を追加しています。このページは自動で更新されます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+#: apps/infra/project_app/templates/project_app/projects/get_started.html
+msgid "Almost ready…"
+msgstr "まもなく完了します…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Setting up the repository…"
+msgstr "リポジトリを準備しています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Copying the template…"
+msgstr "テンプレートをコピーしています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Saving the first version…"
+msgstr "最初のバージョンを保存しています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Please keep this page open."
+msgstr "このページを開いたままお待ちください。"
+
 #: apps/infra/project_app/templatetags/project_next_steps_tags.py
 msgid "Welcome back"
 msgstr "おかえりなさい"
@@ -10920,6 +10949,10 @@ msgstr "プロジェクトの作成と編集"
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Write project files"
 msgstr "プロジェクトファイルの書き込み"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Enrich BibTeX (look up DOIs, abstracts and citation counts)"
+msgstr "BibTeX の補完(DOI・要旨・被引用数の取得)"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Upload files"
@@ -11277,3 +11310,123 @@ msgstr "%(who)s への招待を取り消す"
 #: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_guests.html
 msgid "Cancel the one-time link"
 msgstr "1回限りのリンクを取り消す"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_plan_story.html (beta pricing 2026-12-15)
+msgid "You can try the API without a key, up to %(n)s calls per hour per IP address."
+msgstr "API はキーなしでもお試しいただけます（IP アドレスごとに 1 時間あたり %(n)s 回まで）。"
+
+msgid "All free usage shares a budget of $%(budget)s per month; when it is spent, free compute pauses until the next month, while viewing and storage keep working."
+msgstr "無料プランの利用は、全利用者で月 $%(budget)s の予算を共有します。予算を使い切ると翌月まで無料の計算は停止しますが、閲覧と保存は引き続き利用できます。"
+
+msgid "%(plan)s: %(price)s, with a university or research-institution email address."
+msgstr "%(plan)s: %(price)s（大学・研究機関のメールアドレスをお持ちの方）。"
+
+msgid "%(plan)s: %(price)s."
+msgstr "%(plan)s: %(price)s。"
+
+msgid "Coming soon."
+msgstr "近日提供。"
+
+msgid "The monthly plans include, each month: storage %(storage)s, usage credit %(credit)s."
+msgstr "マンスリープランには毎月、ストレージ %(storage)s と利用クレジット %(credit)s が含まれます。"
+
+msgid "A card is required."
+msgstr "お申し込みにはカードが必要です。"
+
+msgid "Usage beyond the included credit is metered, up to a monthly cap you set (default $%(default)s, at most $%(max)s)."
+msgstr "含まれるクレジットを超えた利用は、利用者が設定する月間上限（初期値 $%(default)s、最大 $%(max)s）まで従量課金します。"
+
+msgid "The monthly plans and card payment are coming soon; until then, <a href=\"%(contact)s\">contact us</a> if you need more than the free plan."
+msgstr "マンスリープランとカード決済は近日開始予定です。それまでに無料プラン以上が必要な場合は<a href=\"%(contact)s\">お問い合わせ</a>ください。"
+
+msgid "Free to start. Pay as you go with prepaid credit."
+msgstr "無料で始められ、前払いクレジットで使った分だけお支払い。"
+
+msgid "SciTeX Cloud monthly plans"
+msgstr "SciTeX Cloud マンスリープラン"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/credits_faq.html
+msgid "Credits FAQ"
+msgstr "クレジットのよくある質問"
+
+msgid "Does purchased credit expire?"
+msgstr "購入したクレジットに有効期限はありますか？"
+
+msgid "No. Purchased credit does not expire while the service is provided. The free monthly credit, and the credit a monthly plan includes, do not roll over to the next month."
+msgstr "ありません。購入したクレジットは本サービスの提供期間中は失効しません。毎月の無料クレジットとマンスリープランに含まれるクレジットは、翌月に繰り越されません。"
+
+msgid "Can I get a refund?"
+msgstr "返金はできますか？"
+
+msgid "What happens when my credit runs out?"
+msgstr "クレジットがなくなるとどうなりますか？"
+
+msgid "Paid work stops when your balance reaches zero; it never goes below zero. Viewing your projects and your stored files keep working. Your free credit of $%(credit)s renews at the start of each month."
+msgstr "残高が 0 になると有料の処理は停止し、残高がマイナスになることはありません。プロジェクトの閲覧と保存済みファイルは引き続き利用できます。$%(credit)s の無料クレジットは毎月初めに付与されます。"
+
+msgid "Do I need a card?"
+msgstr "カードは必要ですか？"
+
+msgid "Not for the free plan. You need a card to buy credit and for the monthly plans."
+msgstr "無料プランでは不要です。クレジットの購入とマンスリープランにはカードが必要です。"
+
+#: apps/infra/public_app/pricing_comparison.py
+msgid ""
+"%(price)s\n"
+"No card needed."
+msgstr ""
+"%(price)s\n"
+"カード不要"
+
+msgid ""
+"%(general)s %(general_name)s\n"
+"%(academic)s %(academic_name)s (university or research email)\n"
+"First month free. Card required."
+msgstr ""
+"%(general)s %(general_name)s\n"
+"%(academic)s %(academic_name)s（大学・研究機関のメール）\n"
+"初月無料・カード登録が必要"
+
+#: apps/infra/public_app/templates/public_app/legal/tokushoho_en.html
+msgid "Eligibility: a university or research-institution email address."
+msgstr "対象: 大学・研究機関のメールアドレスをお持ちの方。"
+
+msgid "Metered usage stops at a monthly cap you set (default $%(default)s, at most $%(max)s)."
+msgstr "従量課金は、利用者が設定する月間上限（初期値 $%(default)s、最大 $%(max)s）で止まります。"
+
+#: apps/infra/public_app/pricing_attributes.py (beta pricing 2026-12-15)
+msgid "%(days)s-day free trial"
+msgstr "%(days)s日間の無料トライアル"
+
+msgid "Card required"
+msgstr "カードの登録が必要"
+
+msgid "Cancel anytime"
+msgstr "いつでも解約可能"
+
+msgid "Try the API without a key: %(n)s calls per hour per IP address"
+msgstr "API をキーなしで試用可能（IP アドレスごとに 1 時間あたり %(n)s 回まで）"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/cloud_plan_story.html (keyless API, from SCITEX_API_RATE_BUCKETS)
+msgid "You can try the API without a key, per IP address:"
+msgstr "API はキーなしでもお試しいただけます（IP アドレスごと）:"
+
+msgid "%(n)s calls per minute"
+msgstr "1 分あたり %(n)s 回"
+
+msgid "%(n)s calls per hour"
+msgstr "1 時間あたり %(n)s 回"
+
+msgid "%(n)s calls per day"
+msgstr "1 日あたり %(n)s 回"
+
+#: apps/infra/public_app/templates/public_app/legal/tokushoho_en.html (beta 2026-12-15)
+msgid "Monthly plans (recurring billing): when you subscribe you register an email address and a credit/debit card. The first %(n)s days are free: the full plan, including its included usage credit, and nothing is charged for them. Billing starts when the free period ends and then renews monthly in advance on the renewal date. If you cancel during the free period, nothing is charged. The free period may be used once per email address or card."
+msgstr "マンスリープラン(定期課金): お申し込み時にメールアドレスとクレジットカード/デビットカードをご登録いただきます。お申し込みから%(n)s日間は、プランに含まれる利用クレジットを含めて無料で、この期間の料金はかかりません。無料期間の終了時に課金を開始し、以降は毎月の更新日に前払いで課金されます。無料期間中に解約された場合、料金はかかりません。無料期間は同一のメールアドレスまたはカード情報につき一度限りです。"
+
+msgid "The first %(n)s days after subscribing are free, including the plan's usage credit. Cancelling during that period costs nothing; otherwise billing starts when it ends and renews monthly on the renewal date."
+msgstr "お申し込みから%(n)s日間は、プランに含まれる利用クレジットを含めて無料です。この期間中の解約には料金がかかりません。解約しない場合は無料期間の終了時に課金を開始し、以降は毎月の更新日に課金されます。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/credits_faq.html
+msgid "Purchased credit is not refundable, except where a refund is required by law."
+msgstr "購入したクレジットは返金できません（法令により返金が必要な場合を除きます）。"

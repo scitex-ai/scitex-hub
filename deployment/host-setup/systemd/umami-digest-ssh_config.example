@@ -1,0 +1,19 @@
+# ~/.config/umami-digest/ssh_config -- used only by scitex-umami-digest.service
+# (ssh -F this file), so the operator's ~/.ssh/config, its keys and the ssh agent
+# are never consulted: if the digest key is not installed, the run fails instead
+# of falling back to a broader key.
+Host umami-digest
+    # The prod database host (scitex-nas-03) on the office LAN.
+    HostName 192.168.11.133
+    User ywatanabe
+    IdentityFile ~/.ssh/id_umami_digest
+    IdentitiesOnly yes
+    IdentityAgent none
+    BatchMode yes
+    ConnectTimeout 15
+    StrictHostKeyChecking yes
+    UserKnownHostsFile ~/.ssh/known_hosts
+    ForwardAgent no
+    ForwardX11 no
+    ClearAllForwardings yes
+    RequestTTY no

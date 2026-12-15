@@ -70,6 +70,21 @@ class CreateSubmitFeedbackMarkupTest(TestCase):
         # Assert
         assert panel.search(html) is not None
 
+    def test_progress_panel_carries_plain_step_texts(self):
+        # Arrange: create.ts shows these one after another while the POST runs.
+        panel = re.compile(r'<div[^>]*id="create-progress"[^>]*>', re.S)
+        expected = (
+            "Setting up the repository…|Copying the template…"
+            "|Saving the first version…|Almost ready…"
+        )
+
+        # Act
+        _, html = self._button()
+        match = panel.search(html)
+
+        # Assert
+        assert match is not None and f'data-steps="{expected}"' in match.group(0)
+
     def test_busy_label_has_japanese_translation(self):
         # Arrange
         with translation.override("ja"):

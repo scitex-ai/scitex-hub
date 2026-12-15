@@ -127,6 +127,12 @@ SCITEX_PROJECT_STORAGE = (
     "apps.infra.project_app.services.project_scope.HubProjectStorage"
 )
 SCITEX_PROJECT_STORE = "apps.infra.project_app.services.project_store.HubProjectStore"
+# Light compute jobs (scitex-hpc's compute.jobs.* operations) run through the
+# isolated platform's helper only; the runner refuses (503) unless
+# SCITEX_HUB_LIGHT_JOBS_ENABLED and the helper are configured (.env.example).
+SCITEX_COMPUTE_RUNNER = (
+    "apps.workspace.console_app.services.light_jobs.HubLightJobRunner"
+)
 SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_key_user"
 # Leaf REST APIs at /api/v1/<package>/ (scitex_sdk.app.api_serve). The hub
 # mounts every scitex.apis plugin from a SciTeX distribution GENERICALLY — no
@@ -258,6 +264,9 @@ THIRD_PARTY_APPS = [
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
+    # TOTP + recovery codes; REQUIRED for staff (config/settings/settings_auth.py
+    # MFA_* and apps/infra/auth_app/mfa_policy.py).
+    "allauth.mfa",
     "allauth.socialaccount.providers.google",
     "allauth.socialaccount.providers.orcid",
     "oauth2_provider",
@@ -357,10 +366,7 @@ from .settings_middleware import MIDDLEWARE  # noqa: E402, F401
 # HTTPS redirect, CSP, Permissions-Policy, admin access, security.txt.
 from .settings_security_headers import *  # noqa: E402, F401, F403
 
-AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
-    "allauth.account.auth_backends.AuthenticationBackend",
-]
+# AUTHENTICATION_BACKENDS lives in settings_auth (imported below).
 
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"

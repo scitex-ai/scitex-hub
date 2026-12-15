@@ -124,6 +124,12 @@ Slice counters reset when a user's last session ends, so sample every 60 s and b
   AllocTRES x Elapsed (the billable quantity) is exact.
 - Ubuntu's 23.11 build ships no gpu_nvml plugin, so GPUs are static in gres.conf (File=/dev/nvidia0).
 - Root can submit on a user's behalf: `sudo sbatch --uid=<uid> --gid=<gid> ...` (job runs as that uid). Plain root submissions run as root.
+- `LaunchParameters=disable_send_gids` (2026-12-16): the NODE that runs a job resolves its user and groups, not
+  the controller. The hub's isolation helper creates the per-user compute accounts (`scitex-u<uid>`, project groups
+  `sxp-<id>`) only on the node it pins jobs to (compute-03), checks them there, and relies on `initgroups` there
+  giving the job exactly one project group. With the 23.11 default, slurmctld on compute-01 looked them up itself,
+  failed (`slurm_cred_create: fetch_identity() failed`), and requeued every isolated job forever (JupyterLab included).
+  Consequence: a user can only run on nodes where their account exists, which rule 7 of "Add a node" already requires.
 
 ## Compute-side isolation design (operator decision 2026-09-14; NOT yet implemented)
 - One shared SSHFS NAS account is fine. Today the NAS mounts are `fuse.sshfs allow_other` without `default_permissions`, and

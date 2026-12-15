@@ -213,6 +213,29 @@ def django_user_model():
     return get_user_model()
 
 
+@pytest.fixture(autouse=True)
+def _auth_guards_per_test(request):
+    """Failed sign-in counters get a namespace per test.
+
+    Failures in one test never lock out a sign-in in another; the throttle
+    itself stays active in every test.
+    """
+    if not DJANGO_AVAILABLE:
+        yield
+        return
+    from django.conf import settings
+    from django.test import override_settings
+
+    overrides = {
+        "LOGIN_THROTTLE": {
+            **getattr(settings, "LOGIN_THROTTLE", {}),
+            "namespace": request.node.nodeid,
+        }
+    }
+    with override_settings(**overrides):
+        yield
+
+
 @pytest.fixture
 def create_test_user(django_user_model, new_user_data):
     """Create a test user in the database."""

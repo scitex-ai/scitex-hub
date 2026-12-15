@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily at 08:30 JST: Umami digest
+
+[Timer]
+OnCalendar=*-*-* 08:30:00 Asia/Tokyo
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

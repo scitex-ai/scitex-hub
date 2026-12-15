@@ -302,6 +302,13 @@ def run_compilation_async(
 
         final_result = build_final_result(result, pdf_url)
 
+        if result["success"]:
+            # Funnel analytics: the account's FIRST successful compile only.
+            # Best effort and non-raising by contract.
+            from apps.infra.accounts_app.umami_events import record_first_compile
+
+            record_first_compile(user, kind=doc_type)
+
         if job_id in COMPILATION_JOBS:
             COMPILATION_JOBS[job_id]["status"] = (
                 "completed" if result["success"] else "failed"

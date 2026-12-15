@@ -295,7 +295,9 @@ def test_visitor_step_meets_polish_bar_on_mobile(step, mobile_page, pw_base_url)
 
 
 @pytest.mark.parametrize("step", SIGNED_IN_STEPS, ids=lambda s: s.id)
-def test_signed_in_step_meets_polish_bar_on_desktop(step, authenticated_desktop_page, pw_base_url):
+def test_signed_in_step_meets_polish_bar_on_desktop(
+    step, authenticated_desktop_page, pw_base_url
+):
     # Arrange
     page = authenticated_desktop_page
     # Act
@@ -305,7 +307,9 @@ def test_signed_in_step_meets_polish_bar_on_desktop(step, authenticated_desktop_
 
 
 @pytest.mark.parametrize("step", SIGNED_IN_STEPS, ids=lambda s: s.id)
-def test_signed_in_step_meets_polish_bar_on_mobile(step, authenticated_mobile_page, pw_base_url):
+def test_signed_in_step_meets_polish_bar_on_mobile(
+    step, authenticated_mobile_page, pw_base_url
+):
     # Arrange
     page = authenticated_mobile_page
     # Act
@@ -314,13 +318,29 @@ def test_signed_in_step_meets_polish_bar_on_mobile(step, authenticated_mobile_pa
     assert problems == [], _below_bar(step, "mobile", problems)
 
 
-def test_landing_primary_button_opens_the_guided_demo(desktop_page):
-    """CP01 -> CP02: the landing's primary button is the no-sign-up demo."""
+def test_landing_primary_button_opens_signup(desktop_page):
+    """CP01: the landing's single primary button is "Start free" -> signup.
+
+    Beta review 2026-12-15 made signup the one hero action; the guided demo
+    stays reachable from the hero as a text link.
+    """
     # Arrange
     page = desktop_page
     page.goto("/landing/")
     # Act
-    page.locator(".landing-v2-hero a.hero-cta-button").first.click()
+    page.locator("#cta-start-free").click()
+    page.wait_for_load_state("domcontentloaded")
+    # Assert
+    assert urlparse(page.url).path == "/auth/signup/"
+
+
+def test_landing_hero_links_the_guided_demo(desktop_page):
+    """CP01 -> CP02: the no-sign-up demo is one click from the hero."""
+    # Arrange
+    page = desktop_page
+    page.goto("/landing/")
+    # Act
+    page.locator('.landing-v2-hero .landing-v2-signin a[href="/demo/"]').click()
     page.wait_for_load_state("domcontentloaded")
     # Assert
     assert urlparse(page.url).path == "/demo/"

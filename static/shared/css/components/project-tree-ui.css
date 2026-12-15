@@ -242,3 +242,26 @@
     order: 3;
   }
 }
+
+/* Share (owner only): a labelled action, not one more bare icon, so it is
+ * found without hovering (beta review 2026-12-15). Brand accent from the
+ * shared SDK tokens, literal kept as fallback like the other components. */
+.ws-worktree-actions .ws-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--stx-accent, #d4a87a);
+  border-radius: 6px;
+  color: var(--stx-accent, #d4a87a);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ws-worktree-actions .ws-share-btn:hover,
+.ws-worktree-actions .ws-share-btn:focus-visible {
+  background: var(--stx-accent-tint, rgba(212, 168, 122, 0.12));
+}

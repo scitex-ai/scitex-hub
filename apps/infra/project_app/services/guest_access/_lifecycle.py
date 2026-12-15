@@ -14,7 +14,6 @@ from django.utils import timezone
 
 from apps.infra.project_app.models.projects.guest import (
     DEFAULT_ACCESS_DAYS,
-    INVITE_LINK_LIFETIME,
     MAX_ACCESS_DAYS,
     MIN_ACCESS_DAYS,
     GuestAccessEvent,
@@ -203,7 +202,10 @@ def create_invite(
         role=role,
         access_days=days,
         token_hash=hash_invite_token(raw),
-        link_expires_at=timezone.now() + INVITE_LINK_LIFETIME,
+        # The owner's chosen days, as shown next to the invite ("link valid
+        # until"). A fixed 7-day link under a 30-day choice read as a bug
+        # (beta review 2026-12-15); the owner can cancel the link at any time.
+        link_expires_at=timezone.now() + timedelta(days=days),
     )
     audit(
         "invite_created",

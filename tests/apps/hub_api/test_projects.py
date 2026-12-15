@@ -84,6 +84,41 @@ class HubProjectsTest(TestCase):
             data["uid"],
         )
 
+    def test_a_token_creates_an_app_project_with_its_category(self):
+        # Arrange
+        body = {"name": "tool_app", "is_app": True, "app_category": "writing"}
+        # Act
+        created = self._send("post", API, body, self.writer)
+        project = Project.objects.get(owner=self.owner, slug="tool_app")
+        # Assert
+        assert (
+            created.status_code,
+            created.json()["data"]["is_app"],
+            project.is_app,
+            project.app_category,
+        ) == (201, True, True, "writing")
+
+    def test_an_app_category_without_is_app_is_refused(self):
+        # Arrange
+        body = {"name": "not-an-app", "app_category": "writing"}
+        # Act
+        response = self._send("post", API, body, self.writer)
+        # Assert
+        assert (response.status_code, response.json()["code"]) == (
+            400,
+            "hub.app_category_needs_app",
+        )
+
+    def test_app_categories_match_the_app_store_choices(self):
+        # Arrange
+        from apps.infra.hub_api._projects import APP_CATEGORIES
+        from apps.workspace.apps_app.models import CATEGORY_CHOICES
+
+        # Act
+        store = tuple(value for value, _label in CATEGORY_CHOICES)
+        # Assert
+        assert APP_CATEGORIES == store
+
     def test_a_duplicate_name_is_a_conflict_not_a_renamed_copy(self):
         # Arrange
         body = {"name": "eeg"}
@@ -138,7 +173,10 @@ class HubProjectsTest(TestCase):
         # Act
         response = self.client.get(url, **_auth(self.stranger_key))
         # Assert
-        assert (response.status_code, response.json()["code"]) == (404, "api.not_found")
+        assert (response.status_code, response.json()["code"]) == (
+            404,
+            "api.unknown_project",
+        )
 
     def test_the_uid_resolves_like_the_handle(self):
         # Arrange

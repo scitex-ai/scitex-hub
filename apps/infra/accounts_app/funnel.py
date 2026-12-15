@@ -137,6 +137,9 @@ EXEMPT_MOUNTS = frozenset(
         "favicon.ico",
         "robots.txt",
         "sitemap.xml",  # public page list referenced by robots.txt
+        # Agent discovery files (llmstxt.org), public like robots.txt.
+        "llms.txt",
+        "llms-full.txt",
         # --- public/reference/trust pages and the EN disclosure companion:
         # --- corrected after the independent review of f06cabea found these
         # --- public routes classified product.
