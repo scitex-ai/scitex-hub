@@ -1,46 +1,45 @@
 # Stripe test-mode setup + demo script
 
-> **SUPERSEDED for user-facing copy (2026-12-04, card
-> hub-ux-pricing-story-inconsistent-20261204).** The trial / subscription /
-> "card at signup" flow below is no longer what any page says. The plan story
-> is one free plan plus prepaid credits, no subscriptions, card payment not
-> live yet, and every surface reads it from `settings.CLOUD_PLAN`
-> (`config/settings/settings_commerce.py`) through
-> `apps/infra/public_app/plan_facts.py`. The Stripe code paths stay behind
-> `SCITEX_HUB_SUBSCRIPTIONS_ENABLED` / `SCITEX_HUB_CREDITS_PURCHASES_ENABLED`.
+> **Current model (operator decision 2026-12-15).** Free (no card) + two monthly
+> plans, **Academic** and **General** (card required, first month free, cancel
+> anytime, included usage credit each month, metered overage up to a user cap)
+> + prepaid **credit packs**. Every number comes from the pricing SSOT:
+> `apps/infra/public_app/data/pricing.json` (plan rows: price, trial days,
+> included credit, storage, cap default/max) and `CREDITS` / `CLOUD_PLAN` in
+> `config/settings/settings_commerce.py` (packs, free grant). Nothing here or in
+> a template restates them.
+>
+> **Live payments stay OFF.** `SCITEX_HUB_SUBSCRIPTIONS_ENABLED=1` opens the
+> monthly plans and `SCITEX_HUB_CREDITS_PURCHASES_ENABLED=1` opens the packs,
+> and BOTH also require a Stripe **test** key (`sk_test_`/`rk_test_`): with a
+> live key every paid control is hidden and every paid POST charges nothing.
+> A live switch is a separate, reviewed change after Stripe approval.
 
-> **Current model (operator direction 2026-11-29): Free plan + prepaid credits.
-> No subscriptions.** `SCITEX_HUB_SUBSCRIPTIONS_ENABLED` is off by default.
-> While it is off, card registration is closed and no plan is chargeable.
-> Card, subscribe and portal POSTs return to Billing with an explanation.
-> Sections 3 to 7 below describe the subscription journey and apply only
-> with that flag on.
->
-> **Prepaid credits** live in `apps/infra/spend_app/credits/`:
->
-> | Module | Job |
-> |---|---|
-> | `credit_models.py` | `CreditAccount` (grant and paid buckets, each CHECK >= 0) and `CreditEntry` (append-only, unique idempotency key, per-account sha256 chain) |
-> | `ledger.py` | the only writer: grant, purchase, debit (grant bucket first, never below 0), balance, history, per-key usage, `verify_account` |
-> | `grants.py` | the monthly free credit, for email-verified accounts only. Unused grant expires at month end. |
-> | `rates.py` | prices a meter event with the catalog rate card (`pricing.json` `rate_card`) |
-> | `promotion.py` | the SciTeX promotion account: sponsored public use and its monthly budget (shadow mode by default) |
-> | `gate.py` | `require_credit`, which raises `InsufficientCredit` (`host.insufficient_credit`, 402, top-up link) before a call runs |
-> | `meter.py` | `ApiUsageMeter`, the SDK `SCITEX_API_METER` hook |
-> | `purchase.py` | one-time credit-pack payment through Stripe Checkout (`mode="payment"`) |
->
-> Credit-pack payment needs two things: `SCITEX_HUB_CREDITS_PURCHASES_ENABLED=1` (default off) and a `sk_test_` key. A pack is credited exactly once, keyed by its Checkout Session id. Two paths can credit it:
->
-> - the signed `checkout.session.completed` webhook;
-> - the browser's return, read back from Stripe. Dev needs this path because Stripe cannot reach it.
->
-> Packs are priced in JPY (`{"id": ..., "credit_usd": "6.00", "price_jpy": 1000}`; JPY has no minor unit and Stripe's minimum is 50 yen) or, for legacy rows, `price_usd`. The amount AND currency Stripe collected must match the server's price, or nothing is credited. A payment page is card-only, asks for 3D Secure on every payment, expires after 30 minutes, and opens only for a signed-in, email-verified account within the limits in `CREDITS["checkout_limits"]` (default 5 per account per hour, 10 per day, 10 per IP per hour).
->
-> After the sale: purchased credit is not refundable (operator 2026-12-04). Money only goes back through a chargeback or a refund made against fraud, and the credit goes with it: `charge.dispute.created` holds the disputed share at once and alerts the operator, `charge.dispute.closed` with status `won` releases the hold, and `charge.refunded` takes back the refunded share (never below zero; a shortfall is recorded).
->
-> A paid API's per-call price is `CREDITS["operation_fees_usd"][operation_id]` (`SCITEX_HUB_CREDITS_OPERATION_FEES_USD`). It is charged only to the caller, only for a 2xx call, and once per request (never on the job-finished event, never to the promotion budget).
->
-> **Every amount is a placeholder for the operator to confirm**, and every one is in `CREDITS` in `config/settings/settings_commerce.py`: the grant, the promotion budget, the packs and the per-operation fees.
+## The one Billing page (`/accounts/settings/billing/`)
+
+| Card | What it shows | Code |
+|---|---|---|
+| Plan | current plan; **Upgrade to Academic / General** (Free accounts); first-month-free end date; "Renews on" or "Ends on … it will not renew"; monthly cap and its maximum; **Cancel plan**; **Card and invoices (Stripe)** (Customer Portal) | `spend_app/credits/views.py` `_plan_context`, template `spend_app/credits_billing.html` |
+| Credit balance | free/plan credit left + purchased credit | `credits/ledger.py` |
+| Add credit | the packs (`CREDITS["packs"]`) | `credits/purchase.py` |
+| Receipts | pack receipts + plan invoices (Stripe-hosted links) | `purchase.receipts`, `plan_checkout.invoices` |
+
+## Monthly plan lifecycle
+
+| Step | Stripe | Hub |
+|---|---|---|
+| Upgrade | Checkout `mode=subscription`, `payment_method_collection=always`, `trial_period_days` = the row's `free_trial.days`, metadata `{user_pk, pricing_id}` | `POST /billing/subscribe/checkout/` → `public_app/services/plan_checkout.py` |
+| Subscription created / updated / deleted | `customer.subscription.*` | mirrored into `PlanSubscription` (`stripe_provider._sync_subscription`); `deleted` → back to Free |
+| Each period paid (the $0 first-month invoice too) | `invoice.paid` / `invoice.payment_succeeded` | `spend_app/credits/plan_grants.grant_for_invoice`: unused included credit expires, the row's `included_compute_credit` is granted; key `plan-grant:<invoice>` |
+| Cancel | `Subscription.modify(cancel_at_period_end=True)` (Billing or Portal) | "Ends on …" until the period ends, then `deleted` |
+| Payment failed | `invoice.payment_failed` | `spend_app/services/dunning.py`: past due → grace → read-only, never deletes |
+| Return from Checkout | `?subscribe=complete&session_id=…` | read back from Stripe (`plan_checkout.complete_from_return`): a backup for hosts that cannot receive webhooks |
+
+Idempotency: each webhook event is claimed once by its event id
+(`public_app/services/webhook_processing.py`), and every ledger write has its own
+key (`plan-grant:<invoice>`, `purchase:<checkout session>`), so a retry, the
+two invoice events and the browser read-back credit once. While a plan is
+current, the calendar-month free grant is not added.
 
 Goal: the paid journey (sign up, add card, trial, choose plan, cancel) works in
 Stripe TEST mode the moment keys are added. No real money moves in test mode.
@@ -118,7 +117,31 @@ Events to send:
 The endpoint needs no login and no CSRF token (it is `csrf_exempt`; the
 signature is its only authentication), and no middleware redirects it.
 
-### Dev (behind Cloudflare Access): Stripe CLI forwarding
+### Dev (behind Cloudflare Access): Stripe CLI forwarding — the method in use
+
+Verified 2026-12-16 on compute-03. Stripe's servers cannot reach
+`https://compute-03-net.scitex.ai/billing/webhook/stripe/` (Cloudflare Access
+answers 302); the Access bypass for that one path is requested in
+`GITIGNORED/HANDOFF_affairs-a5.md`. Until then dev receives events through the
+Stripe CLI, which opens an OUTBOUND connection to Stripe:
+
+```bash
+# on compute-03; the CLI is ~/.local/stripe-cli/stripe (sha256-checked release tarball)
+KEY=$(docker exec scitex-hub-dev-django-1 printenv SCITEX_HUB_STRIPE_SECRET_KEY)   # sk_test_ only
+STRIPE_API_KEY=$KEY ~/.local/stripe-cli/stripe listen --print-secret   # whsec_ for SCITEX_HUB_STRIPE_WEBHOOK_SECRET
+STRIPE_API_KEY=$KEY setsid nohup ~/.local/stripe-cli/stripe listen \
+  --forward-to http://127.0.0.1:8000/billing/webhook/stripe/ \
+  --headers "Host: compute-03-net.scitex.ai,X-Forwarded-Proto: https" \
+  > /scratch/ywatanabe/stripe-listen-dev.log 2>&1 < /dev/null &
+```
+
+The `whsec_` goes in the dev billing overlay (`dev-django-overlays/billing-test.compose.json`,
+with the two flags), applied with `dev_django_overlays.py apply`. To replay one
+event without the CLI, sign it with that secret exactly as Stripe does
+(`t=<ts>,v1=HMAC-SHA256("<ts>." + body)`) and POST it; the tests do this
+(`tests/apps/spend_app/_credits_http.signed_webhook`, lifecycle step B08).
+
+### Dev, earlier notes
 
 Stripe cannot reach a URL behind Cloudflare Access, so dev receives events
 through `stripe listen`, which opens an outbound connection to Stripe and

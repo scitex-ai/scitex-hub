@@ -159,10 +159,10 @@ body. Change an example only together with its route.
             <pre><code class="language-python">from scitex_sdk.app.api_client import ApiClient
 
 api = ApiClient("{{ base }}")  # key from $SCITEX_API_KEY
-api.call("hub.projects.create", name="my-first-project")
-api.call("hub.projects.list", limit=5)</code></pre>
+api.call("hub.users.me")
+api.call("hub.projects.create", name="my-first-project")</code></pre>
             <pre><code>export SCITEX_API_URL={{ base }}
-scitex-sdk api call hub.projects.list -p limit=5</code></pre>
+scitex-sdk api call hub.users.me</code></pre>
         </div>
     </div>
 </section>

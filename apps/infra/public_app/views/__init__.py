@@ -33,6 +33,7 @@ from .billing import (
     open_billing_portal,
     start_card_setup,
     start_subscription,
+    start_subscription_checkout,
     stripe_webhook,
 )
 
@@ -124,6 +125,7 @@ __all__ = [
     "start_card_setup",
     "stripe_webhook",
     "start_subscription",
+    "start_subscription_checkout",
     "cancel_subscription",
     "open_billing_portal",
     # Status

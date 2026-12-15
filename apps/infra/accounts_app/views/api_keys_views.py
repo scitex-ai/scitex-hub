@@ -6,21 +6,11 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
-from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
-
-#: The scopes the settings page offers, in the v1 grammar, plus ``mcp`` for
-#: the operator-only legacy /mcp endpoint. Full access is offered, never
-#: preselected.
-UI_SCOPES = (
-    "*:read",
-    "hub:projects:write",
-    "hub:files:write",
-    "hub:uploads:write",
-    "hub:tokens:write",
-    "hub:events:write",
-    "mcp",
-    "*",
+from apps.infra.accounts_app.services.api_key_scope_choices import (
+    allowed_scopes,
+    scope_groups,
 )
+from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
 
 
 def handle_create_api_key(request):
@@ -35,7 +25,11 @@ def handle_create_api_key(request):
         messages.error(request, "API key name is required")
         return None
 
-    unknown = [s for s in scopes if s not in UI_SCOPES]
+    # The allowlist is the page's own choice list (one source: the admitted
+    # operation catalogue), so a crafted POST cannot add a scope the page
+    # would not offer this user, staff-only ones included.
+    allowed = allowed_scopes(request.user)
+    unknown = [s for s in scopes if s not in allowed]
     if unknown:
         messages.error(request, f"Unknown scope(s): {', '.join(unknown)}")
         return None
@@ -109,6 +103,7 @@ def api_keys(request):
         # nowhere else (not the session, not a cache, not a log).
         "new_api_key": new_api_key,
         "new_api_key_name": new_api_key_name,
+        "scope_groups": scope_groups(request.user),
         # The hosted MCP endpoint of THIS deployment for user keys
         # (scitex-sdk's /api/v1/mcp, config/urls.py), so dev, staging and
         # self-hosted hubs show their own address.

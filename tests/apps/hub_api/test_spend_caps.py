@@ -173,10 +173,12 @@ class HubSpendCapsTest(TestCase):
             "data"
         ]
         # Assert
+        # The holder has a provider-confirmed monthly plan, whose overage is
+        # metered up to the cap (beta 2026-12-15).
         assert (
             data["spend_cap"]["monthly_cap_usd"],
             data["spend_cap"]["overage_metered"],
-        ) == ("7.00", False)
+        ) == ("7.00", True)
 
 
 class MeteredOverageCapTest(TestCase):
@@ -186,7 +188,10 @@ class MeteredOverageCapTest(TestCase):
         _subscribe(self.user)
 
     def test_a_prepaid_plan_stops_at_a_zero_balance(self):
-        # Arrange: the Free plan, no credit
+        # Arrange: the Free plan (no current subscription), no credit
+        from apps.infra.public_app.billing_models import PlanSubscription
+
+        PlanSubscription.objects.filter(user=self.user).update(status="canceled")
         # Act
         refusal = _admit(self.user)
         # Assert

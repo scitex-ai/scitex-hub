@@ -48,6 +48,7 @@ SOURCES = [
     "apps/infra/project_app/services/next_steps.py",
     "apps/infra/project_app/views/projects/get_started.py",
     "apps/infra/accounts_app/templates/accounts_app/api_keys.html",
+    "apps/infra/accounts_app/services/api_key_scope_choices.py",
     "apps/infra/accounts_app/templates/accounts_app/partials/settings_nav.html",
     "apps/infra/auth_app/views/account.py",
 ]
@@ -131,6 +132,30 @@ def test_the_extractor_finds_the_strings_the_audit_saw():
     found = {pair for path in SOURCES for pair in _msgids(path)}
     # Assert
     assert expected <= found
+
+
+@pytest.mark.django_db
+def test_every_catalogue_resource_noun_has_a_japanese_translation(ja_catalog):
+    """The API keys page labels each scope with its catalogue resource noun
+    (msgctxt "API resource"); a newly admitted resource needs a ja entry."""
+    # Arrange
+    from apps.infra.public_app.services import api_catalog
+
+    nouns = {
+        entry["auth"]["scope"].split(":")[1].replace("-", " ")
+        for section in api_catalog.packages()
+        for entry in section["operations"]
+        if not entry["auth"]["public"]
+    }
+    # Act
+    missing = sorted(
+        noun
+        for noun in nouns
+        if not (entry := ja_catalog.get(noun, context="API resource"))
+        or not entry.string
+    )
+    # Assert
+    assert missing == []
 
 
 # --------------------------------------------------------------------------

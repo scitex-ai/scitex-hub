@@ -117,7 +117,12 @@ def _active_plan_id(user):
         .order_by("-created_at")
         .first()
     )
-    return subscription.plan.plan_type if subscription else plan_facts(user).id
+    if subscription:
+        return subscription.plan.plan_type
+    # A monthly plan bought on Stripe Checkout (PlanSubscription), else Free.
+    from apps.infra.public_app.plan_facts import current_plan_id
+
+    return current_plan_id(user) if user.is_authenticated else plan_facts(user).id
 
 
 def _plans_offered(user) -> list[dict]:
