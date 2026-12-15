@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Settings > API keys offers every admitted operation's scope, grouped by
+  package, so a key can get exactly the access a tool needs (e.g.
+  `hub:spend-caps:write`, `clew:claims:write`) instead of full access. The
+  checkboxes and the server's allowlist are one list derived from the
+  admitted-operation catalogue (the source of `/llms.txt`): the page offered
+  `scholar:bibtex-entries:write` while the server refused it as unknown. The
+  operator-only `mcp` grant is offered to, and accepted from, staff only; a
+  crafted POST of it by any other account is refused.
 - Every API operation that takes a project accepts each identifier
   `hub.projects.create` returns: `id` (`owner~slug`), `uid` (`prj_<hex>`) and
   `handle` (`owner/slug`). Before, `?project=` on hub files, uploads,
