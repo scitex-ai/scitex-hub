@@ -53,7 +53,7 @@ _ROOT_CATEGORIES = [
     ),
     ("Data & Sync", ["push-project", "pull-project", "gitea"]),
     ("Service", ["docker", "mcp", "sdk", "dev-preview"]),
-    ("Diagnostics", ["status", "logs"]),
+    ("Diagnostics", ["status", "logs", "uptime"]),
     ("Introspection", ["list-python-apis", "skills", "docs", "dev"]),
     (
         "Shell",

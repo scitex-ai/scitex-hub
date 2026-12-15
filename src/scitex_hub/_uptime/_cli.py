@@ -83,6 +83,7 @@ _json_option = click.option(
     context_settings=_CONTEXT_SETTINGS,
     **spec_group_kwargs(
         summary="Off-host uptime probe for a hub deployment.",
+        command_categories=[("Diagnostics", ["probe", "show", "report-failure"])],
         description=(
             "Probe the public health URL from another host, mail the ops "
             "profile on down / recovery / certificate expiry / probe gaps.",
