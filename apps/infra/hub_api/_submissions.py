@@ -88,7 +88,7 @@ def list_submissions(call) -> ApiPage:
 
 def create_submission(call) -> dict:
     user = user_of(call)
-    project = find(call.params["project"], user)
+    project = find(call.params["project"], user, "project")
     try:
         issue = rt.submit(project, user, call.params.get("note", ""))
     except rt.ReviewError as exc:
