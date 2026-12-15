@@ -271,6 +271,12 @@ def signup(request):
                     pass
             PendingSignup.objects.create(user=user, email=email, plan=signup_plan)
 
+            # Only a NEW account reaches here (every collision branch returned
+            # above), so the funnel counts each signup exactly once.
+            from ..onboarding import begin_signup
+
+            begin_signup(user, email, source="email")
+
             # No Gitea or Linux account yet: those are created when the
             # address is verified and the account becomes active
             # (accounts_app.signals.create_user_profile).
