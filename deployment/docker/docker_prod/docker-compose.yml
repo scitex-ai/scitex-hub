@@ -692,15 +692,16 @@ services:
   # tmpfs /tmp, no capabilities, no new privileges, non-root, bounded
   # pids/memory/cpus. Only the spool is writable.
   #
-  # The image is built from a PINNED scitex-writer commit, with its own
-  # Dockerfile (git build context): no source tree is mounted, so a worker
-  # always runs the _pool.py baked into that commit. Bump the commit and the
-  # tag together with the scitex-writer pin in Dockerfile.prod.
-  #   0af19d00 = v2.52.8 + scitex-writer PR #714 (the image ships
-  #   _compile/_confine.py beside _rest/_pool.py). The v2.52.8 image itself
-  #   cannot start a worker (FileNotFoundError: /opt/_compile/_confine.py);
-  #   _rest/ and _confine.py are byte-identical to v2.52.8, only the
-  #   Dockerfile differs. Move to the first release tag that carries #714.
+  # The image is built from the PINNED scitex-writer release commit, with its
+  # own Dockerfile (git build context): no source tree is mounted, so a
+  # worker always runs the _pool.py baked into that release. Bump the commit
+  # and the tag together with the scitex-writer pin in Dockerfile.prod.
+  #   v2.52.9 = bc303c6a62e5175d9200efd7d26f7f9806a64772
+  # 2.52.9 is the first release whose image starts a worker: the v2.52.8
+  # image copied _pool.py without the _compile/_confine.py it loads
+  # (FileNotFoundError: /opt/_compile/_confine.py; scitex-writer PR #714).
+  # The spool protocol (_rest/) is unchanged since 2.51.20, so django on
+  # 2.51.x/2.52.x talks to this worker.
   # The image's ENTRYPOINT runs the worker; `command:` carries ONLY its
   # arguments (tests/deployment/test_compile_worker_compose.py parses them
   # with the worker's own argparse).
@@ -714,7 +715,7 @@ services:
   # volume to that uid once before any worker starts. django is uid 1000 too.
   # ------------------------------------------------------------------
   writer_compile_spool_init:
-    image: scitex-writer-compile-worker:2.52.8
+    image: scitex-writer-compile-worker:2.52.9
     pull_policy: never
     # The worker image ships no tini; Docker's init reaps at PID 1 instead
     # (tests/config/test_compose_entrypoints_keep_tini.py).
@@ -728,9 +729,9 @@ services:
 
   writer_compile_public: &writer_compile
     build:
-      context: https://github.com/scitex-ai/scitex-writer.git#0af19d00829431064c91ec1e5ba9f4e26f07e309
+      context: https://github.com/scitex-ai/scitex-writer.git#bc303c6a62e5175d9200efd7d26f7f9806a64772
       dockerfile: scripts/containers/Dockerfile.compile-worker
-    image: scitex-writer-compile-worker:2.52.8
+    image: scitex-writer-compile-worker:2.52.9
     command: ["--spool", "/spool", "--pool", "public"]
     # A reaper at PID 1 for TeX children orphaned when a job hits its limits.
     init: true
