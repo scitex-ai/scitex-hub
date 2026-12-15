@@ -67,7 +67,7 @@ SCITEX_API_ENABLED_OPERATIONS = (
     "compute.jobs.get",
     "compute.jobs.create",
     "compute.jobs.cancel",
-    "compute.jobs.logs",
+    "compute.jobs.tail",
     # datasets: open public datasets (scitex-dataset)
     "dataset.datasets.list",
     "dataset.datasets.get",
