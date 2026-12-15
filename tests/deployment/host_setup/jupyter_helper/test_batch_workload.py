@@ -52,6 +52,11 @@ def _code(fn, *args) -> str:
     return info.value.code
 
 
+def _ours(line: str) -> str:
+    """Prefix a sacct status line with this session's job name and uid."""
+    return f"{jobs.job_name(SID)}|{ME}|{line}" if line.strip() else line
+
+
 def _raised(exc_type, fn, *args):
     with pytest.raises(exc_type) as info:
         fn(*args)
@@ -472,13 +477,14 @@ def test_cancel_scancels_a_batch_job(ready):  # noqa: F811
         ("PENDING|0:0|0|00:00:00\n", ("pending", None, 0, 0.0)),
         ("", ("unknown", None, 0, 0.0)),
         ("WEIRD|x|y|z\n", ("unknown", None, 0, 0.0)),
+        ("PENDING|0:0\n", ("unknown", None, 0, 0.0)),
         ("COMPLETED|0:0|abc|nonsense\n", ("completed", 0, 0, 0.0)),
     ],
 )
 def test_job_status_normalises_sacct(ready, sacct, expected):  # noqa: F811
     # Arrange
     jobs.submit(ready.cfg, ready.state(), _batch())
-    ready.set_sacct("4242", sacct)
+    ready.set_sacct("4242", "".join(_ours(ln) for ln in sacct.splitlines(True)))
     # Act
     out = jobs.job_status(ready.cfg, ready.state(), SID)
     # Assert
@@ -494,12 +500,40 @@ def test_job_status_normalises_sacct(ready, sacct, expected):  # noqa: F811
 def test_job_status_asks_sacct_for_only_the_recorded_job(ready):  # noqa: F811
     # Arrange
     jobs.submit(ready.cfg, ready.state(), _batch())
-    ready.set_sacct("4242", "COMPLETED|0:0|1|00:00.100\n")
+    ready.set_sacct("4242", _ours("COMPLETED|0:0|1|00:00.100\n"))
     # Act
     jobs.job_status(ready.cfg, ready.state(), SID)
     # Assert
-    assert ready.sacct_argv() == ["-n", "-X", "-P", "-j", "4242",
-                                  "-o", "State,ExitCode,ElapsedRaw,TotalCPU"]  # fmt: skip
+    assert ready.sacct_argv() == [
+        "-n", "-X", "-P", "-j", "4242",
+        "-o", "JobName,UID,State,ExitCode,ElapsedRaw,TotalCPU",
+    ]  # fmt: skip
+
+
+def test_job_status_answers_when_sacct_reports_the_recorded_owner_and_name(ready):  # noqa: F811
+    # Arrange
+    jobs.submit(ready.cfg, ready.state(), _batch())
+    ready.set_sacct("4242", f"{jobs.job_name(SID)}|{ME}|COMPLETED|0:0|3|00:01.000\n")
+    # Act
+    out = jobs.job_status(ready.cfg, ready.state(), SID)
+    # Assert
+    assert out["state"] == "completed"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [f"someone-elses-job|{ME}|COMPLETED|0:0|3|00:01.000\n",
+     "scitex-jupyter-0b3f6f7e|20555|COMPLETED|0:0|3|00:01.000\n",
+     "scitex-jupyter-0b3f6f7e|root|COMPLETED|0:0|3|00:01.000\n"],
+)  # fmt: skip
+def test_job_status_refuses_a_job_with_another_owner_or_name(ready, line):  # noqa: F811
+    # Arrange: the recorded job id now belongs to someone else's job.
+    jobs.submit(ready.cfg, ready.state(), _batch())
+    ready.set_sacct("4242", line)
+    # Act
+    code = _code(jobs.job_status, ready.cfg, ready.state(), SID)
+    # Assert
+    assert code == "job_identity_mismatch"
 
 
 def test_job_status_of_an_unknown_session_is_refused(ready):  # noqa: F811

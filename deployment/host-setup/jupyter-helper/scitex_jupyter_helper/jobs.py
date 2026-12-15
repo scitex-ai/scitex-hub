@@ -4,7 +4,8 @@ The hub names a service, a project id and a uid; everything else comes from
 the helper's own config and records. ``cancel`` takes only a service id and
 acts only on a job this helper submitted, after confirming in ``squeue`` that
 the live job still has the recorded owner and name. ``job_status`` likewise
-asks ``sacct`` only about a recorded job.
+asks ``sacct`` only about a recorded job and answers only when sacct reports
+the recorded owner and name.
 
 A ``batch`` job's program is written by the helper, as root, into
 ``<session>/job/main.py`` (root:<uid private group> 0640 in a 0750 dir),
@@ -426,7 +427,7 @@ _SACCT_STATES = {
     "OUT_OF_MEMORY": "out_of_memory",
 }  # fmt: skip
 _FINISHED = {"completed", "failed", "cancelled", "timeout", "out_of_memory"}
-_SACCT_FIELDS = "State,ExitCode,ElapsedRaw,TotalCPU"
+_SACCT_FIELDS = "JobName,UID,State,ExitCode,ElapsedRaw,TotalCPU"
 _CPU_RE = re.compile(
     r"\A(?:(?P<d>[0-9]{1,5})-)?(?:(?P<h>[0-9]{1,2}):)?(?P<m>[0-9]{1,2}):"
     r"(?P<s>[0-9]{1,2})(?:\.(?P<f>[0-9]{1,6}))?\Z"
@@ -443,18 +444,27 @@ def _cpu_seconds(text: str) -> float:
     return round(seconds + float("0." + (match["f"] or "0")), 6)
 
 
-def parse_sacct(stdout: str) -> dict:
-    """The allocation line of ``sacct -n -X -P -o State,ExitCode,ElapsedRaw,TotalCPU``."""
+_UNKNOWN = {"state": "unknown", "exit_code": None, "elapsed_s": 0, "cpu_s": 0.0}
+
+
+def parse_sacct(stdout: str) -> tuple[tuple[int, str] | None, dict]:
+    """The allocation line of ``sacct -n -X -P -o <_SACCT_FIELDS>``.
+
+    Returns ``((uid, job_name) or None, status)``; the identity is None when
+    sacct printed no well-formed line (the status is then ``unknown``)."""
     lines = [ln for ln in stdout.splitlines() if ln.strip()]
     parts = lines[-1].split("|") if lines else []
-    if len(parts) != 4:
-        return {"state": "unknown", "exit_code": None, "elapsed_s": 0, "cpu_s": 0.0}
+    if len(parts) != 6:
+        return None, dict(_UNKNOWN)
+    name, uid = parts[0], parts[1].strip()
+    identity = (int(uid) if uid.isdigit() else -1, name)
+    parts = parts[2:]
     words = parts[0].split()
     state = _SACCT_STATES.get(words[0] if words else "", "unknown")
     code = parts[1].split(":", 1)[0].strip()
     exit_code = int(code) if state in _FINISHED and code.isdigit() else None
     elapsed = parts[2].strip()
-    return {
+    return identity, {
         "state": state,
         "exit_code": exit_code,
         "elapsed_s": int(elapsed) if elapsed.isdigit() else 0,
@@ -468,7 +478,7 @@ def job_status(cfg: Config, state: State, service_id: str) -> dict:
         record = data["jobs"].get(service_id)
         if record is None:
             raise HelperError("unknown_session", service_id)
-        job_id = record.get("job_id")
+        job_id, uid = record.get("job_id"), record.get("uid")
     if job_id is None:  # the submit is still in sbatch
         return {"job_id": None, "state": "pending", "exit_code": None,
                 "elapsed_s": 0, "cpu_s": 0.0}  # fmt: skip
@@ -477,4 +487,9 @@ def job_status(cfg: Config, state: State, service_id: str) -> dict:
     result = run(cfg, "sacct", ["-n", "-X", "-P", "-j", job_id, "-o", _SACCT_FIELDS])
     if result.returncode != 0:
         raise HelperError("sacct_failed", result.stderr.strip()[:200])
-    return {"job_id": job_id, **parse_sacct(result.stdout)}
+    identity, status = parse_sacct(result.stdout)
+    # Answer only about the job this helper submitted: same owner and name
+    # (as cancel checks in squeue), so a reused job id never reports another job.
+    if identity is not None and identity != (uid, job_name(service_id)):
+        raise HelperError("job_identity_mismatch", job_id)
+    return {"job_id": job_id, **status}
