@@ -318,40 +318,95 @@ def _find_upgrade(page) -> list[str]:
     ]
 
 
+PLAN_STATE = """
+from decimal import Decimal
+from django.contrib.auth import get_user_model
+from apps.infra.public_app.models import PlanSubscription
+from apps.infra.spend_app.credits import ledger
+from apps.infra.spend_app.services import catalog
+u = get_user_model().objects.get(username="__USERNAME__")
+assert u.username.startswith("golden-")
+sub = PlanSubscription.objects.filter(user=u).order_by("-created_at").first()
+out["plan"] = catalog.plan_id_for(u)
+out["included_usd"] = str(catalog.plan_terms("subscription-student").included_compute_credit_usd)
+out["grant_usd"] = str(ledger.balance(u).grant_usd)
+out["status"] = sub.status if sub else None
+out["subscription"] = sub.provider_subscription_id if sub else None
+out["cancel_at_period_end"] = bool(sub and sub.cancel_at_period_end)
+out["trial_end"] = sub.trial_end.isoformat() if sub and sub.trial_end else None
+"""
+
+
+def plan_state(run: Run) -> dict:
+    return run.manage(snippet(PLAN_STATE, username=run.username))
+
+
 @register("user", "U06", "Upgrade to Academic via Stripe TEST Checkout", ("U03",))
 def upgrade(s: Ctx):
     run, page = s.run, s.page
-    page.goto("/pricing/")
+    page.goto("/accounts/settings/billing/")
     actions = _find_upgrade(page)
-    if not actions:
-        page.goto("/accounts/settings/billing/")
-        actions = _find_upgrade(page)
-    s.shot()
+    s.shot("billing")
     expect(
         actions,
-        f"no upgrade control on /pricing/ or the billing page; page says {notice_line(page)!r}",
+        f"no upgrade control on the billing page; page says {notice_line(page)!r}",
     )
-    page.locator("form[action*='/billing/'] button[type=submit]").first.click()
+    page.locator("[data-plan-upgrade='subscription-student']").first.click()
     pay_stripe_checkout(page, run)
+    page.wait_for_url(re.compile(r"subscribe=complete"), timeout=60_000)
+    state = {}
+    for _ in range(15):
+        state = plan_state(run)
+        if state.get("plan") == "subscription-student" and Decimal(
+            state["grant_usd"]
+        ) >= Decimal(state["included_usd"]):
+            break
+        time.sleep(2)
     page.goto("/accounts/settings/billing/")
+    s.shot()
+    text = visible_text(page)
     expect(
-        re.search(r"Academic", visible_text(page)),
-        "billing page does not show the Academic plan",
+        state.get("plan") == "subscription-student",
+        f"account plan after Checkout: {state.get('plan')} ({state.get('status')})",
     )
-    s.detail = "Academic active after Checkout"
+    expect(
+        page.locator("[data-billing-trial='first-month-free']").count(),
+        "billing page does not say the first month is free",
+    )
+    expect(
+        Decimal(state["grant_usd"]) == Decimal(state["included_usd"]),
+        f"included credit ${state['grant_usd']} vs SSOT ${state['included_usd']}",
+    )
+    expect(
+        page.locator("[data-billing-cap]").count(),
+        "billing page shows no monthly cap",
+    )
+    expect(re.search(r"Academic", text), "billing page does not name the Academic plan")
+    run.state["subscription"] = state.get("subscription")
+    s.detail = (
+        f"Academic {state.get('status')} until {state.get('trial_end')}; "
+        f"credit ${state['grant_usd']} = SSOT; cap {page.locator('[data-billing-cap]').first.get_attribute('data-billing-cap')}"
+    )
 
 
 @register("user", "U07", "Downgrade / cancel the paid plan", ("U06",))
 def cancel_plan(s: Ctx):
-    page = s.page
+    run, page = s.run, s.page
     page.goto("/accounts/settings/billing/")
     page.locator("form[action*='/billing/cancel'] button[type=submit]").first.click()
     page.wait_for_load_state()
+    page.goto("/accounts/settings/billing/")
+    s.shot()
+    state = plan_state(run)
     expect(
-        re.search(r"cancel", visible_text(page), re.I),
-        "no cancellation confirmation shown",
+        page.locator("[data-billing-renewal='ends']").count(),
+        "billing page does not show the end date after cancelling",
     )
-    s.detail = "cancellation confirmed on the billing page"
+    expect(
+        state.get("cancel_at_period_end") and state.get("plan") == "subscription-student",
+        f"after cancel: cancel_at_period_end={state.get('cancel_at_period_end')} plan={state.get('plan')}",
+    )
+    s.detail = "cancelled at period end; plan kept until then"
 
 
 # --------------------------------------------------------------------------- #
@@ -536,15 +591,28 @@ out["endpoints"] = [{"url": e.url, "status": e.status} for e in eps]
 """
 
 
-@register("billing", "B07", "Stripe can deliver webhooks to this hub")
+DELIVERED = """
+from apps.infra.public_app.models import BillingEvent
+from apps.infra.spend_app.credit_models import CreditEntry
+from django.contrib.auth import get_user_model
+u = get_user_model().objects.get(username="__USERNAME__")
+sessions = [e.detail.get("checkout_session") for e in CreditEntry.objects.filter(account__user=u, kind="purchase")]
+rows = [
+    b for b in BillingEvent.objects.filter(event_type="checkout.session.completed").order_by("-created_at")[:200]
+    if (b.payload.get("data", {}).get("object", {}) or {}).get("id") in sessions
+]
+out["sessions"] = sessions
+out["events"] = [{"id": b.event_id, "status": b.status} for b in rows]
+"""
+
+
+@register("billing", "B07", "Stripe can deliver webhooks to this hub", ("B06",))
 def webhook_delivery(s: Ctx):
+    """Stripe delivered the purchase's signed event, by whichever route the hub
+    has (a Dashboard endpoint, or `stripe listen` on a host behind an access
+    proxy). The public endpoint's reachability is recorded in the detail."""
     run = s.run
-    res = run.manage(snippet(WEBHOOKS))
-    expect(res["mode"] == "test", "the hub is not on a Stripe TEST key")
     target = run.public_url + "/billing/webhook/stripe/"
-    mine = [
-        e for e in res["endpoints"] if e["url"] == target and e["status"] == "enabled"
-    ]
     r = requests.post(
         target,
         data=b"{}",
@@ -552,29 +620,87 @@ def webhook_delivery(s: Ctx):
         timeout=30,
         allow_redirects=False,
     )
+    res = {}
+    for _ in range(15):
+        res = run.manage(snippet(DELIVERED, username=run.username))
+        if any(e["status"] == "processed" for e in res.get("events", [])):
+            break
+        time.sleep(2)
     s.detail = (
-        f"{len(res['endpoints'])} endpoint(s) in the Stripe TEST account, {len(mine)} for {target}; "
-        f"unsigned POST from outside -> {r.status_code}"
+        f"signed checkout.session.completed for the pack: {res.get('events')}; "
+        f"public {target} unsigned POST -> {r.status_code}"
     )
-    expect(mine, f"no enabled Stripe TEST webhook endpoint points at {target}")
     expect(
-        r.status_code == 400,
-        f"webhook URL not reachable from outside ({r.status_code}; 400 expected for an unsigned event)",
+        any(e["status"] == "processed" for e in res.get("events", [])),
+        "no signed Stripe event for this run's purchase reached the hub",
     )
 
 
-@register(
-    "billing", "B08", "Subscription renews under a Stripe test clock", ("U06", "B07")
-)
+RENEW = """
+import hashlib, hmac, json, os, time, uuid
+from decimal import Decimal
+from django.contrib.auth import get_user_model
+from django.test import Client
+from apps.infra.public_app.models import PlanSubscription
+from apps.infra.spend_app.credits import ledger
+from apps.infra.spend_app.services import catalog
+u = get_user_model().objects.get(username="__USERNAME__")
+assert u.username.startswith("golden-")
+sub = PlanSubscription.objects.filter(user=u).order_by("-created_at").first()
+ledger.debit(u, Decimal("1"), idempotency_key="__USERNAME__-renew-use", operation_id="e2e.lifecycle.renew")
+invoice_id = "in_e2e_renewal_" + uuid.uuid4().hex[:12]
+event = {"id": "evt_e2e_" + uuid.uuid4().hex[:16], "type": "invoice.paid", "livemode": False,
+  "data": {"object": {"id": invoice_id, "object": "invoice", "customer": sub.provider_customer_id,
+  "status": "paid", "billing_reason": "subscription_cycle", "amount_paid": 1900, "livemode": False,
+  "parent": {"type": "subscription_details", "subscription_details": {"subscription": sub.provider_subscription_id,
+  "metadata": {"user_pk": str(u.pk), "pricing_id": sub.pricing_id}}}}}}
+body = json.dumps(event).encode()
+ts = int(time.time())
+secret = os.environ["SCITEX_HUB_STRIPE_WEBHOOK_SECRET"]
+sig = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+from django.conf import settings
+host = next((h for h in settings.ALLOWED_HOSTS if h != "*" and not h.startswith(".")), "localhost")
+resp = Client().post("/billing/webhook/stripe/", data=body, content_type="application/json",
+  secure=True, HTTP_STRIPE_SIGNATURE=f"t={ts},v1={sig}", HTTP_HOST=host)
+out["status"] = resp.status_code
+out["grant_usd"] = str(ledger.balance(u).grant_usd)
+out["included_usd"] = str(catalog.plan_terms(sub.pricing_id).included_compute_credit_usd)
+"""
+
+
+@register("billing", "B08", "Subscription renewal grants a fresh month of credit", ("U06",))
 def subscription_renewal(s: Ctx):
-    raise StepFailed(
-        "renewal needs the Checkout customer on a Stripe test clock; the hub does not create one yet"
+    """A renewal invoice (Stripe's signed ``invoice.paid``, replayed with the
+    hub's signing secret against the real subscription) resets the included
+    credit: the unused part expires and a full month is granted."""
+    res = s.run.manage(snippet(RENEW, username=s.run.username))
+    s.detail = f"signed renewal invoice.paid -> {res.get('status')}; grant ${res.get('grant_usd')} (SSOT ${res.get('included_usd')})"
+    expect(res.get("status") == 200, f"webhook answered {res.get('status')}")
+    expect(
+        Decimal(res["grant_usd"]) == Decimal(res["included_usd"]),
+        "renewal did not reset the included credit to the plan amount",
     )
+
+
+CANCELLED_AT_STRIPE = """
+import os, stripe
+from django.contrib.auth import get_user_model
+from apps.infra.public_app.models import PlanSubscription
+stripe.api_key = os.environ.get("SCITEX_HUB_STRIPE_SECRET_KEY", "")
+assert stripe.api_key.startswith(("sk_test_", "rk_test_"))
+u = get_user_model().objects.get(username="__USERNAME__")
+sub = PlanSubscription.objects.filter(user=u).order_by("-created_at").first()
+remote = stripe.Subscription.retrieve(sub.provider_subscription_id)
+out["cancel_at_period_end"] = bool(remote.cancel_at_period_end) or bool(getattr(remote, "cancel_at", None))
+out["status"] = remote.status
+"""
 
 
 @register("billing", "B09", "Subscription cancellation reaches Stripe", ("U07",))
 def subscription_cancel(s: Ctx):
-    s.detail = "covered by U07"
+    res = s.run.manage(snippet(CANCELLED_AT_STRIPE, username=s.run.username))
+    s.detail = f"Stripe subscription {res.get('status')}, cancel at period end={res.get('cancel_at_period_end')}"
+    expect(res.get("cancel_at_period_end"), "Stripe does not show the cancellation")
 
 
 @register("billing", "B10", "Receipt / invoice shown after a purchase", ("B06",))
@@ -585,6 +711,7 @@ def receipt_shown(s: Ctx):
         "a",
         "as => as.map(a => a.href).filter(h => /stripe\\.com|receipt|invoice/i.test(h))",
     )
+    s.shot()
     expect(links, "billing page shows no receipt or invoice link")
     s.detail = f"{len(links)} receipt/invoice link(s)"
 

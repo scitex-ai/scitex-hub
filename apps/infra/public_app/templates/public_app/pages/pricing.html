@@ -1,6 +1,6 @@
 {% extends "global_base.html" %}
 
-{% load static landing_i18n %}
+{% load plan_facts static landing_i18n %}
 {% load i18n %}
 
 {% block title %}{% trans "Pricing - SciTeX" %}{% endblock %}
@@ -69,6 +69,10 @@
                         {% if tier.id == 'cloud' %}
                             <a href="{% url 'auth_app:signup' %}" class="btn btn-outline-primary btn-block">{% trans "Start free" %}</a>
                             <p class="plan-note pricing-card-required">{% trans "No card needed." %}</p>
+                            {% get_cloud_plan as cloud_plan %}
+                            {% if cloud_plan.subscriptions %}
+                                <a href="{% url 'accounts_app:billing' %}" class="btn btn-primary btn-block" data-plan-upgrade-link>{% trans "Upgrade to Academic or General" %}</a>
+                            {% endif %}
                         {% else %}
                             <a href="{% url 'public_app:services' %}#inquiry" class="btn btn-outline-primary btn-block">{% trans "Inquire here" %}</a>
                         {% endif %}

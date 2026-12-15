@@ -60,6 +60,32 @@ def bootstrap_catalog(stripe_client) -> list[str]:
     return env_lines
 
 
+def ensure_portal_configuration(stripe_client) -> str:
+    """Ensure the Customer Portal has a default configuration; return its id.
+
+    The portal ("Card and invoices" on Billing) refuses to open until one is
+    saved. It lets the customer update the card, see invoices and cancel at the
+    period end (no proration, as the 特商法 page states).
+    """
+    existing = stripe_client.billing_portal.Configuration.list(
+        is_default=True, limit=1
+    ).data
+    if existing:
+        return existing[0].id
+    configuration = stripe_client.billing_portal.Configuration.create(
+        features={
+            "invoice_history": {"enabled": True},
+            "payment_method_update": {"enabled": True},
+            "subscription_cancel": {
+                "enabled": True,
+                "mode": "at_period_end",
+                "proration_behavior": "none",
+            },
+        },
+    )
+    return configuration.id
+
+
 class Command(BaseCommand):
     help = "Create or look up Stripe TEST products/prices from pricing.json and print the env lines."
 
@@ -80,7 +106,9 @@ class Command(BaseCommand):
                 "(sk_test_...), or pass --live if you really mean the live account."
             )
 
-        env_lines = bootstrap_catalog(build_stripe_client(secret_key))
+        client = build_stripe_client(secret_key)
+        env_lines = bootstrap_catalog(client)
+        self.stdout.write(f"# Customer Portal configuration: {ensure_portal_configuration(client)}")
         self.stdout.write("# Add to the environment (SECRET/.env.*):")
         for line in env_lines:
             self.stdout.write(line)

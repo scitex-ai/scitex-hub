@@ -34,6 +34,13 @@ def _field(obj, name, default=None):
     return getattr(obj, name, default)
 
 
+def _invoice_metadata(invoice) -> dict:
+    """The subscription metadata an invoice carries, in either API shape."""
+    from ..credits.plan_grants import invoice_subscription
+
+    return invoice_subscription(invoice)[1]
+
+
 def user_for_customer(customer_id: str, *, metadata=None):
     """Map a provider customer to the Hub account, via rows we wrote."""
     from django.contrib.auth import get_user_model
@@ -128,8 +135,7 @@ def on_payment_failed(event) -> None:
 
     invoice = _field(_field(event, "data"), "object") or {}
     user = user_for_customer(
-        _field(invoice, "customer") or "",
-        metadata=_field(_field(invoice, "subscription_details") or {}, "metadata"),
+        _field(invoice, "customer") or "", metadata=_invoice_metadata(invoice)
     )
     if user is None:
         logger.warning("payment_failed %s: no mappable account", _field(event, "id"))
@@ -166,8 +172,7 @@ def on_payment_succeeded(event) -> None:
 
     invoice = _field(_field(event, "data"), "object") or {}
     user = user_for_customer(
-        _field(invoice, "customer") or "",
-        metadata=_field(_field(invoice, "subscription_details") or {}, "metadata"),
+        _field(invoice, "customer") or "", metadata=_invoice_metadata(invoice)
     )
     if user is None:
         return

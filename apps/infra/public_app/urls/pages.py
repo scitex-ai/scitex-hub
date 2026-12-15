@@ -69,6 +69,11 @@ urlpatterns = [
     path("billing/start-setup/", views.start_card_setup, name="billing_start_setup"),
     path("billing/webhook/stripe/", views.stripe_webhook, name="stripe_webhook"),
     path("billing/subscribe/", views.start_subscription, name="billing_subscribe"),
+    path(
+        "billing/subscribe/checkout/",
+        views.start_subscription_checkout,
+        name="billing_subscribe_checkout",
+    ),
     path("billing/cancel/", views.cancel_subscription, name="billing_cancel"),
     path("billing/portal/", views.open_billing_portal, name="billing_portal"),
     # Demo page

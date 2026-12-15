@@ -25,18 +25,71 @@
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Billing" %}</h1>
                     <p class="settings-subtitle">
-                        {% trans "SciTeX Cloud has a free plan and one monthly plan. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit the monthly plan includes. Nothing is charged while you are on the free plan." %}
+                        {% trans "SciTeX Cloud has a free plan and two monthly plans, Academic and General. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit a monthly plan includes. Nothing is charged while you are on the free plan." %}
                     </p>
                 </div>
 
                 <div class="settings-card" data-billing-section="plan">
                     <h2>{% trans "Plan" %}</h2>
-                    <p data-billing-plan="{{ cloud_plan.id }}"><strong>{{ cloud_plan.name }}</strong></p>
-                    <p>{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
-                    {% if email_verified %}
-                        <p>{% trans "Each month you receive free credit. Unused free credit does not roll over; credit you add does not expire while the service is provided." %}</p>
+                    <p data-billing-plan="{{ current_plan.id }}" data-billing-current-plan="{{ current_pricing_id }}"><strong>{{ current_plan.name }}</strong>{% if not current_plan.is_free %} — {{ current_plan.price_text }} {% trans "(tax included)" %}{% endif %}</p>
+                    {% if subscription %}
+                        {% if plan_trialing %}
+                            <p data-billing-trial="first-month-free">{% blocktrans with end=subscription.trial_end|date:"Y-m-d" %}First month free: nothing is charged until {{ end }}.{% endblocktrans %}</p>
+                        {% endif %}
+                        {% if subscription.status == 'past_due' %}
+                            <p class="text-danger" data-billing-status="past-due">{% trans "The last payment failed. Update your card in the billing portal to keep the plan." %}</p>
+                        {% endif %}
+                        {% if subscription.current_period_end %}
+                            {% if subscription.cancel_at_period_end %}
+                                <p data-billing-renewal="ends">{% blocktrans with end=subscription.current_period_end|date:"Y-m-d" %}Ends on {{ end }}; it will not renew. You keep the plan until then.{% endblocktrans %}</p>
+                            {% else %}
+                                <p data-billing-renewal="renews">{% blocktrans with end=subscription.current_period_end|date:"Y-m-d" price=current_plan.price_text %}Renews on {{ end }} at {{ price }}.{% endblocktrans %}</p>
+                            {% endif %}
+                        {% endif %}
+                        {% if spend_cap_usd is not None %}
+                            {% url 'spend_app:settings' as spend_href %}
+                            <p data-billing-cap="{{ spend_cap_usd|floatformat:2 }}" data-billing-cap-max="{{ spend_cap_max_usd|floatformat:2 }}">{% blocktrans trimmed with cap=spend_cap_usd|floatformat:2 max=spend_cap_max_usd|floatformat:2 %}Usage beyond the included credit is metered up to your monthly cap: ${{ cap }} (you can set up to ${{ max }} on <a href="{{ spend_href }}">Spend controls</a>).{% endblocktrans %}</p>
+                        {% endif %}
+                        <div class="credits-packs">
+                            {% if not subscription.cancel_at_period_end %}
+                                <form method="post" action="{% url 'public_app:billing_cancel' %}" class="billing-cancel-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="subscription_pk" value="{{ subscription.pk }}">
+                                    <button type="submit" class="btn btn-outline-danger" data-billing-action="cancel">{% trans "Cancel plan" %}</button>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{% url 'public_app:billing_portal' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-secondary" data-billing-action="portal">{% trans "Card and invoices (Stripe)" %}</button>
+                            </form>
+                        </div>
                     {% else %}
-                        <p data-billing-grant="needs-verification">{% trans "Verify your email address to receive the monthly free credit." %}</p>
+                        <p>{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
+                        {% if email_verified %}
+                            <p>{% trans "Each month you receive free credit. Unused free credit does not roll over; credit you add does not expire while the service is provided." %}</p>
+                        {% else %}
+                            <p data-billing-grant="needs-verification">{% trans "Verify your email address to receive the monthly free credit." %}</p>
+                        {% endif %}
+                        {% if plan_upgrades %}
+                            <div class="alert-banner alert-banner-warning mb-3" data-billing-mode="test">
+                                {% trans "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves." %}
+                            </div>
+                            {% if subscribe_result == 'cancelled' %}
+                                <p data-billing-subscribe="cancelled">{% trans "You left the payment page before subscribing. Nothing was charged." %}</p>
+                            {% endif %}
+                            <p>{% trans "Upgrade on Stripe's page. A card is required; the first month is free, and you can cancel anytime before it ends." %}</p>
+                            <div class="credits-packs">
+                                {% for offer in plan_upgrades %}
+                                    <form method="post" action="{% url 'public_app:billing_subscribe_checkout' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="pricing_id" value="{{ offer.pricing_id }}">
+                                        <button type="submit" class="btn btn-primary" data-plan-upgrade="{{ offer.pricing_id }}" data-funnel-event="plan_upgrade_started">
+                                            {% blocktrans with plan=offer.plan.name price=offer.plan.price_text %}Upgrade to {{ plan }} — {{ price }}, first month free{% endblocktrans %}
+                                        </button>
+                                    </form>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                     {% endif %}
                 </div>
 
@@ -129,7 +182,7 @@
                     {% endif %}
                 </div>
 
-                {% if purchases_enabled %}
+                {% if purchases_enabled or plan_invoices or subscription %}
                     <div class="settings-card" data-billing-section="receipts">
                         <h2>{% trans "Receipts" %}</h2>
                         {% if receipts_error %}
@@ -148,6 +201,20 @@
                             </table>
                         {% else %}
                             <p>{% trans "No purchases yet." %}</p>
+                        {% endif %}
+                        {% if plan_invoices %}
+                            <h3 class="h6 mt-3">{% trans "Plan invoices" %}</h3>
+                            <table class="credits-table">
+                                <tbody>
+                                    {% for invoice in plan_invoices %}
+                                        <tr data-plan-invoice="{{ invoice.status }}">
+                                            <td>{{ invoice.created|date:"Y-m-d" }}</td>
+                                            <td class="num">${{ invoice.amount_paid_usd|floatformat:2 }}</td>
+                                            <td>{% if invoice.hosted_invoice_url %}<a href="{{ invoice.hosted_invoice_url }}" target="_blank" rel="noopener" data-credit-receipt-link="plan-invoice">{% trans "Invoice" %}</a>{% endif %}{% if invoice.invoice_pdf %} · <a href="{{ invoice.invoice_pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         {% endif %}
                     </div>
                 {% endif %}
