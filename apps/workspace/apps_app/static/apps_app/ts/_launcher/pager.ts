@@ -14,7 +14,13 @@
 
 import { packGroups, planSignature } from "./group-pack";
 import { pageHeightFor, type ViewportMemory } from "./page-height";
-import { arrowsAllowed, dockFrameFor, pageIndexFor, readColumns } from "./pager-geometry";
+import {
+  arrowsAllowed,
+  dockFrameFor,
+  isOnPageBoundary,
+  pageIndexFor,
+  readColumns,
+} from "./pager-geometry";
 
 // Drag within this many px of an edge for EDGE_DWELL_MS to flip the page.
 const EDGE_ZONE_PX = 44;
@@ -27,6 +33,7 @@ export {
   LAUNCHER_COLUMNS,
   readColumns,
   pageIndexFor,
+  isOnPageBoundary,
   DOCK_MIN_GUTTER,
   dockFrameFor,
   ARROWS_MIN_WIDTH,
@@ -51,6 +58,8 @@ export class LauncherPager {
   private lastSignature = "";
   private viewport: ViewportMemory = { width: 0, minHeight: 0 };
   private requestedPage: number | null = null;
+  // The page the scroller last came to rest on, exactly on its boundary.
+  private settledPage: number | null = null;
 
   constructor(
     grid: HTMLElement,
@@ -92,12 +101,17 @@ export class LauncherPager {
     window.addEventListener("orientationchange", relayout);
     this.grid.addEventListener("scroll", () => {
       this.syncControls();
+      if (!this.aligned()) return;
       const current = this.currentPage();
+      this.settledPage = current;
       if (this.requestedPage === null || current === this.requestedPage) {
         this.requestedPage = null;
         this.replaceHash(current);
       }
     }, { passive: true });
+    // A scroll that ends between two pages (no user swipe does: CSS snap is
+    // mandatory) is a layout glitch; return to the settled page.
+    this.grid.addEventListener("scrollend", () => this.realign());
     window.addEventListener("hashchange", () => this.syncFromHash(false));
 
     this.prev?.addEventListener("click", () =>
@@ -234,6 +248,7 @@ export class LauncherPager {
       signature === this.lastSignature &&
       this.grid.querySelector(".launcher-page")
     ) {
+      this.realign();
       return;
     }
     this.lastSignature = signature;
@@ -324,6 +339,27 @@ export class LauncherPager {
     // page. jsdom reports offsetWidth 0 — fall back to clientWidth.
     const page = this.grid.querySelector<HTMLElement>(".launcher-page");
     return page?.offsetWidth || this.grid.clientWidth || 1;
+  }
+
+  private aligned(): boolean {
+    return isOnPageBoundary(this.grid.scrollLeft, this.pageWidth);
+  }
+
+  /**
+   * Put the reader back on their page when the scroller rests between two.
+   *
+   * A viewport change that keeps the same page plan does not rebuild the
+   * pages, and the browser can leave the scroller at an offset that is no
+   * snap point: the page slid sideways and a clipped strip of the next one's
+   * bands showed at the right edge (beta review 2026-12-15, Home at 1280).
+   * A page turn in flight is left alone.
+   */
+  private realign(): void {
+    if (this.requestedPage !== null || this.aligned()) return;
+    const last = Math.max(0, this.pageCount() - 1);
+    const page = Math.min(this.settledPage ?? this.currentPage(), last);
+    this.scrollToPage(page, "auto");
+    this.syncControls();
   }
 
   currentPage(): number {
