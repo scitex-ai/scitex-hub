@@ -306,6 +306,21 @@ def test_a_created_subscription_puts_the_account_on_the_plan_with_its_cap(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_api_me_reports_the_monthly_plan_an_agent_is_on(
+    real_http_server, plans_on, django_user_model
+):
+    # Arrange
+    user = _verified(django_user_model, "life-me")
+    http = SignedInHttp(real_http_server.url, user)
+    before = http.get("/api/me/", allow_redirects=True).json()["plan"]
+    # Act
+    _deliver(real_http_server, _subscription(user, "evt_me0", "created"))
+    after = http.get("/api/me/", allow_redirects=True).json()["plan"]
+    # Assert
+    assert (before, after) == ("free", "academic")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_first_free_invoice_grants_the_plan_credit_exactly_once(
     real_http_server, plans_on, django_user_model
 ):

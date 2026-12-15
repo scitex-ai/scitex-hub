@@ -127,8 +127,10 @@ def _plan_context(request) -> dict:
         .order_by("-created_at")
         .first()
     )
+    from apps.infra.public_app.plan_facts import current_plan_id
+
     pricing_id = catalog.plan_id_for(user)
-    current = facts.plan(by_catalog.get(pricing_id, "free"))
+    current = facts.plan(current_plan_id(user))
     cap, _is_default, terms = gate.effective_cap(user)
     upgrades = []
     if subscription is None and subscriptions_enabled():
