@@ -46,6 +46,8 @@ def get_reserved_paths():
             "favicon.ico",
             "robots.txt",
             "sitemap.xml",
+            "llms.txt",
+            "llms-full.txt",
         ]
     )
 

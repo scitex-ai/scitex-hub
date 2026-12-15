@@ -1,0 +1,218 @@
+"""``/llms.txt``, ``/llms-full.txt`` and the MCP server card, derived.
+
+An agent that knows only this host's address reads ``/llms.txt``
+(https://llmstxt.org: an H1, a one-line blockquote summary, details, then
+H2 sections of links) and learns how to authenticate, how writes and rate
+limits behave, where the hosted MCP endpoint is, and every operation.
+
+Nothing here restates an operation: each line is read from the same SDK
+catalogue that serves ``/docs/api/catalog.json`` and the hosted MCP tool list
+(``services.api_catalog.catalog()``), so a newly admitted operation appears
+here without an edit. The prose rules (Bearer keys, ``Idempotency-Key``,
+rate-limit headers, problem+json) are the API contract every operation
+shares, and the header names come from the SDK where it defines them.
+"""
+
+from __future__ import annotations
+
+TITLE = "SciTeX Cloud API"
+SUMMARY = (
+    "Research workflow platform for humans and AI agents: projects, files, "
+    "statistics, figures, manuscripts and live papers through one versioned "
+    "HTTP API, also served as MCP tools."
+)
+
+
+def _absolute(path: str) -> str:
+    from apps.infra.public_app.services import api_catalog
+
+    return api_catalog.base_url() + path
+
+
+def _links() -> dict:
+    from django.urls import reverse
+
+    return {
+        "api_keys": _absolute(reverse("accounts_app:api_keys")),
+        "getting_started": _absolute(reverse("public_app:api_docs"))
+        + "#getting-started",
+        "reference": _absolute(reverse("public_app:api_index")),
+        "catalog": _absolute(reverse("public_app:api_catalog_json")),
+        "deprecations": _absolute(reverse("public_app:api_deprecations")),
+        "llms_full": _absolute(reverse("public_app:llms_full_txt")),
+        "mcp_card": _absolute(reverse("public_app:mcp_server_card")),
+    }
+
+
+def mcp_url() -> str:
+    """The hosted MCP endpoint's absolute address (the SDK's route)."""
+    from scitex_sdk.app.api_mcp_http import MCP_ROUTE
+
+    return _absolute("/" + MCP_ROUTE)
+
+
+def _idempotency_header() -> str:
+    from scitex_sdk.app.api_plugin import IDEMPOTENCY_KEY_HEADER
+
+    return IDEMPOTENCY_KEY_HEADER
+
+
+def _preamble(catalog: dict, links: dict) -> list:
+    idem = _idempotency_header()
+    return [
+        f"# {TITLE}",
+        "",
+        f"> {SUMMARY}",
+        "",
+        f"Base URL: {catalog['base_url']}/api/v1 (JSON over HTTPS).",
+        "",
+        "Scripts and AI agents are welcome users of this API; the only limits "
+        "are the rate limits below. Every operation listed here is one this "
+        "host has admitted and serves.",
+        "",
+        "- Auth: send `Authorization: Bearer <key>`. Create a key (shown once, "
+        f"starts with `scitex_`) at {links['api_keys']}. Scopes are "
+        "`<package>:<resource>:<read|write>`; a key reaches only the "
+        "operations its scopes name (403 `insufficient_scope` otherwise).",
+        f"- Writes: every POST, PUT, PATCH and DELETE needs an `{idem}` header "
+        "(any unique string, e.g. a UUID). Retrying with the same key and body "
+        "replays the first answer with `Idempotent-Replayed: true` and no second "
+        "effect; the same key with a different body answers 409.",
+        "- Responses: a success wraps the resource in `data`. Errors are RFC 9457 "
+        "`application/problem+json` with `code`, `request_id` and `retryable`.",
+        "- Lists: cursor-paginated; pass `limit` (at most 200) and the `cursor` "
+        "the previous page returned.",
+        "- Rate limits: responses carry `RateLimit-Policy` and `RateLimit` "
+        "headers; over the limit the answer is 429 with `Retry-After` "
+        "(seconds to wait).",
+        f"- MCP: {mcp_url()} (Streamable HTTP, JSON-RPC) with the same Bearer "
+        "key. Any ordinary API key works; its scopes decide which tools "
+        "`tools/list` shows. Server card: " + links["mcp_card"],
+        "- Clients: `pip install scitex-sdk`, then in Python "
+        "`from scitex_sdk.app.api_client import ApiClient; "
+        'ApiClient().call("<operation_id>", ...)` (key from `$SCITEX_API_KEY`; '
+        "writes get an idempotency key automatically), or on the command line "
+        "`scitex-sdk api call <operation_id> -p name=value`.",
+        "",
+        "## Docs",
+        "",
+        f"- [Getting started]({links['getting_started']}): create a key, "
+        "first call, first write, MCP",
+        f"- [Operation catalogue (JSON)]({links['catalog']}): every operation "
+        "with method, path, scope, parameters and examples",
+        f"- [API reference]({links['reference']}): the same, as pages",
+        f"- [Deprecated routes]({links['deprecations']}): legacy routes and "
+        "their v1 successors",
+        f"- [Full text]({links['llms_full']}): this file plus every "
+        "operation's parameters and examples",
+        "",
+    ]
+
+
+def _access(entry: dict) -> str:
+    auth = entry["auth"]
+    if auth["public"]:
+        return "public, no key needed"
+    text = f"scope `{auth['scope']}`"
+    if auth["idempotency_key"]:
+        text += f", needs `{_idempotency_header()}`"
+    return text
+
+
+def _operation_line(entry: dict) -> str:
+    target = _absolute(entry["docs_path"]) if entry.get("docs_path") else ""
+    label = f"{entry['method']} {entry['path']}"
+    head = f"[{label}]({target})" if target else label
+    return f"- {head}: {entry['summary']} ({_access(entry)}; `{entry['operation_id']}`)"
+
+
+def _package_heading(section: dict) -> str:
+    return f"## {section['title']} (`{section['base_path']}`)"
+
+
+def llms_txt() -> str:
+    """The short index: rules, docs, then one line per operation."""
+    from apps.infra.public_app.services import api_catalog
+
+    catalog = api_catalog.catalog()
+    lines = _preamble(catalog, _links())
+    for section in catalog["packages"]:
+        lines += [_package_heading(section), ""]
+        lines += [_operation_line(e) for e in section["operations"]]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def _param_line(param: dict) -> str:
+    need = "required" if param["required"] else "optional"
+    text = f"  - `{param['name']}` ({param['in']}, {param['type']}, {need})"
+    if param.get("description"):
+        text += f": {param['description']}"
+    if param.get("enum"):
+        text += " One of: " + ", ".join(f"`{v}`" for v in param["enum"]) + "."
+    return text
+
+
+def _operation_block(entry: dict, languages: dict) -> list:
+    lines = [f"### {entry['operation_id']}", "", _operation_line(entry)]
+    if entry["params"]:
+        lines += ["- Parameters:"] + [_param_line(p) for p in entry["params"]]
+    if entry.get("mcp_tool"):
+        lines.append(f"- MCP tool: `{entry['mcp_tool']}`")
+    for interface, example in entry["examples"].items():
+        lines += ["", f"```{languages.get(interface, '')}", example, "```"]
+    return lines + [""]
+
+
+def llms_full_txt() -> str:
+    """The index plus every operation's parameters and examples."""
+    from apps.infra.public_app.services import api_catalog
+
+    catalog = api_catalog.catalog()
+    languages = catalog.get("example_languages", {})
+    lines = _preamble(catalog, _links())
+    for section in catalog["packages"]:
+        lines += [_package_heading(section), ""]
+        for entry in section["operations"]:
+            lines += _operation_block(entry, languages)
+    return "\n".join(lines)
+
+
+def mcp_server_card() -> dict:
+    """``/.well-known/mcp.json``: where the hosted MCP server is and how to
+    authenticate, for clients that discover servers by host name."""
+    links = _links()
+    card = {
+        "name": "scitex",
+        "title": TITLE,
+        "description": SUMMARY,
+        "endpoint": mcp_url(),
+        "transport": "streamable-http",
+        "auth": {
+            "scheme": "bearer",
+            "header": "Authorization",
+            "obtain_key": links["api_keys"],
+            "note": (
+                "Any ordinary API key works; its scopes decide which tools "
+                "tools/list shows."
+            ),
+        },
+        "documentation": links["getting_started"],
+        "llms_txt": _absolute("/llms.txt"),
+        "catalog": links["catalog"],
+    }
+    endpoint = _hosted_endpoint()
+    if endpoint is not None:
+        card["name"] = endpoint.server_name
+        card["version"] = endpoint.server_version
+    return card
+
+
+def _hosted_endpoint():
+    """The hosted MCP endpoint this Hub mounted, for its own name/version."""
+    from config import urls
+
+    return getattr(urls, "_mcp_endpoint", None)
+
+
+# EOF

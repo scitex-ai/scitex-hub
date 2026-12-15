@@ -44,7 +44,7 @@
 }</pre>
                         <p style="margin-top:0.5rem;font-size:0.875rem;opacity:0.8">
                             {% blocktrans trimmed %}
-                                Replace <code>YOUR_API_KEY</code> with a key generated below (use <em>Full Access</em> or the <em>MCP tools</em> scope).
+                                Replace <code>YOUR_API_KEY</code> with a key generated below. Any key works; its permissions decide which tools appear.
                             {% endblocktrans %}
                         </p>
                     </div>
@@ -115,10 +115,13 @@
                                         <input type="checkbox" name="scopes" value="hub:events:write" />
                                         <span>{% trans "Post events (CLI and agent progress reports)" %}</span>
                                     </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="mcp" />
-                                        <span>{% trans "MCP tools (connect Claude Desktop / Claude Code)" %}</span>
-                                    </label>
+                                    {% if user.is_staff %}
+                                        {# Operator-only: grants nothing to other accounts (api_scopes._OPERATOR_ONLY). #}
+                                        <label>
+                                            <input type="checkbox" name="scopes" value="mcp" />
+                                            <span>{% trans "Operator host MCP (staff only)" %}</span>
+                                        </label>
+                                    {% endif %}
                                     <label>
                                         <input type="checkbox" name="scopes" value="*" />
                                         <span>{% trans "Full access (every permission; use only for trusted tools)" %}</span>

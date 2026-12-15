@@ -246,3 +246,104 @@ def test_api_keys_settings_page_links_to_getting_started(db):
     assert re.search(
         r'<a href="/docs/web-api/#getting-started" class="btn[^"]*"', html
     ), "styled link to the Getting Started anchor"
+
+
+class _WriteExamples(HTMLParser):
+    """The documented write requests (``<pre data-api-write-example>``)."""
+
+    def __init__(self):
+        super().__init__()
+        self.examples = []
+        self._example = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "pre" and "data-api-write-example" in attrs:
+            self._example = [int(attrs["data-expect-status"]), ""]
+
+    def handle_endtag(self, tag):
+        if tag == "pre" and self._example is not None:
+            self.examples.append(tuple(self._example))
+            self._example = None
+
+    def handle_data(self, data):
+        if self._example is not None:
+            self._example[1] += data
+
+
+@pytest.fixture
+def write_key(db):
+    """A key with the write permission the guide tells the reader to tick."""
+    user = User.objects.create_user(username="agent-writer", email="w@example.com")
+    _, full_key = APIKey.create_key(
+        user=user, name="writer", scopes=[*DEFAULT_SCOPES, "hub:projects:write"]
+    )
+    return full_key
+
+
+@pytest.fixture
+def write_example(db):
+    parser = _WriteExamples()
+    parser.feed(Client().get(DOCS).content.decode())
+    assert len(parser.examples) == 1
+    return parser.examples[0]
+
+
+def test_documented_write_sends_an_idempotency_key(write_example):
+    # Arrange
+    _status, text = write_example
+    # Act
+    headers = _curl(text, "unused")["headers"]
+    # Assert
+    assert headers.get("Idempotency-Key")
+
+
+def test_documented_write_answers_the_documented_status(write_example, write_key):
+    # Arrange
+    expected, text = write_example
+    # Act
+    response = _send(Client(), _curl(text, write_key))
+    # Assert
+    assert (response.status_code, response.json()["data"]["handle"]) == (
+        expected,
+        "agent-writer/my-first-project",
+    )
+
+
+def test_documented_write_replays_and_refuses_a_changed_body(write_example, write_key):
+    # Arrange
+    _expected, text = write_example
+    request = _curl(text, write_key)
+    client = Client()
+    first = _send(client, request)
+    # Act
+    replay = _send(client, request)
+    changed = _send(client, {**request, "body": '{"name": "another-project"}'})
+    # Assert
+    assert (
+        replay.status_code,
+        replay.get("Idempotent-Replayed"),
+        replay.json() == first.json(),
+        changed.status_code,
+    ) == (first.status_code, "true", True, 409)
+
+
+def test_documented_write_without_the_header_is_refused(write_example, write_key):
+    # Arrange
+    _expected, text = write_example
+    request = _curl(text, write_key)
+    headers = {k: v for k, v in request["headers"].items() if k != "Idempotency-Key"}
+    # Act
+    response = _send(Client(), {**request, "headers": headers})
+    # Assert
+    assert response.status_code == 400
+
+
+def test_getting_started_does_not_ask_for_an_mcp_scope(db):
+    # Arrange
+    html = Client().get(DOCS).content.decode()
+    section = html[html.index('id="create-key"') : html.index('id="first-call"')]
+    # Act
+    asks = "MCP tools" in section
+    # Assert
+    assert asks is False

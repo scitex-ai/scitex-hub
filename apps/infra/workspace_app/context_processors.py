@@ -218,6 +218,8 @@ def _is_user_profile_path(path: str) -> bool:
         # not by hand — which is the point of deriving that test from the URL
         # conf rather than listing known-bad routes.
         "robots.txt",
+        "llms.txt",
+        "llms-full.txt",
     }
     return first not in _NON_USER_PREFIXES
 
