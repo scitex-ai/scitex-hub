@@ -58,7 +58,7 @@ def test_public_project_file_handoff_requires_membership(client, project_file):
     # Assert
     assert (response.status_code, response.json()["code"]) == (
         404,
-        "api.not_found",
+        "api.unknown_project",
     )
 
 
