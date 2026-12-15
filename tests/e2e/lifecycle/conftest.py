@@ -204,7 +204,7 @@ name = "__USERNAME__"
 assert name.startswith("golden-"), name
 out = {"user": name}
 try:
-    import docker
+    docker = __import__("docker")  # runs inside the hub, never imported by the suite
     c = docker.from_env().containers.list(all=True, filters={"name": f"scitex-user-{name}"})
     for x in c:
         x.remove(force=True)

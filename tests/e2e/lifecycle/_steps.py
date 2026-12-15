@@ -728,7 +728,7 @@ acc_id = "__ACCOUNT__"
 acc = CreditAccount.objects.filter(pk=int(acc_id)).first() if acc_id.isdigit() else None
 out["credit_account"] = None if acc is None else {"user": acc.user_id, "grant": str(acc.grant_balance_usd), "paid": str(acc.paid_balance_usd)}
 try:
-    import docker
+    docker = __import__("docker")  # runs inside the hub, never imported by the suite
     out["containers"] = len(docker.from_env().containers.list(all=True, filters={"name": f"scitex-user-{name}"}))
 except Exception as e:
     out["containers"] = f"n/a {type(e).__name__}"
