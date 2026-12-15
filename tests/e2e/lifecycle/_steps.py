@@ -181,6 +181,29 @@ def ssot_prices(run: Run) -> list[dict]:
     return body.get("prices") or body.get("items") or body.get("data") or []
 
 
+def _checkout_card_frame(page, timeout_s: float = 30.0):
+    """The frame holding the card form: the page itself (older Checkout) or the
+    Stripe Elements frame (Checkout since late 2026: ids ``payment-*Input``)."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        for frame in page.frames:
+            try:
+                if frame.locator("#payment-numberInput, #cardNumber").count():
+                    return frame
+            except Exception:  # noqa: BLE001 - frames come and go while loading
+                continue
+        time.sleep(0.5)
+    raise StepFailed("Stripe Checkout showed no card form")
+
+
+def _fill_first(frame, selectors: tuple, value: str) -> None:
+    for selector in selectors:
+        field = frame.locator(selector)
+        if field.count() and field.first.is_editable():
+            field.first.fill(value)
+            return
+
+
 def pay_stripe_checkout(page, run: Run) -> None:
     """Pay on Stripe's hosted Checkout with the public TEST card, then return."""
     page.wait_for_url(
@@ -190,15 +213,26 @@ def pay_stripe_checkout(page, run: Run) -> None:
         "cs_test_" in page.url,
         "Checkout session is not in TEST mode; refusing to type a card",
     )
-    if page.locator("#email").count() and page.locator("#email").is_editable():
-        page.fill("#email", run.email)
-    page.fill("#cardNumber", TEST_CARD[0])
-    page.fill("#cardExpiry", TEST_CARD[1])
-    page.fill("#cardCvc", TEST_CARD[2])
-    page.fill("#billingName", "Golden Path Test")
-    if page.locator("#billingPostalCode").count():
-        page.fill("#billingPostalCode", "10001")
-    page.click(".SubmitButton")
+    frame = _checkout_card_frame(page)
+    _fill_first(frame, ("#linkAuthentication-emailInput", "#email"), run.email)
+    if frame is not page.main_frame:
+        _fill_first(page, ("#email",), run.email)
+    _fill_first(frame, ("#payment-numberInput", "#cardNumber"), TEST_CARD[0])
+    _fill_first(frame, ("#payment-expiryInput", "#cardExpiry"), TEST_CARD[1])
+    _fill_first(frame, ("#payment-cvcInput", "#cardCvc"), TEST_CARD[2])
+    _fill_first(frame, ("#payment-nameInput", "#billingName"), "Golden Path Test")
+    _fill_first(frame, ("#payment-postalCodeInput", "#billingPostalCode"), "10001")
+    # Never save the test card to Link.
+    opt_in = frame.locator("#payment-linkOptInInput")
+    if opt_in.count() and opt_in.first.is_checked():
+        opt_in.first.uncheck()
+    for root in (page, frame):
+        submit = root.locator(".SubmitButton, button[type=submit]")
+        if submit.count() and submit.first.is_visible():
+            submit.first.click()
+            break
+    else:
+        raise StepFailed("Stripe Checkout showed no pay button")
     page.wait_for_url(lambda u: STRIPE_CHECKOUT_HOST not in u, timeout=90_000)
 
 
@@ -440,6 +474,7 @@ def free_grant(s: Ctx):
     expect(free, "pricing SSOT has no Free plan row")
     expected = Decimal(str(free.get("credit_usd") or 0))
     status, me = session_json(run, page, "/api/v1/hub/credits/me")
+    me = me.get("data", me)  # the v1 envelope: {"data": {...}}
     expect(status == 200, f"GET /api/v1/hub/credits/me answered {status}")
     grant = Decimal(str(me.get("grant_usd")))
     expect(
@@ -584,6 +619,7 @@ def buy_credit_pack(s: Ctx):
     pay_stripe_checkout(page, run)
     page.wait_for_url(re.compile(r"purchase=complete"), timeout=60_000)
     status, me = session_json(run, page, "/api/v1/hub/credits/me")
+    me = me.get("data", me)  # the v1 envelope: {"data": {...}}
     paid = Decimal(str(me.get("paid_usd", 0)))
     run.state["paid_usd"] = str(paid)
     s.shot()
@@ -607,7 +643,7 @@ from django.contrib.auth import get_user_model
 u = get_user_model().objects.get(username="__USERNAME__")
 sessions = [e.detail.get("checkout_session") for e in CreditEntry.objects.filter(account__user=u, kind="purchase")]
 rows = [
-    b for b in BillingEvent.objects.filter(event_type="checkout.session.completed").order_by("-created_at")[:200]
+    b for b in BillingEvent.objects.filter(event_type="checkout.session.completed").order_by("-received_at")[:200]
     if (b.payload.get("data", {}).get("object", {}) or {}).get("id") in sessions
 ]
 out["sessions"] = sessions
@@ -726,22 +762,33 @@ def receipt_shown(s: Ctx):
 
 
 UNUSED = """
-import io, json as _j
-from django.core.management import call_command
-buf = io.StringIO()
-call_command("credit_unused_paid_balance", "--json", stdout=buf)
-data = _j.loads(buf.getvalue())
-rows = data.get("accounts") or data.get("rows") or []
-out["row"] = next((r for r in rows if "__USERNAME__" in _j.dumps(r)), None)
-out["total"] = data.get("total_usd") or data.get("total")
+from datetime import datetime
+from django.contrib.auth import get_user_model
+from apps.infra.spend_app.credits import ledger, unused_balance
+u = get_user_model().objects.get(username="__USERNAME__")
+today = datetime.now(unused_balance.JST).date()
+report = unused_balance.unused_paid_balance(today)
+paid = ledger.balance(u).paid_usd
+out["paid_usd"] = str(paid)
+out["unused_paid_usd"] = str(report.unused_paid_usd)
+out["consistent"] = report.consistent
+out["covers_account"] = paid > 0 and report.unused_paid_usd >= paid
 """
 
 
 @register("billing", "B11", "Unused paid balance appears in the report", ("B06",))
 def unused_paid_balance(s: Ctx):
+    """The statutory unused-purchased-credit report (Mar 31 / Sep 30 reference
+    dates), computed as of today, includes this account's unspent pack."""
     res = s.run.manage(snippet(UNUSED, username=s.run.username))
-    expect(res.get("row"), "the account's unused paid credit is not in the report")
-    s.detail = f"report row {res['row']}; total {res.get('total')}"
+    s.detail = (
+        f"report as of today: unused purchased ${res.get('unused_paid_usd')} "
+        f"(consistent={res.get('consistent')}); this account ${res.get('paid_usd')}"
+    )
+    expect(
+        res.get("covers_account") and res.get("consistent"),
+        "the report does not cover the account's purchased credit",
+    )
 
 
 # --------------------------------------------------------------------------- #
