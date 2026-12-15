@@ -383,7 +383,10 @@ dependencies = [
     # 0.5.16 supplies the shared assistant destination and managed transport.
     # 0.5.19: the app header is one row on phones (title, project, actions),
     # not three; it gave a phone's Live Paper ~73 px of paper back.
-    # 0.5.24: the release-10 image version.
+    # 0.5.24: leaf API operations are served only when listed in
+    # SCITEX_API_ENABLED_OPERATIONS (settings_api_tier); default deny. An
+    # unknown project is 404 api.unknown_project (host.ProjectNotFound); a
+    # per_hour rate window; RateLimit headers on every answer.
     "scitex-sdk>=0.5.24",
     "gitpython>=3.1.51",
 ]
