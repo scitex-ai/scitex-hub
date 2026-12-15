@@ -52,19 +52,32 @@ def customer_id_for(user) -> str:
 
 
 def session_parameters(
-    user, *, pricing_id, price_id, customer_id, success_url, cancel_url
+    user,
+    *,
+    pricing_id,
+    price_id,
+    customer_id,
+    success_url,
+    cancel_url,
+    first_subscription=True,
 ) -> dict:
-    """The Checkout Session we ask Stripe for (pure, so it is testable offline)."""
+    """The Checkout Session we ask Stripe for (pure, so it is testable offline).
+
+    The free first month is for an account's FIRST plan only: subscribing again
+    after a cancellation is charged from the start, or "first month free" would
+    be free forever by cancelling and re-subscribing.
+    """
     metadata = {"user_pk": str(user.pk), "pricing_id": pricing_id, "kind": KIND}
+    subscription_data = {"metadata": metadata}
+    trial_days = trial_days_for(pricing_id) if first_subscription else 0
+    if trial_days:
+        subscription_data["trial_period_days"] = trial_days
     params = {
         "mode": "subscription",
         "line_items": [{"price": price_id, "quantity": 1}],
         # Card required even though the first period costs nothing.
         "payment_method_collection": "always",
-        "subscription_data": {
-            "trial_period_days": trial_days_for(pricing_id),
-            "metadata": metadata,
-        },
+        "subscription_data": subscription_data,
         "client_reference_id": str(user.pk),
         "metadata": metadata,
         "success_url": success_url,
@@ -77,9 +90,15 @@ def session_parameters(
     return params
 
 
-def start_checkout(user, pricing_id, *, stripe_client, success_url, cancel_url) -> str:
-    """Create the hosted page that subscribes ``user`` to ``pricing_id``; return its URL."""
-    from apps.infra.spend_app.credits import grants
+def start_checkout(
+    user, pricing_id, *, stripe_client, success_url, cancel_url, client_ip=""
+) -> str:
+    """Create the hosted page that subscribes ``user`` to ``pricing_id``; return its URL.
+
+    Shares the credit-pack limits on how many payment pages one account or one
+    IP may open (card-testing defence): a $0 first month is still a card check.
+    """
+    from apps.infra.spend_app.credits import grants, purchase
 
     if not subscriptions_enabled():
         raise BillingOperationRefused("Monthly plans are not open yet.")
@@ -90,8 +109,13 @@ def start_checkout(user, pricing_id, *, stripe_client, success_url, cancel_url) 
         raise BillingOperationRefused(
             "Verify your email address before choosing a plan."
         )
-    if any(s.is_current for s in user.plan_subscriptions.all()):
+    subscriptions = list(user.plan_subscriptions.all())
+    if any(s.is_current for s in subscriptions):
         raise BillingOperationRefused("You already have a monthly plan.")
+    try:
+        purchase.check_checkout_rate(user, client_ip)
+    except purchase.PurchaseUnavailable as exc:
+        raise BillingOperationRefused(str(exc)) from exc
     from django.conf import settings
 
     price_id = (getattr(settings, "STRIPE_PRICE_IDS", {}) or {})[pricing_id]
@@ -103,6 +127,7 @@ def start_checkout(user, pricing_id, *, stripe_client, success_url, cancel_url) 
             customer_id=customer_id_for(user),
             success_url=success_url,
             cancel_url=cancel_url,
+            first_subscription=not subscriptions,
         ),
         idempotency_key=f"scitex-plan-{user.pk}-{pricing_id}-{uuid.uuid4().hex}",
     )

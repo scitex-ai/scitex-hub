@@ -369,6 +369,7 @@ def start_subscription_checkout(request):
     configured TEST price); nothing is charged here, and the plan becomes the
     account's only when Stripe confirms the subscription.
     """
+    from apps.client_ip import get_client_ip
     from apps.infra.spend_app.credits.views import _stripe_client
 
     from ..services import plan_checkout
@@ -382,6 +383,7 @@ def start_subscription_checkout(request):
             # Stripe substitutes the session id; braces must stay unescaped.
             success_url=f"{base}?subscribe=complete&session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{base}?subscribe=cancelled",
+            client_ip=get_client_ip(request),
         )
     except BillingOperationRefused as exc:
         messages.error(request, str(exc))

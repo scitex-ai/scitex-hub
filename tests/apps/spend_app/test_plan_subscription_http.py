@@ -253,6 +253,32 @@ def test_subscription_checkout_asks_for_a_card_a_free_first_month_and_binds_the_
     )
 
 
+@pytest.mark.guards(defect="re-subscribing after a cancel must not restart the free month")
+def test_a_second_subscription_has_no_free_first_month(db, django_user_model):
+    # Arrange
+    from apps.infra.public_app.services.plan_checkout import session_parameters
+
+    user = django_user_model.objects.create_user(
+        username="up-again", email="up-again@example.com", password="x-1"
+    )
+    # Act
+    params = session_parameters(
+        user,
+        pricing_id=GENERAL,
+        price_id=PRICE_IDS[GENERAL],
+        customer_id="cus_test_again",
+        success_url="https://hub/s",
+        cancel_url="https://hub/c",
+        first_subscription=False,
+    )
+    # Assert
+    assert (
+        "trial_period_days" in params["subscription_data"],
+        params["customer"],
+        "customer_email" in params,
+    ) == (False, "cus_test_again", False)
+
+
 # --------------------------------------------------------------------------- #
 # The webhook lifecycle
 # --------------------------------------------------------------------------- #
