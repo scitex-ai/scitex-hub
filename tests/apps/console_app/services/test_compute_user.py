@@ -149,6 +149,22 @@ class TestOwnBindDirs:
         )
 
 
+class TestOwnHome:
+    def test_home_is_the_private_compute_home_before_the_instance_starts(self):
+        # Arrange
+        from apps.workspace.console_app.services.compute_user import (
+            wrap_script_with_dirs,
+        )
+
+        home = compute_home(20001)
+        # Act
+        script = wrap_script_with_dirs(_instance_script("alice"), [], home=home)
+        # Assert
+        assert 0 <= script.find(f"export HOME={home}") < script.find(
+            "apptainer instance start"
+        )
+
+
 class TestShellDrop:
     def test_shell_runs_as_user_inside_srun_step(self):
         # Arrange

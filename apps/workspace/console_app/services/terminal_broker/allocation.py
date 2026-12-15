@@ -228,7 +228,7 @@ class Allocation:
                 from ..compute_user import wrap_script_with_dirs
 
                 script_content = wrap_script_with_dirs(
-                    script_content, [self.host_project_dir]
+                    script_content, [self.host_project_dir], home=self.host_user_dir
                 )
 
             # 2. Write script to shared volume (accessible by both Docker and host)

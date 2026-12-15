@@ -139,13 +139,16 @@ def wrap_script_with_scratch(script: str, scratch_dir: Path) -> str:
     return script.replace("set -e\n", "set -e\n" + setup, 1)
 
 
-def wrap_script_with_dirs(script: str, dirs: list[Path]) -> str:
-    """Create the user's own bind sources (as the job's uid) before the instance starts.
+def wrap_script_with_dirs(script: str, dirs: list[Path], home: Path | None = None) -> str:
+    """Point HOME at the private compute home and create the user's own bind
+    sources (as the job's uid) before the instance starts.
 
-    Only paths inside the user's private compute home are created; apptainer
-    refuses a bind whose source is missing.
+    The compute account has no home of its own (``/nonexistent``), and
+    apptainer keeps its instance state under ``$HOME``; it also refuses a bind
+    whose source is missing. Only paths inside the private home are created.
     """
-    lines = "".join(f"mkdir -p -m 700 -- {shlex.quote(str(d))}\n" for d in dirs)
+    lines = f"export HOME={shlex.quote(str(home))}\n" if home is not None else ""
+    lines += "".join(f"mkdir -p -m 700 -- {shlex.quote(str(d))}\n" for d in dirs)
     return script.replace("set -e\n", "set -e\n" + lines, 1) if lines else script
 
 
