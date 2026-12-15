@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Hub opts in each leaf API operation it serves:
+  `SCITEX_API_ENABLED_OPERATIONS` (config/settings/settings_api_tier.py)
+  lists the exact operation ids (datasets, figrecipe, Live Paper, Scholar
+  search and BibTeX enrichment, the SDK skills index, statistics, Writer
+  compile). Default deny (scitex-sdk >= 0.5.24): an operation a leaf
+  declares but the list does not name is a 404 on `/api/v1/`, is not a
+  hosted MCP tool and is not in the catalogue, so a new leaf release never
+  widens the public API by itself. A deployment may add ids with
+  `SCITEX_HUB_API_ENABLED_OPERATIONS` (comma-separated). The Hub's own
+  `hub.*` operations are not affected.
+
 - Tenant Clew stores follow Clew schema upgrades at deploy time.
   `manage.py migrate_tenant_stores` adds newly declared fields to every
   tenant store as the store owner (scitex-dev `migrate_stores`, now
