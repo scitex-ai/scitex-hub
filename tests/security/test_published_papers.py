@@ -6,11 +6,11 @@
 Requests go through the full URLconf and middleware stack (Django's test
 client) with real bundles on disk:
 
-* ``/papers/<alias>/`` and ``/papers/<alias>/<version>/`` redirect to the one
-  Live Paper URL of the project the alias names; an unknown alias is a 404;
+* there is no short address: ``/papers/<name>/`` is a 404, the Live Paper URL
+  is the only one;
 * a PUBLIC published project's Live Paper is readable by a signed-out
   visitor, through the existing read-only gate;
-* an alias does not open a PRIVATE project: its Live Paper stays the
+* naming a PRIVATE project does not open it: its Live Paper stays the
   missing-project 404;
 * a published project exposes only the files it holds: any other path is a
   404 (the paper's private repository is a separate, private project).
@@ -43,10 +43,7 @@ pytestmark = [pytest.mark.security]
 #: One owner per test process: parallel workers (pytest-xdist) each create
 #: this owner's project directories on disk, so they must not share them.
 OWNER = f"papers-owner-{os.getpid()}"
-PUBLISHED = (
-    f"paper={OWNER}/paper-latest, paper/v0.1={OWNER}/paper-v0-1, "
-    f"hidden={OWNER}/paper-private"
-)
+PUBLISHED = f"{OWNER}/paper-latest, {OWNER}/paper-v0-1, {OWNER}/paper-private"
 CLAIM = {
     "claim_id": "n_runs",
     "file_path": "manuscript.tex",
@@ -110,51 +107,17 @@ class PublishedPapersTest(TestCase):
         # Rate-limit counters live in the cache; start every test at zero.
         cache.clear()
 
-    # ---- the alias -----------------------------------------------------------
+    # ---- no short address ----------------------------------------------------
 
-    def test_alias_redirects_to_the_live_paper_url(self):
+    def test_papers_short_address_is_404(self):
         # Arrange
         client = Client()
         # Act
-        response = client.get("/papers/paper/")
-        # Assert
-        assert response["Location"] == (
-            f"/apps/live-paper/?project={OWNER}/paper-latest"
-        )
-
-    def test_alias_redirect_is_temporary(self):
-        # Arrange
-        client = Client()
-        # Act
-        response = client.get("/papers/paper/")
-        # Assert
-        assert response.status_code == 302
-
-    def test_versioned_alias_redirects_to_the_pinned_project(self):
-        # Arrange
-        client = Client()
-        # Act
-        response = client.get("/papers/paper/v0.1/")
-        # Assert
-        assert response["Location"] == f"/apps/live-paper/?project={OWNER}/paper-v0-1"
-
-    def test_unknown_alias_is_404(self):
-        # Arrange
-        client = Client()
-        # Act
-        response = client.get("/papers/unknown/")
+        response = client.get("/papers/paper-latest/")
         # Assert
         assert response.status_code == 404
 
-    def test_unknown_version_is_404(self):
-        # Arrange
-        client = Client()
-        # Act
-        response = client.get("/papers/paper/v9.9/")
-        # Assert
-        assert response.status_code == 404
-
-    # ---- what the alias opens ------------------------------------------------
+    # ---- what publishing opens -----------------------------------------------
 
     def test_visitor_reads_published_public_paper(self):
         # Arrange
@@ -176,7 +139,7 @@ class PublishedPapersTest(TestCase):
         # Assert
         assert [c["claim_id"] for c in response.json()["claims"]] == ["pinned_claim"]
 
-    def test_alias_does_not_open_a_private_project(self):
+    def test_naming_does_not_open_a_private_project(self):
         # Arrange
         client = Client()
         # Act
@@ -234,13 +197,13 @@ class PublishedPapersTest(TestCase):
 
 @override_settings(
     SCITEX_HUB_PUBLISHED_PAPERS=(
-        "good=me/one, Bad Alias=me/two, noequals, v=me/a/b, x/y/z=me/three, =me/four"
+        "me/one, noslash, me/a/b, alias=me/two, /me, me/"
     )
 )
 class PublishedPapersSettingTest(SimpleTestCase):
     def test_malformed_entries_are_skipped(self):
         # Arrange
-        expected = {"good": ("me", "one")}
+        expected = {("me", "one")}
         # Act
         papers = published_papers()
         # Assert
