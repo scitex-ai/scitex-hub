@@ -127,7 +127,8 @@ dependencies = [
     # 2.51.20: the section preview and Compile work for projects whose LaTeX
     # styles lack the \noclaim macro (no "Undefined control sequence").
     # 2.52.8 (release 10): the citation check reaches scitex-scholar>=1.30.0.
-    "scitex-writer>=2.52.8",
+    # 2.52.9: figure/table thumbnails resolve under the hub mount (PR #715).
+    "scitex-writer>=2.52.9",
     # Writer's compile requires the xlsx2csv command whenever a manuscript has
     # table sources (check_dependancy_commands.sh), but scitex-writer does not
     # depend on it. Prod got it only through Layer 0's scitex[all]; the dev
