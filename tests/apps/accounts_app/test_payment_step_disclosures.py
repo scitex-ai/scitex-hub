@@ -44,8 +44,10 @@ from apps.infra.accounts_app.payment_step import (
 def _subscriptions_flag_on(settings):
     """This module covers the subscription funnel, which runs only with
     SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
-    2026-11-29 Free plan + prepaid credits direction)."""
+    2026-11-29 Free plan + prepaid credits direction). Plans open only on a
+    Stripe TEST key (beta 2026-12-15), so the funnel tests run with one."""
     settings.SUBSCRIPTIONS_ENABLED = True
+    settings.STRIPE_SECRET_KEY = "sk_test_payment-step-tests"
 
 
 TEMPLATE = "accounts_app/payment_step.html"

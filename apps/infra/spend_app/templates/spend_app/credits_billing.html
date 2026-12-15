@@ -83,7 +83,7 @@
                                     <form method="post" action="{% url 'public_app:billing_subscribe_checkout' %}">
                                         {% csrf_token %}
                                         <input type="hidden" name="pricing_id" value="{{ offer.pricing_id }}">
-                                        <button type="submit" class="btn btn-primary" data-plan-upgrade="{{ offer.pricing_id }}" data-funnel-event="plan_upgrade_started">
+                                        <button type="submit" class="btn btn-primary" data-plan-upgrade="{{ offer.pricing_id }}">
                                             {% blocktrans with plan=offer.plan.name price=offer.plan.price_text %}Upgrade to {{ plan }} — {{ price }}, first month free{% endblocktrans %}
                                         </button>
                                     </form>
