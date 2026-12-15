@@ -233,7 +233,9 @@ def verify_email(s: Ctx):
     except Exception:  # noqa: BLE001 - still on the page: press Verify
         # Only the code form's button: the header also has submit buttons
         # (the language switch), which a bare button[type=submit] matches.
-        page.locator("#verify-btn, form:has(.otp-digit) button[type=submit]").first.click()
+        page.locator(
+            "#verify-btn, form:has(.otp-digit) button[type=submit]"
+        ).first.click()
         page.wait_for_url(lambda u: "/verify-email" not in u, timeout=30_000)
     s.detail = f"verified; redirected to {page.url.replace(run.base_url, '')}"
     status, me = session_json(run, page, "/api/me/")
@@ -250,10 +252,16 @@ def verify_email(s: Ctx):
 def signin(s: Ctx):
     run, page = s.run, s.page
     s.browser_ctx.clear_cookies()
-    page.goto("/auth/signin/")
-    page.fill("[name=username]", run.username)
-    page.fill("[name=password]", run.password)
-    page.locator("form:has([name=password]) button[type=submit]").first.click()
+    for attempt in (1, 2):
+        page.goto("/auth/signin/")
+        page.fill("[name=username]", run.username)
+        page.fill("[name=password]", run.password)
+        page.locator("form:has([name=password]) button[type=submit]").first.click()
+        page.wait_for_load_state()
+        # A fresh cookie jar can race the page's own CSRF cookie: one retry.
+        if "CSRF verification failed" not in visible_text(page) or attempt == 2:
+            break
+        s.detail = "CSRF refusal on the first sign-in attempt; retried"
     page.wait_for_url(lambda u: "/auth/signin" not in u, timeout=30_000)
     status, me = session_json(run, page, "/api/me/")
     expect(
@@ -358,6 +366,11 @@ def ws_start(s: Ctx, label: str) -> None:
     page.goto(WS_PAGE)
     page.locator("form[action$='/workspace/start/'] button[type=submit]").click()
     page.wait_for_load_state()
+    refused = page.locator(".env-notice-error")
+    if refused.count():
+        leaks = ws_page_clean(page)
+        expect(not leaks, f"the Workspace page shows server internals: {leaks}")
+        raise StepFailed(f"{label} refused; page says {refused.first.inner_text()!r}")
     body = wait_ws(run, page, ("running",), 240)
     page.goto(WS_PAGE)
     leaks = ws_page_clean(page)
