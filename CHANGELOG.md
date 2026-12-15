@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Clew claims through the API (scitex-clew 0.62.0): `clew.claims.list`,
+  `clew.claims.get`, `clew.claims.create` and `clew.claims.validate` (Clew's
+  verify, with each claim's outcome, exit code and evidence state), at
+  `/api/v1/clew/claims` and as MCP tools `clew_claims_*`. Added to the
+  operation allowlist; the Hub imports nothing from Clew.
+
 ### Fixed
 
 - Every API operation that takes a project accepts each identifier
