@@ -147,7 +147,7 @@ def test_the_anon_profile_parses_through_the_sdk_tier(settings, load_tier):
     ) == (True, 60.0, 10, 1)
 
 
-@pytest.mark.django_db  # admission reads the month's free usage first (free_cap)
+@pytest.mark.django_db  # the real admission reads the spend ledger first
 def test_an_anonymous_compile_is_refused_while_the_flag_is_off(settings, load_tier):
     # Arrange
     settings.ANON_COMPILE = load_tier().ANON_COMPILE

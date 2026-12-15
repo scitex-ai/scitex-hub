@@ -23,6 +23,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 PUBLIC_APP = REPO / "apps" / "infra" / "public_app"
+SPEND_APP = REPO / "apps" / "infra" / "spend_app"
 
 # A literal money amount in source: 11,000円 / 110000円 / $299 / ¥33,000.
 _PRICE_LITERAL = re.compile(r"(?:[$¥]\s?\d[\d,]*)|(?:\d[\d,]*\s?円)")
@@ -76,6 +77,9 @@ def _scan_targets() -> list[Path]:
     targets: list[Path] = []
     targets.extend((PUBLIC_APP / "templates").rglob("*.html"))
     targets.extend((PUBLIC_APP / "views").rglob("*.py"))
+    # Settings > Billing and Spend state plan prices, caps and credit too
+    # (beta review 2026-12-15): they read plan_facts, never a literal.
+    targets.extend((SPEND_APP / "templates").rglob("*.html"))
     return [p for p in targets if p.name not in _ALLOWED | _EXEMPT]
 
 

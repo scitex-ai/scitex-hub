@@ -1,0 +1,35 @@
+[Unit]
+Description=Daily Umami digest: 8 aggregate lines to GITIGNORED/umami-digest/<date>.md (read-only, sends nothing)
+Documentation=https://github.com/scitex-ai/scitex-hub/blob/develop/scripts/maintenance/umami_digest.py
+After=network-online.target
+Wants=network-online.target
+
+# Runs as a USER unit on a fleet host (compute-02), never on the database host.
+# It reaches the database through one SSH key whose forced command on the prod
+# NAS runs psql as the read-only role umami_digest (see
+# deployment/docker/common/postgres/umami-digest-ssh-gate.sh and
+# umami-digest-readonly-role.sql). No database password exists or is stored.
+#
+# Install (no root needed):
+#   mkdir -p ~/.config/systemd/user ~/.config/umami-digest
+#   ssh-keygen -t ed25519 -N '' -C "umami-digest@$(hostname)" -f ~/.ssh/id_umami_digest
+#   cp umami-digest-ssh_config.example ~/.config/umami-digest/ssh_config   # check HostName
+#   cp scitex-umami-digest.service scitex-umami-digest.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now scitex-umami-digest.timer
+#   loginctl enable-linger "$USER"     # keep user timers running without a login
+# Then hand ~/.ssh/id_umami_digest.pub to whoever installs the role and gate on
+# the database host. Until then each run writes "NO DIGEST: waiting for
+# read-only role ..." and exits 1 -- expected.
+#
+# Check:  systemctl --user list-timers scitex-umami-digest.timer
+#         systemctl --user start scitex-umami-digest.service; ls ~/proj/scitex-hub/GITIGNORED/umami-digest/
+
+[Service]
+Type=oneshot
+# File names use the operator's date, not the host's UTC date.
+Environment=TZ=Asia/Tokyo
+WorkingDirectory=%h/proj/scitex-hub
+ExecStart=/usr/bin/timeout 300 /usr/bin/python3 %h/proj/scitex-hub/scripts/maintenance/umami_digest.py --ssh-config %h/.config/umami-digest/ssh_config --ssh-host umami-digest --out-dir %h/proj/scitex-hub/GITIGNORED/umami-digest --timeout 120
+Nice=10
+NoNewPrivileges=yes

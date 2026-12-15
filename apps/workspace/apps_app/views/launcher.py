@@ -28,6 +28,7 @@ from apps.infra.workspace_app.registry import get_all_modules
 
 from ..models import AppsModule, ModuleInstallation, PlannedAppInterest
 from ..planned_apps import visible_planned_apps
+from ..services.app_audience import hidden_app_names
 from ..services.first_run import checklist_context, should_show_checklist
 from ..services.launcher_display import get_display_overrides, get_favorites
 from ..services.launcher_dock import get_dock_apps
@@ -227,7 +228,10 @@ def _build_tiles(request) -> list[dict]:
                 user_orders[_name] = _order
 
     tiles: list[dict] = []
-    seen: set[str] = set(_RETIRED_MODULE_IDS)
+    # Restricted apps outside this user's audience are never tiled (and so
+    # never searchable): marking them seen keeps step 2 from re-adding them.
+    hidden = hidden_app_names(request.user)
+    seen: set[str] = set(_RETIRED_MODULE_IDS) | hidden
 
     # 1. Workspace module registry — same source that builds the sidebar.
     # "internal" visibility is a RELEASE-CHANNEL gate, not an admin-role gate
@@ -236,6 +240,8 @@ def _build_tiles(request) -> list[dict]:
     # channel flag), anonymous users never do; staff see them everywhere.
     can_internal = can_view_internal_app(request.user)
     for mod in get_all_modules():
+        if mod.name in hidden:
+            continue
         # Release-channel gate: internal/WIP apps are hidden when the user is
         # not entitled (compass §8 L281-292, §21 L642-643).
         if not can_internal and mod.visibility == "internal":
