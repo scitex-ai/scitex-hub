@@ -125,6 +125,13 @@ def ensure_user_data_dir(user: User) -> bool:
     """
     data_root = Path(settings.BASE_DIR) / "data" / "users" / user.username
 
+    from apps.infra.accounts_app.services.home_guard import home_refusal_reason
+
+    reason = home_refusal_reason(user.username)
+    if reason:
+        logger.warning("Not creating %s for %s: %s", data_root, user.username, reason)
+        return False
+
     try:
         data_root.mkdir(parents=True, exist_ok=True)
         owner_uid = data_root.stat().st_uid
