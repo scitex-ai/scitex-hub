@@ -6,14 +6,13 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import BillingAccountEvent, BillingAccountState, SpendAlert, SpendControl
-from .services import cancellation, gate, notify, policy
+from .models import BillingAccountEvent, BillingAccountState, SpendAlert
+from .services import cancellation, gate, notify, policy, spend_cap
 
 
 def _status_json(status: gate.AccountStatus) -> dict:
@@ -129,36 +128,12 @@ def spend_settings(request):
 @require_POST
 def set_cap(request):
     raw = (request.POST.get("monthly_cap_usd") or "").strip()
-    terms = gate.effective_cap(request.user)[2]
-    with transaction.atomic():
-        row, _created = SpendControl.objects.select_for_update().get_or_create(
-            user=request.user
-        )
-        before = row.monthly_cap_usd
-        if raw == "" or request.POST.get("reset") == "1":
-            row.monthly_cap_usd = None
-        else:
-            try:
-                row.monthly_cap_usd = policy.clamp_cap(
-                    Decimal(raw), max_cap=terms.max_cap_usd
-                )
-            except (InvalidOperation, ValueError) as exc:
-                messages.error(request, str(exc) or _("Enter an amount in USD."))
-                return redirect("spend_app:settings")
-        row.save()
-        BillingAccountEvent.objects.create(
-            user=request.user,
-            kind="cap_changed",
-            detail={"from": str(before), "to": str(row.monthly_cap_usd)},
-        )
-    # Thresholds the NEW cap no longer crosses may fire again later this month,
-    # and the 100 % grace window restarts if the cap is reached again.
-    status = gate.account_status(request.user, fresh=True)
-    SpendAlert.objects.filter(
-        user=request.user,
-        period=status.snapshot.period,
-        threshold__gt=int(status.level),
-    ).delete()
+    try:
+        value = None if raw == "" or request.POST.get("reset") == "1" else Decimal(raw)
+        status = spend_cap.set_monthly_cap(request.user, value)
+    except (InvalidOperation, ValueError) as exc:
+        messages.error(request, str(exc) or _("Enter an amount in USD."))
+        return redirect("spend_app:settings")
     messages.success(
         request,
         _("Monthly cap set to $%(cap)s.") % {"cap": f"{status.cap_usd:.2f}"},

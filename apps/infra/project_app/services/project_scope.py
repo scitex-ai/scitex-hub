@@ -12,6 +12,7 @@ Implements the SDK ``ProjectProvider`` contract (``scitex_sdk.ui.project_scope``
 
 from __future__ import annotations
 
+import uuid
 from typing import Optional
 
 from django.db.models import Q
@@ -41,12 +42,44 @@ def accessible_projects(user):
     )
 
 
-def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
-    """``owner/slug``, or a bare slug meaning the user's own project."""
-    if not key:
+#: The identifiers ``hub.projects.create`` returns for a project; every
+#: operation that takes a project accepts each of them.
+IDENTIFIER_FORMS = ("id (owner~slug)", "uid (prj_<hex>)", "handle (owner/slug)")
+
+
+def project_lookup(user, key: Optional[str]) -> Optional[dict]:
+    """The ORM filter a project identifier names, or ``None`` if it names none.
+
+    The one parser of project identifiers: the handle ``owner/slug``, the id
+    ``owner~slug`` (the handle inside a path segment), the immutable uid
+    ``prj_<hex>``, or a bare slug meaning the user's own project. It decides
+    nothing about access; callers filter by what the user may reach.
+    """
+    if not isinstance(key, str) or not key.strip():
         return None
-    owner, _, slug = key.strip().strip("/").rpartition("/")
-    lookup = {"slug": slug, "owner__username": owner or user.username}
+    key = key.strip()
+    if key.startswith("prj_"):
+        try:
+            return {"uid": uuid.UUID(key[4:])}
+        except ValueError:
+            return None
+    owner, _, slug = key.replace("~", "/").strip("/").rpartition("/")
+    if not slug:
+        return None
+    return {"slug": slug, "owner__username": owner or getattr(user, "username", "")}
+
+
+def project_identifiers(project: Project) -> tuple[str, str, str]:
+    """``(id, uid, handle)``: every identifier that names ``project``."""
+    key = project_key(project)
+    return key.replace("/", "~"), f"prj_{project.uid.hex}", key
+
+
+def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
+    """The project any identifier names, if ``user`` owns or shares it."""
+    lookup = project_lookup(user, key)
+    if lookup is None:
+        return None
     return accessible_projects(user).filter(**lookup).first()
 
 
@@ -111,8 +144,20 @@ class HubProjectProvider:
     a silent fallback.
     """
 
+    #: Read by the SDK to word its unknown-project problem.
+    identifier_forms = IDENTIFIER_FORMS
+
     def project_id(self, project: Project) -> str:
         return project_key(project)
+
+    def canonical_project_id(self, request, selector: str) -> Optional[str]:
+        """The listed id (``owner/slug``) of any identifier of an accessible project.
+
+        The SDK's optional alias hook: it still checks the answer against this
+        request's listing, so this never grants access on its own.
+        """
+        project = find_accessible_project(request.user, selector)
+        return project_key(project) if project is not None else None
 
     def list_projects(self, request) -> list[ProjectEntry]:
         from .project_readiness import is_preparing
