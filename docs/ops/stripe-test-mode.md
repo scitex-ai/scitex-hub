@@ -129,13 +129,15 @@ Stripe CLI, which opens an OUTBOUND connection to Stripe:
 # on compute-03; the CLI is ~/.local/stripe-cli/stripe (sha256-checked release tarball)
 KEY=$(docker exec scitex-hub-dev-django-1 printenv SCITEX_HUB_STRIPE_SECRET_KEY)   # sk_test_ only
 STRIPE_API_KEY=$KEY ~/.local/stripe-cli/stripe listen --print-secret   # whsec_ for SCITEX_HUB_STRIPE_WEBHOOK_SECRET
-STRIPE_API_KEY=$KEY setsid nohup ~/.local/stripe-cli/stripe listen \
+EVENTS=checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_succeeded,invoice.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.closed,setup_intent.succeeded
+STRIPE_API_KEY=$KEY setsid nohup ~/.local/stripe-cli/stripe listen --events $EVENTS \
   --forward-to http://127.0.0.1:8000/billing/webhook/stripe/ \
   --headers "Host: compute-03-net.scitex.ai,X-Forwarded-Proto: https" \
   > /scratch/ywatanabe/stripe-listen-dev.log 2>&1 < /dev/null &
 ```
 
-The `whsec_` goes in the dev billing overlay (`dev-django-overlays/billing-test.compose.json`,
+Stripe CLI 1.56 refuses to start without `--events` ("must specify events to
+forward"); it then prints `Ready!` in its log. The `whsec_` goes in the dev billing overlay (`dev-django-overlays/billing-test.compose.json`,
 with the two flags), applied with `dev_django_overlays.py apply`. To replay one
 event without the CLI, sign it with that secret exactly as Stripe does
 (`t=<ts>,v1=HMAC-SHA256("<ts>." + body)`) and POST it; the tests do this
@@ -162,7 +164,7 @@ stripe listen \
   to put in `SCITEX_HUB_STRIPE_WEBHOOK_SECRET`. It normally survives sidecar
   restarts; if deliveries start returning 400 `invalid_signature`, print it
   again and update the env.
-- By default it forwards every event, which includes all those listed above.
+- Name the events with `--events` (above); CLI 1.56+ no longer forwards everything by default.
 - Run it on compute-03 directly the same way if the sidecar is not running;
   point `--forward-to` at the Django port published on that host.
 - Watch deliveries in the sidecar log: `docker logs -f scitex-hub-dev-stripe-listen`
