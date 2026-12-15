@@ -149,9 +149,22 @@ def begin_login(request, user, *, redirect_url: str):
     (allauth asks for the password once more before TOTP activation: that is
     its own re-authentication rule for sensitive account changes.)
     """
+    from allauth.account.app_settings import EmailVerificationMethod
     from allauth.account.utils import perform_login
 
-    return perform_login(request, user, redirect_url=redirect_url)
+    from .email_addresses import prompt_verification
+
+    # The hub's sign-in does not refuse an account whose address predates
+    # mandatory verification; it asks it to confirm (as the direct path
+    # does). Without OPTIONAL here, allauth's mandatory setting would stop
+    # such a staff account at a "verify your e-mail" page: a lockout.
+    prompt_verification(request, user)
+    return perform_login(
+        request,
+        user,
+        email_verification=EmailVerificationMethod.OPTIONAL,
+        redirect_url=redirect_url,
+    )
 
 
 def _exempt_prefixes() -> tuple[str, ...]:

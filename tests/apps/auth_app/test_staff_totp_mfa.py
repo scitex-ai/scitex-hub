@@ -518,3 +518,25 @@ def test_reset_two_factor_sends_staff_back_to_enrolment(client, django_user_mode
         _logged_in_user_id(client),
         response["Location"],
     ) == (False, str(user.pk), reverse("mfa_activate_totp"))
+
+
+@pytest.mark.django_db
+def test_staff_with_an_unverified_address_still_reaches_the_code_step(
+    client, django_user_model
+):
+    # Arrange: ACCOUNT_EMAIL_VERIFICATION is mandatory, but this account has
+    # no verified EmailAddress row (created before verification was required)
+    from allauth.account.models import EmailAddress
+
+    user = _make_user(django_user_model, "mfa-staff-unverified", staff=True)
+    EmailAddress.objects.filter(user=user).delete()
+    _enrol(user)
+
+    # Act
+    response = _sign_in(client, "mfa-staff-unverified")
+
+    # Assert: the TOTP prompt, not a verification dead end
+    assert (response.status_code, response["Location"]) == (
+        302,
+        reverse("mfa_authenticate"),
+    )
