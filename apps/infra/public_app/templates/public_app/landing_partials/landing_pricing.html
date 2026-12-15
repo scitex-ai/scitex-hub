@@ -2,17 +2,16 @@
 {% comment %}
    Unified plans table: the Pricing cards and the Compare-plans matrix
    merged into one. Columns: the SciTeX Cloud plan (name from
-   settings.CLOUD_PLAN), a paid-plan column ONLY while subscriptions are
-   sold (off: free plan + prepaid credits, operator 2026-12-04), and the two
+   settings.CLOUD_PLAN), the one monthly plan (beta decision 2026-12-15;
+   "Coming soon" with no action until subscriptions are sold), and the two
    Self-Hosted licenses; one CTA per column. Every cell renders from
    data/pricing.json through pricing.plan_comparison(), never a
-   hand-written copy. Rows flagged with code/coupon_input_col render the
-   in-cell coupon form.
+   hand-written copy.
 {% endcomment %}
 <section class="landing-v2-section section-pricing" id="pricing">
     <div class="container landing-v2-shell">
         <p class="landing-v2-eyebrow"><a class="landing-v2-section-label" href="#pricing"><i class="fa-solid fa-link" aria-hidden="true"></i> {% trans "Pricing" %}</a></p>
-        <h2 class="section-heading">{% trans "Planned beta pricing" %}</h2>
+        <h2 class="section-heading">{% trans "Free to start. Pay as you go with prepaid credit." %}</h2>
         <p class="pricing-note">{% include "public_app/pricing_partials/cloud_plan_story.html" %}</p>
         {% if plan_comparison %}
         <div class="table-responsive">
@@ -36,8 +35,8 @@
                     {% else %}
                     <tr{% if row.code == "price" %} data-price-row{% endif %}>
                         <th scope="row">{{ row.label|safe|linebreaksbr }}</th>
-                        {# Merged cells (rowspan) and the coupon form come from plan_comparison's per-cell layout. #}
-                        {% for cell in row.layout %}{% if not cell.skip %}<td{% if cell.recommended %} class="plan-col-recommended"{% endif %}{% if cell.rowspan %} rowspan="{{ cell.rowspan }}"{% endif %}>{% if cell.coupon_form %}<form class="coupon-cell-form" data-coupon-form data-unknown-message="{% trans 'Unknown coupon code.' %}"><input name="coupon" type="text" autocomplete="off" spellcheck="false" placeholder="{% trans 'COUPON CODE' %}" aria-label="{% trans 'Coupon code' %}" data-coupon-input /><button type="submit" class="btn btn-sm" data-coupon-apply>{% trans "Apply" %}</button><span class="coupon-codes" aria-hidden="true">{% for c in plan_comparison.coupon_codes %}<span data-coupon-code="{{ c.code }}" data-coupon-price="{{ c.price }}" data-coupon-description="{{ c.description }}"></span>{% endfor %}</span></form><p class="coupon-message" role="status" data-coupon-message></p>{% else %}{{ cell.text|linebreaksbr }}{% endif %}</td>{% endif %}
+                        {# Merged cells (rowspan) come from plan_comparison's per-cell layout. #}
+                        {% for cell in row.layout %}{% if not cell.skip %}<td{% if cell.recommended %} class="plan-col-recommended"{% endif %}{% if cell.rowspan %} rowspan="{{ cell.rowspan }}"{% endif %}>{{ cell.text|linebreaksbr }}</td>{% endif %}
                         {% endfor %}
                     </tr>
                     {% endif %}
@@ -46,7 +45,7 @@
                         <th scope="row"><span class="visually-hidden">{% trans "Get started" %}</span></th>
                         {% for col in plan_comparison.columns %}
                         <td{% if col.recommended %} class="plan-col-recommended"{% endif %}>
-                            <a href="{{ col.cta_url }}"{% if col.cta_external %} target="_blank" rel="noopener"{% endif %} class="btn{% if col.cta_primary %} btn-primary{% endif %} btn-block">{{ col.cta_label }}</a>
+                            {% if col.cta_url %}<a href="{{ col.cta_url }}"{% if col.cta_external %} target="_blank" rel="noopener"{% endif %} class="btn{% if col.cta_primary %} btn-primary{% endif %} btn-block">{{ col.cta_label }}</a>{% else %}<span class="btn btn-block disabled" aria-disabled="true" data-plan-state="coming-soon">{{ col.cta_label }}</span>{% endif %}
                         </td>
                         {% endfor %}
                     </tr>
@@ -59,42 +58,6 @@
             <p class="pricing-note">{{ note }}</p>
             {% endfor %}
         </div>
-        {% endif %}
-        {% if plan_comparison.coupon_codes %}
-        <script>
-        (function () {
-            var form = document.querySelector('#pricing [data-coupon-form]');
-            if (!form) return;
-            var input = form.querySelector('[data-coupon-input]');
-            // The result line lives in the same cell, under the form.
-            var message = form.parentElement.querySelector('[data-coupon-message]');
-            var offers = {};
-            form.querySelectorAll('[data-coupon-code]').forEach(function (el) {
-                offers[el.dataset.couponCode.toUpperCase()] = {
-                    price: el.dataset.couponPrice,
-                    description: el.dataset.couponDescription
-                };
-            });
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-                var code = (input.value || '').trim().toUpperCase();
-                var offer = offers[code];
-                var priceRow = document.querySelector('#pricing [data-price-row]');
-                var cell = priceRow ? priceRow.children[2] : null;
-                if (offer && cell) {
-                    cell.innerHTML = '';
-                    cell.appendChild(document.createTextNode(offer.price + ' '));
-                    var note = document.createElement('small');
-                    note.className = 'coupon-applied';
-                    note.textContent = '(' + code + ')';
-                    cell.appendChild(note);
-                    if (message) message.textContent = offer.description;
-                } else if (message) {
-                    message.textContent = form.dataset.unknownMessage;
-                }
-            });
-        })();
-        </script>
         {% endif %}
         {% endif %}
         <div class="pricing-notes">

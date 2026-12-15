@@ -37,7 +37,7 @@
             <div class="pricing-alpha-notice pricing-paid-plans-pending">
                 <i class="fas fa-flask"></i>
                 <div>
-                    <strong>{% trans "A free plan, and one monthly plan" %}</strong>
+                    <strong>{% trans "Free to start. Pay as you go with prepaid credit." %}</strong>
                     <p>
                         {% include "public_app/pricing_partials/cloud_plan_story.html" %}
                     </p>
@@ -60,7 +60,7 @@
                         {% else %}
                             {% for row in tier.rows %}
                                 <dt>{{ row.label|translate_dynamic }}</dt>
-                                <dd class="plan-price">{{ row.price }}{% if row.description %}<span class="plan-sub">{{ row.description|translate_dynamic }}</span>{% endif %}</dd>
+                                <dd class="plan-price">{{ row.price }}{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "Coming soon" %}</span>{% endif %}{% if row.description %}<span class="plan-sub">{{ row.description|translate_dynamic }}</span>{% endif %}</dd>
                             {% endfor %}
                         {% endif %}
                     </dl>
@@ -111,13 +111,7 @@
                     <h5><i class="fas fa-question-circle"></i> {% trans "Can I self-host SciTeX?" %}</h5>
                     <p>{% trans "Yes. SciTeX Self-Hosted is available under AGPL-3.0. Enterprise and custom licenses are available by consultation." %}</p>
                 </div>
-                <div class="faq-item">
-                    <h5><i class="fas fa-question-circle"></i> {% trans "When does billing start?" %}</h5>
-                    <p>
-                        {% include "public_app/pricing_partials/cloud_plan_story.html" %}
-                        <a href="{{ tokushoho_href }}">{% trans "Specified Commercial Transactions Act disclosure" %}</a>
-                    </p>
-                </div>
+                {% include "public_app/pricing_partials/credits_faq.html" %}
                 <div class="faq-item">
                     <h5><i class="fas fa-question-circle"></i> {% trans "How can I support SciTeX today?" %}</h5>
                     <p>

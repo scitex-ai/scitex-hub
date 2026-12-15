@@ -58,12 +58,30 @@ def _live_paper_patterns():
         "/apps/live-paper/", lambda request: read_only_target(request) is not None
     )
 
+    from django.urls import path
+
+    from apps.infra.accounts_app.funnel_events import LIVE_PAPER_OPENED
+    from apps.infra.accounts_app.umami_events import track_page_view
+
     # One URL for every reader: members get the full app, everyone else the
     # read-only gate (the flagged showcase, or a missing-project 404).
-    return (
-        canonical_patterns([_wrap_login(p) for p in live_paper_mount.urlpatterns]),
-        live_paper_mount.app_namespace,
+    patterns = canonical_patterns(
+        [_wrap_login(p) for p in live_paper_mount.urlpatterns]
     )
+    # Funnel analytics, hub side (the viewer is an external package): a
+    # served viewer page (GET 200) is one live_paper_opened event.
+    patterns = [
+        path(
+            str(p.pattern),
+            track_page_view(LIVE_PAPER_OPENED)(p.callback),
+            p.default_args,
+            name=p.name,
+        )
+        if p.name == "viewer_page"
+        else p
+        for p in patterns
+    ]
+    return patterns, live_paper_mount.app_namespace
 
 
 def _scholar_old_direct_patterns():

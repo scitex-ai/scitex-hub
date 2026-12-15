@@ -1,5 +1,10 @@
 """Rendered policy guard for the landing-page signup funnel.
 
+BETA DECISION 2026-12-15 (supersedes the column rule below): the table shows
+the free Cloud plan (one "Start free" CTA, no card needed), ONE paid column
+with the Academic and General prices marked "Coming soon" (no action until
+subscriptions are sold), and the two Self-Hosted licenses.
+
 POLICY CHANGE, operator decision 2026-12-04 (card
 hub-ux-pricing-story-inconsistent-20261204): SciTeX Cloud is ONE free plan plus
 prepaid credits, no subscriptions, card payment not live yet. The landing
@@ -54,14 +59,19 @@ def _expected_unified_table(language: str) -> tuple:
     if language == "en":
         return (
             facts.name,
-            "Create a free account",
+            "Start free",
+            "$19/mo",
+            "$39/mo",
+            "Coming soon",
             "Get the source",
             "Contact us",
             f"{facts.storage_gb} GB included",
         )
     return (
         facts.name,
-        "無料アカウントを作成",
+        "無料で始める",
+        "$19/mo",
+        "$39/mo",
         "ソースを取得",
         "お問い合わせ",
         "無料",
@@ -69,24 +79,23 @@ def _expected_unified_table(language: str) -> tuple:
     )
 
 
-# The paid Cloud column, retired with subscriptions (2026-11-29 / 2026-12-04).
+# The retired "Pro" column and its academic discount (the Academic plan is
+# its own price now, beta decision 2026-12-15).
 RETIRED_PAID_PLAN_COPY = (
     "SciTeX® Cloud Pro",
     "Start with Pro",
     "Pro で始める",
-    "$39/mo",
-    "$19/mo",
     "academic (50% off)",
     "アカデミック (50% オフ)",
 )
 
 EXPECTED_FREE_SIGNUP_CTA = {
-    "en": "Create a free account",
-    "ja": "無料アカウントを作成",
+    "en": "Start free",
+    "ja": "無料で始める",
 }
 
-# No card-required copy anywhere on the landing (Free needs no card).
-CARD_REQUIRED_NEEDLE = "Card required"
+# The free column states that no card is needed.
+NO_CARD_NEEDLE = {"en": "No card needed.", "ja": "カード不要"}
 
 # Copy that demanded a card at signup. Retired 2026-09-30 (Free-on-Cool).
 RETIRED_CARD_REQUIRED_COPY = (
@@ -269,15 +278,14 @@ def test_complete_landing_has_no_paid_cloud_plan_column(language):
 
 
 @pytest.mark.parametrize("language", ["en", "ja"])
-def test_landing_pricing_states_no_card_requirement(language):
-    # Arrange: the Free column CTA is a generic signup, and no card-required
-    # copy may appear anywhere on the page (Free needs no card).
-    expected = EXPECTED_FREE_SIGNUP_CTA[language]
+def test_landing_pricing_states_no_card_for_the_free_plan(language):
+    # Arrange: the Free column CTA is a generic signup and says no card is
+    # needed (the paid plans' card requirement is theirs, coming soon).
+    expected = (EXPECTED_FREE_SIGNUP_CTA[language], NO_CARD_NEEDLE[language])
     # Act
     pricing = _visible_text(_section(_rendered_landing(language), "pricing"))
-    whole = _visible_text(_rendered_landing(language))
     # Assert
-    assert (expected in pricing, CARD_REQUIRED_NEEDLE in whole) == (True, False)
+    assert [value for value in expected if value not in pricing] == []
 
 
 @pytest.mark.parametrize("language", ["en", "ja"])
@@ -291,16 +299,17 @@ def test_landing_pricing_drops_the_card_required_copy(language):
 
 
 def test_pricing_ctas_are_generic_signup_not_paid_activation():
-    # Arrange: the unified table carries one CTA per column; the one Cloud
-    # CTA ("Create a free account") is the generic /auth/signup/, never a
-    # paid-activation or trial-start URL.
+    # Arrange: the unified table carries one CTA per column; the one live
+    # Cloud CTA ("Start free") is the generic /auth/signup/, never a
+    # paid-activation or trial-start URL (the paid column has no link while
+    # its plans are coming soon).
     pattern = r'<a href="([^"]+)"[^>]*class="btn[^"]*btn-block">'
     # Act
     section = _section(_rendered_landing("en"), "pricing")
     hrefs = re.findall(pattern, section)
     visible = _visible_text(section)
     # Assert
-    assert (hrefs.count("/auth/signup/"), "Create a free account" in visible) == (
+    assert (hrefs.count("/auth/signup/"), "Start free" in visible) == (
         1,
         True,
     )
@@ -346,7 +355,7 @@ def test_japanese_landing_renders_the_japanese_pricing_strings():
     from apps.infra.public_app.plan_facts import plan_facts
 
     expected = (
-        "無料アカウントを作成",
+        "無料で始める",
         "ソースを取得",
         "お問い合わせ",
         f"{plan_facts().storage_gb} GB 込み",

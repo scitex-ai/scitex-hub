@@ -15,6 +15,42 @@ from apps.infra.public_app.services.installed_skill_docs import (
 )
 
 
+#: Installed leaves that may ship skills; the tests below need one that the
+#: Hub serves NO Web operations for. Which one that is changes as leaves gain
+#: APIs (Scholar 1.31, Clew 0.62), so it is chosen at run time.
+_SKILL_PROVIDER_CANDIDATES = (
+    "scitex-clew",
+    "scitex-dev",
+    "scitex-io",
+    "scitex-config",
+    "scitex-session",
+    "scitex-stats",
+    "scitex-writer",
+    "scitex-scholar",
+)
+
+
+def _skills_only_distribution():
+    """An installed distribution with skills and no Web API operations."""
+    from scitex_dev.ecosystem import list_skills
+
+    from apps.infra.public_app.services import api_catalog
+
+    served = api_catalog.served_distributions()
+    for dist in _SKILL_PROVIDER_CANDIDATES:
+        if dist in served:
+            continue
+        try:
+            owned = list_skills(package=dist)
+        except Exception:  # not installed here
+            continue
+        if any(
+            row["name"] != "SKILL" for rows in (owned or {}).values() for row in rows
+        ):
+            return dist
+    raise AssertionError("no installed leaf has skills and no Web operations")
+
+
 @pytest.fixture
 def guide_provider(tmp_path, monkeypatch):
     info = tmp_path / "demo_guide-1.0.dist-info"
@@ -156,19 +192,25 @@ def test_http_selected_package_lists_real_installed_leaf_guidance(client):
     from urllib.parse import unquote
     from scitex_dev.ecosystem import list_skills
 
-    owned = list_skills(package="scitex-clew")
-    namespace, entries = next(iter(owned.items()))
+    dist = _skills_only_distribution()
+    owned = list_skills(package=dist)
+    namespace, entries = next(
+        (ns, rows)
+        for ns, rows in owned.items()
+        if any(row["name"] != "SKILL" for row in rows)
+    )
     name = next(row["name"] for row in entries if row["name"] != "SKILL")
-    # Act: the old address moves to the provider's skills (Clew serves no
-    # Web operations; Scholar does since 1.31, so its page is the API docs).
-    response = client.get("/docs/web-api/", {"package": "SciTex_Clew"}, follow=True)
+    # Act: the old address moves to the provider's skills (it serves no Web
+    # operations), even when the package name is spelled loosely.
+    loose = dist.replace("-", "_").title()
+    response = client.get("/docs/web-api/", {"package": loose}, follow=True)
     html = unquote(response.content.decode())
     # Assert
     assert (
         response.status_code,
         response.redirect_chain[-1],
-        f'href="/docs/skills/scitex-clew/{namespace}/{name}/"' in html,
-    ) == (200, ("/docs/skills/scitex-clew/", 301), True)
+        f'href="/docs/skills/{dist}/{namespace}/{name}/"' in html,
+    ) == (200, (f"/docs/skills/{dist}/", 301), True)
 
 
 @pytest.mark.django_db
@@ -223,16 +265,17 @@ def test_http_skill_reader_refuses_unlisted_paths(client, name):
 def test_http_legacy_docs_alias_uses_the_same_provider_projection(client):
     # Arrange
     # The former page had unsupported universal API examples. The alias now
-    # lands where the dispatcher sends the package: Clew provides no Web
-    # operations, so its skills.
+    # lands where the dispatcher sends the package: one that provides no Web
+    # operations goes to its skills.
+    dist = _skills_only_distribution()
     # Act
-    response = client.get("/apps/docs/api/", {"package": "scitex-clew"}, follow=True)
+    response = client.get("/apps/docs/api/", {"package": dist}, follow=True)
     # Assert
     assert (
         response.status_code,
         response.redirect_chain[-1][0],
-        b'href="/docs/skills/scitex-clew/' in response.content,
-    ) == (200, "/docs/skills/scitex-clew/", True)
+        f'href="/docs/skills/{dist}/'.encode() in response.content,
+    ) == (200, f"/docs/skills/{dist}/", True)
 
 
 def test_old_reader_capability_does_not_advertise_unsafe_ownerless_links(

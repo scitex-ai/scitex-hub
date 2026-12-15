@@ -115,6 +115,10 @@
                                         <input type="checkbox" name="scopes" value="hub:events:write" />
                                         <span>{% trans "Post events (CLI and agent progress reports)" %}</span>
                                     </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="scholar:bibtex-entries:write" />
+                                        <span>{% trans "Enrich BibTeX (look up DOIs, abstracts and citation counts)" %}</span>
+                                    </label>
                                     {% if user.is_staff %}
                                         {# Operator-only: grants nothing to other accounts (api_scopes._OPERATOR_ONLY). #}
                                         <label>

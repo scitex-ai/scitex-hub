@@ -185,6 +185,13 @@ class UserProfile(models.Model):
         default=False,
         help_text="Opt out of anonymized usage analytics (Umami)",
     )
+    # Claimed once by accounts_app.umami_events.record_first_compile, so the
+    # funnel's first_compile event fires for an account's first success only.
+    first_compile_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When this account first compiled a manuscript successfully",
+    )
 
     # Academic institution recognition
     is_academic_ja = models.BooleanField(
