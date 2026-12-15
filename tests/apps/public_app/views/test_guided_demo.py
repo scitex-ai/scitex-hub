@@ -171,13 +171,15 @@ class GuidedDemoTest(TestCase):
         # Assert
         assert "paper-scitex-clew" not in body
 
-    def test_landing_primary_button_opens_the_guided_demo(self):
-        # Arrange
+    def test_landing_hero_still_links_the_guided_demo(self):
+        # Arrange: beta review 2026-12-15 made "Start free" the single
+        # primary hero button; the guided demo stays one quiet text link.
         client = Client()
         # Act
         body = client.get("/landing/").content.decode()
+        hero = body.split('class="landing-v2-hero"', 1)[-1].split("</section>", 1)[0]
         # Assert
-        assert 'href="/demo/" class="hero-cta-button"' in body
+        assert 'href="/demo/"' in hero
 
 
 if __name__ == "__main__":

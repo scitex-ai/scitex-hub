@@ -77,6 +77,18 @@ export function pageIndexFor(
   return Math.min(Math.max(0, index), last);
 }
 
+/**
+ * Whether the scroller rests on a page boundary (within a pixel, for
+ * sub-pixel layout). An offset between two pages shows the current page slid
+ * sideways and a clipped strip of the next one. An unmeasured page counts as
+ * aligned: there is nothing to correct yet.
+ */
+export function isOnPageBoundary(scrollLeft: number, pageWidth: number): boolean {
+  if (!(pageWidth > 0)) return true;
+  const offset = scrollLeft - Math.round(scrollLeft / pageWidth) * pageWidth;
+  return Math.abs(offset) <= 1;
+}
+
 /** Smallest gap kept between the dock and either viewport edge. */
 export const DOCK_MIN_GUTTER = 8;
 

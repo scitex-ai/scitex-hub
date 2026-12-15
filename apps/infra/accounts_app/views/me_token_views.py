@@ -198,6 +198,13 @@ def api_me_token_mint(request):
         )
         return Response(_AUTH_FAILED_BODY, status=status.HTTP_401_UNAUTHORIZED)
 
+    from apps.infra.auth_app.mfa_policy import password_token_allowed
+
+    if not password_token_allowed(user):
+        # Staff need a second factor; a password alone mints nothing.
+        logger.info("account_token_mint refused (two-factor required)")
+        return Response(_AUTH_FAILED_BODY, status=status.HTTP_401_UNAUTHORIZED)
+
     name = (request.data.get("name") or "scitex-hub-cli").strip()[:100]
     # The allowlist has already filtered ``requested_scopes`` above.
     # Persist the verified list.

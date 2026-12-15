@@ -13,15 +13,13 @@ shown to the owner once (link invite) or mailed once (email invite).
 
 import hashlib
 import secrets
-from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
-#: How long an unaccepted invite stays redeemable.
-INVITE_LINK_LIFETIME = timedelta(days=7)
-#: Default length of the guest's access once accepted (owner adjustable).
+#: Default length (days) the owner picks: how long the invite link stays
+#: redeemable, and how long the guest's access lasts once accepted.
 DEFAULT_ACCESS_DAYS = 30
 #: Owner-adjustable bounds for the access length.
 MIN_ACCESS_DAYS = 1
