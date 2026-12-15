@@ -60,6 +60,13 @@ ANON_COMPILE = {
 #: admitted by explicit ref, and not governed by this list. A deployment may
 #: add ids (comma-separated) via SCITEX_HUB_API_ENABLED_OPERATIONS.
 SCITEX_API_ENABLED_OPERATIONS = (
+    # claims of a project: register, read, and validate (Clew's verify) against
+    # their sources (scitex-clew >= 0.62.0; the project's private store, one
+    # request per process; paths outside the project are refused)
+    "clew.claims.list",
+    "clew.claims.get",
+    "clew.claims.create",
+    "clew.claims.validate",
     # datasets: open public datasets (scitex-dataset)
     "dataset.datasets.list",
     "dataset.datasets.get",
