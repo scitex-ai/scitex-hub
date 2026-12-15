@@ -73,6 +73,12 @@ if os.environ.get("SCITEX_HUB_TEST_MODE"):
     CELERY_TASK_EAGER_PROPAGATES = True
     CELERY_BROKER_URL = "memory://"
 
+# A project creation's slow last step (the Minimal starter analysis) finishes
+# in a thread after the user has landed, while the project shows "Preparing"
+# (project_app.services.project_setup_background). Test runs keep it inline,
+# like the eager tasks above, so a test sees the finished project.
+PROJECT_SETUP_IN_BACKGROUND = not os.environ.get("SCITEX_HUB_TEST_MODE")
+
 # Task routing to dedicated queues
 CELERY_TASK_ROUTES = {
     "apps.workspace.writer_app.tasks.*": {"queue": "ai_queue"},
@@ -131,6 +137,12 @@ CELERY_BEAT_SCHEDULE = {
     # re-enabling it.
     # JupyterLab: re-cancel sessions whose cancel the host helper could not
     # confirm (rows left "stopping"; review M1) and stop idle sessions.
+    # Guest access: sweep expired time-boxed project memberships.
+    "expire-guest-access": {
+        "task": "apps.infra.project_app.tasks.expire_guest_access",
+        "schedule": 3600.0,
+        "options": {"expire_seconds": 3000},
+    },
     "jupyter-service-maintenance": {
         "task": "apps.workspace.console_app.tasks.jupyter_service_maintenance",
         "schedule": 120.0,

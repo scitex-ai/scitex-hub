@@ -114,7 +114,19 @@ def _evidence(project_path, store):
     with scitex_clew.project_root(str(project_path)):
         with scitex_clew.project_store(store.dsn, project_scope=store.scope):
             report = build_evidence_report(Path(project_path), None, {})
-    return {claim["claim_id"]: claim for claim in report["claims"]}
+    claims = {claim["claim_id"]: claim for claim in report["claims"]}
+    # Evidence-report contract 1.5.0 (Clew 0.55.0) stores the shared part of
+    # each graph once in report["graphs"]; a claim's graph is then a
+    # {"ref": ...} delta. Resolve it with Clew's own reader rule; an older,
+    # inline report needs nothing.
+    shared = report.get("graphs") or {}
+    for claim in claims.values():
+        graph = claim.get("graph")
+        if isinstance(graph, dict) and "ref" in graph:
+            from scitex_clew._evidence_provider._shared import resolve_graph
+
+            claim["graph"] = resolve_graph(graph, shared)
+    return claims
 
 
 def test_sample_files_exist_in_a_new_minimal_project(minimal_project):

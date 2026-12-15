@@ -27,7 +27,8 @@ from ...services.project_creation import (
     move_leftover_aside,
     user_project_path,
 )
-from ...services.project_readiness import mark_ready
+from ...services.project_readiness import is_preparing
+from ...services.project_setup_background import finish_setup
 from ...services.project_utils import set_current_project
 from .create_handlers import (
     handle_app_template_creation,
@@ -62,6 +63,14 @@ def _tab_for(init_type, template_type):
         if fields == (init_type, template_type if init_type == "template" else ""):
             return tab
     return {"github": "import", "git": "import"}.get(init_type, "minimal")
+
+
+def _project_being_made(user, name):
+    """The user's project of this name whose creation is still running."""
+    if not name:
+        return None
+    project = Project.objects.filter(owner=user, name=name, preparing=True).first()
+    return project if is_preparing(project) else None
 
 
 def _render_form(request, values):
@@ -151,7 +160,7 @@ def project_create(request):
         except gate.Refused as exc:
             return refusal_response(request, exc)
 
-        name = request.POST.get("name", "").strip()
+        name = request.POST.get("name", "")
         description = request.POST.get("description", "").strip()
         init_type = request.POST.get("init_type", "empty")
         template_type = request.POST.get("template_type", "research")
@@ -201,6 +210,17 @@ def project_create(request):
             "visibility": visibility,
             "git_url": git_url,
         }
+
+        # The same form sent again (double click, a resent POST) while its
+        # project is still being made lands on that project, not on an
+        # "already exists" error that hides the creation in progress.
+        in_progress = _project_being_made(request.user, name)
+        if in_progress is not None:
+            return redirect(
+                "project_app:get_started",
+                username=request.user.username,
+                slug=in_progress.slug,
+            )
 
         # Validate project name
         is_valid, error_msg = validate_project_name(request, name)
@@ -266,8 +286,10 @@ def project_create(request):
         if init_scitex:
             handle_scitex_initialization(request, project, manager)
 
-        # Every step has run: the project may be opened in any app now.
-        mark_ready(project)
+        # The project may be opened in any app once its last step has run.
+        # A slow last step a handler left (the Minimal starter run) finishes
+        # after the redirect; until then the project shows "Preparing".
+        finish_setup(project, getattr(project, "_finish_setup", None))
 
         # Creating a project is choosing it: it becomes the active project
         # (the same stores the home "Active project" picker writes), and the

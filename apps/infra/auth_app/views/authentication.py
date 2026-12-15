@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
 
 from ..forms import LoginForm, SignupForm
+from ..mfa_policy import begin_login, has_mfa, mfa_required
 from ..models import CODE_VALIDITY, PendingSignup, UserProfile
 
 #: How long a code is valid, RENDERED FROM THE MODEL'S OWN CONSTANT rather than
@@ -232,6 +234,20 @@ def signup(request):
             # Create user profile (should be auto-created by signal, but ensure it exists)
             UserProfile.objects.get_or_create(user=user)
 
+            # Signing up from a guest invite makes a GUEST account: the
+            # least-authority kind (one invited project, nothing provisioned).
+            # Set BEFORE activation, so verification provisions nothing for
+            # it. The flag can only lower the new account's authority.
+            if request.session.get("guest_pending_invite"):
+                from apps.infra.accounts_app.models import (
+                    UserProfile as AccountProfile,
+                )
+
+                AccountProfile.objects.update_or_create(
+                    user=user,
+                    defaults={"account_type": AccountProfile.ACCOUNT_GUEST},
+                )
+
             # THE TYPED MARKER (PR #775 fifth review). This is the ONE place a
             # PendingSignup may be created, and it is what makes this account a
             # SIGNUP AWAITING VERIFICATION rather than merely an inactive row.
@@ -255,6 +271,12 @@ def signup(request):
                 except Exception:
                     pass
             PendingSignup.objects.create(user=user, email=email, plan=signup_plan)
+
+            # Only a NEW account reaches here (every collision branch returned
+            # above), so the funnel counts each signup exactly once.
+            from ..onboarding import begin_signup
+
+            begin_signup(user, email, source="email")
 
             # No Gitea or Linux account yet: those are created when the
             # address is verified and the account becomes active
@@ -301,7 +323,10 @@ def signup(request):
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
                 return redirect(_verify_page(email))
     else:
-        form = SignupForm()
+        # Arriving from a guest invite sent by email: offer that address.
+        form = SignupForm(
+            initial={"email": request.session.get("guest_pending_email", "")}
+        )
 
     context = {
         "form": form,
@@ -411,11 +436,36 @@ def login_view(request):
             # Authenticate user
             user = authenticate(request, username=username, password=password)
 
+            if user is not None and (mfa_required(user) or has_mfa(user)):
+                # Staff (MFA mandatory) and any account with a second factor
+                # sign in through allauth's login flow, whose MFA stage asks
+                # for the TOTP / recovery code BEFORE the session is logged
+                # in. Ordinary accounts keep the direct path below unchanged.
+                # The expiry set now survives login()'s session-key cycle.
+                if form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
+                else:
+                    request.session.set_expiry(0)
+                response = begin_login(
+                    request,
+                    user,
+                    redirect_url=resolve_post_login_url(user, raw_next, request),
+                )
+                response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
+                return response
+
             if user is not None:
                 login(request, user)
+                # Accounts from before verification was mandatory are not
+                # refused; they are asked to confirm their address.
+                from ..email_addresses import prompt_verification
 
-                # Handle remember me
-                if not form.cleaned_data.get("remember_me"):
+                prompt_verification(request, user)
+
+                # Remember me: REMEMBER_ME_SESSION_AGE; otherwise browser close.
+                if form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
+                else:
                     request.session.set_expiry(0)
 
                 # Funnel is the authority (payment gate wins); otherwise honor
@@ -428,12 +478,28 @@ def login_view(request):
                 response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
                 return response
 
-            pending_redirect = _resume_pending_signup_on_signin(
-                request, username, password
-            )
-            if pending_redirect is not None:
-                return pending_redirect
-            messages.error(request, "Invalid username or password.")
+            from ..login_throttle import client_ip, retry_after
+
+            wait = retry_after(username, client_ip(request))
+            if not wait:
+                # Checks the password of a pending signup itself, so it runs
+                # only while the sign-in throttle would let the attempt
+                # through.
+                pending_redirect = _resume_pending_signup_on_signin(
+                    request, username, password
+                )
+                if pending_redirect is not None:
+                    return pending_redirect
+            if wait:
+                # Same text whether or not the account exists.
+                minutes = max(1, (wait + 59) // 60)
+                messages.error(
+                    request,
+                    "Too many failed sign-in attempts. Try again in "
+                    f"{minutes} minute{'s' if minutes != 1 else ''}.",
+                )
+            else:
+                messages.error(request, "Invalid username or password.")
     else:
         form = LoginForm()
 

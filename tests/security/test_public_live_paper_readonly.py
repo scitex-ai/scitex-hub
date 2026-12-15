@@ -146,7 +146,7 @@ class PublicLivePaperTest(TestCase):
         _write_bundle(cls.unflagged_root, claim_id="unflagged_only")
         cls.unflagged = Project.objects.create(
             owner=cls.owner,
-            name="Public but not showcase",
+            name="public-not-showcase",
             slug="unflagged",
             visibility="public",
             local_path=str(cls.unflagged_root),
@@ -199,6 +199,14 @@ class PublicLivePaperTest(TestCase):
         # Assert
         assert "svc_accuracy" in response.json()["mermaid"]
 
+    def test_signed_out_visitor_reads_public_claim_supports(self):
+        # Arrange: what each sentence claim rests on (scitex-live-paper 0.5.40+).
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/claim-supports")
+        # Assert
+        assert (response.status_code, "supports" in response.json()) == (200, True)
+
     def test_signed_in_stranger_reads_public_claims(self):
         # Arrange
         client = self._as(self.stranger)
@@ -217,13 +225,65 @@ class PublicLivePaperTest(TestCase):
 
     # ---- private project: 404 to non-members, like a missing project -----
 
-    def test_signed_out_visitor_gets_404_for_private_live_paper(self):
+    def test_signed_out_visitor_is_sent_to_sign_in_for_private_live_paper(self):
         # Arrange
         client = self._as()
         # Act
         response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
+        # Assert: sign in, then back to this very page.
+        assert (response.status_code, response["Location"]) == (
+            302,
+            f"/auth/login/?next=/apps/live-paper/%3Fproject%3D{OWNER}/secret",
+        )
+
+    def test_signed_out_visitor_is_sent_to_sign_in_for_a_missing_project(self):
+        # Arrange: the same answer as for a private project, so it reveals
+        # nothing about which projects exist.
+        client = self._as()
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/no-such")
         # Assert
-        assert response.status_code == 404
+        assert (response.status_code, response["Location"]) == (
+            302,
+            f"/auth/login/?next=/apps/live-paper/%3Fproject%3D{OWNER}/no-such",
+        )
+
+    def test_signed_in_stranger_reads_a_plain_message_for_private_live_paper(self):
+        # Arrange
+        client = self._as(self.stranger)
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
+        # Assert: a 404 page with the message and a way home, not an error dump.
+        body = response.content.decode()
+        assert (
+            response.status_code,
+            "your account can&#x27;t open it" in body,
+            'href="/"' in body,
+            "Project not found" in body,
+        ) == (404, True, True, False)
+
+    def test_signed_in_stranger_reads_the_same_page_for_a_missing_project(self):
+        # Arrange
+        private = self._as(self.stranger).get(
+            f"/apps/live-paper/?project={OWNER}/secret"
+        )
+        # Act
+        missing = self._as(self.stranger).get(
+            f"/apps/live-paper/?project={OWNER}/no-such"
+        )
+        # Assert: identical but for the asked-for slug, echoed in the URL
+        # (``?project=<owner>/<slug>``, e.g. the sign-in "next" field).
+        assert _normalized_404(private.content, "secret").replace(
+            b"secret", b"<slug>"
+        ) == _normalized_404(missing.content, "no-such").replace(b"no-such", b"<slug>")
+
+    def test_owner_opens_private_live_paper(self):
+        # Arrange
+        client = self._as(self.owner)
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
+        # Assert
+        assert response.status_code == 200
 
     def test_signed_out_visitor_gets_404_for_private_claims(self):
         # Arrange
@@ -470,7 +530,7 @@ class PublicLivePaperTest(TestCase):
         (bundle / "figz/fig1.png").symlink_to(outside)
         Project.objects.create(
             owner=self.owner,
-            name="Linked figure",
+            name="linked-figure",
             slug="linked-figure",
             visibility="public",
             local_path=str(root),

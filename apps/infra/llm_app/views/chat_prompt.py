@@ -71,10 +71,23 @@ def _build_system_prompt(
     return build_system_prompt(skill, base_prompt, page_hints or None)
 
 
-async def _inject_project_root(prompt: str, user, project_slug: str) -> str:
+def _owned_project_slug(project_ref: object, username: str) -> str:
+    """Accept a bare slug or the signed-in user's owner/slug link."""
+    if not isinstance(project_ref, str):
+        return ""
+    owner, separator, slug = project_ref.partition("/")
+    if not separator:
+        return owner
+    if owner != username or "/" in slug:
+        return ""
+    return slug
+
+
+async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
     """Resolve project root path server-side and append to system prompt."""
     from asgiref.sync import sync_to_async
 
+    project_slug = _owned_project_slug(project_ref, user.username)
     if not project_slug:
         return prompt
     try:
@@ -100,10 +113,16 @@ async def _inject_project_root(prompt: str, user, project_slug: str) -> str:
 
 def _derive_app_name(context: dict) -> str:
     """Derive app_name from page context for accurate usage tracking."""
+    from django.conf import settings
+
     from apps.infra.llm_app.skills import get_skill_for_page
 
     page = context.get("page", "")
-    if page:
+    if isinstance(page, str) and page:
+        segments = page.partition("?")[0].split("/", 3)
+        if len(segments) >= 3 and segments[:2] == ["", "apps"]:
+            if segments[2] in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+                return segments[2]
         skill = get_skill_for_page(page)
         if skill:
             return f"{skill.app_name}_app"

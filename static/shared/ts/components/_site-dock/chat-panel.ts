@@ -135,6 +135,10 @@ export function initChatPanel(
     showLoading(false);
   };
 
+  const activeProject = () =>
+    new URLSearchParams(window.location.search).get("project") ??
+    document.body.dataset.activeProjectKey;
+
   /** True when the kept frame no longer shows Chat for the page under it. */
   const frameIsStale = (): boolean => {
     const src = frame.getAttribute("src");
@@ -142,6 +146,8 @@ export function initChatPanel(
     try {
       const kept = new URL(src, window.location.origin);
       if (kept.pathname !== CHAT_URL) return true;
+      if (kept.searchParams.get("project") !== (activeProject() ?? null))
+        return true;
       if (
         kept.searchParams.get("ctx_path") !==
         window.location.pathname.slice(0, 200)
@@ -207,6 +213,7 @@ export function initChatPanel(
           window.location.pathname,
           document.title,
           pageTheme(),
+          activeProject(),
         );
       }
     }

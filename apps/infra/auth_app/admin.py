@@ -2,7 +2,13 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 
-from .models import EmailVerification, LoginHistory, MailDeliveryAttempt, UserProfile
+from .models import (
+    AccountSwitchEvent,
+    EmailVerification,
+    LoginHistory,
+    MailDeliveryAttempt,
+    UserProfile,
+)
 
 
 class UserProfileInline(admin.StackedInline):
@@ -153,6 +159,30 @@ class MailDeliveryAttemptAdmin(admin.ModelAdmin):
     list_filter = ("ok", "purpose", "reason")
     date_hierarchy = "created_at"
     readonly_fields = list_display
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AccountSwitchEvent)
+class AccountSwitchEventAdmin(admin.ModelAdmin):
+    """Read-only audit trail: rows are written by account_switching.service."""
+
+    list_display = (
+        "created_at",
+        "action",
+        "actor_username",
+        "target_username",
+        "reason",
+        "ip_address",
+    )
+    list_filter = ("action",)
+    search_fields = ("actor_username", "target_username")
+    date_hierarchy = "created_at"
+    readonly_fields = list_display + ("user_agent",)
 
     def has_add_permission(self, request):
         return False

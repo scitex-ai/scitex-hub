@@ -14,6 +14,7 @@ export interface SessionMessage {
   id: number;
   role: "user" | "assistant" | "error";
   text: string;
+  history_scope?: string;
   tools_used: string[];
   media: Array<{ type: string; path: string; ext: string }>;
 }

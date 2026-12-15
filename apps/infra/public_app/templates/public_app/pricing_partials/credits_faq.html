@@ -1,0 +1,26 @@
+{% load i18n plan_facts %}
+{% comment %}
+   The credits FAQ: expiry, refund, what happens at zero, whether a card is
+   needed. Every number comes from plan_facts (pricing.json + settings); the
+   expiry and refund answers are the same promises the 特商法 pages make.
+   Included on /pricing/ and Settings > Billing.
+{% endcomment %}
+{% get_cloud_plan as cloud_plan %}
+<div class="credits-faq" data-credits-faq="{{ cloud_plan.id }}">
+    <div class="faq-item">
+        <h5><i class="fas fa-question-circle" aria-hidden="true"></i> {% trans "Does purchased credit expire?" %}</h5>
+        <p>{% trans "No. Purchased credit does not expire while the service is provided. The free monthly credit, and the credit a monthly plan includes, do not roll over to the next month." %}</p>
+    </div>
+    <div class="faq-item">
+        <h5><i class="fas fa-question-circle" aria-hidden="true"></i> {% trans "Can I get a refund?" %}</h5>
+        <p>{% trans "Purchased credit is not refundable, except where a refund is required by law." %}</p>
+    </div>
+    <div class="faq-item">
+        <h5><i class="fas fa-question-circle" aria-hidden="true"></i> {% trans "What happens when my credit runs out?" %}</h5>
+        <p>{% blocktrans trimmed with credit=cloud_plan.free.included_credit_usd|floatformat:2 %}Paid work stops when your balance reaches zero; it never goes below zero. Viewing your projects and your stored files keep working. Your free credit of ${{ credit }} renews at the start of each month.{% endblocktrans %}</p>
+    </div>
+    <div class="faq-item">
+        <h5><i class="fas fa-question-circle" aria-hidden="true"></i> {% trans "Do I need a card?" %}</h5>
+        <p>{% trans "Not for the free plan. You need a card to buy credit and for the monthly plans." %}{% if not cloud_plan.payment_live %} {% trans "Card payment is coming soon." %}{% endif %}</p>
+    </div>
+</div>

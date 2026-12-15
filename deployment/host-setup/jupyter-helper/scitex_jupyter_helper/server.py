@@ -9,6 +9,7 @@ simple. Every request is audited without its token.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -77,9 +78,22 @@ def dispatch(cfg: Config, state: State, verb: str, req: dict) -> dict:
         return jobs.submit(cfg, state, req)
     if verb == "cancel":
         return jobs.cancel(cfg, state, req["service_id"])
+    if verb == "job_status":
+        return jobs.job_status(cfg, state, req["service_id"])
     if verb == "kill_all":
         return jobs.kill_all(cfg, state)
     raise HelperError("unknown_verb")
+
+
+def audit_view(req: dict) -> dict:
+    """The request as audited: never the token; a batch program as its
+    sha256 and size (the log stays bounded; the program is in the session)."""
+    view = {k: v for k, v in req.items() if k not in ("token", "code")}
+    if req.get("code") is not None:
+        data = req["code"].encode("utf-8")
+        view["code_sha256"] = hashlib.sha256(data).hexdigest()
+        view["code_bytes"] = len(data)
+    return view
 
 
 def _audit(cfg: Config, entry: dict) -> None:
@@ -98,7 +112,7 @@ def handle(cfg: Config, state: State, conn: socket.socket) -> None:
             raise HelperError("forbidden")
         verb, req = parse_request(read_request(conn))
         entry["verb"] = verb
-        entry["request"] = {k: v for k, v in req.items() if k != "token"}
+        entry["request"] = audit_view(req)
         result = dispatch(cfg, state, verb, req)
         entry["outcome"] = "ok"
         reply = encode_reply(True, **result)

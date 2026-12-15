@@ -247,14 +247,39 @@ def test_an_anonymous_caller_is_rate_limited_per_address(settings):
     assert statuses == [200, 200, 429]
 
 
-def test_the_deployed_anonymous_allowance_is_30_a_minute_and_1000_a_day():
+def test_an_anonymous_caller_is_rate_limited_per_hour(settings):
+    # Arrange
+    settings.SCITEX_API_RATE_BUCKETS = {
+        "public": {"per_minute": None, "per_hour": 2, "per_day": None}
+    }
+    client = Client()
+    # Act
+    statuses = [client.post(API).status_code for _ in range(3)]
+    # Assert
+    assert statuses == [200, 200, 429]
+
+
+def test_an_hourly_refusal_names_the_hourly_window(settings):
+    # Arrange
+    settings.SCITEX_API_RATE_BUCKETS = {
+        "public": {"per_minute": None, "per_hour": 1, "per_day": None}
+    }
+    client = Client()
+    client.post(API)
+    # Act
+    response = client.post(API)
+    # Assert
+    assert response["RateLimit"].startswith('"per_hour";r=0;')
+
+
+def test_the_deployed_anonymous_allowance_is_60_an_hour():
     # Arrange
     from config.settings import settings_api_tier
 
     # Act
     bucket = settings_api_tier.SCITEX_API_RATE_BUCKETS["public"]
     # Assert
-    assert bucket == {"per_minute": 30, "per_day": 1_000}
+    assert bucket == {"per_minute": None, "per_hour": 60, "per_day": None}
 
 
 def test_an_anonymous_call_logs_no_error(every_log_record, caplog):

@@ -1,0 +1,24 @@
+# Live API operations that trip a URL-grammar WARNING rule (scitex-sdk
+# api_rules.grammar_warnings; rules in api-contract-v1/01-rules.md, layer W).
+# rule<TAB>operation_id<TAB>plan
+# A warning never unmounts an operation. tests/config/test_api_surface.py fails
+# on a warning NOT listed here, so a new operation cannot add one; an entry is
+# removed when its rename-with-deprecated-alias lands (or the verb joins the
+# canonical action catalogue).
+API-V006	hub.tokens.rotate	keep: key rotation is the standard term; add rotate to the action catalogue
+API-V006	scholar.bibtex-entries.enrich	keep: domain term; add enrich to the action catalogue
+API-V006	stats.tests.recommend	keep: domain term; add recommend to the action catalogue
+API-V006	stats.tests.run	keep: one style for all stats methods; add run to the action catalogue
+API-V006	stats.factorial-anovas.run	keep: as stats.tests.run
+API-V006	stats.repeated-measures.run	keep: as stats.tests.run
+API-V006	stats.paired-tables.run	keep: as stats.tests.run
+API-V006	stats.agreements.run	keep: as stats.tests.run
+API-V006	stats.robust-regressions.run	keep: as stats.tests.run
+API-V006	stats.normality-checks.run	keep: as stats.tests.run
+API-V006	stats.descriptives.run	keep: as stats.tests.run
+API-V006	stats.effect-sizes.run	keep: as stats.tests.run
+API-V006	stats.power-analyses.run	keep: as stats.tests.run
+API-V006	stats.corrections.run	keep: as stats.tests.run
+API-V006	stats.bootstrap-cis.run	keep: as stats.tests.run
+API-R009	stats.bootstrap-cis.run	rename to stats.bootstrap-confidence-intervals.run with a deprecated alias (scitex-stats release)
+API-R008	sdk.skills.list	rename to hub.skills.list with a deprecated alias (sdk is not a product name)

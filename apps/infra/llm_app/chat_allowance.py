@@ -24,6 +24,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
+from django.conf import settings
+
 AVAILABLE = "available"
 EXHAUSTED = "exhausted"
 #: Signed in, but the email address is not proven yet: no allowance until it is.
@@ -100,12 +102,12 @@ def allowance_for_request(request) -> dict:
     The chat pane is in the markup of every workspace page, hidden. Only the
     chat page itself (``/chat/``, which the dock panel embeds) shows a composer
     on arrival, so only there is the ledger read. A user with their own
-    provider connection is not on the allowance (the send path skips it), and
-    nothing is reported for them.
+    provider connection or a managed assistant does not use the allowance.
     """
     user = getattr(request, "user", None)
     if (
-        user is None
+        settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED
+        or user is None
         or not user.is_authenticated
         or getattr(request, "initial_pane", "") != "chat"
     ):

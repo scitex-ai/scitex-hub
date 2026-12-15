@@ -1,4 +1,4 @@
-/* Creation progress on /new/: shown while the POST runs (20-40 s for a
+/* Creation progress on /new/: shown while the POST runs (seconds for a
  * template project), so the wait is never a silent, frozen page (hub#1273).
  * The panel lives in create.html; create.ts shows it and counts seconds. */
 .create-progress {

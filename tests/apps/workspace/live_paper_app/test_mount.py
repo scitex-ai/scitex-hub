@@ -198,6 +198,25 @@ def test_explicit_project_resource_read_preserves_committed_selection(tmp_path):
     )
 
 
+def test_authored_bundle_evidence_link_opens_the_nested_project_file():
+    # Arrange
+    from apps.workspace.live_paper_app.mount import project_evidence_links
+
+    project = {"username": "bundle-reader", "slug": "selected"}
+    links_for = project_evidence_links(
+        project, source_prefix=Path("data/live_paper/bundle")
+    )
+
+    # Act
+    links = links_for(Path("summary.csv"))
+
+    # Assert
+    assert (
+        links["file"]
+        == "/bundle-reader/selected/blob/data/live_paper/bundle/summary.csv"
+    )
+
+
 def test_shared_project_uses_only_its_authorized_storage_root(tmp_path, monkeypatch):
     from scitex_sdk import host
 
@@ -234,7 +253,7 @@ def test_viewed_project_names_the_selected_project_for_the_tab_title():
 
     owner = User.objects.create_user(username="lp-title-owner", password="x-pw-title")
     project = Project.objects.create(
-        owner=owner, name="Paper Title", slug="paper-title", visibility="private"
+        owner=owner, name="paper-title", slug="paper-title", visibility="private"
     )
     # Act
     found = viewed_project("lp-title-owner/paper-title")
@@ -252,7 +271,7 @@ def test_viewed_project_uses_the_requester_for_an_unqualified_selection():
 
     owner = User.objects.create_user(username="lp-title-self", password="x-pw-self")
     project = Project.objects.create(
-        owner=owner, name="Own Paper", slug="own-paper", visibility="private"
+        owner=owner, name="own-paper", slug="own-paper", visibility="private"
     )
     # Act
     found = viewed_project("own-paper", "lp-title-self")

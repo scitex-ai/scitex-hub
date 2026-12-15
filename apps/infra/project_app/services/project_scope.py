@@ -12,15 +12,16 @@ Implements the SDK ``ProjectProvider`` contract (``scitex_sdk.ui.project_scope``
 
 from __future__ import annotations
 
+import uuid
 from typing import Optional
 
 from django.db.models import Q
 from scitex_sdk.ui.project_scope import ProjectEntry
 
-from ..scope_capabilities import ScopeCapabilityProjectProvider
-
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
+
+from ..scope_capabilities import ScopeCapabilityProjectProvider
 
 PROJECT_QUERY_PARAM = "project"
 PREPARING_REASON = "Still being set up"
@@ -41,12 +42,44 @@ def accessible_projects(user):
     )
 
 
-def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
-    """``owner/slug``, or a bare slug meaning the user's own project."""
-    if not key:
+#: The identifiers ``hub.projects.create`` returns for a project; every
+#: operation that takes a project accepts each of them.
+IDENTIFIER_FORMS = ("id (owner~slug)", "uid (prj_<hex>)", "handle (owner/slug)")
+
+
+def project_lookup(user, key: Optional[str]) -> Optional[dict]:
+    """The ORM filter a project identifier names, or ``None`` if it names none.
+
+    The one parser of project identifiers: the handle ``owner/slug``, the id
+    ``owner~slug`` (the handle inside a path segment), the immutable uid
+    ``prj_<hex>``, or a bare slug meaning the user's own project. It decides
+    nothing about access; callers filter by what the user may reach.
+    """
+    if not isinstance(key, str) or not key.strip():
         return None
-    owner, _, slug = key.strip().strip("/").rpartition("/")
-    lookup = {"slug": slug, "owner__username": owner or user.username}
+    key = key.strip()
+    if key.startswith("prj_"):
+        try:
+            return {"uid": uuid.UUID(key[4:])}
+        except ValueError:
+            return None
+    owner, _, slug = key.replace("~", "/").strip("/").rpartition("/")
+    if not slug:
+        return None
+    return {"slug": slug, "owner__username": owner or getattr(user, "username", "")}
+
+
+def project_identifiers(project: Project) -> tuple[str, str, str]:
+    """``(id, uid, handle)``: every identifier that names ``project``."""
+    key = project_key(project)
+    return key.replace("/", "~"), f"prj_{project.uid.hex}", key
+
+
+def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
+    """The project any identifier names, if ``user`` owns or shares it."""
+    lookup = project_lookup(user, key)
+    if lookup is None:
+        return None
     return accessible_projects(user).filter(**lookup).first()
 
 
@@ -66,7 +99,9 @@ def remember_last_visited(user, project: Project) -> None:
     profile.save(update_fields=["last_active_repository"])
 
 
-def resolve_scoped_project(request, explicit: Optional[str] = None) -> Optional[Project]:
+def resolve_scoped_project(
+    request, explicit: Optional[str] = None
+) -> Optional[Project]:
     """The project a project-scope app opens: explicit URL project, else last visited."""
     user = request.user
     if explicit is None:
@@ -89,7 +124,9 @@ def project_for_scope_app(request) -> Optional[Project]:
     if project is None:
         project = get_current_project(request)
         # The leaf picker shows the provider's last visited project as current.
-        if project is not None and find_accessible_project(request.user, project_key(project)):
+        if project is not None and find_accessible_project(
+            request.user, project_key(project)
+        ):
             remember_last_visited(request.user, project)
     return project
 
@@ -107,8 +144,20 @@ class HubProjectProvider:
     a silent fallback.
     """
 
+    #: Read by the SDK to word its unknown-project problem.
+    identifier_forms = IDENTIFIER_FORMS
+
     def project_id(self, project: Project) -> str:
         return project_key(project)
+
+    def canonical_project_id(self, request, selector: str) -> Optional[str]:
+        """The listed id (``owner/slug``) of any identifier of an accessible project.
+
+        The SDK's optional alias hook: it still checks the answer against this
+        request's listing, so this never grants access on its own.
+        """
+        project = find_accessible_project(request.user, selector)
+        return project_key(project) if project is not None else None
 
     def list_projects(self, request) -> list[ProjectEntry]:
         from .project_readiness import is_preparing
@@ -120,8 +169,10 @@ class HubProjectProvider:
             entries.append(
                 ProjectEntry(
                     id=project_key(project),
-                    name=project.name,
-                    detail=project.owner.username,
+                    # The identifier, as on GitHub; the optional readable
+                    # title is the small secondary line.
+                    name=f"{project.owner.username}/{project.name}",
+                    detail=project.title,
                     disabled=preparing,
                     disabled_reason=PREPARING_REASON if preparing else "",
                 )
@@ -188,7 +239,7 @@ class HubProjectStorage:
     scitex-stats PR 113): the app imports the dotted path, instantiates the class with
     no arguments, then asks per request. Deliberately separate from
     :class:`HubProjectProvider` — that one is a picker, and its ``ProjectEntry.detail``
-    is the owner's username, display metadata that must never be read as a path.
+    is the project's readable title, display metadata that must never be read as a path.
 
     Two rules, both fail-closed:
 

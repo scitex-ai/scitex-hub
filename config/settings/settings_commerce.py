@@ -299,8 +299,8 @@ SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 #     STORAGE_QUOTAS["total_gb"], per-user overrides in console_app.UserQuota);
 #   * free monthly compute credit = CREDITS["free_monthly_grant_usd"] below
 #     (unset = the catalog's Free-plan included_compute_credit).
-# A MONTHLY amount left as None renders as "to be announced" until the
-# operator sets it.
+# A PAID plan's amounts are its pricing.json row (cited by "catalog_id"); an
+# amount missing there renders as "to be announced".
 CLOUD_PLAN = {
     # The plan every account is on today (one of "plans" below): /api/me
     # "plan", data-* markers.
@@ -322,18 +322,21 @@ CLOUD_PLAN = {
             # goes below zero.
             "overage": "prepaid",
         },
+        # The two monthly plans (beta decision 2026-12-15). Their terms —
+        # price, card required, first month free, cancel anytime, included
+        # storage and compute credit, metered overage up to a user-set cap
+        # (default / max), eligibility — are the pricing.json rows cited
+        # here: prices live in ONE place. Shown as "coming soon" until
+        # SUBSCRIPTIONS_ENABLED.
         {
-            "id": "monthly",
-            "name": "SciTeX Cloud Monthly",
-            # None = "to be announced" (operator to set).
-            "price_usd_month": None,
-            "storage_gb": None,
-            "included_credit_usd": None,
-            # The first month is free.
-            "trial_days": 30,
-            "cancel_anytime": True,
-            # Usage beyond the included credit is metered at the rate card.
-            "overage": "metered",
+            "id": "academic",
+            "name": "SciTeX Cloud Academic",
+            "catalog_id": "subscription-student",
+        },
+        {
+            "id": "general",
+            "name": "SciTeX Cloud General",
+            "catalog_id": "subscription-general",
         },
     ],
 }
@@ -353,6 +356,15 @@ CREDITS = {
     # shadow: record and alert only, never degrade. enforce: degrade priority
     # when the budget is spent (never refuse). Shadow until confirmed.
     "promotion_mode": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_MODE") or "shadow",
+    # Global monthly cap on ALL free usage SciTeX pays for: sponsored and
+    # anonymous calls (the promotion account) plus what members' calls draw
+    # from the monthly free grant. When the month's free usage reaches it,
+    # admission refuses calls that would add to it (429
+    # host.free_budget_exhausted, retryable at the next UTC month); callers
+    # paying from purchased credit are unaffected. A backstop over the
+    # per-kind budgets above. Operator decision: USD 40 per month.
+    "free_usage_cap_usd": os.environ.get("SCITEX_HUB_CREDITS_FREE_USAGE_CAP_USD")
+    or "40",
     # Per-operation fee, {operation_id: "USD"} (operator 2026-12-04 uid 415):
     # a PDF compile is a paid API, 0.10 USD of credit per accepted compile.
     # Pages state it through plan_facts.compile_fee_usd(), never restated.

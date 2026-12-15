@@ -10,7 +10,8 @@
 <!-- Template cleanup (removes stray Django template text from linter reformatting) -->
 {% vite_script 'shared/utils/template-cleanup' %}
 <!-- Bootstrap 5 JavaScript Bundle (includes Popper) -->
-<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader -->
+<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader.
+     Served from our static files (static/vendor/bootstrap/README.md). -->
 {% vite_script 'shared/utils/bootstrap-loader' %}
 <!-- Global Autocomplete Disabler -->
 {% vite_script 'shared/utils/autocomplete-disabler' %}
@@ -66,11 +67,15 @@
 {% if not minimal_shell %}{% vite_script 'shared/workspace-panel-resizer' %}{% endif %}
 <!-- Unified resizer system (horizontal + vertical data-attribute resizers) -->
 {% vite_script 'shared/resizer' %}
-{% vite_script 'shared/global-ai-chat' %}
+{% comment %}global-ai-chat also carries the shared shell CSS (sidebar, viewer,
+   file tree, mobile layout: static/shared/ts/shell-css-imports.ts). A guest gets
+   no AI chat, so it gets that CSS entry on its own; without it the shared-project
+   page rendered half-styled (flat tree, raw buttons, oversized icons).{% endcomment %}
+{% if request.is_guest_account %}{% vite_script 'shared/shell-css-imports' %}{% else %}{% vite_script 'shared/global-ai-chat' %}{% endif %}
 <!-- Workspace Sidebar — pane switching, expand/collapse, mobile drawer -->
 {% if not minimal_shell %}{% vite_script 'shared/workspace-sidebar' %}{% endif %}
 <!-- Chat Welcome — bridges welcome input to AI chat backend -->
-{% vite_script 'shared/components/chat-welcome' %}
+{% if not request.is_guest_account %}{% vite_script 'shared/components/chat-welcome' %}{% endif %}
 <!-- Context-aware zoom: Ctrl+Wheel / Ctrl++/-/0 per pane (self-initializing) -->
 {% vite_script 'shared/components/context-zoom-init' %}
 <!-- App Navigation History (unified back/forward via browser history API) -->

@@ -143,18 +143,18 @@ def _apply_plan_facts(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def _offered(item: dict[str, Any]) -> bool:
-    """A paid subscription row is published only while subscriptions are sold.
+def _coming_soon(item: dict[str, Any]) -> bool:
+    """A paid subscription row is shown as "coming soon" until it is sold.
 
-    Operator decision 2026-11-29 / 2026-12-04: one free plan plus prepaid
-    credits, no subscriptions. The paid rows stay in the catalog (and behind
-    SUBSCRIPTIONS_ENABLED in the billing code) but no page offers them.
+    Beta decision 2026-12-15: the one monthly plan is published with its
+    price, and labelled coming soon while SUBSCRIPTIONS_ENABLED is off (card
+    payment not live). The flag decides it, never the copy.
     """
     if item.get("category") != "subscription" or item.get("id") == FREE_PLAN_ROW_ID:
-        return True
+        return False
     from .services.billing_provider import subscriptions_enabled
 
-    return subscriptions_enabled()
+    return not subscriptions_enabled()
 
 
 def _published_price(item: dict[str, Any]) -> str:
@@ -190,8 +190,6 @@ def published_price_rows(today: date | None = None) -> list[dict[str, Any]]:
         if not available_from or available_from > this_month:
             continue
         if str(item.get("withheld", "")).strip():
-            continue
-        if not _offered(item):
             continue
         from_price = item.get("from_price", False)
         basis = item.get("basis", "")
@@ -231,6 +229,7 @@ def published_price_rows(today: date | None = None) -> list[dict[str, Any]]:
                 "basis": basis,
                 "attributes": attrs,
                 "price_is_floor": bool(item.get("price_is_floor", False)),
+                "coming_soon": _coming_soon(item),
             }
         )
     return rows

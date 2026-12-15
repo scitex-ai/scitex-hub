@@ -38,6 +38,7 @@ import {
   PHONE_MAX_WIDTH,
 } from "./_site-dock/content-scroll";
 import { enforceDockBoundary } from "./_site-dock/dock-boundary";
+import { initFavoritesMenu } from "./_site-dock/favorites-menu";
 import {
   FOCUS_AVOID_CLASS,
   FOCUS_SHIFT_VAR,
@@ -178,6 +179,7 @@ class SiteDock {
     initOutsidePressCollapse(this.dock, () => this.toggleMinimized(true));
     this.initHistory();
     initChatPanel(this.dock);
+    initFavoritesMenu(this.dock);
   }
 
   /* ── Keyboard focus visibility ──────────────────────────── */

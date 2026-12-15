@@ -21,6 +21,7 @@ from scitex_live_paper import (
     mount,
 )
 
+from .paper_version import version_context
 from .built_bundle import (
     AUTHOR_BUNDLE_RELPATH,
     BUILT_BUNDLE_RELPATH,
@@ -43,6 +44,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
 
     raw = (request.GET.get("working_dir") or "").strip()
     view_selection = None
+    project_root = None  # the project's repository, for the paper's version
     if not raw:
         from scitex_sdk.host import AccessError, project_access
 
@@ -63,6 +65,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             _refresh_project_bundle(request, access)
         raw = str(bundle_directory(access.root))
         view_selection = ProjectSelection("project", access.id)
+        project_root = Path(access.root)
     candidate = Path(raw)
     if not candidate.is_absolute():
         raise BundleNotFound(f"paper path is not absolute: {raw!r}")
@@ -128,12 +131,23 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 "project_app:detail", kwargs=project
             )
 
-        request.live_paper_evidence_links = project_evidence_links(project)
+        author_bundle = Path(AUTHOR_BUNDLE_RELPATH)
+        source_prefix = (
+            author_bundle
+            if resolved == Path(access.root).resolve() / author_bundle
+            else Path()
+        )
+        request.live_paper_evidence_links = project_evidence_links(
+            project, source_prefix=source_prefix
+        )
+        request.live_paper_open_with_url = reverse("api-hub_artifact_openers_list")
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
         paper_state=PaperState(),
         api_base=api_ping.removesuffix("ping"),
         options=RendererOptions(embed_mode=False),
+        # The paper's version from the project repository's tags.
+        **(version_context(project_root) if project_root is not None else {}),
     )
 
 
@@ -157,15 +171,17 @@ def viewed_project(selection_id: str, default_owner: str = ""):
         return None
 
 
-def project_evidence_links(project: dict):
+def project_evidence_links(project: dict, *, source_prefix: Path = Path()):
     """``file_path -> {"file", "folder"}`` links into the project's file pages.
 
     ``project`` is ``{"username": owner, "slug": slug}``. The file pages apply
-    the project's own visibility rule, so these links never widen access.
+    the project's own visibility rule. Authored bundle files are relative to
+    the bundle, so their project URLs use its directory as a prefix.
     """
     from django.urls import reverse
 
     def evidence_links(file_path: Path) -> dict[str, str]:
+        file_path = source_prefix / file_path
         folder = file_path.parent
         return {
             "file": reverse(

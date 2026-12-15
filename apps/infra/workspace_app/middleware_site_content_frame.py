@@ -158,6 +158,34 @@ def _add_body_classes(body: str, classes: list[str]) -> str:
     return body[: body_open.start()] + new_tag + body[body_open.end():]
 
 
+def _share_action(request, body: str) -> str:
+    """Stamp the owner's Share target on <body> and load the action's script.
+
+    Owner-only, Writer and Live Paper only (``project_app.services.share_action``).
+    Anyone else's page is returned unchanged.
+    """
+    from html import escape
+
+    from apps.infra.project_app.services.share_action import leaf_share_url
+
+    href = leaf_share_url(request)
+    body_open = _body_open_tag(body)
+    if not href or body_open is None or "data-stx-share-url" in body_open.group():
+        return body
+    tag = body_open.group(0)
+    tag = tag[:-1] + f' data-stx-share-url="{escape(href, quote=True)}">'
+    body = body[: body_open.start()] + tag + body[body_open.end():]
+    try:
+        from django.template.loader import render_to_string
+
+        script = render_to_string("global_base_partials/leaf_share_action.html")
+    except Exception:
+        logger.exception("[site-content-frame] share script failed for %s", request.path)
+        return body
+    end = body.rfind("</body>")
+    return body[:end] + script + body[end:] if end != -1 else body + script
+
+
 def inject_frame_stylesheet(request, response) -> None:
     """Give a standalone leaf page the hub frame, header and themed ground."""
     from ._api_docs_metadata import inject_api_docs_metadata
@@ -198,6 +226,7 @@ def inject_frame_stylesheet(request, response) -> None:
         body_open = _body_open_tag(body)
         if body_open:
             body = body[: body_open.end()] + header + body[body_open.end():]
+    body = _share_action(request, body)
     data = body.encode(charset)
     response.content = data
     if response.get("Content-Length") is not None:

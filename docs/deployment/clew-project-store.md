@@ -119,8 +119,41 @@ Rollback: unset `SCITEX_HUB_STORE_PROVISIONER_DSN` and recreate django.
 Projects then return to the fail-closed refusal. The `clew_store_data` volume
 keeps the tenants' records.
 
+## Schema upgrades (every deploy; automatic)
+
+A Clew release can declare a new store field (0.55 added
+`claims_rows.source_references`). Tenant logins may not run DDL, so with
+scitex-dev >= 0.72 a store that lacks a declared column refuses to open
+(`StoreSchemaOutdatedError`) until its owner adds it. Every entrypoint (dev
+and prod, web and worker roles) therefore runs
+`manage.py migrate_tenant_stores` after `manage.py migrate` and before the
+server starts. It is the hub's form of
+
+    scitex-dev store migrate --dsn "$SCITEX_HUB_STORE_PROVISIONER_DSN" \
+      --schema scitex_clew.tenant:tenant_schemas \
+      --owner-role "$SCITEX_HUB_STORE_OWNER_ROLE" --all-namespaces
+
+- It prints one line per store: `current`, `migrated ... added ...` or
+  `FAILED ...`. Stores that are already current are not touched.
+- Any failed store exits 1. Under the entrypoint's `set -e` that stops the
+  boot, so the container never serves on stores it could not migrate.
+- `--dry-run` reports what each store lacks and changes nothing.
+- With no provisioner DSN (local runs, CI) it reports that and exits 0.
+- `make migrate` in `docker_dev/` and `docker_prod/` runs it too.
+
 ## Tests
 
+- `tests/security/test_tenant_store_migration.py` (disposable cluster) ages
+  two provisioned tenants (drops `claims_rows.source_references`) and runs
+  `migrate_tenant_stores` as a NOINHERIT provisioner that may only SET ROLE to
+  the owner. Every tenant gets the column, current stores are left alone,
+  `--dry-run` changes nothing, and a wrong owner role fails.
+- `tests/apps/project_app/test_migrate_tenant_stores_command.py` (CI): no
+  provisioner is a no-op; an unreachable store database exits non-zero and
+  does not echo the DSN.
+- `tests/config/test_entrypoints_migrate_tenant_stores.py` (CI): all four
+  entrypoints call it unguarded between `run_migrations` and `exec "$@"`, and
+  a failing step stops the shipped `django.src` under `set -e`.
 - `tests/config/test_prod_compose_clew_store.py` (CI) pins the service shape:
   - a separate service and volume;
   - no published port;

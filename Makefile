@@ -72,6 +72,7 @@ SHELL := /bin/bash
 	test \
 	test-e2e \
 	critical-path \
+	lifecycle-e2e \
 	test-e2e-headed \
 	test-e2e-specific \
 	sync-tests \
@@ -750,6 +751,25 @@ critical-path:
 	@SCITEX_BASE_URL=$(SCITEX_BASE_URL) SCITEX_E2E_PROJECT=$(SCITEX_E2E_PROJECT) \
 		python -m pytest $(CURDIR)/tests/e2e/playwright/test_critical_path.py \
 		--browser chromium -v --tb=short -o "addopts="
+
+# Beta lifecycle walk (user, execution environment, billing) on a DEPLOYED hub.
+# One throwaway account golden-<date>-<n>, Stripe TEST mode only, cleans up.
+# Evidence: GITIGNORED/e2e_screenshots/lifecycle/<run>/ (RESULTS.md, results.json, screenshots).
+# Dev hub example (tunnel to its django port, operator hook through docker exec):
+#   ssh -N -L 18000:127.0.0.1:8000 <dev-host> &
+#   make lifecycle-e2e LIFECYCLE_BASE_URL=http://127.0.0.1:18000 \
+#     LIFECYCLE_PUBLIC_URL=https://<dev-public-host> \
+#     LIFECYCLE_MANAGE='ssh <dev-host> docker exec -i <django-container> python /app/manage.py shell'
+LIFECYCLE_BASE_URL ?=
+LIFECYCLE_PUBLIC_URL ?= $(LIFECYCLE_BASE_URL)
+LIFECYCLE_MANAGE ?=
+lifecycle-e2e:
+	@test -n "$(LIFECYCLE_BASE_URL)" || { echo "LIFECYCLE_BASE_URL is required"; exit 2; }
+	@echo -e "$(CYAN)🧭 Lifecycle walk on $(LIFECYCLE_BASE_URL)...$(NC)"
+	@SCITEX_E2E_LIFECYCLE_BASE_URL="$(LIFECYCLE_BASE_URL)" \
+		SCITEX_E2E_LIFECYCLE_PUBLIC_URL="$(LIFECYCLE_PUBLIC_URL)" \
+		SCITEX_E2E_LIFECYCLE_MANAGE="$(LIFECYCLE_MANAGE)" \
+		python -m pytest $(CURDIR)/tests/e2e/lifecycle -v --tb=line -o "addopts=" --browser chromium -p no:cacheprovider -p no:django
 
 test-e2e-headed: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests with browser visible ($(ENV))...$(NC)"

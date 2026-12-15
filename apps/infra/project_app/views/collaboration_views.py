@@ -48,9 +48,11 @@ def _invite_response(callable_, kwargs: dict, status: int | None = None):
 
     no-store:    the page names a project for one person; do not cache it.
     noindex:     an invitation URL must never be indexed or followed.
-    no-referrer: the token is in the URL, and the shell loads third-party assets
+    same-origin: the token is in the URL, and the shell loads third-party assets
                  (fonts, icon CDN), so without this the token rides along in the
                  Referer header to origins that have no business seeing it.
+                 Not ``no-referrer``: that makes the browser send ``Origin:
+                 null`` on the accept POST, which Django's CSRF check refuses.
     """
     if "request" in kwargs:
         response = callable_(**kwargs)
@@ -58,7 +60,7 @@ def _invite_response(callable_, kwargs: dict, status: int | None = None):
         response = callable_(kwargs["redirect_to"], status=status or 303)
     response["Cache-Control"] = "no-store"
     response["X-Robots-Tag"] = "noindex, nofollow"
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 

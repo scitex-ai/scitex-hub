@@ -2,98 +2,102 @@
 
 Get started with the SciTeX Scholar API in minutes.
 
+Create a key under **Settings > API keys** and export it:
+
+```bash
+export SCITEX_API_KEY="scitex_..."
+```
+
+Searching works without a key too, at a small per-IP allowance. A key raises
+that allowance, and BibTeX enrichment always needs one.
+
 ## Your First Search
 
 Search for papers about "machine learning":
 
 ```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=machine+learning"
+curl "{{ api_base_url }}/api/v1/scholar/papers?q=machine+learning" \
+  -H "Authorization: Bearer $SCITEX_API_KEY"
 ```
 
-## Limit Results
-
-Get only 10 results:
+The papers are in `data`. When `has_more` is true, pass `next_cursor` back as
+`cursor` to get the next page:
 
 ```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=machine+learning&limit=10"
+curl "{{ api_base_url }}/api/v1/scholar/papers?q=machine+learning&limit=10&cursor=<next_cursor>" \
+  -H "Authorization: Bearer $SCITEX_API_KEY"
 ```
 
-## Choose Sources
+## Narrow the Search
 
-Search only PubMed and arXiv:
+Search only PubMed and arXiv, published 2020-2024:
 
 ```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=cancer&sources=pubmed,arxiv"
+curl "{{ api_base_url }}/api/v1/scholar/papers?q=cancer&sources=pubmed,arxiv&year_min=2020&year_max=2024" \
+  -H "Authorization: Bearer $SCITEX_API_KEY"
 ```
 
-## Export to BibTeX
+## Enrich a BibTeX File
 
-Download references for your paper:
+Add DOIs, abstracts and citation counts to your references. The key needs the
+**Enrich BibTeX** permission (scope `scholar:bibtex-entries:write`), and every
+write carries an `Idempotency-Key`. Cite keys are kept.
 
 ```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=deep+learning&format=bibtex" \
-  -o references.bib
+jq -Rs '{bibtex: .}' references.bib |
+curl -X POST "{{ api_base_url }}/api/v1/scholar/bibtex-entries/enrich" \
+  -H "Authorization: Bearer $SCITEX_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  --data-binary @- | jq -r '.data.bibtex' > references-enriched.bib
 ```
 
-## Export to CSV
-
-Download for spreadsheet analysis:
-
-```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=covid-19&format=csv" \
-  -o papers.csv
-```
+One call takes at most 50 entries (200 KB). Entries that are not looked up
+within 30 seconds come back unchanged; `data.timed_out` counts them.
 
 ## Python Example
 
 ```python
+import os
+import uuid
+
 import requests
 
+base = "{{ api_base_url }}/api/v1/scholar"
+headers = {"Authorization": f"Bearer {os.environ['SCITEX_API_KEY']}"}
+
 # Search
-response = requests.get(
-    "{{ api_base_url }}/api/v1/scholar/search/",
-    params={
-        "q": "neural networks",
-        "limit": 10,
-        "sources": "pubmed,arxiv,semantic"
-    }
-)
-data = response.json()
+page = requests.get(
+    f"{base}/papers",
+    params={"q": "neural networks", "limit": 10, "sources": "pubmed,arxiv"},
+    headers=headers,
+).json()
+for paper in page["data"][:5]:
+    print(f"- {paper['title']} ({paper['year']}) - {paper['citation_count']} citations")
 
-# Print results
-print(f"Found {data['total_count']} papers")
-for paper in data['results'][:5]:
-    print(f"- {paper['title']} ({paper['year']}) - {paper['citations']} citations")
+# Enrich
+with open("references.bib") as f:
+    answer = requests.post(
+        f"{base}/bibtex-entries/enrich",
+        json={"bibtex": f.read()},
+        headers={**headers, "Idempotency-Key": str(uuid.uuid4())},
+    ).json()
+print(answer["data"]["bibtex"])
 ```
 
-## JavaScript Example
+The same operations are MCP tools on `{{ api_base_url }}/api/v1/mcp`
+(`scholar_papers_list`, `scholar_bibtex_entries_enrich`). They can also be
+called with `scitex-sdk api call scholar.papers.list -p q="neural networks"`.
 
-```javascript
-const params = new URLSearchParams({
-  q: "neural networks",
-  limit: 10,
-  sources: "pubmed,arxiv,semantic"
-});
-
-const response = await fetch(
-  `{{ api_base_url }}/api/v1/scholar/search/?${params}`
-);
-const data = await response.json();
-
-console.log(`Found ${data.total_count} papers`);
-data.results.slice(0, 5).forEach(paper => {
-  console.log(`- ${paper.title} (${paper.year}) - ${paper.citations} citations`);
-});
-```
-
-## Common Parameters
+## Search Parameters
 
 | Parameter | Example | Description |
 |-----------|---------|-------------|
 | `q` | `machine+learning` | Search query (required) |
-| `limit` | `50` | Max results per source (default: 20, max: 100) |
-| `format` | `bibtex` | Output format: json, bibtex, csv, text |
+| `limit` | `50` | Page size (default: 20, max: 100) |
+| `cursor` | `<next_cursor>` | The next page |
 | `sources` | `pubmed,arxiv` | Data sources to search |
+| `year_min`, `year_max` | `2020` | Publication-year bounds |
 
 ## Available Sources
 
@@ -104,6 +108,12 @@ data.results.slice(0, 5).forEach(paper => {
 | `semantic` | Semantic Scholar |
 | `crossref` | DOI metadata |
 | `openalex` | Open scholarly metadata |
+
+## Legacy Endpoint
+
+`GET /api/v1/scholar/search/` (with `format=bibtex|csv|text`) still answers
+until its announced sunset. Its responses carry `Deprecation` and a
+`Link: rel="successor-version"` header naming `/api/v1/scholar/papers`.
 
 ## Next Steps
 
