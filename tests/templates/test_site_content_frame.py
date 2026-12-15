@@ -257,9 +257,9 @@ def test_page_without_standalone_shell_gets_only_registered_docs_metadata():
     html = '<html><head></head><body><main id="main-content"></main></body></html>'
 
     # Act
-    rendered = _inject(html)
+    rendered = _inject(html, path="/apps/clew/")
 
-    # Assert: Scholar provides no Web API operations, so its page is stamped
+    # Assert: Clew provides no Web API operations, so its page is stamped
     # empty and the SDK header shows no API action (rule API-P003).
     expected = html.replace("<body>", '<body data-stx-api-docs-url="">')
     assert (

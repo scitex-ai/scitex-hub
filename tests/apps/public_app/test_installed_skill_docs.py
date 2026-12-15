@@ -156,18 +156,19 @@ def test_http_selected_package_lists_real_installed_leaf_guidance(client):
     from urllib.parse import unquote
     from scitex_dev.ecosystem import list_skills
 
-    owned = list_skills(package="scitex-scholar")
+    owned = list_skills(package="scitex-clew")
     namespace, entries = next(iter(owned.items()))
     name = next(row["name"] for row in entries if row["name"] != "SKILL")
-    # Act: the old address moves to the provider's skills (no Web operations).
-    response = client.get("/docs/web-api/", {"package": "SciTex_Scholar"}, follow=True)
+    # Act: the old address moves to the provider's skills (Clew serves no
+    # Web operations; Scholar does since 1.31, so its page is the API docs).
+    response = client.get("/docs/web-api/", {"package": "SciTex_Clew"}, follow=True)
     html = unquote(response.content.decode())
     # Assert
     assert (
         response.status_code,
         response.redirect_chain[-1],
-        f'href="/docs/skills/scitex-scholar/{namespace}/{name}/"' in html,
-    ) == (200, ("/docs/skills/scitex-scholar/", 301), True)
+        f'href="/docs/skills/scitex-clew/{namespace}/{name}/"' in html,
+    ) == (200, ("/docs/skills/scitex-clew/", 301), True)
 
 
 @pytest.mark.django_db
@@ -222,16 +223,16 @@ def test_http_skill_reader_refuses_unlisted_paths(client, name):
 def test_http_legacy_docs_alias_uses_the_same_provider_projection(client):
     # Arrange
     # The former page had unsupported universal API examples. The alias now
-    # lands where the dispatcher sends the package: Scholar provides no Web
+    # lands where the dispatcher sends the package: Clew provides no Web
     # operations, so its skills.
     # Act
-    response = client.get("/apps/docs/api/", {"package": "scitex-scholar"}, follow=True)
+    response = client.get("/apps/docs/api/", {"package": "scitex-clew"}, follow=True)
     # Assert
     assert (
         response.status_code,
         response.redirect_chain[-1][0],
-        b'href="/docs/skills/scitex-scholar/' in response.content,
-    ) == (200, "/docs/skills/scitex-scholar/", True)
+        b'href="/docs/skills/scitex-clew/' in response.content,
+    ) == (200, "/docs/skills/scitex-clew/", True)
 
 
 def test_old_reader_capability_does_not_advertise_unsafe_ownerless_links(
