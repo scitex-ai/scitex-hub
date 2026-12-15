@@ -155,7 +155,7 @@ def _plan(user) -> dict:
 def get_credits(call) -> dict:
     if call.id != "me":
         raise not_found()
-    from apps.infra.spend_app.credits import config, grants, ledger
+    from apps.infra.spend_app.credits import config, free_cap, grants, ledger
 
     user = user_of(call)
     # The same lazy monthly grant the credit gate applies before a call.
@@ -185,6 +185,12 @@ def get_credits(call) -> dict:
             # Usage admitted while the balance was positive that cost more
             # than was left (never taken below zero).
             "overage_usd": usd(rated - from_grant - from_paid),
+        },
+        # The host-wide monthly cap on free usage (no other account's data):
+        # while reached, free calls are refused until resets_at.
+        "free_usage": {
+            "cap_reached": free_cap.free_cap_reached(),
+            "resets_at": free_cap.resets_at_text(),
         },
         "free_grant_requires_verified_email": True,
         "email_verified": grants.is_email_verified(user),

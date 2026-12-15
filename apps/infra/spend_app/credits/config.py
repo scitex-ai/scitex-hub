@@ -84,6 +84,11 @@ def promotion_budget_usd() -> Decimal:
     return _dec(_raw().get("promotion_budget_usd"), "0")
 
 
+def free_usage_cap_usd() -> Decimal:
+    """The global monthly cap on free usage (``credits.free_cap``); 0 refuses all."""
+    return _dec(_raw().get("free_usage_cap_usd"), "40")
+
+
 def promotion_mode() -> str:
     mode = (_raw().get("promotion_mode") or "shadow").strip()
     if mode not in ("shadow", "enforce"):
@@ -130,6 +135,7 @@ __all__ = [
     "PLACEHOLDER_NOTE",
     "checkout_limits",
     "free_monthly_grant_usd",
+    "free_usage_cap_usd",
     "operation_fee_usd",
     "operation_fees",
     "pack",
