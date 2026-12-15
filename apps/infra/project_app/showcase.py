@@ -9,22 +9,17 @@ name projects:
 
 * ``SCITEX_HUB_SHOWCASE_PROJECT`` (``owner/slug``): the guided demo's project
   (``/demo/``).
-* ``SCITEX_HUB_PUBLISHED_PAPERS`` (``alias=owner/slug, ...``): papers a
-  deployment publishes under a stable address, ``/papers/<alias>/``. An alias
-  may carry a version, e.g. ``clew=me/clew-paper, clew/v0.1=me/clew-paper-v0-1``.
+* ``SCITEX_HUB_PUBLISHED_PAPERS`` (``owner/slug, ...``): papers a deployment
+  publishes, read at their Live Paper URL
+  (``/apps/live-paper/?project=<owner>/<slug>``), e.g.
+  ``me/clew-paper, me/clew-paper-v0-1`` for a paper and a pinned version.
 
 Empty settings name nothing.
 """
 
 from __future__ import annotations
 
-import re
-
 from django.conf import settings
-
-#: A paper alias: lower-case words joined by ``-``, ``_`` or ``.``, with at
-#: most one ``/`` for a version (``clew``, ``clew/v0.1``).
-_ALIAS = re.compile(r"[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)?")
 
 
 def _owner_slug(value: str) -> tuple[str, str] | None:
@@ -39,20 +34,18 @@ def showcase_owner_slug() -> tuple[str, str] | None:
     return _owner_slug(getattr(settings, "SCITEX_HUB_SHOWCASE_PROJECT", "") or "")
 
 
-def published_papers() -> dict[str, tuple[str, str]]:
-    """``{alias: (owner, slug)}`` named by ``SCITEX_HUB_PUBLISHED_PAPERS``.
+def published_papers() -> set[tuple[str, str]]:
+    """``{(owner, slug), ...}`` named by ``SCITEX_HUB_PUBLISHED_PAPERS``.
 
     Malformed entries are skipped, never guessed at.
     """
-    papers: dict[str, tuple[str, str]] = {}
+    papers: set[tuple[str, str]] = set()
     for entry in (getattr(settings, "SCITEX_HUB_PUBLISHED_PAPERS", "") or "").split(
         ","
     ):
-        alias, sep, target = entry.partition("=")
-        alias = alias.strip().strip("/").lower()
-        owner_slug = _owner_slug(target)
-        if sep and owner_slug and _ALIAS.fullmatch(alias):
-            papers[alias] = owner_slug
+        owner_slug = None if "=" in entry else _owner_slug(entry)
+        if owner_slug is not None:
+            papers.add(owner_slug)
     return papers
 
 
@@ -63,7 +56,7 @@ def is_showcase(project, username: str, slug: str) -> bool:
     """
     if getattr(project, "visibility", "private") != "public":
         return False
-    named = set(published_papers().values())
+    named = published_papers()
     flagged = showcase_owner_slug()
     if flagged is not None:
         named.add(flagged)

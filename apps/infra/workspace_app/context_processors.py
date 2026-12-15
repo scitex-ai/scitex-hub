@@ -179,7 +179,6 @@ def _is_user_profile_path(path: str) -> bool:
         "terms",
         "cookies",
         "demo",
-        "papers",
         "releases",
         "api-keys",
         "api-docs",
