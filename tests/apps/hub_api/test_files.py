@@ -274,7 +274,7 @@ class HubFilesTest(TestCase):
         # Assert
         assert (response.status_code, response.json()["code"]) == (
             404,
-            "api.not_found",
+            "api.unknown_project",
         )
 
     def test_a_read_scoped_token_cannot_create(self):
