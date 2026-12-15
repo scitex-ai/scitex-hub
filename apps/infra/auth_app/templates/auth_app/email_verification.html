@@ -124,10 +124,9 @@
 
     userEmailSpan.textContent = email;
 
-    // Umami: Track sign_up event (user completed registration form)
-    if (typeof umami !== 'undefined') {
-      umami.track('sign_up', { method: 'email' });
-    }
+    // Analytics: sign_up / email_verified are sent by the server
+    // (accounts_app/umami_events.py). Firing them here too would double count,
+    // and this page was never reached by social signups.
 
     // Setup OTP digit inputs
     otpDigits.forEach((digit, index) => {
@@ -233,10 +232,6 @@
           if (data.success) {
             showSuccess("Email verified! Redirecting...");
             localStorage.removeItem("pending-verification-email");
-            // Umami: Track email_verified event (true conversion)
-            if (typeof umami !== 'undefined') {
-              umami.track('email_verified');
-            }
             setTimeout(
               () => (window.location.href = data.redirect_url || "{% url 'root' %}"),
               2000,
