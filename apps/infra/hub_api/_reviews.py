@@ -129,7 +129,7 @@ def _full(issue) -> dict:
 
 def list_reviews(call) -> ApiPage:
     user = user_of(call)
-    project = find(call.params["project"], user)
+    project = find(call.params["project"], user, "project")
     try:
         rows = rt.list_tickets(
             project,
@@ -152,7 +152,7 @@ def get_review(call) -> dict:
 
 
 def create_review(call) -> dict:
-    project = find(call.params["project"], user_of(call))
+    project = find(call.params["project"], user_of(call), "project")
     try:
         issue = rt.open_ticket(
             project,
