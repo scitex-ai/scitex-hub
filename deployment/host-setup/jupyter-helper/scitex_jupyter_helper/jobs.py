@@ -1,9 +1,15 @@
-"""Submit and cancel JupyterLab jobs: ``sbatch --uid=U --gid=P`` with the fixed template.
+"""Submit, cancel and query jobs: ``sbatch --uid=U --gid=P`` with the fixed template.
 
 The hub names a service, a project id and a uid; everything else comes from
 the helper's own config and records. ``cancel`` takes only a service id and
 acts only on a job this helper submitted, after confirming in ``squeue`` that
-the live job still has the recorded owner and name.
+the live job still has the recorded owner and name. ``job_status`` likewise
+asks ``sacct`` only about a recorded job.
+
+A ``batch`` job's program is written by the helper, as root, into
+``<session>/job/main.py`` (root:<uid private group> 0640 in a 0750 dir),
+created with O_EXCL|O_NOFOLLOW relative to directory fds, so no path in the
+session can be raced or redirected.
 """
 
 from __future__ import annotations
@@ -14,8 +20,9 @@ import time
 
 from . import sif, template
 from .accounts import check_account
-from .config import Config
+from .config import Caps, Config
 from .errors import HelperError
+from .protocol import check_code
 from .state import State
 from .system import run, run_ok
 
@@ -101,11 +108,53 @@ def _mkdir_owned(
     return fd
 
 
-def _make_session_dir(cfg: Config, service_id: str, uid: int):
+def write_job_file(job_fd: int, uid: int, code: str) -> None:
+    """Write ``main.py`` under ``job_fd``: helper-owned, group = the uid's
+    private group, 0640. Refuses any existing entry, a symlink included."""
+    data = check_code(code).encode("utf-8")
+    try:
+        fd = os.open(
+            template.JOB_FILE,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+            dir_fd=job_fd,
+        )
+    except FileExistsError:
+        raise HelperError("job_file_exists", template.JOB_FILE) from None
+    try:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(fd, view) :]
+        os.fsync(fd)
+        # Owner stays the helper (root): the job can read it, never rewrite it.
+        os.fchown(fd, -1, uid)
+        os.fchmod(fd, 0o640)
+    finally:
+        os.close(fd)
+
+
+def make_job_dir(sess_fd: int, uid: int, code: str) -> None:
+    """``job/`` (helper-owned, group = the uid's private group, 0750) holding
+    ``main.py``. Refuses an existing ``job`` entry."""
+    try:
+        os.mkdir("job", 0o700, dir_fd=sess_fd)
+    except FileExistsError:
+        raise HelperError("job_file_exists", "job") from None
+    fd = os.open("job", _DIR_FLAGS, dir_fd=sess_fd)
+    try:
+        os.fchown(fd, -1, uid)
+        write_job_file(fd, uid, code)
+        os.fchmod(fd, 0o750)
+    finally:
+        os.close(fd)
+
+
+def _make_session_dir(cfg: Config, service_id: str, uid: int, code: str | None):
     """``<sessions_root>/<sid>/{home,run,log}``, owned by the job uid's private group.
 
     The project group is not needed here: nothing in the session dir is
-    shared. The log is ``uid:hub_gid 0640`` so the hub can read it.
+    shared. The log is ``uid:hub_gid 0640`` so the hub can read it. A batch
+    job (``code`` given) gets ``job/main.py`` instead of the socket dir ``run``.
     """
     root = os.open(cfg.sessions_root, _DIR_FLAGS)
     try:
@@ -117,7 +166,10 @@ def _make_session_dir(cfg: Config, service_id: str, uid: int):
             raise HelperError("session_exists", service_id) from None
         try:
             os.close(_mkdir_owned(sess, "home", uid, 0o700))
-            os.close(_mkdir_owned(sess, "run", uid, 0o710, cfg.hub_gid))
+            if code is None:
+                os.close(_mkdir_owned(sess, "run", uid, 0o710, cfg.hub_gid))
+            else:
+                make_job_dir(sess, uid, code)
             log = os.open(
                 "log",
                 os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
@@ -134,15 +186,39 @@ def _make_session_dir(cfg: Config, service_id: str, uid: int):
     return cfg.sessions_root / service_id
 
 
+def _is_batch(record_or_req: dict) -> bool:
+    return record_or_req.get("workload", "jupyter") == "batch"
+
+
+def _limits(caps: Caps, batch: bool) -> dict:
+    """Per-job and pool limits. Batch per-job caps never exceed the global ones."""
+    if not batch:
+        return {"cpus": caps.max_cpus, "mem_gb": caps.max_mem_gb,
+                "time_min": caps.max_time_min, "active": caps.max_active,
+                "per_uid": caps.max_per_uid}  # fmt: skip
+    return {"cpus": min(caps.batch_max_cpus, caps.max_cpus),
+            "mem_gb": min(caps.batch_max_mem_gb, caps.max_mem_gb),
+            "time_min": min(caps.batch_max_time_min, caps.max_time_min),
+            "active": caps.batch_max_active,
+            "per_uid": caps.batch_max_per_uid}  # fmt: skip
+
+
 def submit(cfg: Config, state: State, req: dict) -> dict:
     uid, sid = req["uid"], req["service_id"]
-    caps = cfg.caps
+    batch = _is_batch(req)
+    limits = _limits(cfg.caps, batch)
     if not (
-        1 <= req["cpus"] <= caps.max_cpus and 1 <= req["mem_gb"] <= caps.max_mem_gb
+        1 <= req["cpus"] <= limits["cpus"] and 1 <= req["mem_gb"] <= limits["mem_gb"]
     ):
         raise HelperError("resources_over_cap")
-    if not 1 <= req["time_min"] <= caps.max_time_min:
+    if not 1 <= req["time_min"] <= limits["time_min"]:
         raise HelperError("time_over_cap")
+    if batch:
+        # Also checked by the protocol; this layer never trusts that alone.
+        try:
+            check_code(req.get("code"))
+        except ValueError as exc:
+            raise HelperError("bad_code", str(exc)) from None
     check_account(cfg, uid)
     sif.verify(cfg)
     # The state lock is never held across squeue or sbatch (each up to 20 s),
@@ -155,10 +231,12 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
     refresh_active(cfg, state)
     with state.locked() as data:
         project = _submit_preconditions(data, req)
-        active = [r for r in data["jobs"].values() if r.get("active")]
-        if len(active) >= caps.max_active:
+        # Batch jobs and interactive sessions are separate pools.
+        active = [r for r in data["jobs"].values()
+                  if r.get("active") and _is_batch(r) == batch]  # fmt: skip
+        if len(active) >= limits["active"]:
             raise HelperError("capacity_reached")
-        if sum(1 for r in active if r["uid"] == uid) >= caps.max_per_uid:
+        if sum(1 for r in active if r["uid"] == uid) >= limits["per_uid"]:
             raise HelperError("per_uid_limit")
         gid = project["gid"]
         project_path = project["path"]
@@ -189,6 +267,8 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
         cancel(cfg, state, sid)
         raise HelperError("cancelled_during_submit", sid)
     sess = cfg.sessions_root / sid
+    if batch:
+        return {"job_id": job_id, "log_path": str(sess / "log")}
     return {
         "job_id": job_id,
         "socket_path": str(sess / "run" / template.SOCKET_NAME),
@@ -213,7 +293,9 @@ def _sbatch(
 ) -> str:
     """Create the session dir and submit; runs without the state lock."""
     caps = cfg.caps
-    sess = _make_session_dir(cfg, sid, uid)
+    workload = req.get("workload", "jupyter")
+    batch = workload == "batch"
+    sess = _make_session_dir(cfg, sid, uid, req["code"] if batch else None)
     script = template.render(
         template.JobSpec(
             uid=uid,
@@ -223,12 +305,12 @@ def _sbatch(
             session_dir=sess,
             sif_path=cfg.sif_path,
             apptainer=cfg.bin["apptainer"],
-            token=req["token"],
+            token=None if batch else req["token"],
             max_pids=caps.max_pids,
             max_log_mb=caps.max_log_mb,
             max_file_mb=caps.max_file_mb,
             mode=req["mode"],
-            workload=req.get("workload", "jupyter"),
+            workload=workload,
         )
     )
     argv = [
@@ -328,3 +410,71 @@ def retry_requested_cancels(cfg: Config, state: State) -> list[str]:
         except Exception:  # retried on the next sweep; the record stays active
             continue
     return pending
+
+
+#: sacct base state -> the normalised state the hub sees.
+_SACCT_STATES = {
+    **dict.fromkeys(("PENDING", "REQUEUED", "REQUEUE_FED", "REQUEUE_HOLD",
+                     "RESV_DEL_HOLD"), "pending"),
+    **dict.fromkeys(("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED",
+                     "STOPPED", "RESIZING", "SIGNALING", "STAGE_OUT"), "running"),
+    "COMPLETED": "completed",
+    **dict.fromkeys(("FAILED", "NODE_FAIL", "BOOT_FAIL", "DEADLINE",
+                     "PREEMPTED", "REVOKED"), "failed"),
+    "CANCELLED": "cancelled",
+    "TIMEOUT": "timeout",
+    "OUT_OF_MEMORY": "out_of_memory",
+}  # fmt: skip
+_FINISHED = {"completed", "failed", "cancelled", "timeout", "out_of_memory"}
+_SACCT_FIELDS = "State,ExitCode,ElapsedRaw,TotalCPU"
+_CPU_RE = re.compile(
+    r"\A(?:(?P<d>[0-9]{1,5})-)?(?:(?P<h>[0-9]{1,2}):)?(?P<m>[0-9]{1,2}):"
+    r"(?P<s>[0-9]{1,2})(?:\.(?P<f>[0-9]{1,6}))?\Z"
+)
+
+
+def _cpu_seconds(text: str) -> float:
+    """sacct TotalCPU (``MM:SS.mmm``, ``HH:MM:SS``, ``D-HH:MM:SS``) in seconds."""
+    match = _CPU_RE.match(text.strip())
+    if match is None:
+        return 0.0
+    days, hours = int(match["d"] or 0), int(match["h"] or 0)
+    seconds = ((days * 24 + hours) * 60 + int(match["m"])) * 60 + int(match["s"])
+    return round(seconds + float("0." + (match["f"] or "0")), 6)
+
+
+def parse_sacct(stdout: str) -> dict:
+    """The allocation line of ``sacct -n -X -P -o State,ExitCode,ElapsedRaw,TotalCPU``."""
+    lines = [ln for ln in stdout.splitlines() if ln.strip()]
+    parts = lines[-1].split("|") if lines else []
+    if len(parts) != 4:
+        return {"state": "unknown", "exit_code": None, "elapsed_s": 0, "cpu_s": 0.0}
+    words = parts[0].split()
+    state = _SACCT_STATES.get(words[0] if words else "", "unknown")
+    code = parts[1].split(":", 1)[0].strip()
+    exit_code = int(code) if state in _FINISHED and code.isdigit() else None
+    elapsed = parts[2].strip()
+    return {
+        "state": state,
+        "exit_code": exit_code,
+        "elapsed_s": int(elapsed) if elapsed.isdigit() else 0,
+        "cpu_s": _cpu_seconds(parts[3]),
+    }
+
+
+def job_status(cfg: Config, state: State, service_id: str) -> dict:
+    """SLURM accounting for a job this helper recorded (no lock held over sacct)."""
+    with state.locked() as data:
+        record = data["jobs"].get(service_id)
+        if record is None:
+            raise HelperError("unknown_session", service_id)
+        job_id = record.get("job_id")
+    if job_id is None:  # the submit is still in sbatch
+        return {"job_id": None, "state": "pending", "exit_code": None,
+                "elapsed_s": 0, "cpu_s": 0.0}  # fmt: skip
+    if not isinstance(job_id, str) or not _JOB_ID_RE.match(job_id):
+        raise HelperError("bad_job_id")
+    result = run(cfg, "sacct", ["-n", "-X", "-P", "-j", job_id, "-o", _SACCT_FIELDS])
+    if result.returncode != 0:
+        raise HelperError("sacct_failed", result.stderr.strip()[:200])
+    return {"job_id": job_id, **parse_sacct(result.stdout)}

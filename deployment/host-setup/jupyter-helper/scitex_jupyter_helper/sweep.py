@@ -1,7 +1,7 @@
 """Remove what ended sessions leave behind (run from a systemd timer).
 
-* A session whose job is gone: ``home/`` and ``run/`` are removed after
-  ``SCRATCH_TTL``, but the log is kept.
+* A session whose job is gone: ``home/``, ``run/`` and ``job/`` (a batch
+  program) are removed after ``SCRATCH_TTL``, but the log is kept.
 * After ``LOG_TTL`` the whole session dir goes, along with its job record.
 * A dir without a record (its submit failed) goes after ``SCRATCH_TTL``.
 
@@ -52,7 +52,7 @@ def sweep(cfg: Config, state: State, *, now: float | None = None) -> dict:
                 data["jobs"].pop(entry.name, None)
                 counts["sessions_removed"] += 1
             elif age > SCRATCH_TTL:
-                for sub in ("home", "run"):
+                for sub in ("home", "run", "job"):
                     path = os.path.join(entry.path, sub)
                     if os.path.isdir(path) and not os.path.islink(path):
                         shutil.rmtree(path)
