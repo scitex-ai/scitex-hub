@@ -353,6 +353,15 @@ CREDITS = {
     # shadow: record and alert only, never degrade. enforce: degrade priority
     # when the budget is spent (never refuse). Shadow until confirmed.
     "promotion_mode": os.environ.get("SCITEX_HUB_CREDITS_PROMOTION_MODE") or "shadow",
+    # Global monthly cap on ALL free usage SciTeX pays for: sponsored and
+    # anonymous calls (the promotion account) plus what members' calls draw
+    # from the monthly free grant. When the month's free usage reaches it,
+    # admission refuses calls that would add to it (429
+    # host.free_budget_exhausted, retryable at the next UTC month); callers
+    # paying from purchased credit are unaffected. A backstop over the
+    # per-kind budgets above. Operator decision: USD 40 per month.
+    "free_usage_cap_usd": os.environ.get("SCITEX_HUB_CREDITS_FREE_USAGE_CAP_USD")
+    or "40",
     # Per-operation fee, {operation_id: "USD"} (operator 2026-12-04 uid 415):
     # a PDF compile is a paid API, 0.10 USD of credit per accepted compile.
     # Pages state it through plan_facts.compile_fee_usd(), never restated.
