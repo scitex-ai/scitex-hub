@@ -25,6 +25,10 @@ import requests
 
 from .conftest import JSON_MARK, Run
 
+#: Evidence widths: a phone, then a laptop (the desktop viewport stays set).
+DESKTOP_VIEWPORT = {"width": 1280, "height": 900}
+PHONE_AND_DESKTOP = ((390, 844, "-390"), (1280, 900, ""))
+
 #: Stripe's public TEST card. Checkout rejects it in live mode.
 TEST_CARD = ("4242424242424242", "12 / 34", "123")
 STRIPE_CHECKOUT_HOST = "checkout.stripe.com"
@@ -68,14 +72,19 @@ class Ctx:
         self.shot_name = ""
 
     def shot(self, suffix: str = "") -> str:
-        name = f"{self.sid}{'-' + suffix if suffix else ''}.png"
+        """Phone (390 px) and desktop (1280 px) screenshots of the current page."""
+        stem = self.sid + ("-" + suffix if suffix else "")
         folder = self.run.out / "screenshots"
         folder.mkdir(parents=True, exist_ok=True)
         try:
-            self.page.screenshot(path=str(folder / name), full_page=True)
-            self.shot_name = f"screenshots/{name}"
+            for width, height, tail in PHONE_AND_DESKTOP:
+                self.page.set_viewport_size({"width": width, "height": height})
+                self.page.screenshot(path=str(folder / (stem + tail + ".png")), full_page=True)
+            self.shot_name = "screenshots/" + stem + ".png"
         except Exception:  # noqa: BLE001 - a failed screenshot never hides a result
             pass
+        finally:
+            self.page.set_viewport_size(DESKTOP_VIEWPORT)
         return self.shot_name
 
 
