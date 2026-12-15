@@ -1,6 +1,8 @@
 """Failed-payment handling, driven by the signed Stripe webhook.
 
-``invoice.payment_failed``   good -> past_due, grace starts (reminder #1 at once)
+``invoice.payment_failed``   good -> past_due, grace starts (reminder #1 at once);
+                             a metered plan's usage beyond its included credit
+                             is paused (``api_admission``) until paid
 ``invoice.paid`` /
 ``invoice.payment_succeeded`` past_due|restricted -> good
 sweep (Celery beat)          sends the remaining reminders; at the end of the
@@ -123,7 +125,8 @@ def _reminder_body(row, *, final: bool = False) -> tuple[str, str]:
     return (
         "SciTeX: your payment did not go through",
         "We could not collect your latest SciTeX Cloud payment. Your account "
-        f"keeps working normally until {until}.\n\n"
+        f"keeps working on its remaining credit until {until}; usage beyond "
+        "the included credit is paused until the payment goes through.\n\n"
         "If the payment is still outstanding then, the account becomes read-only "
         "(no new compute or uploads). Nothing is ever deleted.\n\n"
         f"Update your payment method: {_billing_link()}\n",

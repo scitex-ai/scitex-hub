@@ -83,12 +83,18 @@ def standing_for(user) -> Standing:
     return Standing(row.state) if row is not None else Standing.GOOD
 
 
-def effective_cap(user) -> tuple[Decimal, bool, catalog.PlanTerms]:
+def effective_cap(
+    user, *, pricing_id: str | None = None
+) -> tuple[Decimal, bool, catalog.PlanTerms]:
     """(cap, is_plan_default, plan terms). A stored cap above a (lowered) plan
-    maximum is clamped to the maximum rather than honoured."""
+    maximum is clamped to the maximum rather than honoured.
+
+    ``pricing_id`` names the plan explicitly (closing the last period of a plan
+    that has just ended); by default it is the account's current plan.
+    """
     from ..models import SpendControl
 
-    terms = catalog.plan_terms(catalog.plan_id_for(user))
+    terms = catalog.plan_terms(pricing_id or catalog.plan_id_for(user))
     row = SpendControl.objects.filter(user=user).first()
     if row is None or row.monthly_cap_usd is None:
         return terms.default_cap_usd, True, terms

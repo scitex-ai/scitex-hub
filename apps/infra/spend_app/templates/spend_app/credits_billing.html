@@ -50,6 +50,9 @@
                             {% url 'spend_app:settings' as spend_href %}
                             <p data-billing-cap="{{ spend_cap_usd|floatformat:2 }}" data-billing-cap-max="{{ spend_cap_max_usd|floatformat:2 }}">{% blocktrans trimmed with cap=spend_cap_usd|floatformat:2 max=spend_cap_max_usd|floatformat:2 %}Usage beyond the included credit is metered up to your monthly cap: ${{ cap }} (you can set up to ${{ max }} on <a href="{{ spend_href }}">Spend controls</a>).{% endblocktrans %}</p>
                         {% endif %}
+                        {% if overage_so_far_usd is not None %}
+                            <p data-billing-overage-so-far="{{ overage_so_far_usd|floatformat:2 }}">{% blocktrans trimmed with amount=overage_so_far_usd|floatformat:2 %}Usage beyond the included credit this period so far: ${{ amount }}. It is added to your next invoice, never more than your cap.{% endblocktrans %}</p>
+                        {% endif %}
                         <div class="credits-packs">
                             {% if not subscription.cancel_at_period_end %}
                                 <form method="post" action="{% url 'public_app:billing_cancel' %}" class="billing-cancel-form">
@@ -181,6 +184,27 @@
                         <p data-credit-history="none">{% trans "No credit movements yet." %}</p>
                     {% endif %}
                 </div>
+
+                {% if overage_charges %}
+                    <div class="settings-card" data-billing-section="overage">
+                        <h2>{% trans "Usage beyond the included credit" %}</h2>
+                        <table class="credits-table">
+                            <thead><tr><th>{% trans "Period" %}</th><th class="num">{% trans "Metered" %}</th><th class="num">{% trans "Charged" %}</th><th>{% trans "Status" %}</th><th></th></tr></thead>
+                            <tbody>
+                                {% for row in overage_charges %}
+                                    <tr data-billing-overage="{{ row.status }}" data-billing-overage-usd="{{ row.billed_usd|floatformat:2 }}">
+                                        <td>{{ row.window_start|date:"Y-m-d" }} – {{ row.window_end|date:"Y-m-d" }}</td>
+                                        <td class="num">${{ row.metered_usd|floatformat:2 }}</td>
+                                        <td class="num">${{ row.billed_usd|floatformat:2 }}{% if row.billed_usd < row.metered_usd %} <span class="credits-note">{% blocktrans with cap=row.cap_usd|floatformat:2 %}(cap ${{ cap }}){% endblocktrans %}</span>{% endif %}</td>
+                                        <td>{{ row.get_status_display }}</td>
+                                        <td>{% if row.hosted_invoice_url %}<a href="{{ row.hosted_invoice_url }}" target="_blank" rel="noopener" data-credit-receipt-link="overage-invoice">{% trans "Invoice" %}</a>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <p class="credits-note">{% trans "Each period's usage beyond the included credit is one line on that period's renewal invoice, and never more than the monthly cap you set." %}</p>
+                    </div>
+                {% endif %}
 
                 {% if purchases_enabled or plan_invoices or subscription %}
                     <div class="settings-card" data-billing-section="receipts">

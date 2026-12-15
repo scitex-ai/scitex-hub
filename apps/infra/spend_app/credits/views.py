@@ -73,7 +73,9 @@ def _complete_returned_subscription(request) -> None:
         subscriptions_enabled,
     )
 
-    if (request.GET.get("subscribe") or "") != "complete" or not subscriptions_enabled():
+    if (
+        request.GET.get("subscribe") or ""
+    ) != "complete" or not subscriptions_enabled():
         return
     try:
         row = plan_checkout.complete_from_return(
@@ -145,11 +147,21 @@ def _plan_context(request) -> dict:
         and subscription.status == "trialing"
         and subscription.trial_end is not None
     )
+    from . import overage_billing
+
     return {
         "current_plan": current,
         "current_pricing_id": pricing_id,
         "subscription": subscription,
         "plan_trialing": trialing,
+        # Usage beyond the included credit: this period so far (before the
+        # cap), and each closed period's line as charged.
+        "overage_so_far_usd": (
+            overage_billing.unbilled_usd(subscription)
+            if subscription is not None
+            else None
+        ),
+        "overage_charges": overage_billing.charges_for(user),
         "spend_cap_usd": cap if subscription is not None else None,
         "spend_cap_max_usd": terms.max_cap_usd,
         "plan_upgrades": upgrades,
