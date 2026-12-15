@@ -248,6 +248,11 @@ def get_simple_jwt_settings(secret_key: str) -> dict:
         "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
         "USER_ID_FIELD": "id",
         "USER_ID_CLAIM": "user_id",
+        # A password alone never mints a token for a staff account: staff
+        # must pass two-factor authentication (auth_app.mfa_policy).
+        "USER_AUTHENTICATION_RULE": (
+            "apps.infra.auth_app.mfa_policy.password_token_allowed"
+        ),
     }
 
 

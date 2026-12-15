@@ -56,6 +56,15 @@ a staff member from enrolling, and so from using the site.
 - **Lost device.** The staff member signs in with a recovery code. If they
   have no recovery codes either, another superuser deletes the account's
   `Authenticator` rows in the admin (*MFA → Authenticators*). The account is
-  then sent to enrolment again at its next sign-in.
-- **Not covered.** API keys and bearer JWTs are not asked for a second factor.
-  They never open the admin, because the admin requires a session MFA record.
+  then sent to enrolment again at its next sign-in. When there is no other
+  superuser, an operator with shell access on the server runs
+  `python manage.py reset_two_factor <username> --yes`.
+- **API tokens.** A username and password alone never mint a token for a
+  staff account: `/api/token/` and `/api/me/token/` answer it with the
+  ordinary authentication failure. Staff create API keys on the settings
+  page, which they reach only after MFA. Keys and JWTs are not asked for a
+  second factor when used, and they never open the admin, because the admin
+  requires a session MFA record. Keys a staff account created before this
+  change keep working until they are revoked.
+- **Enrol promptly.** Until a staff account enrols, its password alone leads
+  to the enrolment page. Enrol every staff account right after the deploy.

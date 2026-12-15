@@ -85,6 +85,21 @@ def mfa_required(user) -> bool:
     )
 
 
+def password_token_allowed(user) -> bool:
+    """May a username + password alone mint an API token for ``user``?
+
+    Not for staff: a token minted that way would carry staff identity
+    without a second factor. Staff create API keys from the settings page,
+    which they reach only after MFA. Used as SimpleJWT's
+    ``USER_AUTHENTICATION_RULE`` and by ``/api/me/token/``.
+    """
+    return bool(
+        user is not None
+        and user.is_active
+        and not (user.is_staff or user.is_superuser)
+    )
+
+
 def has_totp(user) -> bool:
     """Has ``user`` enrolled a TOTP authenticator?"""
     return Authenticator.objects.filter(

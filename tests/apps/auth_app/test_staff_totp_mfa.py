@@ -442,3 +442,79 @@ def test_non_staff_who_enabled_totp_is_asked_for_the_code(client, django_user_mo
         reverse("mfa_authenticate"),
         None,
     )
+
+
+# ── a password alone never mints a staff token ─────────────────────────
+
+
+@pytest.mark.django_db
+def test_staff_password_does_not_mint_a_jwt(client, django_user_model):
+    # Arrange
+    _make_user(django_user_model, "mfa-staff-jwt", staff=True)
+
+    # Act
+    response = client.post(
+        reverse("token_obtain_pair"),
+        {"username": "mfa-staff-jwt", "password": PASSWORD},
+        content_type="application/json",
+    )
+
+    # Assert
+    assert (response.status_code, "access" in response.json()) == (401, False)
+
+
+@pytest.mark.django_db
+def test_staff_password_does_not_mint_a_cli_key(client, django_user_model):
+    # Arrange
+    _make_user(django_user_model, "mfa-staff-cli", staff=True)
+
+    # Act
+    response = client.post(
+        "/api/me/token/",
+        {"username": "mfa-staff-cli", "password": PASSWORD},
+        content_type="application/json",
+    )
+
+    # Assert
+    assert (response.status_code, "token" in response.json()) == (401, False)
+
+
+@pytest.mark.django_db
+def test_member_password_still_mints_a_jwt(client, django_user_model):
+    # Arrange
+    _make_user(django_user_model, "mfa-plain-jwt")
+
+    # Act
+    response = client.post(
+        reverse("token_obtain_pair"),
+        {"username": "mfa-plain-jwt", "password": PASSWORD},
+        content_type="application/json",
+    )
+
+    # Assert
+    assert (response.status_code, "access" in response.json()) == (200, True)
+
+
+# ── operator recovery: lost device and lost recovery codes ─────────────
+
+
+@pytest.mark.django_db
+def test_reset_two_factor_sends_staff_back_to_enrolment(client, django_user_model):
+    # Arrange
+    from allauth.mfa.models import Authenticator
+    from django.core.management import call_command
+
+    user = _make_user(django_user_model, "mfa-staff-lost", staff=True)
+    _enrol(user)
+
+    # Act
+    call_command("reset_two_factor", "mfa-staff-lost", "--yes")
+    _sign_in(client, "mfa-staff-lost")
+    response = client.get("/")
+
+    # Assert: no authenticator left; sign-in works and leads to enrolment
+    assert (
+        Authenticator.objects.filter(user=user).exists(),
+        _logged_in_user_id(client),
+        response["Location"],
+    ) == (False, str(user.pk), reverse("mfa_activate_totp"))

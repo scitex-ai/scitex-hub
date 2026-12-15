@@ -436,7 +436,9 @@ def login_view(request):
                 # for the TOTP / recovery code BEFORE the session is logged
                 # in. Ordinary accounts keep the direct path below unchanged.
                 # The expiry set now survives login()'s session-key cycle.
-                if not form.cleaned_data.get("remember_me"):
+                if form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
+                else:
                     request.session.set_expiry(0)
                 response = begin_login(
                     request,
