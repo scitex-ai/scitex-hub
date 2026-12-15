@@ -166,32 +166,26 @@ class TestOwnHome:
 
 
 class TestShellDrop:
-    def test_shell_runs_as_user_inside_srun_step(self):
+    def test_the_srun_step_itself_runs_as_the_user(self):
         # Arrange
         cmd = ["srun", "--pty", "--overlap", "--jobid=7", "apptainer", "exec", "x"]
         # Act
         argv = as_compute_user(cmd, 20001, 20001)
         # Assert
-        assert argv[4:8] == [
-            "setpriv",
-            "--reuid=20001",
-            "--regid=20001",
-            "--clear-groups",
-        ]
+        assert argv[:5] == [
+            "setpriv", "--reuid=20001", "--regid=20001", "--clear-groups", "srun",
+        ]  # fmt: skip
 
 
 class TestShellHome:
-    def test_the_shell_uses_the_private_home_not_the_brokers(self):
+    def test_the_step_uses_the_private_home_not_the_brokers(self):
         # Arrange
         cmd = ["srun", "--overlap", "--jobid=7", "apptainer", "exec", "x"]
         home = compute_home(20001)
         # Act
         argv = as_compute_user(cmd, 20001, 20001, home)
         # Assert
-        assert argv[3:10] == [
-            "setpriv", "--reuid=20001", "--regid=20001", "--clear-groups",
-            "env", f"HOME={home}", "apptainer",
-        ]  # fmt: skip
+        assert argv[4:8] == ["env", f"HOME={home}", "srun", f"--chdir={home}"]
 
 
 class TestProvisionCommands:

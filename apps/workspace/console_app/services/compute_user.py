@@ -87,20 +87,23 @@ def with_sbatch_identity(
 def as_compute_user(
     cmd: list[str], uid: int | None, gid: int | None, home: Path | None = None
 ) -> list[str]:
-    """Drop to the user's uid/gid right before ``apptainer`` inside an srun step.
+    """Run an ``srun --overlap`` attach to the user's job AS the job's owner.
 
-    ``srun --overlap`` from root runs the step as root, and apptainer
-    instances are per-uid, so the shell must run as the job's owner.
+    The privilege drop happens before ``srun``: SLURM refuses a step that root
+    creates in another user's job, and the step (and apptainer, whose
+    instances are per uid) must run as the owner anyway. ``HOME`` is the
+    private compute home the job started the instance with; the step starts
+    there instead of in the broker's directory.
     """
     if uid is None or gid is None or "apptainer" not in cmd:
         return list(cmd)
-    i = cmd.index("apptainer")
     drop = ["setpriv", f"--reuid={uid}", f"--regid={gid}", "--clear-groups"]
-    if home is not None:
-        # apptainer keeps instance state under $HOME: the same private home
-        # the job started the instance with, never the broker's.
-        drop += ["env", f"HOME={home}"]
-    return [*cmd[:i], *drop, *cmd[i:]]
+    if home is None:
+        return [*drop, *cmd]
+    cmd = list(cmd)
+    if cmd and cmd[0] == "srun":
+        cmd = [cmd[0], f"--chdir={home}", *cmd[1:]]
+    return [*drop, "env", f"HOME={home}", *cmd]
 
 
 def instance_bind_sources(script: str) -> list[str]:
