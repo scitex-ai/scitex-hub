@@ -431,6 +431,11 @@ def login_view(request):
 
             if user is not None:
                 login(request, user)
+                # Accounts from before verification was mandatory are not
+                # refused; they are asked to confirm their address.
+                from ..email_addresses import prompt_verification
+
+                prompt_verification(request, user)
 
                 # Remember me: REMEMBER_ME_SESSION_AGE; otherwise browser close.
                 if form.cleaned_data.get("remember_me"):

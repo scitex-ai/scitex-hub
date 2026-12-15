@@ -1,0 +1,29 @@
+[Unit]
+Description=Off-host uptime probe for %i: GET the hub health URL, mail ops on a transition
+Documentation=https://github.com/scitex-ai/scitex-hub/tree/develop/src/scitex_hub/_uptime
+After=network-online.target
+Wants=network-online.target
+# A crashing or timed-out probe is itself an outage of the alarm: say so.
+OnFailure=scitex-hub-uptime-failed@%i.service
+
+# Runs on a host that is NOT the hub (the in-app celery probe dies with the
+# host it watches). User units, no root needed:
+#   python3 -m venv ~/.venv-hub-uptime
+#   ~/.venv-hub-uptime/bin/pip install 'scitex-hub @ git+https://github.com/scitex-ai/scitex-hub@develop'
+#   mkdir -p ~/.config/systemd/user ~/.scitex/hub/logs
+#   cp scitex-hub-uptime@.service scitex-hub-uptime@.timer \
+#      scitex-hub-uptime-failed@.service ~/.config/systemd/user/
+#   cp uptime.env.example ~/.scitex/hub/uptime-prod.env   # edit; chmod 600
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now scitex-hub-uptime@prod.timer
+#   loginctl enable-linger "$USER"     # keep user timers running without a login
+
+[Service]
+Type=oneshot
+# URL, thresholds and the ops mail profile. Nothing host-specific is baked in.
+EnvironmentFile=%h/.scitex/hub/uptime-%i.env
+# $SCITEX_HUB_UPTIME_ARGS is unbraced on purpose: systemd splits it on whitespace.
+ExecStart=/usr/bin/timeout 120 %h/.venv-hub-uptime/bin/scitex-hub uptime probe --state-file %h/.scitex/hub/runtime/uptime/%i.json --yes $SCITEX_HUB_UPTIME_ARGS
+StandardOutput=append:%h/.scitex/hub/logs/uptime-%i.log
+StandardError=append:%h/.scitex/hub/logs/uptime-%i.log
+Nice=10
