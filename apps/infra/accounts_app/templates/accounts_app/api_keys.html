@@ -90,48 +90,22 @@
                             </div>
                             <div class="form-group">
                                 <label>{% trans "Permissions (Scopes)" %}</label>
-                                <div class="checkbox-group">
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="*:read" checked />
-                                        <span>{% trans "Read everything you can see (default)" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="hub:projects:write" />
-                                        <span>{% trans "Create and edit projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="hub:files:write" />
-                                        <span>{% trans "Write project files" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="hub:uploads:write" />
-                                        <span>{% trans "Upload files" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="hub:tokens:write" />
-                                        <span>{% trans "Manage API keys (rotate and revoke without a browser)" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="hub:events:write" />
-                                        <span>{% trans "Post events (CLI and agent progress reports)" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="scholar:bibtex-entries:write" />
-                                        <span>{% trans "Enrich BibTeX (look up DOIs, abstracts and citation counts)" %}</span>
-                                    </label>
-                                    {% if user.is_staff %}
-                                        {# Operator-only: grants nothing to other accounts (api_scopes._OPERATOR_ONLY). #}
-                                        <label>
-                                            <input type="checkbox" name="scopes" value="mcp" />
-                                            <span>{% trans "Operator host MCP (staff only)" %}</span>
-                                        </label>
-                                    {% endif %}
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="*" />
-                                        <span>{% trans "Full access (every permission; use only for trusted tools)" %}</span>
-                                    </label>
-                                </div>
-                                <small>{% trans "Select which parts of your account this key can access." %}</small>
+                                {# One source: the page's choices ARE the server's allowlist (services/api_key_scope_choices.py). #}
+                                {% for group in scope_groups %}
+                                    <fieldset class="scope-group">
+                                        <legend class="scope-group-title">{{ group.title }}</legend>
+                                        <div class="checkbox-group">
+                                            {% for choice in group.choices %}
+                                                <label {% if choice.detail %}title="{{ choice.detail }}"{% endif %}>
+                                                    <input type="checkbox" name="scopes" value="{{ choice.scope }}"{% if choice.checked %} checked{% endif %} />
+                                                    <span>{{ choice.label }}</span>
+                                                    <code class="scope-id">{{ choice.scope }}</code>
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    </fieldset>
+                                {% endfor %}
+                                <small>{% trans "Select which parts of your account this key can access. Pick only what the tool needs; hover a permission to see what it allows." %}</small>
                             </div>
                             <button type="submit" class="btn btn-primary">{% trans "Generate API key" %}</button>
                         </form>

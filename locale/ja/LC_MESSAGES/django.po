@@ -3996,29 +3996,14 @@ msgstr "このキーの用途がわかる名前を付けてください。"
 msgid "Permissions (Scopes)"
 msgstr "権限（スコープ）"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Full Access (All permissions)"
-msgstr "フルアクセス（すべての権限）"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgid "Operator host MCP (staff only)"
 msgstr "運用者向けホスト MCP（スタッフのみ）"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Read Projects"
-msgstr "プロジェクトの読み取り"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Write Projects"
-msgstr "プロジェクトの書き込み"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Read Scholar Data"
-msgstr "Scholar データの読み取り"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Select which parts of your account this key can access."
-msgstr "このキーでアクセスできる範囲を選択してください。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Generate API key"
@@ -10938,35 +10923,17 @@ msgstr "おかえりなさい"
 msgid "Continue with %(name)s"
 msgstr "%(name)s の作業を続ける"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgid "Read everything you can see (default)"
 msgstr "閲覧できるすべてを読み取る(既定)"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Create and edit projects"
-msgstr "プロジェクトの作成と編集"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Write project files"
-msgstr "プロジェクトファイルの書き込み"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Enrich BibTeX (look up DOIs, abstracts and citation counts)"
-msgstr "BibTeX の補完(DOI・要旨・被引用数の取得)"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Upload files"
-msgstr "ファイルのアップロード"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Manage API keys (rotate and revoke without a browser)"
-msgstr "API キーの管理(ブラウザなしで更新・無効化)"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Post events (CLI and agent progress reports)"
-msgstr "イベントの送信(CLI やエージェントの進捗報告)"
 
-#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgid "Full access (every permission; use only for trusted tools)"
 msgstr "フルアクセス(すべての権限。信頼できるツールにのみ使用)"
 
@@ -11430,3 +11397,219 @@ msgstr "お申し込みから%(n)s日間は、プランに含まれる利用ク�
 #: apps/infra/public_app/templates/public_app/pricing_partials/credits_faq.html
 msgid "Purchased credit is not refundable, except where a refund is required by law."
 msgstr "購入したクレジットは返金できません（法令により返金が必要な場合を除きます）。"
+
+# Settings > API keys: scope checkboxes derived from the admitted-operation
+# catalogue. A label is a verb template plus the catalogue resource noun
+# (msgctxt "API resource"); a noun without an entry falls back to English.
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgid "Whole account"
+msgstr "アカウント全体"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+#, python-format
+msgid "Create and edit %(resource)s"
+msgstr "%(resource)sの作成と編集"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+#, python-format
+msgid "Read %(resource)s"
+msgstr "%(resource)sの読み取り"
+
+#: apps/infra/accounts_app/templates/accounts_app/api_keys.html
+msgid "Select which parts of your account this key can access. Pick only what the tool needs; hover a permission to see what it allows."
+msgstr "このキーでアクセスできる範囲を選択してください。ツールに必要な権限だけを選び、各権限にカーソルを合わせると許可される操作を確認できます。"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "agreements"
+msgstr "評価者間一致"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "artifact openers"
+msgstr "成果物を開くアプリ"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "bibtex entries"
+msgstr "BibTeX エントリ"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "bootstrap cis"
+msgstr "ブートストラップ信頼区間"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "cache entries"
+msgstr "キャッシュ状態"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "citations"
+msgstr "引用"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "claims"
+msgstr "クレーム"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "comments"
+msgstr "コメント"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "compiles"
+msgstr "コンパイル"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "corrections"
+msgstr "多重比較補正"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "credit entries"
+msgstr "クレジット明細"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "credits"
+msgstr "クレジット"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "curated datasets"
+msgstr "キュレーション済みデータセット"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "datasets"
+msgstr "データセット"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "descriptives"
+msgstr "記述統計"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "docks"
+msgstr "API ドック"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "effect sizes"
+msgstr "効果量"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "events"
+msgstr "イベント"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "factorial anovas"
+msgstr "二元配置分散分析"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "figures"
+msgstr "図"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "files"
+msgstr "プロジェクトファイル"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "jobs"
+msgstr "ジョブ"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "normality checks"
+msgstr "正規性検定"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "paired tables"
+msgstr "対応のある分割表"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "papers"
+msgstr "論文"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "power analyses"
+msgstr "検出力分析"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "project datasets"
+msgstr "プロジェクトのデータセット"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "projects"
+msgstr "プロジェクト"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "repeated measures"
+msgstr "反復測定"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "review replies"
+msgstr "査読への返信"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "reviews"
+msgstr "査読チケット"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "robust regressions"
+msgstr "ロバスト回帰"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "spend caps"
+msgstr "利用上限額"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "submissions"
+msgstr "査読への提出"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "tests"
+msgstr "統計検定"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "tokens"
+msgstr "API キー"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "uploads"
+msgstr "アップロード"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "usage totals"
+msgstr "利用額の集計"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "users"
+msgstr "アカウント"
