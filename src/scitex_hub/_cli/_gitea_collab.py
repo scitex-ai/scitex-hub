@@ -328,7 +328,9 @@ def status(json_output):
     help="SciTeX API key (or set SCITEX_HUB_API_KEY)",
 )
 @click.option("--no-cache", is_flag=True, help="Disable cache")
-@click.option("--url", default="https://scitex.cloud", help="SciTeX Hub URL")
+@click.option(
+    "--url", envvar="SCITEX_HUB_URL", default=None, help="SciTeX Hub URL"
+)
 def enrich(input_file, output_file, api_key, no_cache, url):
     """Enrich BibTeX file with metadata.
 
@@ -340,6 +342,9 @@ def enrich(input_file, output_file, api_key, no_cache, url):
         click.echo("Error: API key required", err=True)
         click.echo("Set SCITEX_HUB_API_KEY or use --api-key", err=True)
         sys.exit(1)
+    from .._config._url import hub_url
+
+    url = hub_url(url)
     click.echo(f"Enriching: {input_file}")
     with open(input_file, "rb") as f:
         files = {"bibtex_file": f}

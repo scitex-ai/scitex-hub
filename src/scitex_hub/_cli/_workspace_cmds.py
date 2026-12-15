@@ -26,7 +26,6 @@ from ._workspace_auth import (
     get_server_url,
 )
 
-_DEFAULT_SERVER = "http://localhost:8000"
 
 # ---------------------------------------------------------------------------
 # Git helpers
@@ -123,9 +122,8 @@ def _setup_remote_and_push(server_url, username, project_name, remote_name):
     "--server",
     "-s",
     envvar="SCITEX_HUB_URL",
-    default=_DEFAULT_SERVER,
-    show_default=True,
-    help="SciTeX Hub server URL",
+    default=None,
+    help="SciTeX Hub server URL (default: $SCITEX_HUB_URL, config hub.url, or https://scitex.ai)",
 )
 @click.option(
     "--visibility",
@@ -237,9 +235,8 @@ def upload(name, description, server, visibility, remote, push, dry_run, yes):
     "--server",
     "-s",
     envvar="SCITEX_HUB_URL",
-    default=_DEFAULT_SERVER,
-    show_default=True,
-    help="SciTeX Hub server URL",
+    default=None,
+    help="SciTeX Hub server URL (default: $SCITEX_HUB_URL, config hub.url, or https://scitex.ai)",
 )
 @json_flag()
 def list_projects(server, json_output):
@@ -386,9 +383,8 @@ def sync(remote, direction, dry_run, yes):
     "--server",
     "-s",
     envvar="SCITEX_HUB_URL",
-    default=_DEFAULT_SERVER,
-    show_default=True,
-    help="SciTeX Hub server URL",
+    default=None,
+    help="SciTeX Hub server URL (default: $SCITEX_HUB_URL, config hub.url, or https://scitex.ai)",
 )
 @mutating_flags()
 def logout(server, dry_run, yes):

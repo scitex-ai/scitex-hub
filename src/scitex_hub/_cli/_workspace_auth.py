@@ -18,8 +18,10 @@ TOKEN_CACHE_PATH = local_state.runtime_path("cloud", "token.json")
 
 
 def get_server_url(server):
-    """Normalise server URL — strip trailing slash."""
-    return server.rstrip("/")
+    """The server URL — :func:`scitex_hub._config._url.hub_url`."""
+    from .._config._url import hub_url
+
+    return hub_url(server)
 
 
 def _resolve_workspace_credentials():
