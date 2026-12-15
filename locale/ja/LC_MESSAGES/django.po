@@ -11428,7 +11428,7 @@ msgid "Purchased credit is not refundable, except where a refund is required by 
 msgstr "購入したクレジットは返金できません（法令により返金が必要な場合を除きます）。"
 
 msgid "SciTeX Cloud has a free plan and two monthly plans, Academic and General. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit a monthly plan includes. Nothing is charged while you are on the free plan."
-msgstr "SciTeX Cloud には無料プランと 2 つのマンスリープラン(Academic と General)があります。従量制の処理(計算、ストレージ、転送、および統計・図・PDF ビルドなどの API 呼び出し)はクレジットから支払われます: 毎月の無料クレジット、またはマンスリープランに含まれる利用クレジットです。無料プランの間は料金は発生しません。"
+msgstr "SciTeX Cloud には無料プランと 2 つのマンスリープラン(学術プランと一般プラン)があります。従量制の処理(計算、ストレージ、転送、および統計・図・PDF ビルドなどの API 呼び出し)はクレジットから支払われます: 毎月の無料クレジット、またはマンスリープランに含まれる利用クレジットです。無料プランの間は料金は発生しません。"
 
 #, python-format
 msgid "First month free: nothing is charged until %(end)s."
@@ -11473,4 +11473,4 @@ msgid "Stripe has not confirmed the subscription yet. Refresh in a minute."
 msgstr "Stripe はまだお申し込みを確定していません。1 分後に再読み込みしてください。"
 
 msgid "Upgrade to Academic or General"
-msgstr "Academic または General にアップグレード"
+msgstr "学術プランまたは一般プランにアップグレード"
