@@ -141,11 +141,11 @@ def _send_invite_email(request, invite, link):
             f"as a {invite.get_role_display().lower()} for {invite.access_days} days.</p>"
             f'<p><a href="{link}">Open the invite</a></p>'
             "<p>You will sign in or create a free guest account first. "
-            "The link works once and expires in 7 days.</p>"
+            f"The link works once and expires in {invite.access_days} days.</p>"
         ),
         plain_content=(
             f"{inviter_text} invited you to {project_text} on SciTeX. Open: {link} "
-            "(works once, expires in 7 days)."
+            f"(works once, expires in {invite.access_days} days)."
         ),
         purpose="guest_invite",
     )
@@ -201,6 +201,11 @@ def guest_invite(request, token):
                 "project_app/guest/invite.html",
                 {
                     "state": "sign_in",
+                    # A one-time link IS the credential: whoever holds it may
+                    # join, so it may name what it opens. An e-mail invite can
+                    # only be redeemed by that address, so a forwarded or
+                    # leaked copy tells an anonymous visitor nothing.
+                    **({} if invite.email else _invite_facts(invite)),
                     "login_url": f"{reverse('auth_app:signin')}?{urlencode({'next': _invite_url(token)})}",
                     "signup_url": reverse("guest_signup", kwargs={"token": token}),
                 },
@@ -243,22 +248,33 @@ def guest_invite(request, token):
         request.session.pop(SESSION_PENDING_INVITE, None)
         return _hygiene(redirect(membership.project.get_absolute_url()))
 
-    project = invite.project
     return _hygiene(
         render(
             request,
             "project_app/guest/invite.html",
             {
                 "state": "review",
-                "project_name": project.title or project.name,
-                "inviter_name": invite.invited_by.get_full_name()
-                or invite.invited_by.username,
-                "role": invite.get_role_display(),
-                "access_days": invite.access_days,
+                **_invite_facts(invite),
                 "accept_url": _invite_url(token),
             },
         )
     )
+
+
+def _invite_facts(invite) -> dict:
+    """What the holder of a valid invite link may see before joining.
+
+    The project's display name and the inviter's display name -- never the
+    inviter's e-mail address. Shown only for a redeemable invite: invalid,
+    used and expired links get one answer with no project facts.
+    """
+    project, inviter = invite.project, invite.invited_by
+    return {
+        "project_name": project.title or project.name,
+        "inviter_name": inviter.get_full_name() or inviter.username,
+        "role": invite.get_role_display(),
+        "access_days": invite.access_days,
+    }
 
 
 def guest_signup(request, token):
