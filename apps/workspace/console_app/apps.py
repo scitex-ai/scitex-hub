@@ -11,4 +11,4 @@ class ConsoleAppConfig(AppConfig):
         from .services.jupyter_lab import _hooks  # noqa: F401
 
         # Startup report of compute uids that collide with host accounts.
-        from . import checks  # noqa: F401
+        from . import uid_checks  # noqa: F401
