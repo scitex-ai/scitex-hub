@@ -150,4 +150,24 @@ def delete(user, socket_path: str = "") -> dict:
     return _ask("env_delete", user.username, socket_path)
 
 
+def release_by_username(username: str, socket_path: str = "") -> str:
+    """Account deletion: release everything ``username`` holds, even when the
+    broker is down (its jobs are then cancelled here, by their job name)."""
+    import subprocess
+
+    from apps.workspace.console_app.services.terminal_broker.slurm_health import (
+        find_existing_jobs,
+    )
+
+    try:
+        _ask("env_delete", username, socket_path)
+        via = "broker"
+    except EnvironmentUnavailable:
+        via = "no broker"
+    left = find_existing_jobs(username)
+    for job_id in left:
+        subprocess.run(["scancel", job_id], capture_output=True, timeout=10)
+    return f"{via}; {len(left)} job(s) cancelled directly"
+
+
 # EOF

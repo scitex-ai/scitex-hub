@@ -229,9 +229,11 @@ def verify_email(s: Ctx):
         boxes.nth(i).fill(digit)
     # The page submits by itself once six digits are in; the button is the fallback.
     try:
-        page.wait_for_url(lambda u: "/verify-email" not in u, timeout=10_000)
+        page.wait_for_url(lambda u: "/verify-email" not in u, timeout=20_000)
     except Exception:  # noqa: BLE001 - still on the page: press Verify
-        page.locator("#verify-btn:enabled, button[type=submit]:enabled").first.click()
+        # Only the code form's button: the header also has submit buttons
+        # (the language switch), which a bare button[type=submit] matches.
+        page.locator("#verify-btn, form:has(.otp-digit) button[type=submit]").first.click()
         page.wait_for_url(lambda u: "/verify-email" not in u, timeout=30_000)
     s.detail = f"verified; redirected to {page.url.replace(run.base_url, '')}"
     status, me = session_json(run, page, "/api/me/")
@@ -631,7 +633,7 @@ out["account_id"] = ledger.account_for(u).pk
 
 
 @register(
-    "exec", "E02b", "Run a command from a program (compute.jobs.create)", ("E01", "B02")
+    "exec", "E02b", "Run a command from a program (compute.jobs.create)", ("B02",)
 )
 def workspace_run_api(s: Ctx):
     run = s.run

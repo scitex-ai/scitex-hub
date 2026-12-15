@@ -184,7 +184,7 @@ def run() -> Run:
 
 
 def _cleanup(r: Run) -> None:
-    """Leave nothing behind: workspace container and the throwaway account."""
+    """Leave nothing behind: the computing environment and the throwaway account."""
     if not r.manage_cmd:
         return
     try:
@@ -204,13 +204,10 @@ name = "__USERNAME__"
 assert name.startswith("golden-"), name
 out = {"user": name}
 try:
-    docker = __import__("docker")  # runs inside the hub, never imported by the suite
-    c = docker.from_env().containers.list(all=True, filters={"name": f"scitex-user-{name}"})
-    for x in c:
-        x.remove(force=True)
-    out["containers_removed"] = len(c)
+    from apps.infra.workspace_app.services.environment import release_by_username
+    out["environment"] = release_by_username(name)
 except Exception as e:
-    out["containers_error"] = type(e).__name__
+    out["environment_error"] = type(e).__name__
 U = get_user_model()
 u = U.objects.filter(username=name).first()
 if u is None:

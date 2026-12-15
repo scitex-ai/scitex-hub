@@ -31,6 +31,14 @@ from ._record import (
 logger = logging.getLogger(__name__)
 
 
+def _release_compute(username: str):
+    """Stop the user's computing environment before their files go: a running
+    allocation would otherwise outlive the account under its compute uid."""
+    from apps.infra.workspace_app.services.environment import release_by_username
+
+    return OK, release_by_username(username)
+
+
 def _snapshot(user: User) -> dict:
     from apps.infra.project_app.models import ProjectStoreTenant
 
@@ -122,6 +130,7 @@ def _execute(
             ),
         )
     _run(record, "sessions", lambda: (OK, f"{_delete_sessions(user_id)} sessions"))
+    _run(record, "compute", lambda: _release_compute(username))
     _run(record, "gitea", lambda: _purge_gitea(username, gitea_client_factory))
     _run(
         record,

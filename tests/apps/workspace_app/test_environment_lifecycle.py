@@ -408,3 +408,23 @@ def test_exec_points_programs_at_the_compute_jobs_api(client, alice):
         410,
         "/api/v1/compute/jobs",
     )
+
+
+# -- account deletion ----------------------------------------------------------
+
+
+def test_deleting_the_account_releases_the_environment(alice, served):
+    # Arrange
+    from apps.infra.accounts_app.services.account_deletion import (
+        AccountDeletionIncomplete,
+        delete_user_account,
+    )
+
+    served.run_environment_for(alice.username, started_at=time.time())
+    # Act: no Gitea here, so that later step reports the deletion incomplete.
+    try:
+        delete_user_account(alice)
+    except AccountDeletionIncomplete:
+        pass
+    # Assert
+    assert not served.holds(alice.username)
