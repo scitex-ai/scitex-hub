@@ -131,4 +131,28 @@ body. Change an example only together with its route.
         </div>
     </div>
 </section>
+<section id="url-grammar" class="api-section">
+    <h3>{% trans "How every URL reads" %}</h3>
+    <p>
+        {% blocktrans trimmed %}
+            Every operation of every SciTeX product follows one pattern, so a URL tells you what it
+            does: <code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>.
+        {% endblocktrans %}
+    </p>
+    <ul>
+        <li>{% blocktrans trimmed %}<strong>Product</strong>: its short name, <code>hub</code>, <code>writer</code>, <code>scholar</code>, <code>clew</code>, <code>live-paper</code>, <code>figrecipe</code>, <code>stats</code>, <code>dataset</code>.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<strong>Resource</strong>: a plural noun in lowercase with hyphens, written out in full: <code>projects</code>, <code>credit-entries</code>, <code>papers</code>.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<strong>Verb</strong>: the HTTP method. <code>GET</code> a resource lists it, <code>GET</code> with an id reads one, <code>POST</code> creates, <code>PATCH</code> with an id changes, <code>DELETE</code> with an id removes.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<strong>Action</strong>: a single lowercase verb, only where no method fits, always <code>POST</code>: <code>/api/v1/hub/projects/validate</code>, <code>/api/v1/hub/files/&lt;id&gt;/move</code>.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<strong>Fields</strong>: <code>snake_case</code>, with the same name in every product: <code>id</code>, <code>created_at</code>, <code>updated_at</code> (RFC 3339, UTC), <code>project</code> (<code>owner/slug</code>), <code>q</code> to search a list, <code>limit</code> and <code>cursor</code> to page through it.{% endblocktrans %}</li>
+    </ul>
+    <p>
+        {% blocktrans trimmed %}
+            The same names make the rest: the operation id is <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code>
+            (<code>hub.projects.list</code>), the key scope <code>&lt;product&gt;:&lt;resource&gt;:read</code> or
+            <code>:write</code>, and the MCP tool <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code>.
+            The <code>grammar</code> section of <code>catalog.json</code> states these rules for programs.
+        {% endblocktrans %}
+    </p>
+</section>
 {% endwith %}
