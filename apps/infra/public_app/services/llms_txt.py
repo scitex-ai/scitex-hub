@@ -94,6 +94,7 @@ def _preamble(catalog: dict, links: dict) -> list:
         "writes get an idempotency key automatically), or on the command line "
         "`scitex-sdk api call <operation_id> -p name=value`.",
         "",
+        *_grammar_lines(catalog.get("grammar")),
         "## Docs",
         "",
         f"- [Getting started]({links['getting_started']}): create a key, "
@@ -107,6 +108,55 @@ def _preamble(catalog: dict, links: dict) -> list:
         "operation's parameters and examples",
         "",
     ]
+
+
+#: Prose keys of the catalogue's ``grammar`` section, in reading order.
+_GRAMMAR_PROSE = (
+    ("package", "Package"),
+    ("resource", "Resource"),
+    ("action", "Action"),
+    ("case", "Case"),
+    ("operation_id", "Operation id"),
+    ("scope", "Scope"),
+    ("mcp_tool", "MCP tool"),
+)
+
+
+def _code_list(values) -> str:
+    return ", ".join(f"`{v}`" for v in values)
+
+
+def _grammar_lines(grammar) -> list:
+    """``## URL grammar`` from the catalogue's ``grammar`` section (SDK).
+
+    Rendered, never written here: every rule comes from the catalogue, so
+    the text follows the SDK's rules. Empty when the section is absent.
+    """
+    if not grammar:
+        return []
+    lines = ["## URL grammar", ""]
+    if grammar.get("url"):
+        lines.append(f"- URL: `{grammar['url']}`")
+    for key, label in _GRAMMAR_PROSE:
+        if grammar.get(key):
+            lines.append(f"- {label}: {grammar[key]}")
+    if grammar.get("packages"):
+        lines.append(f"- Packages: {_code_list(grammar['packages'])}")
+    verbs = grammar.get("verbs") or {}
+    if verbs:
+        lines.append(
+            "- Verbs: "
+            + "; ".join(f"`{verb}` = `{rule}`" for verb, rule in verbs.items())
+        )
+    if grammar.get("actions_in_use"):
+        lines.append(f"- Actions in use: {_code_list(grammar['actions_in_use'])}")
+    fields = grammar.get("fields") or {}
+    if fields:
+        lines.append(
+            "- Shared fields: "
+            + "; ".join(f"`{name}`: {rule}" for name, rule in fields.items())
+        )
+    return lines + [""]
 
 
 def _access(entry: dict) -> str:

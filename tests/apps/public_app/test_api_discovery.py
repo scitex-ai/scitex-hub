@@ -136,6 +136,25 @@ def test_llms_txt_lists_exactly_the_admitted_catalogue_operations():
 
 
 @pytest.mark.django_db
+def test_llms_txt_renders_the_catalogue_url_grammar():
+    # Arrange: the rules come from the catalogue's grammar section (SDK)
+    client = Client()
+    grammar = api_catalog.catalog()["grammar"]
+    wanted = [
+        grammar["url"],
+        *grammar["packages"],
+        *grammar["actions_in_use"],
+        *grammar["verbs"].values(),
+        *grammar["fields"],
+    ]
+    # Act
+    text = client.get("/llms.txt").content.decode()
+    section = text[text.index("## URL grammar") : text.index("## Docs")]
+    # Assert
+    assert [w for w in wanted if w not in section] == []
+
+
+@pytest.mark.django_db
 def test_mcp_card_and_catalog_name_the_same_host():
     # Arrange
     client = Client()
