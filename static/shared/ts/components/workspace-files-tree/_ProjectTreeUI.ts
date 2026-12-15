@@ -21,19 +21,33 @@ export function isReadOnlyMount(pane: HTMLElement): boolean {
   return pane.dataset.readOnly === "true";
 }
 
+/**
+ * Start noting whether the reader opens a file. Call it before the tree is
+ * built: the page's own file (a /blob/ link, or the README by default) opens
+ * only once the tree has loaded, and it replaced a file the reader had
+ * already tapped (iPhone report 2026-12-13).
+ */
+export function watchFileOpens(): () => boolean {
+  let opened = false;
+  document.addEventListener("file-open", () => (opened = true), { once: true });
+  return () => opened;
+}
+
 /** Expand a /tree/ folder, or reveal and open a /blob/ file. */
 export async function applyDeepLink(
   pane: HTMLElement,
   tree: WorkspaceFilesTree,
+  readerOpenedAFile: () => boolean = () => false,
 ): Promise<void> {
   const folder = pane.dataset.focusPath;
   const file = pane.dataset.openFile;
   if (folder) await tree.focusDirectory(folder, false);
-  if (!file) return;
+  if (!file || readerOpenedAFile()) return;
   await tree.expandPath(file);
   // Let every DOMContentLoaded handler finish first: the viewer registers
   // its file-open listener in its own handler (workspace-viewer/init.ts).
   window.setTimeout(() => {
+    if (readerOpenedAFile()) return;
     document.dispatchEvent(
       new CustomEvent("file-open", { detail: { path: file } }),
     );

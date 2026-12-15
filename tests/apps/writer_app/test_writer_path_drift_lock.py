@@ -48,9 +48,14 @@ from pathlib import Path
 
 import pytest
 from scitex_writer.workspace_layout import (
-    compile_script,
+    WORKSPACE_RELPATH,
     compile_script_relpath,
     workspace_dir,
+)
+
+from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
+    CONTAINER_PROJECT_ROOT,
+    build_inner_cmd,
 )
 
 # tests/apps/writer_app/<this file> -> repo root
@@ -126,7 +131,7 @@ class TestTheScanCanActuallyFail:
         planted = tmp_path / "regression.py"
         planted.write_text(
             "SCRIPT = '/workspace/"
-            + Path(compile_script("", "manuscript")).as_posix().lstrip("/")
+            + Path(WORKSPACE_RELPATH / compile_script_relpath("manuscript")).as_posix()
             + "'\n",
             encoding="utf-8",
         )
@@ -174,7 +179,7 @@ class TestTheScanCanActuallyFail:
     def test_the_script_dir_pattern_ignores_the_correct_call(self):
         # Arrange — resolving through the leaf package must NOT trip the
         # scan, otherwise the guard punishes the very fix it asks for.
-        sample = "script_path = compile_script(project_dir, doc_type)"
+        sample = "relpath = compile_script_relpath(doc_type)"
         # Act
         matched = SCRIPT_DIR_LITERAL.search(sample)
         # Assert
@@ -222,7 +227,8 @@ class TestNoSourceUnderAppsSpellsTheLayout:
             "A compile-script path is being assembled by hand. That is how "
             "full compilation shipped pointing one segment above the Writer "
             "workspace and returned 127 for every user. Call "
-            f"{LEAF_MODULE}.compile_script(project_root, doc_type) "
+            f"{LEAF_MODULE}.compile_script_relpath(doc_type) (the engine ships in "
+            "the installed scitex-writer since 2.49) "
             "instead.\nOffending lines:\n" + "\n".join(hits)
         )
 
@@ -272,31 +278,28 @@ class TestTheValuesAgreeWithTheLibrary:
         assert actual == expected
 
     @pytest.mark.parametrize("doc_type", ["manuscript", "supplementary", "revision"])
-    def test_the_script_resolves_inside_the_workspace(
+    def test_the_engine_is_pointed_at_the_workspace(
         self, tmp_path: Path, doc_type: str
     ):
-        # Arrange: both sides from the library — this asserts the CONTRACT
-        # hub relies on (the script is under the workspace, not the project
-        # root), which is exactly what the 127 proved was not being honoured
-        # by hub's hand-built path.
-        expected_parent = workspace_dir(tmp_path)
+        # Arrange: both sides from the library — the CONTRACT hub relies on
+        # is that the engine compiles the WORKSPACE, not the project root,
+        # which is exactly what the 127 proved was not being honoured.
+        workspace_dir(tmp_path).mkdir(parents=True)
+        expected = f"{CONTAINER_PROJECT_ROOT}/{WORKSPACE_RELPATH.as_posix()}"
         # Act
-        resolved = compile_script(tmp_path, doc_type)
+        argv = build_inner_cmd(tmp_path, doc_type, {})
         # Assert
-        assert resolved.is_relative_to(expected_parent)
+        assert argv[5] == expected
 
-    def test_the_script_is_not_at_the_project_root(self, tmp_path: Path):
-        # Arrange: the positive control for the test above. "Under the
-        # project root" is true of BOTH the correct path and the one that
-        # returned 127; only "not directly under it" separates them.
+    def test_the_engine_is_not_pointed_at_the_project_root(self, tmp_path: Path):
+        # Arrange: the positive control for the test above. The apptainer
+        # runner binds the project root as /workspace; compiling THAT is the
+        # shape that produced 'bash: ...: No such file or directory'.
+        workspace_dir(tmp_path).mkdir(parents=True)
         # Act
-        resolved = compile_script(tmp_path, "manuscript")
+        argv = build_inner_cmd(tmp_path, "manuscript", {})
         # Assert
-        assert resolved.parent.parent.parent != tmp_path, (
-            f"{resolved} sits at the project root. The apptainer runner "
-            "binds the project root as /workspace, so this is the shape "
-            "that produced 'bash: ...: No such file or directory'."
-        )
+        assert argv[5] != CONTAINER_PROJECT_ROOT
 
     def test_an_unknown_doc_type_is_refused(self, tmp_path: Path):
         # Arrange: the leaf refuses rather than silently compiling the
@@ -304,14 +307,14 @@ class TestTheValuesAgreeWithTheLibrary:
         refusal = pytest.raises(ValueError)
         # Act / Assert
         with refusal:
-            compile_script(tmp_path, "not-a-real-doc-type")
+            compile_script_relpath("not-a-real-doc-type")
 
     def test_the_refusal_names_the_valid_set(self, tmp_path: Path):
         # Arrange
         message = ""
         # Act
         try:
-            compile_script(tmp_path, "not-a-real-doc-type")
+            compile_script_relpath("not-a-real-doc-type")
         except ValueError as exc:
             message = str(exc)
         # Assert

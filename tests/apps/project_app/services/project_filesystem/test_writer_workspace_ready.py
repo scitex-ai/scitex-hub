@@ -4,8 +4,15 @@
 and report failure when it was absent, so a research-template project opened
 as a 404 in Writer (scitex-template#84). It now delegates to
 ``scitex_writer.ensure_workspace`` and reports ready only when the manuscript
-directory the Writer opens exists. Real directories, real scitex-writer; the
-workspaces below already carry an engine, so no template is fetched.
+directory the Writer opens exists. Real directories, real scitex-writer.
+
+Since scitex-writer 2.49 a workspace counts as complete when it carries the
+document scaffold (``01_manuscript/base.tex``); a workspace holding only
+manuscript text (``00_shared/``) gets the scaffold installed from a template
+clone. The complete workspaces below carry the scaffold, so no template is
+fetched. The not-ready one holds no manuscript content at all, which
+``ensure_workspace`` returns unchanged, so it never gains a manuscript
+directory (and nothing is fetched either).
 """
 
 from pathlib import Path
@@ -15,19 +22,18 @@ from apps.infra.project_app.services.project_filesystem.template_ops import (
 )
 
 
-def _workspace(root: Path, *, manuscript: bool) -> Path:
+def _complete_workspace(root: Path) -> Path:
     workspace = root / ".scitex" / "writer"
     (workspace / "00_shared").mkdir(parents=True)
-    (workspace / "scripts" / "shell").mkdir(parents=True)
     (workspace / "00_shared" / "title.tex").write_text("\\title{Kept}\n")
-    if manuscript:
-        (workspace / "01_manuscript" / "contents").mkdir(parents=True)
+    (workspace / "01_manuscript" / "contents").mkdir(parents=True)
+    (workspace / "01_manuscript" / "base.tex").write_text("% scaffold\n")
     return workspace
 
 
 def test_a_complete_workspace_is_reported_ready(tmp_path):
     # Arrange
-    workspace = _workspace(tmp_path, manuscript=True)
+    workspace = _complete_workspace(tmp_path)
     # Act
     ready = ensure_writer_workspace(tmp_path)
     # Assert
@@ -36,16 +42,18 @@ def test_a_complete_workspace_is_reported_ready(tmp_path):
 
 def test_readying_a_complete_workspace_keeps_the_authors_text(tmp_path):
     # Arrange
-    workspace = _workspace(tmp_path, manuscript=True)
+    workspace = _complete_workspace(tmp_path)
     # Act
     ensure_writer_workspace(tmp_path)
     # Assert
     assert (workspace / "00_shared" / "title.tex").read_text() == "\\title{Kept}\n"
 
 
-def test_a_workspace_without_a_manuscript_directory_is_not_ready(tmp_path):
+def test_a_workspace_without_manuscript_content_is_not_ready(tmp_path):
     # Arrange
-    _workspace(tmp_path, manuscript=False)
+    workspace = tmp_path / ".scitex" / "writer"
+    workspace.mkdir(parents=True)
+    (workspace / "notes.txt").write_text("not a manuscript\n")
     # Act
     ready = ensure_writer_workspace(tmp_path)
     # Assert

@@ -1,7 +1,7 @@
 """Owner-filtered browser projection of Dev's public installed skill readers."""
 
 from hashlib import sha256
-from urllib.parse import urlencode
+from scitex_sdk.app.api_catalog import skill_docs_path
 
 from .interface_catalog import _distribution_name
 from .skill_summary import skill_description_summary
@@ -38,14 +38,7 @@ def installed_skill_guides(package):
                         "description": row.get("description", ""),
                         "summary": skill_description_summary(row.get("description", "")),
                         "version": row.get("version", "unknown"),
-                        "url": "/docs/web-api/skill/?"
-                        + urlencode(
-                            {
-                                "package": owner,
-                                "namespace": namespace,
-                                "name": name,
-                            }
-                        ),
+                        "url": skill_docs_path(owner, namespace, name),
                     }
                 )
         return {"state": "available", "entries": entries}

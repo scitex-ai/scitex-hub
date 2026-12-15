@@ -11,6 +11,10 @@
  *   remembered separately from the other previewable types.
  * - A file that fails to load shows a not-found / error state, never an
  *   editor holding the error text (_file-state.ts).
+ * - Only the most recently requested file is drawn. Loads overlap (a tab
+ *   restored at page load is still fetching when the reader taps another
+ *   file); without this the slower response won and the viewer showed a
+ *   file the reader did not pick, under the tab of the one they did.
  */
 
 import { fetchTextFile, showLoadFailure, type FetchLike } from "./_file-state";
@@ -110,6 +114,8 @@ export class WorkspaceViewer {
   private fetchImpl: FetchLike;
   /** Text of the file last loaded into the editor, for the markdown render. */
   private loadedText: { path: string; content: string } | null = null;
+  /** Bumped by every load; a load that is no longer the latest draws nothing. */
+  private loadSeq = 0;
   private getFileUrl: (
     filePath: string,
     raw?: boolean,
@@ -246,12 +252,17 @@ export class WorkspaceViewer {
     }
   }
 
-  /** Load a text file into the (read-only) editor. False when it failed. */
+  /**
+   * Load a text file into the (read-only) editor. False when it failed, or
+   * when a later load superseded it before it arrived.
+   */
   private async showTextFile(filePath: string): Promise<boolean> {
+    const seq = ++this.loadSeq;
     const load = await fetchTextFile(
       this.getFileUrl(filePath, true, false),
       this.fetchImpl,
     );
+    if (seq !== this.loadSeq) return false;
     if (load.kind !== "ok") {
       if (load.kind === "error") {
         console.error(
@@ -290,7 +301,9 @@ export class WorkspaceViewer {
       "plaintext";
 
     const monaco = (window as any).monaco;
-    if (monaco || (await this.tryLazyLoadMonaco())) {
+    const monacoReady = !!monaco || (await this.tryLazyLoadMonaco());
+    if (seq !== this.loadSeq) return false;
+    if (monacoReady) {
       await this.loadIntoMonaco(content, language);
     } else {
       this.showFallbackPre(content);
@@ -299,6 +312,8 @@ export class WorkspaceViewer {
   }
 
   private async showMediaFile(filePath: string): Promise<void> {
+    // A media file supersedes any text load still in flight.
+    ++this.loadSeq;
     this.monacoContainer.style.display = "none";
     if (this.previewContainer) this.previewContainer.style.display = "none";
     this.mediaContainer.style.display = "block";

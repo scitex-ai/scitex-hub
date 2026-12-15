@@ -1,0 +1,86 @@
+.workspace-feedback-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  height: 2rem;
+  color: inherit;
+  border-radius: 0.3rem;
+}
+
+.workspace-feedback-trigger:hover {
+  background: var(--bg-hover, rgb(128 128 128 / 18%));
+}
+
+.quick-feedback,
+.quick-feedback-status {
+  color: var(--text-primary, CanvasText);
+  background: var(--bg-primary, Canvas);
+  border: 1px solid var(--border-default, GrayText);
+  border-radius: 0.65rem;
+}
+
+.quick-feedback {
+  width: min(27rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 1rem;
+}
+
+.quick-feedback::backdrop {
+  background: rgb(0 0 0 / 28%);
+}
+
+.quick-feedback-heading,
+.quick-feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.quick-feedback-heading {
+  margin-bottom: 0.75rem;
+}
+
+.quick-feedback-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.quick-feedback-heading button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0.35rem 0.5rem;
+}
+
+.quick-feedback textarea {
+  display: block;
+  width: 100%;
+  margin: 0.3rem 0 0.65rem;
+  padding: 0.45rem;
+  background: var(--bg-secondary, Canvas);
+  color: inherit;
+  border: 1px solid var(--border-default, GrayText);
+  border-radius: 0.3rem;
+  resize: vertical;
+}
+
+.quick-feedback-activity {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+.quick-feedback-status {
+  position: fixed;
+  inset: 3.2rem 1rem auto auto;
+  z-index: 1100;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}
+
+.quick-feedback-status:empty,
+.quick-feedback [role="alert"]:empty {
+  display: none;
+}

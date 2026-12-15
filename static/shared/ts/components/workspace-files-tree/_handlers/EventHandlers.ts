@@ -151,9 +151,17 @@ export class EventHandlers {
     this.onSelectFile(path, e);
     container.focus();
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.detail > 1) return;
+    // Skip only the repeat clicks of a double click on THIS file. The browser
+    // counts any two quick clicks as one double click, so a tap on a folder
+    // followed by a tap on the file inside it arrived with detail 2 and the
+    // file never opened (iPhone report 2026-12-13).
+    const repeat = e.detail > 1 && path === this.lastOpenedPath;
+    this.lastOpenedPath = path;
+    if (repeat) return;
     this.onOpenFile(path);
   }
+
+  private lastOpenedPath: string | null = null;
 
   private handleActionButton(actionBtn: HTMLElement, e: MouseEvent): void {
     e.preventDefault();

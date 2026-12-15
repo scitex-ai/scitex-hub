@@ -1,0 +1,64 @@
+"""Names from the open-review domain, and the hub's view of who acts.
+
+The concepts and rules live in ``scitex_agentic_journal.open_review``; this
+module re-exports its names and turns a hub user on a project into the
+domain's ``Viewer``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from scitex_agentic_journal import open_review as aj
+
+from apps.infra.project_app.models import IssueLabel
+
+SUBMISSION = aj.SUBMISSION
+REVIEW = aj.REVIEW
+ADDRESSED = aj.ADDRESSED
+AGENT = aj.AGENT
+HUMAN = aj.HUMAN
+TYPES = aj.TYPES
+STATUSES = aj.STATUSES
+VIAS = aj.VIAS
+ReviewError = aj.ReviewError
+
+#: Longest title the hub's ``Issue.title`` column holds.
+TITLE_COLUMN = 255
+
+
+@dataclass(frozen=True)
+class Poster:
+    """Who posts and how: ``via`` is ``human`` (browser) or ``agent`` (API key)."""
+
+    user: object
+    via: str = "human"
+    key_name: str = ""
+
+
+def viewer_of(project, user) -> aj.Viewer:
+    """The domain's ``Viewer`` for ``user`` on ``project`` (hub permissions)."""
+    authenticated = bool(getattr(user, "is_authenticated", False))
+    can_view = authenticated and bool(project.can_view(user))
+    return aj.Viewer(
+        username=user.username if authenticated else "",
+        authenticated=authenticated,
+        can_view=can_view,
+        can_edit=can_view and bool(project.can_edit(user)),
+        is_owner=project.owner_id == getattr(user, "pk", None),
+        ref=user,
+    )
+
+
+def label(project, name: str) -> IssueLabel:
+    """The project's label ``name``, created with the journal style if absent."""
+    color, description = aj.label_style(name)
+    row, _created = IssueLabel.objects.get_or_create(
+        project=project,
+        name=name,
+        defaults={"color": color, "description": description},
+    )
+    return row
+
+
+# EOF

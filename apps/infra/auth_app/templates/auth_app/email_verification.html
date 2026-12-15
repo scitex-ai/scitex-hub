@@ -7,7 +7,9 @@
     SciTeX
 {% endblock %}
 {% block auth_content %}
-    <div class="container mt-5">
+    {# No nested .container: auth_base already provides one, and the second one #}
+    {# cost 27px of side padding per edge on a phone (UX audit 2026-12-04, M13). #}
+    <div class="mt-5">
         <div class="row justify-content-center">
             <div class="col-md-6">
                 <div class="card">
@@ -47,70 +49,48 @@
                             </div>
                         </div>
                         <form id="verify-form">
+                            {# The six boxes SHRINK to fit: a fixed 6x50px + 5x10px row (350px) was #}
+                            {# wider than the card body on a 390px phone, clipping the last two boxes. #}
+                            {# Layout lives in auth.css (.otp-input-container / .otp-digit). #}
                             <div class="otp-input-container mb-4"
-                                 style="display: flex;
-                                        justify-content: center;
-                                        gap: 10px">
+                                 role="group"
+                                 aria-label="{% trans "6-digit verification code" %}">
                                 <input type="text"
                                        class="form-control otp-digit"
-                                       maxlength="1"
-                                       style="width: 50px;
-                                              height: 60px;
-                                              text-align: center;
-                                              font-size: 2rem;
-                                              font-weight: bold;
-                                              border: 2px solid var(--border-default);
-                                              border-radius: 8px" />
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       autocomplete="one-time-code"
+                                       aria-label="{% blocktrans with n=1 %}Digit {{ n }} of 6{% endblocktrans %}" />
                                 <input type="text"
                                        class="form-control otp-digit"
-                                       maxlength="1"
-                                       style="width: 50px;
-                                              height: 60px;
-                                              text-align: center;
-                                              font-size: 2rem;
-                                              font-weight: bold;
-                                              border: 2px solid var(--border-default);
-                                              border-radius: 8px" />
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       autocomplete="off"
+                                       aria-label="{% blocktrans with n=2 %}Digit {{ n }} of 6{% endblocktrans %}" />
                                 <input type="text"
                                        class="form-control otp-digit"
-                                       maxlength="1"
-                                       style="width: 50px;
-                                              height: 60px;
-                                              text-align: center;
-                                              font-size: 2rem;
-                                              font-weight: bold;
-                                              border: 2px solid var(--border-default);
-                                              border-radius: 8px" />
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       autocomplete="off"
+                                       aria-label="{% blocktrans with n=3 %}Digit {{ n }} of 6{% endblocktrans %}" />
                                 <input type="text"
                                        class="form-control otp-digit"
-                                       maxlength="1"
-                                       style="width: 50px;
-                                              height: 60px;
-                                              text-align: center;
-                                              font-size: 2rem;
-                                              font-weight: bold;
-                                              border: 2px solid var(--border-default);
-                                              border-radius: 8px" />
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       autocomplete="off"
+                                       aria-label="{% blocktrans with n=4 %}Digit {{ n }} of 6{% endblocktrans %}" />
                                 <input type="text"
                                        class="form-control otp-digit"
-                                       maxlength="1"
-                                       style="width: 50px;
-                                              height: 60px;
-                                              text-align: center;
-                                              font-size: 2rem;
-                                              font-weight: bold;
-                                              border: 2px solid var(--border-default);
-                                              border-radius: 8px" />
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       autocomplete="off"
+                                       aria-label="{% blocktrans with n=5 %}Digit {{ n }} of 6{% endblocktrans %}" />
                                 <input type="text"
                                        class="form-control otp-digit"
-                                       maxlength="1"
-                                       style="width: 50px;
-                                              height: 60px;
-                                              text-align: center;
-                                              font-size: 2rem;
-                                              font-weight: bold;
-                                              border: 2px solid var(--border-default);
-                                              border-radius: 8px" />
+                                       inputmode="numeric"
+                                       pattern="[0-9]*"
+                                       autocomplete="off"
+                                       aria-label="{% blocktrans with n=6 %}Digit {{ n }} of 6{% endblocktrans %}" />
                             </div>
                             <button type="submit" class="btn btn-primary btn-lg w-100 auth-primary-cta" id="verify-btn">{% trans "Verify Email" %}</button>
                         </form>
@@ -153,11 +133,22 @@
     otpDigits.forEach((digit, index) => {
       digit.addEventListener("input", function (e) {
         // Only allow digits
-        this.value = this.value.replace(/[^0-9]/g, "");
+        const typed = this.value.replace(/[^0-9]/g, "");
 
-        // Auto-advance to next digit
-        if (this.value && index < otpDigits.length - 1) {
-          otpDigits[index + 1].focus();
+        // More than one digit arrives when the OS fills the whole code into
+        // one box (autocomplete="one-time-code" on iOS/Android): spread it
+        // across this box and the ones after it.
+        if (typed.length > 1) {
+          for (let i = 0; i < typed.length && index + i < otpDigits.length; i++) {
+            otpDigits[index + i].value = typed[i];
+          }
+          otpDigits[Math.min(index + typed.length, otpDigits.length - 1)].focus();
+        } else {
+          this.value = typed;
+          // Auto-advance to next digit
+          if (this.value && index < otpDigits.length - 1) {
+            otpDigits[index + 1].focus();
+          }
         }
 
         // Auto-submit when all digits are filled
@@ -205,14 +196,6 @@
         if (pastedData.length === 6) {
           setTimeout(() => form.dispatchEvent(new Event("submit")), 100);
         }
-      });
-
-      digit.addEventListener("focus", function () {
-        this.style.borderColor = "var(--color-accent-fg)";
-      });
-
-      digit.addEventListener("blur", function () {
-        this.style.borderColor = "var(--border-default)";
       });
     });
 

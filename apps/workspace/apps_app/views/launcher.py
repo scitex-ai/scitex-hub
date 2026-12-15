@@ -22,6 +22,7 @@ from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.utils.translation import get_language
 
+from apps.infra.project_app.services.project_scope import find_accessible_project
 from apps.infra.project_app.services.project_utils import get_current_project
 from apps.infra.workspace_app.registry import get_all_modules
 
@@ -38,11 +39,11 @@ from .helpers import (
 )
 from .launcher_order import (
     DEFAULT_LAUNCHER_ORDER,  # noqa: F401  (re-export)
-    LAUNCHER_GROUPS,
     TRAILING_APPS,
     group_cells,
     group_of,
     group_rank,
+    launcher_groups,
 )
 from .launcher_order import default_order_value as _default_order_value
 
@@ -537,6 +538,15 @@ def launcher_context(request) -> dict:
         if request.user.is_authenticated
         else None
     )
+    # An explicitly scoped chat must never open a shell in a different project.
+    shell_project = current_project
+    project_keys = request.GET.getlist("project")
+    if request.user.is_authenticated and project_keys:
+        shell_project = (
+            find_accessible_project(request.user, project_keys[0])
+            if len(project_keys) == 1
+            else None
+        )
     apply_active_project(tiles, current_project)
     dock_apps = set(get_dock_apps(request.user)) - {APP_CREATOR_SLOT}
     grid_tiles = [tile for tile in tiles if tile["name"] not in dock_apps]
@@ -566,12 +576,13 @@ def launcher_context(request) -> dict:
         "favorite_tiles": favorite_tiles,
         # Kept in a <template> so dragging an app out of the dock can restore its tile.
         "dock_tiles": [tile for tile in tiles if tile["name"] in dock_apps],
-        "launcher_groups": LAUNCHER_GROUPS,
+        "launcher_groups": launcher_groups(),
         "installed_count": sum(1 for t in tiles if t["is_installed"]),
         "max_pins": MAX_PINNED_MODULES,
         "is_guest_launcher": False,
         "guest_role": "",
         "current_project": current_project,
+        "chat_shell_project": shell_project,
     }
 
 

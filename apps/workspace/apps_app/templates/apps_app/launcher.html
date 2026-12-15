@@ -1,8 +1,10 @@
 {% extends "global_base.html" %}
 
-{% load i18n static vite %}
+{% load i18n static vite scitex_project_picker %}
 
-{% block title %}Home{% endblock %}
+{% block title %}{% trans "Home" %}{% endblock %}
+{# body.has-app-launcher: launcher/mobile.css keys on it (no body:has()) #}
+{% block body_class %}has-app-launcher{% endblock %}
 {% block extra_css %}
     {# Linked DIRECTLY with ?v={{ build_id }}, not through launcher.css's      #}
     {# @import. An @import URL carries no cache-buster, so a phone kept the    #}
@@ -27,13 +29,15 @@
              data-active-project-id="{{ current_project.id }}"
              data-active-project-key="{{ current_project.owner.username }}/{{ current_project.slug }}"
          {% endif %}>
-        {% if current_project %}
-            <a class="launcher-active-project"
-               href="/{{ current_project.owner.username }}/{{ current_project.slug }}/"
-               aria-label="{% trans 'Open active project' %}: {{ current_project.owner.username }}/{{ current_project.slug }}">
-                <span>{% trans "Active project" %}</span>
-                <strong>{{ current_project.owner.username }}/{{ current_project.slug }}</strong>
-            </a>
+        {% if user.is_authenticated and not is_guest_launcher %}
+            {# The active project is CHANGED here, not just shown: the SDK picker #}
+            {# persists the choice (profile.last_active_repository) and then     #}
+            {# reloads with ?project=, so every tile's ?project= link is         #}
+            {# recomputed server-side for the new project.                       #}
+            <div class="launcher-active-project">
+                <span class="launcher-active-project-label">{% trans "Active project" %}</span>
+                {% scitex_project_picker scope="project" current=current_project %}
+            </div>
         {% endif %}
         {% if is_guest_launcher %}
             {# data-readonly-inline-banner marks this as the page's single, #}
@@ -61,9 +65,9 @@
         {% endif %}
         {% if first_login %}
             {# Ask which project to open — never open one for a new account. #}
-            {% include "onboarding/first_login_welcome.html" with actions=first_login.actions workspace_host=first_login.workspace_host workspace_gb=first_login.workspace_gb active_project=first_login.active_project linux_username=first_login.linux_username %}
-        {% endif %}
-        {% if first_run %}
+            {# One onboarding surface: the welcome carries the checklist itself. #}
+            {% include "onboarding/first_login_welcome.html" with actions=first_login.actions storage_tier=first_login.storage_tier workspace_gb=first_login.workspace_gb active_project=first_login.active_project %}
+        {% elif first_run %}
             {% include "apps_app/partials/first_run_checklist.html" %}
         {% endif %}
         <div class="launcher-section-head">
@@ -81,6 +85,10 @@
                 <i class="fas fa-chevron-left" aria-hidden="true"></i>
             </button>
             <div class="launcher-grid" id="launcher-grid">
+                {# While the first-login welcome is shown, an EMPTY favorites page #}
+                {# is left out: on a phone it was a screen-tall "No favorites yet" #}
+                {# under the welcome (operator onboarding review, 2026-12-05).     #}
+                {% if favorite_tiles or not first_login %}
                 <div class="launcher-page launcher-page--favorites" data-launcher-fixed-page="favorites" aria-label="{% trans 'Favorites' %}">
                     {% if favorite_tiles %}
                         <div class="launcher-group launcher-favorites-grid" role="group" aria-label="{% trans 'Favorites' %}">
@@ -94,6 +102,7 @@
                         </div>
                     {% endif %}
                 </div>
+                {% endif %}
                 {# One band per group (Foundation / Work / System, operator    #}
                 {# 2026-09-14): a 4-column grid with a soft group tint. The     #}
                 {# translated aria-label is ALSO the visible band label        #}

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""``{% page_capabilities %}`` — "What can I do here?" in the chat welcome pane.
+
+Lists the actions registered for the page the chat floats over (``ctx_path``
+of the embedded chat), or for the chat's own page. A page with no registered
+actions gets the first apps of the site instead. The rows are the same ones
+``GET /api/v1/hub/capabilities`` serves; no language model is involved.
+"""
+
+from __future__ import annotations
+
+from django import template
+from django.utils.translation import gettext as _
+
+from apps.infra.workspace_app import capabilities
+
+register = template.Library()
+
+MAX_ITEMS = 4
+MAX_APPS = 4
+
+
+def how_do_i(title: str) -> str:
+    """The question one tap on an action sends: "How do I create a project?"."""
+    task = title[:1].lower() + title[1:] if title[1:2].islower() else title
+    return _("How do I %(task)s?") % {"task": task}
+
+
+def capability_context(request) -> dict:
+    if request is None:
+        return {"capability_actions": [], "capability_apps": []}
+    path = str(request.GET.get("ctx_path") or request.path)[:200]
+    module = capabilities.current_app(path)
+    actions = []
+    if module is not None:
+        actions = capabilities.action_rows(module, 0, on_this_page=True)[:MAX_ITEMS]
+        actions = [{**row, "prompt": how_do_i(row["title"])} for row in actions]
+    apps = []
+    if not actions:
+        shown = {
+            m.name
+            for m in capabilities.public_modules()
+            if m.show_in_launcher and m.ai_hint
+        }
+        apps = [row for row in capabilities.app_rows() if row["id"] in shown]
+        apps = apps[:MAX_APPS]
+    return {"capability_actions": actions, "capability_apps": apps}
+
+
+@register.inclusion_tag(
+    "global_base_partials/page_capabilities.html", takes_context=True
+)
+def page_capabilities(context):
+    return capability_context(context.get("request"))
+
+
+# EOF

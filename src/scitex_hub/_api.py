@@ -247,10 +247,15 @@ class CloudClient:
         dict
             Compilation result with PDF URL.
         """
+        from ._mcp_tools.api import writer_endpoint
+
+        # The Writer editor compile (async: {"status": "started"}; poll
+        # /apps/writer/api/compile/status?project=owner/slug). It renders the
+        # project's claims from that project's own claim store.
         return self._request(
             "POST",
-            "/writer/api/compile/",
-            data={"project_id": project_id, "document_type": document_type},
+            writer_endpoint("compile", project_id),
+            data={"doc_type": document_type},
         )
 
     def project_list_files(self, project_id: str, path: str = "") -> dict:

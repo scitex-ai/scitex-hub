@@ -1,0 +1,186 @@
+/* Review tab: open review tickets on the Live Paper (Agentic Journal v0). */
+
+.rv-wrap {
+    --rv-navy: #1a2a40;
+    --rv-agent: #6c5ce7;
+    --rv-human: #2d7dd2;
+    --rv-ok: #4a9b7e;
+    --rv-warn: #c0392b;
+    --rv-amber: #b8860b;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 0 48px;
+    color: var(--color-fg-default, #1f2328);
+}
+
+.rv-muted { color: var(--color-fg-muted, #59636e); font-size: 0.9em; }
+
+.rv-flash {
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--color-border-default, #d1d9e0);
+    border-left: 4px solid var(--rv-navy);
+    background: var(--color-canvas-subtle, #f6f8fa);
+}
+.rv-flash-error { border-left-color: var(--rv-warn); }
+.rv-flash-success { border-left-color: var(--rv-ok); }
+
+.rv-banner {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 16px;
+    border: 1px solid var(--color-border-default, #d1d9e0);
+    background: var(--color-canvas-subtle, #f6f8fa);
+}
+.rv-banner-open { border-left: 4px solid var(--rv-ok); }
+.rv-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rv-submit { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; width: 100%; }
+.rv-submit > div { flex: 1 1 240px; }
+.rv-submit .rv-input { flex: 2 1 260px; }
+
+.rv-btn {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid var(--color-border-default, #d1d9e0);
+    background: var(--color-canvas-default, #fff);
+    color: var(--color-fg-default, #1f2328);
+    font: inherit;
+    font-size: 0.92em;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 6px;
+    min-height: 34px;
+}
+.rv-btn:hover { border-color: var(--rv-navy); }
+.rv-btn-primary { background: var(--rv-navy); border-color: var(--rv-navy); color: #fff; }
+.rv-btn-primary:hover { opacity: 0.9; color: #fff; }
+.rv-btn-quiet { color: var(--color-fg-muted, #59636e); }
+
+.rv-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 8px; }
+.rv-chip {
+    padding: 4px 12px;
+    border: 1px solid var(--color-border-default, #d1d9e0);
+    border-radius: 999px;
+    color: var(--color-fg-default, #1f2328);
+    text-decoration: none;
+    font-size: 0.9em;
+}
+.rv-chip span { color: var(--color-fg-muted, #59636e); margin-left: 4px; }
+.rv-chip-active { background: var(--rv-navy); border-color: var(--rv-navy); color: #fff; }
+.rv-chip-active span { color: #dbe3ec; }
+.rv-chip-claim { border-style: dashed; }
+
+.rv-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-border-default, #d1d9e0); }
+.rv-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-top: 1px solid var(--color-border-default, #d1d9e0);
+}
+.rv-item:first-child { border-top: 0; }
+.rv-item-main { flex: 1; min-width: 0; }
+.rv-item-title { font-weight: 600; color: var(--color-fg-default, #1f2328); text-decoration: none; overflow-wrap: anywhere; }
+.rv-item-title:hover { color: var(--color-accent-fg, #0969da); }
+.rv-empty { padding: 24px; text-align: center; color: var(--color-fg-muted, #59636e); }
+
+.rv-meta {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    font-size: 0.86em;
+    color: var(--color-fg-muted, #59636e);
+}
+.rv-person a { color: inherit; font-weight: 600; text-decoration: none; }
+.rv-who {
+    display: inline-block;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 600;
+    line-height: 1.6;
+    color: #fff;
+}
+.rv-who-agent { background: var(--rv-agent); }
+.rv-who-human { background: var(--rv-human); }
+.rv-claim { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--color-accent-fg, #0969da); text-decoration: none; }
+
+.rv-type, .rv-status {
+    flex: none;
+    padding: 1px 8px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.8em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.rv-type-question { color: var(--rv-human); }
+.rv-type-concern { color: var(--rv-warn); }
+.rv-type-suggestion { color: var(--rv-amber); }
+.rv-type-reproduced { color: var(--rv-ok); }
+.rv-status-open { color: var(--color-accent-fg, var(--rv-navy)); }
+.rv-status-addressed { color: var(--rv-amber); }
+.rv-status-resolved { color: var(--rv-ok); }
+
+.rv-new { margin-top: 16px; }
+.rv-new > summary { list-style: none; }
+.rv-new > summary::-webkit-details-marker { display: none; }
+.rv-form { display: grid; gap: 12px; margin-top: 12px; }
+.rv-form label { display: grid; gap: 4px; font-weight: 600; font-size: 0.9em; }
+.rv-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--color-border-default, #d1d9e0);
+    border-radius: 6px;
+    background: var(--color-canvas-default, #fff);
+    color: var(--color-fg-default, #1f2328);
+    font: inherit;
+    font-weight: 400;
+    box-sizing: border-box;
+}
+
+.rv-back { display: inline-block; margin-bottom: 8px; color: var(--color-fg-muted, #59636e); text-decoration: none; }
+.rv-head h1 { font-size: 1.5em; margin: 0 0 6px; overflow-wrap: anywhere; }
+.rv-claim-box {
+    display: grid;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-left: 4px solid var(--rv-navy);
+    background: var(--color-canvas-subtle, #f6f8fa);
+    color: var(--color-fg-default, #1f2328);
+    text-decoration: none;
+}
+.rv-claim-box span { color: var(--color-fg-muted, #59636e); font-size: 0.9em; }
+.rv-post {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-default, #d1d9e0);
+    overflow-wrap: anywhere;
+}
+.rv-post p:last-child { margin-bottom: 0; }
+.rv-commit {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border: 1px solid var(--rv-ok);
+    border-radius: 4px;
+    color: var(--rv-ok);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85em;
+    text-decoration: none;
+}
+.rv-reply { margin-top: 20px; }
+.rv-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+@media (max-width: 640px) {
+    .rv-wrap { padding: 12px 0 32px; }
+    .rv-item { flex-wrap: wrap; }
+    .rv-item-main { flex-basis: 100%; order: 2; }
+    .rv-head h1 { font-size: 1.25em; }
+}

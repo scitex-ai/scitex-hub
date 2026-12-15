@@ -71,6 +71,7 @@ SHELL := /bin/bash
 	setup \
 	test \
 	test-e2e \
+	critical-path \
 	test-e2e-headed \
 	test-e2e-specific \
 	sync-tests \
@@ -200,6 +201,12 @@ ifdef ENV
     # a target does not cd into DOCKER_DIR first. Mirrors compose_env.sh
     # (card hub-make-rebuild-drops-env-file).
     COMPOSE_CMD := docker compose --env-file $(CURDIR)/$(DOCKER_BASE_DIR)/envs/.env.prod
+    # JupyterLab, in the prod window only: JUPYTER=1 adds the helper-socket
+    # override for django/celery_worker and starts the `jupyter` profile
+    # (docker_prod/docker-compose.jupyter.yml, review N4). Mirrors compose_env.sh.
+    ifeq ($(JUPYTER),1)
+      COMPOSE_CMD := $(COMPOSE_CMD) -f docker-compose.yml -f docker-compose.jupyter.yml --profile jupyter
+    endif
   endif
   # Export SCITEX_ENV for docker-compose to use in env_file selection
   export SCITEX_ENV := $(ENV)
@@ -733,6 +740,16 @@ test: validate
 test-e2e: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests ($(ENV))...$(NC)"
 	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest tests/e2e/ -v
+
+# Onboarding critical path: landing -> demo -> sign-up -> project -> apps -> API key.
+# Runs on the host against any reachable hub; see docs/product/CRITICAL_PATH_UX_CHECKLIST.md.
+# Screenshots: GITIGNORED/e2e_screenshots/critical-path/
+SCITEX_BASE_URL ?= http://127.0.0.1:8000
+critical-path:
+	@echo -e "$(CYAN)🧭 Walking the onboarding critical path on $(SCITEX_BASE_URL)...$(NC)"
+	@SCITEX_BASE_URL=$(SCITEX_BASE_URL) SCITEX_E2E_PROJECT=$(SCITEX_E2E_PROJECT) \
+		python -m pytest $(CURDIR)/tests/e2e/playwright/test_critical_path.py \
+		--browser chromium -v --tb=short -o "addopts="
 
 test-e2e-headed: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests with browser visible ($(ENV))...$(NC)"

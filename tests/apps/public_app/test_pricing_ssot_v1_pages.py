@@ -4,10 +4,12 @@
 
 Operator decisions of 2026-09-14, with self-hosted licensing updated
 2026-11-16, pinned here against the RENDERED pages:
-- prices are USD (Cloud Academic $19/mo, Cloud Standard $39/mo, Self-Hosted
-  Enterprise License by consultation, Setup from $2,000, Maintenance from
-  $650/mo, Custom Development from $1,300/project, Consulting from $65/hr) and
-  32 GB Cool storage is included;
+- prices are USD (Self-Hosted Enterprise License by consultation, Setup from
+  $2,000, Maintenance from $650/mo, Custom Development from $1,300/project,
+  Consulting from $65/hr). The paid Cloud plans ($19/$39 a month) stay in the
+  catalogue but are not published while subscriptions are off (operator
+  2026-11-29 / 2026-12-04: one free plan plus prepaid credits), and the free
+  plan's storage is the enforced quota (plan_facts);
 - no JPY price band, and no retired early-adopter strikethrough;
 - tier names only (Hot / Warm / Cool / Cold), never an internal hardware name;
 - unbuilt features (compute credit, spending cap, compute billing) carry a
@@ -26,22 +28,15 @@ from django.utils import translation
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 SSOT_USD_PRICES = (
-    "$19/mo",
-    "$39/mo",
     "On request",
     "from $2,000",
     "from $650/mo",
     "from $1,300/project",
     "from $65/hr",
-    "32 GB",
 )
 STORAGE_TIERS = ["Hot", "Warm", "Cool", "Cold"]
 JPY_BAND = re.compile(r"¥\s?\d|\d[\d,]*\s?円|\d+\s?万円")
 HARDWARE_NAME = re.compile(r"NAS-\d|NVMe", re.IGNORECASE)
-JA_COMING_SOON_ITEMS = (
-    "計算クレジット $10 / 請求サイクル（近日提供）",
-    "月間の利用上限を利用者が設定（近日提供）",
-)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -87,11 +82,13 @@ def test_page_shows_every_ssot_usd_price(client, page_name):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("page_name", ["pricing", "tokushoho_en"])
-def test_page_states_the_trial_includes_32_gb_storage(client, page_name):
-    # Arrange — operator decision 2026-11-27: the 30-day trial's storage is
-    # 32 GB, the same as Academic and Standard (was 10 GB); $3 credit unchanged.
-    current = "30-day free trial with 32 GB Cool storage and a $3 trial compute credit"
-    retired = "free trial with 10 GB"
+def test_page_states_the_free_plan_storage_and_no_trial(client, page_name):
+    # Arrange — operator decision 2026-12-04: one free plan, whose storage is
+    # the enforced quota; the 30-day trial is retired with subscriptions.
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    current = f"{plan_facts().storage_gb} GB Cool storage included"
+    retired = "free trial"
     # Act
     visible = _visible(_get(client, page_name))
     # Assert
@@ -149,11 +146,7 @@ def test_storage_is_described_by_tier_names_never_hardware(client, page_name):
 @pytest.mark.django_db
 def test_pricing_page_labels_unbuilt_features_coming_soon(client):
     # Arrange
-    needles = (
-        "$10 compute credit per billing cycle (Coming soon)",
-        "Monthly spending cap set by the user (Coming soon)",
-        "trial compute credit (credit: Coming soon)",
-    )
+    needles = ("Subscribing and card payment are coming soon",)
     # Act
     html = _get(client, "pricing")
     compute_badge = re.search(
@@ -170,7 +163,7 @@ def test_pricing_page_labels_unbuilt_features_coming_soon(client):
 @pytest.mark.parametrize("page_name", ["services", "tokushoho"])
 def test_japanese_pages_label_unbuilt_features_kinjitsu_teikyo(client, page_name):
     # Arrange
-    needles = JA_COMING_SOON_ITEMS + ("計算資源の課金",)
+    needles = ("計算資源の課金",)
     # Act
     html = _get(client, page_name, "ja")
     # Assert

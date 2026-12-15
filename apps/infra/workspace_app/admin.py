@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-11-14 17:45:00 (ywatanabe)"
 # File: ./apps/workspace_app/admin.py
 
 from django.contrib import admin
 from django.contrib import messages
-from .models import UserWorkspace
+from .models import UserWorkspace, WorkspaceFeedback
 
 # Temporarily disabled due to missing docker dependency
 try:
@@ -133,6 +132,19 @@ class UserWorkspaceAdmin(admin.ModelAdmin):
         manager = UserContainerManager()
         stopped = manager.cleanup_idle_containers(idle_minutes=30)
         messages.success(request, f"Stopped {stopped} idle container(s)")
+
+
+
+
+@admin.register(WorkspaceFeedback)
+class WorkspaceFeedbackAdmin(admin.ModelAdmin):
+    list_display = ("kind", "author", "created_at")
+    list_filter = ("kind", "created_at")
+    search_fields = ("author__username", "message")
+    readonly_fields = ("author", "kind", "message", "recent_activity", "created_at")
+
+    def has_add_permission(self, request):
+        return False
 
 
 # EOF

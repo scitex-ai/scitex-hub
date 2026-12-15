@@ -53,7 +53,7 @@ _SAME_IN_BOTH = re.compile(
     r"(?<![A-Za-z])(SciTeX|Minimal|Full|GitHub|GitLab|Gitea|Google|ORCID|HPC|SSH|SSHFS|TRIP|"
     r"HTTPS|URL|JSON|YAML|Font Awesome|FA|Git|Writer|Scholar|Code|Viz|App Maker|"
     r"AGPL|GPL|MIT|Apache|BSD|MPL|Proprietary|Clause|TensorBoard|Jupyter|CLI|"
-    r"Cloud|Academic|pip|Python|scitex\.ai|username|OEM)(?![A-Za-z])"
+    r"Cloud|Academic|pip|Python|scitex\.ai|username|OEM|GB)(?![A-Za-z])"
 )
 _LATIN_WORD = re.compile(r"[A-Za-z]{2,}")
 

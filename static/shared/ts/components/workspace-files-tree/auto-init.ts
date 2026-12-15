@@ -15,6 +15,7 @@ import { initSortToggle } from "./_SortToggle";
 import {
   applyDeepLink,
   isReadOnlyMount,
+  watchFileOpens,
   wireEmptyState,
 } from "./_ProjectTreeUI";
 import {
@@ -146,6 +147,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
     // Initialize tree if project is already selected
     if (slug && username) {
       const onFileSelect = window.scitexOnFileSelect || (() => {});
+      const readerOpenedAFile = watchFileOpens();
 
       const readOnly = isReadOnlyMount(pane);
       const tree = new WorkspaceFilesTree({
@@ -165,7 +167,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         ownerUsername: username,
         projectSlug: slug,
       });
-      void applyDeepLink(pane, tree);
+      void applyDeepLink(pane, tree, readerOpenedAFile);
 
       initHiddenFilesToggle(tree);
       initGitStatusToggle(tree);

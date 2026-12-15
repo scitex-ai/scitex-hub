@@ -298,7 +298,8 @@ def test_verified_user_gets_ten_atomic_reservations_and_idempotent_replay():
         "category": "quota_reached",
         "remaining": 0,
         "reset_at": "2026-09-18T00:00:00Z",
-        "model": "deepseek/deepseek-chat",
+        # Users see the allowance's name, never the provider/model id.
+        "model": "SciTeX AI",
         "total": 10,
         "state": "exhausted",
     }
@@ -576,6 +577,7 @@ def test_provider_adapter_uses_exact_configured_model_without_fallback(monkeypat
         result = litellm_provider_call(
             config,
             json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
+            api_base="https://example.invalid/v1",
         )
 
     assert result.text == "answer"
@@ -613,6 +615,7 @@ def test_provider_adapter_refuses_a_call_above_the_reserved_cost(monkeypatch):
                 json.dumps(
                     {"messages": [{"role": "user", "content": "expensive"}]}
                 ).encode(),
+                api_base="https://example.invalid/v1",
             )
 
     assert calls == []
@@ -654,7 +657,7 @@ def test_provider_adapter_bounds_input_before_token_count_or_dispatch(monkeypatc
         ]
         for body in bad_bodies:
             with pytest.raises(ProviderPreDispatchError):
-                litellm_provider_call(config, body, "dispatch-id")
+                litellm_provider_call(config, body, "dispatch-id", api_base="https://example.invalid/v1")
 
     assert token_calls == []
     assert dispatch_calls == []
@@ -695,6 +698,7 @@ def test_provider_adapter_passes_bounded_timeout_without_fake_provider_idempoten
             load_funded_chat_config(),
             json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
             "dispatch-id",
+            api_base="https://example.invalid/v1",
         )
 
     assert calls[0]["timeout"] == 17
@@ -754,6 +758,7 @@ def test_provider_adapter_transport_never_leaks_internal_dispatch_identity(monke
             load_funded_chat_config(),
             json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
             "internal-dispatch-key-must-not-leak",
+            api_base="https://example.invalid/v1",
         )
 
     assert result.text == "ok"
@@ -801,6 +806,7 @@ def test_provider_adapter_rejects_invalid_actual_cost_after_dispatch(
                 load_funded_chat_config(),
                 json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
                 "dispatch-id",
+                api_base="https://example.invalid/v1",
             )
 
 

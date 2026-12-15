@@ -9,6 +9,8 @@
     <style>
         .x2pdf {
             box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
             max-width: 760px;
             margin: 0 auto;
             padding: 20px 16px 40px;
@@ -20,10 +22,7 @@
         .x2pdf *::before,
         .x2pdf *::after { box-sizing: border-box; }
 
-        .x2pdf-back { font-size: 13px; color: var(--workspace-text-link, var(--color-primary)); text-decoration: none; }
-        .x2pdf-head { margin: 8px 0 18px; }
-        .x2pdf-head h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
-        .x2pdf-head p { margin: 0; font-size: 13px; color: var(--workspace-text-secondary, var(--text-secondary)); line-height: 1.5; }
+        .x2pdf.stx-tool .stx-tool-head { padding: 0 0 16px; }
 
         .x2pdf-card {
             background: var(--workspace-bg-secondary, var(--bg-surface));
@@ -113,7 +112,7 @@
         .x2pdf-btn.primary {
             background: var(--color-primary, #4a6fa5);
             border-color: var(--color-primary, #4a6fa5);
-            color: var(--text-on-primary, #fff);
+            color: var(--color-fg-on-emphasis, var(--text-inverse));
         }
 
         .x2pdf-btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--color-primary, #4a6fa5); }
@@ -177,22 +176,17 @@
 
         @media (max-width: 480px) {
             .x2pdf { padding: 12px 12px 32px; }
-            .x2pdf-head h1 { font-size: 19px; }
             .x2pdf-url .x2pdf-btn { flex: 1 1 100%; }
             .x2pdf-actions .x2pdf-btn { flex: 1 1 calc(50% - 4px); }
             .x2pdf-preview { height: 60vh; }
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="x2pdf">
-        {% if not embed %}
-            <a class="x2pdf-back" href="{% url 'tools_app:tools' %}">← {% trans "Back to Tools" %}</a>
-        {% endif %}
-        <div class="x2pdf-head">
-            <h1>X2PDF</h1>
-            <p>{% trans "Drop any file, or paste a web page URL, and get a PDF back. Conversion is best effort and runs on SciTeX servers." %}</p>
-        </div>
+    <div class="x2pdf stx-tool" data-stx-needs-js>
+        {% trans "Turn a file or a web page into a PDF." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title="X2PDF" lead=stx_lead %}
         {% csrf_token %}
         <div class="x2pdf-card">
             <div id="x2pdfDrop" class="x2pdf-drop" role="button" tabindex="0">
@@ -384,5 +378,8 @@
 
     $('x2pdfResetBtn').addEventListener('click', () => { reset(); urlInput.value = ''; });
   })();
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

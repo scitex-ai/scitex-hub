@@ -91,10 +91,4 @@
       content="{% block twitter_description %}{% firstof OG_DESCRIPTION_OVERRIDE OG_DESCRIPTION %}{% endblock %}" />
 <meta name="twitter:image"
       content="{% block twitter_image %}https://scitex.ai/static/shared/images/scitex-og-image.png{% endblock %}" />
-<!-- Umami Analytics (privacy-focused, no cookies) -->
-{% if UMAMI_WEBSITE_ID %}
-    <script defer
-            src="{{ UMAMI_SCRIPT_URL|default:'https://cloud.umami.is/script.js' }}"
-            data-stx-resource-role="analytics"
-            data-website-id="{{ UMAMI_WEBSITE_ID }}"></script>
-{% endif %}
+{# No Umami tag here: global_base.html carries the single include (tests/templates/test_umami_script_included_once.py). #}

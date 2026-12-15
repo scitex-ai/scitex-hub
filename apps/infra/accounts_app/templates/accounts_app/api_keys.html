@@ -22,7 +22,7 @@
                         {% blocktrans trimmed %}
                             API keys for programmatic access to SciTeX Hub.
                             Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.)
-                            to <strong>https://scitex.ai/mcp</strong> for AI-powered scientific tools.
+                            to <strong>{{ mcp_url }}</strong> for AI-powered scientific tools.
                         {% endblocktrans %}
                     </p>
                 </div>
@@ -37,7 +37,7 @@
   "mcpServers": {
     "scitex": {
       "type": "streamable-http",
-      "url": "https://scitex.ai/mcp",
+      "url": "{{ mcp_url }}",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
@@ -92,24 +92,36 @@
                                 <label>{% trans "Permissions (Scopes)" %}</label>
                                 <div class="checkbox-group">
                                     <label>
-                                        <input type="checkbox" name="scopes" value="*" checked />
-                                        <span>{% trans "Full Access (All permissions)" %}</span>
+                                        <input type="checkbox" name="scopes" value="*:read" checked />
+                                        <span>{% trans "Read everything you can see (default)" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:projects:write" />
+                                        <span>{% trans "Create and edit projects" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:files:write" />
+                                        <span>{% trans "Write project files" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:uploads:write" />
+                                        <span>{% trans "Upload files" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:tokens:write" />
+                                        <span>{% trans "Manage API keys (rotate and revoke without a browser)" %}</span>
+                                    </label>
+                                    <label>
+                                        <input type="checkbox" name="scopes" value="hub:events:write" />
+                                        <span>{% trans "Post events (CLI and agent progress reports)" %}</span>
                                     </label>
                                     <label>
                                         <input type="checkbox" name="scopes" value="mcp" />
                                         <span>{% trans "MCP tools (connect Claude Desktop / Claude Code)" %}</span>
                                     </label>
                                     <label>
-                                        <input type="checkbox" name="scopes" value="project:read" />
-                                        <span>{% trans "Read Projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="project:write" />
-                                        <span>{% trans "Write Projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="scholar:read" />
-                                        <span>{% trans "Read Scholar Data" %}</span>
+                                        <input type="checkbox" name="scopes" value="*" />
+                                        <span>{% trans "Full access (every permission; use only for trusted tools)" %}</span>
                                     </label>
                                 </div>
                                 <small>{% trans "Select which parts of your account this key can access." %}</small>
@@ -198,7 +210,8 @@
                 </details>
                 <p class="api-docs-link">
                     {% url 'public_app:api_docs' as api_docs_url %}
-                    {% blocktrans trimmed %}See <a href="{{ api_docs_url }}">Web API docs</a> for usage examples.{% endblocktrans %}
+                    <a href="{{ api_docs_url }}#getting-started" class="btn btn-outline-primary btn-sm"><i class="fas fa-book" aria-hidden="true"></i> {% trans "Getting Started: your first API call" %}</a>
+                    <span>{% trans "Create a key, check it with one curl, then search papers or connect an agent over MCP." %}</span>
                 </p>
             </main>
         </div>

@@ -10,11 +10,13 @@ Provides RESTful endpoints for creating, listing, and managing API keys.
 import json
 import logging
 from datetime import timedelta
-from django.http import JsonResponse
-from django.views.decorators.http import require_http_methods
+
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.utils import timezone
-from apps.infra.accounts_app.models import APIKey
+from django.views.decorators.http import require_http_methods
+
+from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 
 logger = logging.getLogger(__name__)
 
@@ -116,12 +118,18 @@ def create_api_key(request):
 
     # Create the key
     try:
-        api_key, full_key = APIKey.create_key(
-            user=request.user,
-            name=name,
-            scopes=scopes,
-            expires_at=expires_at,
-        )
+        try:
+            api_key, full_key = APIKey.create_key(
+                user=request.user,
+                name=name,
+                scopes=scopes,
+                expires_at=expires_at,
+            )
+        except APIKeyLimitReached:
+            return JsonResponse(
+                {"success": False, "error": APIKey.limit_message(request.user)},
+                status=409,
+            )
 
         return JsonResponse(
             {

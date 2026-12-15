@@ -17,12 +17,13 @@ from typing import Optional
 from django.db.models import Q
 from scitex_sdk.ui.project_scope import ProjectEntry
 
-from ..scope_capabilities import ScopeCapabilityProjectProvider
-
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 
+from ..scope_capabilities import ScopeCapabilityProjectProvider
+
 PROJECT_QUERY_PARAM = "project"
+PREPARING_REASON = "Still being set up"
 
 
 def project_key(project: Project) -> str:
@@ -65,7 +66,9 @@ def remember_last_visited(user, project: Project) -> None:
     profile.save(update_fields=["last_active_repository"])
 
 
-def resolve_scoped_project(request, explicit: Optional[str] = None) -> Optional[Project]:
+def resolve_scoped_project(
+    request, explicit: Optional[str] = None
+) -> Optional[Project]:
     """The project a project-scope app opens: explicit URL project, else last visited."""
     user = request.user
     if explicit is None:
@@ -88,7 +91,9 @@ def project_for_scope_app(request) -> Optional[Project]:
     if project is None:
         project = get_current_project(request)
         # The leaf picker shows the provider's last visited project as current.
-        if project is not None and find_accessible_project(request.user, project_key(project)):
+        if project is not None and find_accessible_project(
+            request.user, project_key(project)
+        ):
             remember_last_visited(request.user, project)
     return project
 
@@ -110,14 +115,24 @@ class HubProjectProvider:
         return project_key(project)
 
     def list_projects(self, request) -> list[ProjectEntry]:
-        return [
-            ProjectEntry(
-                id=project_key(project),
-                name=project.name,
-                detail=project.owner.username,
+        from .project_readiness import is_preparing
+
+        entries = []
+        for project in accessible_projects(request.user):
+            # Listed but not offered while its creation is still running.
+            preparing = is_preparing(project)
+            entries.append(
+                ProjectEntry(
+                    id=project_key(project),
+                    # The identifier, as on GitHub; the optional readable
+                    # title is the small secondary line.
+                    name=f"{project.owner.username}/{project.name}",
+                    detail=project.title,
+                    disabled=preparing,
+                    disabled_reason=PREPARING_REASON if preparing else "",
+                )
             )
-            for project in accessible_projects(request.user)
-        ]
+        return entries
 
     def last_visited(self, request) -> Optional[str]:
         project = last_visited_project(request.user)
@@ -179,7 +194,7 @@ class HubProjectStorage:
     scitex-stats PR 113): the app imports the dotted path, instantiates the class with
     no arguments, then asks per request. Deliberately separate from
     :class:`HubProjectProvider` — that one is a picker, and its ``ProjectEntry.detail``
-    is the owner's username, display metadata that must never be read as a path.
+    is the project's readable title, display metadata that must never be read as a path.
 
     Two rules, both fail-closed:
 
