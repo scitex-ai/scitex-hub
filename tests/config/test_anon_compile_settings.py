@@ -147,7 +147,10 @@ def test_the_anon_profile_parses_through_the_sdk_tier(settings, load_tier):
     ) == (True, 60.0, 10, 1)
 
 
+@pytest.mark.django_db
 def test_an_anonymous_compile_is_refused_while_the_flag_is_off(settings, load_tier):
+    # The admission checks the monthly free-usage cap first, which reads the
+    # credit ledger (an empty ledger is under the cap).
     # Arrange
     settings.ANON_COMPILE = load_tier().ANON_COMPILE
     # Act
