@@ -196,12 +196,15 @@ def _env_int(name: str, default: int | None) -> int | None:
 
 #: Per-class buckets (§12.3). Anonymous callers (no key) get a small per-IP
 #: allowance (operator decision 2026-11-29, option A: light operations only;
-#: more needs an account and a key; free credits are per verified account).
+#: more needs an account and a key; free credits are per verified account):
+#: 60 calls an hour per address (operator decision 2026-12-15). The pricing
+#: pages print this setting; it is the only copy of the number.
 #: Deploy configuration, overridable per environment without a code change.
 SCITEX_API_RATE_BUCKETS = {
     "public": {
-        "per_minute": _env_int("SCITEX_HUB_API_ANON_PER_MINUTE", 30),
-        "per_day": _env_int("SCITEX_HUB_API_ANON_PER_DAY", 1_000),
+        "per_minute": _env_int("SCITEX_HUB_API_ANON_PER_MINUTE", None),
+        "per_hour": _env_int("SCITEX_HUB_API_ANON_PER_HOUR", 60),
+        "per_day": _env_int("SCITEX_HUB_API_ANON_PER_DAY", None),
     },
     "member": {
         "per_minute": _env_int("SCITEX_HUB_API_MEMBER_PER_MINUTE", 120),
