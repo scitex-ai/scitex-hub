@@ -75,7 +75,7 @@ Some of the processors in section 5 are in the United States. Under their contra
 
 As required by Article 28(3) of the APPI, at least once a year we check, through the contracts and public information, how the processors carry out these measures and whether any foreign system could affect them. On request, we will tell you how this system is maintained and summarise the measures.
 
-When you use an AI feature, the name and country of its AI model provider are shown on that feature's screen. Sending content to a provider for which you configured your own API key is done on your own instruction.
+On request to the contact in section 14, we will tell you the name and country of the AI model provider used by an AI feature. Sending content to a provider for which you configured your own API key is done on your own instruction.
 
 ## 7. Security measures {#security}
 

@@ -57,9 +57,8 @@ If you find a vulnerability in the Service, please do not exploit it; report it 
 
 1. You keep all rights to the data, code, documents and other content you upload to or create on the Service ("User Content").
 2. You grant us, free of charge, the right to copy, store, process and transmit User Content to the extent needed to provide, maintain and protect the Service (including backups, incident response and investigation of misuse). Content you set to public is shown to other users and third parties according to that setting.
-3. We do not use User Content to train machine-learning models without your consent.
-4. You warrant that you have the rights needed to grant the licence in this Article.
-5. Where required by law, where content may breach Article 6, or where a third party claims that its rights are infringed, we may review User Content, make it private or remove it to the extent necessary.
+3. You warrant that you have the rights needed to grant the licence in this Article.
+4. Where required by law, where content may breach Article 6, or where a third party claims that its rights are infringed, we may review User Content, make it private or remove it to the extent necessary.
 
 ## Article 8 (Plans and charges) {#plans}
 
@@ -77,8 +76,8 @@ All prices are shown in US dollars{% if tax_included %}, tax included{% endif %}
 {% for plan in paid_plans %}- **{{ plan.name }}**: {{ plan.price }} per month{% if tax_included %} (tax included){% endif %}. Includes {{ plan.storage_gb }} GB of storage and {{ plan.credit }} of usage credit each month. The first {{ plan.trial_days }} days are free. The monthly cap on usage beyond the included credit defaults to {{ plan.cap_default }} and can be set up to {{ plan.cap_max }}.{% if plan.academic %} For people affiliated with a university or research institution (students, graduate students, faculty and researchers), verified by their institutional email address.{% endif %}
 {% endfor %}
 1. A credit card is required to subscribe.
-2. If you cancel during the free period, you are not charged. If you do not cancel before the free period ends, the paid monthly subscription starts on the day the free period ends and the first monthly fee is charged to your card. The subscription then renews automatically on the same day each month, and each month's fee is charged in advance, until you cancel. We will email you at least 7 days before the free period ends.
-3. You can cancel at any time in your account's billing settings. Cancelling stops the next renewal; you can keep using the plan until the end of the period you have paid for. There are no pro-rata refunds.
+2. If you cancel during the free period, you are not charged. If you do not cancel before the free period ends, the paid monthly subscription starts on the day the free period ends and the first monthly fee is charged to your card. The subscription then renews automatically on the same day each month, and each month's fee is charged in advance, until you cancel.
+3. You can cancel at any time in your account's billing settings or by emailing {{ contact_email }}. Cancelling stops the next renewal; you can keep using the plan until the end of the period you have paid for. There are no pro-rata refunds.
 4. Usage beyond the included credit is charged at the metered rates on the pricing page and added to the next bill. It is limited by a monthly cap that you set within the range above; when the cap is reached, further metered processing stops. Work already running continues for up to {{ running_grace_minutes }} minutes after the notice, and that time is charged.
 5. The monthly included credit does not roll over.
 6. If a payment fails, we will email you. If payment is not confirmed within {{ payment_grace_days }} days, we may restrict paid features.
@@ -131,7 +130,7 @@ Card payments are processed by our payment processor, Stripe. We do not store ca
 ## Article 13 (Warranties) {#warranty}
 
 1. The Service is provided in the state in which it is offered. We do not guarantee that the Service will be uninterrupted or error-free, fit for a particular purpose, or that computed results are correct. This does not apply where we act intentionally or with gross negligence, or where the law does not allow a warranty to be excluded.
-2. We follow information-security practices aligned with ISO/IEC 27001 but are not certified under that standard, and we do not guarantee complete security.
+2. We take reasonable security measures but do not guarantee complete security. We hold no third-party information-security certification (such as ISO/IEC 27001).
 
 ## Article 14 (Liability) {#limitation-of-liability}
 
