@@ -192,14 +192,47 @@ def _fail_until_banned(gateway, username, attempts=3):
         time.sleep(0.05)
 
 
-def test_repeated_failures_ban_the_username_even_with_the_right_key(
-    gateway, user_with_key
+@pytest.fixture
+def gateway_with_banned_username(user_with_key):
+    """The user's name was banned by failures from another address.
+
+    That is what an attacker who knows a username can do at will; the source
+    ban is per address, so only the username ban is in play here.
+    """
+    user, key = user_with_key
+    throttle = GatewayThrottle(ThrottleConfig(max_failures=3))
+    for _ in range(3):
+        throttle.record_failed_connection("198.51.100.9", user.username)
+    gw = Gateway(throttle)
+    yield gw, user, key
+    gw.close()
+
+
+def test_username_ban_is_recorded(gateway_with_banned_username):
+    # Arrange
+    gw, user, _key = gateway_with_banned_username
+    # Act
+    banned = gw.throttle.username_banned(user.username)
+    # Assert
+    assert banned
+
+
+def test_a_banned_username_still_logs_in_with_its_registered_key(
+    gateway_with_banned_username,
 ):
     # Arrange
-    user, key = user_with_key
-    _fail_until_banned(gateway, user.username)
+    gw, user, key = gateway_with_banned_username
     # Act
-    ok = _try_key(gateway, user.username, key)
+    ok = _try_key(gw, user.username, key)
+    # Assert
+    assert ok
+
+
+def test_a_banned_username_still_refuses_other_keys(gateway_with_banned_username):
+    # Arrange
+    gw, user, _key = gateway_with_banned_username
+    # Act
+    ok = _try_key(gw, user.username, _other_key())
     # Assert
     assert not ok
 

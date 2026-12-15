@@ -36,6 +36,7 @@ Host scitex
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `SCITEX_HUB_SSH_GATEWAY_MAX_CONCURRENT_TOTAL` | 500 | open connections in total (each holds a thread; includes the bridge) |
 | `SCITEX_HUB_SSH_GATEWAY_MAX_CONCURRENT_PER_SOURCE` | 10 | open connections per source address |
 | `SCITEX_HUB_SSH_GATEWAY_MAX_NEW_PER_MINUTE` | 30 | new connections per source address per minute |
 | `SCITEX_HUB_SSH_GATEWAY_MAX_FAILURES` | 5 | failed connections before a ban |
@@ -48,7 +49,11 @@ A *failed connection* is one that tried to authenticate and never succeeded.
 The gateway counts connections rather than single attempts because an agent
 offering several keys is normal. Both the source address and the attempted
 username are counted and banned. Connections through the bridge are banned by
-username only. State is in memory and resets when the gateway restarts.
+username only. A banned source address is refused outright. A banned username
+only refuses keys that are not registered to it: the owner's own key still
+logs in, so nobody can lock a user out by failing under their name. State is
+in memory, expired entries are dropped every minute, and it resets when the
+gateway restarts.
 
 Auth events go to the logger `scitex_hub.ssh_gateway.auth`, one line per event, in the
 django container log:

@@ -4,6 +4,8 @@ The gateway is a public login service (like an HPC login node), so it has to
 withstand scanning and key-guessing without help from the network. Three
 limits apply, all in memory in the gateway process:
 
+* concurrent connections in total (one thread each, so a flood from many
+  addresses cannot exhaust the process);
 * concurrent connections per source address;
 * new connections per source address per minute;
 * temporary bans: a source address, or a username, that accumulates
@@ -75,6 +77,7 @@ def _resolve(hostname: str) -> set:
 
 @dataclass(frozen=True)
 class ThrottleConfig:
+    max_concurrent_total: int = 500
     max_concurrent_per_source: int = 10
     max_new_per_minute_per_source: int = 30
     max_failures: int = 5
@@ -87,6 +90,7 @@ class ThrottleConfig:
     def from_env(cls) -> "ThrottleConfig":
         prefix = "SCITEX_HUB_SSH_GATEWAY_"
         return cls(
+            max_concurrent_total=_env_int(f"{prefix}MAX_CONCURRENT_TOTAL", 500),
             max_concurrent_per_source=_env_int(
                 f"{prefix}MAX_CONCURRENT_PER_SOURCE", 10
             ),
@@ -117,6 +121,8 @@ class GatewayThrottle:
         self._failures: dict[str, deque] = defaultdict(deque)
         self._banned_until: dict[str, float] = {}
         self._resolved: tuple[float, set] = (float("-inf"), set())
+        self._total = 0
+        self._swept_at = float("-inf")
 
     # -- keys ---------------------------------------------------------------
     def _trusted_host_addresses(self) -> set:
@@ -153,6 +159,29 @@ class GatewayThrottle:
         while queue and queue[0] <= horizon:
             queue.popleft()
 
+    def _sweep(self, now: float) -> None:
+        """Drop expired state at most once a minute.
+
+        Entries are otherwise pruned only when the same address or username
+        comes back, so rotating addresses or usernames would grow memory
+        without bound.
+        """
+        if now - self._swept_at < 60:
+            return
+        self._swept_at = now
+        for queue_map, horizon in (
+            (self._recent, now - 60),
+            (self._failures, now - self.config.window_seconds),
+        ):
+            for key in list(queue_map):
+                self._prune(queue_map[key], horizon)
+                if not queue_map[key]:
+                    del queue_map[key]
+        for key in [k for k, until in self._banned_until.items() if until <= now]:
+            del self._banned_until[key]
+        for key in [k for k, count in self._active.items() if count <= 0]:
+            del self._active[key]
+
     def _ban_active(self, key: str, now: float) -> bool:
         until = self._banned_until.get(key)
         if until is None:
@@ -170,8 +199,12 @@ class GatewayThrottle:
         """
         now = self._clock()
         with self._lock:
+            self._sweep(now)
+            if self._total >= self.config.max_concurrent_total:
+                return False, "too-many-total"
             if self.is_trusted_proxy(source):
                 self._active[source] += 1
+                self._total += 1
                 return True, "trusted-proxy"
             key = self._source_key(source)
             if self._ban_active(key, now):
@@ -184,12 +217,14 @@ class GatewayThrottle:
                 return False, "too-many-new"
             recent.append(now)
             self._active[source] += 1
+            self._total += 1
             return True, "ok"
 
     def release(self, source: str) -> None:
         with self._lock:
             if self._active.get(source, 0) > 0:
                 self._active[source] -= 1
+                self._total -= 1
             if self._active.get(source) == 0:
                 del self._active[source]
 

@@ -657,7 +657,8 @@ services:
       start_period: 30s
 
   # WebSocket to SSH Proxy - Enables SSH access via Cloudflare Tunnel
-  # Users connect with: ssh -o ProxyCommand='websocat wss://scitex.ai/ws/ssh/' user@localhost
+  # nginx admits /ws/ssh/ only with a Hub session or API key; client setup in
+  # docs/ops/ssh-gateway.md. Never publish 8022: that would skip the gate.
   ws_ssh_proxy:
     build:
       context: ../ws_ssh_proxy

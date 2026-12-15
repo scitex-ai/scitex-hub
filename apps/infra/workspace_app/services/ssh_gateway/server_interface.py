@@ -88,14 +88,17 @@ class SSHGateway(paramiko.ServerInterface):
         again with the signature, and verifies the signature itself after a
         success. A shell starts only after the transport reports the
         connection authenticated (see client_handler).
+
+        A banned *username* never blocks that user's registered key: anyone
+        who knows a username could otherwise keep its owner locked out by
+        failing on purpose, while key-only auth leaves nothing to guess. The
+        username ban is reported (``reason=user-banned``) for alerting; the
+        source-address ban still refuses the connection before it gets here.
         """
         self.auth_attempts += 1
         self.attempted_username = username
         if self._over_attempt_budget():
             log_auth_event("too-many-attempts", self.source, username)
-            return paramiko.AUTH_FAILED
-        if self.throttle and self.throttle.username_banned(username):
-            log_auth_event("refused", self.source, username, reason="user-banned")
             return paramiko.AUTH_FAILED
         try:
             from django.contrib.auth import get_user_model
@@ -124,6 +127,9 @@ class SSHGateway(paramiko.ServerInterface):
 
         if match is None:
             # Same answer for "no such user" and "wrong key": no enumeration.
+            if self.throttle and self.throttle.username_banned(username):
+                log_auth_event("refused", self.source, username, reason="user-banned")
+                return paramiko.AUTH_FAILED
             log_auth_event(
                 "key-rejected", self.source, username, fingerprint=fingerprint
             )
