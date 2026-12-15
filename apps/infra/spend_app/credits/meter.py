@@ -12,6 +12,10 @@ once more when a job (e.g. a writer compile) finishes, with the same
 Idempotency key ``api:<request_id>:<job_id or "call">``, so a repeated
 ``record`` is a no-op. A failure here is logged loudly and never breaks the
 response that has already been sent.
+
+The reads of the caller's own bill (:data:`UNBOOKED_OPERATIONS`) are not
+booked: reading a balance or a history costs nothing and must not add rows to
+the history being read (an agent polling its balance would otherwise fill it).
 """
 
 from __future__ import annotations
@@ -21,6 +25,16 @@ import logging
 from . import ledger, promotion, rates
 
 logger = logging.getLogger("scitex")
+
+#: Billing self-reads (``apps/infra/hub_api/_credits.py``): never booked.
+UNBOOKED_OPERATIONS = frozenset(
+    {
+        "hub.credits.get",
+        "hub.credit-entries.list",
+        "hub.usage-totals.list",
+        "hub.prices.list",
+    }
+)
 
 
 def _key(event: dict) -> str:
@@ -33,6 +47,8 @@ def record_event(event: dict):
         logger.error(
             "meter event without request_id ignored: %s", event.get("operation_id")
         )
+        return None
+    if event.get("operation_id") in UNBOOKED_OPERATIONS:
         return None
     usd, breakdown = rates.price_event(event)
     common = {
@@ -111,4 +127,4 @@ class ApiUsageMeter:
             )
 
 
-__all__ = ["ApiUsageMeter", "record_event"]
+__all__ = ["ApiUsageMeter", "UNBOOKED_OPERATIONS", "record_event"]
