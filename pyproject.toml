@@ -386,7 +386,9 @@ dependencies = [
     # per_hour rate window; RateLimit headers on every answer.
     # 0.5.25: api_rules.grammar_warnings (the URL-grammar CI listing) and the
     # catalogue's grammar section.
-    "scitex-sdk>=0.5.25",
+    # Upper bound: raise it only through a hub PR whose full CI ran against the
+    # new scitex-sdk release (a release is never picked up silently).
+    "scitex-sdk>=0.5.25,<0.5.26",
     "gitpython>=3.1.51",
 ]
 
@@ -439,7 +441,9 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.16",
+    # Upper bound: raise it only through a hub PR whose full CI ran against the
+    # new scitex-sdk release (a release is never picked up silently).
+    "scitex-sdk[gui]>=0.5.25,<0.5.26",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -794,7 +798,9 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.16",
+    # Upper bound: raise it only through a hub PR whose full CI ran against the
+    # new scitex-sdk release (a release is never picked up silently).
+    "scitex-sdk[gui]>=0.5.25,<0.5.26",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
