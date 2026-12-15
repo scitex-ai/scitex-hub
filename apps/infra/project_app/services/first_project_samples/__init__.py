@@ -136,10 +136,24 @@ def record_first_project_run(request, project, project_path) -> bool:
     no claims, no store opened) and this returns False. A failure is logged
     and leaves the plain abstract in place, never failing project creation.
     """
+    return run_first_project_starter(_project_store(request, project), project_path)
+
+
+def first_project_run_step(request, project, project_path):
+    """The starter run as a step that needs no request, for after the response.
+
+    The project's store is resolved now, from this request's user; the run
+    itself (seconds) can then happen in the background.
+    """
+    access = _project_store(request, project)
+    return lambda: run_first_project_starter(access, project_path)
+
+
+def run_first_project_starter(access, project_path) -> bool:
+    """Run the starter script, recorded in ``access``'s store when there is one."""
     from scitex_template import record_starter_run, run_starter_pipeline
 
     project_path = Path(project_path)
-    access = _project_store(request, project)
     try:
         if access is None:
             outcome = run_starter_pipeline(
@@ -169,7 +183,9 @@ def record_first_project_run(request, project, project_path) -> bool:
         )
         return False
     if access is None:
-        logger.info("Ran the starter unrecorded for %s (no project store)", project_path)
+        logger.info(
+            "Ran the starter unrecorded for %s (no project store)", project_path
+        )
         return False
     logger.info("Recorded the starter run for %s", project_path)
     return True

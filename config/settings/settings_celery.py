@@ -73,6 +73,12 @@ if os.environ.get("SCITEX_HUB_TEST_MODE"):
     CELERY_TASK_EAGER_PROPAGATES = True
     CELERY_BROKER_URL = "memory://"
 
+# A project creation's slow last step (the Minimal starter analysis) finishes
+# in a thread after the user has landed, while the project shows "Preparing"
+# (project_app.services.project_setup_background). Test runs keep it inline,
+# like the eager tasks above, so a test sees the finished project.
+PROJECT_SETUP_IN_BACKGROUND = not os.environ.get("SCITEX_HUB_TEST_MODE")
+
 # Task routing to dedicated queues
 CELERY_TASK_ROUTES = {
     "apps.workspace.writer_app.tasks.*": {"queue": "ai_queue"},
