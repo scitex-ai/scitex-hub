@@ -84,6 +84,11 @@ def promotion_budget_usd() -> Decimal:
     return _dec(_raw().get("promotion_budget_usd"), "0")
 
 
+def free_usage_cap_usd() -> Decimal:
+    """The global monthly cap on free usage (``credits.free_cap``); 0 refuses all."""
+    return _dec(_raw().get("free_usage_cap_usd"), "40")
+
+
 def promotion_mode() -> str:
     mode = (_raw().get("promotion_mode") or "shadow").strip()
     if mode not in ("shadow", "enforce"):
@@ -93,8 +98,14 @@ def promotion_mode() -> str:
     return mode
 
 
+def operation_fees() -> dict[str, Decimal]:
+    """Every configured per-call fee, ``{operation_id: USD}``, unset ones left out."""
+    raw = _raw().get("operation_fees_usd") or {}
+    return {op: _dec(fee) for op, fee in raw.items() if fee not in (None, "")}
+
+
 def operation_fee_usd(operation_id: str) -> Decimal:
-    return _dec((_raw().get("operation_fees_usd") or {}).get(operation_id or ""), "0")
+    return operation_fees().get(operation_id or "", Decimal("0"))
 
 
 def purchases_enabled() -> bool:
@@ -124,7 +135,9 @@ __all__ = [
     "PLACEHOLDER_NOTE",
     "checkout_limits",
     "free_monthly_grant_usd",
+    "free_usage_cap_usd",
     "operation_fee_usd",
+    "operation_fees",
     "pack",
     "packs",
     "promotion_budget_usd",

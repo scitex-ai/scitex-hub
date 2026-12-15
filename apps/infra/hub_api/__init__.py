@@ -21,6 +21,7 @@ from . import (
     _artifact_openers,
     _capabilities,
     _changes,
+    _credits,
     _docks,
     _events,
     _export,
@@ -38,6 +39,7 @@ from . import (
 OPERATIONS = (
     *_users.OPERATIONS,
     *_tokens.OPERATIONS,
+    *_credits.OPERATIONS,
     *_projects.OPERATIONS,
     *_files.OPERATIONS,
     *_artifact_openers.OPERATIONS,
