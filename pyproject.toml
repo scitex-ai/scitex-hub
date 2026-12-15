@@ -459,6 +459,9 @@ all = [
     # "supported" on a host that runs editable installs.
     # 0.46.0: required by scitex-writer>=2.51.1.
     "scitex-clew[gui,graph]>=0.46.0",
+    # 0.10.0: compute.jobs.* Web API (light jobs) and scitex_hpc.compute_port,
+    # implemented by console_app.services.light_jobs (SCITEX_COMPUTE_RUNNER).
+    "scitex-hpc[all]>=0.10.0",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",
@@ -816,6 +819,9 @@ dev = [
     # "supported" on a host that runs editable installs.
     # 0.46.0: required by scitex-writer>=2.51.1.
     "scitex-clew[gui,graph]>=0.46.0",
+    # 0.10.0: compute.jobs.* Web API (light jobs) and scitex_hpc.compute_port,
+    # implemented by console_app.services.light_jobs (SCITEX_COMPUTE_RUNNER).
+    "scitex-hpc[all]>=0.10.0",
     "scitex-agent-container>=0.42.4",
     "scitex-cards[web]>=0.56.23",
     "scitex-storage[gui]>=0.6.20",

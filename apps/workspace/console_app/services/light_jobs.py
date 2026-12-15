@@ -360,6 +360,7 @@ class HubLightJobRunner:
         row.stopped_at = row.stopped_at or timezone.now()
         row.stop_reason = reason or _STOP_REASONS.get(state, StopReason.COMPLETED)
         row.save(update_fields=["tags", "stopped_at", "stop_reason"])
+        meter_job(row)
 
     @staticmethod
     def _shape(row, project) -> dict:
@@ -439,3 +440,38 @@ def read_log_tail(root: Path, session_id: str, max_bytes: int) -> dict:
         "truncated": start > 0,
         "size": size,
     }
+
+
+def meter_job(row) -> None:
+    """Debit the job's compute from the caller's credit, once per job.
+
+    Allocation x wall time (cpus and memory as requested, SLURM's elapsed
+    seconds, else the row's own start/stop span), at the catalog's
+    CPU-Unit and memory rates, booked to the key that submitted it
+    (operation ``compute.jobs.create``, ``job_id`` = the job). The idempotency
+    key is per job, so a second refresh never books twice.
+    """
+    from apps.infra.spend_app.credits.meter import record_event
+
+    tags = row.tags or {}
+    elapsed = tags.get("scitex.elapsed_s")
+    if not isinstance(elapsed, (int, float)) or elapsed <= 0:
+        span = (row.stopped_at or timezone.now()) - row.started_at
+        elapsed = max(span.total_seconds(), 0.0)
+    if row.max_seconds:
+        elapsed = min(elapsed, row.max_seconds)
+    record_event(
+        {
+            "request_id": f"light-job-{row.session_id}",
+            "job_id": str(row.session_id),
+            "operation_id": "compute.jobs.create",
+            "package": "compute",
+            "status": 200,
+            "payer": "caller",
+            "user_id": row.user_id,
+            "token_id": tags.get("scitex.token") or "",
+            "usage_kind": "light_job",
+            "cpu_seconds": row.cpus * elapsed,
+            "memory_gib_seconds": row.memory_gb * elapsed,
+        }
+    )

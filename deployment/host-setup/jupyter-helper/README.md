@@ -31,6 +31,13 @@ is data, never part of the job script. The helper writes it as root to `<session
 own pool, so an open JupyterLab does not block a batch job and vice versa. The audit log records the
 program's sha256 and size, not its text.
 
+**Groups a job holds.** Exactly two, and the job script exits 90 before Apptainer starts if it holds
+anything else: the project group `--gid=P` (which grants the project directory) and the account's own
+private group, which SLURM adds as the account's primary group and which cannot be dropped without
+privileges. It is acceptable: `ensure_identity` creates that group with the account and gives it no
+members, so it opens nothing but files the same uid already owns (its session home, `job/` read access,
+its own log). No other account or project ever carries it.
+
 `sweep` (from the systemd timer) removes scratch (`home/`, `run/`, `job/`) from ended sessions after 1 h
 and the whole session, log included, after 7 days.
 

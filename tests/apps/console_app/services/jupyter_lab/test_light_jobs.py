@@ -427,3 +427,23 @@ def test_placeholder_compute_path_fails_the_deploy_check(placeholder_env):
     errors = compute_paths_are_real()
     # Assert
     assert [e.id for e in errors] == ["console_app.E001"]
+
+
+# -- metering -------------------------------------------------------------------------
+
+
+def test_a_finished_job_is_debited_once_to_its_key(owner, project):
+    # Arrange
+    from apps.infra.spend_app.credit_models import CreditEntry
+    from apps.workspace.console_app.services.light_jobs import meter_job
+
+    row = _job_row(owner, project, **{"scitex.token": "tok-1", "scitex.elapsed_s": 60})
+    # Act
+    HubLightJobRunner._finish(row, "succeeded", {})
+    meter_job(row)
+    # Assert
+    assert list(
+        CreditEntry.objects.filter(operation_id="compute.jobs.create").values_list(
+            "token_id", "usage_kind"
+        )
+    ) == [("tok-1", "light_job")]
