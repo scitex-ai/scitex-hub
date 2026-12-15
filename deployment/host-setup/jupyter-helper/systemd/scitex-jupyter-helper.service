@@ -23,6 +23,8 @@ ProtectSystem=strict
 # useradd/groupadd write lock and temp files in /etc and rename them into place.
 ReadWritePaths=/etc
 ReadWritePaths=/var/lib/scitex-jupyter -/opt/scitex/data/users
+# Private compute homes (config compute_home_root); a different root needs a drop-in.
+ReadWritePaths=-/var/lib/scitex-compute-homes
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
