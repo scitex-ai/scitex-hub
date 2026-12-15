@@ -725,7 +725,10 @@ RUN uv pip install --system --no-cache \
     # sequence \noclaim").
     # 2.52.8 (2026-12-16, release 10): its [all] extra asks for
     # scitex-clew>=0.59.0 and scitex-scholar>=1.30.0 (citation check).
-    "scitex-writer==2.52.8" \
+    # 2.52.9 (2026-12-16, release 10, scitex-writer PR #715): figure and
+    # table thumbnails load under /apps/writer/ (the list returned the
+    # mounted path, which the client prefixed again -> 404).
+    "scitex-writer==2.52.9" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
