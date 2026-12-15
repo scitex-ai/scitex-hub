@@ -278,21 +278,90 @@ def history(user, *, limit=50):
     )
 
 
-def usage_by_key(user, *, period=None) -> list[dict]:
-    """Debits this period grouped by API key prefix ("" = browser session)."""
+def entries(
+    user,
+    *,
+    kind: str | None = None,
+    token_id: str | None = None,
+    operation_id: str | None = None,
+    since=None,
+    until=None,
+    period: str | None = None,
+):
+    """The user's own entries, newest first, narrowed by the given filters.
+
+    ``since`` is inclusive and ``until`` exclusive. Only the user's own
+    account is ever read: the promotion account has no user.
+    """
+    rows = CreditEntry.objects.filter(account__user=user)
+    if kind:
+        rows = rows.filter(kind=kind)
+    if token_id is not None:
+        rows = rows.filter(token_id=token_id)
+    if operation_id:
+        rows = rows.filter(operation_id=operation_id)
+    if since is not None:
+        rows = rows.filter(created_at__gte=since)
+    if until is not None:
+        rows = rows.filter(created_at__lt=until)
+    if period:
+        rows = rows.filter(period=period)
+    return rows.order_by("-created_at", "-pk")
+
+
+#: How :func:`usage_totals` may group debits.
+USAGE_GROUPS = {
+    "token": ("token_id",),
+    "operation": ("operation_id",),
+    "token_operation": ("token_id", "operation_id"),
+}
+
+
+def usage_totals(
+    user, *, group_by="token", since=None, until=None, period=None
+) -> list[dict]:
+    """Debits grouped by API key prefix and/or operation, most spent first.
+
+    Each row: the group's fields, ``calls``, ``rated_usd`` (what the usage
+    cost) and ``from_grant_usd`` / ``from_paid_usd`` (what was taken from
+    each bucket, positive). ``token_id`` "" is a signed-in browser session.
+    """
     from django.db.models import Count, Sum
 
+    fields = USAGE_GROUPS[group_by]
     rows = (
-        CreditEntry.objects.filter(
-            account__user=user,
+        entries(
+            user,
             kind=CreditEntry.Kind.DEBIT,
-            period=period or current_period(),
+            since=since,
+            until=until,
+            period=period,
         )
-        .values("token_id")
-        .annotate(calls=Count("pk"), rated_usd=Sum("rated_usd"))
-        .order_by("-rated_usd")
+        .order_by()
+        .values(*fields)
+        .annotate(
+            calls=Count("pk"),
+            rated_usd=Sum("rated_usd"),
+            grant_delta=Sum("grant_delta_usd"),
+            paid_delta=Sum("paid_delta_usd"),
+        )
+        .order_by("-rated_usd", *fields)
     )
-    return [dict(row) for row in rows]
+    return [
+        {
+            **{name: row[name] for name in fields},
+            "calls": row["calls"],
+            "rated_usd": row["rated_usd"] or ZERO,
+            "from_grant_usd": -(row["grant_delta"] or ZERO),
+            "from_paid_usd": -(row["paid_delta"] or ZERO),
+        }
+        for row in rows
+    ]
+
+
+def usage_by_key(user, *, period=None) -> list[dict]:
+    """Debits this period grouped by API key prefix ("" = browser session)."""
+    return usage_totals(user, group_by="token", period=period or current_period())
 
 
 def verify_account(account: CreditAccount) -> list[str]:
