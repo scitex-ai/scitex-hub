@@ -10,7 +10,7 @@ public health URL every minute, mails the ops inbox after N consecutive
 misses, once on recovery, once when the certificate nears expiry, and
 once when the probe itself was not running for a while.
 
-CLI: ``scitex-hub uptime check|show|report-failure``.
+CLI: ``scitex-hub uptime probe|show|report-failure``.
 """
 
 from ._decide import Config, Notice, UptimeState, decide, revert

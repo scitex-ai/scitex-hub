@@ -23,7 +23,7 @@ Type=oneshot
 # URL, thresholds and the ops mail profile. Nothing host-specific is baked in.
 EnvironmentFile=%h/.scitex/hub/uptime-%i.env
 # $SCITEX_HUB_UPTIME_ARGS is unbraced on purpose: systemd splits it on whitespace.
-ExecStart=/usr/bin/timeout 120 %h/.venv-hub-uptime/bin/scitex-hub uptime check --state-file %h/.scitex/hub/runtime/uptime/%i.json --yes $SCITEX_HUB_UPTIME_ARGS
+ExecStart=/usr/bin/timeout 120 %h/.venv-hub-uptime/bin/scitex-hub uptime probe --state-file %h/.scitex/hub/runtime/uptime/%i.json --yes $SCITEX_HUB_UPTIME_ARGS
 StandardOutput=append:%h/.scitex/hub/logs/uptime-%i.log
 StandardError=append:%h/.scitex/hub/logs/uptime-%i.log
 Nice=10

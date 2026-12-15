@@ -4,7 +4,7 @@
 
 """``scitex-hub uptime`` -- the click surface over :mod:`._run`.
 
-* ``check`` -- one probe; mails on a transition. The timer runs this.
+* ``probe`` -- one GET; mails on a transition. The timer runs this.
 * ``show`` -- the probe's own heartbeat; exits 1 when it is stale, so any
   outside check can tell a dead probe from a healthy site.
 * ``report-failure`` -- mails that the probe unit itself failed. Wired as
@@ -89,7 +89,7 @@ _json_option = click.option(
         ),
         examples=(
             (
-                "{prog} uptime check --url https://scitex.ai/healthz/ --dry-run",
+                "{prog} uptime probe --url https://scitex.ai/healthz/ --dry-run",
                 "Probe once; send nothing, save nothing",
             ),
             (
@@ -104,12 +104,12 @@ def uptime() -> None:
 
     \b
     Example:
-        scitex-hub uptime check --url https://scitex.ai/healthz/ --dry-run
+        scitex-hub uptime probe --url https://scitex.ai/healthz/ --dry-run
         scitex-hub uptime show --url https://scitex.ai/healthz/
     """
 
 
-@uptime.command("check", context_settings=_CONTEXT_SETTINGS)
+@uptime.command("probe", context_settings=_CONTEXT_SETTINGS)
 @_url_option
 @_state_option
 @_profile_option
@@ -162,7 +162,7 @@ def uptime() -> None:
 )
 @_json_option
 @yes_flag()
-def check_cmd(
+def probe_cmd(
     url: str,
     state_file: Optional[Path],
     profile: str,
@@ -183,8 +183,8 @@ def check_cmd(
 
     \b
     Example:
-        scitex-hub uptime check --url https://scitex.ai/healthz/ --dry-run
-        scitex-hub uptime check --url https://scitex.ai/healthz/ --threshold 3
+        scitex-hub uptime probe --url https://scitex.ai/healthz/ --dry-run
+        scitex-hub uptime probe --url https://scitex.ai/healthz/ --threshold 3
     """
     del as_json
     confirm_or_abort(f"Probe {url} and send notices?", yes=yes, dry_run=dry_run)
@@ -203,7 +203,7 @@ def check_cmd(
     _echo(outcome.to_dict())
     if outcome.exit_code:
         click.echo(
-            f"uptime check: {len(outcome.failed)} notice(s) NOT delivered: "
+            f"uptime probe: {len(outcome.failed)} notice(s) NOT delivered: "
             + "; ".join(f["error"] for f in outcome.failed),
             err=True,
         )

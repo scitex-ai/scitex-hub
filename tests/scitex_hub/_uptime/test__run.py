@@ -142,7 +142,7 @@ def test_cli_dry_run_validates_the_named_profile(http_server, tmp_path, profile_
     http_server.status = 503
     args = [
         "uptime",
-        "check",
+        "probe",
         "--url",
         http_server.url,
         "--state-file",
@@ -166,7 +166,7 @@ def test_cli_unknown_profile_fails_with_exit_code_1(http_server, tmp_path):
     http_server.status = 503
     args = [
         "uptime",
-        "check",
+        "probe",
         "--url",
         http_server.url,
         "--state-file",
