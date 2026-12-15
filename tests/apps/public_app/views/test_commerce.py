@@ -104,7 +104,7 @@ class TestPricingPage:
         content = client.get(reverse("public_app:pricing")).content.decode("utf-8")
         # Assert
         assert (
-            "A free plan, and one monthly plan" in content,
+            "Free to start. Pay as you go with prepaid credit." in content,
             'data-payment-state="coming-soon"' in content,
         ) == (True, True)
 

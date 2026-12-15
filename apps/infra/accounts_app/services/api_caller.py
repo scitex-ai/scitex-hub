@@ -47,6 +47,20 @@ def _tier(user) -> str:
     return "paid" if has_paid_credit(user) else "member"
 
 
+def _refuse_hidden_app_api(request, user) -> None:
+    """404 problem when the API belongs to an app hidden from ``user``.
+
+    Per-app visibility (apps_app.services.app_audience): a restricted app's
+    API answers exactly like a missing one, whoever is calling.
+    """
+    from scitex_sdk.app.api_exec import ApiProblem
+
+    from apps.workspace.apps_app.services.app_audience import restricted_api_owner
+
+    if restricted_api_owner(request.path, user) is not None:
+        raise ApiProblem(404, "api.not_found", "no such API")
+
+
 def api_caller(request):
     from apps.client_ip import get_client_ip
     from apps.infra.accounts_app.auth import resolve_api_key
@@ -56,6 +70,7 @@ def api_caller(request):
         key, _reason = resolve_api_key(header[7:].strip(), get_client_ip(request))
         if key is None:
             return None
+        _refuse_hidden_app_api(request, key.user)
         _touch(key)
         request.user = key.user
         return ApiCaller(
@@ -66,6 +81,7 @@ def api_caller(request):
             tier=_tier(key.user),
         )
     user = getattr(request, "user", None)
+    _refuse_hidden_app_api(request, user)
     if getattr(user, "is_authenticated", False):
         return ApiCaller(user=user, scopes=("*",), via="session", tier=_tier(user))
     return None

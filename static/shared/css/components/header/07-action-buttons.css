@@ -72,3 +72,42 @@
   align-items: center;
   margin: 0;
 }
+
+/* Anonymous account entry (Sign in / Sign up) in the header row.
+ * Desktop and tablet only: below 640px the shared menu carries the same two
+ * links, and the phone header row must keep room for the hamburger.
+ */
+.header-auth-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: 8px;
+}
+
+.header-auth-actions .header-btn {
+  font-weight: 600;
+}
+
+/* Same brand primary as the landing "Start free" button (navy in light
+ * mode, gold in dark), so the two sign-up entries read as one action. */
+.header-auth-actions .header-btn-primary,
+[data-theme="dark"] .header-auth-actions .header-btn-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  opacity: 1;
+}
+
+.header-auth-actions .header-btn-primary:hover,
+[data-theme="dark"] .header-auth-actions .header-btn-primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
+@media (max-width: 640px) {
+  .header-auth-actions {
+    display: none;
+  }
+}

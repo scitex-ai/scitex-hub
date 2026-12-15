@@ -33,6 +33,25 @@ GOOGLE_CLIENT_SECRET = os.getenv("SCITEX_HUB_GOOGLE_CLIENT_SECRET") or os.getenv
 )
 
 # ---------------------------------------
+# Credential checks
+# ---------------------------------------
+AUTHENTICATION_BACKENDS = [
+    # First: refuses a credential check while its failure buckets are full
+    # (auth_app.login_throttle); it never signs anyone in itself.
+    "apps.infra.auth_app.login_throttle.LoginThrottleBackend",
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+
+#: Failed sign-in buckets (auth_app.login_throttle.DEFAULTS documents them).
+LOGIN_THROTTLE = {
+    "window_seconds": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_WINDOW_SECONDS", "900")),
+    "pair_limit": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_PAIR_LIMIT", "5")),
+    "account_limit": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_ACCOUNT_LIMIT", "50")),
+    "ip_limit": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_IP_LIMIT", "30")),
+}
+
+# ---------------------------------------
 # Django-Allauth Settings (Social Login)
 # ---------------------------------------
 SITE_ID = 1

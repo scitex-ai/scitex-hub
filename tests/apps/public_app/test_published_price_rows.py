@@ -273,7 +273,7 @@ def test_the_academic_cloud_label_translates_to_japanese() -> None:
     # Act
     label = translate_dynamic(by_id["subscription-student"]["label"])
     # Assert
-    assert label == "SciTeX Cloud Pro - Academic（学術）"
+    assert label == "SciTeX Cloud 学術プラン"
 
 
 def test_every_catalogue_attribute_renders_as_one_phrase() -> None:
@@ -300,7 +300,7 @@ def test_the_subscription_rows_state_what_they_include() -> None:
     needles = (
         "30日間の無料トライアル",
         "Cool ストレージ 32 GB 込み",
-        "計算クレジット $10 / 請求サイクル（近日提供）",
+        "計算クレジット $10 / 請求サイクル",
         "インターネットへの送信 100 GB",
         "含まれる量を超えたストレージと送信は従量課金",
         "月間の利用上限を利用者が設定（近日提供）",
@@ -491,16 +491,17 @@ def test_metered_and_api_rows_render_japanese() -> None:
     assert "従量コンピュート料金に準じる" in text
 
 
-def test_table_notes_come_from_the_ssot() -> None:
+def test_table_notes_come_from_the_ssot(settings) -> None:
     """Footnotes stay minimal: credit value, VRAM bundling, speed honesty.
 
     Tier meanings and speeds live under the tier names in the row labels,
-    the academic discount lives in the Pro price cell — the bottom of the
+    both monthly prices live in the paid column's price cell — the bottom of the
     table keeps only what fits no cell. Self-hosted resource cells stay a
     short line, not a repeated paragraph.
     """
     from apps.infra.public_app.pricing import plan_comparison
 
+    settings.SUBSCRIPTIONS_ENABLED = False
     comp = plan_comparison()
     notes = comp["notes"]
     assert any("$1" in n and "Compute Credit" in n for n in notes)
@@ -533,35 +534,23 @@ def test_table_notes_come_from_the_ssot() -> None:
         for c in r["cells"]
     )
     price_row = next(r for r in rows if r.get("label") == "Price")
-    assert "academic (50% off)" in price_row["cells"][1]
+    assert "$39/mo SciTeX Cloud General" in price_row["cells"][1]
+    assert "$19/mo SciTeX Cloud Academic" in price_row["cells"][1]
     assert price_row["code"] == "price"
-    coupon_row = next(r for r in rows if r.get("label") == "Coupons")
-    assert coupon_row["cells"] == [
-        "—",
-        "Coupon codes accepted (Coming soon)",
-        "—",
-        "On request",
-    ]
-    # The input + Apply render inside this column's cell (1=Pro) — the row
-    # carries the marker so the template never matches translated labels.
-    assert coupon_row["code"] == "coupons"
-    assert coupon_row["coupon_input_col"] == 1
+    assert not any(r.get("label") == "Coupons" for r in rows)
     hot_key = next(k for k in by_label if k.startswith("Hot"))
     assert "tier-speed" in hot_key and "tier-sub" in hot_key
     cols = comp["columns"]
     assert [c["label"] for c in cols] == [
         "SciTeX Cloud Free",
-        "SciTeX® Cloud Pro",
+        "SciTeX Cloud monthly plans",
         "SciTeX® Self-Hosted (AGPL)",
         "SciTeX® Self-Hosted (Enterprise)",
     ]
-    assert [c["recommended"] for c in cols] == [False, True, False, False]
-    assert all(c["cta_label"] and c["cta_url"] for c in cols)
+    # Subscriptions are off by default: Free is the recommended column and the
+    # monthly column says "Coming soon" with no action.
+    assert [c["recommended"] for c in cols] == [True, False, False, False]
+    assert [bool(c["cta_url"]) for c in cols] == [True, False, True, True]
+    assert cols[1]["cta_label"] == "Coming soon"
     assert cols[2]["cta_external"] is True
-    assert comp["coupon_codes"] == [
-        {
-            "code": "ACADEMIC50",
-            "description": "Academic — 50% off Pro",
-            "price": "$19/mo",
-        }
-    ]
+    assert "coupon_codes" not in comp
