@@ -67,18 +67,39 @@ body. Change an example only together with its route.
     <h3>{% trans "3. Make a real call: search papers" %}</h3>
     <p>
         {% blocktrans trimmed %}
-            Search PubMed, arXiv and Semantic Scholar in one request. <code>limit</code> caps the
-            results per source; <code>format</code> can also be <code>bibtex</code>, <code>csv</code> or <code>text</code>.
+            Search the public literature databases in one request. The papers are in <code>data</code>;
+            when <code>has_more</code> is true, pass <code>next_cursor</code> back as <code>cursor</code>
+            for the next page. <code>sources</code>, <code>year_min</code> and <code>year_max</code> narrow the search.
         {% endblocktrans %}
     </p>
     <div class="api-example">
         <div class="api-example-header">
             <span class="method method-get">GET</span>
-            <code>/api/v1/scholar/search/</code>
+            <code>/api/v1/scholar/papers</code>
         </div>
         <div class="api-example-body">
-            <pre data-api-example data-expect-status="200"><code>curl "{{ base }}/api/v1/scholar/search/?q=neural+networks&amp;limit=5" \
+            <pre data-api-example data-expect-status="200"><code>curl "{{ base }}/api/v1/scholar/papers?q=neural+networks&amp;limit=5" \
   -H "Authorization: Bearer $SCITEX_API_KEY"</code></pre>
+        </div>
+    </div>
+    <p>
+        {% blocktrans trimmed %}
+            To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write:
+            the key needs the <em>Enrich BibTeX</em> permission (scope <code>scholar:bibtex-entries:write</code>),
+            and every write carries an <code>Idempotency-Key</code>. The answer keeps your cite keys.
+        {% endblocktrans %}
+    </p>
+    <div class="api-example">
+        <div class="api-example-header">
+            <span class="method method-post">POST</span>
+            <code>/api/v1/scholar/bibtex-entries/enrich</code>
+        </div>
+        <div class="api-example-body">
+            <pre><code>curl -X POST {{ base }}/api/v1/scholar/bibtex-entries/enrich \
+  -H "Authorization: Bearer $SCITEX_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"bibtex": "@article{vaswani2017, title={Attention is all you need}, year={2017}}"}'</code></pre>
         </div>
     </div>
 </section>

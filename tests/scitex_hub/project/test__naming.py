@@ -110,7 +110,7 @@ def test_python_api_refuses_a_bad_name_before_the_server_call():
     # Act
     # Assert
     with pytest.raises(ValueError, match="no spaces or commas"):
-        project_create(PAPER_TITLE, request_fn=transport)
+        project_create(PAPER_TITLE, call_fn=transport)
 
 
 def test_python_api_rename_refuses_a_bad_name():

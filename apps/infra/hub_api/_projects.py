@@ -33,6 +33,17 @@ from ._common import is_internal_host, rfc3339, user_of
 
 _H = __name__
 VISIBILITIES = ("public", "private")
+#: Mirrors ``apps.workspace.apps_app.models.CATEGORY_CHOICES`` (a test checks).
+APP_CATEGORIES = (
+    "writing",
+    "visualization",
+    "data",
+    "analysis",
+    "reference",
+    "utility",
+    "social",
+    "other",
+)
 
 OPERATIONS = (
     ApiOperation(
@@ -63,10 +74,21 @@ OPERATIONS = (
             ApiField("name", "string", True, "Project name"),
             ApiField("description", "string", False),
             ApiField("visibility", "string", False, "Default private", VISIBILITIES),
+            ApiField("is_app", "boolean", False, "Mark it as an app project"),
+            ApiField(
+                "app_category",
+                "string",
+                False,
+                "App sub-category (with is_app)",
+                APP_CATEGORIES,
+            ),
         ),
         errors=(
             ApiError("hub.invalid_name", 400, "The name is not a valid project name"),
             ApiError("hub.project_exists", 409, "The caller already has this name"),
+            ApiError(
+                "hub.app_category_needs_app", 400, "app_category needs is_app=true"
+            ),
         ),
     ),
     ApiOperation(
@@ -158,6 +180,7 @@ def serialize(project, user) -> dict:
         "name": project.name,
         "description": project.description or "",
         "visibility": project.visibility,
+        "is_app": bool(project.is_app),
         "owner": project.owner.username,
         "role": role(project, user),
         "created_at": rfc3339(project.created_at),
@@ -253,6 +276,12 @@ def create_project(call) -> dict:
         raise ApiProblem(400, "hub.invalid_name", message)
     if reason is not None:
         raise ApiProblem(409, "hub.project_exists", message)
+    is_app = bool(call.params.get("is_app", False))
+    app_category = call.params.get("app_category") or ""
+    if app_category and not is_app:
+        raise ApiProblem(
+            400, "hub.app_category_needs_app", "app_category is only valid with is_app"
+        )
     _creation_gate(user)
     project = Project.objects.create(
         name=name,
@@ -260,6 +289,8 @@ def create_project(call) -> dict:
         description=call.params.get("description", "").strip(),
         owner=user,
         visibility=call.params.get("visibility", "private"),
+        is_app=is_app,
+        app_category=app_category,
     )
     return serialize(project, user)
 
