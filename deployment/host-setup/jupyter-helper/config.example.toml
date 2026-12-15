@@ -32,6 +32,7 @@ batch_max_mem_gb = 4
 batch_max_time_min = 30
 batch_max_per_uid = 2
 batch_max_active = 8
+batch_max_log_mb = 5    # a batch job's log cap (max_log_mb is for sessions)
 
 [bin]
 sbatch = "/usr/bin/sbatch"

@@ -8,7 +8,12 @@ container has no network (``--net --network none``).
 The ``batch`` workload runs ``python3 -I /job/main.py`` in the same sandbox
 instead of a server: the program is a root-owned file the helper wrote into
 ``<session>/job`` (bound read-only), so its text never enters this script.
-No token and no socket dir exist for a batch job.
+No token and no socket dir exist for a batch job, and no session ``home`` is
+bound: HOME and every per-user state dir point under ``/tmp/home``, which
+``--containall`` places in Apptainer's own size-capped session tmpfs, so a
+job cannot fill the host disk through a writable bind. ``--no-mount
+hostfs,bind-paths,cwd`` also drops apptainer.conf's bind paths (e.g.
+/run/munge) and the submit directory.
 """
 
 from __future__ import annotations
@@ -26,20 +31,33 @@ CONTAINER_JOB = "/job"
 JOB_FILE = "main.py"
 SOCKET_NAME = "jupyter.sock"
 
-#: Apptainer refuses to let --env override HOME, and --no-home leaves HOME
-#: pointing at the (unmounted, read-only) host home path. Every tool that
-#: writes per-user state is pointed at the session home instead (T0, 2026-12-04).
-HOME_ENV = (
-    ("JUPYTER_CONFIG_DIR", f"{CONTAINER_HOME}/.jupyter"),
-    ("JUPYTER_DATA_DIR", f"{CONTAINER_HOME}/.local/share/jupyter"),
-    ("JUPYTER_RUNTIME_DIR", f"{CONTAINER_HOME}/.local/share/jupyter/runtime"),
-    ("IPYTHONDIR", f"{CONTAINER_HOME}/.ipython"),
-    ("MPLCONFIGDIR", f"{CONTAINER_HOME}/.config/matplotlib"),
-    ("XDG_CONFIG_HOME", f"{CONTAINER_HOME}/.config"),
-    ("XDG_CACHE_HOME", f"{CONTAINER_HOME}/.cache"),
-    ("XDG_DATA_HOME", f"{CONTAINER_HOME}/.local/share"),
-    ("PYTHONUSERBASE", f"{CONTAINER_HOME}/.local"),
-)
+#: A batch job's home: inside the container's own tmpfs (``--containall``
+#: gives it a private /tmp in Apptainer's size-capped session dir).
+BATCH_HOME = "/tmp/home"
+
+
+def home_env(home: str) -> tuple[tuple[str, str], ...]:
+    """Per-user state dirs under ``home``.
+
+    Apptainer refuses to let --env override HOME, and --no-home leaves HOME
+    pointing at the (unmounted, read-only) host home path. Every tool that
+    writes per-user state is pointed at ``home`` instead (T0, 2026-12-04).
+    """
+    return (
+        ("JUPYTER_CONFIG_DIR", f"{home}/.jupyter"),
+        ("JUPYTER_DATA_DIR", f"{home}/.local/share/jupyter"),
+        ("JUPYTER_RUNTIME_DIR", f"{home}/.local/share/jupyter/runtime"),
+        ("IPYTHONDIR", f"{home}/.ipython"),
+        ("MPLCONFIGDIR", f"{home}/.config/matplotlib"),
+        ("XDG_CONFIG_HOME", f"{home}/.config"),
+        ("XDG_CACHE_HOME", f"{home}/.cache"),
+        ("XDG_DATA_HOME", f"{home}/.local/share"),
+        ("PYTHONUSERBASE", f"{home}/.local"),
+    )
+
+
+HOME_ENV = home_env(CONTAINER_HOME)
+BATCH_HOME_ENV = home_env(BATCH_HOME)
 
 
 @dataclass(frozen=True)
@@ -77,8 +95,15 @@ WORKLOAD_ARGS = {
 
 
 #: The batch command: fixed text. ``-I`` ignores PYTHON* variables, the user
-#: site dir and the script's dir on sys.path.
-BATCH_COMMAND = f"python3 -I {CONTAINER_JOB}/{JOB_FILE}"
+#: site dir and the script's dir on sys.path. HOME cannot be set by --env,
+#: so a fixed shell line creates the tmpfs home and sets HOME before exec.
+BATCH_PROGRAM = f"python3 -I {CONTAINER_JOB}/{JOB_FILE}"
+BATCH_COMMAND = "/bin/sh -c " + shlex.quote(
+    f"mkdir -p -m 700 {BATCH_HOME} && HOME={BATCH_HOME} exec {BATCH_PROGRAM}"
+)
+#: Host mounts a batch job never gets: the hostfs entries and apptainer.conf
+#: "bind path" entries (e.g. /run/munge), and the submit directory.
+BATCH_NO_MOUNT = "--no-mount hostfs,bind-paths,cwd"
 
 
 def render(spec: JobSpec) -> str:
@@ -98,10 +123,14 @@ def render(spec: JobSpec) -> str:
     binds = [
         f"{spec.project_dir}:{CONTAINER_PROJECT}:{spec.mode}",
         f"{spec.dataset_root}:{CONTAINER_DATASETS}:ro",
-        f"{sess / 'home'}:{CONTAINER_HOME}",
-        f"{sess / 'job'}:{CONTAINER_JOB}:ro"
-        if batch
-        else f"{sess / 'run'}:{CONTAINER_RUN}",
+        *(
+            [f"{sess / 'job'}:{CONTAINER_JOB}:ro"]
+            if batch
+            else [
+                f"{sess / 'home'}:{CONTAINER_HOME}",
+                f"{sess / 'run'}:{CONTAINER_RUN}",
+            ]
+        ),
     ]
     for bind in binds:
         if "," in bind:
@@ -154,9 +183,13 @@ def render(spec: JobSpec) -> str:
                 "exec",
                 q(str(spec.apptainer)),
                 "exec --containall --no-home --cleanenv --net --network none",
+                *([BATCH_NO_MOUNT] if batch else []),
                 f"--pwd {CONTAINER_PROJECT}",
                 *[f"--bind {q(b)}" for b in binds],
-                *[f"--env {name}={value}" for name, value in HOME_ENV],
+                *[
+                    f"--env {name}={value}"
+                    for name, value in (BATCH_HOME_ENV if batch else HOME_ENV)
+                ],
                 f"--env SCITEX_DATASETS={CONTAINER_DATASETS}",
                 q(str(spec.sif_path)),
                 *command,

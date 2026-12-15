@@ -155,7 +155,8 @@ def _make_session_dir(cfg: Config, service_id: str, uid: int, code: str | None):
 
     The project group is not needed here: nothing in the session dir is
     shared. The log is ``uid:hub_gid 0640`` so the hub can read it. A batch
-    job (``code`` given) gets ``job/main.py`` instead of the socket dir ``run``.
+    job (``code`` given) gets only ``job/main.py`` and the log: no ``home``
+    (its home is in the container's tmpfs) and no socket dir ``run``.
     """
     root = os.open(cfg.sessions_root, _DIR_FLAGS)
     try:
@@ -166,8 +167,8 @@ def _make_session_dir(cfg: Config, service_id: str, uid: int, code: str | None):
         except FileExistsError:
             raise HelperError("session_exists", service_id) from None
         try:
-            os.close(_mkdir_owned(sess, "home", uid, 0o700))
             if code is None:
+                os.close(_mkdir_owned(sess, "home", uid, 0o700))
                 os.close(_mkdir_owned(sess, "run", uid, 0o710, cfg.hub_gid))
             else:
                 make_job_dir(sess, uid, code)
@@ -308,7 +309,7 @@ def _sbatch(
             apptainer=cfg.bin["apptainer"],
             token=None if batch else req["token"],
             max_pids=caps.max_pids,
-            max_log_mb=caps.max_log_mb,
+            max_log_mb=caps.batch_max_log_mb if batch else caps.max_log_mb,
             max_file_mb=caps.max_file_mb,
             mode=req["mode"],
             workload=workload,
@@ -329,6 +330,9 @@ def _sbatch(
         f"--chdir={sess}",
         "--output=/dev/null",
     ]
+    if batch:
+        # A failed launch NODE_FAILs; SLURM would requeue it forever (dev run).
+        argv.append("--no-requeue")
     out = run_ok(cfg, "sbatch", argv, stdin=script)
     job_id = out.strip().split(";", 1)[0]
     if not _JOB_ID_RE.match(job_id):

@@ -44,6 +44,8 @@ class Caps:
     batch_max_time_min: int = 30
     batch_max_per_uid: int = 2
     batch_max_active: int = 8
+    # A short program's log; jobs.submit uses it instead of max_log_mb.
+    batch_max_log_mb: int = 5
 
 
 @dataclass(frozen=True)
@@ -157,6 +159,7 @@ def parse(data: dict) -> Config:
                 ("batch_max_time_min", 1, 7 * 24 * 60),
                 ("batch_max_per_uid", 1, 100),
                 ("batch_max_active", 1, 10_000),
+                ("batch_max_log_mb", 1, 10_240),
             )
             if k in caps_t
         },

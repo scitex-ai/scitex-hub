@@ -24,7 +24,7 @@ from scitex_jupyter_helper.protocol import (
     ProtocolError,
     parse_request,
 )
-from scitex_jupyter_helper.sweep import LOG_TTL, SCRATCH_TTL, sweep
+from scitex_jupyter_helper.sweep import LOG_TTL, SCRATCH_TTL, TRASH, collect, sweep
 from scitex_jupyter_helper.template import JobSpec, render
 
 from .conftest import ME
@@ -201,7 +201,9 @@ def test_job_status_refuses_extra_fields(extra):
     ["--containall", "--no-home", "--cleanenv", "--net --network none",
      "--pwd /project", "/job:ro", "python3 -I /job/main.py",
      "/data/u/alice/proj/p:/project:ro", "/datasets:/datasets:ro",
-     "/var/lib/s/x/home:/home/jovyan", "ulimit -u 256", "exit 90"],
+     "ulimit -u 256", "exit 90", "--no-mount hostfs,bind-paths,cwd",
+     "--env XDG_CACHE_HOME=/tmp/home/.cache", "--env PYTHONUSERBASE=/tmp/home/.local",
+     "HOME=/tmp/home exec python3 -I /job/main.py"],
 )  # fmt: skip
 def test_the_batch_template_keeps_the_sandbox(text):
     # Arrange
@@ -213,8 +215,10 @@ def test_the_batch_template_keeps_the_sandbox(text):
 
 
 @pytest.mark.parametrize(
-    "text", ["TOKEN", "jupyter lab", "/run/jupyter", "/var/lib/s/x/run"]
-)
+    "text",
+    ["TOKEN", "jupyter lab", "/run/jupyter", "/var/lib/s/x/run",
+     "/var/lib/s/x/home", "/home/jovyan"],
+)  # fmt: skip
 def test_the_batch_template_has_no_token_server_or_socket(text):
     # Arrange
     spec = _spec()
@@ -222,6 +226,37 @@ def test_the_batch_template_has_no_token_server_or_socket(text):
     script = render(spec)
     # Assert
     assert text not in script
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["/var/lib/s/x/home:/home/jovyan", "--env XDG_CACHE_HOME=/home/jovyan/.cache"],
+)
+def test_an_interactive_template_still_binds_the_session_home(text):
+    # Arrange
+    spec = _spec(workload="jupyter", token="T" * 43)
+    # Act
+    script = render(spec)
+    # Assert
+    assert text in script
+
+
+def test_an_interactive_template_keeps_the_host_mounts():
+    # Arrange
+    spec = _spec(workload="jupyter", token="T" * 43)
+    # Act
+    script = render(spec)
+    # Assert
+    assert "--no-mount" not in script
+
+
+def test_the_batch_home_is_made_by_a_fixed_line():
+    # Arrange: no value of the request or the spec enters the home setup.
+    spec = _spec()
+    # Act
+    script = render(spec)
+    # Assert
+    assert "/bin/sh -c 'mkdir -p -m 700 /tmp/home && HOME=/tmp/home exec" in script
 
 
 def test_a_batch_template_with_a_token_is_refused():
@@ -321,6 +356,46 @@ def test_a_batch_session_has_no_socket_dir(ready):  # noqa: F811
     jobs.submit(ready.cfg, ready.state(), _batch())
     # Assert
     assert not (ready.sessions / SID / "run").exists()
+
+
+def test_a_batch_session_has_no_home_dir(ready):  # noqa: F811
+    # Arrange
+    # Act
+    jobs.submit(ready.cfg, ready.state(), _batch())
+    # Assert
+    assert not (ready.sessions / SID / "home").exists()
+
+
+def test_a_batch_job_is_never_requeued(ready):  # noqa: F811
+    # Arrange
+    # Act
+    jobs.submit(ready.cfg, ready.state(), _batch())
+    # Assert
+    assert "--no-requeue" in ready.sbatch()[0]
+
+
+def test_an_interactive_job_keeps_the_default_requeue(ready):  # noqa: F811
+    # Arrange
+    # Act
+    jobs.submit(ready.cfg, ready.state(), _req())
+    # Assert
+    assert "--no-requeue" not in ready.sbatch()[0]
+
+
+def test_a_batch_log_uses_the_batch_log_cap(ready):  # noqa: F811
+    # Arrange: batch_max_log_mb defaults to 5 (max_log_mb to 50).
+    # Act
+    jobs.submit(ready.cfg, ready.state(), _batch())
+    # Assert
+    assert f"head -c {5 * 1024 * 1024} " in ready.sbatch()[1]
+
+
+def test_an_interactive_log_keeps_the_session_log_cap(ready):  # noqa: F811
+    # Arrange
+    # Act
+    jobs.submit(ready.cfg, ready.state(), _req())
+    # Assert
+    assert f"head -c {50 * 1024 * 1024} " in ready.sbatch()[1]
 
 
 def test_an_existing_main_py_is_refused(tmp_path):
@@ -595,6 +670,74 @@ def test_sweep_keeps_a_batch_log_until_the_session_retention(ready):  # noqa: F8
     assert (ready.sessions / SID / "log").exists()
 
 
+def _ended_session(host, *, submitted_at: float):
+    sess = host.sessions / SID
+    (sess / "home").mkdir(parents=True)
+    (sess / "home" / "big").write_text("x")
+    (sess / "log").write_text("log")
+    host.seed_state("jobs", {SID: {"job_id": "4242", "uid": ME, "gid": 1,
+                                   "project_id": 7, "active": False,
+                                   "submitted_at": submitted_at}})  # fmt: skip
+    return sess
+
+
+def test_collect_moves_an_expired_session_into_the_trash_without_deleting(host):
+    # Arrange: collect holds the state lock; it must only rename.
+    _ended_session(host, submitted_at=1000.0)
+    # Act
+    collect(host.config(), host.state(), now=1000.0 + LOG_TTL + 1)
+    # Assert
+    trashed = list((host.sessions / TRASH).iterdir())
+    assert [(p / "home" / "big").read_text() for p in trashed] == ["x"]
+
+
+def test_collect_moves_expired_scratch_into_the_trash(host):
+    # Arrange
+    sess = _ended_session(host, submitted_at=1000.0)
+    # Act
+    collect(host.config(), host.state(), now=1000.0 + SCRATCH_TTL + 1)
+    # Assert
+    assert (
+        not (sess / "home").exists()
+        and len(list((host.sessions / TRASH).iterdir())) == 1
+    )
+
+
+def test_sweep_empties_the_trash_after_the_lock(host):
+    # Arrange: includes a leftover from an interrupted sweep.
+    _ended_session(host, submitted_at=1000.0)
+    (host.sessions / TRASH).mkdir(mode=0o700)
+    (host.sessions / TRASH / "leftover").mkdir()
+    # Act
+    sweep(host.config(), host.state(), now=1000.0 + LOG_TTL + 1)
+    # Assert
+    assert list((host.sessions / TRASH).iterdir()) == []
+
+
+def test_sweep_unlinks_a_trashed_symlink_without_following_it(host, tmp_path):
+    # Arrange
+    keep = tmp_path / "keep"
+    keep.mkdir()
+    (keep / "precious").write_text("x")
+    (host.sessions / TRASH).mkdir(mode=0o700)
+    os.symlink(keep, host.sessions / TRASH / "planted")
+    # Act
+    sweep(host.config(), host.state(), now=1000.0)
+    # Assert
+    assert (keep / "precious").exists()
+
+
+def test_a_symlinked_trash_dir_is_refused(host, tmp_path):
+    # Arrange
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    os.symlink(elsewhere, host.sessions / TRASH)
+    # Act
+    # Assert
+    with pytest.raises(RuntimeError, match="trash"):
+        sweep(host.config(), host.state(), now=1000.0)
+
+
 # -- config ------------------------------------------------------------------------
 
 
@@ -605,13 +748,15 @@ def test_batch_caps_have_conservative_defaults(host):
     caps = config_mod.parse(data).caps
     # Assert
     assert (caps.batch_max_cpus, caps.batch_max_mem_gb, caps.batch_max_time_min,
-            caps.batch_max_per_uid, caps.batch_max_active) == (2, 4, 30, 2, 8)  # fmt: skip
+            caps.batch_max_per_uid, caps.batch_max_active,
+            caps.batch_max_log_mb) == (2, 4, 30, 2, 8, 5)  # fmt: skip
 
 
 @pytest.mark.parametrize(
     "caps",
-    [{"batch_max_cpus": 0}, {"batch_max_time_min": "30"}, {"batch_max_active": True}],
-)
+    [{"batch_max_cpus": 0}, {"batch_max_time_min": "30"}, {"batch_max_active": True},
+     {"batch_max_log_mb": 0}],
+)  # fmt: skip
 def test_bad_batch_caps_are_refused(host, caps):
     # Arrange
     data = host.config_dict(caps=caps)

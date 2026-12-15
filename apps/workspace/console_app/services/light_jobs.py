@@ -22,6 +22,7 @@ import os
 import re
 import stat
 import uuid
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -61,9 +62,14 @@ _STOP_REASONS = {
     "cancelled": StopReason.USER,
     "timeout": StopReason.EXPIRED,
 }
-#: Helper refusals that mean "too much right now" rather than "unavailable".
-_BUSY = {"capacity_reached", "per_uid_limit", "batch_capacity_reached"}
-_TOO_BIG = {"resources_over_cap", "time_over_cap", "code_invalid"}
+#: Helper refusals (jobs.py / protocol.py codes) that mean "too much right
+#: now" (429) and "this job is not acceptable" (400); anything else is 503.
+_BUSY = {"capacity_reached", "per_uid_limit"}
+_INVALID = {"resources_over_cap", "time_over_cap", "bad_code", "bad_field", "too_large"}
+#: A row still not terminal this long after its time limit has been lost.
+LOST_GRACE = timedelta(minutes=10)
+#: A list page refreshes at most this many active rows (one helper call each).
+MAX_REFRESH_PER_PAGE = 20
 
 
 def _setting(name: str) -> str:
@@ -105,10 +111,15 @@ class HubLightJobRunner:
 
     # -- availability (fail closed) -----------------------------------------
 
-    def _client(self) -> HelperClient:
+    def _plain_client(self) -> HelperClient:
+        """The helper client without a health check (status and cancel)."""
         if _setting("ENABLED").lower() not in ("1", "true", "yes", "on"):
             raise RunnerUnavailable("Compute jobs are not enabled on this server")
-        client = self._given or HelperClient(_helper_socket())
+        return self._given or HelperClient(_helper_socket())
+
+    def _client(self) -> HelperClient:
+        """The helper client for a submit: the image must pass its checksum."""
+        client = self._plain_client()
         try:
             health = client.health()
         except HelperError as exc:
@@ -192,7 +203,7 @@ class HubLightJobRunner:
                 cpus=cpus,
                 memory_gb=memory_gb,
                 time_limit_seconds=time_limit_minutes * 60,
-                partition="",
+                partition=None,  # the helper's config picks it, not the user
             )
         except Refused as exc:
             raise QuotaExceeded(exc.message) from None
@@ -250,7 +261,7 @@ class HubLightJobRunner:
                 raise QuotaExceeded(
                     "Too many compute jobs running; retry later"
                 ) from None
-            if exc.code in _TOO_BIG:
+            if exc.code in _INVALID:
                 raise InvalidJob(f"The job was refused ({exc.code})") from None
             raise RunnerUnavailable(
                 f"The job could not be started ({exc.code})"
@@ -270,7 +281,12 @@ class HubLightJobRunner:
                 "-started_at"
             )[offset : offset + limit + 1]
         )
-        items = [self._shape(self._refresh(row), project) for row in rows[:limit]]
+        items, refreshed = [], 0
+        for row in rows[:limit]:
+            if row.stopped_at is None and refreshed < MAX_REFRESH_PER_PAGE:
+                refreshed += 1
+                row = self._refresh(row)
+            items.append(self._shape(row, project))
         return items, len(rows) > limit
 
     def cancel(self, *, caller, project, job_id):
@@ -279,7 +295,7 @@ class HubLightJobRunner:
             return None
         if row.stopped_at is None:
             try:
-                self._client().cancel(str(row.session_id))
+                self._plain_client().cancel(str(row.session_id))
             except HelperError as exc:
                 if exc.code != "unknown_session":
                     raise RunnerUnavailable(
@@ -297,12 +313,19 @@ class HubLightJobRunner:
     # -- state ----------------------------------------------------------------
 
     def _refresh(self, row):
-        if row.stopped_at is not None or not row.scheduler_job_id:
+        if row.stopped_at is not None:
             return row
+        if not row.scheduler_job_id:
+            return self._finish_if_overdue(row)
         try:
-            status = self._client().job_status(str(row.session_id))
-        except (HelperError, RunnerUnavailable):
-            return row  # stays as last seen; a later call refreshes it
+            status = self._plain_client().job_status(str(row.session_id))
+        except HelperError as exc:
+            if exc.code == "unknown_session":  # the helper has no record of it
+                self._finish(row, "failed", {}, StopReason.LOST)
+                return row
+            return self._finish_if_overdue(row)  # else a later call refreshes it
+        except RunnerUnavailable:
+            return self._finish_if_overdue(row)
         state = status.get("state")
         exit_code = status.get("exit_code")
         if state == "completed":
@@ -310,7 +333,7 @@ class HubLightJobRunner:
         else:
             new = _STATES.get(state)
         if new is None:
-            return row
+            return self._finish_if_overdue(row)
         details = {
             "scitex.exit_code": exit_code,
             "scitex.cpu_s": status.get("cpu_s"),
@@ -319,15 +342,23 @@ class HubLightJobRunner:
         if new in _ACTIVE_STATES:
             row.tags = {**row.tags, "scitex.job_state": new, **details}
             row.save(update_fields=["tags"])
-        else:
-            self._finish(row, new, details)
+            return self._finish_if_overdue(row)
+        self._finish(row, new, details)
+        return row
+
+    @classmethod
+    def _finish_if_overdue(cls, row):
+        """A row still not terminal past its time limit + LOST_GRACE is lost."""
+        limit = timedelta(seconds=row.max_seconds or 0)
+        if timezone.now() > row.started_at + limit + LOST_GRACE:
+            cls._finish(row, "failed", {}, StopReason.LOST)
         return row
 
     @staticmethod
-    def _finish(row, state, details):
+    def _finish(row, state, details, reason=None):
         row.tags = {**row.tags, "scitex.job_state": state, **details}
         row.stopped_at = row.stopped_at or timezone.now()
-        row.stop_reason = _STOP_REASONS.get(state, StopReason.COMPLETED)
+        row.stop_reason = reason or _STOP_REASONS.get(state, StopReason.COMPLETED)
         row.save(update_fields=["tags", "stopped_at", "stop_reason"])
 
     @staticmethod
@@ -364,7 +395,7 @@ def read_log_tail(root: Path, session_id: str, max_bytes: int) -> dict:
     The session dir and the log belong to the job's uid, so neither the
     directory nor the file may be followed through a link: each step is
     opened relative to its parent with ``O_NOFOLLOW`` and the log must be a
-    regular file.
+    regular file with exactly one link.
     """
     uuid.UUID(session_id)  # only ever a hub-issued id
     try:
@@ -389,7 +420,9 @@ def read_log_tail(root: Path, session_id: str, max_bytes: int) -> dict:
                 raise InvalidJob("The job's log is not readable") from None
             try:
                 info = os.fstat(fd)
-                if not stat.S_ISREG(info.st_mode):
+                # A hard link (nlink > 1) could expose a file the job uid
+                # linked in from elsewhere; the helper creates exactly one.
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                     raise InvalidJob("The job's log is not readable")
                 size = info.st_size
                 start = max(0, size - max_bytes)

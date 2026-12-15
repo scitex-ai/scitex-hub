@@ -215,9 +215,12 @@ def check_job_quota(
     cpus: int,
     memory_gb: int,
     time_limit_seconds: int,
-    partition: str,
+    partition: str | None,
     status: AccountStatus | None = None,
 ) -> None:
+    """``partition=None``: the platform, not the user, picks the partition
+    (light jobs run where the isolated helper's own config says), so the
+    allow-list of user-chosen partitions does not apply."""
     from apps.workspace.console_app.models import WorkloadSession
 
     q = effective_quotas(user)["slurm"]
@@ -237,7 +240,7 @@ def check_job_quota(
             f"A job may run for at most {q['max_runtime_hours']} hours."
         )
     allowed = [p.strip() for p in q["allowed_partitions"] if p.strip()]
-    if allowed and partition not in allowed:
+    if partition is not None and allowed and partition not in allowed:
         raise _quota_refusal(
             f"Partition {partition!r} is not available on your account "
             f"(allowed: {', '.join(allowed)})."

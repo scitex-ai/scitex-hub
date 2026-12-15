@@ -10,16 +10,19 @@ from __future__ import annotations
 
 import os
 import uuid
+from datetime import timedelta
 from functools import partial
 from types import SimpleNamespace
 
 import pytest
+from django.utils import timezone
 from scitex_hpc.compute_port import InvalidJob, RunnerUnavailable
 from scitex_sdk.host import ProjectAccess
 
 from apps.workspace.console_app.models import WorkloadSession
 from apps.workspace.console_app.services.light_jobs import (
     LABEL,
+    MAX_REFRESH_PER_PAGE,
     HubLightJobRunner,
     read_log_tail,
 )
@@ -67,17 +70,32 @@ def _submit(user, tmp_path, **overrides):
     )
 
 
-def _job_row(user, project, **tags):
+def _job_row(user, project, *, job_id=None, age=None, **tags):
     from apps.workspace.console_app.services.slurm.tags import SlurmTags
-    from apps.workspace.console_app.services.workload_sessions import begin_workload
+    from apps.workspace.console_app.services.workload_sessions import (
+        begin_workload,
+        bind_job,
+    )
 
-    return begin_workload(
+    row = begin_workload(
         user_id=user.pk,
         tags=SlurmTags.for_project(project.pk),
         workload=WorkloadSession.WORKLOAD_JOB,
         extra_tags={"scitex.job_state": "queued", **tags},
         max_seconds=300,
         label=LABEL,
+    )
+    if job_id is not None:
+        bind_job(row, job_id)
+    if age is not None:
+        row.started_at = timezone.now() - age
+        row.save(update_fields=["started_at"])
+    return row
+
+
+def _get(user, row, tmp_path):
+    return HubLightJobRunner().get(
+        caller=_caller(user), project=_access(tmp_path), job_id=str(row.session_id)
     )
 
 
@@ -160,6 +178,39 @@ def test_a_refused_submit_leaves_no_row(enabled, owner, tmp_path):
     assert not WorkloadSession.objects.filter(label=LABEL).exists()
 
 
+def test_a_light_job_is_not_refused_by_the_partition_allow_list(
+    enabled, owner, tmp_path
+):
+    # Arrange: the helper picks the partition; the user chose none. Without
+    # root the helper then fails at chowning the session dir (503).
+    # Act
+    attempt = partial(_submit, owner, tmp_path)
+    # Assert
+    with pytest.raises(RunnerUnavailable):
+        attempt()
+
+
+@pytest.mark.parametrize("code", ["", "a\0b"])
+def test_code_the_helper_refuses_is_an_invalid_job(enabled, owner, tmp_path, code):
+    # Arrange: the helper answers bad_field for empty code or a NUL byte.
+    # Act
+    attempt = partial(_submit, owner, tmp_path, code=code)
+    # Assert
+    with pytest.raises(InvalidJob):
+        attempt()
+
+
+def test_code_the_helper_refuses_leaves_no_row(enabled, owner, tmp_path):
+    # Arrange
+    # Act
+    try:
+        _submit(owner, tmp_path, code="")
+    except InvalidJob:
+        pass
+    # Assert
+    assert not WorkloadSession.objects.filter(label=LABEL).exists()
+
+
 # -- reading jobs -----------------------------------------------------------------
 
 
@@ -199,6 +250,83 @@ def test_a_malformed_job_id_is_not_found(enabled, owner, tmp_path):
     assert job is None
 
 
+# -- status refresh -----------------------------------------------------------------
+
+
+def test_a_status_refresh_never_asks_for_health(enabled, owner, project, tmp_path):
+    # Arrange
+    row = _job_row(owner, project, job_id="4242")
+    # Act
+    _get(owner, row, tmp_path)
+    # Assert
+    assert enabled.audit_verbs() == ["job_status"]
+
+
+def test_a_job_the_helper_does_not_know_is_finished_as_lost(
+    enabled, owner, project, tmp_path
+):
+    # Arrange: the helper answers unknown_session.
+    row = _job_row(owner, project, job_id="4242")
+    # Act
+    job = _get(owner, row, tmp_path)
+    row.refresh_from_db()
+    # Assert
+    assert (job["status"], row.stop_reason) == (
+        "failed",
+        WorkloadSession.StopReason.LOST,
+    )
+
+
+def test_an_overdue_row_without_a_job_is_finished_as_lost(
+    enabled, owner, project, tmp_path
+):
+    # Arrange: time limit 5 min, started 16 min ago, never bound to a job.
+    row = _job_row(owner, project, age=timedelta(minutes=16))
+    # Act
+    _get(owner, row, tmp_path)
+    row.refresh_from_db()
+    # Assert
+    assert row.stop_reason == WorkloadSession.StopReason.LOST
+
+
+def test_an_overdue_row_is_lost_when_the_helper_is_unreachable(
+    settings, enabled, owner, project, tmp_path
+):
+    # Arrange
+    row = _job_row(owner, project, job_id="4242", age=timedelta(minutes=16))
+    settings.SCITEX_HUB_JUPYTER_HELPER_SOCKET = "/no/such/helper.sock"
+    # Act
+    job = _get(owner, row, tmp_path)
+    # Assert
+    assert job["status"] == "failed"
+
+
+def test_a_recent_row_stays_queued_when_the_helper_is_unreachable(
+    settings, enabled, owner, project, tmp_path
+):
+    # Arrange
+    row = _job_row(owner, project, job_id="4242")
+    settings.SCITEX_HUB_JUPYTER_HELPER_SOCKET = "/no/such/helper.sock"
+    # Act
+    job = _get(owner, row, tmp_path)
+    # Assert
+    assert job["status"] == "queued"
+
+
+def test_a_list_page_refreshes_at_most_20_active_rows(
+    enabled, owner, project, tmp_path
+):
+    # Arrange
+    for _ in range(MAX_REFRESH_PER_PAGE + 5):
+        _job_row(owner, project, job_id="4242")
+    # Act
+    HubLightJobRunner().list(
+        caller=_caller(owner), project=_access(tmp_path), offset=0, limit=50
+    )
+    # Assert
+    assert enabled.audit_verbs().count("job_status") == MAX_REFRESH_PER_PAGE
+
+
 def test_list_pages_the_callers_jobs(enabled, owner, project, tmp_path):
     # Arrange
     for _ in range(3):
@@ -232,6 +360,20 @@ def test_a_linked_log_is_refused(tmp_path):
     secret = tmp_path / "secret"
     secret.write_text("not yours")
     os.symlink(secret, tmp_path / sid / "log")
+    # Act
+    attempt = partial(read_log_tail, tmp_path, sid, 100)
+    # Assert
+    with pytest.raises(InvalidJob):
+        attempt()
+
+
+def test_a_hard_linked_log_is_refused(tmp_path):
+    # Arrange: a second link to the log (e.g. to a file the job uid can read).
+    sid = str(uuid.uuid4())
+    (tmp_path / sid).mkdir()
+    secret = tmp_path / "secret"
+    secret.write_text("not yours")
+    os.link(secret, tmp_path / sid / "log")
     # Act
     attempt = partial(read_log_tail, tmp_path, sid, 100)
     # Assert
