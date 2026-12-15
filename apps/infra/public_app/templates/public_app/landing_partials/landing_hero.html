@@ -15,14 +15,17 @@
                 <li>{% trans "A graphical workspace for researchers" %}</li>
                 <li>{% trans "Flexible interfaces: Python API, CLI, MCP, skills, and web API" %}</li>
             </ul>
+            {# One obvious action (beta review 2026-12-15: 202 landing sessions, #}
+            {# 7 reached signup). The guided demo stays one quiet text link.     #}
             <div class="landing-v2-actions">
-                <a href="{% url 'public_app:demo' %}" class="hero-cta-button">{% trans "See a finished paper verify itself" %}<span class="hero-cta-note">{% trans "2 min, no sign-up" %}</span><span aria-hidden="true">→</span></a>
-                <a href="{% url 'auth_app:signup' %}" class="landing-v2-button landing-v2-button-quiet">{% trans "Try SciTeX® Cloud free" %}</a>
+                <a href="{% url 'auth_app:signup' %}" id="cta-start-free" class="hero-cta-button">{% trans "Start free" %}<span aria-hidden="true">→</span></a>
             </div>
+            <p class="landing-v2-cta-note">{% trans "Free to start. No card needed." %}</p>
             <p class="landing-v2-signin">
                 {% trans "Already have an account?" %}
                 <a href="{% url 'auth_app:signin' %}">{% trans "Sign in" %}</a>
                 · <a href="#pricing">{% trans "See pricing" %}</a>
+                · <a href="{% url 'public_app:demo' %}">{% trans "See a finished paper verify itself" %}</a>
             </p>
             <p class="landing-v2-alpha cloud-alpha-banner" role="note">
                 <strong>{% trans "SciTeX® Cloud is in alpha." %}</strong>

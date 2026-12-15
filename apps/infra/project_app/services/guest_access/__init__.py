@@ -19,7 +19,7 @@ The design, in one place (card hub-guest-access-20261212):
   Jupyter, project creation or copying, other projects, the ``/api/`` surface
   -- is refused. WebSockets are refused outright (``GuestWebsocketGuard``).
 * **Invite token.** Single-use, stored only as a SHA-256 digest, expires after
-  :data:`INVITE_LINK_LIFETIME`, and every token lookup is rate limited per
+  the days the owner chose, and every token lookup is rate limited per
   client address.
 * **Audit.** Every lifecycle step and every request a guest makes is written to
   ``GuestAccessEvent``.

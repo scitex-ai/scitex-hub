@@ -233,11 +233,13 @@ def test_pricing_tells_the_free_plus_credits_story(real_http_server, credits_on)
     # Act
     html = anonymous.get("/pricing/").text
     # Assert
+    # The free plan needs no card; the paid plans (card required) are
+    # "coming soon" and offer no trial button (beta decision 2026-12-15).
     assert (
-        "Card required" in html,
+        "No card needed" in html,
         "Start your 30-day trial" in html,
         "Start free" in html,
-    ) == (False, False, True)
+    ) == (True, False, True)
 
 
 @pytest.mark.django_db(transaction=True)

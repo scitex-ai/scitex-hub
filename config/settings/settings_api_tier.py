@@ -50,10 +50,84 @@ ANON_COMPILE = {
     "per_ip_concurrent": 1,
 }
 
+#: The leaf API operations this Hub serves (scitex-sdk >= 0.5.24): REST
+#: /api/v1/<package>/, hosted MCP tools, the catalogue and llms/OpenAPI views
+#: all derive from this list. DEFAULT DENY: a trusted leaf's operation that is
+#: not listed here is unreachable (404 problem, no MCP tool, no catalogue
+#: entry), so a leaf release that declares a new operation never widens the
+#: API by itself. Exact operation ids on purpose (no package wildcards): adding
+#: one is a reviewed change here. The Hub's own dock (hub.*) is Hub source,
+#: admitted by explicit ref, and not governed by this list. A deployment may
+#: add ids (comma-separated) via SCITEX_HUB_API_ENABLED_OPERATIONS.
+SCITEX_API_ENABLED_OPERATIONS = (
+    # claims of a project: register, read, and validate (Clew's verify) against
+    # their sources (scitex-clew >= 0.62.0; the project's private store, one
+    # request per process; paths outside the project are refused)
+    "clew.claims.list",
+    "clew.claims.get",
+    "clew.claims.create",
+    "clew.claims.validate",
+    # datasets: open public datasets (scitex-dataset)
+    "dataset.datasets.list",
+    "dataset.datasets.get",
+    "dataset.cache-entries.get",
+    "dataset.project-datasets.list",
+    "dataset.project-datasets.create",
+    "dataset.project-datasets.fetch",
+    "dataset.curated-datasets.list",
+    "dataset.curated-datasets.get",
+    "dataset.jobs.get",
+    # figures from a declarative spec (figrecipe)
+    "figrecipe.figures.render",
+    # Live Paper reading and comments (scitex-live-paper)
+    "live-paper.papers.list",
+    "live-paper.papers.download",
+    "live-paper.claims.list",
+    "live-paper.claims.get",
+    "live-paper.citations.list",
+    "live-paper.comments.list",
+    "live-paper.comments.get",
+    "live-paper.comments.create",
+    # literature search and BibTeX enrichment (scitex-scholar)
+    "scholar.papers.list",
+    "scholar.bibtex-entries.enrich",
+    # agent skills index (scitex-sdk)
+    "sdk.skills.list",
+    # statistics (scitex-stats)
+    "stats.tests.list",
+    "stats.tests.recommend",
+    "stats.tests.get",
+    "stats.tests.run",
+    "stats.factorial-anovas.run",
+    "stats.repeated-measures.run",
+    "stats.paired-tables.run",
+    "stats.agreements.run",
+    "stats.robust-regressions.run",
+    "stats.normality-checks.run",
+    "stats.descriptives.run",
+    "stats.effect-sizes.run",
+    "stats.power-analyses.run",
+    "stats.corrections.run",
+    "stats.bootstrap-cis.run",
+    # manuscript compile (scitex-writer)
+    "writer.compiles.create",
+    "writer.compiles.get",
+    "writer.jobs.get",
+    *(
+        name.strip()
+        for name in os.environ.get("SCITEX_HUB_API_ENABLED_OPERATIONS", "").split(",")
+        if name.strip()
+    ),
+)
+
 SCITEX_API_PUBLIC_TIER = {
-    # dataset/scholar search and describe (decision 11) join when those leaves
-    # declare exposure="public_eligible"; until then the SDK would refuse them
-    # here (tests/config/test_api_public_tier.py guards that).
+    # dataset search and describe (decision 11) join when that leaf declares
+    # exposure="public_eligible"; until then the SDK would refuse them here
+    # (tests/config/test_api_public_tier.py guards that).
+    # literature search: the successor of the keyless legacy
+    # /api/v1/scholar/search/, so anonymous search stays open on v1. It waits
+    # on external literature APIs, hence its own wall-time profile.
+    "scholar.papers.list": {"public": True, "limits": "scholar-search"},
     # statistics
     "stats.tests.list": {"public": True, "limits": "light"},
     "stats.tests.get": {"public": True, "limits": "light"},
@@ -113,6 +187,15 @@ SCITEX_API_LIMITS_PROFILES = {
             "slots": 1,
         },
     },
+    # A public literature search: little CPU, but it waits on the external
+    # databases it queries (measured 1.4-11 s), so the light 5 s wall is too
+    # short. The leaf holds the search to wall_seconds.
+    "scholar-search": {
+        "max_request_bytes": 4096,
+        "cpu_seconds": 2.0,
+        "wall_seconds": 20.0,
+        "max_response_bytes": 1 * 1024 * 1024,
+    },
     "pdf-result": {
         "max_request_bytes": 4096,
         "cpu_seconds": 1.0,
@@ -133,12 +216,15 @@ def _env_int(name: str, default: int | None) -> int | None:
 
 #: Per-class buckets (§12.3). Anonymous callers (no key) get a small per-IP
 #: allowance (operator decision 2026-11-29, option A: light operations only;
-#: more needs an account and a key; free credits are per verified account).
+#: more needs an account and a key; free credits are per verified account):
+#: 60 calls an hour per address (operator decision 2026-12-15). The pricing
+#: pages print this setting; it is the only copy of the number.
 #: Deploy configuration, overridable per environment without a code change.
 SCITEX_API_RATE_BUCKETS = {
     "public": {
-        "per_minute": _env_int("SCITEX_HUB_API_ANON_PER_MINUTE", 30),
-        "per_day": _env_int("SCITEX_HUB_API_ANON_PER_DAY", 1_000),
+        "per_minute": _env_int("SCITEX_HUB_API_ANON_PER_MINUTE", None),
+        "per_hour": _env_int("SCITEX_HUB_API_ANON_PER_HOUR", 60),
+        "per_day": _env_int("SCITEX_HUB_API_ANON_PER_DAY", None),
     },
     "member": {
         "per_minute": _env_int("SCITEX_HUB_API_MEMBER_PER_MINUTE", 120),
@@ -158,6 +244,7 @@ SCITEX_API_POOLS = {
     "stats-inline": 10,
     "stats-bootstrap": 5,
     "figure-inline": 5,
+    "scholar-search": 8,
 }
 
 #: The proxy-aware client IP the Hub's other rate limiters use.

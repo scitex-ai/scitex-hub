@@ -112,7 +112,7 @@
                             <tr class="tokushoho-item-row">
                                 <td class="item-cell" data-label="{% trans "Item" %}">{{ row.label|translate_dynamic }}</td>
                                 <td class="price-cell" data-label="{% trans "Price (tax incl.)" %}">
-                                    <span class="tokushoho-sale-price">{{ row.price }}</span>
+                                    <span class="tokushoho-sale-price">{{ row.price }}</span>{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "Coming soon" %}</span>{% endif %}
                                 </td>
                                 <td class="muted-cell" data-label="{% trans "Storage" %}">{{ row.storage|default:"—" }}</td>
                                 <td class="muted-cell" data-label="{% trans "Compute credit" %}">{{ row.compute_credit|default:"—" }}</td>
@@ -142,7 +142,7 @@
                         {% trans "Prices are shown and charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}
                     </p>
                     <p>
-                        {% trans "Overage: storage and internet egress above the amounts included in a plan are metered at the rate card below. Compute credit, the user-set monthly spending cap, and GPU / external compute billing are coming soon. There is no contractual SLA during beta." %}
+                        {% trans "Overage: usage above the amounts included in a plan is paid from credit at the rate card below; on the monthly plan it is metered up to the monthly cap you set. GPU and external compute billing are coming soon. There is no contractual SLA during beta." %}
                     </p>
                     <h3 class="price-table-heading">{% trans "Metered rates (storage, network, compute)" %}</h3>
                     {% include "public_app/pricing_partials/rate_card.html" %}
@@ -172,17 +172,21 @@
                             <th>{% trans "Timing of payment" %}</th>
                             <td>
                                 {% if cloud_plan.subscriptions %}
-                                {% trans "Subscription (recurring billing): at signup you register an email address and a credit/debit card. The 30 days after registration are a free trial. If you choose to continue during the trial, the first 30 days are billed retroactively from the registration date, and thereafter you are billed on the monthly renewal date. If you do not continue, the registered email and card details are retained in our database and discarded after 7 days. One 30-day trial may be used per email address or card." %}
+                                {% blocktrans trimmed with n=cloud_plan.paid_terms.trial_days %}Monthly plans (recurring billing): when you subscribe you register an email address and a credit/debit card. The first {{ n }} days are free: the full plan, including its included usage credit, and nothing is charged for them. Billing starts when the free period ends and then renews monthly in advance on the renewal date. If you cancel during the free period, nothing is charged. The free period may be used once per email address or card.{% endblocktrans %}
                                 {% else %}
                                 {# The plans from settings.CLOUD_PLAN (operator 2026-12-04): free plan + one monthly plan; subscribing not live yet. #}
                                 <span data-tokushoho-plan="{{ cloud_plan.id }}">{% blocktrans trimmed with plan=cloud_plan.free.name gb=cloud_plan.free.storage_gb credit=cloud_plan.free.included_credit_usd|floatformat:2 %}
                                     {{ plan }}: free. {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included; usage beyond that is paid from prepaid credit, and no card is registered at signup.
                                 {% endblocktrans %}</span>
-                                <span data-tokushoho-plan="{{ cloud_plan.monthly.id }}">{% blocktrans trimmed with plan=cloud_plan.monthly.name price=cloud_plan.monthly.price_text storage=cloud_plan.monthly.storage_text credit=cloud_plan.monthly.credit_text %}
-                                    {{ plan }} (price: {{ price }}; included each month: storage {{ storage }}, usage credit {{ credit }}): billed monthly in advance on the renewal date. Usage beyond the included credit is metered and billed with the next monthly invoice.
+                                {% for plan in cloud_plan.paid %}<span data-tokushoho-plan="{{ plan.id }}">{% blocktrans trimmed with plan=plan.name price=plan.price_text %}{{ plan }}: {{ price }}.{% endblocktrans %}{% if plan.eligibility %} {% trans "Eligibility: a university or research-institution email address." %}{% endif %}</span>
+                                {% endfor %}{% with terms=cloud_plan.paid_terms %}<span data-tokushoho-plan-terms="paid">{% blocktrans trimmed with storage=terms.storage_text credit=terms.credit_text %}
+                                    Monthly plans (included each month: storage {{ storage }}, usage credit {{ credit }}): billed monthly in advance on the renewal date. Usage beyond the included credit is metered and billed with the next monthly invoice.
                                 {% endblocktrans %}
-                                {% if cloud_plan.monthly.first_month_free %}{% trans "First month free." %}{% elif cloud_plan.monthly.trial_days %}{% blocktrans with n=cloud_plan.monthly.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
-                                {% if cloud_plan.monthly.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}</span>
+                                {% if terms.first_month_free %}{% trans "First month free." %}{% elif terms.trial_days %}{% blocktrans with n=terms.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
+                                {% if terms.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}
+                                {% if terms.card_required %}{% trans "A card is required." %}{% endif %}
+                                {% if terms.has_spend_cap %}{% blocktrans trimmed with default=terms.spend_cap_default_usd|floatformat:2 max=terms.spend_cap_max_usd|floatformat:2 %}Metered usage stops at a monthly cap you set (default ${{ default }}, at most ${{ max }}).{% endblocktrans %}{% endif %}</span>{% endwith %}
+                                {% if cloud_plan.free_usage_cap_usd is not None %}<span data-tokushoho-free-budget>{% blocktrans trimmed with budget=cloud_plan.free_usage_cap_usd|floatformat:2 %}All free usage shares a budget of ${{ budget }} per month; when it is spent, free compute pauses until the next month, while viewing and storage keep working.{% endblocktrans %}</span>{% endif %}
                                 <span data-tokushoho-credit-timing>{% trans "Usage credit: paid in full at purchase (prepaid); buying credit is not a recurring charge." %}</span>
                                 {% trans "Subscribing to the monthly plan by card is coming soon." %}
                                 {% endif %}
@@ -199,7 +203,7 @@
                             <td>
                                 {% if cloud_plan.subscriptions %}
                                 <ol>
-                                    <li>{% trans "The 30 days from signup are a free trial. If you choose to continue during this period, the first 30 days are billed retroactively from the registration date, and thereafter you are billed on the monthly renewal date." %}</li>
+                                    <li>{% blocktrans trimmed with n=cloud_plan.paid_terms.trial_days %}The first {{ n }} days after subscribing are free, including the plan's usage credit. Cancelling during that period costs nothing; otherwise billing starts when it ends and renews monthly on the renewal date.{% endblocktrans %}</li>
                                     <li>{% trans "If you cancel after billing has started, there is no pro-rata refund. Cancellation stops the next renewal; you can use the service until the end of the period you have paid for." %}</li>
                                     <li>{% trans "One 30-day trial may be used per email address or card." %}</li>
                                 </ol>

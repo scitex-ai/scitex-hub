@@ -12,6 +12,12 @@ MIDDLEWARE = [
     # anything else runs. Internal callers carry no edge header and pass.
     "config.security_headers.EdgeHttpsRedirectMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Error answers (status >= 400) never show absolute server paths: a path
+    # inside a user's project becomes project-relative, any other keeps only
+    # its file name; the full text is logged. Outermost after the security
+    # middleware, so it sees every error answer, including the pages built
+    # below. See config/error_path_sanitiser.py.
+    "config.error_path_sanitiser.ErrorPathSanitiserMiddleware",
     # Exposes the current request to the error store's logging handler, so
     # any ERROR logged during the view is stored with method, path (no query
     # string), user id and app. Early, so it wraps every later middleware.
@@ -42,6 +48,13 @@ MIDDLEWARE = [
     # touching any view. See apps/infra/accounts_app/middleware.py.
     "apps.infra.accounts_app.middleware.JWTBearerToSessionMiddleware",
     "apps.infra.project_app.middleware.OnSiteAuthMiddleware",
+    # Staff two-factor gate (apps/infra/auth_app/mfa_policy.py). FIRST gate after
+    # the authentication sources, ahead of the signup funnel and every
+    # staff-only surface: a staff browser session without an enrolled TOTP
+    # device goes to enrolment, one that has not entered a code this session
+    # goes to MFA re-authentication. Non-staff and non-session (bearer)
+    # identities pass through untouched.
+    "apps.infra.auth_app.mfa_policy.StaffMFAMiddleware",
     # The signup funnel's product gate (PR #934 review, blocker 1). Must sit
     # AFTER every authentication source so request.user is final: a
     # verified-but-unpaid account may reach its own settings, the payment step
@@ -50,7 +63,9 @@ MIDDLEWARE = [
     "apps.infra.accounts_app.middleware.OnboardingGateMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     # Admin URLs answer 404 unless request.user is active staff (and inside
-    # ADMIN_ALLOWED_NETWORKS when set). After every authentication source.
+    # ADMIN_ALLOWED_NETWORKS when set), and 403 to staff whose SESSION has not
+    # completed MFA (allauth's authentication record). After every
+    # authentication source.
     "config.security_headers.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -67,6 +82,10 @@ MIDDLEWARE = [
     "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
     # Desktop 90% content frame for leaf apps that render scitex-ui's own shell.
     "apps.infra.workspace_app.middleware_site_content_frame.SiteContentFrameMiddleware",
+    # Per-app visibility: a restricted app (its manifest, or an admin-set
+    # AppAudience record) answers 404 to anyone outside its audience. Before
+    # the mount guard so a non-member gets no login redirect and no 403.
+    "apps.workspace.apps_app.services.app_audience.AppAudienceMiddleware",
     # Generic mount-policy guard for plugin apps (scitex.apps): enforces each
     # leaf's own manifest mount_policy (audience, tenancy, query-seam
     # discard, write allowlist + CSRF re-arm) with zero app-specific code.

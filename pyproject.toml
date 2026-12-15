@@ -48,7 +48,10 @@ dependencies = [
     # scitex_notification.send_email, the fleet's agent -> operator rail. It was
     # already in every image transitively; an unguarded runtime import must
     # still be declared here. 0.2.9 is the version prod and dev run.
-    "scitex-notification>=0.3.1",
+    # >=0.3.2: the off-host uptime probe (scitex_hub._uptime) sends as a
+    # sender profile whose SMTP password is a gpg ciphertext
+    # (SCITEX_NOTIFICATION_PROFILE_<NAME>_PASSWORD_GPG, added in 0.3.2).
+    "scitex-notification>=0.3.2",
     # App-contract surface (formerly `scitex-app`, archived 2026-10-09,
     # read-only) is sourced from scitex-sdk (card
     # hub-sdk-import-switch-20261015). Verified against the published
@@ -123,7 +126,8 @@ dependencies = [
     # 2.51.4: figure claims for any recorded figure; needs scitex-clew>=0.46.0.
     # 2.51.20: the section preview and Compile work for projects whose LaTeX
     # styles lack the \noclaim macro (no "Undefined control sequence").
-    "scitex-writer>=2.51.20",
+    # 2.52.8 (release 10): the citation check reaches scitex-scholar>=1.30.0.
+    "scitex-writer>=2.52.8",
     # Writer's compile requires the xlsx2csv command whenever a manuscript has
     # table sources (check_dependancy_commands.sh), but scitex-writer does not
     # depend on it. Prod got it only through Layer 0's scitex[all]; the dev
@@ -150,7 +154,11 @@ dependencies = [
     # 1.13.0 supplies storage.master_* (leaf owns MASTER writes; hub thin).
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
     # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
-    "scitex-scholar>=1.29.8",
+    # 1.30.0: required by scitex-writer 2.52.8's citation check.
+    # 1.31.1: the /api/v1/scholar operations (scholar.papers.list, the
+    # successor the legacy /api/v1/scholar/search/ names, and
+    # scholar.bibtex-entries.enrich) ship as its scitex.apis plugin.
+    "scitex-scholar>=1.31.1",
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py
@@ -377,7 +385,15 @@ dependencies = [
     # 0.5.16 supplies the shared assistant destination and managed transport.
     # 0.5.19: the app header is one row on phones (title, project, actions),
     # not three; it gave a phone's Live Paper ~73 px of paper back.
-    "scitex-sdk>=0.5.19",
+    # 0.5.24: leaf API operations are served only when listed in
+    # SCITEX_API_ENABLED_OPERATIONS (settings_api_tier); default deny. An
+    # unknown project is 404 api.unknown_project (host.ProjectNotFound); a
+    # per_hour rate window; RateLimit headers on every answer.
+    # 0.5.25: api_rules.grammar_warnings (the URL-grammar CI listing) and the
+    # catalogue's grammar section.
+    # Upper bound: raise it only through a hub PR whose full CI ran against the
+    # new scitex-sdk release (a release is never picked up silently).
+    "scitex-sdk>=0.5.25,<0.5.26",
     "gitpython>=3.1.51",
 ]
 
@@ -430,7 +446,9 @@ all = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.16",
+    # Upper bound: raise it only through a hub PR whose full CI ran against the
+    # new scitex-sdk release (a release is never picked up silently).
+    "scitex-sdk[gui]>=0.5.25,<0.5.26",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -473,7 +491,8 @@ all = [
     # 0.47.7: new figures land in the project's figures/ folder; Save
     # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
     # hub-journey-figrecipe-save-no-feedback-20261206).
-    "figrecipe[app,editor]>=0.47.7",
+    # 0.53.2: the release-10 image version.
+    "figrecipe[app,editor]>=0.53.2",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",
@@ -485,7 +504,7 @@ all = [
     "django-extensions>=4.1",
     "django-browser-reload>=1.12",
     "django-axes>=6.3",
-    "django-allauth[socialaccount]>=65.14.1",
+    "django-allauth[socialaccount,mfa]>=65.14.1",  # mfa: staff TOTP (qrcode, fido2)
     "django-oauth-toolkit>=3.0",
     "django-widget-tweaks>=1.5",
     "django-celery-results>=2.5",
@@ -785,7 +804,9 @@ dev = [
     # Explicit plugin closure: these apps are not installed by the umbrella.
     # SAC uses the platform-owned SDK GUI dependency; its standalone [gui]
     # extra pins an older SDK and is not this host's GUI dependency contract.
-    "scitex-sdk[gui]>=0.5.16",
+    # Upper bound: raise it only through a hub PR whose full CI ran against the
+    # new scitex-sdk release (a release is never picked up silently).
+    "scitex-sdk[gui]>=0.5.25,<0.5.26",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -828,7 +849,8 @@ dev = [
     # 0.47.7: new figures land in the project's figures/ folder; Save
     # confirms in place (cards hub-journey-figrecipe-internal-path-in-url,
     # hub-journey-figrecipe-save-no-feedback-20261206).
-    "figrecipe[app,editor]>=0.47.7",
+    # 0.53.2: the release-10 image version.
+    "figrecipe[app,editor]>=0.53.2",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
     "scitex-stats[server]>=1.2.0",

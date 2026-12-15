@@ -258,6 +258,9 @@ THIRD_PARTY_APPS = [
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
+    # TOTP + recovery codes; REQUIRED for staff (config/settings/settings_auth.py
+    # MFA_* and apps/infra/auth_app/mfa_policy.py).
+    "allauth.mfa",
     "allauth.socialaccount.providers.google",
     "allauth.socialaccount.providers.orcid",
     "oauth2_provider",
@@ -357,10 +360,7 @@ from .settings_middleware import MIDDLEWARE  # noqa: E402, F401
 # HTTPS redirect, CSP, Permissions-Policy, admin access, security.txt.
 from .settings_security_headers import *  # noqa: E402, F401, F403
 
-AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
-    "allauth.account.auth_backends.AuthenticationBackend",
-]
+# AUTHENTICATION_BACKENDS lives in settings_auth (imported below).
 
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
