@@ -51,14 +51,22 @@ class ApiAdmission:
     """``admit(decision, op, caller, request) -> TierDecision | None``."""
 
     def admit(self, decision, op, caller, request):
-        self._check_free_cap(decision, op, caller)
         if anon_compile.covers(op.operation_id):
             # The anonymous compile pool: anonymous callers within its caps
-            # stay sponsored; a member is re-rated to their own credit.
+            # stay sponsored; a member is re-rated to their own credit. The
+            # pool's own refusals (flag off, ceiling, per-IP) come first; a
+            # slot it reserved is freed again if the free-usage cap refuses.
             decision = anon_compile.admit(decision, op, caller) or decision
+            try:
+                self._check_free_cap(decision, op, caller)
+            except ApiProblem:
+                if anon_compile.is_anonymous(caller):
+                    anon_compile.release(decision.rate_key or "ip:unknown")
+                raise
             if decision.payer == "caller" and op.compute_cost in GATED_COSTS:
                 self._require_credit(caller, op)
             return decision
+        self._check_free_cap(decision, op, caller)
         if decision.sponsored:
             return self._sponsored(decision, op)
         if decision.payer == "caller" and op.compute_cost in GATED_COSTS:
