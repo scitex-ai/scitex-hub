@@ -112,7 +112,7 @@ def write_report(out_dir: "Path | str", text: str, day: dt.date) -> Path:
             fh.write(body)
             fh.flush()
             os.fsync(fh.fileno())
-        os.chmod(tmp, 0o644)
+        os.chmod(tmp, 0o600)
         os.replace(tmp, target)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
