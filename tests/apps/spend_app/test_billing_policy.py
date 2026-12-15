@@ -62,17 +62,27 @@ def test_paid_plans_include_32_gb_storage_and_100_gb_egress(plan):  # e
 
 
 @pytest.mark.parametrize("plan", ["subscription-student", "subscription-general"])
-def test_trial_includes_the_plan_storage_and_a_3_usd_credit(pricing, plan):
-    # Arrange — operator decision 2026-11-27: trial storage 10 GB -> 32 GB,
-    # matching the plan allowance; the $3 credit and 30 days are unchanged.
+def test_the_free_first_month_is_the_full_plan_including_its_credit(pricing, plan):
+    # Arrange — beta decision 2026-12-15: the first month is free and is the
+    # whole plan (its storage AND its included credit), not a reduced trial
+    # grant; the trial therefore carries only its length.
     row = next(p for p in pricing["published_prices"] if p["id"] == plan)
     # Act
     trial = row["attributes"]["free_trial"]
     # Assert
-    assert (trial, trial["storage_gb"]) == (
-        {"days": 30, "storage_gb": 32, "compute_credit": 3},
-        row["attributes"]["included_storage"]["amount"],
-    )
+    assert trial == {"days": 30}
+
+
+@pytest.mark.parametrize("plan", ["subscription-student", "subscription-general"])
+def test_both_paid_plans_cap_overage_at_a_10_usd_default_and_200_usd_max(
+    pricing, plan
+):
+    # Arrange — beta decision 2026-12-15, the same cap for Academic and General.
+    row = next(p for p in pricing["published_prices"] if p["id"] == plan)
+    # Act
+    cap = row["attributes"]["spend_cap"]
+    # Assert
+    assert (cap["default_usd"], cap["max_usd"]) == (10, 200)
 
 
 def test_a_catalog_without_a_billing_policy_raises(pricing):

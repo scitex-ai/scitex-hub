@@ -52,6 +52,7 @@ CROSS_PACKAGE_IMPORTS = [
     'scitex_dev.jobs._placement',
     'scitex_logging',
     'scitex_notification',
+    'scitex_sdk.app.api_client',
     'scitex_sdk.app.appmaker',
     'scitex_sdk.app.appmaker._license',
     'scitex_sdk.app.appmaker._publish',

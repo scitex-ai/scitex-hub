@@ -9,6 +9,8 @@ from django.test import RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
+from tests.mfa_session import force_login_with_mfa
+
 pytestmark = pytest.mark.django_db
 
 
@@ -88,7 +90,7 @@ def test_the_anonymous_http_request_gets_404(client, group):
 def test_scitex_admin_like_staff_sees_the_list(client, django_user_model, group):
     # Arrange
     admin = _user(django_user_model, "scitex-admin-like", staff=True, superuser=True)
-    client.force_login(admin)
+    force_login_with_mfa(client, admin)
     # Act
     response = client.get(reverse("errors_app:list"))
     # Assert
@@ -101,7 +103,7 @@ def test_scitex_admin_like_staff_sees_the_list(client, django_user_model, group)
 def test_staff_with_view_permission_sees_the_detail(client, django_user_model, group):
     # Arrange
     viewer = _user(django_user_model, "viewer", staff=True, perms=["view_errorgroup"])
-    client.force_login(viewer)
+    force_login_with_mfa(client, viewer)
     # Act
     response = client.get(reverse("errors_app:detail", args=[group.pk]))
     # Assert
@@ -125,7 +127,7 @@ def test_view_permission_alone_cannot_change_state(django_user_model, group):
 def test_actions_refuse_get(client, django_user_model, group):
     # Arrange
     admin = _user(django_user_model, "adm-get", staff=True, superuser=True)
-    client.force_login(admin)
+    force_login_with_mfa(client, admin)
     # Act
     response = client.get(reverse("errors_app:action", args=[group.pk, "resolve"]))
     # Assert
@@ -138,7 +140,7 @@ def test_actions_require_a_csrf_token(django_user_model, group):
 
     admin = _user(django_user_model, "adm-csrf", staff=True, superuser=True)
     csrf_client = Client(enforce_csrf_checks=True)
-    csrf_client.force_login(admin)
+    force_login_with_mfa(csrf_client, admin)
     # Act
     response = csrf_client.post(
         reverse("errors_app:action", args=[group.pk, "resolve"])
@@ -150,7 +152,7 @@ def test_actions_require_a_csrf_token(django_user_model, group):
 def test_resolve_records_who_and_when(client, django_user_model, group):
     # Arrange
     admin = _user(django_user_model, "adm-res", staff=True, superuser=True)
-    client.force_login(admin)
+    force_login_with_mfa(client, admin)
     # Act
     client.post(reverse("errors_app:action", args=[group.pk, "resolve"]))
     # Assert
@@ -165,7 +167,7 @@ def test_resolve_records_who_and_when(client, django_user_model, group):
 def test_ignore_then_reopen_returns_to_open(client, django_user_model, group):
     # Arrange
     admin = _user(django_user_model, "adm-ign", staff=True, superuser=True)
-    client.force_login(admin)
+    force_login_with_mfa(client, admin)
     client.post(reverse("errors_app:action", args=[group.pk, "ignore"]))
     # Act
     client.post(reverse("errors_app:action", args=[group.pk, "reopen"]))
@@ -177,7 +179,7 @@ def test_ignore_then_reopen_returns_to_open(client, django_user_model, group):
 def test_an_unknown_action_is_404(client, django_user_model, group):
     # Arrange
     admin = _user(django_user_model, "adm-unk", staff=True, superuser=True)
-    client.force_login(admin)
+    force_login_with_mfa(client, admin)
     # Act
     response = client.post(reverse("errors_app:action", args=[group.pk, "delete"]))
     # Assert
@@ -198,7 +200,7 @@ def test_the_list_sorts_by_frequency(client, django_user_model):
             count=count,
         )
     admin = _user(django_user_model, "adm-sort", staff=True, superuser=True)
-    client.force_login(admin)
+    force_login_with_mfa(client, admin)
     # Act
     response = client.get(reverse("errors_app:list") + "?sort=frequent")
     # Assert

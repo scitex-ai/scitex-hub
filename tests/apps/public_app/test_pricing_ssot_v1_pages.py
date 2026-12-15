@@ -82,13 +82,15 @@ def test_page_shows_every_ssot_usd_price(client, page_name):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("page_name", ["pricing", "tokushoho_en"])
-def test_page_states_the_free_plan_storage_and_no_trial(client, page_name):
-    # Arrange — operator decision 2026-12-04: one free plan, whose storage is
-    # the enforced quota; the 30-day trial is retired with subscriptions.
+def test_page_states_the_free_plan_storage_and_no_retroactive_billing(
+    client, page_name
+):
+    # Arrange — the free plan's storage is the enforced quota; the paid plans'
+    # free first month (beta decision 2026-12-15) is never billed afterwards.
     from apps.infra.public_app.plan_facts import plan_facts
 
     current = f"{plan_facts().storage_gb} GB Cool storage included"
-    retired = "free trial"
+    retired = "retroactive"
     # Act
     visible = _visible(_get(client, page_name))
     # Assert
@@ -146,7 +148,7 @@ def test_storage_is_described_by_tier_names_never_hardware(client, page_name):
 @pytest.mark.django_db
 def test_pricing_page_labels_unbuilt_features_coming_soon(client):
     # Arrange
-    needles = ("Subscribing and card payment are coming soon",)
+    needles = ("The monthly plans and card payment are coming soon",)
     # Act
     html = _get(client, "pricing")
     compute_badge = re.search(

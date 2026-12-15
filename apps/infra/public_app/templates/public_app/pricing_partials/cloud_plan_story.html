@@ -1,35 +1,46 @@
 {% load i18n plan_facts %}
 {% comment %}
-   The SciTeX Cloud plans in one sentence set, from settings.CLOUD_PLAN
-   (apps/infra/public_app/plan_facts.py). Included by every surface that
-   talks about the plans: landing, signup, pricing, Billing and Spend controls.
-   Never restate a plan name, a price, an allowance or the payment state in a
-   template: include this, or read {% get_cloud_plan as cloud_plan %}.
-   Operator decision 2026-12-04: a small free plan plus one monthly plan
-   (first month free, cancel anytime, overage metered); card payment is not
-   live, so subscribing is "coming soon". Inline markup only: it sits in <p>.
+   The SciTeX Cloud plans in one sentence set, from plan_facts (settings
+   CLOUD_PLAN + the pricing.json row each paid plan cites). Included by every
+   surface that talks about the plans: landing, signup, pricing, Billing and
+   Spend controls. Never restate a plan name, a price, an allowance, a limit
+   or the payment state in a template: include this, or read
+   {% get_cloud_plan as cloud_plan %}.
+   Beta decision 2026-12-15: a free plan (no card) plus two monthly plans,
+   Academic and General, that differ only in price and eligibility (card
+   required, first month free, cancel anytime, overage metered up to a cap the
+   user sets). They are "coming soon" until SUBSCRIPTIONS_ENABLED.
+   Inline markup only: it sits in <p>.
 {% endcomment %}
 {% get_cloud_plan as cloud_plan %}
 <span class="cloud-plan-story" data-cloud-plan="{{ cloud_plan.id }}" data-plan-storage-gb="{{ cloud_plan.storage_gb }}" data-plan-credit-usd="{{ cloud_plan.compute_credit_usd|floatformat:2 }}" data-payment-live="{{ cloud_plan.payment_live|yesno:'true,false' }}" data-subscriptions-live="{{ cloud_plan.subscriptions|yesno:'true,false' }}">
-    {% for plan in cloud_plan.plans %}
-    <span class="cloud-plan" data-plan="{{ plan.id }}" data-plan-price="{% if plan.price_tba %}tba{% else %}{{ plan.price_usd_month }}{% endif %}" data-plan-trial-days="{{ plan.trial_days }}">
-        {% if plan.is_free %}
-            {% blocktrans trimmed with plan=plan.name gb=plan.storage_gb credit=plan.included_credit_usd|floatformat:2 %}
-                {{ plan }} is free: {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included. Usage beyond that is paid from prepaid credit, and no card is needed to sign up.
-            {% endblocktrans %}
-        {% else %}
-            {% blocktrans trimmed with plan=plan.name price=plan.price_text storage=plan.storage_text credit=plan.credit_text %}
-                {{ plan }}: price {{ price }}. Included each month: storage {{ storage }}, usage credit {{ credit }}.
-            {% endblocktrans %}
-            {% if plan.metered %}{% trans "Usage beyond the included credit is metered." %}{% endif %}
-            {% if plan.first_month_free %}{% trans "First month free." %}{% elif plan.trial_days %}{% blocktrans with n=plan.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
-            {% if plan.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}
-        {% endif %}
+    <span class="cloud-plan" data-plan="{{ cloud_plan.free.id }}" data-plan-price="0">
+        {% blocktrans trimmed with plan=cloud_plan.free.name gb=cloud_plan.free.storage_gb credit=cloud_plan.free.included_credit_usd|floatformat:2 %}
+            {{ plan }} is free: {{ gb }} GB of storage and ${{ credit }} of compute credit each month are included. Usage beyond that is paid from prepaid credit, and no card is needed to sign up.
+        {% endblocktrans %}
+        {% if cloud_plan.anonymous_api_limits %}<span data-keyless-api>{% trans "You can try the API without a key, per IP address:" %} {% for limit in cloud_plan.anonymous_api_limits %}{% if limit.window == "per_minute" %}{% blocktrans with n=limit.calls %}{{ n }} calls per minute{% endblocktrans %}{% elif limit.window == "per_hour" %}{% blocktrans with n=limit.calls %}{{ n }} calls per hour{% endblocktrans %}{% else %}{% blocktrans with n=limit.calls %}{{ n }} calls per day{% endblocktrans %}{% endif %}{% if not forloop.last %}{% trans ", " %}{% endif %}{% endfor %}.</span>{% endif %}
+        {% if cloud_plan.free_usage_cap_usd is not None %}{% blocktrans trimmed with budget=cloud_plan.free_usage_cap_usd|floatformat:2 %}All free usage shares a budget of ${{ budget }} per month; when it is spent, free compute pauses until the next month, while viewing and storage keep working.{% endblocktrans %}{% endif %}
+    </span>
+    {% for plan in cloud_plan.paid %}
+    <span class="cloud-plan" data-plan="{{ plan.id }}" data-plan-price="{% if plan.price_tba %}tba{% else %}{{ plan.price_usd_month }}{% endif %}" data-plan-trial-days="{{ plan.trial_days }}"{% if plan.coming_soon %} data-plan-state="coming-soon"{% endif %}>
+        {% if plan.eligibility %}{% blocktrans trimmed with plan=plan.name price=plan.price_text %}{{ plan }}: {{ price }}, with a university or research-institution email address.{% endblocktrans %}{% else %}{% blocktrans trimmed with plan=plan.name price=plan.price_text %}{{ plan }}: {{ price }}.{% endblocktrans %}{% endif %}
+        {% if plan.coming_soon %}<strong class="plan-coming-soon">{% trans "Coming soon." %}</strong>{% endif %}
     </span>
     {% endfor %}
+    {% with terms=cloud_plan.paid_terms %}
+    <span class="cloud-plan-terms" data-plan-terms="paid">
+        {% blocktrans trimmed with storage=terms.storage_text credit=terms.credit_text %}
+            The monthly plans include, each month: storage {{ storage }}, usage credit {{ credit }}.
+        {% endblocktrans %}
+        {% if terms.card_required %}{% trans "A card is required." %}{% endif %}
+        {% if terms.metered %}{% if terms.has_spend_cap %}{% blocktrans trimmed with default=terms.spend_cap_default_usd|floatformat:2 max=terms.spend_cap_max_usd|floatformat:2 %}Usage beyond the included credit is metered, up to a monthly cap you set (default ${{ default }}, at most ${{ max }}).{% endblocktrans %}{% else %}{% trans "Usage beyond the included credit is metered." %}{% endif %}{% endif %}
+        {% if terms.first_month_free %}{% trans "First month free." %}{% elif terms.trial_days %}{% blocktrans with n=terms.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
+        {% if terms.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}
+    </span>
+    {% endwith %}
     {% if not cloud_plan.subscriptions %}
         <span data-payment-state="coming-soon">{% blocktrans trimmed with contact=cloud_plan.contact_url %}
-            Subscribing and card payment are coming soon; until then, <a href="{{ contact }}">contact us</a> if you need more than the free plan.
+            The monthly plans and card payment are coming soon; until then, <a href="{{ contact }}">contact us</a> if you need more than the free plan.
         {% endblocktrans %}</span>
     {% endif %}
 </span>

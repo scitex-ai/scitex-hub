@@ -3,28 +3,36 @@
 {% block title %}{% trans "Project invite" %}{% endblock %}
 {% block card %}
 <div data-guest-invite="true" data-guest-invite-state="{{ state }}">
-{% if state == "review" %}
-    <h1>{% trans "You are invited to a project" %}</h1>
-    <dl>
-        <dt>{% trans "Project" %}</dt><dd data-guest-fact="project">{{ project_name }}</dd>
-        <dt>{% trans "From" %}</dt><dd data-guest-fact="inviter">{{ inviter_name }}</dd>
-        <dt>{% trans "Role" %}</dt><dd data-guest-fact="role">{{ role }}</dd>
-        <dt>{% trans "Access" %}</dt><dd data-guest-fact="days">{% blocktrans with days=access_days %}{{ days }} days{% endblocktrans %}</dd>
-    </dl>
-    <form method="post" action="{{ accept_url }}">
-        {% csrf_token %}
+{% if state == "review" or state == "sign_in" %}
+    <p class="eyebrow">{% trans "Invitation" %}</p>
+    {% if project_name %}
+        <h1 data-guest-fact="project">{{ project_name }}</h1>
+        <p class="lead">
+            {% blocktrans with who=inviter_name trimmed %}<strong data-guest-fact="inviter">{{ who }}</strong> invited you to this project.{% endblocktrans %}
+        </p>
+        <dl>
+            <dt>{% trans "Role" %}</dt><dd data-guest-fact="role">{{ role }}</dd>
+            <dt>{% trans "Access" %}</dt><dd data-guest-fact="days">{% blocktrans with days=access_days %}{{ days }} days{% endblocktrans %}</dd>
+        </dl>
+    {% else %}
+        <h1>{% trans "You are invited to a project" %}</h1>
+        <p class="lead">{% trans "Sign in with the email address the invite was sent to." %}</p>
+    {% endif %}
+    {% if state == "review" %}
+        <form method="post" action="{{ accept_url }}">
+            {% csrf_token %}
+            <div class="actions">
+                <button type="submit" class="btn btn-primary" data-guest-action="accept">{% trans "Open the project" %}</button>
+            </div>
+        </form>
+        <p class="muted">{% trans "The owner can end access at any time." %}</p>
+    {% else %}
         <div class="actions">
-            <button type="submit" class="btn btn-primary" data-guest-action="accept">{% trans "Accept" %}</button>
+            <a class="btn btn-primary" href="{{ signup_url }}" data-guest-action="signup">{% trans "Join free to open it" %}</a>
+            <span class="muted">{% trans "Have an account?" %} <a class="link" href="{{ login_url }}" data-guest-action="signin">{% trans "Sign in" %}</a></span>
         </div>
-    </form>
-    <p class="muted">{% trans "Opening this page does not join you. The owner can end access at any time." %}</p>
-{% elif state == "sign_in" %}
-    <h1>{% trans "You are invited to a project" %}</h1>
-    <p>{% trans "Sign in, or create a free guest account, to see it." %}</p>
-    <div class="actions">
-        <a class="btn btn-primary" href="{{ signup_url }}" data-guest-action="signup">{% trans "Create account" %}</a>
-        <a class="btn" href="{{ login_url }}" data-guest-action="signin">{% trans "Sign in" %}</a>
-    </div>
+        <p class="muted">{% trans "A free guest account opens this project only." %}</p>
+    {% endif %}
 {% elif state == "not_yours" %}
     <h1>{% trans "This invite is for another account" %}</h1>
     <p>{% trans "Sign in with the email address the invite was sent to." %}</p>

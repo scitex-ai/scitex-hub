@@ -1,9 +1,10 @@
 """The SciTeX Cloud plans, from ONE place (settings.CLOUD_PLAN).
 
-Operator decision 2026-12-04: a small FREE plan plus ONE cheap MONTHLY plan
-(included usage credit, first month free, cancel anytime, usage beyond the
-included credit metered). Card payment is not live yet, so subscribing is
-"coming soon". Every surface that talks about the plans — landing, signup,
+Operator decision 2026-12-04, revised for the beta 2026-12-15: a FREE plan
+plus two MONTHLY plans, Academic and General, that differ only in price and
+eligibility (card required, included usage credit, first month free, cancel
+anytime, usage beyond the included credit metered up to a user-set cap). Card
+payment is not live yet, so subscribing is "coming soon". Every surface that talks about the plans — landing, signup,
 pricing, Billing, Spend controls, the first-login welcome, the 特商法 pages and
 ``/api/me`` — reads :func:`plan_facts` (templates through
 ``{% load plan_facts %}{% get_cloud_plan as cloud_plan %}``, see
@@ -23,8 +24,13 @@ restated:
 * ``subscriptions`` — whether subscribing is live
   (``SUBSCRIPTIONS_ENABLED``, off by operator direction).
 
-The MONTHLY plan's amounts come from ``CLOUD_PLAN["plans"]``; an amount left as
-``None`` is "to be announced" (``Plan.*_tba``).
+A PAID plan's terms (price, included storage and credit, trial, card, spend
+cap) come from its row in ``data/pricing.json`` — the one place prices live —
+which ``CLOUD_PLAN["plans"]`` cites by ``catalog_id``; an amount missing there
+is "to be announced" (``Plan.*_tba``). A paid plan is ``coming_soon`` until
+``SUBSCRIPTIONS_ENABLED``. The Free plan's global monthly budget is
+``CREDITS["free_usage_cap_usd"]`` (enforced at API admission) and its keyless
+API allowance is ``SCITEX_API_RATE_BUCKETS["public"]`` (the rate limiter's).
 """
 
 from __future__ import annotations
@@ -48,6 +54,13 @@ class Plan:
     trial_days: int
     cancel_anytime: bool
     overage: str  # "prepaid" (paid from prepaid credit) | "metered" | "none"
+    card_required: bool = False
+    spend_cap_default_usd: Decimal | None = None
+    spend_cap_max_usd: Decimal | None = None
+    #: A paid plan whose subscribing is not live yet (SUBSCRIPTIONS_ENABLED off).
+    coming_soon: bool = False
+    #: Who may take the plan ("" = everyone), from the catalogue row.
+    eligibility: str = ""
 
     @property
     def is_free(self) -> bool:
@@ -94,6 +107,10 @@ class Plan:
         if self.credit_tba:
             return gettext("to be announced")
         return f"${self.included_credit_usd:.2f}"
+
+    @property
+    def has_spend_cap(self) -> bool:
+        return bool(self.spend_cap_max_usd)
 
 
 @dataclass(frozen=True)
@@ -163,6 +180,11 @@ class PlanFacts:
     plans: tuple[Plan, ...] = ()
     packs: tuple[CreditPackFact, ...] = ()
     compile_fee_usd: Decimal | None = None
+    #: Global monthly budget for ALL free usage (CREDITS["free_usage_cap_usd"],
+    #: the figure the API admission gate enforces). None = not configured.
+    free_usage_cap_usd: Decimal | None = None
+    #: Keyless API allowance per IP address (the enforced rate buckets).
+    anonymous_api_limits: tuple[KeylessLimit, ...] = ()
 
     @property
     def packs_credit_equals_price(self) -> bool:
@@ -178,8 +200,18 @@ class PlanFacts:
         return self.plan("free")
 
     @property
-    def monthly(self) -> Plan:
-        return self.plan("monthly")
+    def paid(self) -> tuple[Plan, ...]:
+        """The monthly plans (Academic, General), in display order."""
+        return tuple(p for p in self.plans if not p.is_free)
+
+    @property
+    def paid_terms(self) -> Plan:
+        """The paid plans' shared terms (card, trial, allowances, cap).
+
+        Beta decision 2026-12-15: Academic and General differ only in price
+        and eligibility, so pages state the shared terms once from here.
+        """
+        return self.paid[0]
 
     def plan(self, plan_id: str) -> Plan:
         for plan in self.plans:
@@ -232,27 +264,104 @@ def _dec(value) -> Decimal | None:
     return None if value is None else Decimal(str(value))
 
 
-def _plans(entries, *, free_storage: int, free_credit: Decimal) -> tuple[Plan, ...]:
+def _catalogue_row(row_id: str) -> dict:
+    """A plan's row in data/pricing.json — where every plan PRICE lives."""
+    from .pricing import load_pricing
+
+    for row in load_pricing()["published_prices"]:
+        if row.get("id") == row_id:
+            return row
+    raise RuntimeError(
+        f"CLOUD_PLAN cites catalogue row {row_id!r}, which pricing.json does "
+        "not have. Fix the reference; a plan without its row has no price."
+    )
+
+
+def _catalogue_terms(row_id: str) -> dict:
+    """The Plan fields a paid catalogue row states (price, allowances, cap)."""
+    row = _catalogue_row(row_id)
+    attrs = row.get("attributes") or {}
+    cap = attrs.get("spend_cap") or {}
+    capped = bool(cap.get("max_usd"))
+    return {
+        "price_usd_month": _dec(row.get("amount")),
+        "storage_gb": (attrs.get("included_storage") or {}).get("amount"),
+        "included_credit_usd": _dec(
+            (attrs.get("included_compute_credit") or {}).get("amount")
+        ),
+        "trial_days": int((attrs.get("free_trial") or {}).get("days") or 0),
+        "cancel_anytime": bool(attrs.get("cancel_anytime")),
+        "overage": attrs.get("overage", "none"),
+        "card_required": bool(attrs.get("card_required")),
+        "spend_cap_default_usd": _dec(cap.get("default_usd")) if capped else None,
+        "spend_cap_max_usd": _dec(cap.get("max_usd")) if capped else None,
+        "eligibility": attrs.get("eligibility", ""),
+    }
+
+
+def _plans(
+    entries, *, free_storage: int, free_credit: Decimal, subscriptions: bool
+) -> tuple[Plan, ...]:
     plans = []
     for entry in entries:
         is_free = entry["id"] == "free"
+        if is_free:
+            # The Free plan's allowances are the enforced ones, never a second
+            # copy in CLOUD_PLAN or the catalogue.
+            terms = {
+                "price_usd_month": Decimal(0),
+                "storage_gb": free_storage,
+                "included_credit_usd": free_credit,
+                "trial_days": 0,
+                "cancel_anytime": bool(entry.get("cancel_anytime")),
+                "overage": entry.get("overage", "none"),
+                "card_required": False,
+            }
+        else:
+            # A paid plan's terms are its catalogue row's: one place for prices.
+            terms = _catalogue_terms(entry["catalog_id"])
         plans.append(
             Plan(
                 id=entry["id"],
                 name=gettext(entry["name"]),
-                price_usd_month=_dec(entry.get("price_usd_month")),
-                # The Free plan's allowances are the enforced ones, never a
-                # second copy in CLOUD_PLAN.
-                storage_gb=free_storage if is_free else entry.get("storage_gb"),
-                included_credit_usd=(
-                    free_credit if is_free else _dec(entry.get("included_credit_usd"))
-                ),
-                trial_days=int(entry.get("trial_days") or 0),
-                cancel_anytime=bool(entry.get("cancel_anytime")),
-                overage=entry.get("overage", "none"),
+                coming_soon=not is_free and not subscriptions,
+                **terms,
             )
         )
     return tuple(plans)
+
+
+def free_usage_cap_usd() -> Decimal | None:
+    """The global monthly budget for all free usage (CREDITS, enforced at API
+    admission). None when the deployment sets none."""
+    value = (getattr(settings, "CREDITS", {}) or {}).get("free_usage_cap_usd")
+    return None if value in (None, "") else Decimal(str(value))
+
+
+#: The windows a keyless (anonymous) API bucket may set, in display order.
+_KEYLESS_WINDOWS = ("per_minute", "per_hour", "per_day")
+
+
+@dataclass(frozen=True)
+class KeylessLimit:
+    """One keyless API allowance per client IP address: ``calls`` per ``window``."""
+
+    calls: int
+    window: str  # one of _KEYLESS_WINDOWS
+
+
+def anonymous_api_limits() -> tuple[KeylessLimit, ...]:
+    """The keyless API allowance per IP address, read from the setting the API
+    rate limiter ENFORCES (``SCITEX_API_RATE_BUCKETS["public"]``), never a
+    second copy: the pages state exactly what a caller without a key gets."""
+    bucket = (getattr(settings, "SCITEX_API_RATE_BUCKETS", {}) or {}).get(
+        "public"
+    ) or {}
+    return tuple(
+        KeylessLimit(calls=int(bucket[w]), window=w)
+        for w in _KEYLESS_WINDOWS
+        if bucket.get(w)
+    )
 
 
 def plan_facts(user=None) -> PlanFacts:
@@ -264,7 +373,13 @@ def plan_facts(user=None) -> PlanFacts:
     plan = _cloud_plan()
     storage = free_storage_gb(user)
     credit = credits.free_monthly_grant_usd()
-    plans = _plans(plan.get("plans") or (), free_storage=storage, free_credit=credit)
+    subscriptions = subscriptions_enabled()
+    plans = _plans(
+        plan.get("plans") or (),
+        free_storage=storage,
+        free_credit=credit,
+        subscriptions=subscriptions,
+    )
     current = next((p for p in plans if p.id == plan["id"]), None)
     if current is None:
         raise RuntimeError(
@@ -278,11 +393,13 @@ def plan_facts(user=None) -> PlanFacts:
         storage_gb=storage,
         compute_credit_usd=credit,
         payment_live=credits.purchases_enabled(),
-        subscriptions=subscriptions_enabled(),
+        subscriptions=subscriptions,
         contact_url=reverse(plan["contact_url_name"]),
         plans=plans,
         packs=credit_packs(),
         compile_fee_usd=compile_fee_usd(),
+        free_usage_cap_usd=free_usage_cap_usd(),
+        anonymous_api_limits=anonymous_api_limits(),
     )
 
 
@@ -302,6 +419,9 @@ def plans_payload(facts: PlanFacts) -> list[dict]:
             "trial_days": p.trial_days,
             "cancel_anytime": p.cancel_anytime,
             "overage": p.overage,
+            "card_required": p.card_required,
+            "spend_cap_default_usd": num(p.spend_cap_default_usd),
+            "spend_cap_max_usd": num(p.spend_cap_max_usd),
             "subscribe_live": p.is_free or facts.subscriptions,
         }
         for p in facts.plans

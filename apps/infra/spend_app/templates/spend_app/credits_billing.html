@@ -42,10 +42,10 @@
 
                 <div class="settings-card" data-billing-section="balance">
                     <h2>{% trans "Credit balance" %}</h2>
-                    <p class="credits-total" data-credit-total="{{ balance.total_usd|floatformat:4 }}">${{ balance.total_usd|floatformat:4 }}</p>
+                    <p class="credits-total" data-credit-total="{{ balance.total_usd|floatformat:4 }}">{{ balance.total_usd|usd }}</p>
                     <table class="credits-table">
-                        <tr><td>{% trans "Free monthly credit left" %}</td><td class="num" data-credit-grant>${{ balance.grant_usd|floatformat:4 }}</td></tr>
-                        <tr><td>{% trans "Credit you added" %}</td><td class="num" data-credit-paid>${{ balance.paid_usd|floatformat:4 }}</td></tr>
+                        <tr><td>{% trans "Free monthly credit left" %}</td><td class="num" data-credit-grant>{{ balance.grant_usd|usd }}</td></tr>
+                        <tr><td>{% trans "Credit you added" %}</td><td class="num" data-credit-paid>{{ balance.paid_usd|usd }}</td></tr>
                     </table>
                     <p class="credits-note">{% trans "Free credit is used first. When credit runs out, metered calls are refused with a link back here; nothing already saved is affected." %}</p>
                 </div>
@@ -66,7 +66,7 @@
                                 <form method="post" action="{% url 'spend_app:buy_credits' %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="pack" value="{{ pack.id }}">
-                                    <button type="submit" class="btn btn-primary" data-credit-pack="{{ pack.id }}">
+                                    <button type="submit" class="btn btn-primary" data-credit-pack="{{ pack.id }}" data-funnel-event="credit_purchase_started">
                                         {% blocktrans with credit=pack.credit_usd price=pack.price_text %}${{ credit }} credit — pay {{ price }} (tax included){% endblocktrans %}
                                     </button>
                                 </form>
@@ -80,6 +80,11 @@
                     {% endif %}
                 </div>
 
+                <div class="settings-card" data-billing-section="credits-faq">
+                    <h2>{% trans "Credits FAQ" %}</h2>
+                    {% include "public_app/pricing_partials/credits_faq.html" %}
+                </div>
+
                 <div class="settings-card" data-billing-section="usage-by-key">
                     <h2>{% blocktrans %}Usage this month ({{ period }}) by API key{% endblocktrans %}</h2>
                     {% if usage_by_key %}
@@ -90,7 +95,7 @@
                                     <tr data-usage-key="{{ row.token_id|default:'session' }}">
                                         <td>{% if row.token_id %}<code>{{ row.token_id }}…</code>{% else %}{% trans "Signed-in browser" %}{% endif %}</td>
                                         <td class="num">{{ row.calls }}</td>
-                                        <td class="num">${{ row.rated_usd|floatformat:4 }}</td>
+                                        <td class="num">{{ row.rated_usd|usd }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
@@ -113,8 +118,8 @@
                                         <td>{{ entry.created_at|date:"Y-m-d H:i" }}</td>
                                         <td>{{ entry.get_kind_display }}{% if entry.operation_id %} · <code>{{ entry.operation_id }}</code>{% endif %}</td>
                                         <td>{% if entry.token_id %}<code>{{ entry.token_id }}…</code>{% endif %}</td>
-                                        <td class="num">{{ entry.delta_usd|floatformat:6 }}</td>
-                                        <td class="num">${{ entry.balance_after_usd|floatformat:4 }}</td>
+                                        <td class="num">{{ entry.delta_usd|usd }}</td>
+                                        <td class="num">{{ entry.balance_after_usd|usd }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

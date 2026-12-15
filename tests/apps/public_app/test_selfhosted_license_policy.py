@@ -34,7 +34,7 @@ def test_enterprise_is_quoted_without_a_numeric_floor():
 
 
 def test_cloud_academic_price_is_preserved_behind_the_subscriptions_flag(settings):
-    # Arrange: the paid rows publish only while subscriptions are sold.
+    # Arrange: subscriptions sold; the Academic price stands.
     settings.SUBSCRIPTIONS_ENABLED = True
     # Act
     price = _rows()["subscription-student"]["price"]
@@ -42,13 +42,23 @@ def test_cloud_academic_price_is_preserved_behind_the_subscriptions_flag(setting
     assert price == "$19/mo"
 
 
-def test_cloud_paid_rows_are_not_published_while_subscriptions_are_off(settings):
-    # Arrange: operator 2026-12-04, one free plan plus prepaid credits.
+def test_cloud_paid_rows_are_published_as_coming_soon_while_subscriptions_are_off(
+    settings,
+):
+    # Arrange: beta decision 2026-12-15, the paid plans are shown with their
+    # prices and marked coming soon until card payment is live.
     settings.SUBSCRIPTIONS_ENABLED = False
+    rows = _rows()
     # Act
-    cloud = sorted(k for k in _rows() if k.startswith("subscription-"))
+    cloud = sorted(
+        (k, rows[k]["coming_soon"]) for k in rows if k.startswith("subscription-")
+    )
     # Assert
-    assert cloud == ["subscription-free"]
+    assert cloud == [
+        ("subscription-free", False),
+        ("subscription-general", True),
+        ("subscription-student", True),
+    ]
 
 
 @override("en")

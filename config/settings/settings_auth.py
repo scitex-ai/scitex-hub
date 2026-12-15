@@ -33,6 +33,25 @@ GOOGLE_CLIENT_SECRET = os.getenv("SCITEX_HUB_GOOGLE_CLIENT_SECRET") or os.getenv
 )
 
 # ---------------------------------------
+# Credential checks
+# ---------------------------------------
+AUTHENTICATION_BACKENDS = [
+    # First: refuses a credential check while its failure buckets are full
+    # (auth_app.login_throttle); it never signs anyone in itself.
+    "apps.infra.auth_app.login_throttle.LoginThrottleBackend",
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+
+#: Failed sign-in buckets (auth_app.login_throttle.DEFAULTS documents them).
+LOGIN_THROTTLE = {
+    "window_seconds": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_WINDOW_SECONDS", "900")),
+    "pair_limit": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_PAIR_LIMIT", "5")),
+    "account_limit": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_ACCOUNT_LIMIT", "50")),
+    "ip_limit": int(os.getenv("SCITEX_HUB_LOGIN_THROTTLE_IP_LIMIT", "30")),
+}
+
+# ---------------------------------------
 # Django-Allauth Settings (Social Login)
 # ---------------------------------------
 SITE_ID = 1
@@ -81,6 +100,25 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_SIGNUP_REDIRECT_URL = "/"
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False
+
+# ---------------------------------------
+# Two-factor authentication (allauth.mfa)
+# ---------------------------------------
+# TOTP + recovery codes. Optional for ordinary accounts; REQUIRED for staff and
+# superusers, enforced by apps/infra/auth_app/mfa_policy.py (enrolment +
+# per-session MFA gate) and config/security_headers.AdminAccessMiddleware (the
+# admin refuses a staff session that did not complete MFA). No WebAuthn yet.
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_TOTP_ISSUER = os.getenv("SCITEX_HUB_SITE_NAME", "SciTeX").strip() or "SciTeX"
+# allauth refuses TOTP enrolment while the account has an UNVERIFIED allauth
+# EmailAddress row. Hub verifies addresses in its own OTP signup flow
+# (auth_app.pending_signup) and an account cannot sign in at all before that,
+# so a stale allauth row would only lock a staff member out of enrolment --
+# and, with enrolment mandatory, out of the whole site.
+MFA_ALLOW_UNVERIFIED_EMAIL = True
+# "Trust this browser" would skip the code on later logins; staff must enter it
+# every session, so it stays off (allauth's default, stated explicitly).
+MFA_TRUST_ENABLED = False
 
 # Social account settings
 SOCIALACCOUNT_AUTO_SIGNUP = True
@@ -247,6 +285,11 @@ def get_simple_jwt_settings(secret_key: str) -> dict:
         "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
         "USER_ID_FIELD": "id",
         "USER_ID_CLAIM": "user_id",
+        # A password alone never mints a token for a staff account: staff
+        # must pass two-factor authentication (auth_app.mfa_policy).
+        "USER_AUTHENTICATION_RULE": (
+            "apps.infra.auth_app.mfa_policy.password_token_allowed"
+        ),
     }
 
 
