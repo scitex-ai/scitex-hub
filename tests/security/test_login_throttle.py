@@ -187,3 +187,27 @@ def test_operator_can_lift_an_account_lockout(member):
     _sign_in(owner, member.username, PASSWORD, ip=OTHER_IP)
     # Assert
     assert _signed_in_as(owner, member)
+
+
+def test_unlocking_the_account_lifts_the_owners_own_address_lock(member):
+    # Arrange: the owner mistyped five times from their own address
+    owner = Client()
+    _fail(owner, member.username, 5)
+    _sign_in(owner, member.username, PASSWORD)
+    assert not _signed_in_as(owner, member)
+    # Act: the operator unlocks by account only (no address known)
+    call_command("unlock_sign_in", "--account", member.username)
+    _sign_in(owner, member.username, PASSWORD)
+    # Assert
+    assert _signed_in_as(owner, member)
+
+
+def test_failures_after_an_unlock_still_lock(member):
+    # Arrange
+    call_command("unlock_sign_in", "--account", member.username)
+    client = Client()
+    _fail(client, member.username, 5)
+    # Act
+    _sign_in(client, member.username, PASSWORD)
+    # Assert
+    assert not _signed_in_as(client, member)
