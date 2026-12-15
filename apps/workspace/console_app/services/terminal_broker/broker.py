@@ -20,6 +20,7 @@ import sys
 import threading
 from typing import Dict, Optional
 
+from ._environment import HANDLERS as ENV_HANDLERS
 from .session import TerminalSession
 
 logger = logging.getLogger(__name__)
@@ -50,9 +51,9 @@ class TerminalBroker:
         self.allocations: Dict[str, object] = {}  # alloc_id -> Allocation
         self.alloc_index: Dict[tuple, str] = {}  # (username, project_slug) -> alloc_id
         self.shells: Dict[str, object] = {}  # shell_id -> Shell
-        self.shell_index: Dict[tuple, str] = (
-            {}
-        )  # (username, screen_session) -> shell_id
+        self.shell_index: Dict[
+            tuple, str
+        ] = {}  # (username, screen_session) -> shell_id
         self.server_socket: Optional[socket.socket] = None
         self.running = False
         self.lock = threading.Lock()
@@ -208,6 +209,9 @@ class TerminalBroker:
             return self._handle_restart(msg, client)
         elif action == "stop_allocation":
             return self._handle_stop_allocation(msg)
+        elif action in ENV_HANDLERS:
+            # Workspace page: status/start/stop/delete of the user's environment
+            return ENV_HANDLERS[action](self, msg)
         else:
             return {"status": "error", "error": f"Unknown action: {action}"}
 

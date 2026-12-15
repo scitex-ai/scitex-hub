@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# Timestamp: "2025-11-14 20:15:00 (ywatanabe)"
-# File: ./apps/workspace_app/views.py
 
 """
 User workspace views
 
-Provides web interface for managing user containers.
+The Workspace page manages the signed-in user's computing environment: the
+per-user allocation the project terminal runs in (SLURM job + Apptainer image
+under the user's own compute uid). Start/resume, stop, delete and status act
+only on ``request.user``; every failure is shown in fixed wording and the
+detail is logged (services/environment.py).
+
+Running a command from a program is the compute-jobs API
+(``compute.jobs.create``), not this page; see ``exec_command``.
 """
 
 from django.contrib import messages
@@ -14,113 +19,180 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.html import format_html
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_GET, require_POST
 from scitex_logging import getLogger
 
-from .services import UserContainerManager
+from .services import environment
 
 logger = getLogger(__name__)
 
+#: Where a program runs a command in the user's environment (leaf scitex-hpc,
+#: opt-in on the hub through the operation allowlist, metered per job).
+COMPUTE_JOBS_API = "/api/v1/compute/jobs"
+COMPUTE_JOBS_OPERATION = "compute.jobs.create"
+
+
+def _own_projects(user):
+    from apps.infra.project_app.models.repository.project import Project
+
+    return Project.objects.filter(owner=user).order_by("-updated_at")
+
+
+def _compute_jobs_enabled() -> bool:
+    from django.conf import settings
+
+    enabled = getattr(settings, "SCITEX_API_ENABLED_OPERATIONS", ())
+    return COMPUTE_JOBS_OPERATION in enabled
+
+
+def _safe_status(user) -> dict:
+    try:
+        return environment.status(user)
+    except environment.EnvironmentUnavailable as exc:
+        return {"state": "unavailable", "message": exc.user_message}
+
 
 @login_required
+@require_GET
 def workspace_dashboard(request):
-    """
-    Workspace dashboard showing container status and controls
-    """
-    manager = UserContainerManager()
-
-    # Get workspace status
-    status = manager.get_container_status(request.user)
-
-    # Get workspace record
+    """The user's computing environment: state and Start/Stop/Delete."""
     from .models import UserWorkspace
 
-    try:
-        workspace = UserWorkspace.objects.get(user=request.user)
-    except UserWorkspace.DoesNotExist:
-        workspace = None
-
+    env = _safe_status(request.user)
+    if env.get("failed"):
+        messages.error(
+            request,
+            _("The workspace could not start. Please try again in a few minutes."),
+        )
     context = {
-        "status": status,
-        "workspace": workspace,
-        "is_running": status is not None and status.get("status") == "running",
+        "env": env,
+        "state": env.get("state"),
+        "projects": _own_projects(request.user)[:50],
+        "workspace": UserWorkspace.objects.filter(user=request.user).first(),
+        "idle_stop_minutes": env.get("idle_stop_minutes"),
+        # Mention the API only where this server serves it (allowlist opt-in).
+        "compute_jobs_api": COMPUTE_JOBS_API if _compute_jobs_enabled() else "",
     }
-
     return render(request, "workspace_app/dashboard.html", context)
 
 
 @login_required
+@require_POST
 def start_workspace(request):
-    """Start user's workspace container"""
-    if request.method == "POST":
-        manager = UserContainerManager()
+    """Start or resume the user's environment (answers at once; it boots in
+    the background and the page polls the status)."""
+    from .models import UserWorkspace
 
-        try:
-            container = manager.get_or_create_container(request.user)
-            messages.success(
-                request, f"Workspace started successfully! Container: {container.name}"
-            )
-        except Exception as e:
-            messages.error(request, f"Failed to start workspace: {str(e)}")
+    projects = _own_projects(request.user)
+    slug = request.POST.get("project", "")
+    project = projects.filter(slug=slug).first() if slug else projects.first()
+    if project is None:
+        messages.error(
+            request, _("Create a project first; it opens in your workspace.")
+        )
+        return redirect("workspace_app:dashboard")
+    # Starting is new billable compute: the same spend gate as opening a
+    # terminal (monthly cap, restricted account, no credit).
+    from apps.infra.spend_app.services import gate
+    from apps.infra.spend_app.services.enforcement import require_terminal
 
+    try:
+        require_terminal(request.user)
+    except gate.Refused as refused:
+        messages.error(request, refused.message)
+        return redirect("workspace_app:dashboard")
+    try:
+        environment.start(request.user, project)
+    except environment.EnvironmentUnavailable as exc:
+        messages.error(request, exc.user_message)
+        return redirect("workspace_app:dashboard")
+    UserWorkspace.objects.get_or_create(user=request.user)[0].mark_started()
+    messages.success(request, _("Your workspace is starting."))
     return redirect("workspace_app:dashboard")
 
 
 @login_required
+@require_POST
 def stop_workspace(request):
-    """Stop user's workspace container"""
-    if request.method == "POST":
-        manager = UserContainerManager()
+    """Stop (pause) the environment. Files stay; Start resumes."""
+    from .models import UserWorkspace
 
-        try:
-            if manager.stop_container(request.user):
-                messages.success(request, "Workspace stopped successfully")
-            else:
-                messages.info(request, "No running workspace found")
-        except Exception as e:
-            messages.error(request, f"Failed to stop workspace: {str(e)}")
-
+    try:
+        environment.stop(request.user)
+    except environment.EnvironmentUnavailable as exc:
+        messages.error(request, exc.user_message)
+        return redirect("workspace_app:dashboard")
+    record = UserWorkspace.objects.filter(user=request.user).first()
+    if record is not None:
+        record.mark_stopped()
+    messages.success(
+        request,
+        _("Your workspace is stopped. Your files are kept; nothing is billed."),
+    )
     return redirect("workspace_app:dashboard")
 
 
 @login_required
-def workspace_status_api(request):
-    """API endpoint for workspace status (for AJAX polling)"""
-    manager = UserContainerManager()
-    status = manager.get_container_status(request.user)
+@require_POST
+def delete_workspace(request):
+    """Delete the environment: stop it, release every job it holds, forget it.
+    Project files are not touched."""
+    from .models import UserWorkspace
 
-    if status:
-        return JsonResponse(
-            {
-                "exists": True,
-                "status": status["status"],
-                "name": status["name"],
-                "id": status["id"][:12],
-            }
-        )
-    else:
-        return JsonResponse(
-            {
-                "exists": False,
-                "status": "not_created",
-            }
-        )
+    try:
+        environment.delete(request.user)
+    except environment.EnvironmentUnavailable as exc:
+        messages.error(request, exc.user_message)
+        return redirect("workspace_app:dashboard")
+    UserWorkspace.objects.filter(user=request.user).delete()
+    messages.success(
+        request, _("Your workspace is deleted. Your project files are kept.")
+    )
+    return redirect("workspace_app:dashboard")
+
+
+@login_required
+@require_GET
+def workspace_status_api(request):
+    """State of the user's environment, for the page's polling."""
+    env = _safe_status(request.user)
+    body = {
+        "status": env.get("state"),
+        "idle_stop_minutes": env.get("idle_stop_minutes"),
+    }
+    if "idle_seconds" in env:
+        body["idle_seconds"] = env["idle_seconds"]
+    if env.get("failed"):
+        body["failed"] = True
+    if "message" in env:
+        body["message"] = env["message"]
+    return JsonResponse(body)
 
 
 def exec_command(request, *args, **kwargs):
-    """Retired: answer 410 Gone without reading the request body.
+    """Gone: point programs at the compute-jobs API.
 
     This endpoint used to run the posted command through ``docker exec`` in a
-    per-user workspace container driven from the web application. User
-    commands now run only in the project terminal and SLURM jobs. The route
-    stays mounted so old clients get a clear answer instead of a 404.
+    container driven from the web application. A program runs a command in
+    the user's environment through ``compute.jobs.create`` (``POST
+    /api/v1/compute/jobs`` with an API key): isolated per user, metered per
+    job, and enabled per server through the operation allowlist. People type
+    commands in the project terminal. The body is never read.
     """
     return JsonResponse(
         {
             "success": False,
             "error": (
-                "Running commands from the workspace dashboard has been "
-                "retired. Use the project terminal."
+                "This endpoint is retired. To run a command from a program, "
+                "submit a compute job; to type commands, use the project terminal."
             ),
+            "use": {
+                "operation": COMPUTE_JOBS_OPERATION,
+                "method": "POST",
+                "path": COMPUTE_JOBS_API,
+                "auth": "Authorization: Bearer <API key>",
+            },
         },
         status=410,
     )

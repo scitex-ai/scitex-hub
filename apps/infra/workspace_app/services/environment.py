@@ -1,0 +1,153 @@
+"""The signed-in user's computing environment, for the Workspace page.
+
+The environment is the per-user allocation the project terminal runs in: one
+SLURM job under the user's own compute uid, running the SciTeX Apptainer
+image, with the user's projects mounted. The terminal broker owns it; this
+module asks the broker over its local socket (``_environment`` handlers).
+
+Every function takes the Django ``User`` and sends only that user's name, so
+a request can never act on another user's environment. Failures raise
+:class:`EnvironmentUnavailable`, whose ``user_message`` is fixed wording: the
+broker's own error (SLURM, host paths) is logged, never shown.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import socket
+import struct
+from pathlib import Path
+
+from django.utils.translation import gettext as _
+
+logger = logging.getLogger(__name__)
+
+SOCKET_PATH = "/tmp/scitex-terminal-broker.sock"  # the broker's default
+TIMEOUT_SECONDS = 15
+
+
+def _socket_path() -> str:
+    from django.conf import settings
+
+    return getattr(settings, "SCITEX_HUB_TERMINAL_BROKER_SOCKET", SOCKET_PATH)
+
+
+class EnvironmentUnavailable(Exception):
+    """The environment could not be reached or changed; show ``user_message``."""
+
+    def __init__(self, user_message: str, detail: str = ""):
+        super().__init__(detail or user_message)
+        self.user_message = user_message
+
+
+def _ask(action: str, username: str, socket_path: str = "", **extra) -> dict:
+    socket_path = socket_path or _socket_path()
+    payload = json.dumps({"action": action, "username": username, **extra}).encode()
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(TIMEOUT_SECONDS)
+            sock.connect(socket_path)
+            sock.sendall(struct.pack(">I", len(payload)) + payload)
+            header = _read_exact(sock, 4)
+            (length,) = struct.unpack(">I", header)
+            answer = json.loads(_read_exact(sock, length).decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        logger.error("Workspace %s: broker unreachable: %s", action, exc)
+        raise EnvironmentUnavailable(
+            _(
+                "The computing environment service is not available right now. "
+                "Please try again in a few minutes."
+            ),
+            detail=str(exc),
+        ) from exc
+    if answer.get("status") != "ok":
+        logger.error("Workspace %s refused by broker: %s", action, answer.get("error"))
+        raise EnvironmentUnavailable(
+            _("The workspace could not be changed. Please try again shortly."),
+            detail=str(answer.get("error", "")),
+        )
+    return answer
+
+
+def _read_exact(sock: socket.socket, size: int) -> bytes:
+    data = b""
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk:
+            raise ValueError("broker closed the connection")
+        data += chunk
+    return data
+
+
+def status(user, socket_path: str = "") -> dict:
+    """``{"state": "stopped"|"starting"|"running", ...}`` for ``user``.
+
+    A start that failed in the background comes back as ``stopped`` with
+    ``failed=True``; its reason is logged here, not returned."""
+    answer = _ask("env_status", user.username, socket_path)
+    reason = answer.pop("last_error", "")
+    if reason and answer.get("state") == "stopped":
+        logger.warning("Workspace start failed in the background: %s", reason)
+        answer["failed"] = True
+    answer.pop("status", None)
+    return answer
+
+
+def start(user, project, socket_path: str = "") -> dict:
+    """Start (or resume) ``user``'s environment with ``project`` as its first
+    project. ``project`` must be owned by ``user`` (checked by the caller)."""
+    from apps.workspace.console_app.views.terminal._runtime_preflight import (
+        TerminalConfigurationError,
+        validate_terminal_host_paths,
+    )
+    from apps.workspace.console_app.views.terminal.config import (
+        SLURM_CONTAINER_PATH,
+        SLURM_USER_DATA_ROOT,
+        USER_DATA_ROOT,
+    )
+    from apps.workspace.console_app.views.terminal.execution import (
+        ContainerNotFoundError,
+        require_base_container,
+    )
+    from apps.workspace.console_app.views.terminal.workspace import (
+        ensure_workspace_sync,
+    )
+
+    if project.owner_id != user.id:
+        raise PermissionError("not the project owner")
+    username, slug = user.username, project.slug
+    try:
+        validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(SLURM_USER_DATA_ROOT))
+        ensure_workspace_sync(Path(USER_DATA_ROOT) / username, username, slug)
+        container_path = require_base_container()
+    except (TerminalConfigurationError, ContainerNotFoundError, OSError) as exc:
+        logger.error("Workspace start refused before the broker: %s", exc)
+        raise EnvironmentUnavailable(
+            _(
+                "Workspaces are not available on this server right now. "
+                "Your files are safe; please try again later."
+            ),
+            detail=str(exc),
+        ) from exc
+    slurm_user_dir = Path(SLURM_USER_DATA_ROOT) / username
+    return _ask(
+        "env_start",
+        username,
+        socket_path,
+        project_slug=slug,
+        container_path=str(container_path),
+        user_data_dir=str(slurm_user_dir),
+        project_dir=str(slurm_user_dir / "proj" / slug),
+    )
+
+
+def stop(user, socket_path: str = "") -> dict:
+    return _ask("env_stop", user.username, socket_path)
+
+
+def delete(user, socket_path: str = "") -> dict:
+    return _ask("env_delete", user.username, socket_path)
+
+
+# EOF

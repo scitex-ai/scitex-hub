@@ -15,6 +15,7 @@ for a ``cs_test_`` session, and only Stripe's public test card is used.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from dataclasses import dataclass
@@ -310,6 +311,180 @@ def first_project(s: Ctx):
     s.detail = f"project page {page.url.replace(run.base_url, '')} after {took:.0f} s"
 
 
+# --------------------------------------------------------------------------- #
+# EXECUTION ENVIRONMENT: start -> run -> idle pause -> resume -> stop -> delete
+#
+# Runs before the billing steps: B04 spends the account's credit on purpose,
+# and starting an environment is billable compute behind the same spend gate.
+# --------------------------------------------------------------------------- #
+WS_PAGE = "/apps/workspace/dashboard/"
+
+#: Seconds E03 may wait for the hub's idle stop (idle limit + 2 min). The
+#: default 2100 s covers the default 30-minute limit; a quick walk on a hub
+#: whose terminal broker runs a short SCITEX_HUB_INTERACTIVE_IDLE_STOP_MINUTES
+#: can lower it. A limit longer than the budget fails E03 and says so.
+IDLE_WAIT = int(os.getenv("SCITEX_E2E_LIFECYCLE_IDLE_WAIT", "") or 2100)
+
+#: What a user must never read on the Workspace page.
+INTERNALS = ("docker", "sbatch", "squeue", "slurm", "/app/", "/home/", ".sif")
+
+
+def ws_status(run: Run, page) -> dict:
+    status, body = session_json(run, page, "/apps/workspace/api/status/")
+    expect(status == 200, f"/apps/workspace/api/status/ -> {status}")
+    return body
+
+
+def wait_ws(run: Run, page, want: tuple, seconds: int = 60) -> dict:
+    body = {}
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        body = ws_status(run, page)
+        if body.get("status") in want or body.get("failed"):
+            return body
+        time.sleep(3)
+    return body
+
+
+def ws_page_clean(page) -> list[str]:
+    text = visible_text(page).lower()
+    return [w for w in INTERNALS if w in text]
+
+
+def ws_start(s: Ctx, label: str) -> None:
+    run, page = s.run, s.page
+    page.goto(WS_PAGE)
+    page.locator("form[action$='/workspace/start/'] button[type=submit]").click()
+    page.wait_for_load_state()
+    body = wait_ws(run, page, ("running",), 240)
+    page.goto(WS_PAGE)
+    leaks = ws_page_clean(page)
+    expect(not leaks, f"the Workspace page shows server internals: {leaks}")
+    expect(
+        body.get("status") == "running",
+        f"status {body.get('status')!r} after {label}; page says {notice_line(page)!r}",
+    )
+
+
+TERMINAL_JS = """
+async ([url, cmd, want]) => {
+  return await new Promise((resolve) => {
+    let seen = "";
+    const ws = new WebSocket(url);
+    const done = (why) => { try { ws.close(); } catch (e) {} resolve({why, seen: seen.slice(-600)}); };
+    const timer = setTimeout(() => done("timeout"), 150000);
+    let sent = false;
+    ws.onmessage = (ev) => {
+      seen += typeof ev.data === "string" ? ev.data : "";
+      if (!sent && seen.length > 0) { sent = true; setTimeout(() => ws.send(cmd + "\\r"), 3000); }
+      if (seen.includes(want)) { clearTimeout(timer); done("ok"); }
+    };
+    ws.onclose = (ev) => { clearTimeout(timer); resolve({why: "closed " + ev.code, seen: seen.slice(-600)}); };
+    ws.onerror = () => {};
+  });
+}
+"""
+
+
+@register("exec", "E01", "Start the workspace", ("U05",))
+def workspace_start(s: Ctx):
+    run, page = s.run, s.page
+    first = ws_status(run, page)
+    expect(first.get("status") == "stopped", f"a fresh account shows {first}")
+    ws_start(s, "start")
+    s.shot()
+    s.detail = "status running"
+
+
+@register("exec", "E02", "Run a command in the workspace (project terminal)", ("E01",))
+def workspace_run(s: Ctx):
+    run, page = s.run, s.page
+    ws_url = re.sub(r"^http", "ws", run.base_url) + "/ws/console/terminal/?project_id=0"
+    marker = f"golden{int(time.time()) % 100000}"
+    # The shell prints the product, so the echo of the typed line cannot match.
+    res = page.evaluate(TERMINAL_JS, [ws_url, f"echo $((6*7)){marker}", f"42{marker}"])
+    s.detail = f"terminal: {res['why']}"
+    expect(
+        res["why"] == "ok",
+        f"no output from the command; last output {res['seen'][-200:]!r}",
+    )
+    page.goto(WS_PAGE)
+    s.shot()
+
+
+@register("exec", "E03", "An idle workspace is paused automatically", ("E01",))
+def workspace_idle_pause(s: Ctx):
+    run, page = s.run, s.page
+    body = ws_status(run, page)
+    limit = int(body.get("idle_stop_minutes") or 0) * 60
+    expect(limit > 0, "this hub has no idle stop")
+    need = limit + 120  # the reaper checks every 30 s
+    expect(
+        need <= IDLE_WAIT,
+        f"idle stop after {limit // 60} min; SCITEX_E2E_LIFECYCLE_IDLE_WAIT={IDLE_WAIT}s is too short to watch it",
+    )
+    t0 = time.monotonic()
+    body = wait_ws(run, page, ("stopped",), need)
+    page.goto(WS_PAGE)
+    s.shot()
+    expect(
+        body.get("status") == "stopped",
+        f"still {body.get('status')!r} after {need} s idle",
+    )
+    s.detail = f"stopped by itself after {time.monotonic() - t0:.0f} s idle (limit {limit // 60} min)"
+
+
+@register("exec", "E04", "Resume the stopped workspace", ("E01",))
+def workspace_resume(s: Ctx):
+    run, page = s.run, s.page
+    if ws_status(run, page).get("status") != "stopped":
+        post_form(run, page, "/apps/workspace/stop/")
+        wait_ws(run, page, ("stopped",), 60)
+    page.goto(WS_PAGE)
+    label = page.locator(
+        "form[action$='/workspace/start/'] button[type=submit]"
+    ).inner_text()
+    ws_start(s, "resume")
+    s.shot()
+    s.detail = f"running again (button {label.strip()!r})"
+
+
+@register("exec", "E05", "Stop the workspace", ("E04",))
+def workspace_stop(s: Ctx):
+    run, page = s.run, s.page
+    page.goto(WS_PAGE)
+    page.locator("form[action$='/workspace/stop/'] button[type=submit]").click()
+    page.wait_for_load_state()
+    body = wait_ws(run, page, ("stopped",), 60)
+    s.shot()
+    expect(body.get("status") == "stopped", f"status {body.get('status')!r} after stop")
+    s.detail = f"stopped; page says {notice_line(page)!r}"
+
+
+JOBS_OF_USER = """
+from apps.workspace.console_app.services.terminal_broker.slurm_health import find_existing_jobs
+out["jobs"] = find_existing_jobs("__USERNAME__")
+from apps.infra.workspace_app.models import UserWorkspace
+out["records"] = UserWorkspace.objects.filter(user__username="__USERNAME__").count()
+"""
+
+
+@register("exec", "E06", "Delete the workspace; resources released", ("E01",))
+def workspace_delete(s: Ctx):
+    run, page = s.run, s.page
+    ws_start(s, "start before delete")
+    page.goto(WS_PAGE)
+    page.locator("form[action$='/workspace/delete/'] button[type=submit]").click()
+    page.wait_for_load_state()
+    body = wait_ws(run, page, ("stopped",), 60)
+    s.shot()
+    left = run.manage(snippet(JOBS_OF_USER, username=run.username))
+    s.detail = f"status {body.get('status')}; jobs left {left['jobs']}; records {left['records']}"
+    expect(body.get("status") == "stopped", "still running after delete")
+    expect(not left["jobs"], f"SLURM job(s) still allocated: {left['jobs']}")
+    expect(not left["records"], "the workspace record remains")
+
+
 def _find_upgrade(page) -> list[str]:
     return [
         a
@@ -453,6 +628,23 @@ ledger.debit(u, grant + paid, idempotency_key="__USERNAME__-exhaust", operation_
 out["debited"] = str(grant + paid)
 out["account_id"] = ledger.account_for(u).pk
 """
+
+
+@register(
+    "exec", "E02b", "Run a command from a program (compute.jobs.create)", ("E01", "B02")
+)
+def workspace_run_api(s: Ctx):
+    run = s.run
+    r = api(
+        run,
+        "POST",
+        "/api/v1/compute/jobs",
+        run.state.get("api_key"),
+        params={"project": f"{run.username}/golden-first"},
+        json={"code": "print(6 * 7)"},
+    )
+    s.detail = f"POST /api/v1/compute/jobs -> {r.status_code}: {r.text[:160]}"
+    expect(r.status_code in (200, 201, 202), "compute jobs are not served on this hub")
 
 
 @register("billing", "B04", "Credit used up: a clear 402 with a top-up link", ("B02",))
@@ -609,108 +801,6 @@ def unused_paid_balance(s: Ctx):
 
 
 # --------------------------------------------------------------------------- #
-# EXECUTION ENVIRONMENT: start -> run -> idle pause -> stop -> resume -> delete
-# --------------------------------------------------------------------------- #
-def ws_status(run: Run, page) -> str:
-    status, body = session_json(run, page, "/apps/workspace/api/status/")
-    expect(status == 200, f"/apps/workspace/api/status/ -> {status}")
-    return body.get("status", "?")
-
-
-def wait_ws(run: Run, page, want: tuple, seconds: int = 60) -> str:
-    st = "?"
-    for _ in range(max(1, seconds // 2)):
-        st = ws_status(run, page)
-        if st in want:
-            return st
-        time.sleep(2)
-    return st
-
-
-@register("exec", "E01", "Start the workspace", ("U03",))
-def workspace_start(s: Ctx):
-    run, page = s.run, s.page
-    expect(
-        ws_status(run, page) == "not_created", "a fresh account already has a workspace"
-    )
-    post_form(run, page, "/apps/workspace/start/")
-    st = wait_ws(run, page, ("running",), 120)
-    page.goto("/apps/workspace/dashboard/")
-    expect(
-        st == "running",
-        f"workspace status {st!r} after start; page says {notice_line(page)!r}",
-    )
-    s.detail = "status running"
-
-
-@register("exec", "E02", "Run a command in the workspace", ("E01",))
-def workspace_run(s: Ctx):
-    run, page = s.run, s.page
-    r = page.request.post(
-        run.base_url + "/apps/workspace/api/exec/",
-        data=json.dumps({"command": "echo golden-path"}),
-        headers={
-            "X-CSRFToken": csrf(page),
-            "Content-Type": "application/json",
-            "Referer": run.base_url + "/apps/workspace/",
-        },
-    )
-    s.detail = f"POST /apps/workspace/api/exec/ -> {r.status}: {r.text()[:160]}"
-    expect(
-        r.status == 200 and "golden-path" in r.text(),
-        "no programmatic way to run a command in the workspace",
-    )
-
-
-IDLE = """
-from django_celery_beat.models import PeriodicTask
-rows = list(PeriodicTask.objects.filter(enabled=True).values_list("name", "task"))
-out["idle_tasks"] = [r for r in rows if "idle" in (r[1] or "").lower()
-                     and any(k in (r[1] or "").lower() for k in ("workspace", "container"))]
-"""
-
-
-@register("exec", "E03", "An idle workspace is paused automatically", ("U03",))
-def workspace_idle_pause(s: Ctx):
-    res = s.run.manage(snippet(IDLE))
-    s.detail = f"scheduled idle tasks for workspaces: {res['idle_tasks'] or 'none'}"
-    expect(res["idle_tasks"], "no scheduled task pauses idle workspaces")
-
-
-@register("exec", "E04", "Stop the workspace", ("E01",))
-def workspace_stop(s: Ctx):
-    run, page = s.run, s.page
-    post_form(run, page, "/apps/workspace/stop/")
-    st = wait_ws(run, page, ("exited", "stopped", "not_created"), 60)
-    page.goto("/apps/workspace/dashboard/")
-    expect(st in ("exited", "stopped", "not_created"), f"status {st!r} after stop")
-    s.detail = f"status {st}"
-
-
-@register("exec", "E05", "Resume the stopped workspace", ("E04",))
-def workspace_resume(s: Ctx):
-    run, page = s.run, s.page
-    post_form(run, page, "/apps/workspace/start/")
-    st = wait_ws(run, page, ("running",), 120)
-    page.goto("/apps/workspace/dashboard/")
-    expect(st == "running", f"status {st!r} after resume")
-    s.detail = "running again"
-
-
-@register("exec", "E06", "Delete the workspace; resources released", ("E01",))
-def workspace_delete(s: Ctx):
-    run, page = s.run, s.page
-    post_form(run, page, "/apps/workspace/stop/")
-    page.goto("/apps/workspace/dashboard/")
-    deletes = [a for a in form_actions(page) if re.search(r"delete|remove|destroy", a)]
-    s.detail = f"delete controls: {deletes or 'none'}; status after stop {ws_status(run, page)}"
-    expect(
-        deletes,
-        "the user cannot delete the workspace; the stopped container stays allocated",
-    )
-
-
-# --------------------------------------------------------------------------- #
 # USER: account deletion; data gone, credit forfeited per the Terms
 # --------------------------------------------------------------------------- #
 AFTER_DELETE = """
@@ -728,8 +818,8 @@ acc_id = "__ACCOUNT__"
 acc = CreditAccount.objects.filter(pk=int(acc_id)).first() if acc_id.isdigit() else None
 out["credit_account"] = None if acc is None else {"user": acc.user_id, "grant": str(acc.grant_balance_usd), "paid": str(acc.paid_balance_usd)}
 try:
-    docker = __import__("docker")  # runs inside the hub, never imported by the suite
-    out["containers"] = len(docker.from_env().containers.list(all=True, filters={"name": f"scitex-user-{name}"}))
+    from apps.workspace.console_app.services.terminal_broker.slurm_health import find_existing_jobs
+    out["containers"] = len(find_existing_jobs(name))  # the user's environment jobs
 except Exception as e:
     out["containers"] = f"n/a {type(e).__name__}"
 out["user_dir_exists"] = os.path.exists(f"/app/data/users/{name}")
@@ -783,7 +873,7 @@ def delete_account(s: Ctx):
     if isinstance(audit["projects"], int) and audit["projects"]:
         problems.append(f"{audit['projects']} project row(s) remain")
     if isinstance(audit["containers"], int) and audit["containers"]:
-        problems.append(f"{audit['containers']} workspace container(s) remain")
+        problems.append(f"{audit['containers']} workspace job(s) remain")
     if audit["user_dir_exists"]:
         problems.append("user data directory remains")
     if audit.get("credit_account") and audit["credit_account"]["user"] is not None:
