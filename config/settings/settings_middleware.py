@@ -16,6 +16,11 @@ MIDDLEWARE = [
     # any ERROR logged during the view is stored with method, path (no query
     # string), user id and app. Early, so it wraps every later middleware.
     "apps.infra.errors_app.middleware.ErrorContextMiddleware",
+    # With DEBUG on (the dev server, which outside users reach) visitors get
+    # the hub's 500/404 pages, never Django's traceback or URL listing. Early,
+    # so every later middleware and view is covered. See
+    # config/plain_error_pages.py.
+    "config.plain_error_pages.PlainErrorPagesMiddleware",
     # CSP (report-only by default) + Permissions-Policy on every response.
     "config.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
