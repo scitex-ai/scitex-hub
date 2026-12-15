@@ -127,6 +127,12 @@ SCITEX_PROJECT_STORAGE = (
     "apps.infra.project_app.services.project_scope.HubProjectStorage"
 )
 SCITEX_PROJECT_STORE = "apps.infra.project_app.services.project_store.HubProjectStore"
+# Light compute jobs (scitex-hpc's compute.jobs.* operations) run through the
+# isolated platform's helper only; the runner refuses (503) unless
+# SCITEX_HUB_LIGHT_JOBS_ENABLED and the helper are configured (.env.example).
+SCITEX_COMPUTE_RUNNER = (
+    "apps.workspace.console_app.services.light_jobs.HubLightJobRunner"
+)
 SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_key_user"
 # Leaf REST APIs at /api/v1/<package>/ (scitex_sdk.app.api_serve). The hub
 # mounts every scitex.apis plugin from a SciTeX distribution GENERICALLY — no
