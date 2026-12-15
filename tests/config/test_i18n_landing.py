@@ -57,8 +57,8 @@ SWITCHER_TEMPLATE = "global_base_partials/language_switcher.html"
 # One string per surface, chosen because each proves a DIFFERENT link in the
 # chain: the constant path (branding.py -> context processor), the plain
 # template path, and the interpolating one (blocktrans).
-CTA_EN = "Try SciTeX® Cloud free"
-CTA_JA = "SciTeX® Cloud を無料で試す"
+CTA_EN = "Start free"
+CTA_JA = "無料で始める"
 
 
 def _reverse_or_none(name):

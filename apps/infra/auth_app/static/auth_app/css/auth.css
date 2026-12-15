@@ -24,21 +24,40 @@
    Auth Container Layout
    ========================= */
 
+/* The width is set through --container-max-width because the shared
+ * `.container` rule is `max-width: var(--container-max-width) !important`:
+ * a plain max-width here loses, which left the signup inputs ~1150px wide
+ * at 1920 (beta review 2026-12-15). */
 .auth-container {
-  max-width: 500px;
+  --container-max-width: 480px;
   margin: 0 auto;
   padding-bottom: 4rem;
 }
 
+/* Phones: the auth container sits inside auth_base's own .container, so the
+ * gutters doubled and the card shrank to ~260px at 390. Keep one 16px gutter
+ * (the outer container's) and a tighter card padding. */
+@media (max-width: 480px) {
+  .container.auth-container {
+    width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .auth-container .auth-form {
+    padding: 1.25rem;
+  }
+}
+
 /* Wider layout for signup page with benefits sidebar */
 .auth-container.wide {
-  max-width: 900px;
+  --container-max-width: 900px;
 }
 
 /* Remove max-width constraint on larger screens */
 @media (min-width: 992px) {
   .auth-container.wide {
-    max-width: 1000px;
+    --container-max-width: 1000px;
   }
 }
 
