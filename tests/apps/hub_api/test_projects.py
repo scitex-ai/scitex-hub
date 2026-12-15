@@ -138,7 +138,10 @@ class HubProjectsTest(TestCase):
         # Act
         response = self.client.get(url, **_auth(self.stranger_key))
         # Assert
-        assert (response.status_code, response.json()["code"]) == (404, "api.not_found")
+        assert (response.status_code, response.json()["code"]) == (
+            404,
+            "api.unknown_project",
+        )
 
     def test_the_uid_resolves_like_the_handle(self):
         # Arrange
