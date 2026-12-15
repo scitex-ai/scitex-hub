@@ -743,6 +743,9 @@ RUN uv pip install --system --no-cache \
     "scitex-sdk==0.5.25" \
     "scitex-clew[gui,graph]==0.63.1" \
     "scitex-scholar==1.31.1" \
+    # django-allauth[mfa] (#1469 staff TOTP) pulls these; pinned to the versions verified on dev 2026-12-16.
+    "qrcode==8.2" \
+    "fido2==2.3.0" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
