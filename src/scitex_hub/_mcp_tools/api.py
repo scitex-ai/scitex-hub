@@ -68,12 +68,13 @@ def get_on_site_env(username: str = "", site_url: str = "") -> dict[str, str]:
 
 def _get_config() -> dict:
     """Get API configuration from environment."""
+    from .._config._url import HUB_URL_ENV, hub_url
+
     is_on_site = os.environ.get("SCITEX_HUB_IS_ON_SITE") == "1"
     return {
         "api_key": os.environ.get("SCITEX_HUB_API_KEY"),
-        "base_url": os.environ.get(
-            "SCITEX_HUB_URL",
-            "http://web:8000" if is_on_site else "https://scitex.ai",
+        "base_url": (
+            os.environ.get(HUB_URL_ENV, "http://web:8000") if is_on_site else hub_url()
         ),
         "is_on_site": is_on_site,
         "username": os.environ.get("SCITEX_HUB_USERNAME", ""),
@@ -113,6 +114,20 @@ def _build_auth_headers(config: dict, auth_required: bool) -> dict[str, str]:
         "run `scitex-hub account token create`, or set "
         "SCITEX_HUB_API_KEY (back-compat TOOL_TOKEN)."
     )
+
+
+def credential_headers(config: dict) -> dict[str, str]:
+    """The credential headers of :func:`_build_auth_headers`, or ``{}``.
+
+    For callers that send the request without a credential and let the
+    server's 401 problem explain what to do (the v1 client, ``_v1.py``).
+    """
+    try:
+        headers = _build_auth_headers(config, auth_required=True)
+    except RuntimeError:
+        return {}
+    headers.pop("X-Requested-With", None)
+    return headers
 
 
 def _make_request(

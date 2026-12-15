@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 from typing import Any, Optional
 
+from .._config._url import hub_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -50,7 +52,7 @@ def list_all(*, server_url: Optional[str] = None) -> list[dict]:
         pass
 
     # Fallback: server API
-    url = server_url or os.environ.get("SCITEX_HUB_URL", "http://127.0.0.1:8000")
+    url = hub_url(server_url)
     return _fetch_app_list(url)
 
 
@@ -108,7 +110,7 @@ def install_app(
 
     Requires authentication. Returns result dict with success/error.
     """
-    url = server_url or os.environ.get("SCITEX_HUB_URL", "http://127.0.0.1:8000")
+    url = hub_url(server_url)
     endpoint = f"{url.rstrip('/')}/apps/store/api/install/"
 
     import requests

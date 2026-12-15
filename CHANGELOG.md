@@ -9,6 +9,32 @@ verbatim. See [ADR-0001](docs/adr/0001-rename-scitex-cloud-to-scitex-hub.md).
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.1] - 2026-12-15
+
+A client-only maintenance release of the `scitex-hub` CLI, Python API and
+local MCP tools for use against the current SciTeX Hub (https://scitex.ai).
+The server code in this distribution is unchanged from 0.19.0.
+
+### Fixed
+- `project list/get/create/update/delete` (CLI, Python API, MCP tools) call
+  the v1 API `/api/v1/hub/projects` with the API key as a Bearer token, an
+  `Idempotency-Key` on writes and cursor pagination. They called
+  `/api/v1/projects/`, which the server answers with 404. A refusal now
+  prints the server's problem, e.g.
+  `HTTP 401 api.unauthenticated: a valid token is required. ...`.
+- `account whoami` reads `/api/v1/hub/users/me` and shows the email.
+- One default server for every command, `https://scitex.ai`, overridable by
+  `--url`/`--server`, `SCITEX_HUB_URL` or the config key `hub.url`. `mcp`,
+  the Python `CloudClient` and `gitea enrich` defaulted to
+  `https://scitex.cloud` (does not resolve), `workspace` to
+  `http://localhost:8000`, `app list/submit` and `sdk` to
+  `http://127.0.0.1:8000`.
+
+### Changed
+- `project create` makes an empty project (templates are chosen on the web
+  page); `--template` is refused instead of ignored. `project rename` is not
+  in the API yet and points to the project's Settings page.
+
 ## [0.19.0] - 2026-07-17
 
 Rolls up ~200 commits since v0.18.2. Headline: the visitor pool became a

@@ -27,7 +27,7 @@ class CloudClient:
     api_key : str, optional
         API key for authenticated endpoints. Falls back to SCITEX_HUB_API_KEY env var.
     base_url : str, optional
-        Cloud server URL. Falls back to SCITEX_HUB_URL env var or https://scitex.cloud.
+        Cloud server URL. Falls back to SCITEX_HUB_URL env var or https://scitex.ai.
 
     Examples
     --------
@@ -42,9 +42,9 @@ class CloudClient:
         base_url: Optional[str] = None,
     ):
         self.api_key = api_key or os.environ.get("SCITEX_HUB_API_KEY")
-        self.base_url = (
-            base_url or os.environ.get("SCITEX_HUB_URL") or "https://scitex.cloud"
-        )
+        from ._config._url import hub_url
+
+        self.base_url = hub_url(base_url)
 
     def _request(
         self,

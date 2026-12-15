@@ -13,10 +13,9 @@ import json
 import sys
 
 import click
-import requests
 
 from ._group import account, console
-from ._token import _read_cached_token, _resolve_server
+from ._token import _resolve_server
 
 
 @account.command("whoami")
@@ -25,15 +24,14 @@ from ._token import _read_cached_token, _resolve_server
     "-s",
     envvar="SCITEX_HUB_URL",
     default=None,
-    help="SciTeX Hub server URL.",
+    help="SciTeX Hub server URL (default: config hub.url or https://scitex.ai).",
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
 def whoami(server, as_json):
-    """Print the username + email the cached token authenticates as.
+    """Print who your key authenticates as (username, email, plan, key).
 
-    Same identity probe the demo's middleware-verification step used —
-    handy for "is my token still valid?" without a separate health
-    endpoint.
+    Reads the v1 `hub.users.me` answer (GET /api/v1/hub/users/me) with the
+    key from $SCITEX_HUB_TOKEN, the cached login token, or $SCITEX_API_KEY.
 
     \b
     Example:
@@ -41,40 +39,34 @@ def whoami(server, as_json):
         scitex-hub account whoami --json
         scitex-hub account whoami --server https://scitex.ai
     """
+    from scitex_hub._v1 import HubApiError
+    from scitex_hub.account.whoami import whoami as _whoami
+
     server_url = _resolve_server(server)
-    cached = _read_cached_token() or {}
-    bearer = cached.get("access")
-    if not bearer:
-        console.print(
-            "[red]No cached token.[/red] Run `scitex-hub account token create` first."
-        )
-        sys.exit(2)
-
     try:
-        resp = requests.get(
-            f"{server_url}/api/me/",
-            headers={"Authorization": f"Bearer {bearer}"},
-            timeout=10,
-        )
-    except requests.ConnectionError:
-        console.print(f"[red]Cannot reach {server_url}.[/red]")
+        data = _whoami(server=server_url)
+    except HubApiError as exc:
+        if as_json:
+            click.echo(json.dumps(exc.as_dict(), indent=2))
+        else:
+            console.print(f"[red]Error:[/red] {exc}")
         sys.exit(1)
 
-    if resp.status_code == 401:
-        console.print("[red]Token expired or invalid.[/red]")
-        sys.exit(1)
-    if resp.status_code != 200:
-        console.print(f"[red]HTTP {resp.status_code}:[/red] {resp.text[:200]}")
-        sys.exit(1)
-
-    data = resp.json()
     if as_json:
         click.echo(json.dumps(data, indent=2, default=str))
         return
-    username = data.get("username", "?")
-    email = data.get("email", "?")
-    console.print(f"username: [cyan]{username}[/cyan]")
-    console.print(f"email:    [cyan]{email}[/cyan]")
+    credential = data.get("credential") or {}
+    console.print(f"username: [cyan]{data.get('username', '?')}[/cyan]")
+    console.print(f"email:    [cyan]{data.get('email') or '(not set)'}[/cyan]")
+    console.print(f"id:       [cyan]{data.get('id', '?')}[/cyan]")
+    console.print(f"plan:     [cyan]{data.get('plan') or '(none)'}[/cyan]")
+    if credential.get("token_id"):
+        expires = credential.get("expires_at") or "never"
+        console.print(
+            f"key:      [cyan]{credential['token_id']} (expires {expires})[/cyan]"
+        )
+    if credential.get("scopes"):
+        console.print(f"scopes:   [cyan]{' '.join(credential['scopes'])}[/cyan]")
     console.print(f"server:   [cyan]{server_url}[/cyan]")
 
 
