@@ -150,7 +150,10 @@ dependencies = [
     # 1.13.0 supplies storage.master_* (leaf owns MASTER writes; hub thin).
     # 1.29.1 uses SDK branding without a missing production static-manifest asset.
     # 1.29.8: Writer's Cite panel lists/cites Scholar-saved papers (writer 2.49.13+).
-    "scitex-scholar>=1.29.8",
+    # 1.31.0: the /api/v1/scholar operations (scholar.papers.list, the
+    # successor the legacy /api/v1/scholar/search/ names, and
+    # scholar.bibtex-entries.enrich) ship as its scitex.apis plugin.
+    "scitex-scholar>=1.31.0",
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py
