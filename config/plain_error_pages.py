@@ -10,18 +10,46 @@ unmatched path). This middleware gives them the hub's own ``500.html`` and
 
 A developer who wants the technical pages on a private server sets
 ``SCITEX_HUB_TECHNICAL_ERROR_PAGES=1``.
+
+The hub's pages are templates (``404.html`` extends the full site layout), so
+rendering one can itself fail: a broken URL name, a context processor that
+needs the database. Such a failure is logged and the visitor gets a static
+page built without the template engine, never the technical page about the
+rendering error.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponseNotFound
 from django.views import defaults
 from django.views.debug import ExceptionReporter
 
 TECHNICAL_PAGES_ENV = "SCITEX_HUB_TECHNICAL_ERROR_PAGES"
+
+logger = logging.getLogger(__name__)
+
+STATIC_PAGE = (
+    "<!DOCTYPE html>\n"
+    '<html lang="en"><head><meta charset="utf-8">'
+    "<title>{title} - SciTeX</title></head>\n"
+    '<body style="font-family: sans-serif; max-width: 600px; '
+    'margin: 60px auto; padding: 0 16px; text-align: center">\n'
+    "<h1>{title}</h1>\n<p>{detail}</p>\n"
+    '<p><a href="/">Go to the SciTeX home page</a></p>\n'
+    "</body></html>\n"
+)
+NOT_FOUND_PAGE = STATIC_PAGE.format(
+    title="Page Not Found",
+    detail="The page you are looking for does not exist.",
+)
+SERVER_ERROR_PAGE = STATIC_PAGE.format(
+    title="Server Error",
+    detail="Something went wrong on our side. Please try again later.",
+)
 
 
 def plain_pages_apply() -> bool:
@@ -44,7 +72,13 @@ class PlainErrorReporter(ExceptionReporter):
     """
 
     def get_traceback_html(self) -> str:
-        return defaults.server_error(self.request).content.decode()
+        try:
+            return defaults.server_error(self.request).content.decode()
+        except Exception:
+            logger.exception(
+                "The hub's 500 page failed to render; answered the static page"
+            )
+            return SERVER_ERROR_PAGE
 
     def get_traceback_text(self) -> str:
         return "Server Error (500)\n"
@@ -67,10 +101,21 @@ class PlainErrorPagesMiddleware:
             and getattr(request, "resolver_match", None) is None
             and response.get("Content-Type", "").startswith("text/html")
         ):
-            return defaults.page_not_found(request, Http404())
+            return not_found_page(request, Http404())
         return response
 
     def process_exception(self, request, exception):
         if isinstance(exception, Http404) and plain_pages_apply():
-            return defaults.page_not_found(request, exception)
+            return not_found_page(request, exception)
         return None
+
+
+def not_found_page(request, exception):
+    """The hub's 404 page, or the static one when it cannot be rendered."""
+    try:
+        return defaults.page_not_found(request, exception)
+    except Exception:
+        logger.exception(
+            "The hub's 404 page failed to render; answered the static page"
+        )
+        return HttpResponseNotFound(NOT_FOUND_PAGE)
