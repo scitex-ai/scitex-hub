@@ -67,6 +67,10 @@ MIDDLEWARE = [
     "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
     # Desktop 90% content frame for leaf apps that render scitex-ui's own shell.
     "apps.infra.workspace_app.middleware_site_content_frame.SiteContentFrameMiddleware",
+    # Per-app visibility: a restricted app (its manifest, or an admin-set
+    # AppAudience record) answers 404 to anyone outside its audience. Before
+    # the mount guard so a non-member gets no login redirect and no 403.
+    "apps.workspace.apps_app.services.app_audience.AppAudienceMiddleware",
     # Generic mount-policy guard for plugin apps (scitex.apps): enforces each
     # leaf's own manifest mount_policy (audience, tenancy, query-seam
     # discard, write allowlist + CSRF re-arm) with zero app-specific code.
