@@ -727,7 +727,8 @@ RUN uv pip install --system --no-cache \
     # Release 9 (2026-12-13): live-paper 0.5.36 and clew 0.55.0, the
     # versions the dev hub's reader and the paper pipeline run.
     "scitex-live-paper==0.5.36" \
-    "scitex-sdk==0.5.24" \
+    # 0.5.25 (2026-12-16): URL-grammar checks and the catalogue grammar section.
+    "scitex-sdk==0.5.25" \
     "scitex-clew[gui,graph]==0.55.0" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
