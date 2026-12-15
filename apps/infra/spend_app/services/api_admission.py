@@ -10,6 +10,10 @@ knows nothing about any leaf:
   402 ``host.insufficient_credit`` with a top-up link. Light calls are not
   gated: API calls are not billed (pricing decision 11), only the compute they
   trigger, and a light call triggers next to none. They are still metered.
+  On a plan whose overage is metered (``CLOUD_PLAN``), the zero balance does
+  not stop the call: usage beyond it is billed up to the holder's monthly
+  spend cap, and at the cap the call is refused (402
+  ``host.spend_cap_reached``).
 * **Sponsored** (``payer == "promotion"``, contract §12 API-K005): when the
   ``public_compute`` promotion budget is spent for the month, the call keeps
   running but in the ``public`` priority class (degraded, never refused,
@@ -33,8 +37,8 @@ import logging
 
 from scitex_sdk.app.api_exec import ApiProblem
 
-from apps.infra.spend_app.credits import free_cap, gate, ledger, promotion
-from apps.infra.spend_app.services import anon_compile
+from apps.infra.spend_app.credits import free_cap, gate, ledger, plan, promotion
+from apps.infra.spend_app.services import anon_compile, spend_cap
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +95,14 @@ class ApiAdmission:
 
     @staticmethod
     def _require_credit(caller, op) -> None:
+        user = getattr(caller, "user", None)
+        if (
+            user is not None
+            and getattr(user, "pk", None)
+            and plan.overage_metered(user)
+        ):
+            ApiAdmission._require_under_spend_cap(user)
+            return
         try:
             gate.require_credit(
                 caller.user,
@@ -104,6 +116,23 @@ class ApiAdmission:
                 exc.detail,
                 extra={"link": exc.link},
             ) from None
+
+    @staticmethod
+    def _require_under_spend_cap(user) -> None:
+        """A metered plan runs past its balance, up to the holder's monthly cap."""
+        overage, cap = spend_cap.api_overage(user)
+        if overage < cap:
+            return
+        from apps.infra.spend_app.services.gate import spend_settings_url
+
+        raise ApiProblem(
+            402,
+            "host.spend_cap_reached",
+            f"This month's usage beyond the included credit (${overage:.2f}) has "
+            f"reached your monthly spend cap (${cap:.2f}). Raise the cap or add "
+            "credit to continue.",
+            extra={"link": spend_settings_url(), "cap_usd": str(cap)},
+        )
 
     @staticmethod
     def _sponsored(decision, op):
