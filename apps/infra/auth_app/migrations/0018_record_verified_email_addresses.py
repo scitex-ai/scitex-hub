@@ -68,7 +68,7 @@ def record_proven_addresses(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("auth_app", "0015_remove_device_accounts"),
+        ("auth_app", "0017_account_links"),
         ("account", "0009_emailaddress_unique_primary_email"),
         ("socialaccount", "0006_alter_socialaccount_extra_data"),
     ]

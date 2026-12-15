@@ -150,7 +150,7 @@ def _run_backfill():
     from django.apps import apps
 
     module = importlib.import_module(
-        "apps.infra.auth_app.migrations.0016_record_verified_email_addresses"
+        "apps.infra.auth_app.migrations.0018_record_verified_email_addresses"
     )
     module.record_proven_addresses(apps, None)
 
