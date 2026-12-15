@@ -10,11 +10,21 @@ knows nothing about any leaf:
   402 ``host.insufficient_credit`` with a top-up link. Light calls are not
   gated: API calls are not billed (pricing decision 11), only the compute they
   trigger, and a light call triggers next to none. They are still metered.
+  On a plan whose overage is metered (``CLOUD_PLAN``), the zero balance does
+  not stop the call: usage beyond it is billed up to the holder's monthly
+  spend cap, and at the cap the call is refused (402
+  ``host.spend_cap_reached``).
 * **Sponsored** (``payer == "promotion"``, contract §12 API-K005): when the
   ``public_compute`` promotion budget is spent for the month, the call keeps
   running but in the ``public`` priority class (degraded, never refused,
   operator decision 2026-11-29). While promotion enforcement is off (shadow
   mode, API-K007) the would-be degradation is only logged.
+* **The global free-usage cap** (``spend_app.credits.free_cap``), a backstop
+  over all free usage: once the month's free usage reaches it, a call that
+  would add to it is refused (429 ``host.free_budget_exhausted``, retryable
+  at the next UTC month). That is a sponsored or anonymous call, or a gated
+  call of a member without purchased credit. Light member calls (reading
+  one's own bill) and callers with purchased credit are unaffected.
 
 The meter (``SCITEX_API_METER``, the credit ledger) books every call after it
 ran; this module never writes the ledger.
@@ -27,8 +37,8 @@ import logging
 
 from scitex_sdk.app.api_exec import ApiProblem
 
-from apps.infra.spend_app.credits import gate, promotion
-from apps.infra.spend_app.services import anon_compile
+from apps.infra.spend_app.credits import free_cap, gate, ledger, plan, promotion
+from apps.infra.spend_app.services import anon_compile, spend_cap
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +53,20 @@ class ApiAdmission:
     def admit(self, decision, op, caller, request):
         if anon_compile.covers(op.operation_id):
             # The anonymous compile pool: anonymous callers within its caps
-            # stay sponsored; a member is re-rated to their own credit.
+            # stay sponsored; a member is re-rated to their own credit. The
+            # pool's own refusals (flag off, ceiling, per-IP) come first; a
+            # slot it reserved is freed again if the free-usage cap refuses.
             decision = anon_compile.admit(decision, op, caller) or decision
+            try:
+                self._check_free_cap(decision, op, caller)
+            except ApiProblem:
+                if anon_compile.is_anonymous(caller):
+                    anon_compile.release(decision.rate_key or "ip:unknown")
+                raise
             if decision.payer == "caller" and op.compute_cost in GATED_COSTS:
                 self._require_credit(caller, op)
             return decision
+        self._check_free_cap(decision, op, caller)
         if decision.sponsored:
             return self._sponsored(decision, op)
         if decision.payer == "caller" and op.compute_cost in GATED_COSTS:
@@ -55,7 +74,43 @@ class ApiAdmission:
         return None
 
     @staticmethod
+    def _adds_free_usage(decision, op, caller) -> bool:
+        """Whether the call would be paid by SciTeX (promotion or free grant)."""
+        if decision.sponsored:
+            return True
+        if anon_compile.is_anonymous(caller):
+            # An unsponsored anonymous call (an always-public read such as
+            # the price list) is booked to nobody; the compile pool is.
+            return anon_compile.covers(op.operation_id)
+        if op.compute_cost not in GATED_COSTS:
+            return False
+        return not ledger.has_paid_credit(getattr(caller, "user", None))
+
+    @classmethod
+    def _check_free_cap(cls, decision, op, caller) -> None:
+        if not cls._adds_free_usage(decision, op, caller):
+            return
+        if not free_cap.free_cap_reached():
+            return
+        raise ApiProblem(
+            429,
+            free_cap.CODE,
+            free_cap.refusal_detail(),
+            retryable=True,
+            headers={"Retry-After": str(free_cap.seconds_to_reset())},
+            extra={"link": gate.top_up_url(), "resets_at": free_cap.resets_at_text()},
+        )
+
+    @staticmethod
     def _require_credit(caller, op) -> None:
+        user = getattr(caller, "user", None)
+        if (
+            user is not None
+            and getattr(user, "pk", None)
+            and plan.overage_metered(user)
+        ):
+            ApiAdmission._require_under_spend_cap(user)
+            return
         try:
             gate.require_credit(
                 caller.user,
@@ -69,6 +124,23 @@ class ApiAdmission:
                 exc.detail,
                 extra={"link": exc.link},
             ) from None
+
+    @staticmethod
+    def _require_under_spend_cap(user) -> None:
+        """A metered plan runs past its balance, up to the holder's monthly cap."""
+        overage, cap = spend_cap.api_overage(user)
+        if overage < cap:
+            return
+        from apps.infra.spend_app.services.gate import spend_settings_url
+
+        raise ApiProblem(
+            402,
+            "host.spend_cap_reached",
+            f"This month's usage beyond the included credit (${overage:.2f}) has "
+            f"reached your monthly spend cap (${cap:.2f}). Raise the cap or add "
+            "credit to continue.",
+            extra={"link": spend_settings_url(), "cap_usd": str(cap)},
+        )
 
     @staticmethod
     def _sponsored(decision, op):
