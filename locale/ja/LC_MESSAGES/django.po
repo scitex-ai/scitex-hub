@@ -10900,6 +10900,40 @@ msgstr "%(name)s の準備ができました"
 msgid "Pick where to start. Every app opens inside this project, and it is now your active project."
 msgstr "始める場所を選んでください。どのアプリもこのプロジェクト内で開きます。このプロジェクトは現在のアクティブなプロジェクトになりました。"
 
+#: apps/infra/project_app/views/projects/get_started.py
+#, python-format
+msgid "%(name)s is almost ready"
+msgstr "%(name)s はもうすぐ準備ができます"
+
+#: apps/infra/project_app/views/projects/get_started.py
+msgid "You can pick where to start now; the app opens as soon as the project is ready."
+msgstr "始める場所はもう選べます。プロジェクトの準備ができしだいアプリが開きます。"
+
+#: apps/infra/project_app/templates/project_app/projects/get_started.html
+msgid "Adding the example analysis. This page updates by itself."
+msgstr "サンプル解析を追加しています。このページは自動で更新されます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+#: apps/infra/project_app/templates/project_app/projects/get_started.html
+msgid "Almost ready…"
+msgstr "まもなく完了します…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Setting up the repository…"
+msgstr "リポジトリを準備しています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Copying the template…"
+msgstr "テンプレートをコピーしています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Saving the first version…"
+msgstr "最初のバージョンを保存しています…"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Please keep this page open."
+msgstr "このページを開いたままお待ちください。"
+
 #: apps/infra/project_app/templatetags/project_next_steps_tags.py
 msgid "Welcome back"
 msgstr "おかえりなさい"

@@ -79,6 +79,33 @@ describe("create project submit feedback", () => {
     expect(panel.hidden).toBe(false);
   });
 
+  it("walks through the plain step texts while the creation runs", () => {
+    vi.useFakeTimers();
+    try {
+      const panel = document.getElementById("create-progress") as HTMLElement;
+      panel.dataset.steps = "Copying|Repository|Almost ready";
+      panel.dataset.stepSeconds = "3";
+      const detail = document.getElementById(
+        "create-progress-detail",
+      ) as HTMLElement;
+
+      submit(form);
+      const first = detail.textContent;
+      vi.advanceTimersByTime(3000);
+      const second = detail.textContent;
+      vi.advanceTimersByTime(30000);
+      const last = detail.textContent;
+
+      expect([first, second, last]).toEqual([
+        "Copying",
+        "Repository",
+        "Almost ready",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("blocks a second submit while the first is running", () => {
     expect(submit(form).defaultPrevented).toBe(false);
     expect(submit(form).defaultPrevented).toBe(true);
