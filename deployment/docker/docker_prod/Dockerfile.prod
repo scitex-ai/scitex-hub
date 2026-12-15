@@ -749,6 +749,9 @@ RUN uv pip install --system --no-cache \
     # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
     # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
     "scitex-template==0.7.8" \
+    # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
+    # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
+    "scitex-hpc[all]==0.10.1" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.

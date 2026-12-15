@@ -109,5 +109,34 @@ class HelperClient:
             **extra,
         )
 
+    def submit_batch(
+        self,
+        *,
+        service_id: str,
+        project_id: int,
+        uid: int,
+        mode: str,
+        cpus: int,
+        mem_gb: int,
+        time_min: int,
+        code: str,
+    ) -> dict:
+        """A short Python program (``code``) as the user's uid, no network."""
+        return self.call(
+            "submit",
+            service_id=service_id,
+            project_id=project_id,
+            uid=uid,
+            mode=mode,
+            cpus=cpus,
+            mem_gb=mem_gb,
+            time_min=time_min,
+            workload="batch",
+            code=code,
+        )
+
+    def job_status(self, service_id: str) -> dict:
+        return self.call("job_status", service_id=service_id)
+
     def cancel(self, service_id: str) -> dict:
         return self.call("cancel", service_id=service_id)
