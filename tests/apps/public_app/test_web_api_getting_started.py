@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -233,6 +234,43 @@ def test_documented_mcp_call_lists_tools_for_the_default_key(docs_page, api_key)
     body = json.loads(_send(Client(), _curl(text, api_key)).content)
     # Assert
     assert isinstance(body["result"]["tools"], list)
+
+
+def _client_section(html: str) -> str:
+    section = html[html.index('id="clients"') : html.index('id="mcp"')]
+    return unescape(re.sub(r"<[^>]+>", "", section))
+
+
+def _documented_client_reads(section: str) -> list:
+    """Operation ids the Python client and the CLI example call with no inputs."""
+    python = re.findall(r'api\.call\("([a-z0-9.-]+)"\)', section)
+    cli = re.findall(r"scitex-sdk api call ([a-z0-9.-]+)\s*$", section, re.M)
+    return python + cli
+
+
+def test_documented_client_calls_answer_as_documented(db, api_key):
+    """The SDK client resolves each documented call from this host's own
+    catalogue (the declared method and path), and the request it would send
+    answers 200 for the default key: ``hub.users.me`` is a GET, not a POST."""
+    # Arrange
+    from scitex_sdk.app.api_catalog import entries_by_id
+    from scitex_sdk.app.api_client import request_for
+
+    client = Client()
+    section = _client_section(client.get(DOCS).content.decode())
+    catalog = entries_by_id(client.get("/docs/api/catalog.json").json())
+    operation_ids = _documented_client_reads(section)
+    # Act
+    observed = []
+    for operation_id in operation_ids:
+        method, path, query, _body = request_for(operation_id, {}, catalog)
+        response = client.generic(method, path, HTTP_AUTHORIZATION=f"Bearer {api_key}")
+        observed.append((operation_id, method, response.status_code))
+    # Assert
+    assert observed == [
+        ("hub.users.me", "GET", 200),
+        ("hub.users.me", "GET", 200),
+    ]
 
 
 def test_api_keys_settings_page_links_to_getting_started(db):
