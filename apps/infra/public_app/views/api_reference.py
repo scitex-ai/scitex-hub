@@ -172,6 +172,75 @@ def skill_page(request, distribution, namespace, name):
     )
 
 
+def api_deprecations(request):
+    """The legacy routes that carry ``Deprecation`` headers, and successors.
+
+    The page their ``Link: <...>; rel="deprecation"`` header points to. Rows
+    come from the same settings the SDK's ``LegacyApiDeprecationMiddleware``
+    reads, and the dates from the same ``Deprecation.headers()`` it sends.
+    """
+    from django.conf import settings
+    from scitex_sdk.app.api_deprecation import load
+
+    entries = list(getattr(settings, "SCITEX_API_DEPRECATIONS", ()) or ())
+    deprecations, beta_launch = load(
+        entries, getattr(settings, "SCITEX_API_BETA_LAUNCH_DATE", None)
+    )
+    rows = [
+        {
+            "legacy": entry["pattern"].lstrip("^").rstrip("$"),
+            "successor": item.successor,
+            "deprecated_at": item.deprecated_at.isoformat(),
+            "sunset": item.headers(beta_launch).get("Sunset", ""),
+            "months_after_beta": item.sunset_months_after_beta,
+        }
+        for entry, item in zip(entries, deprecations)
+    ]
+    return render(
+        request,
+        "public_app/pages/api_reference.html",
+        {**_base_context(), "mode": "deprecations", "deprecations": rows},
+    )
+
+
+# ------------------------------------------------------------ discovery files
+_DISCOVERY_MAX_AGE = 3_600
+
+
+def _discovery_text(body: str):
+    from django.http import HttpResponse
+    from django.utils.cache import patch_cache_control
+
+    response = HttpResponse(body, content_type="text/plain; charset=utf-8")
+    patch_cache_control(response, public=True, max_age=_DISCOVERY_MAX_AGE)
+    return response
+
+
+def llms_txt(request):
+    """``/llms.txt`` (llmstxt.org), generated from the operation catalogue."""
+    from apps.infra.public_app.services import llms_txt as source
+
+    return _discovery_text(source.llms_txt())
+
+
+def llms_full_txt(request):
+    """``/llms-full.txt``: ``/llms.txt`` plus every operation's examples."""
+    from apps.infra.public_app.services import llms_txt as source
+
+    return _discovery_text(source.llms_full_txt())
+
+
+def mcp_server_card(request):
+    """``/.well-known/mcp.json``: the hosted MCP endpoint and its auth."""
+    from django.utils.cache import patch_cache_control
+
+    from apps.infra.public_app.services import llms_txt as source
+
+    response = JsonResponse(source.mcp_server_card())
+    patch_cache_control(response, public=True, max_age=_DISCOVERY_MAX_AGE)
+    return response
+
+
 # ------------------------------------------------------------ old addresses
 def legacy_package_redirect(request):
     """``/docs/web-api/?package=<dist>`` -> the provider's API section or skills."""
