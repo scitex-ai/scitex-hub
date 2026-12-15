@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Every API operation that takes a project accepts each identifier
+  `hub.projects.create` returns: `id` (`owner~slug`), `uid` (`prj_<hex>`) and
+  `handle` (`owner/slug`). Before, `?project=` on hub files, uploads,
+  artifact openers and live-paper operations accepted only the handle. One
+  parser (`project_scope.project_lookup`) serves them all; access is
+  unchanged. `DELETE /api/v1/hub/projects/{id}` takes any of the three as
+  `confirm`. An unknown project, or another user's private one, is 404
+  `api.unknown_project` (RFC 9457) naming the parameter and the accepted
+  forms, instead of `api.not_found` "not found".
+
 ### Added
 
 - The Hub opts in each leaf API operation it serves:
