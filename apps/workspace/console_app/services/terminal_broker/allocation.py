@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 # How long to wait for sbatch job to start running
 SBATCH_STARTUP_TIMEOUT = 60  # seconds
+SBATCH_SUBMIT_TIMEOUT = 30  # seconds
 SQUEUE_POLL_INTERVAL = 1.0  # seconds
 # After job is RUNNING, poll for apptainer instance readiness
 INSTANCE_VERIFY_TIMEOUT = 30  # seconds
@@ -261,7 +262,9 @@ class Allocation:
                 sbatch_cmd,
                 capture_output=True,
                 text=True,
-                timeout=10,
+                # slurmctld answers slowly while it tears down a cancelled
+                # job; a client timeout does not withdraw the submission.
+                timeout=SBATCH_SUBMIT_TIMEOUT,
                 env=user_process_env(username=self.username),
             )
             if result.returncode != 0 or not result.stdout.strip():
