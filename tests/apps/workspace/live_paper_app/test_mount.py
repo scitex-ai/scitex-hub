@@ -329,3 +329,52 @@ def test_live_check_context_passes_the_project_root_and_only_same_site_app_urls(
         "rebuild_url" in known,
         {},
     )
+
+
+def test_a_writer_published_bundle_opens_first_with_the_project_as_resource_root(
+    tmp_path,
+):
+    # Arrange: a project whose Writer-published bundle sits under .scitex.
+    import dataclasses
+
+    from scitex_live_paper import BundleContext
+
+    projects = tmp_path / "data/users/bundle-reader/proj"
+    root = projects / "selected"
+    _bundle(root / "data/live_paper/bundle")
+    published = _bundle(root / ".scitex/writer/live-paper/bundle")
+
+    class FilesystemStorage:
+        def project_path(self, project_id, request):
+            found = (projects / project_id).resolve()
+            return str(found) if found.parent == projects and found.is_dir() else None
+
+        def can_write(self, project_id, request):
+            return False
+
+    request = RequestFactory().get(
+        "/apps/live-paper/api/dashboard", {"project": "selected"}
+    )
+    request.user = SimpleNamespace(username="bundle-reader", is_authenticated=True)
+
+    # Act
+    with override_settings(
+        BASE_DIR=tmp_path,
+        SCITEX_APP_MODE="hub",
+        SCITEX_PROJECT_PROVIDER=f"{__name__}.FixtureProjectProvider",
+        SCITEX_PROJECT_STORAGE=FilesystemStorage(),
+    ):
+        context = hub_resolver(request)
+
+    # Assert: the published bundle wins; claim sources resolve beside it; the
+    # live re-check gets the project folder when the reader takes it.
+    takes_root = "resource_root" in {f.name for f in dataclasses.fields(BundleContext)}
+    assert (
+        context.source.load().root,
+        request.live_paper_evidence_links(Path("data/gdp.csv"))["file"],
+        getattr(context, "resource_root", None) if takes_root else root,
+    ) == (
+        published,
+        "/bundle-reader/selected/blob/.scitex/writer/live-paper/bundle/data/gdp.csv",
+        root,
+    )
