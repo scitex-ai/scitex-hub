@@ -265,6 +265,21 @@ SCITEX_API_CLIENT_IP = "apps.client_ip.get_client_ip"
 #: protected-resource metadata / well-known documents instead.
 SCITEX_API_MCP_ANONYMOUS = True
 
+#: ``Origin`` values hosted MCP accepts besides its own (scitex-sdk refuses
+#: any other with 403, the DNS-rebinding defence): the web apps of the known
+#: remote connectors. A deployment may add more (comma-separated) via
+#: SCITEX_HUB_MCP_ALLOWED_ORIGINS. Never "*".
+SCITEX_API_MCP_ALLOWED_ORIGINS = (
+    "https://claude.ai",
+    "https://chatgpt.com",
+    "https://chat.openai.com",
+    *(
+        origin.strip().rstrip("/")
+        for origin in os.environ.get("SCITEX_HUB_MCP_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip() and origin.strip() != "*"
+    ),
+)
+
 #: RFC 9728 documents named in the hosted MCP 401 challenges, served at the
 #: root by django-oauth-toolkit (config/urls.py). /api/v1/mcp/auth is the
 #: credential-only twin a remote connector (Claude custom connector, ChatGPT

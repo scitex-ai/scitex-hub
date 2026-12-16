@@ -264,6 +264,19 @@ OAUTH2_PROVIDER = {
     "PKCE_REQUIRED": True,
 }
 
+#: django-oauth-toolkit's (default) Application model, named so a Hub model can
+#: point at it (auth_app.oauth_connectors.ConnectorClient): Django resolves a
+#: foreign key to a swappable model through this setting.
+OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"
+
+#: Remote MCP connectors that register themselves (auth_app.oauth_connectors).
+OAUTH_CONNECTORS = {
+    "per_ip_per_hour": int(
+        os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_PER_IP_PER_HOUR", "10")
+    ),
+    "unused_days": int(os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_UNUSED_DAYS", "30")),
+}
+
 OAUTH_PKCE_EXEMPT_CLIENT_IDS = frozenset(
     client_id.strip()
     for client_id in os.getenv("SCITEX_HUB_OAUTH_PKCE_EXEMPT_CLIENT_IDS", "").split(",")

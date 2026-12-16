@@ -41,8 +41,25 @@ def api_scope_choices() -> dict:
     }
 
 
+def connector_default_scopes() -> list:
+    """What a self-registered connector gets when it names no scope: read."""
+    return ["*:read"]
+
+
+def _is_connector(application) -> bool:
+    if application is None:
+        return False
+    from apps.infra.auth_app.oauth_connectors.service import is_connector
+
+    return is_connector(application)
+
+
 class ApiScopes(BaseScopes):
-    """django-oauth-toolkit scopes: the configured OpenID ones + the v1 ones."""
+    """django-oauth-toolkit scopes: the configured OpenID ones + the v1 ones.
+
+    A self-registered connector (``auth_app.oauth_connectors``) may ask only
+    for the v1 ones, and defaults to reading.
+    """
 
     def get_all_scopes(self):
         from oauth2_provider.settings import oauth2_settings
@@ -50,11 +67,15 @@ class ApiScopes(BaseScopes):
         return {**oauth2_settings.SCOPES, **api_scope_choices()}
 
     def get_available_scopes(self, application=None, request=None, *args, **kwargs):
+        if _is_connector(application):
+            return list(api_scope_choices())
         return list(self.get_all_scopes())
 
     def get_default_scopes(self, application=None, request=None, *args, **kwargs):
         from oauth2_provider.settings import oauth2_settings
 
+        if _is_connector(application):
+            return connector_default_scopes()
         return list(oauth2_settings.DEFAULT_SCOPES)
 
 
@@ -88,4 +109,9 @@ def oauth_caller(request, tier_of):
     )
 
 
-__all__ = ["ApiScopes", "api_scope_choices", "oauth_caller"]
+__all__ = [
+    "ApiScopes",
+    "api_scope_choices",
+    "connector_default_scopes",
+    "oauth_caller",
+]

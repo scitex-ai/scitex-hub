@@ -21,3 +21,11 @@ def probe_mail_delivery() -> dict:
 
     probe = probe_and_record()
     return {"ok": probe.ok, "stage": probe.stage, "detail": probe.detail}
+
+
+@shared_task(name="apps.infra.auth_app.tasks.expire_unused_connector_clients")
+def expire_unused_connector_clients() -> int:
+    """Delete self-registered MCP connector clients unused for 30 days."""
+    from apps.infra.auth_app.oauth_connectors.service import expire_unused
+
+    return expire_unused()

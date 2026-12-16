@@ -15,7 +15,6 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
-from oauth2_provider import urls as oauth2_provider_urls
 
 from apps.infra.auth_app.oauth_views import userinfo as oauth_userinfo  # noqa: E402
 from apps.infra.hub_api import _export as hub_export
@@ -194,17 +193,12 @@ urlpatterns = [
         oauth_userinfo,
         name="oauth-userinfo",
     ),
+    # Remote MCP connectors (auth_app.oauth_connectors): self-registration,
+    # the connector-aware consent screen at /oauth/authorize/, and RFC 8414 /
+    # RFC 9728 discovery at the ROOT, where connectors look. Before the
+    # oauth2_provider include so its /oauth/authorize/ is the one served.
+    path("", include("apps.infra.auth_app.oauth_connectors.urls")),
     path("oauth/", include("oauth2_provider.urls", namespace="oauth2_provider")),
-    # RFC 8414 / RFC 9728 discovery at the ROOT, where MCP connectors look:
-    # /.well-known/oauth-authorization-server[/oauth] (the issuer is /oauth) and
-    # /.well-known/oauth-protected-resource[/api/v1/mcp[/auth]].
-    path(
-        "",
-        include(
-            (oauth2_provider_urls.metadata_urlpatterns, "oauth_metadata"),
-            namespace="oauth_metadata",
-        ),
-    ),
     # --- My Projects ---
     path(
         "apps/my-projects/api/",
