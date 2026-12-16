@@ -211,6 +211,17 @@ try:
     out["containers_removed"] = len(c)
 except Exception as e:
     out["containers_error"] = type(e).__name__
+try:  # B12's Stripe test clock, if its own cleanup did not run (TEST keys only)
+    import stripe
+    from django.conf import settings
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    if stripe.api_key.startswith(("sk_test_", "rk_test_")):
+        left = [c for c in stripe.test_helpers.TestClock.list(limit=100).data if c.name == name]
+        for c in left:
+            stripe.test_helpers.TestClock.delete(c.id)
+        out["test_clocks_removed"] = len(left)
+except Exception as e:
+    out["test_clocks_error"] = type(e).__name__
 U = get_user_model()
 u = U.objects.filter(username=name).first()
 if u is None:
