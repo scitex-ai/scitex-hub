@@ -662,6 +662,31 @@ def test_past_the_wait_budget_the_error_offers_retry(environ):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_new_conversation_note_is_in_the_users_language(compiled_catalogs):
+    # Arrange: the pane's page carries the translated sentence for chat-mode.ts.
+    from django.contrib.auth.models import User
+    from django.utils import translation
+
+    client = Client()
+    client.force_login(User.objects.create_user("note-reader"))
+    page = {"embed": "1", "ctx_path": "/apps/live-paper/", "ctx_title": "Live Paper"}
+
+    # Act (the language a request activates is put back for later tests)
+    with translation.override("en"):
+        english = client.get("/chat/", page).content.decode()
+        client.cookies["django_language"] = "ja"
+        japanese = client.get("/chat/", page).content.decode()
+
+    # Assert
+    assert (
+        "The AI model or project changed, so a new conversation starts here."
+        in english,
+        "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です" in japanese,
+        "Earlier chat messages are excluded" in english + japanese,
+    ) == (True, True, False)
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.guards(
     defect="rehearsal 5: after a build the 120B model answered in English with "
     "the page's other actions instead of what was produced"

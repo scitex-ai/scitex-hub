@@ -145,8 +145,10 @@ describe("agent panel conversation", () => {
         history: [],
       });
       expect(messagesEl.textContent).toContain("Earlier draft");
-      expect(messagesEl.querySelector('[role="status"]')?.textContent)
-        .toContain("Earlier chat messages are excluded");
+      // A neutral note (not an error) says why the context changed.
+      const note = messagesEl.querySelector('[role="status"]');
+      expect([note?.textContent, note?.classList.contains("note"), note?.classList.contains("error")])
+        .toEqual(["The AI model or project changed, so a new conversation starts here.", true, false]);
     } finally {
       vi.unstubAllGlobals();
       csrf.remove();

@@ -470,6 +470,14 @@ LANGUAGES = [
     ("en", "English"),
     ("ja", "日本語"),
 ]
+# The language a visitor gets until they pick one in the footer (a Japanese
+# deployment sets "ja"); the browser's Accept-Language is never used, and an
+# explicit choice (the django_language cookie) always wins.
+SCITEX_HUB_DEFAULT_LANGUAGE = (
+    _getenv_alias("SCITEX_HUB_DEFAULT_LANGUAGE", "en") or "en"
+).split("-")[0]
+if SCITEX_HUB_DEFAULT_LANGUAGE not in dict(LANGUAGES):
+    SCITEX_HUB_DEFAULT_LANGUAGE = "en"
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

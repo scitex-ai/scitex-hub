@@ -11864,3 +11864,7 @@ msgstr "少しお待ちください（混み合っています）…"
 #, python-format
 msgid "build %(build)s"
 msgstr "ビルド %(build)s"
+
+#: templates/chat/partials/assistant_status.html
+msgid "The AI model or project changed, so a new conversation starts here."
+msgstr "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です"

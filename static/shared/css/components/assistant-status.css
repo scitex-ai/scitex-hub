@@ -176,3 +176,16 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* A neutral note in the conversation (why earlier messages are not sent). */
+.stx-shell-ai-msg.note {
+  align-self: center;
+  max-width: 90%;
+  margin: 4px auto;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--text-muted, #8a8f98);
+  background: transparent;
+  border: none;
+  text-align: center;
+}
