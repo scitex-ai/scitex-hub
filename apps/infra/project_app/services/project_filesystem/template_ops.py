@@ -12,6 +12,8 @@ from typing import Optional, Tuple
 from django.conf import settings
 
 from ...models import Project
+from ..template_cache import clone_cached_template, template_cache_writes
+from ..writer_template_mirror import writer_template_source
 
 logger = logging.getLogger(__name__)
 
@@ -110,15 +112,26 @@ class TemplateOperationsManager:
                 version = {
                     "branch": _writer_setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
                     "tag": _writer_setting("SCITEX_WRITER_TEMPLATE_TAG"),
+                    **writer_template_source(),
                 }
 
             def clone(target, strategy):
-                outcome = clone_template_result(
-                    template_id=template_type,
-                    project_dir=str(target),
-                    git_strategy=strategy,
-                    **version,
-                )
+                # From scitex-template's local clone, refreshed off the
+                # request path (template_cache); None -> its normal path.
+                cached = clone_cached_template(template_type, target)
+                if cached is not None:
+                    if not cached:
+                        logger.error(
+                            "Template %s failed at %s", template_type, project_path
+                        )
+                    return cached
+                with template_cache_writes(template_type):
+                    outcome = clone_template_result(
+                        template_id=template_type,
+                        project_dir=str(target),
+                        git_strategy=strategy,
+                        **version,
+                    )
                 if not outcome:
                     logger.error(
                         "Template %s failed at %s: %s",
@@ -222,6 +235,7 @@ def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
             git_strategy="parent",
             branch=_writer_setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
             tag=_writer_setting("SCITEX_WRITER_TEMPLATE_TAG"),
+            **writer_template_source(),
         )
     except Exception:
         logger.exception("Writer workspace initialization failed")
