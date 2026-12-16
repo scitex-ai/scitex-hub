@@ -36,6 +36,7 @@ from .config import (
     HOST_TEXLIVE_PREFIX,
     SLURM_CPUS,
     SLURM_MEMORY_GB,
+    SLURM_NODELIST,
     SLURM_PARTITION,
     SLURM_TIME_LIMIT,
 )
@@ -188,7 +189,15 @@ def build_sbatch_cmd(
         username=username,
         project_slug=project_slug,
     )
+    cmd = with_nodelist(cmd, SLURM_NODELIST)
     return with_sbatch_identity(with_slurm_tags(cmd, tags), uid, gid, as_root=as_root)
+
+
+def with_nodelist(cmd: list[str], nodelist: str) -> list[str]:
+    """Insert ``--nodelist`` after ``sbatch`` when the deployment pins nodes."""
+    if not nodelist.strip():
+        return list(cmd)
+    return [cmd[0], f"--nodelist={nodelist.strip()}", *cmd[1:]]
 
 
 def build_shell_in_allocation_cmd(

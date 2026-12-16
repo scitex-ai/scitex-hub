@@ -1,0 +1,84 @@
+/* Workspace page: the user's computing environment (dashboard.html). */
+.env-page {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 5rem;
+}
+
+.env-lead,
+.env-hint {
+  color: var(--text-secondary, inherit);
+}
+
+.env-card {
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-block: 1.25rem;
+}
+
+.env-state {
+  display: inline-block;
+  font-weight: 600;
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-default);
+}
+
+.env-state-running {
+  border-color: var(--status-success, #2e7d32);
+}
+
+.env-state-starting {
+  border-color: var(--status-warning, #b26a00);
+}
+
+.env-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.env-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.env-start select {
+  max-width: 100%;
+}
+
+.env-btn {
+  padding: 0.45rem 1.1rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  cursor: pointer;
+}
+
+.env-btn-delete {
+  border-color: var(--status-error, #c62828);
+}
+
+.env-delete .env-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.9em;
+}
+
+.env-notice {
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  padding: 0.6rem 0.9rem;
+  margin-block: 0.75rem;
+}
+
+.env-notice-error {
+  border-color: var(--status-error, #c62828);
+}
+
+.env-list li {
+  margin-block: 0.4rem;
+}

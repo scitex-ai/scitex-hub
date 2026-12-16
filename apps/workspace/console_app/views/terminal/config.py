@@ -45,6 +45,7 @@ SLURM_PARTITION = _SLURM_QUOTAS["interactive_partition"]
 SLURM_TIME_LIMIT = _SLURM_QUOTAS["interactive_time_limit"]
 SLURM_CPUS = int(_SLURM_QUOTAS["interactive_cpus"])
 SLURM_MEMORY_GB = int(_SLURM_QUOTAS["interactive_memory_gb"])
+SLURM_NODELIST = _SLURM_QUOTAS["interactive_nodelist"]
 
 # SLURM host paths - jobs run on compute nodes, not inside Docker
 # These paths must be accessible from the SLURM compute nodes
