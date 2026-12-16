@@ -262,16 +262,19 @@ def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
         japanese = client.get("/chat/", page).content.decode()
 
     # Assert
+    # The title is the summary's first sentence when it is in the user's
+    # language, else the operation's own name: never a later sentence.
     assert (
+        "Sources: find" in english,
         "Find public data for a topic" in english,
         "公開データを探す" in english,
-        "Please do this for the selected project: Find public data" in english,
+        "Please do this for the selected project: Sources: find" in english,
         "公開データを探す" in japanese,
         "選択中のプロジェクトで次を実行してください: 公開データを探す" in japanese,
         "Find public data" in japanese,
         "ここでできること" in japanese,
         "What can I do here?" in japanese,
-    ) == (True, False, True, True, True, False, True, False)
+    ) == (True, False, False, True, True, True, False, True, False)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -469,9 +472,7 @@ def test_the_agent_panel_ranks_by_the_project_it_names(demo_app):
         html = client.get("/chat/", frame).content.decode()
 
     # Assert: a draft exists, so publishing comes before finding.
-    assert html.index("Publish the figures as a report") < html.index(
-        "Find public data for a topic"
-    )
+    assert html.index("Reports: publish") < html.index("Sources: find")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -770,3 +771,61 @@ def test_each_round_sends_short_tool_descriptions_and_a_small_reply_budget(
         {r["max_tokens"] for r in provider.requests},
         max(len(d) for d in descriptions) <= 31,
     ) == ({800}, True)
+
+
+@pytest.mark.parametrize(
+    "summary, language, title",
+    [
+        ("公開統計を探す。Find official pages for a topic.", "ja", "公開統計を探す"),
+        ("公開統計を探す。Find official pages for a topic.", "en", "Sources: find"),
+        (
+            "Article status. Quick and read-only: call it once per question.",
+            "en",
+            "Article status",
+        ),
+        ("Article status. Quick and read-only: call it once.", "ja", "Sources: find"),
+        ("", "en", "Sources: find"),
+    ],
+)
+def test_a_card_is_titled_by_the_first_sentence_or_the_operations_name(
+    summary, language, title
+):
+    # Arrange: the operation behind the card is sources.find.
+    from types import SimpleNamespace
+
+    from apps.infra.llm_app.assistant.app_operations import (
+        localized_title,
+        operation_name,
+    )
+
+    op = SimpleNamespace(resource="sources", verb="find")
+
+    # Act
+    chosen = localized_title(summary, language, fallback=operation_name(op))
+
+    # Assert
+    assert chosen == title
+
+
+def test_the_addresses_a_step_returned_are_listed_once():
+    # Arrange
+    from apps.infra.llm_app.assistant.turn import returned_urls
+
+    data = {
+        "pdf": "/apps/seri/v1/manuscript.pdf?project=a%2Fb",
+        "sources": [
+            {"url": "https://www.e-stat.go.jp/x"},
+            {"url": "https://www.e-stat.go.jp/x"},
+        ],
+        "note": "see https://example.org/ for more",
+        "n": 3,
+    }
+
+    # Act
+    urls = returned_urls(data)
+
+    # Assert
+    assert urls == [
+        "/apps/seri/v1/manuscript.pdf?project=a%2Fb",
+        "https://www.e-stat.go.jp/x",
+    ]

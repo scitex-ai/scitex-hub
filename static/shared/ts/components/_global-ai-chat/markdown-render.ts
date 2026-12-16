@@ -277,6 +277,27 @@ export function linkifyText(container: HTMLElement): number {
   return made;
 }
 
+/**
+ * Links the model wrote that no step returned, on another host: an app path
+ * keeps its path on this site (the host was made up), anything else becomes
+ * plain text. ``returned`` holds the addresses the steps' results carried.
+ */
+export function guardLinks(container: HTMLElement, returned: Set<string>): number {
+  let changed = 0;
+  container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+    const href = a.getAttribute("href") ?? "";
+    if (a.hostname === window.location.hostname || returned.has(href)) return;
+    changed += 1;
+    if (a.pathname.startsWith("/apps/")) {
+      a.setAttribute("href", `${a.pathname}${a.search}${a.hash}`);
+      a.removeAttribute("target");
+      return;
+    }
+    a.replaceWith(document.createTextNode(a.textContent ?? ""));
+  });
+  return changed;
+}
+
 /** Link plain URLs/app paths, then make external links open in a new tab. */
 export function fixExternalLinks(container: HTMLElement): void {
   linkifyText(container);

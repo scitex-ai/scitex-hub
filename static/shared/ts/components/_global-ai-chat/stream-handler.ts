@@ -14,6 +14,7 @@ import {
   renderMarkdown,
   highlightCodeBlocks,
   fixExternalLinks,
+  guardLinks,
 } from "./markdown-render";
 import {
   appendConfirmButton,
@@ -112,6 +113,7 @@ export async function processStream(
   let failed = false;
   let completed = false;
   let pendingOpen: string | null = null;
+  const returnedUrls = new Set<string>();
 
   while (true) {
     const { value, done } = await reader.read();
@@ -174,6 +176,9 @@ export async function processStream(
           }
         }
       } else if (event.type === "tool_end") {
+        if (Array.isArray(event.urls)) {
+          for (const url of event.urls) if (typeof url === "string") returnedUrls.add(url);
+        }
         // How the step ended, and a link to its result page when it has one.
         if (typeof event.status === "string") {
           markToolStatus(
@@ -280,6 +285,8 @@ export async function processStream(
 
   // Flush any remaining text
   finalizeTextSegment();
+  // Links to hosts no step returned are made-up: keep app paths, drop the rest.
+  if (guardLinks(msgEl, returnedUrls)) fixExternalLinks(msgEl);
 
   // Refresh file tree if AI wrote files
   const fileTools = [

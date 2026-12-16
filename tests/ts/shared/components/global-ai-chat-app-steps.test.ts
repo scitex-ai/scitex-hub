@@ -347,3 +347,28 @@ describe("links leave the panel's frame", () => {
     ]);
   });
 });
+
+
+describe("made-up hosts", () => {
+  it("keeps returned links, moves app paths to this site, unlinks the rest", async () => {
+    // Arrange
+    const { guardLinks } = await import("@/components/_global-ai-chat/markdown-render");
+    const box = document.createElement("div");
+    box.innerHTML =
+      '<a href="https://your-domain.com/apps/live-paper/?project=a/b">paper</a> ' +
+      '<a href="https://www.e-stat.go.jp/x">source</a> ' +
+      '<a href="https://made-up.example/report">report</a> ' +
+      '<a href="/apps/seri/">SERI</a>';
+
+    // Act
+    guardLinks(box, new Set(["https://www.e-stat.go.jp/x"]));
+
+    // Assert
+    expect([...box.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+      "/apps/live-paper/?project=a/b",
+      "https://www.e-stat.go.jp/x",
+      "/apps/seri/",
+    ]);
+    expect(box.textContent).toContain("report");
+  });
+});

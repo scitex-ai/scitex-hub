@@ -155,6 +155,27 @@ def confirm_texts(action, label: str, language: str | None) -> dict:
         }
 
 
+#: Most addresses one step's result passes to the pane.
+MAX_RETURNED_URLS = 50
+
+
+def returned_urls(data, found: list | None = None) -> list[str]:
+    """Every http(s) or /apps/ address in a step's result, in order, once."""
+    found = [] if found is None else found
+    if isinstance(data, dict):
+        for value in data.values():
+            returned_urls(value, found)
+    elif isinstance(data, (list, tuple)):
+        for value in data:
+            returned_urls(value, found)
+    elif isinstance(data, str) and (
+        data.startswith(("http://", "https://", "/apps/")) and " " not in data
+    ):
+        if data not in found and len(found) < MAX_RETURNED_URLS:
+            found.append(data)
+    return found
+
+
 def results_note(language: str | None) -> str:
     """Asked of the model after its tools ran: report what they produced.
 
@@ -394,6 +415,11 @@ def _step_events(
     end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
+    # The addresses the step really returned: the only foreign links the
+    # answer may carry (a model once invented "https://your-domain.com/...").
+    found = returned_urls(result.data)
+    if found:
+        end["urls"] = found
     if status == "ok" and action is not None and action.operation:
         end["package"] = action.package
         end["operation"] = action.operation
