@@ -30,7 +30,12 @@ def how_do_i(title: str) -> str:
 
 
 def _selected_project(request, path: str) -> str:
-    """``owner/slug`` of the user's own project the page shows (``?project=``), or ""."""
+    """``owner/slug`` of the user's own project the page shows, or "".
+
+    The page's own ``?project=``; the agent panel's chat frame passes the
+    page path without its query and names the project in its own ``project``
+    parameter (``_site-dock/chat-float.ts`` ``embedUrl``).
+    """
     from urllib.parse import parse_qs, urlsplit
 
     from apps.infra.llm_app.assistant.actions import resolve_project
@@ -39,6 +44,7 @@ def _selected_project(request, path: str) -> str:
     if not getattr(user, "is_authenticated", False):
         return ""
     ref = (parse_qs(urlsplit(path).query).get("project") or [""])[0]
+    ref = ref or str(request.GET.get("project") or "")
     project = resolve_project(user, ref) if ref else None
     return f"{project.owner.username}/{project.slug}" if project else ""
 
