@@ -10,7 +10,10 @@ One automated, repeatable check that a deployed hub runs the three beta lifecycl
 
 Each step asserts what the user sees and saves a screenshot. A step whose prerequisite failed is recorded
 BLOCKED. Results: `RESULTS.md` and `results.json` in the evidence directory. The run uses one throwaway account
-`golden-<date>-<n>` and deletes it (the session fixture is the safety net). Stripe: TEST mode only; card details
+`golden-<date>-<n>` on the reserved QA domain `qa.scitex.invalid` and deletes it (the session fixture is the safety net,
+and it then deactivates every QA-domain account still active, so a failed deletion or an interrupted earlier run
+leaves nothing that can sign in). QA-domain accounts are never mailed and never counted as users
+(`apps/infra/auth_app/internal_accounts.py`). Stripe: TEST mode only; card details
 are typed only on a `cs_test_` Checkout page, with Stripe's public test card.
 
 The suite skips itself unless `SCITEX_E2E_LIFECYCLE_BASE_URL` is set, so CI collection is unaffected.

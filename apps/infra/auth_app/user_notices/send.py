@@ -26,6 +26,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.infra.auth_app.internal_accounts import exclude_internal
 from apps.infra.auth_app.mail_delivery import DeliveryResult, deliver
 
 from .models import UserNoticeDelivery
@@ -127,15 +128,18 @@ def recipients() -> Iterator[tuple[str, object]]:
     ``is_active`` is the verified state: an account is activated only by a
     verified address (auth_app invariant I1, audited by
     ``cleanup_unverified_users --audit``), so active == verified.
+
+    Internal accounts (visitor pool, QA throwaways, staff; see
+    :mod:`apps.infra.auth_app.internal_accounts`) are never recipients: they
+    are not the researchers a notice is addressed to.
     """
     seen: set[str] = set()
-    users = (
+    users = exclude_internal(
         get_user_model()
         .objects.filter(is_active=True)
         .exclude(email="")
         .exclude(email__isnull=True)
-        .order_by("id")
-    )
+    ).order_by("id")
     for user in users.iterator():
         address = user.email.strip().lower()
         if "@" not in address or address in seen:
