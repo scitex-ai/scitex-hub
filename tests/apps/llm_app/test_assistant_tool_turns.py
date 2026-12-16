@@ -265,15 +265,17 @@ def test_the_panes_own_tokens_and_time_are_totalled_per_project(
         _turn(client, "plot CPI", "turn-usage/survey")
 
     # Act
-    usage = client.get(
-        reverse("llm_app:api_assistant_usage"), {"project": "turn-usage/survey"}
-    ).json()
+    answer = client.get(
+        "/api/v1/hub/assistant-months/current", {"project": "turn-usage/survey"}
+    )
+    usage = answer.json()["data"]
     stranger = client.get(
-        reverse("llm_app:api_assistant_usage"), {"project": "someone/else"}
+        "/api/v1/hub/assistant-months/current", {"project": "someone/else"}
     )
 
     # Assert
     assert (
+        answer.status_code,
         usage["turns"],
         usage["model"]["rounds"],
         usage["model"]["input_tokens"],
@@ -281,4 +283,4 @@ def test_the_panes_own_tokens_and_time_are_totalled_per_project(
         usage["actions"]["runs"],
         list(usage["by_action"]),
         stranger.status_code,
-    ) == (1, 2, 8200, 120, 1, [GENERATE], 404)
+    ) == (200, 1, 2, 8200, 120, 1, [GENERATE], 404)

@@ -156,8 +156,9 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   {"ja": [{"title", "prompt", "description"}], "en": [...]}` for the user's
   language; otherwise one card per project operation that needs no item id
   (summary as title, a request to run it as the prompt).
-* **Usage.** `GET /apps/llm/api/assistant/usage/?project=owner/slug&month=YYYY-MM`
-  (and `assistant.usage.assistant_usage()`) totals the pane's model rounds,
+* **Usage.** `GET /api/v1/hub/assistant-months/{YYYY-MM|current}?project=owner/slug`
+  (hub operation `hub.assistant-months.get`, unbooked; in-process
+  `assistant.usage.assistant_usage()`) totals the pane's model rounds,
   provider tokens and time and its action runs and time for the user's own
   project, so an app's monthly measurement can show the pane beside its steps.
 
