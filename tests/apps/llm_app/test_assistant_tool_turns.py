@@ -162,7 +162,7 @@ def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
 @pytest.mark.django_db(transaction=True)
 @override_settings(LANGUAGE_CODE="en")
 def test_a_provider_limit_that_persists_is_told_in_the_users_language(
-    demo_app, default_destination
+    demo_app, default_destination, compiled_catalogs
 ):
     # Arrange: the provider keeps asking for a minute's wait (beyond the budget).
     user, _project, _root = _user_project(demo_app, "turn-ja")
@@ -174,11 +174,11 @@ def test_a_provider_limit_that_persists_is_told_in_the_users_language(
         default_destination(provider.base)
         client = Client()
         client.force_login(user)
+        # The footer's language switch sets this cookie (EnglishDefaultLanguageMiddleware).
+        client.cookies["django_language"] = "ja"
 
         # Act
-        events = _turn(
-            client, "図を作って", "turn-ja/survey", HTTP_ACCEPT_LANGUAGE="ja"
-        )
+        events = _turn(client, "図を作って", "turn-ja/survey")
 
     # Assert
     (error,) = [e for e in events if e["type"] == "error"]
@@ -235,8 +235,9 @@ def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
     page = {"embed": "1", "ctx_path": f"/apps/{PACKAGE}/", "ctx_title": "Demo"}
 
     # Act
-    english = client.get("/chat/", page, HTTP_ACCEPT_LANGUAGE="en").content.decode()
-    japanese = client.get("/chat/", page, HTTP_ACCEPT_LANGUAGE="ja").content.decode()
+    english = client.get("/chat/", page).content.decode()
+    client.cookies["django_language"] = "ja"
+    japanese = client.get("/chat/", page).content.decode()
 
     # Assert: English from the operations; Japanese from the app's own starters.
     assert (
