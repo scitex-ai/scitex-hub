@@ -191,6 +191,64 @@ def test_shared_apt_list_has_the_writer_tool_package(package):
     assert listed, f"{SHARED_APT_LIST.name} does not list {package}"
 
 
+#: Japanese manuscripts, per engine: pdfLaTeX needs CJKutf8 and the Wadalab
+#: fonts; XeLaTeX needs xeCJK (which loads ctexhook from texlive-lang-chinese)
+#: and a Japanese OpenType font.
+JAPANESE_PACKAGES = (
+    "latex-cjk-common",
+    "latex-cjk-japanese-wadalab",
+    "texlive-lang-cjk",
+    "texlive-lang-chinese",
+    "fonts-ipaexfont",
+)
+JAPANESE_SMOKE_HEADER = "# Japanese manuscripts (operator decision, 2026-12-17)"
+
+
+def _japanese_smoke_run(image: str) -> str:
+    """The RUN instruction after the Japanese smoke header, comments dropped."""
+    smoke = _smoke_test_block(image)
+    start = smoke.index(JAPANESE_SMOKE_HEADER)
+    run = smoke.index("\nRUN ", start)
+    end = smoke.find("\n\n", run)
+    return smoke[run : end if end != -1 else None].strip()
+
+
+@pytest.mark.parametrize("package", JAPANESE_PACKAGES)
+def test_shared_apt_list_has_the_japanese_tex_package(package):
+    # Arrange
+    packages = _apt_packages()
+    # Act
+    listed = package in packages
+    # Assert
+    assert listed, f"{SHARED_APT_LIST.name} does not list {package}"
+
+
+@pytest.mark.parametrize("image", sorted(IMAGES))
+def test_smoke_test_compiles_japanese_with_both_engines(image):
+    # Arrange
+    run = _japanese_smoke_run(image)
+    # Act
+    found = (
+        re.search(r"\bpdflatex -interaction=nonstopmode -halt-on-error ja-pdflatex\.tex", run)
+        is not None,
+        "\\usepackage{CJKutf8}" in run,
+        re.search(r"\bxelatex -interaction=nonstopmode -halt-on-error ja-xelatex\.tex", run)
+        is not None,
+        "\\usepackage{xeCJK}" in run,
+        "日本語のテスト" in run,
+    )
+    # Assert
+    assert found == (True, True, True, True, True), run
+
+
+def test_dev_and_prod_japanese_smoke_tests_are_identical():
+    # Arrange
+    # Act
+    runs = {image: _japanese_smoke_run(image) for image in IMAGES}
+    # Assert
+    assert runs["dev"] == runs["prod"]
+
+
 def test_leaf_baseline_is_installed_by_both_images():
     # Arrange
     baseline = _apt_packages(LEAF_BASELINE)

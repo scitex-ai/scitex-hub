@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Writer compiles Japanese manuscripts in both Hub images.
+  `deployment/docker/writer-compile-tools.apt` adds `latex-cjk-common` and
+  `latex-cjk-japanese-wadalab` (pdfLaTeX + CJKutf8), and `texlive-lang-cjk`,
+  `texlive-lang-chinese` and `fonts-ipaexfont` (XeLaTeX + xeCJK). The dev
+  and prod smoke tests compile a Japanese document with each engine, so an
+  image that cannot do it fails the build.
+
 - Clew claims through the API (scitex-clew 0.62.0): `clew.claims.list`,
   `clew.claims.get`, `clew.claims.create` and `clew.claims.validate` (Clew's
   verify, with each claim's outcome, exit code and evidence state), at

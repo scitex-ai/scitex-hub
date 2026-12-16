@@ -888,6 +888,24 @@ RUN pdflatex --version && \
     ffmpeg -version > /dev/null && \
     echo "✅ Production image verified"
 
+# Japanese manuscripts (operator decision, 2026-12-17): compile a tiny Japanese
+# document with each engine Writer offers, or fail the build. The packages are
+# in writer-compile-tools.apt; this block is identical in docker_dev/Dockerfile.
+RUN ja="$(mktemp -d)" && cd "$ja" && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{CJKutf8}' \
+        '\begin{document}' '\begin{CJK}{UTF8}{min}日本語のテスト\end{CJK}' \
+        '\end{document}' > ja-pdflatex.tex && \
+    { pdflatex -interaction=nonstopmode -halt-on-error ja-pdflatex.tex > /dev/null \
+        || { tail -40 ja-pdflatex.log; exit 1; }; } && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{xeCJK}' \
+        '\setCJKmainfont{IPAexMincho}' '\begin{document}' '日本語のテスト' \
+        '\end{document}' > ja-xelatex.tex && \
+    { xelatex -interaction=nonstopmode -halt-on-error ja-xelatex.tex > /dev/null \
+        || { tail -40 ja-xelatex.log; exit 1; }; } && \
+    test -s ja-pdflatex.pdf && test -s ja-xelatex.pdf && \
+    cd / && rm -rf "$ja" && \
+    echo "✅ Japanese TeX verified (pdflatex + CJKutf8, xelatex + xeCJK)"
+
 # Writer/template import smoke test (2026-07-08 visitor-pool outage):
 # `import scitex_writer.writer` exercises the exact import chain the
 # visitor-slot reset uses (ensure_workspace → writer → _compile →
