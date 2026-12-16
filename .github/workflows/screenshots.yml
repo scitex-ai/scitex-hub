@@ -145,6 +145,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: localhost
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
           SCITEX_HUB_ENV: development
@@ -290,6 +293,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: localhost
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
           SCITEX_HUB_ENV: development

@@ -89,6 +89,18 @@ ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():
     load_dotenv(ENV_FILE)
 
+# The run's own PostgreSQL (tests/_test_postgres.py): a throwaway server and
+# per-run, per-worker database names. Normally already provided by the
+# `-p tests._test_postgres` plugin before Django read its settings; called
+# again (idempotent) for runs that clear addopts, and after load_dotenv so a
+# developer's .env.dev can never point the suite at a shared database.
+from tests._test_postgres import (  # noqa: E402
+    apply_to_django_settings,
+    provide_test_environment,
+)
+
+provide_test_environment()
+
 
 # Setup Django (handle missing dependencies gracefully)
 try:
@@ -98,6 +110,8 @@ try:
     # Also set on the settings object: pytest-django may have loaded settings
     # before the environment line above ran.
     settings.ERRORS_STORE_ENABLED = False
+    # pytest-django may have read DATABASES before the variables were set.
+    apply_to_django_settings(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
