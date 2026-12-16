@@ -5,7 +5,8 @@ Each document is one Markdown file per language under
 ``privacy_ja.md``, ``privacy_en.md``). A file is a Django template first —
 every company detail, plan figure, credit pack and rate limit is a variable
 from :func:`legal_facts`, never typed into the text — and Markdown second.
-The Japanese text is the governing version; the English one is a translation.
+The English text is the governing version; the Japanese one is a reference
+translation (operator 2026-12-16). Each document says so in its own clause.
 
 Where each figure comes from (one owner each; nothing is restated here):
 
@@ -33,7 +34,7 @@ from django.utils.safestring import SafeString, mark_safe
 from .plan_facts import plan_facts, usd_text
 from .pricing import load_pricing
 
-#: The documents and languages served. Japanese governs.
+#: The documents and languages served. English governs.
 DOCUMENTS = ("terms", "privacy")
 LANGUAGES = ("ja", "en")
 

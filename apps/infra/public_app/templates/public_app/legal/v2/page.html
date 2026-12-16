@@ -62,9 +62,9 @@ Served while settings.LEGAL_PAGES_V2_ENABLED is on, to staff with
             <h1 class="minimal-hero-title" lang="{{ lang }}">{{ page_title }}</h1>
             <nav class="legal-lang-switch" aria-label="Language">
                 {% if lang == "ja" %}
-                    <a href="?lang=en{% if preview %}&amp;preview=v2{% endif %}" hreflang="en" lang="en" data-legal-lang="en">English</a>
+                    <a href="?lang=en{% if preview %}&amp;preview=v2{% endif %}" hreflang="en" lang="en" data-legal-lang="en">English (official)</a>
                 {% else %}
-                    <a href="?lang=ja{% if preview %}&amp;preview=v2{% endif %}" hreflang="ja" lang="ja" data-legal-lang="ja">日本語（正本）</a>
+                    <a href="?lang=ja{% if preview %}&amp;preview=v2{% endif %}" hreflang="ja" lang="ja" data-legal-lang="ja">日本語（参考訳）</a>
                 {% endif %}
             </nav>
             {% if preview %}

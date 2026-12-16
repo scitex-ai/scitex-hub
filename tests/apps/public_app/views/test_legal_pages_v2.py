@@ -4,7 +4,7 @@ What these pin:
 
 * the setting is OFF by default, and while it is off visitors get the current
   pages; only staff can preview the new text (``?preview=v2``);
-* with it on, both documents render in Japanese (governing) and English with
+* with it on, both documents render in English (governing) and Japanese with
   nothing left unrendered, and name the operating company from the same
   settings as the 特商法 page;
 * every figure is read from its owner: changing the owner changes the page
