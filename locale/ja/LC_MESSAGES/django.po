@@ -11879,3 +11879,7 @@ msgstr "「%(task)s」を実行すると、結果がほかの人にも見える�
 #, python-format
 msgid "Run: %(task)s"
 msgstr "実行する：%(task)s"
+
+#: templates/chat/partials/assistant_status.html
+msgid "The AI model or project changed, so a new conversation starts here."
+msgstr "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です"

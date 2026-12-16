@@ -225,6 +225,40 @@ def test_explicit_ja_cookie_is_preserved_despite_english_browser():
     assert actual == "ja"
 
 
+@pytest.mark.parametrize(
+    "default, cookie, header, expected",
+    [
+        ("ja", None, "en-US,en;q=0.9", "ja"),  # a Japanese deployment's default
+        ("ja", None, "", "ja"),
+        ("ja", "en", "ja", "en"),  # an explicit English choice still wins
+        ("ja", "ja", "en", "ja"),
+        ("en", None, "ja", "en"),  # unchanged where the default is English
+        ("en", "ja", "en", "ja"),
+    ],
+)
+def test_the_deployment_default_language_applies_until_the_user_chooses(
+    default, cookie, header, expected
+):
+    """SCITEX_HUB_DEFAULT_LANGUAGE (operator, 2026-12-17: a Japanese customer on
+    the Japanese deployment must get Japanese by default); the footer's choice
+    (django_language cookie) always wins; Accept-Language is never used."""
+    from django.test import override_settings
+
+    from apps.infra.public_app.middlewares import EnglishDefaultLanguageMiddleware
+
+    # Arrange
+    extra = {"HTTP_COOKIE": f"django_language={cookie}"} if cookie else {}
+    request = RequestFactory().get("/", HTTP_ACCEPT_LANGUAGE=header, **extra)
+
+    # Act
+    with override_settings(SCITEX_HUB_DEFAULT_LANGUAGE=default):
+        EnglishDefaultLanguageMiddleware(lambda r: r)(request)
+        actual = translation.get_language_from_request(request, check_path=False)
+
+    # Assert
+    assert actual == expected
+
+
 # ---------------------------------------------------------------------------
 # The catalog actually carries translations
 # ---------------------------------------------------------------------------
