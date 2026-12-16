@@ -13,10 +13,11 @@ urlpatterns = [
     path(
         "content/<str:module>/", views.workspace_module_content, name="module_content"
     ),
-    # Legacy workspace container management — must come before <str:module>/ catch-all
+    # The user's computing environment — must come before <str:module>/ catch-all
     path("dashboard/", views.workspace_dashboard, name="dashboard"),
     path("start/", views.start_workspace, name="start"),
     path("stop/", views.stop_workspace, name="stop"),
+    path("delete/", views.delete_workspace, name="delete"),
     path("api/status/", views.workspace_status_api, name="status_api"),
     path("api/exec/", views.exec_command, name="exec"),
     # nginx auth_request target for the SSH-over-WebSocket bridge (/ws/ssh/).

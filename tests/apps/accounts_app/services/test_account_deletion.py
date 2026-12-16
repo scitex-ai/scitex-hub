@@ -166,6 +166,7 @@ class CompletedDeletionTest(DeletionTestBase):
             "deactivate": "ok",
             "credentials": "ok",
             "sessions": "ok",
+            "compute": "ok",
             "gitea": "ok",
             "clew_store": "absent",
             "files": "ok",

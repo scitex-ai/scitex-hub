@@ -769,6 +769,7 @@ lifecycle-e2e:
 	@SCITEX_E2E_LIFECYCLE_BASE_URL="$(LIFECYCLE_BASE_URL)" \
 		SCITEX_E2E_LIFECYCLE_PUBLIC_URL="$(LIFECYCLE_PUBLIC_URL)" \
 		SCITEX_E2E_LIFECYCLE_MANAGE="$(LIFECYCLE_MANAGE)" \
+		SCITEX_E2E_LIFECYCLE_IDLE_WAIT="$(LIFECYCLE_IDLE_WAIT)" \
 		python -m pytest $(CURDIR)/tests/e2e/lifecycle -v --tb=line -o "addopts=" --browser chromium -p no:cacheprovider -p no:django
 
 test-e2e-headed: validate
