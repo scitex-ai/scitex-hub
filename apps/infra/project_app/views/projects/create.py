@@ -30,6 +30,7 @@ from ...services.project_creation import (
 from ...services.project_readiness import is_preparing
 from ...services.project_setup_background import finish_setup
 from ...services.project_utils import set_current_project
+from ...services.writer_template_mirror import prepare_writer_template
 from .create_handlers import (
     handle_app_template_creation,
     handle_empty_creation,
@@ -289,7 +290,11 @@ def project_create(request):
         # The project may be opened in any app once its last step has run.
         # A slow last step a handler left (the Minimal starter run) finishes
         # after the redirect; until then the project shows "Preparing".
-        finish_setup(project, getattr(project, "_finish_setup", None))
+        finish_setup(
+            project,
+            getattr(project, "_finish_setup", None),
+            project_dir=user_project_path(request.user, unique_slug),
+        )
 
         # Creating a project is choosing it: it becomes the active project
         # (the same stores the home "Active project" picker writes), and the
@@ -300,6 +305,9 @@ def project_create(request):
         )
 
     # GET request - unified tabbed page (type= param selects initial tab via JS)
+    # The user is about to create a project: have the local Writer template
+    # ready (a background fetch at most; the page never waits for it).
+    prepare_writer_template()
     template_map = get_template_map()
     remote_credentials = RemoteCredential.objects.filter(
         user=request.user, is_active=True
