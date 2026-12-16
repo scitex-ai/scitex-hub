@@ -186,7 +186,7 @@ export async function processStream(
         const resultUrl = event.url;
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
           finalizeTextSegment();
-          appendOpenLink(msgEl, resultUrl, `${String(event.name)} result`);
+          appendOpenLink(msgEl, resultUrl, String(event.name));
         }
         // A finished app operation: let the app page beside the pane refresh.
         if (event.status === "ok" && typeof event.operation === "string") {
@@ -201,7 +201,13 @@ export async function processStream(
         // A delete/overwrite the server did not run: the user decides.
         if (typeof event.token === "string") {
           finalizeTextSegment();
-          appendConfirmButton(msgEl, event.token, String(event.name));
+          appendConfirmButton(
+            msgEl,
+            event.token,
+            String(event.name),
+            typeof event.question === "string" ? event.question : undefined,
+            typeof event.button === "string" ? event.button : undefined,
+          );
         }
       } else if (event.type === "open") {
         // The assistant ran an app action that opens a page for the user.

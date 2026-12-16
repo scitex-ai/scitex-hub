@@ -52,6 +52,18 @@ DEFAULT_CONFIRM_VERBS = frozenset(
 )
 
 
+#: Verbs whose result others can see, or that are hard to undo: the pane asks
+#: before running them. ``SCITEX_HUB_ASSISTANT_EXPOSING_VERBS`` overrides.
+DEFAULT_EXPOSING_VERBS = frozenset(
+    {"publish", "submit", "send", "share", "deploy", "release"}
+)
+
+
+def exposing_verbs() -> frozenset[str]:
+    configured = getattr(settings, "SCITEX_HUB_ASSISTANT_EXPOSING_VERBS", ())
+    return frozenset(configured) if configured else DEFAULT_EXPOSING_VERBS
+
+
 def confirm_verbs() -> frozenset[str]:
     configured = getattr(settings, "SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", ())
     return frozenset(configured) if configured else DEFAULT_CONFIRM_VERBS
@@ -63,6 +75,31 @@ def page_package(page: str) -> str:
     if len(segments) >= 3 and segments[:2] == ["", "apps"]:
         return segments[2]
     return ""
+
+
+#: Characters of an operation's description sent with its tool (each round
+#: re-sends every tool; Groq's per-minute limit counts them). The parameters
+#: schema is sent whole.
+DEFAULT_TOOL_DESCRIPTION_CHARS = 400
+
+
+def brief(text: str, limit: int | None = None) -> str:
+    """``text`` cut to whole sentences within the tool-description budget."""
+    if limit is None:
+        limit = int(
+            getattr(
+                settings,
+                "SCITEX_HUB_ASSISTANT_TOOL_DESCRIPTION_CHARS",
+                DEFAULT_TOOL_DESCRIPTION_CHARS,
+            )
+        )
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    ends = [head.rfind(mark) for mark in ("。", ". ", ".\n")]
+    cut = max(ends)
+    return (head[: cut + 1] if cut > limit // 3 else head.rstrip() + "…").strip()
 
 
 def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
@@ -78,6 +115,7 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
     from scitex_sdk.app.api_serve import admitted_plugins, operation_of, operation_view
 
     destructive = confirm_verbs()
+    exposing = exposing_verbs()
     actions = []
     for ref, plugin in admitted_plugins():
         if ref.name != package:
@@ -93,10 +131,11 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
                     name=spec.name,
                     app=plugin.title or plugin.id,
                     title=_first_sentence(spec.title),
-                    description=spec.description,
+                    description=brief(spec.description),
                     parameters=_without_project(spec.input_schema),
                     run=partial(run_operation, op, view),
                     destructive=op.verb in destructive,
+                    exposing=op.verb in exposing and op.verb not in destructive,
                     summary=spec.title,
                     package=op.package,
                     operation=op.operation_id,

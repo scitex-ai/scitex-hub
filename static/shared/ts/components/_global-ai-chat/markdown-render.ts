@@ -198,6 +198,50 @@ const LINKABLE = /(https?:\/\/[^\s<>"'）」』、。]+|\/apps\/[^\s<>"'）」�
  * into links, so a result a tool returned (a PDF, a run page) can be opened
  * from the answer. Text already inside a link is left alone.
  */
+/**
+ * What a bare link shows: a file by its name ("manuscript.pdf"), a page by
+ * its address. The full address stays in the link and its title.
+ */
+function lastSegment(href: string): string {
+  return href.split(/[?#]/)[0].split("/").filter(Boolean).pop() ?? "";
+}
+
+/** A link to a file (it ends in an extension: .pdf, .csv, ...). */
+export function isFileLink(href: string): boolean {
+  return /\.[A-Za-z0-9]{2,5}$/.test(lastSegment(href));
+}
+
+/** True inside the agent panel's iframe (/chat/?embed=1). */
+export function inEmbeddedFrame(win: Window = window): boolean {
+  try {
+    return win.self !== win.top;
+  } catch {
+    return true; // a cross-origin parent: still a frame
+  }
+}
+
+/**
+ * Where a same-site link opens. Inside the panel's frame a page link moves
+ * the page beside the panel (``_top``) and a file opens in a new tab; a link
+ * that opened inside the frame left the page where it was (rehearsal 5).
+ */
+export function sameSiteTarget(href: string, embedded: boolean): string {
+  if (isFileLink(href)) return "_blank";
+  return embedded ? "_top" : "";
+}
+
+export function linkLabel(href: string): string {
+  const last = lastSegment(href);
+  if (isFileLink(href)) {
+    try {
+      return decodeURIComponent(last);
+    } catch {
+      return last;
+    }
+  }
+  return href;
+}
+
 export function linkifyText(container: HTMLElement): number {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
@@ -221,7 +265,8 @@ export function linkifyText(container: HTMLElement): number {
       const href = trailing ? part.slice(0, -trailing.length) : part;
       const a = document.createElement("a");
       a.href = href;
-      a.textContent = href;
+      a.textContent = linkLabel(href);
+      a.title = href;
       a.className = "stx-shell-ai-autolink";
       fragment.append(a);
       if (trailing) fragment.append(trailing);
@@ -235,10 +280,17 @@ export function linkifyText(container: HTMLElement): number {
 /** Link plain URLs/app paths, then make external links open in a new tab. */
 export function fixExternalLinks(container: HTMLElement): void {
   linkifyText(container);
+  const embedded = inEmbeddedFrame();
   container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
     if (a.hostname !== window.location.hostname) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";
+      return;
+    }
+    const target = sameSiteTarget(a.getAttribute("href") ?? "", embedded);
+    if (target) {
+      a.target = target;
+      a.rel = "noopener";
     }
   });
 }

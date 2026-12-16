@@ -263,3 +263,87 @@ describe("a busy AI service is waited out", () => {
     ).toEqual([note]);
   });
 });
+
+
+describe("links and confirmations say what they are", () => {
+  it("shows a file link by its name and keeps the address", async () => {
+    // Arrange
+    const { linkLabel } = await import("@/components/_global-ai-chat/markdown-render");
+    const box = document.createElement("div");
+    box.textContent = "PDF: /apps/seri/articles/2027-01/p44/v1/manuscript.pdf?project=a%2Fb";
+
+    // Act
+    linkifyText(box);
+
+    // Assert
+    const a = box.querySelector("a");
+    expect([
+      a?.textContent,
+      a?.getAttribute("href"),
+      linkLabel("/apps/seri/runs/r1/?project=a/b"),
+    ]).toEqual([
+      "manuscript.pdf",
+      "/apps/seri/articles/2027-01/p44/v1/manuscript.pdf?project=a%2Fb",
+      "/apps/seri/runs/r1/?project=a/b",
+    ]);
+  });
+
+  it("asks with the server's sentence and button text", async () => {
+    // Arrange
+    const events = [
+      {
+        type: "confirm",
+        token: "t".repeat(32),
+        name: "記事を根拠つきで公開する",
+        question: "「記事を根拠つきで公開する」を実行すると、結果がほかの人にも見えるようになります。実行しますか？",
+        button: "実行する：記事を根拠つきで公開する",
+      },
+    ];
+
+    // Act
+    const { msgEl } = await render(events, "公開して");
+
+    // Assert
+    const box = msgEl.querySelector(".stx-shell-ai-msg-confirm");
+    expect([box?.querySelector("span")?.textContent, box?.querySelector("button")?.textContent]).toEqual([
+      "「記事を根拠つきで公開する」を実行すると、結果がほかの人にも見えるようになります。実行しますか？",
+      "実行する：記事を根拠つきで公開する",
+    ]);
+  });
+});
+
+
+describe("links leave the panel's frame", () => {
+  it("opens files in a new tab and pages in the main window when embedded", async () => {
+    // Arrange
+    const { sameSiteTarget } = await import("@/components/_global-ai-chat/markdown-render");
+
+    // Act
+    const targets = [
+      sameSiteTarget("/apps/seri/articles/2027-01/p44/v1/manuscript.pdf?project=a%2Fb", true),
+      sameSiteTarget("/apps/live-paper/?project=a/b", true),
+      sameSiteTarget("/apps/live-paper/?project=a/b", false),
+      sameSiteTarget("/apps/seri/x.csv", false),
+    ];
+
+    // Assert
+    expect(targets).toEqual(["_blank", "_top", "", "_blank"]);
+  });
+
+  it("names a step's file link by the step and the file, and opens it outside", async () => {
+    // Arrange
+    const { appendOpenLink } = await import("@/components/_global-ai-chat/message-actions");
+    const msgEl = document.createElement("div");
+
+    // Act
+    appendOpenLink(msgEl, "/apps/seri/articles/v1/manuscript.pdf?project=a%2Fb", "記事を作る");
+
+    // Assert
+    const a = msgEl.querySelector("a");
+    expect([a?.textContent, a?.target, a?.rel]).toEqual([
+      "記事を作る（manuscript.pdf）↗",
+      "_blank",
+      "noopener",
+    ]);
+  });
+});

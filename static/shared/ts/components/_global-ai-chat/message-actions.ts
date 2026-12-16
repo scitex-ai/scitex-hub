@@ -3,6 +3,12 @@
  * assistant opened for the user (e.g. Live Paper after a Writer compile).
  */
 
+import {
+  inEmbeddedFrame,
+  isFileLink,
+  linkLabel,
+  sameSiteTarget,
+} from "./markdown-render";
 import { postParentNavigation } from "../_site-dock/embed-navigation";
 
 /** Copy text; falls back to a selection copy where the Clipboard API is refused. */
@@ -124,15 +130,18 @@ export function appendConfirmButton(
   msgEl: HTMLElement,
   token: string,
   label: string,
+  question?: string,
+  buttonText?: string,
 ): void {
   const box = document.createElement("div");
   box.className = "stx-shell-ai-msg-confirm";
   const text = document.createElement("span");
-  text.textContent = `"${label}" deletes or overwrites data. Run it?`;
+  // The server's sentence (the user's language, and why it asks) when given.
+  text.textContent = question || `"${label}" deletes or overwrites data. Run it?`;
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.confirmToken = token;
-  button.textContent = `Confirm: ${label}`;
+  button.textContent = buttonText || `Confirm: ${label}`;
   button.addEventListener("click", () =>
     resend(button, { prompt: `Confirm: ${label}`, confirmToken: token }),
   );
@@ -150,11 +159,20 @@ export function onResend(
   });
 }
 
-/** A link to the page the assistant opened, kept in the answer. */
+/**
+ * A link to what a step made or the page the assistant opened, kept in the
+ * answer: named by the step (and the file's name), opened outside the panel.
+ */
 export function appendOpenLink(msgEl: HTMLElement, url: string, label: string): void {
   const link = document.createElement("a");
   link.className = "stx-shell-ai-msg-open";
   link.href = url;
-  link.textContent = `Open ${label}`;
+  link.textContent = isFileLink(url) ? `${label}（${linkLabel(url)}）↗` : `${label} ↗`;
+  link.title = url;
+  const target = sameSiteTarget(url, inEmbeddedFrame());
+  if (target) {
+    link.target = target;
+    link.rel = "noopener";
+  }
   msgEl.appendChild(link);
 }

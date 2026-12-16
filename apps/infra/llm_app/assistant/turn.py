@@ -83,9 +83,11 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
         "do not tell the user to click or do it themselves. For several steps "
         "(for example compile the PDF, then open it in Live Paper) call the "
         "tools in order, passing ids from earlier results. After a tool, say "
-        "briefly what happened. An action that deletes or overwrites data "
-        "answers needs_confirmation: the user confirms it in the pane, so tell "
-        "them that and do not call it again.",
+        "briefly what happened. An action that deletes or overwrites data, or "
+        "makes something visible to others (publish, submit, send), answers "
+        "needs_confirmation: the user confirms it with the button in the pane, "
+        "so tell them that and do not call it again. A question back (for "
+        "example 'publish?') is not a yes.",
         *ACTION_RULES,
     ]
     return "\n".join(lines)
@@ -107,13 +109,50 @@ ACTION_RULES = (
     "describing steps.",
     "- Do not name tabs, buttons or menus unless they appear in the page "
     "information you were given; refer to results by their links instead.",
-    "- When a tool returns a link or a project path, include it as given so "
-    "the user can open it.",
+    "- When a tool returns a link, give it as a Markdown link whose text says "
+    "what it is, for example [the article's PDF](link); never paste a bare "
+    "path or address.",
     "- Describe what you do in this app's own plain terms (what the user gets: "
     "an article, a PDF, a table). Do not name the components or services that "
     "run behind it (for example a typesetting engine or a paper viewer) unless "
     "the user asks how it works.",
 )
+
+
+#: The reply budget of one pane round. Groq counts it in the per-minute limit
+#: before anything is generated, and pane answers are short.
+DEFAULT_MAX_REPLY_TOKENS = 800
+
+
+def reply_budget() -> int:
+    """``SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS`` (default 800)."""
+    try:
+        value = int(
+            getattr(
+                settings,
+                "SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS",
+                DEFAULT_MAX_REPLY_TOKENS,
+            )
+        )
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_REPLY_TOKENS
+    return value if value > 0 else DEFAULT_MAX_REPLY_TOKENS
+
+
+def confirm_texts(action, label: str, language: str | None) -> dict:
+    """The confirm card's question and button, in the user's language."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        if action.destructive:
+            question = _("“%(task)s” deletes or overwrites data. Run it?")
+        else:
+            question = _("“%(task)s” makes the result visible to others. Run it?")
+        return {
+            "question": question % {"task": label},
+            "button": _("Run: %(task)s") % {"task": label},
+        }
 
 
 def results_note(language: str | None) -> str:
@@ -184,7 +223,12 @@ async def _complete(
 
     try:
         message = await asyncio.to_thread(
-            transport.complete, entry, conversation, tools=tools, on_wait=on_wait
+            transport.complete,
+            entry,
+            conversation,
+            tools=tools,
+            on_wait=on_wait,
+            max_tokens=reply_budget(),
         )
         status = "ok"
         return message
@@ -458,7 +502,7 @@ async def assistant_events(
                         {"ok": False, "error": "Not run: this turn's step limit."}
                     )
                     status, elapsed = "refused", 0
-                elif action.destructive:
+                elif action.needs_confirmation:
                     token = await _ask_confirmation(action, ctx, entry, arguments)
                     yield {
                         "type": "confirm",
@@ -466,6 +510,7 @@ async def assistant_events(
                         "name": label,
                         "app": action.app,
                         "arguments": arguments if isinstance(arguments, dict) else {},
+                        **confirm_texts(action, label, language),
                     }
                     result = ActionResult(
                         {

@@ -16,7 +16,8 @@ from apps.infra.llm_app.funded_chat.config import load_funded_chat_config
 def _chat_destination(service):
     """Bind the advertised destination to the provider snapshot used for dispatch."""
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entries = destinations.catalog()
+        # The user's own default (``default_for``) when one is listed for them.
+        entries = destinations.catalog(getattr(service, "user", None))
         if not entries:
             raise ValueError("No managed AI destination")
         return entries[0].destination, None, False

@@ -48,7 +48,8 @@ ACT_RULE = (
     "- You can act for the user with your tools; ask before anything that "
     "changes or deletes their data.\n"
     "- Exception to plain sentences: when a tool returns a link to a page or "
-    "file, give it exactly as returned so the user can open it."
+    "file, give it as a Markdown link whose text says what it is (for example "
+    "[the article's PDF](link)), never as a bare path."
 )
 NO_ACT_RULE = (
     "- You cannot click or change anything yourself; you explain how the user does it."
@@ -177,7 +178,8 @@ def guide_prompt(
             + ", ".join(f"「{label}」" for label in controls)
             + "."
         )
-    if others:
+    if others and not tools_listed:
+        # On an app page with its own steps, other apps are not offered.
         lines.append("Other apps: " + ", ".join(others) + ".")
     lines.append(GUIDE_RULES)
     lines.append(ACT_RULE if can_act else NO_ACT_RULE)

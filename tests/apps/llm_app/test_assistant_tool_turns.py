@@ -713,3 +713,60 @@ def test_after_a_step_the_model_is_asked_for_what_it_produced_in_the_users_langu
         "Now answer the user in Japanese" in after_step["content"],
         "files, links and numbers" in after_step["content"],
     ) == (True, False, "system", True, True)
+
+
+@pytest.mark.parametrize(
+    "text, limit, expected",
+    [
+        ("短い説明。", 400, "短い説明。"),
+        ("一文目。二文目。三文目はとても長い", 10, "一文目。二文目。"),
+        ("First sentence. Second one is long", 20, "First sentence."),
+        ("x" * 50, 20, "x" * 20 + "…"),
+    ],
+)
+def test_a_tools_description_is_cut_to_whole_sentences_within_the_budget(
+    text, limit, expected
+):
+    # Arrange
+    from apps.infra.llm_app.assistant.app_operations import brief
+
+    # Act
+    cut = brief(text, limit)
+
+    # Assert
+    assert cut == expected
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 5: each pane round asked Groq for ~7k tokens (5k in + a "
+    "2048 reply budget), so a 3-round turn waited 60 s on the per-minute limit"
+)
+@override_settings(SCITEX_HUB_ASSISTANT_TOOL_DESCRIPTION_CHARS=30)
+def test_each_round_sends_short_tool_descriptions_and_a_small_reply_budget(
+    demo_app, default_destination
+):
+    # Arrange
+    user, _project, _root = _user_project(demo_app, "turn-budget")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Done."},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        _turn(client, "plot CPI", "turn-budget/survey")
+
+    # Assert
+    first = provider.requests[0]
+    # A tool's text is "<app>: <title>. <description>"; the description is cut.
+    descriptions = [
+        t["function"]["description"].split(". ", 1)[-1] for t in first["tools"]
+    ]
+    assert (
+        {r["max_tokens"] for r in provider.requests},
+        max(len(d) for d in descriptions) <= 31,
+    ) == ({800}, True)
