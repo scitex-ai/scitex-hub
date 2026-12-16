@@ -264,7 +264,7 @@ def test_assistant_runs_an_action_and_asks_the_pane_to_open_a_page(default_desti
     # Assert
     first, second = provider.requests
     tool_names = [t["function"]["name"] for t in first["body"]["tools"]]
-    tool_reply = second["body"]["messages"][-1]
+    tool_reply = [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]
     assert (
         [(e["type"], e.get("name") or e.get("url") or e.get("text")) for e in events],
         tool_names,

@@ -13,6 +13,8 @@ export const MAX_LABEL = 40;
 
 const SELECTOR = [
   '[role="tab"]',
+  "[aria-selected]",
+  ".stx-content-tabs__tab",
   '[role="tablist"] button',
   ".nav-tabs a",
   ".nav-tabs button",

@@ -88,7 +88,9 @@ def test_assistant_runs_the_apps_operation_for_the_selected_project(
     # Assert
     first, second = provider.requests
     tools = {t["function"]["name"]: t["function"] for t in first["body"]["tools"]}
-    tool_reply = json.loads(second["body"]["messages"][-1]["content"])
+    tool_reply = json.loads(
+        [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]["content"]
+    )
     end = next(e for e in events if e["type"] == "tool_end")
     steps = list(AssistantStep.objects.filter(user=user).values_list("kind", "status"))
     assert (
