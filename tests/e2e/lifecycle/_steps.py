@@ -129,8 +129,22 @@ def as_json(resp) -> dict:
         return {"_text": resp.text[:300]}
 
 
+#: Tries for a status read: a dev hub's server reloads when another agent
+#: changes a file, and the request in flight is reset (ECONNRESET).
+READ_TRIES = 4
+
+
 def session_json(run: Run, page, path: str):
-    resp = page.request.get(run.base_url + path)
+    for attempt in range(READ_TRIES):
+        try:
+            resp = page.request.get(run.base_url + path)
+            break
+        except Exception as exc:  # noqa: BLE001 - playwright raises plain Error
+            if "ECONNRESET" not in str(exc) and "ECONNREFUSED" not in str(exc):
+                raise
+            if attempt == READ_TRIES - 1:
+                raise
+            time.sleep(5)
     body = resp.text()
     try:
         return resp.status, json.loads(body)

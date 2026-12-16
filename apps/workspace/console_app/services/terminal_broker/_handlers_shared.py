@@ -222,14 +222,17 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
             "set SCITEX_HUB_SHOW_MOTD=false in config\x1b[0m"
             "\r\n\r\n"
         ).encode()
-        broker._send_message(
-            client,
-            {
-                "action": "output",
-                "session_id": shell_id,
-                "data": base64.b64encode(motd).decode("ascii"),
-            },
-        )
+        try:
+            broker._send_message(
+                client,
+                {
+                    "action": "output",
+                    "session_id": shell_id,
+                    "data": base64.b64encode(motd).decode("ascii"),
+                },
+            )
+        except OSError:
+            pass  # the page left within the second (a reload): nothing to greet
 
     init_thread = threading.Thread(target=_inject_init, daemon=True)
     init_thread.start()
