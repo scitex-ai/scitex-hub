@@ -648,8 +648,12 @@ RUN uv pip install --system --no-cache \
     # ever serve the hub fallback. Pin stays exact per this file's convention.
     # 0.44.1 publishes the explicit native SDK project-jail capabilities.
     # 0.49.1 requires scitex-sdk>=0.5.14 in its published wheel.
-    "figrecipe==0.49.3" \
-    "scitex-io==0.2.3" \
+    # 0.53.2 (2026-12-16, release 10): exact pin; figrecipe is no longer in
+    # the C1 blanket upgrade below, so this is the version the image ships.
+    "figrecipe==0.53.2" \
+    # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
+    # so the old ==0.2.3 anchor made this RUN unresolvable.
+    "scitex-io==0.7.2" \
     "scitex-stats==0.2.6" \
     "scitex-plt==0.24.0" \
     # scitex-writer 2.42.0 requires scitex-ui>=0.8.0. The C0 pin below was
@@ -719,17 +723,30 @@ RUN uv pip install --system --no-cache \
     # 2.51.20 (2026-12-13): section preview and Compile work for projects
     # whose LaTeX styles lack the \noclaim macro (no "Undefined control
     # sequence \noclaim").
-    "scitex-writer==2.51.20" \
+    # 2.52.8 (2026-12-16, release 10): its [all] extra asks for
+    # scitex-clew>=0.59.0 and scitex-scholar>=1.30.0 (citation check).
+    # 2.52.9 (2026-12-16, release 10, scitex-writer PR #715): figure and
+    # table thumbnails load under /apps/writer/ (the list returned the
+    # mounted path, which the client prefixed again -> 404).
+    "scitex-writer==2.52.9" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
     # were being released while release 8 was built). Bump deliberately.
     # Release 9 (2026-12-13): live-paper 0.5.36 and clew 0.55.0, the
     # versions the dev hub's reader and the paper pipeline run.
-    "scitex-live-paper==0.5.36" \
+    # Release 10 (2026-12-16): live-paper 0.5.56, sdk 0.5.26, clew 0.63.1 (hosted tenants get every Clew store: citations, stamps, environments)
+    # (source-free claims follow their supports), scholar 1.31.1 (pyproject floor;
+    # writer 2.52.8 needs >=1.30.0).
+    "scitex-live-paper==0.5.56" \
     # 0.5.25 (2026-12-16): URL-grammar checks and the catalogue grammar section.
-    "scitex-sdk==0.5.25" \
-    "scitex-clew[gui,graph]==0.55.0" \
+    # 0.5.26 (2026-12-16): the API client uses each operation's declared method.
+    "scitex-sdk==0.5.26" \
+    "scitex-clew[gui,graph]==0.63.1" \
+    "scitex-scholar==1.31.1" \
+    # django-allauth[mfa] (#1469 staff TOTP) pulls these; pinned to the versions verified on dev 2026-12-16.
+    "qrcode==8.2" \
+    "fido2==2.3.0" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
@@ -739,6 +756,9 @@ RUN uv pip install --system --no-cache \
     # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
     # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
     "scitex-template==0.7.8" \
+    # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
+    # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
+    "scitex-hpc[all]==0.10.1" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
@@ -764,9 +784,10 @@ RUN uv pip install --system --no-cache \
 # bump the C0 pin deliberately per release, and the smoke test below
 # will fail the build if the wheel is broken again. scitex-template is
 # likewise excluded — it stays on the deliberate C0 pin (==0.6.8).
+# figrecipe is excluded too (release 10, 2026-12-16): its C0 pin is the
+# version the release is checked against, so it must not float here.
 #
 RUN uv pip install --system --no-cache --upgrade \
-    "figrecipe" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \

@@ -83,12 +83,18 @@ def standing_for(user) -> Standing:
     return Standing(row.state) if row is not None else Standing.GOOD
 
 
-def effective_cap(user) -> tuple[Decimal, bool, catalog.PlanTerms]:
+def effective_cap(
+    user, *, pricing_id: str | None = None
+) -> tuple[Decimal, bool, catalog.PlanTerms]:
     """(cap, is_plan_default, plan terms). A stored cap above a (lowered) plan
-    maximum is clamped to the maximum rather than honoured."""
+    maximum is clamped to the maximum rather than honoured.
+
+    ``pricing_id`` names the plan explicitly (closing the last period of a plan
+    that has just ended); by default it is the account's current plan.
+    """
     from ..models import SpendControl
 
-    terms = catalog.plan_terms(catalog.plan_id_for(user))
+    terms = catalog.plan_terms(pricing_id or catalog.plan_id_for(user))
     row = SpendControl.objects.filter(user=user).first()
     if row is None or row.monthly_cap_usd is None:
         return terms.default_cap_usd, True, terms
@@ -215,9 +221,12 @@ def check_job_quota(
     cpus: int,
     memory_gb: int,
     time_limit_seconds: int,
-    partition: str,
+    partition: str | None,
     status: AccountStatus | None = None,
 ) -> None:
+    """``partition=None``: the platform, not the user, picks the partition
+    (light jobs run where the isolated helper's own config says), so the
+    allow-list of user-chosen partitions does not apply."""
     from apps.workspace.console_app.models import WorkloadSession
 
     q = effective_quotas(user)["slurm"]
@@ -237,7 +246,7 @@ def check_job_quota(
             f"A job may run for at most {q['max_runtime_hours']} hours."
         )
     allowed = [p.strip() for p in q["allowed_partitions"] if p.strip()]
-    if allowed and partition not in allowed:
+    if partition is not None and allowed and partition not in allowed:
         raise _quota_refusal(
             f"Partition {partition!r} is not available on your account "
             f"(allowed: {', '.join(allowed)})."

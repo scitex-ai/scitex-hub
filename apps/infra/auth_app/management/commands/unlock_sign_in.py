@@ -1,7 +1,8 @@
 """Lift a sign-in lockout (auth_app.login_throttle) before its window ends.
 
 The recovery path for an operator whose own account (or office address) was
-locked by someone else's failed attempts:
+locked, by their own mistypes or by someone else's attempts. ``--account``
+lifts every lock on the account, from any address:
 
     python manage.py unlock_sign_in --account scitex-admin
     python manage.py unlock_sign_in --account scitex-admin --ip 203.0.113.7

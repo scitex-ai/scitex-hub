@@ -50,6 +50,38 @@
                 {% if mode == "index" %}
                     <h1 class="api-section-title">{% trans "API reference" %}</h1>
                     {% include "public_app/pages/api-docs-partials/operations.html" %}
+                {% elif mode == "deprecations" %}
+                    <h1 class="api-section-title">{% trans "Deprecated routes" %}</h1>
+                    <p>
+                        {% blocktrans trimmed %}
+                            These older routes still answer as before, and each response carries
+                            <code>Deprecation</code>, <code>Link: &lt;successor&gt;; rel="successor-version"</code>
+                            and, once the removal date is fixed, <code>Sunset</code> headers.
+                            Move to the successor under <code>/api/v1/</code>.
+                        {% endblocktrans %}
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="deprecations">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{% trans "Legacy route (pattern)" %}</th>
+                                    <th scope="col">{% trans "Successor" %}</th>
+                                    <th scope="col">{% trans "Deprecated" %}</th>
+                                    <th scope="col">{% trans "Removed after" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in deprecations %}
+                                    <tr>
+                                        <td><code>{{ row.legacy }}</code></td>
+                                        <td><code>{{ row.successor }}</code></td>
+                                        <td>{{ row.deprecated_at }}</td>
+                                        <td>{% if row.sunset %}{{ row.sunset }}{% else %}{% blocktrans with months=row.months_after_beta %}{{ months }} months after the beta launch (date not set yet){% endblocktrans %}{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 {% else %}
                     <header class="api-ref-head">
                         <h1 class="api-section-title">{{ section.title }}</h1>

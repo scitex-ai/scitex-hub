@@ -184,15 +184,18 @@ def test_verified_signup_with_stripe_key_goes_to_add_card(settings, django_user_
 
 
 @pytest.mark.django_db
-def test_billing_page_without_stripe_keys_says_card_registration_opens_soon(client, settings, django_user_model):
-    # Arrange
+def test_billing_page_without_stripe_keys_offers_no_paid_plan(client, settings, django_user_model):
+    # Arrange: no key means no paid plan is open; the page says plans are coming soon
     settings.STRIPE_SECRET_KEY = ""
     user = django_user_model.objects.create_user(username="billing-nokeys", password="x")
     client.force_login(user)
     # Act
-    response = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en")
+    html = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en").content.decode()
     # Assert
-    assert "Card registration opens soon" in response.content.decode()
+    assert ('data-payment-state="coming-soon"' in html, "data-plan-upgrade=" in html) == (
+        True,
+        False,
+    )
 
 
 @pytest.mark.django_db
@@ -209,18 +212,21 @@ def test_billing_page_with_test_key_and_card_offers_configured_plan(client, sett
 
 
 @pytest.mark.django_db
-def test_billing_page_for_an_account_that_never_started_a_trial_says_so(
+def test_billing_page_for_an_account_without_a_plan_quotes_no_trial_date(
     client, settings, user_with_card
 ):
-    # Arrange: a card but no provider-confirmed trial and no subscription
+    # Arrange: a card but no provider-confirmed subscription
     settings.STRIPE_SECRET_KEY = FAKE_TEST_KEY
+    settings.STRIPE_PRICE_IDS = {"subscription-general": "price_general"}
     client.force_login(user_with_card)
     # Act
-    response = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en")
-    # Assert: never "Your free trial ended on ." with an empty date
-    html = response.content.decode()
-    assert 'data-billing-trial="not-started"' in html
-    assert "Your free trial ended on" not in html
+    html = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en").content.decode()
+    # Assert: never a trial or renewal date that no provider confirmed
+    assert (
+        "data-billing-trial=" in html,
+        "data-billing-renewal=" in html,
+        'data-plan-upgrade="subscription-general"' in html,
+    ) == (False, False, True)
 
 # ---------------------------------------------------------------------------
 # Bootstrap command

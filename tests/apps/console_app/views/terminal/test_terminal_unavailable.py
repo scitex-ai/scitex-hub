@@ -209,10 +209,16 @@ class _SessionConsumer(_RecordingConsumer):
 
 
 @pytest.fixture
-def declined_session(workspace_with_own_image, monkeypatch):
+def declined_session(workspace_with_own_image, monkeypatch, transactional_db):
     """The broker spawn path run for a workspace that carries its own image."""
     # Arrange
+    from django.contrib.auth.models import User
+
     from apps.workspace.console_app.views.terminal import config
+
+    # Workspace setup (in a worker thread) creates a home only for an
+    # existing, active account, so the row must be committed.
+    User.objects.create_user(username="alice")
 
     root = workspace_with_own_image
     missing = str(root / "no-image")
