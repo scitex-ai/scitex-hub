@@ -11661,3 +11661,31 @@ msgstr "利用額の集計"
 msgctxt "API resource"
 msgid "users"
 msgstr "アカウント"
+
+#: config/release_stage.py
+msgid "Beta"
+msgstr "ベータ版"
+
+#: config/release_stage.py
+msgid "Beta — Features may change. Keep backups."
+msgstr "ベータ版 — 仕様変更に備え、バックアップを保管してください。"
+
+#: config/release_stage.py
+msgid ""
+"SciTeX® Cloud is in beta. Features may change. Keep separate backups of "
+"important work."
+msgstr "SciTeX® Cloud はベータ版です。機能は変更される場合があります。重要な作業のバックアップは別に保管してください。"
+
+#: config/release_stage.py
+msgid "SciTeX® Cloud is in beta."
+msgstr "SciTeX® Cloud はベータ版です。"
+
+#: config/release_stage.py
+msgid "Beta Release: Active development. Features may change."
+msgstr "ベータリリース: 開発は継続中です。機能は変更される場合があります。"
+
+#: config/release_stage.py
+msgid ""
+"Beta. Core workflow is functional, and the verification pipeline is still "
+"being extended. Features may change."
+msgstr "ベータ。コアのワークフローは機能しており、検証パイプラインは拡張中です。機能は変更される場合があります。"

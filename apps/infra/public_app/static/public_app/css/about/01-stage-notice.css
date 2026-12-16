@@ -1,5 +1,5 @@
-/* Alpha Notice Banner */
-.about-alpha-notice {
+/* Release-stage notice (config.release_stage) */
+.about-stage-notice {
   background: rgba(184, 149, 106, 0.1);
   border: 1px solid rgba(184, 149, 106, 0.3);
   border-radius: 10px;
@@ -14,7 +14,7 @@
   -webkit-backdrop-filter: blur(10px);
 }
 
-.about-alpha-notice i {
+.about-stage-notice i {
   color: #d4a853;
   font-size: 1.1rem;
   filter: drop-shadow(0 0 6px rgba(212, 168, 83, 0.5));
