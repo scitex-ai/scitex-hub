@@ -194,9 +194,9 @@ urlpatterns = [
         name="oauth-userinfo",
     ),
     # Remote MCP connectors (auth_app.oauth_connectors): self-registration,
-    # the connector-aware consent screen at /oauth/authorize/, and RFC 8414 /
+    # the connector-aware consent screen (the authorize view), and RFC 8414 /
     # RFC 9728 discovery at the ROOT, where connectors look. Before the
-    # oauth2_provider include so its /oauth/authorize/ is the one served.
+    # oauth2_provider include so its authorize view is the one served.
     path("", include("apps.infra.auth_app.oauth_connectors.urls")),
     path("oauth/", include("oauth2_provider.urls", namespace="oauth2_provider")),
     # --- My Projects ---
