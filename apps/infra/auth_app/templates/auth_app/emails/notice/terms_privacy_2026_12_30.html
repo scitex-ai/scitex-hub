@@ -1,107 +1,55 @@
 {% extends "auth_app/emails/notice/base.html" %}
 {% comment %}
 Notice terms-privacy-2026-12-30: the rewritten Terms of Use and Privacy Policy
-(public_app/legal_v2.py) take effect on legal_v2.EFFECTIVE_DATE. The change
-summary follows the merged documents' articles; Japanese first, English
-after (the English documents govern).
+(public_app/legal_v2.py) take effect on legal_v2.EFFECTIVE_DATE. English only
+(operator 2026-12-16): the English documents govern; the Japanese translation
+is reachable from the pages themselves. The change summary follows the merged
+documents' articles.
 {% endcomment %}
-{% block preheader %}利用規約とプライバシーポリシーを改定します（{{ effective_ja }} 適用）。 Our Terms of Use and Privacy Policy change on {{ effective_en }}.{% endblock %}
+{% block preheader %}Our Terms of Use and Privacy Policy change on {{ effective_en }}.{% endblock %}
 {% block content %}
-    <div lang="ja">
-        <h1 style="margin:0 0 16px; font-size:20px; line-height:1.4; color:#1a2a40;">利用規約・プライバシーポリシー改定のお知らせ</h1>
-        <p style="margin:0 0 14px;">いつも SciTeX をご利用いただきありがとうございます。</p>
-        <p style="margin:0 0 18px;">
-            SciTeX Cloud の利用規約とプライバシーポリシーを全面的に改定します。改定後の内容は、下記の適用開始日から適用されます。
-        </p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
-            <tr>
-                <td style="background:#eef2f8; border-left:4px solid #1a2a40; border-radius:4px; padding:12px 16px;">
-                    <span style="font-size:13px; color:#4a5868;">適用開始日</span>
-                    <br>
-                    <strong style="font-size:18px; color:#1a2a40;">{{ effective_ja }}</strong>
-                </td>
-            </tr>
-        </table>
-        <h2 style="margin:0 0 8px; font-size:16px; color:#1a2a40;">主な変更点</h2>
-        <ul style="margin:0 0 18px; padding-left:20px;">
-            <li style="margin-bottom:6px;">利用規約を SciTeX Cloud 向けに書き直しました。英語版が正本、日本語版は参考訳です。</li>
-            <li style="margin-bottom:6px;">スクリプトや AI エージェントによる利用を歓迎することを明記し、API キーで行われた操作の扱いと利用上限を定めました（第5条）。</li>
-            <li style="margin-bottom:6px;">無料プラン・有料プラン・前払いの利用クレジットの条件と、米ドル建ての決済（Stripe）について定めました（第8条）。</li>
-            <li style="margin-bottom:6px;">ベータ版であること（仕様や上限が変わりうること、稼働保証がないこと、重要なデータはご自身でもバックアップしていただくこと）を定めました（第9条）。</li>
-            <li style="margin-bottom:6px;">AI 機能をお使いになると、処理する内容が AI モデルの提供者に送られることを明記しました（第10条）。</li>
-            <li style="margin-bottom:6px;">プライバシーポリシーに、取得する情報、委託先（Stripe、Cloudflare など）と米国への移転、保存期間、開示等の請求方法を明記しました。広告・追跡用の Cookie は使いません。</li>
-        </ul>
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
-            <tr>
-                <td style="padding:0 10px 10px 0;">
-                    <a href="{{ terms_url_ja }}" style="display:inline-block; background:#1a2a40; color:#ffffff; text-decoration:none; font-weight:700; font-size:14px; padding:11px 18px; border-radius:6px;">新しい利用規約を読む</a>
-                </td>
-                <td style="padding:0 0 10px 0;">
-                    <a href="{{ privacy_url_ja }}" style="display:inline-block; background:#ffffff; color:#1a2a40; text-decoration:none; font-weight:700; font-size:14px; padding:10px 17px; border-radius:6px; border:1px solid #1a2a40;">新しいプライバシーポリシーを読む</a>
-                </td>
-            </tr>
-        </table>
-        <h2 style="margin:0 0 8px; font-size:16px; color:#1a2a40;">早期アクセス期間について</h2>
-        <p style="margin:0 0 14px;">
-            SciTeX Cloud は現在、早期アクセス（アルファ／ベータ）期間中です。これまでに料金をお支払いいただいた方はいません。この期間はサービスの改善にあわせて、今回のような規約の変更が生じることがあります。変更するときは、今回のように事前にお知らせします。
-        </p>
-        <p style="margin:0 0 14px;">
-            改定後の規約は {{ effective_ja }} 以降のご利用に適用されます。内容に同意いただけない場合は、アカウント設定からいつでもアカウントを削除できます。
-        </p>
-        <p style="margin:0 0 26px;">
-            ご質問は <a href="mailto:{{ contact_email }}" style="color:#1a2a40;">{{ contact_email }}</a> までお寄せください（このメールへの返信も同じ窓口に届きます）。
-        </p>
-        <p style="margin:0 0 4px;">{{ company_name }}</p>
-    </div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0;">
+    <h1 style="margin:0 0 16px; font-size:20px; line-height:1.4; color:#1a2a40;">Updates to our Terms of Use and Privacy Policy</h1>
+    <p style="margin:0 0 14px;">Thank you for using SciTeX.</p>
+    <p style="margin:0 0 18px;">
+        We have rewritten the Terms of Use and the Privacy Policy of SciTeX Cloud. The new texts take effect on the date below.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
         <tr>
-            <td style="border-top:1px solid #e5e9ef; font-size:0; line-height:0;">&nbsp;</td>
+            <td style="background:#eef2f8; border-left:4px solid #1a2a40; border-radius:4px; padding:12px 16px;">
+                <span style="font-size:13px; color:#4a5868;">Effective date</span>
+                <br>
+                <strong style="font-size:18px; color:#1a2a40;">{{ effective_en }}</strong>
+            </td>
         </tr>
     </table>
-    <div lang="en">
-        <h1 style="margin:0 0 16px; font-size:20px; line-height:1.4; color:#1a2a40;">Updates to our Terms of Use and Privacy Policy</h1>
-        <p style="margin:0 0 14px;">Thank you for using SciTeX.</p>
-        <p style="margin:0 0 18px;">
-            We have rewritten the Terms of Use and the Privacy Policy of SciTeX Cloud. The new texts take effect on the date below.
-        </p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
-            <tr>
-                <td style="background:#eef2f8; border-left:4px solid #1a2a40; border-radius:4px; padding:12px 16px;">
-                    <span style="font-size:13px; color:#4a5868;">Effective date</span>
-                    <br>
-                    <strong style="font-size:18px; color:#1a2a40;">{{ effective_en }}</strong>
-                </td>
-            </tr>
-        </table>
-        <h2 style="margin:0 0 8px; font-size:16px; color:#1a2a40;">What changes</h2>
-        <ul style="margin:0 0 18px; padding-left:20px;">
-            <li style="margin-bottom:6px;">The Terms are rewritten for SciTeX Cloud. The English text governs; the Japanese text is a reference translation.</li>
-            <li style="margin-bottom:6px;">Use through scripts and AI agents is welcome. Actions taken with your API key count as your own, and usage limits apply (Article 5).</li>
-            <li style="margin-bottom:6px;">The Free plan, paid plans and prepaid credit are defined, with payment in US dollars through Stripe (Article 8).</li>
-            <li style="margin-bottom:6px;">The Service is in beta: features and limits may change, there is no availability guarantee, and you should keep your own backup of important data (Article 9).</li>
-            <li style="margin-bottom:6px;">When you use AI features, the content they process is sent to the AI model provider (Article 10).</li>
-            <li style="margin-bottom:6px;">The Privacy Policy now lists the information we collect, our processors (such as Stripe and Cloudflare) and transfers to the United States, retention periods, and how to request disclosure or deletion. We use no advertising or tracking cookies.</li>
-        </ul>
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
-            <tr>
-                <td style="padding:0 10px 10px 0;">
-                    <a href="{{ terms_url_en }}" style="display:inline-block; background:#1a2a40; color:#ffffff; text-decoration:none; font-weight:700; font-size:14px; padding:11px 18px; border-radius:6px;">Read the new Terms</a>
-                </td>
-                <td style="padding:0 0 10px 0;">
-                    <a href="{{ privacy_url_en }}" style="display:inline-block; background:#ffffff; color:#1a2a40; text-decoration:none; font-weight:700; font-size:14px; padding:10px 17px; border-radius:6px; border:1px solid #1a2a40;">Read the new Privacy Policy</a>
-                </td>
-            </tr>
-        </table>
-        <h2 style="margin:0 0 8px; font-size:16px; color:#1a2a40;">About early access</h2>
-        <p style="margin:0 0 14px;">
-            SciTeX Cloud is in early access (alpha/beta). No one has paid for it yet. During this stage, changes like this one can happen as we improve the service. When they do, we will tell you in advance, as we are doing now.
-        </p>
-        <p style="margin:0 0 14px;">
-            The new Terms apply to your use of SciTeX Cloud from {{ effective_en }}. If you do not agree with them, you can delete your account at any time in your account settings.
-        </p>
-        <p style="margin:0 0 26px;">
-            Questions? Write to <a href="mailto:{{ contact_email }}" style="color:#1a2a40;">{{ contact_email }}</a> (replies to this mail reach the same address).
-        </p>
-        <p style="margin:0 0 4px;">{{ company_name_en }}</p>
-    </div>
+    <h2 style="margin:0 0 8px; font-size:16px; color:#1a2a40;">What changes</h2>
+    <ul style="margin:0 0 18px; padding-left:20px;">
+        <li style="margin-bottom:6px;">The Terms are rewritten for SciTeX Cloud. The English text governs; a Japanese reference translation is available.</li>
+        <li style="margin-bottom:6px;">Use through scripts and AI agents is welcome. Actions taken with your API key count as your own, and usage limits apply (Article 5).</li>
+        <li style="margin-bottom:6px;">The Free plan, paid plans and prepaid credit are defined, with payment in US dollars through Stripe (Article 8).</li>
+        <li style="margin-bottom:6px;">The Service is in beta: features and limits may change, there is no availability guarantee, and you should keep your own backup of important data (Article 9).</li>
+        <li style="margin-bottom:6px;">When you use AI features, the content they process is sent to the AI model provider (Article 10).</li>
+        <li style="margin-bottom:6px;">The Privacy Policy now lists the information we collect, our processors (such as Stripe and Cloudflare) and transfers to the United States, retention periods, and how to request disclosure or deletion. We use no advertising or tracking cookies.</li>
+    </ul>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+        <tr>
+            <td style="padding:0 10px 10px 0;">
+                <a href="{{ terms_url }}" style="display:inline-block; background:#1a2a40; color:#ffffff; text-decoration:none; font-weight:700; font-size:14px; padding:11px 18px; border-radius:6px;">Read the new Terms</a>
+            </td>
+            <td style="padding:0 0 10px 0;">
+                <a href="{{ privacy_url }}" style="display:inline-block; background:#ffffff; color:#1a2a40; text-decoration:none; font-weight:700; font-size:14px; padding:10px 17px; border-radius:6px; border:1px solid #1a2a40;">Read the new Privacy Policy</a>
+            </td>
+        </tr>
+    </table>
+    <h2 style="margin:0 0 8px; font-size:16px; color:#1a2a40;">About early access</h2>
+    <p style="margin:0 0 14px;">
+        SciTeX Cloud is in early access (alpha/beta). No one has paid for it yet. During this stage, changes like this one can happen as we improve the service. When they do, we will tell you in advance, as we are doing now.
+    </p>
+    <p style="margin:0 0 14px;">
+        The new Terms apply to your use of SciTeX Cloud from {{ effective_en }}. If you do not agree with them, you can delete your account at any time in your account settings.
+    </p>
+    <p style="margin:0 0 26px;">
+        Questions? Write to <a href="mailto:{{ contact_email }}" style="color:#1a2a40;">{{ contact_email }}</a> (replies to this mail reach the same address).
+    </p>
+    <p style="margin:0 0 4px;">{{ company_name_en }}</p>
 {% endblock %}

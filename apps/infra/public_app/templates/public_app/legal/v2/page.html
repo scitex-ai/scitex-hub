@@ -42,6 +42,7 @@ Served while settings.LEGAL_PAGES_V2_ENABLED is on, to staff with
         .policy-content a { color: #3498db; text-decoration: none; }
         .policy-content a:hover { text-decoration: underline; }
         .legal-lang-switch { text-align: center; margin-top: 0.5rem; font-size: 0.9rem; }
+        .legal-lang-switch a[aria-current="page"] { font-weight: 700; color: inherit; text-decoration: none; }
         .legal-preview-note {
             margin: 0.75rem auto 0;
             max-width: 800px;
@@ -61,11 +62,10 @@ Served while settings.LEGAL_PAGES_V2_ENABLED is on, to staff with
         <header class="minimal-hero">
             <h1 class="minimal-hero-title" lang="{{ lang }}">{{ page_title }}</h1>
             <nav class="legal-lang-switch" aria-label="Language">
-                {% if lang == "ja" %}
-                    <a href="?lang=en{% if preview %}&amp;preview=v2{% endif %}" hreflang="en" lang="en" data-legal-lang="en">English (official)</a>
-                {% else %}
-                    <a href="?lang=ja{% if preview %}&amp;preview=v2{% endif %}" hreflang="ja" lang="ja" data-legal-lang="ja">日本語（参考訳）</a>
-                {% endif %}
+                {% comment %}English (governing, the default) first; Japanese reference translation second.{% endcomment %}
+                <a href="?lang=en{% if preview %}&amp;preview=v2{% endif %}" hreflang="en" lang="en"{% if lang == "en" %} aria-current="page"{% endif %} data-legal-lang="en">English (official)</a>
+                ·
+                <a href="?lang=ja{% if preview %}&amp;preview=v2{% endif %}" hreflang="ja" lang="ja"{% if lang == "ja" %} aria-current="page"{% endif %} data-legal-lang="ja">日本語（参考訳）</a>
             </nav>
             {% if preview %}
                 <p class="legal-preview-note" data-legal-preview>Staff preview of the draft text. Visitors still see the current page.</p>
