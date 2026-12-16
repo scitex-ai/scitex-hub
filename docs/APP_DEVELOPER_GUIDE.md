@@ -159,8 +159,11 @@ POST   /platform/api/jobs/<app>/<uuid>/cancel/
 POST   /platform/api/scitex/<module>/<function>/
 ```
 
-Example: `POST /platform/api/scitex/io/load/` with `{"path": "data.csv"}`.
-Modules mirror the `scitex` package: `io`, `plt`, `stats`, etc.
+Disabled: answers 404 unless the deployment sets
+`SCITEX_HUB_PLATFORM_SCITEX_BRIDGE_ENABLED=true`, and even then runs only an
+explicit allowlist of pure functions (never `io` or `session`). Run code that
+reads or writes files as a compute job: `compute.jobs.create`
+(`POST /api/v1/compute/jobs`).
 
 ### ExternalAPI — proxy to registered external services
 
@@ -244,8 +247,8 @@ Register:        manifest.json + entry_points["scitex_modules"]
 Dev install:     POST /apps/store/api/dev/install/  {"owner": "...", "repo": "..."}
 Data:            /platform/api/data/<app>/<schema>/
 Files:           /platform/api/files/<app>/<path>
-Jobs:            /platform/api/jobs/<app>/submit/
-scitex calls:    /platform/api/scitex/<module>/<function>/
+Jobs:            /platform/api/jobs/<app>/submit/   (registered job names only)
+Compute jobs:    POST /api/v1/compute/jobs           (compute.jobs.create)
 Bootstrap:       /platform/api/context/
 Scaffold:        scitex-hub app init <dir> --name <name> [--frontend react]
 Reference:       github.com/ywatanabe1989/figrecipe

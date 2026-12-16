@@ -56,7 +56,10 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
@@ -70,7 +73,7 @@ jobs:
           --health-retries 5
 
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
