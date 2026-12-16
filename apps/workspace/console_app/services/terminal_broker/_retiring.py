@@ -81,8 +81,45 @@ def cancel_soon(username: str, job_id: str) -> None:
     cancels again if this ``scancel`` is lost."""
     retire(username, job_id)
     threading.Thread(
-        target=cancel, args=(username, job_id), daemon=True, name="scancel"
+        target=cancel_until_gone, args=(username, job_id), daemon=True, name="scancel"
     ).start()
+
+
+def cancel_until_gone(
+    username: str,
+    job_id: str,
+    *,
+    timeout: float = SETTLE_TIMEOUT,
+    poll: float = SETTLE_POLL,
+    recancel_every: float = RECANCEL_EVERY,
+) -> bool:
+    """Cancel ``job_id`` and keep cancelling until SLURM no longer runs it.
+
+    A ``scancel`` that times out on a busy controller may never have reached
+    it. Without a later start (whose settle() cancels again) the job would
+    keep its node, and bill, until its time limit. Returns True once squeue
+    no longer runs the job; after ``timeout`` it logs an ERROR (mailed to the
+    admins) and returns False."""
+    retire(username, job_id)
+    deadline = time.monotonic() + timeout
+    last_cancel = None
+    while True:
+        now = time.monotonic()
+        if last_cancel is None or now - last_cancel >= recancel_every:
+            last_cancel = now
+            cancel(username, job_id)
+        if job_has_ended(job_id):
+            return True
+        if time.monotonic() >= deadline:
+            logger.error(
+                "Workspace job %s still runs %.0f s after it was cancelled; "
+                "cancel it by hand (scancel %s)",
+                job_id,
+                timeout,
+                job_id,
+            )
+            return False
+        time.sleep(poll)
 
 
 def held_jobs(username: str) -> Optional[list[tuple[str, str]]]:
@@ -209,6 +246,8 @@ __all__ = [
     "LEAVING_STATES",
     "SETTLE_TIMEOUT",
     "cancel",
+    "cancel_soon",
+    "cancel_until_gone",
     "held_jobs",
     "job_has_ended",
     "retire",

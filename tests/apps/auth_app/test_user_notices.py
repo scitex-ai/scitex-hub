@@ -22,6 +22,8 @@ example.com addresses only.
 
 from __future__ import annotations
 
+import email
+import email.policy
 import smtplib
 from io import StringIO
 
@@ -187,6 +189,45 @@ def test_sent_notice_carries_the_brand_mark_inline() -> None:
     ]
     # Assert
     assert parts == [("<scitex-mark@scitex.ai>", "image/png")]
+
+
+def _tree(part) -> object:
+    """The MIME layout as nested (content type, [children]) tuples."""
+    if part.is_multipart():
+        return (part.get_content_type(), [_tree(child) for child in part.get_payload()])
+    return part.get_content_type()
+
+
+def test_sent_notice_wire_format_nests_the_brand_mark_with_the_html() -> None:
+    # Arrange -- parse the bytes an SMTP backend would put on the wire, the
+    # path that raised TypeError on Django 5.2 when built with the 6.x API.
+    _send(NOTICE, "--to", REVIEWER)
+    wire = mail.outbox[0].message().as_bytes()
+    # Act
+    parsed = email.message_from_bytes(wire, policy=email.policy.default)
+    # Assert
+    assert _tree(parsed) == (
+        "multipart/alternative",
+        [
+            "text/plain",
+            ("multipart/related", ["text/html", "image/png"]),
+        ],
+    )
+
+
+def test_sent_notice_brand_mark_is_an_inline_png_with_its_content_id() -> None:
+    # Arrange
+    _send(NOTICE, "--to", REVIEWER)
+    wire = mail.outbox[0].message().as_bytes()
+    # Act
+    parsed = email.message_from_bytes(wire, policy=email.policy.default)
+    image = next(p for p in parsed.walk() if p.get_content_type() == "image/png")
+    # Assert
+    assert (
+        image["Content-ID"],
+        image.get_content_disposition(),
+        image.get_content()[:8],
+    ) == ("<scitex-mark@scitex.ai>", "inline", b"\x89PNG\r\n\x1a\n")
 
 
 def test_render_to_preview_embeds_the_brand_mark(tmp_path) -> None:
