@@ -253,16 +253,20 @@ def sweep_account(user, *, now=None) -> str:
     return state
 
 
-def sweep_all(now=None) -> int:
+def sweep_all(now=None):
+    """Reminders for every past-due account; one failure skips only that
+    account (counted in the returned :class:`per_user.Tally`)."""
     from ..models import BillingAccountState
+    from .per_user import run_per_user
 
-    n = 0
-    for row in BillingAccountState.objects.filter(
+    rows = BillingAccountState.objects.filter(
         state=BillingAccountState.State.PAST_DUE
-    ):
-        sweep_account(row.user, now=now)
-        n += 1
-    return n
+    ).select_related("user")
+    return run_per_user(
+        (row.user for row in rows),
+        lambda user: sweep_account(user, now=now),
+        loop="dunning",
+    )
 
 
 __all__ = [

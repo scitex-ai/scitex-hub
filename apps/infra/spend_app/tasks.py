@@ -10,20 +10,33 @@ logger = logging.getLogger("scitex")
 
 
 def _sweep(active_only: bool) -> dict:
-    from .services import dunning, enforcement
+    """Recompute, alert and enforce every account in scope, then dunning.
 
-    swept = failed = 0
-    for user in enforcement.users_to_sweep(active_only=active_only).distinct():
-        try:
-            enforcement.sweep_user(user)
-            swept += 1
-        except Exception:
-            failed += 1
-            logger.exception("spend sweep failed for user %s", user.pk)
-    reminded = dunning.sweep_all()
-    result = {"swept": swept, "failed": failed, "past_due": reminded}
-    if failed:
+    One account's failure, or an account whose username cannot name its
+    workspace (``invalid_username``), is skipped and counted, never fatal.
+    """
+    from .services import dunning, enforcement
+    from .services.per_user import run_per_user
+
+    spend = run_per_user(
+        enforcement.users_to_sweep(active_only=active_only).distinct(),
+        enforcement.sweep_user,
+        loop="spend_sweep",
+        require_workspace_name=True,  # the snapshot scans data/users/<username>
+    )
+    past_due = dunning.sweep_all()
+    result = {
+        "swept": spend.done,
+        "failed": spend.failed,
+        "invalid_username": spend.invalid_username,
+        "skipped": dict(spend.skipped),
+        "past_due": past_due.done,
+        "past_due_skipped": dict(past_due.skipped),
+    }
+    if spend.failed or past_due.skipped:
         logger.error("spend sweep: %s", result)
+    elif spend.skipped:
+        logger.warning("spend sweep: %s", result)
     return result
 
 
