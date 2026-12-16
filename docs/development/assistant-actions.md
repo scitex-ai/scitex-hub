@@ -163,7 +163,17 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   as the prompt, ranked by the project's state — the furthest lifecycle stage
   reached through the pane (find → register/import → extract/write/build →
   publish/validate → summary) decides which stage comes first; nothing run yet
-  puts find/register first. Only the page's own app is listed.
+  puts find/register first. Only the page's own app is listed. An
+  operation whose verb is `build` (the app's one-call task, e.g. 「静岡県の
+  経済指標を一括で作る」) leads until it has run for the project; only
+  operations the Hub serves (the allowlist) are offered.
+* **The page's real controls.** At send time the panel reads the visible tab
+  and button labels of the page beside it (same-origin parent,
+  `page-controls.ts`) as `context.page_controls`; the guide lists them as the
+  only tabs and buttons the model may name.
+* **Result links.** A step's link is the result's `url`, else its `pdf` or a
+  `*_url` key (same-site `/apps/` only), so a made PDF opens from the step
+  tag; the guide lets the model give a tool's link as returned.
 * **The app's own steps only.** On an opted-in app page the tools are only
   that app's operations (they wrap Writer, Live Paper, ...); the prompt lists
   them by plain title and asks the model not to name components behind them

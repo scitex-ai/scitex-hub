@@ -461,3 +461,68 @@ def test_the_agent_panel_ranks_by_the_project_it_names(demo_app):
     assert html.index("Publish the figures as a report") < html.index(
         "Find public data for a topic"
     )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_apps_one_call_task_leads_until_the_project_has_its_result(demo_app):
+    # Arrange: an app with a one-call "build" next to its single steps.
+    from apps.infra.llm_app.assistant.app_operations import operation_starters
+
+    user, _project, _root = _user_project(demo_app, "turn-task")
+    page = f"/apps/{PACKAGE}/?project=turn-task/survey"
+    enabled = (*ALL_DEMO_OPERATIONS, f"{PACKAGE}.issues.build")
+
+    def first_card():
+        return operation_starters(
+            page, "ja", user=user, project_ref="turn-task/survey"
+        )[0]["title"]
+
+    # Act
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=enabled):
+        fresh = first_card()
+        AssistantStep.objects.create(
+            user=user,
+            turn_id="1" * 32,
+            kind="action",
+            name=f"{PACKAGE.replace('-', '_')}_issues_build",
+            status="ok",
+            project_ref="turn-task/survey",
+        )
+        built = first_card()
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=ALL_DEMO_OPERATIONS):
+        not_served = [
+            c["id"]
+            for c in operation_starters(page, "ja", user=user, project_ref="x/y")
+        ]
+
+    # Assert: the task first on a fresh project; once built, publishing next;
+    # an operation the Hub does not serve is never offered.
+    assert (fresh, built, f"{PACKAGE}.issues.build" in not_served) == (
+        "号を一括で作る",
+        "レポートを公開する",
+        False,
+    )
+
+
+@pytest.mark.parametrize(
+    "data, link",
+    [
+        ({"url": "/apps/a/x/", "pdf": "/apps/a/x.pdf"}, "/apps/a/x/"),
+        (
+            {"draft": ".scitex/a/v1", "pdf": "/apps/a/v1/manuscript.pdf?project=o/p"},
+            "/apps/a/v1/manuscript.pdf?project=o/p",
+        ),
+        ({"evidence_url": "/apps/a/v1/evidence/"}, "/apps/a/v1/evidence/"),
+        ({"pdf": "https://elsewhere.example/x.pdf", "path": "/etc/passwd"}, ""),
+        (["/apps/a/"], ""),
+    ],
+)
+def test_a_result_names_its_same_site_page_or_file_as_the_steps_link(data, link):
+    # Arrange
+    from apps.infra.llm_app.assistant.app_operations import result_link
+
+    # Act
+    found = result_link(data)
+
+    # Assert
+    assert found == link

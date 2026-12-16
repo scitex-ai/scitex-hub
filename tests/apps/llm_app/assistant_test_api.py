@@ -51,6 +51,15 @@ OPERATIONS = (
         item=False,
         project_scoped=True,
     ),
+    ApiOperation(
+        PACKAGE,
+        "issues",
+        "build",
+        f"{__name__}:build_issue",
+        summary="号を一括で作る。Build the whole issue in one call",
+        item=False,
+        project_scoped=True,
+    ),
 )
 
 PLUGIN = build_plugin(PACKAGE, "Assistant Demo", "1", OPERATIONS)
@@ -62,6 +71,14 @@ def publish_report(call):
 
 def find_sources(call):
     return {"sources": []}
+
+
+def build_issue(call):
+    # The made file under a key other than "url", beside a project path.
+    return {
+        "draft": ".scitex/demo/drafts/v1",
+        "pdf": f"/apps/{PACKAGE}/issues/v1/manuscript.pdf?project={call.project.id}",
+    }
 
 
 def generate_figure(call):
