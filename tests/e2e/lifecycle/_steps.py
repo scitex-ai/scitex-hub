@@ -129,8 +129,22 @@ def as_json(resp) -> dict:
         return {"_text": resp.text[:300]}
 
 
+#: Tries for a status read: a dev hub's server reloads when another agent
+#: changes a file, and the request in flight is reset (ECONNRESET).
+READ_TRIES = 4
+
+
 def session_json(run: Run, page, path: str):
-    resp = page.request.get(run.base_url + path)
+    for attempt in range(READ_TRIES):
+        try:
+            resp = page.request.get(run.base_url + path)
+            break
+        except Exception as exc:  # noqa: BLE001 - playwright raises plain Error
+            if "ECONNRESET" not in str(exc) and "ECONNREFUSED" not in str(exc):
+                raise
+            if attempt == READ_TRIES - 1:
+                raise
+            time.sleep(5)
     body = resp.text()
     try:
         return resp.status, json.loads(body)
@@ -546,6 +560,69 @@ def workspace_idle_pause(s: Ctx):
     s.detail = f"stopped by itself after {time.monotonic() - t0:.0f} s idle (limit {limit // 60} min)"
 
 
+#: Pages a user opens after a stop. Each loads the Hub shell, whose AI panel
+#: and project terminal reconnect their terminal on every page.
+PAGES_AFTER_STOP = ("/", WS_PAGE)
+
+#: Seconds to watch for a start after the page views (a start registers at once).
+NO_START_WATCH = 20
+
+#: Milliseconds each page gets after "load" to open its terminal connections.
+PAGE_SETTLE_MS = 5000
+
+#: A terminal that connects without the user's start: what every page load and
+#: reconnect does. Resolves with the close code (4409 = workspace stopped).
+TERMINAL_CLOSE_JS = """
+async (url) => await new Promise((resolve) => {
+  const ws = new WebSocket(url);
+  const timer = setTimeout(() => { try { ws.close(); } catch (e) {} resolve(0); }, 60000);
+  ws.onclose = (ev) => { clearTimeout(timer); resolve(ev.code); };
+  ws.onerror = () => {};
+})
+"""
+
+
+def no_start_on_page_views(s: Ctx, after: str) -> None:
+    """Open pages (AI panel shown, console mode) and reconnect a terminal;
+    the stopped workspace must stay stopped and no SLURM job may appear."""
+    run, page = s.run, s.page
+    page.evaluate(
+        "() => { try { localStorage.setItem('stx-shell-ai-mode', 'console');"
+        " localStorage.setItem('stx-shell-ai-panel-collapsed', 'false'); } catch (e) {} }"
+    )
+    paths = list(PAGES_AFTER_STOP)
+    if run.state.get("project_url"):
+        paths.append(run.state["project_url"].replace(run.base_url, ""))
+    for path in paths:
+        page.goto(path)  # waits for "load"; pages keep polling, so never idle
+        page.wait_for_timeout(PAGE_SETTLE_MS)  # the shell connects its terminals
+    s.shot("project-page")  # what the project page's terminals show
+    ws_url = re.sub(r"^http", "ws", run.base_url) + "/ws/console/terminal/?project_id=0"
+    code = page.evaluate(TERMINAL_CLOSE_JS, ws_url)
+    time.sleep(NO_START_WATCH)
+    body = ws_status(run, page)
+    page.goto(WS_PAGE)
+    s.shot()
+    left = run.manage(snippet(JOBS_OF_USER, username=run.username))
+    s.detail = (
+        f"{len(paths)} pages + a terminal reconnect after {after}: status "
+        f"{body.get('status')!r}, terminal closed {code}, jobs {left['jobs']}"
+    )
+    expect(body.get("status") == "stopped", f"a page view restarted it: {body}")
+    expect(code == 4409, f"the terminal was not told the workspace is stopped ({code})")
+    expect(not left["jobs"], f"a page view started SLURM job(s): {left['jobs']}")
+    expect(
+        page.locator("form[action$='/workspace/start/'] button[type=submit]").count()
+        == 1,
+        "the Workspace page offers no Start",
+    )
+
+
+@register("exec", "E03b", "Opening pages after the idle stop starts nothing", ("E03",))
+def workspace_idle_stays_stopped(s: Ctx):
+    no_start_on_page_views(s, "the idle stop")
+
+
 @register("exec", "E04", "Resume the stopped workspace", ("E01",))
 def workspace_resume(s: Ctx):
     run, page = s.run, s.page
@@ -601,6 +678,11 @@ def workspace_delete(s: Ctx):
     expect(body.get("status") == "stopped", "still running after delete")
     expect(not left["jobs"], f"SLURM job(s) still allocated: {left['jobs']}")
     expect(not left["records"], "the workspace record remains")
+
+
+@register("exec", "E06b", "Opening pages after delete starts nothing", ("E06",))
+def workspace_deleted_stays_stopped(s: Ctx):
+    no_start_on_page_views(s, "delete")
 
 
 def _find_upgrade(page) -> list[str]:

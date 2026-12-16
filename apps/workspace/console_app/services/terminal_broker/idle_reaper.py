@@ -119,6 +119,11 @@ class IdleReaper:
             has_alloc = (username,) in self.broker.alloc_index
         if has_alloc:
             handle_stop_allocation(self.broker, {"username": username})
+        from ._start_intent import tell_stopped
+
+        with self.broker.lock:  # shared shells were told by the stop above
+            legacy = [p for p in ptys if p.pty_id in self.broker.sessions]
+        tell_stopped(self.broker, legacy)
         for pty in ptys:  # legacy per-tab sessions (and any shell left over)
             with self.broker.lock:
                 self.broker.sessions.pop(pty.pty_id, None)
@@ -163,8 +168,8 @@ class IdleReaper:
                 self._say(
                     ptys,
                     f"Session stopped after {cfg['idle_stop_minutes']} minutes without "
-                    "activity, so it stops billing. Your files are saved; open the "
-                    "terminal again to start a new session.",
+                    "activity, so it stops billing. Your files are saved; press "
+                    "Start to begin a new session.",
                 )
                 self._stop_user(username, ptys, reason="idle")
                 continue

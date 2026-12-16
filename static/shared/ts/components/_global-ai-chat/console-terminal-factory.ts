@@ -10,7 +10,9 @@ import { uploadFiles } from "../../utils/file-upload";
 import { speakText } from "./speech";
 import {
   nextReconnectDelay,
+  startOnEnter,
   stoppedReconnectMessage,
+  WORKSPACE_STOPPED_CLOSE_CODE,
 } from "./console-reconnect-policy";
 
 export interface TerminalInstance {
@@ -164,6 +166,7 @@ export function connectInstance(
   onStatusChange?: (
     state: "connecting" | "connected" | "disconnected" | "error",
   ) => void,
+  start = false,
 ): void {
   if (inst.ws || !inst.terminal) return;
   onStatusChange?.("connecting");
@@ -176,6 +179,8 @@ export function connectInstance(
       "0");
   const params = new URLSearchParams({ project_id: projectId });
   if (inst.manualSession) params.set("session", inst.manualSession.name);
+  // Only the user's explicit start (Enter on a stopped workspace) starts it.
+  if (start) params.set("start", "1");
   const url = `${proto}//${window.location.host}/ws/console/terminal/?${params}`;
 
   inst.ws = new WebSocket(url);
@@ -219,6 +224,12 @@ export function connectInstance(
       inst.terminal?.write(
         `\r\n\x1b[1;33m${stoppedReconnectMessage(ev.code)}\x1b[0m\r\n`,
       );
+      if (ev.code === WORKSPACE_STOPPED_CLOSE_CODE && inst.terminal) {
+        startOnEnter(inst.terminal, () => {
+          inst.reconnectAttempt = 0;
+          connectInstance(inst, onStatusChange, true);
+        });
+      }
       return;
     }
     inst.reconnectAttempt = attempt + 1;

@@ -25,6 +25,12 @@ from ._alloc_cooldown import _get_cooldown, _hard_fail_info
 from ._handler_utils import send_state
 from ._paths import broker_user_data_root
 from ._shell_recovery import _make_shell_exit_cb, handle_restart_shared
+from ._start_intent import (
+    environment_live,
+    start_requested,
+    stopped_answer,
+    tell_stopped,
+)
 from .allocation import Allocation, AllocationState
 from .session import SessionState
 from .shell import Shell
@@ -143,7 +149,10 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
             logger.info(f"Shell {existing_shell_id[:8]}: reattaching")
             return {"status": "ok", "session_id": existing_shell_id}
 
-    # 2. Get or create allocation
+    # 2. Attach to the running environment. Connecting a terminal never
+    #    starts one: only the user's explicit start does (_start_intent).
+    if not start_requested(msg) and not environment_live(broker, username):
+        return stopped_answer()
     alloc, error = ensure_allocation(broker, msg, client)
     if error is not None:
         return error
@@ -213,14 +222,17 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
             "set SCITEX_HUB_SHOW_MOTD=false in config\x1b[0m"
             "\r\n\r\n"
         ).encode()
-        broker._send_message(
-            client,
-            {
-                "action": "output",
-                "session_id": shell_id,
-                "data": base64.b64encode(motd).decode("ascii"),
-            },
-        )
+        try:
+            broker._send_message(
+                client,
+                {
+                    "action": "output",
+                    "session_id": shell_id,
+                    "data": base64.b64encode(motd).decode("ascii"),
+                },
+            )
+        except OSError:
+            pass  # the page left within the second (a reload): nothing to greet
 
     init_thread = threading.Thread(target=_inject_init, daemon=True)
     init_thread.start()
@@ -377,6 +389,7 @@ def handle_stop_allocation(broker, msg: dict) -> dict:
     username = msg.get("username", "")
     alloc_key = (username,)  # matches per-user key in handle_spawn_shared
 
+    closed = []
     with broker.lock:
         alloc_id = broker.alloc_index.pop(alloc_key, None)
         alloc = broker.allocations.pop(alloc_id, None) if alloc_id else None
@@ -390,16 +403,22 @@ def handle_stop_allocation(broker, msg: dict) -> dict:
                 shell = broker.shells.pop(sid, None)
                 if shell:
                     shell.close()
+                    closed.append(shell)
             broker.shell_index = {
                 k: v for k, v in broker.shell_index.items() if v not in dead_shells
             }
 
+    tell_stopped(broker, closed)  # open terminals offer Start, nothing else
     if alloc:
         # Record the reason BEFORE stopping: alloc.stop() closes a still-open
         # row as a plain completion. A reason written earlier (the idle
         # reaper's) is kept, because only open rows change.
         _close_terminal_workloads(username, reason="user")
-        alloc.stop()
+        # Retire the job now (a start meanwhile waits for it) and cancel it in
+        # the background: on a slow controller each scancel takes up to 10 s,
+        # and Stop/Delete answer the page, which gives up after 15 s.
+        _retiring.retire(username, alloc.job_id or "")
+        threading.Thread(target=alloc.stop, daemon=True, name="stop").start()
         return {"status": "ok"}
     return {"status": "error", "error": "No active session found"}
 

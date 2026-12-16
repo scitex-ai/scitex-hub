@@ -43,6 +43,13 @@ def _make_shell_exit_cb(broker, client: socket.socket):
             reason = alloc.get_failure_reason()
             shell.state = SessionState.DEAD
             alloc.decrement_shells()
+            # The environment is gone: the status says stopped, and no
+            # terminal re-attaches to the dead job. A new one is billed, so
+            # it starts only when the user presses Restart (handle_restart_
+            # shared keeps this allocation to recover from) or Start.
+            with broker.lock:
+                if broker.alloc_index.get((shell.username,)) == alloc.allocation_id:
+                    broker.alloc_index.pop((shell.username,), None)
             send_state(
                 broker,
                 client,
@@ -50,14 +57,6 @@ def _make_shell_exit_cb(broker, client: socket.socket):
                 "allocation_dead",
                 extra={"reason": reason},
             )
-            # Attempt auto-recovery after a short delay
-            timer = threading.Timer(
-                2.0,
-                _auto_recover_allocation,
-                args=(broker, pty_id, shell, alloc, client),
-            )
-            timer.daemon = True
-            timer.start()
             return
 
         # Intentional exit (ran >10s): reset counter so user never gets stuck
@@ -170,7 +169,10 @@ def _auto_recover_allocation(
 
 
 def handle_restart_shared(broker, msg: dict, client: socket.socket) -> dict:
-    """Restart a shell: respawn if allocation alive, recover if dead."""
+    """Restart a shell: respawn if allocation alive, recover if dead.
+
+    Sent only by the user's Restart button: recovering a dead allocation
+    starts a new (billed) environment, which nothing else may do."""
     session_id = msg.get("session_id", "")
     with broker.lock:
         shell = broker.shells.get(session_id)

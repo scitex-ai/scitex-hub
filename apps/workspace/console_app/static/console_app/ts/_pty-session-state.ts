@@ -16,8 +16,7 @@ export interface SessionStateHooks {
   /** Hide any restart overlay (state became "running"). */
   hideRestartOverlay(): void;
   /** Show the prominent restart overlay (state became "dead"). */
-  showRestartOverlay(reason: string): void;
-}
+  showRestartOverlay(reason: string): void;}
 
 /** Send a browser notification for background-tab awareness. */
 function notifyUser(message: string): void {
@@ -72,7 +71,7 @@ export function handleSessionStateMessage(
       const timeStr = minutes > 0 ? `${minutes} min` : `${remaining}s`;
       term.write(`\r\n\x1b[1;33m ⚠ Session expires in ${timeStr}\x1b[0m\r\n`);
       term.write(
-        "\x1b[0;33m   Save your work. A new session will start automatically.\x1b[0m\r\n",
+        "\x1b[0;33m   Save your work. Press Restart afterwards for a new session.\x1b[0m\r\n",
       );
       updateBadge(badge, `expires ${timeStr}`, "warning");
       notifyUser(`Terminal session expires in ${timeStr}`);
@@ -82,9 +81,11 @@ export function handleSessionStateMessage(
     case "allocation_dead": {
       const reason = msg.reason || "Unknown reason";
       term.write(`\r\n\x1b[1;31m ❌ Session ended: ${reason}\x1b[0m\r\n`);
-      term.write("\x1b[0;36m   Reconnecting automatically...\x1b[0m\r\n");
-      updateBadge(badge, "reconnecting", "warning");
-      notifyUser(`Session ended: ${reason}. Reconnecting...`);
+      // No automatic restart: a new session is billed, so it starts only
+      // when the user presses Restart.
+      updateBadge(badge, "stopped", "error");
+      notifyUser(`Session ended: ${reason}`);
+      hooks.showRestartOverlay(`Session ended: ${reason}`);
       break;
     }
 

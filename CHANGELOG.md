@@ -21,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A stopped workspace stays stopped. Opening any Hub page after the idle
+  stop, Stop or "Delete workspace" restarted the (billed) workspace: the Hub
+  shell reconnects its terminal on every page, and a terminal that connected
+  started the environment. A terminal now only attaches to a running
+  workspace; on a stopped one it says so and offers Start (project terminal:
+  a Start button; AI panel console: press Enter). Only the user's Start, the
+  stopped terminal's Start, Restart after a session ended, or an SSH login
+  start it. A session that ended by itself (time limit, node failure) is no
+  longer restarted automatically; the terminal offers Restart.
 - Settings > API keys offers every admitted operation's scope, grouped by
   package, so a key can get exactly the access a tool needs (e.g.
   `hub:spend-caps:write`, `clew:claims:write`) instead of full access. The
