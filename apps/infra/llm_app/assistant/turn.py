@@ -241,10 +241,32 @@ async def _ask_confirmation(action, ctx, entry, arguments) -> str:
     return token
 
 
-def _step_events(label: str, result: ActionResult, status: str, elapsed: int):
+def _start_event(label: str, action: AssistantAction | None) -> dict:
+    """``tool_start``: the short title, and the full summary for the tag's hover."""
+    start = {"type": "tool_start", "name": label}
+    if action is not None and action.summary and action.summary != label:
+        start["summary"] = action.summary
+    return start
+
+
+def _step_events(
+    label: str,
+    result: ActionResult,
+    status: str,
+    elapsed: int,
+    action: AssistantAction | None = None,
+    ctx: ActionContext | None = None,
+):
+    """``tool_end`` (plus ``open``). A completed app operation also names its
+    package, operation id and project, so the pane can tell the app page
+    beside it to refresh (``scitex:assistant-step-done``, stream-handler.ts)."""
     end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
+    if status == "ok" and action is not None and action.operation:
+        end["package"] = action.package
+        end["operation"] = action.operation
+        end["project"] = ctx.project_ref if ctx is not None else ""
     yield end
     if result.open_url and is_safe_open_url(result.open_url):
         yield {
@@ -285,10 +307,12 @@ async def assistant_events(
     try:
         if confirmed is not None:
             action, arguments = confirmed
-            yield {"type": "tool_start", "name": action.title}
+            yield _start_event(action.title, action)
             result, status, elapsed = await _run_step(action, ctx, entry, arguments)
             steps += 1
-            for event in _step_events(action.title, result, status, elapsed):
+            for event in _step_events(
+                action.title, result, status, elapsed, action, ctx
+            ):
                 yield event
             conversation += [
                 {
@@ -333,7 +357,7 @@ async def assistant_events(
                 action = by_name.get(name)
                 label = action.title if action else str(name)[:64]
                 arguments = _arguments(call)
-                yield {"type": "tool_start", "name": label}
+                yield _start_event(label, action)
                 if action is None:
                     result = ActionResult({"ok": False, "error": "Unknown action."})
                     status, elapsed = "failed", 0
@@ -365,7 +389,7 @@ async def assistant_events(
                         action, ctx, entry, arguments
                     )
                     steps += 1
-                for event in _step_events(label, result, status, elapsed):
+                for event in _step_events(label, result, status, elapsed, action, ctx):
                     yield event
                 conversation.append(
                     {

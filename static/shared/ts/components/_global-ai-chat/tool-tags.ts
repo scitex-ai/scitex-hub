@@ -2,7 +2,16 @@
  * Tool tag rendering for AI chat message bubbles.
  */
 
-export function appendToolTags(msgEl: HTMLElement, tools: string[]): void {
+/**
+ * One tag per tool. An app operation's tag shows its short title; the full
+ * ``summary`` is the tag's hover text (title attribute) and accessible
+ * description.
+ */
+export function appendToolTags(
+  msgEl: HTMLElement,
+  tools: string[],
+  summary?: string,
+): void {
   let toolsDiv = msgEl.querySelector<HTMLElement>(".stx-shell-ai-tools");
   if (!toolsDiv) {
     toolsDiv = document.createElement("div");
@@ -14,6 +23,10 @@ export function appendToolTags(msgEl: HTMLElement, tools: string[]): void {
     tag.className = "stx-shell-ai-tool-tag";
     tag.dataset.toolName = name;
     tag.textContent = name;
+    if (summary) {
+      tag.title = summary;
+      tag.setAttribute("aria-description", summary);
+    }
     toolsDiv.appendChild(tag);
   }
 }

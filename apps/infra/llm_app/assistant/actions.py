@@ -135,6 +135,11 @@ class AssistantAction:
     needs_project: bool = True
     #: Deletes or overwrites the user's data: run only after the user confirms.
     destructive: bool = False
+    #: The full summary, shown on hover of the step tag ("" = the title).
+    summary: str = ""
+    #: The scitex.apis package and operation id an app operation runs ("" otherwise).
+    package: str = ""
+    operation: str = ""
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""

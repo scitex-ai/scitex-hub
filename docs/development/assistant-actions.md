@@ -156,11 +156,28 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   {"ja": [{"title", "prompt", "description"}], "en": [...]}` for the user's
   language; otherwise one card per project operation that needs no item id
   (summary as title, a request to run it as the prompt).
+* **Step names.** A step tag shows the operation's short title (its
+  summary up to the first 「。」 or ". "), its status and duration; the full
+  summary is the tag's hover text.
+* **Refreshing the app page.** When a pane step that ran an app operation
+  ends `ok`, the pane dispatches `scitex:assistant-step-done` on `window` and,
+  when same-origin, on the parent window (the page beside the agent panel),
+  with `detail = {package, operation, project, url?}`
+  (`static/shared/ts/components/_global-ai-chat/step-events.ts`):
+
+  ```js
+  window.addEventListener("scitex:assistant-step-done", (e) => {
+    const { package: pkg, operation, project } = e.detail;
+    if (pkg === "seri" && project === currentProject) reloadArticles();
+  });
+  ```
 * **Usage.** `GET /api/v1/hub/assistant-months/{YYYY-MM|current}?project=owner/slug`
   (hub operation `hub.assistant-months.get`, unbooked; in-process
   `assistant.usage.assistant_usage()`) totals the pane's model rounds,
   provider tokens and time and its action runs and time for the user's own
-  project, so an app's monthly measurement can show the pane beside its steps.
+  project, so an app's monthly measurement can show the pane beside its steps;
+  `by_model` lists `{model, provider, rounds, input_tokens, output_tokens, ms}`
+  per model id, to price the tokens per model.
 
 ## 4. Where the code is
 
