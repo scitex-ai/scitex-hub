@@ -71,6 +71,8 @@ def _get_docker_count() -> int | None:
 def _get_active_users_count() -> int | None:
     """Count active logged-in users from sessions."""
     try:
+        from apps.infra.auth_app.internal_accounts import count_real_user_ids
+
         active_sessions = Session.objects.filter(expire_date__gte=timezone.now())
         user_ids = set()
         for session in active_sessions:
@@ -78,7 +80,8 @@ def _get_active_users_count() -> int | None:
             user_id = session_data.get("_auth_user_id")
             if user_id:
                 user_ids.add(user_id)
-        return len(user_ids)
+        # Internal accounts (visitor pool, QA, staff) are not users.
+        return count_real_user_ids(user_ids)
     except Exception as e:
         logger.debug(f"Could not get active users count: {e}")
         return None
