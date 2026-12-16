@@ -84,7 +84,7 @@ def _discard_if_deleted_meanwhile(project, project_dir: Optional[Path]) -> None:
     username = project.owner.username
     removed = remove_user_artifact_dirs(username, owner_id)
     logger.info(
-        "Project %s and its owner were deleted while its setup ran; removed %s",
+        "Project %s and its owner were deleted while its setup ran: %s",
         project.pk,
         removed,
     )
