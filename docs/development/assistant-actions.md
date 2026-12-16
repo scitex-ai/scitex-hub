@@ -145,10 +145,14 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Limits.** Past the step or turn limit the model is asked, without tools,
   to say what was done and what is left. A timed-out action's worker thread
   is not killed; the pane stops waiting for it.
-* **Provider limits.** A provider's tokens-per-minute limit (Groq on-demand:
+* **Provider limits.** A provider's per-minute limit (429; Groq on-demand:
   8,000 TPM per model, and the reply budget `max_tokens` counts) is waited
-  out when the provider says how long (≤ 45 s per round), with the reply
-  budget shrunk so the request fits. The provider's status, code and message
+  out for up to 90 s per round (`SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS`):
+  the provider's retry-after when given, else backoff 2, 4, 8 … s (≤ 20 s),
+  with the reply budget shrunk so the request fits. Meanwhile the pane shows
+  「少しお待ちください（混み合っています）…」 (`waiting` events); the error and
+  its Retry button come only when the budget is used up. Tool rounds and the
+  plain streamed answer both do this. The provider's status, code and message
   go to the server log (organization id removed), never to the browser.
 * **Result size.** An action result goes back to the model as JSON of at most
   `SCITEX_HUB_ASSISTANT_RESULT_CHARS` (default 2,400) characters: long lists

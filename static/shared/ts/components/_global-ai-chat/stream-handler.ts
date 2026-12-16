@@ -3,6 +3,7 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
+import { clearWaiting, showWaiting } from "./waiting-note";
 import { appendToolTags, markToolStatus } from "./tool-tags";
 import { dispatchStepDone } from "./step-events";
 import { StoredMessage, saveMessage } from "./storage";
@@ -133,6 +134,13 @@ export async function processStream(
         continue;
       }
 
+      // A wait on the provider's per-minute limit shows one line until the
+      // next event (rehearsal 4: no Retry button while it is waited out).
+      if (event.type === "waiting") {
+        showWaiting(msgEl, typeof event.text === "string" ? event.text : "");
+        continue;
+      }
+      clearWaiting(msgEl);
       if (event.type === "chunk") {
         const chunk = event.text as string;
         textBuf += chunk;

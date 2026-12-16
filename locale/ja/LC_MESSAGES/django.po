@@ -11855,3 +11855,7 @@ msgstr "数値の出典をたどる"
 #: apps/workspace/live_paper_app/i18n_strings.py
 msgid "Select a claim to see the data and code it came from."
 msgstr "数値を選ぶと、元になったデータとコードを確かめられます。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "Please wait a moment (the AI service is busy)…"
+msgstr "少しお待ちください（混み合っています）…"

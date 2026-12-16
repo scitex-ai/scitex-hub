@@ -15,7 +15,7 @@ import json
 import logging
 import re
 import time
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -25,10 +25,15 @@ USER_AGENT = "SciTeX-Hub-Assistant/1.0"
 TIMEOUT_SECONDS = 60
 
 
-#: Attempts of one completion when the provider asks to wait (tokens per minute).
-RATE_LIMIT_ATTEMPTS = 4
-#: The longest total wait for a provider limit within one completion.
-RATE_LIMIT_MAX_WAIT_SECONDS = 45.0
+#: Most attempts of one completion while the provider is at its per-minute limit.
+RATE_LIMIT_ATTEMPTS = 10
+#: The longest total wait for a provider limit within one completion
+#: (rehearsal 4: users pressed Retry on Groq's per-minute limit; the pane now
+#: waits it out). ``SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS`` overrides.
+RATE_LIMIT_MAX_WAIT_SECONDS = 90.0
+#: First wait when the provider does not say how long; doubled each time.
+RATE_LIMIT_BACKOFF_SECONDS = 2.0
+RATE_LIMIT_BACKOFF_MAX_SECONDS = 20.0
 #: Smallest reply budget worth asking for when the request is shrunk to fit.
 MIN_REPLY_TOKENS = 256
 
@@ -103,8 +108,30 @@ def _retry_after(exc: ProviderError) -> float | None:
     return None
 
 
-def _rate_limit_retry(exc: ProviderError, payload: dict, waited: float) -> float | None:
-    """Seconds to wait before retrying, shrinking the reply budget if needed; or None."""
+def wait_budget() -> float:
+    """Seconds one completion may wait out a provider's per-minute limit."""
+    from django.conf import settings
+
+    try:
+        return float(
+            getattr(
+                settings,
+                "SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS",
+                RATE_LIMIT_MAX_WAIT_SECONDS,
+            )
+        )
+    except (TypeError, ValueError):
+        return RATE_LIMIT_MAX_WAIT_SECONDS
+
+
+def _rate_limit_retry(
+    exc: ProviderError, payload: dict, waited: float, attempt: int = 0
+) -> float | None:
+    """Seconds to wait before retrying, shrinking the reply budget if needed; or None.
+
+    The provider's ``retry-after`` (or "try again in ...") when it gives one,
+    else an exponential backoff; never past the wait budget.
+    """
     if exc.status not in (413, 429):
         return None
     limits = _LIMITS.search(exc.message())
@@ -122,10 +149,18 @@ def _rate_limit_retry(exc: ProviderError, payload: dict, waited: float) -> float
             shrunk = True
         if requested > limit and not shrunk:
             return None
+    elif exc.status == 413:
+        return None  # too large, and nothing to shrink by
     wait = _retry_after(exc)
     if wait is None:
-        wait = 0.0 if shrunk else (2.0 if limits else None)
-    if wait is None or waited + wait > RATE_LIMIT_MAX_WAIT_SECONDS:
+        wait = (
+            0.0
+            if shrunk
+            else min(
+                RATE_LIMIT_BACKOFF_SECONDS * 2**attempt, RATE_LIMIT_BACKOFF_MAX_SECONDS
+            )
+        )
+    if waited + wait > wait_budget():
         return None
     return wait + 0.25
 
@@ -136,22 +171,7 @@ def _post(entry: AssistantDestination, payload: dict) -> dict:
         with _open(_request(entry, payload, accept="application/json")) as response:
             return json.loads(response.read())
     except HTTPError as exc:
-        try:
-            raw = json.loads(exc.read(4096) or b"{}")
-        except ValueError:
-            raw = {}
-        error = raw.get("error") if isinstance(raw, dict) else None
-        error = error if isinstance(error, dict) else {}
-        # The provider's own words, for the log only (never the browser);
-        # the account's organization id is left out.
-        logger.warning(
-            "assistant provider %s answered %s %s: %s",
-            entry.provider,
-            exc.code,
-            error.get("code") or error.get("type") or "",
-            _ORG.sub("organization <redacted>", str(error.get("message") or ""))[:300],
-        )
-        raise ProviderError(exc.code, error, exc.headers) from exc
+        raise _provider_error(entry, exc) from exc
     except TimeoutError as exc:
         raise TransportError(category="timeout") from exc
     except (URLError, OSError) as exc:
@@ -160,6 +180,26 @@ def _post(entry: AssistantDestination, payload: dict) -> dict:
         raise TransportError(category="unavailable") from exc
     except ValueError as exc:
         raise TransportError() from exc
+
+
+def _provider_error(entry: AssistantDestination, exc: HTTPError) -> ProviderError:
+    """The provider's error answer, logged (its words stay in the log)."""
+    try:
+        raw = json.loads(exc.read(4096) or b"{}")
+    except ValueError:
+        raw = {}
+    error = raw.get("error") if isinstance(raw, dict) else None
+    error = error if isinstance(error, dict) else {}
+    # The provider's own words, for the log only (never the browser);
+    # the account's organization id is left out.
+    logger.warning(
+        "assistant provider %s answered %s %s: %s",
+        entry.provider,
+        exc.code,
+        error.get("code") or error.get("type") or "",
+        _ORG.sub("organization <redacted>", str(error.get("message") or ""))[:300],
+    )
+    return ProviderError(exc.code, error, exc.headers)
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -196,13 +236,15 @@ def complete(
     tools: list[dict] | None = None,
     max_tokens: int = 2048,
     temperature: float = 0.3,
+    on_wait: Callable[[float], None] | None = None,
 ) -> dict[str, Any]:
     """One non-streamed completion; returns the assistant message.
 
-    A provider limit on tokens per minute (429, or 413 for one request
-    larger than the limit) is waited out when the provider says how long
-    (at most ``RATE_LIMIT_MAX_WAIT_SECONDS``), with the reply budget shrunk
-    to fit the limit when the request itself is what is too large.
+    A provider's per-minute limit (429, or 413 for one request larger than
+    the limit) is waited out within ``wait_budget()`` seconds: the provider's
+    retry-after when given, else an exponential backoff, with the reply
+    budget shrunk to fit the limit when that helps. ``on_wait(seconds)`` is
+    told before each wait, so the pane can say so.
     """
     payload: dict[str, Any] = {
         "messages": messages,
@@ -218,10 +260,12 @@ def complete(
             body = _post(entry, payload)
             break
         except ProviderError as exc:
-            retry = _rate_limit_retry(exc, payload, waited)
+            retry = _rate_limit_retry(exc, payload, waited, attempt)
             if retry is None or attempt == RATE_LIMIT_ATTEMPTS - 1:
                 raise exc.as_transport_error() from exc
             waited += retry
+            if on_wait is not None:
+                on_wait(retry)
             time.sleep(retry)
     try:
         message = body["choices"][0]["message"]
@@ -243,15 +287,41 @@ def stream(
     max_tokens: int = 2048,
     temperature: float = 0.7,
 ) -> Iterator[dict[str, Any]]:
-    """Stream text events: ``chunk`` ..., then ``done`` (or one ``error``)."""
+    """Stream text events: ``chunk`` ..., then ``done`` (or one ``error``).
+
+    A per-minute limit before the first chunk is waited out as in
+    ``complete``; each wait is a ``waiting`` event (``seconds``) first.
+    """
     payload = {
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
         "stream": True,
     }
+    waited = 0.0
+    for attempt in range(RATE_LIMIT_ATTEMPTS):
+        try:
+            response = _open(_request(entry, payload, accept="text/event-stream"))
+            break
+        except HTTPError as exc:
+            failure = _provider_error(entry, exc)
+            retry = _rate_limit_retry(failure, payload, waited, attempt)
+            if retry is None or attempt == RATE_LIMIT_ATTEMPTS - 1:
+                error = failure.as_transport_error()
+                yield {
+                    "type": "error",
+                    "category": error.category,
+                    "retry_after": error.retry_after,
+                }
+                return
+            waited += retry
+            yield {"type": "waiting", "seconds": retry}
+            time.sleep(retry)
+        except (URLError, OSError):
+            yield {"type": "error", "category": "unavailable"}
+            return
     try:
-        with _open(_request(entry, payload, accept="text/event-stream")) as response:
+        with response:
             for line in response:
                 if not line.startswith(b"data:"):
                     continue

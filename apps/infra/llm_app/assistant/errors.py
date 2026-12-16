@@ -35,6 +35,17 @@ def _sentence(category: str, retry_after: float | None) -> str:
     return _("The AI service could not answer this request. Try again.")
 
 
+def waiting_event(seconds: float, language: str | None = None) -> dict:
+    """The stream's ``waiting`` event while the provider's per-minute limit is
+    waited out (the pane shows it in place of a Retry button)."""
+    with translation.override(language or translation.get_language()):
+        return {
+            "type": "waiting",
+            "seconds": round(seconds, 1),
+            "text": _("Please wait a moment (the AI service is busy)…"),
+        }
+
+
 def error_event(exc: TransportError, language: str | None = None) -> dict:
     """The stream's ``error`` event for ``exc``: sentence, category, Retry label."""
     with translation.override(language or translation.get_language()):

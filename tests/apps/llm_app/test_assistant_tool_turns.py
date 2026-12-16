@@ -80,10 +80,21 @@ class _GroqLike:
                 )
                 status = reply.get("status", 200)
                 self.send_response(status)
-                self.send_header("Content-Type", "application/json")
+                streamed = status == 200 and body.get("stream")
+                self.send_header(
+                    "Content-Type",
+                    "text/event-stream" if streamed else "application/json",
+                )
+                for name, value in (reply.get("headers") or {}).items():
+                    self.send_header(name, value)
                 self.end_headers()
                 if status != 200:
                     self.wfile.write(json.dumps(reply["body"]).encode())
+                    return
+                if streamed:
+                    delta = {"choices": [{"delta": {"content": reply["content"]}}]}
+                    self.wfile.write(f"data: {json.dumps(delta)}\n\n".encode())
+                    self.wfile.write(b"data: [DONE]\n\n")
                     return
                 answer = {
                     "choices": [{"message": {"role": "assistant", **reply}}],
@@ -170,11 +181,11 @@ def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
 def test_a_provider_limit_that_persists_is_told_in_the_users_language(
     demo_app, default_destination, compiled_catalogs
 ):
-    # Arrange: the provider keeps asking for a minute's wait (beyond the budget).
+    # Arrange: the provider asks for a wait beyond the 90 s budget.
     user, _project, _root = _user_project(demo_app, "turn-ja")
     replies = [
         {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
-        _rate_limited(requested=7000, wait="1m5s"),
+        _rate_limited(requested=7000, wait="1m35s"),
     ]
     with _GroqLike(replies) as provider:
         default_destination(provider.base)
@@ -194,7 +205,7 @@ def test_a_provider_limit_that_persists_is_told_in_the_users_language(
         error["retry"],
         error["retry_label"],
         "AI サービスが混み合っています" in error["message"],
-        "65" in error["message"],
+        "95" in error["message"],
         "configured AI endpoint" in error["message"],
         failed_round.status,
     ) == ("rate_limited", True, "再試行", True, True, False, "rate_limited")
@@ -552,3 +563,99 @@ def test_live_papers_cards_speak_the_users_language(compiled_catalogs):
         "数値の出典をたどる" in japanese,
         "Read the paper" in japanese,
     ) == (True, True, True, False)
+
+
+def _busy(retry_after: str | None = "0.1") -> dict:
+    """Groq's answer at its requests-per-minute limit (no token numbers)."""
+    return {
+        "status": 429,
+        "headers": {"retry-after": retry_after} if retry_after else {},
+        "body": {
+            "error": {
+                "message": "Rate limit reached for requests per minute (RPM).",
+                "type": "requests",
+                "code": "rate_limit_exceeded",
+            }
+        },
+    }
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 4: users pressed Retry on Groq's per-minute limit"
+)
+def test_a_busy_provider_is_waited_out_with_a_note_and_no_retry_button(
+    demo_app, default_destination, compiled_catalogs
+):
+    # Arrange: refused twice (retry-after), then a tool call and an answer.
+    user, _project, root = _user_project(demo_app, "turn-busy")
+    replies = [
+        _busy(),
+        _busy(),
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Figure ready."},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+
+        # Act
+        events = _turn(client, "図を作って", "turn-busy/survey")
+
+    # Assert
+    waits = [e for e in events if e["type"] == "waiting"]
+    assert (
+        len(waits),
+        {w["text"] for w in waits},
+        [e["type"] for e in events if e["type"] in ("tool_end", "chunk", "error")],
+        (root / "figures" / "fig-1.txt").exists(),
+        len(provider.requests),
+    ) == (
+        2,
+        {"少しお待ちください（混み合っています）…"},
+        ["tool_end", "chunk"],
+        True,
+        4,
+    )
+
+
+def test_a_streamed_answer_waits_out_a_busy_provider_too(environ):
+    # Arrange: the text-only path (no tools), refused twice, then streamed.
+    from apps.infra.llm_app.assistant import destinations, transport
+
+    with _GroqLike([_busy(), _busy(), {"content": "こんにちは"}]) as provider:
+        environ.set("SCITEX_APP_LLM_PROVIDER", "Busy")
+        environ.set("SCITEX_APP_LLM_MODEL", "m")
+        environ.set("SCITEX_APP_LLM_API_BASE", provider.base)
+        environ.set("SCITEX_APP_LLM_API_KEY", "k")
+        (entry,) = destinations.catalog()
+
+        # Act
+        events = list(transport.stream(entry, [{"role": "user", "content": "hi"}]))
+
+    # Assert
+    assert [e["type"] for e in events] == ["waiting", "waiting", "chunk", "done"]
+
+
+@override_settings(SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS=1)
+def test_past_the_wait_budget_the_error_offers_retry(environ):
+    # Arrange: no retry-after, so the backoff (2 s) is past a 1 s budget.
+    from apps.infra.llm_app.assistant import destinations, transport
+
+    with _GroqLike([_busy(None), {"content": "late"}]) as provider:
+        environ.set("SCITEX_APP_LLM_PROVIDER", "Busy")
+        environ.set("SCITEX_APP_LLM_MODEL", "m")
+        environ.set("SCITEX_APP_LLM_API_BASE", provider.base)
+        environ.set("SCITEX_APP_LLM_API_KEY", "k")
+        (entry,) = destinations.catalog()
+
+        # Act
+        events = list(transport.stream(entry, [{"role": "user", "content": "hi"}]))
+
+    # Assert
+    assert (events, len(provider.requests)) == (
+        [{"type": "error", "category": "rate_limited", "retry_after": None}],
+        1,
+    )
