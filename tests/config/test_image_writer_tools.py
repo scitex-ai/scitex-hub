@@ -229,10 +229,14 @@ def test_smoke_test_compiles_japanese_with_both_engines(image):
     run = _japanese_smoke_run(image)
     # Act
     found = (
-        re.search(r"\bpdflatex -interaction=nonstopmode -halt-on-error ja-pdflatex\.tex", run)
+        re.search(
+            r"\bpdflatex -interaction=nonstopmode -halt-on-error ja-pdflatex\.tex", run
+        )
         is not None,
         "\\usepackage{CJKutf8}" in run,
-        re.search(r"\bxelatex -interaction=nonstopmode -halt-on-error ja-xelatex\.tex", run)
+        re.search(
+            r"\bxelatex -interaction=nonstopmode -halt-on-error ja-xelatex\.tex", run
+        )
         is not None,
         "\\usepackage{xeCJK}" in run,
         "日本語のテスト" in run,
