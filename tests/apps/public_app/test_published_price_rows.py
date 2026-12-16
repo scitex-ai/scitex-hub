@@ -273,7 +273,7 @@ def test_the_academic_cloud_label_translates_to_japanese() -> None:
     # Act
     label = translate_dynamic(by_id["subscription-student"]["label"])
     # Assert
-    assert label == "SciTeX Cloud 学術プラン"
+    assert label == "SciTeX Cloud Pro 学術プラン"
 
 
 def test_every_catalogue_attribute_renders_as_one_phrase() -> None:
@@ -534,8 +534,8 @@ def test_table_notes_come_from_the_ssot(settings) -> None:
         for c in r["cells"]
     )
     price_row = next(r for r in rows if r.get("label") == "Price")
-    assert "$39/mo SciTeX Cloud General" in price_row["cells"][1]
-    assert "$19/mo SciTeX Cloud Academic" in price_row["cells"][1]
+    assert "$39/mo SciTeX Cloud Pro General" in price_row["cells"][1]
+    assert "$19/mo SciTeX Cloud Pro Academic" in price_row["cells"][1]
     assert price_row["code"] == "price"
     assert not any(r.get("label") == "Coupons" for r in rows)
     hot_key = next(k for k in by_label if k.startswith("Hot"))
