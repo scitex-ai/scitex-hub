@@ -41,9 +41,9 @@ def _chat_destination(service):
     return destination, config, use_connection
 
 
-def managed_entry(destination_id):
-    """``(entry, None)`` for a listed destination, else ``(None, response)``."""
-    entries = destinations.catalog()
+def managed_entry(destination_id, user=None):
+    """``(entry, None)`` for a destination listed for *user*, else ``(None, response)``."""
+    entries = destinations.catalog(user)
     if not entries:
         return None, _destination_unavailable()
     for entry in entries:
@@ -52,9 +52,9 @@ def managed_entry(destination_id):
     return None, _destination_changed()
 
 
-def managed_listing() -> dict:
-    """The destinations the pane offers; the first is the default."""
-    return {"destinations": [entry.as_dict() for entry in destinations.catalog()]}
+def managed_listing(user=None) -> dict:
+    """The destinations the pane offers *user*; the first is the default."""
+    return {"destinations": [entry.as_dict() for entry in destinations.catalog(user)]}
 
 
 def _destination_unavailable(*, status: int = 503):

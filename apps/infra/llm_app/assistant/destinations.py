@@ -13,7 +13,13 @@ at any time, e.g. Qwen on TSUBAME in prod, Groq on dev"):
 
 A key is never written into that list: ``api_key_env`` names the environment
 variable that holds it, and only ``SCITEX_*API_KEY`` names are read, so the
-list cannot point at another secret of the process. ``tools`` says the
+list cannot point at another secret of the process. ``api_key_file`` instead
+names a file inside ``SCITEX_HUB_ASSISTANT_KEY_DIR`` (default
+``/run/secrets``), read when a request is sent (a key mounted read-only).
+
+``staff_only: true`` shows an entry only to staff, plus the usernames in its
+``users`` list (test accounts): for endpoints whose terms forbid third-party
+use (TSUBAME). Every other user neither sees nor can name it. ``tools`` says the
 endpoint accepts OpenAI-style tool calls; only then does the assistant get app
 actions. An entry that does not validate is left out and logged, never sent to.
 
@@ -29,6 +35,7 @@ import logging
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from django.conf import settings
 from scitex_sdk.app import chat as sdk_chat
@@ -48,6 +55,9 @@ class AssistantDestination:
     destination: sdk_chat.ChatDestination
     api_key_env: str = ""
     tools: bool = False
+    api_key_file: str = ""
+    staff_only: bool = False
+    users: tuple = ()
 
     @property
     def id(self) -> str:
@@ -66,7 +76,25 @@ class AssistantDestination:
         return self.destination.api_base
 
     def api_key(self) -> str:
+        if self.api_key_file:
+            try:
+                return Path(self.api_key_file).read_text(encoding="utf-8").strip()
+            except OSError:
+                logger.warning("assistant destination key file is not readable")
+                return ""
         return os.getenv(self.api_key_env, "") if self.api_key_env else ""
+
+    def visible_to(self, user) -> bool:
+        """Unrestricted entries for everyone; staff-only ones for staff and ``users``."""
+        if not self.staff_only:
+            return True
+        if not getattr(user, "is_authenticated", False):
+            return False
+        return bool(
+            getattr(user, "is_staff", False)
+            or getattr(user, "is_superuser", False)
+            or getattr(user, "username", None) in self.users
+        )
 
     def as_dict(self) -> dict:
         """The public wire form: what the user is shown before sending."""
@@ -95,12 +123,29 @@ def _configured_default() -> AssistantDestination | None:
     )
 
 
+def _key_file(value) -> str:
+    """The key file's path when it lies inside the configured key directory."""
+    if not value:
+        return ""
+    base = Path(getattr(settings, "SCITEX_HUB_ASSISTANT_KEY_DIR", "/run/secrets"))
+    path = Path(str(value))
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError("api_key_file must be an absolute path")
+    if base.resolve() not in path.resolve().parents:
+        raise ValueError("api_key_file must lie in SCITEX_HUB_ASSISTANT_KEY_DIR")
+    return str(path)
+
+
 def _entry(raw) -> AssistantDestination:
     if not isinstance(raw, dict):
         raise ValueError("entry is not an object")
     key_env = str(raw.get("api_key_env") or "")
     if key_env and not _KEY_ENV.match(key_env):
         raise ValueError("api_key_env must name a SCITEX_*API_KEY variable")
+    key_file = _key_file(raw.get("api_key_file"))
+    users = raw.get("users") or ()
+    if not isinstance(users, (list, tuple)):
+        raise ValueError("users must be a list of usernames")
     destination = sdk_chat.ChatDestination(
         str(raw.get("provider") or "").strip(),
         str(raw.get("model") or "").strip(),
@@ -111,6 +156,9 @@ def _entry(raw) -> AssistantDestination:
         destination=destination,
         api_key_env=key_env,
         tools=raw.get("tools") is True,
+        api_key_file=key_file,
+        staff_only=raw.get("staff_only") is True,
+        users=tuple(str(name) for name in users),
     )
 
 
@@ -125,8 +173,11 @@ def _configured_extra() -> list:
     return list(raw) if isinstance(raw, (list, tuple)) else []
 
 
-def catalog() -> list[AssistantDestination]:
-    """Every usable destination, the default first; duplicates once."""
+def catalog(user=None) -> list[AssistantDestination]:
+    """Every destination *user* may use, the default first; duplicates once.
+
+    Without a user only unrestricted entries are listed.
+    """
     entries = []
     default = _configured_default()
     if default is not None:
@@ -138,13 +189,14 @@ def catalog() -> list[AssistantDestination]:
             logger.warning("assistant destination %d left out: %s", position, exc)
     unique = {}
     for entry in entries:
-        unique.setdefault(entry.id, entry)
+        if entry.visible_to(user):
+            unique.setdefault(entry.id, entry)
     return list(unique.values())
 
 
-def resolve(destination_id: object) -> AssistantDestination | None:
-    """The listed destination the browser named, or ``None``."""
-    for entry in catalog():
+def resolve(destination_id: object, user=None) -> AssistantDestination | None:
+    """The destination listed for *user* that the browser named, or ``None``."""
+    for entry in catalog(user):
         if entry.destination.matches(destination_id):
             return entry
     return None

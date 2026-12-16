@@ -34,6 +34,11 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 
 * Keys are never written in the list: `api_key_env` names the variable that
   holds the key, and only `SCITEX_*API_KEY` names are read.
+  Or `api_key_file` names a file inside `SCITEX_HUB_ASSISTANT_KEY_DIR`
+  (default `/run/secrets`; a key mounted read-only), read per request.
+* `"staff_only": true` lists an entry only for staff and the usernames in its
+  `"users"` list (test accounts); others neither see it nor can name it (409).
+  For endpoints whose terms forbid third-party use (TSUBAME).
 * An entry that does not validate (scheme, host, credentials in the URL, a
   key variable outside `SCITEX_*API_KEY`) is left out and logged.
 * `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,
