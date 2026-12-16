@@ -36,6 +36,17 @@ def test_any_other_uid_is_forbidden(host):
     assert reply == {"ok": False, "error": "forbidden"}
 
 
+def test_a_listed_client_uid_is_served(host):
+    # Arrange: the hub is another uid, this process is an extra client
+    import os
+
+    cfg = host.config(hub_uid=FAKE_HUB_UID, client_uids=[os.getuid()])
+    # Act
+    reply = _roundtrip(cfg, host.state(), b'{"verb": "health"}\n')
+    # Assert
+    assert reply["ok"] is True
+
+
 def test_a_malformed_request_answers_its_code(host):
     # Arrange
     cfg = host.config()

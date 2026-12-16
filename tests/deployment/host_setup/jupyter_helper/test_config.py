@@ -27,6 +27,10 @@ def test_a_complete_config_parses(host):
         {"node": "node01;rm"},
         {"uid_min": 0},
         {"surprise": 1},
+        {"client_uids": [20005]},  # an extra client inside the job uid range
+        {"client_uids": [True]},
+        {"client_uids": 0},
+        {"compute_home_root": "relative/homes"},
     ],
 )
 def test_unsafe_values_are_refused(host, overrides):
@@ -57,7 +61,6 @@ def test_a_config_writable_by_others_is_refused_when_checked(host, tmp_path):
     # Assert
     with pytest.raises(config_mod.ConfigError, match="root"):
         config_mod.load(path, check_owner=True)
-
 
 
 def test_a_missing_pids_cap_is_refused(host):

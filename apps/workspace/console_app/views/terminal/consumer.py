@@ -36,6 +36,34 @@ async def _check_broker():
         return False
 
 
+#: What a refused user reads in the terminal.
+ACCESS_MESSAGES = {
+    "none": "Access denied - no permission for this project",
+    "collaborator": (
+        "The terminal of a shared project opens for its owner only. "
+        "Open a terminal in one of your own projects."
+    ),
+}
+
+
+def terminal_access(user, project) -> str:
+    """``owner``, ``collaborator`` or ``none``. Only ``owner`` gets a shell.
+
+    A project terminal runs in the OWNER's compute allocation: the owner's
+    compute uid with the owner's whole user directory mounted, billed to the
+    owner. A collaborator's shell there would act as the owner, so it is
+    refused until a collaborator's terminal runs as their own uid with only
+    the shared project mounted (card sec1216-collaborator-terminal-runs-as-owner).
+    """
+    if not getattr(user, "is_authenticated", False):
+        return "none"
+    if user.pk == project.owner_id:
+        return "owner"
+    if project.collaborators.filter(pk=user.pk).exists():
+        return "collaborator"
+    return "none"
+
+
 # Fallback: SIGCHLD handler for direct pty.fork() mode
 def _sigchld_handler(signum, frame):
     """Reap the pty children THIS module forked, and nothing else.
@@ -149,19 +177,12 @@ class TerminalConsumer(ChannelEventsMixin, AsyncWebsocketConsumer):
                 )
 
             # Session values never confer identity: private compute requires an
-            # authenticated owner/collaborator.
-            has_access = self.user.is_authenticated and (
-                self.user == self.project.owner
-                or await asyncio.to_thread(
-                    lambda: self.user in self.project.collaborators.all()
-                )
-            )
+            # authenticated owner (see may_open_terminal for collaborators).
+            access = await asyncio.to_thread(terminal_access, self.user, self.project)
 
-            if not has_access:
+            if access != "owner":
                 await self.accept()
-                await self.send(
-                    text_data="\x1b[1;31m❌ Access denied - no permission for this project\x1b[0m\r\n"
-                )
+                await self.send(text_data=f"\x1b[1;31m❌ {ACCESS_MESSAGES[access]}\x1b[0m\r\n")
                 await self.close(code=4001)
                 return
 

@@ -95,7 +95,7 @@ def user_volumes(request) -> list[dict]:
             {
                 "key": "compute-home",
                 "label": _("Compute home"),
-                "path": str(compute_home(identity.username)),
+                "path": str(compute_home(identity.uid)),
                 # Named by tier, never by device or node: whatever a leaf
                 # shows from here is user-facing.
                 "machine": _("SciTeX compute"),

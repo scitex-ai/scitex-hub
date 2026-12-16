@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 # How long to wait for sbatch job to start running
 SBATCH_STARTUP_TIMEOUT = 60  # seconds
+SBATCH_SUBMIT_TIMEOUT = 30  # seconds
 SQUEUE_POLL_INTERVAL = 1.0  # seconds
 # After job is RUNNING, poll for apptainer instance readiness
 INSTANCE_VERIFY_TIMEOUT = 30  # seconds
@@ -224,6 +225,12 @@ class Allocation:
             bind_error = foreign_bind_error(self, script_content)
             if bind_error:
                 raise RuntimeError(bind_error)
+            if self.uid is not None:
+                from ..compute_user import wrap_script_with_dirs
+
+                script_content = wrap_script_with_dirs(
+                    script_content, [self.host_project_dir], home=self.host_user_dir
+                )
 
             # 2. Write script to shared volume (accessible by both Docker and host)
             # Docker writes here; sbatch reads from here (Docker path).
@@ -255,7 +262,9 @@ class Allocation:
                 sbatch_cmd,
                 capture_output=True,
                 text=True,
-                timeout=10,
+                # slurmctld answers slowly while it tears down a cancelled
+                # job; a client timeout does not withdraw the submission.
+                timeout=SBATCH_SUBMIT_TIMEOUT,
                 env=user_process_env(username=self.username),
             )
             if result.returncode != 0 or not result.stdout.strip():
@@ -313,7 +322,10 @@ class Allocation:
                 f"Allocation {self.allocation_id[:8]}: {self.last_error}",
                 exc_info=True,
             )
-            # A job submitted before the failure must not keep running.
+            # A job submitted before the failure must not keep running; if
+            # sbatch timed out after SLURM accepted it, find it by name.
+            if not self.job_id:
+                self._cancel_unbound_jobs()
             self._cancel_job()
             self.state = AllocationState.DEAD
             return False
@@ -345,6 +357,7 @@ class Allocation:
             project_slug=project_slug or self.project_slug,
             uid=self.uid,
             gid=self.gid,
+            home=self.host_user_dir if self.uid is not None else None,
         )
 
     def check_alive(self) -> bool:
@@ -417,6 +430,7 @@ class Allocation:
                         ],
                         self.uid,
                         self.gid,
+                        self.host_user_dir if self.uid is not None else None,
                     ),
                     capture_output=True,
                     text=True,
@@ -503,6 +517,17 @@ class Allocation:
             except Exception:
                 pass
         workload.record_ended(self)
+
+    def _cancel_unbound_jobs(self):
+        """Cancel this user's terminal jobs that no allocation tracks (lost sbatch reply)."""
+        try:
+            for job_id in self.find_existing_jobs(self.username):
+                subprocess.run(["scancel", job_id], capture_output=True, timeout=5)
+                logger.warning(
+                    f"Allocation {self.allocation_id[:8]}: cancelled untracked job {job_id}"
+                )
+        except Exception as e:
+            logger.error(f"Allocation {self.allocation_id[:8]}: orphan cleanup failed: {e}")
 
     def _cleanup_script(self):
         """Remove the temporary script file."""

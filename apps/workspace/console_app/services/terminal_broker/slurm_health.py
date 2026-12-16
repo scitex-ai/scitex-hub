@@ -428,10 +428,10 @@ def find_existing_jobs(username: str) -> list[str]:
     job_name_for_user = terminal_job_name(username)
     try:
         result = subprocess.run(
-            ["squeue", "--noheader", "--format=%i %j"],
+            ["squeue", "--noheader", "--format=%i %j", f"--name={job_name_for_user}"],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=15,
         )
         job_ids = []
         for line in result.stdout.strip().split("\n"):

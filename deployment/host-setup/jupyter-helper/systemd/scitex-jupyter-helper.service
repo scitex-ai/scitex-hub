@@ -12,6 +12,9 @@ ExecStartPre=/usr/bin/python3 -I /usr/local/libexec/scitex-jupyter-helper/scitex
 ExecStart=/usr/bin/python3 -I /usr/local/libexec/scitex-jupyter-helper/scitex-jupyter-helper serve
 RuntimeDirectory=scitex-jupyter-helper
 RuntimeDirectoryMode=0755
+# Keep the socket directory across restarts: the hub container bind-mounts it,
+# and a recreated directory would leave that mount pointing at a deleted one.
+RuntimeDirectoryPreserve=yes
 StateDirectory=scitex-jupyter-helper
 StateDirectoryMode=0700
 Restart=on-failure
@@ -23,6 +26,8 @@ ProtectSystem=strict
 # useradd/groupadd write lock and temp files in /etc and rename them into place.
 ReadWritePaths=/etc
 ReadWritePaths=/var/lib/scitex-jupyter -/opt/scitex/data/users
+# Private compute homes (config compute_home_root); a different root needs a drop-in.
+ReadWritePaths=-/var/lib/scitex-compute-homes
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

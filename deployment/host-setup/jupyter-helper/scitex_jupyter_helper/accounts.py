@@ -8,6 +8,9 @@ account that has gained a group, a shell or an unlocked password.
 
 from __future__ import annotations
 
+import os
+import stat
+
 from . import etc
 from .config import Config
 from .errors import HelperError
@@ -19,6 +22,11 @@ NOLOGIN = ("/usr/sbin/nologin", "/sbin/nologin")
 
 def account_name(uid: int) -> str:
     return f"scitex-u{uid}"
+
+
+def binding_comment(hub_username: str) -> str:
+    """The comment field records the hub user, so the binding survives lost state."""
+    return f"scitex-hub compute uid ({hub_username})"
 
 
 def _in_range(cfg: Config, uid: int) -> None:
@@ -74,22 +82,66 @@ def _create(cfg: Config, uid: int, name: str, hub_username: str) -> None:
         [
             "--system", "-u", str(uid), "-g", str(uid), "-M",
             "-d", "/nonexistent", "-s", NOLOGIN[0],
-            "-c", f"scitex-hub compute uid ({hub_username})", name,
+            "-c", binding_comment(hub_username), name,
         ],
     )  # fmt: skip
     run_ok(cfg, "passwd", ["-l", name])
 
 
+def ensure_home(cfg: Config, uid: int) -> None:
+    """Create ``<compute_home_root>/scitex-u<uid>`` (0700, uid:uid) or verify it.
+
+    An existing home must be a real directory owned by the uid (never a
+    symlink, never someone else's): anything else is refused, not repaired.
+    """
+    root = cfg.compute_home_root
+    if root is None:
+        return
+    try:
+        st = os.lstat(root)
+    except FileNotFoundError:
+        raise HelperError("bad_home_root", "missing") from None
+    if (
+        not stat.S_ISDIR(st.st_mode)
+        or st.st_uid != os.geteuid()
+        or st.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+    ):
+        raise HelperError("bad_home_root", str(root))
+    home = root / account_name(uid)
+    try:
+        os.mkdir(home, 0o700)
+    except FileExistsError:
+        st = os.lstat(home)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid != uid or st.st_gid != uid:
+            raise HelperError("home_taken", str(home)) from None
+        return
+    try:
+        os.chown(home, uid, uid, follow_symlinks=False)
+        os.chmod(home, 0o700)
+    except OSError as exc:
+        os.rmdir(home)
+        raise HelperError("home_failed", str(exc)) from None
+
+
 def ensure_identity(cfg: Config, state: State, uid: int, hub_username: str) -> str:
-    """Create or verify ``scitex-u<uid>`` and bind it to ``hub_username`` once."""
+    """Create or verify ``scitex-u<uid>`` and bind it to ``hub_username`` once.
+
+    The binding is the helper state AND the account's comment field: if the
+    state was lost, an existing account recorded for another hub user is still
+    refused (a uid is never handed to a second person).
+    """
     _in_range(cfg, uid)
     name = account_name(uid)
     with state.locked() as data:
         bound = data["identities"].get(str(uid))
         if bound is not None and bound != hub_username:
             raise HelperError("uid_bound_to_other_user", str(uid))
-        if etc.user_by_uid(cfg.etc_dir, uid) is None:
+        entry = etc.user_by_uid(cfg.etc_dir, uid)
+        if entry is None:
             _create(cfg, uid, name, hub_username)
+        elif entry.name == name and entry.comment != binding_comment(hub_username):
+            raise HelperError("uid_bound_to_other_user", str(uid))
         check_account(cfg, uid)
+        ensure_home(cfg, uid)
         data["identities"][str(uid)] = hub_username
     return name

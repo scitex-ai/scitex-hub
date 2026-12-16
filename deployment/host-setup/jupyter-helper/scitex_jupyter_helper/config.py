@@ -67,6 +67,12 @@ class Config:
     caps: Caps
     bin: dict  # name -> absolute Path of the executables the helper runs
     etc_dir: Path = Path("/etc")
+    # Peer uids served besides hub_uid: a hub whose terminal broker runs as
+    # root (it must, to submit jobs as the user) is uid 0 on the socket.
+    client_uids: tuple[int, ...] = ()
+    # Optional: ensure_identity also creates <compute_home_root>/scitex-u<uid>
+    # (0700, owned by the uid). Must be root-owned and not group/other-writable.
+    compute_home_root: Path | None = None
 
 
 BINARIES = (
@@ -122,6 +128,7 @@ def parse(data: dict) -> Config:
         "hub_uid", "hub_gid", "data_root", "dataset_root", "sessions_root",
         "state_dir", "sif_path", "sif_sha256", "uid_min", "uid_max", "gid_min",
         "gid_max", "node", "partition", "caps", "bin", "etc_dir",
+        "client_uids", "compute_home_root",
     }  # fmt: skip
     unknown = set(data) - known
     if unknown:
@@ -164,6 +171,14 @@ def parse(data: dict) -> Config:
             if k in caps_t
         },
     )
+    client_uids = data.get("client_uids", [])
+    if not isinstance(client_uids, list) or not all(
+        isinstance(u, int) and not isinstance(u, bool) and 0 <= u < 2**31
+        for u in client_uids
+    ):
+        raise ConfigError("client_uids must be a list of uids")
+    if any(uid_min <= u <= uid_max for u in client_uids):
+        raise ConfigError("client_uids must lie outside [uid_min, uid_max]")
     bin_t = data.get("bin")
     if not isinstance(bin_t, dict) or set(bin_t) != set(BINARIES):
         raise ConfigError(f"[bin] must name exactly: {', '.join(BINARIES)}")
@@ -186,6 +201,10 @@ def parse(data: dict) -> Config:
         caps=caps,
         bin=binaries,
         etc_dir=_abs_path(data, "etc_dir") if "etc_dir" in data else Path("/etc"),
+        client_uids=tuple(client_uids),
+        compute_home_root=(
+            _abs_path(data, "compute_home_root") if "compute_home_root" in data else None
+        ),
     )
 
 

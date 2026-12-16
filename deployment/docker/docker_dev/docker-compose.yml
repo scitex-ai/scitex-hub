@@ -127,6 +127,9 @@ services:
       - /var/log/slurm:/var/log/slurm
       # Mount host passwd for SLURM UID synchronization (prevents "Security violation" errors)
       - /etc/passwd:/host/etc/passwd:ro
+      # Host groups too: a compute uid is never issued over a host account or
+      # group (services/host_accounts.py, audit_compute_uids).
+      - /etc/group:/host/etc/group:ro
 
       # Explicitly exclude generated files from host mount (performance).
       # NOT /app/staticfiles: `static_volume:/app/staticfiles` above already
