@@ -5,6 +5,7 @@ Split out of views/chat.py (size); chat.py re-exports every name here.
 
 from asgiref.sync import sync_to_async
 from django.http import JsonResponse
+from django.utils import translation
 
 from apps.infra.llm_app.assistant.actions import (
     ActionContext,
@@ -39,7 +40,13 @@ async def _chat_messages(
     context = request_context(data)
     # Off the event loop: an app's page context may read the database.
     system_prompt = await sync_to_async(_build_system_prompt)(
-        context, user, can_act=can_act or bool(actions)
+        context,
+        user,
+        can_act=can_act or bool(actions),
+        # The answer follows the user's interface language; the app's own
+        # steps (the tools) replace the page's declared actions in the guide.
+        language=translation.get_language(),
+        tools_listed=entry is not None and any(a.operation for a in actions),
     )
     if can_act:
         system_prompt = await _inject_project_root(

@@ -116,6 +116,24 @@ ACTION_RULES = (
 )
 
 
+def results_note(language: str | None) -> str:
+    """Asked of the model after its tools ran: report what they produced.
+
+    Rehearsal 5: after a build, a model answered with the page's other
+    actions (and in English); the user needs what was made, from the result.
+    """
+    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
+
+    code = (language or "en").split("-")[0].lower()
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"Now answer the user in {name}: say what the steps above produced, "
+        "taken from their results: the files, links and numbers they made "
+        "(give links exactly as returned) and anything they could not do. "
+        "Do not list what else this page or app offers unless the user asked."
+    )
+
+
 def _run_in_worker(action, ctx, arguments) -> ActionResult:
     try:
         return run_action(action, ctx, arguments)
@@ -373,6 +391,7 @@ async def assistant_events(
         "SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", DEFAULT_TURN_TIMEOUT_SECONDS
     )
     steps = 0
+    noted = False  # the results note is asked for once per turn
     try:
         if confirmed is not None:
             action, arguments = confirmed
@@ -471,6 +490,11 @@ async def assistant_events(
                         "content": result.for_model(),
                     }
                 )
+            if not noted:
+                conversation.append(
+                    {"role": "system", "content": results_note(language)}
+                )
+                noted = True
         conversation.append(
             {
                 "role": "system",

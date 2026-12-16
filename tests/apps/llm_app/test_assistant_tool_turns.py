@@ -162,7 +162,7 @@ def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
         [e.get("text") for e in events if e["type"] == "chunk"],
         (root / "figures" / "fig-1.txt").exists(),
         retried["max_tokens"] < 2048,
-        retried["messages"][-1]["role"],
+        [m["role"] for m in retried["messages"]][-2:],
         "429" in logged and "rate_limit_exceeded" in logged,
         "org_secretish" in logged,
     ) == (
@@ -170,7 +170,7 @@ def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
         ["Figure ready."],
         True,
         True,
-        "tool",
+        ["tool", "system"],
         True,
         False,
     )
@@ -659,3 +659,57 @@ def test_past_the_wait_budget_the_error_offers_retry(environ):
         [{"type": "error", "category": "rate_limited", "retry_after": None}],
         1,
     )
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 5: after a build the 120B model answered in English with "
+    "the page's other actions instead of what was produced"
+)
+def test_after_a_step_the_model_is_asked_for_what_it_produced_in_the_users_language(
+    demo_app, default_destination
+):
+    # Arrange: the agent panel on the app page (Japanese UI); one step, then text.
+    user, _project, _root = _user_project(demo_app, "turn-lang")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "図を作りました。"},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+        destination = client.get(reverse("llm_app:api_current_model")).json()[
+            "destination"
+        ]
+        page = f"/apps/{PACKAGE}/?project=turn-lang/survey"
+
+        # Act
+        _stream(
+            client.post(
+                reverse("llm_app:api_chat_stream"),
+                {
+                    "prompt": "図を作って",
+                    "destination_id": destination["id"],
+                    "context": {
+                        "ctx_path": page,
+                        "ctx_title": "Demo",
+                        "page": page,
+                        "project_slug": "turn-lang/survey",
+                    },
+                },
+                content_type="application/json",
+            )
+        )
+
+    # Assert
+    first_system = provider.requests[0]["messages"][0]["content"]
+    after_step = provider.requests[1]["messages"][-1]
+    assert (
+        "Answer in Japanese" in first_system,
+        "What the user can do on this page:" in first_system,
+        after_step["role"],
+        "Now answer the user in Japanese" in after_step["content"],
+        "files, links and numbers" in after_step["content"],
+    ) == (True, False, "system", True, True)

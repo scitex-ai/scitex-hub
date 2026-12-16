@@ -67,3 +67,18 @@ describe("page controls", () => {
     expect(context).toMatchObject({ ctx_path: "/apps/seri/", page_controls: [] });
   });
 });
+
+describe("app content tabs", () => {
+  it("reads the shared content tabs (links with aria-selected) as controls", () => {
+    // Arrange
+    const doc = page(`
+      <nav><a class="stx-content-tabs__tab" href="#magazine" aria-selected="true">記事</a>
+      <a class="stx-content-tabs__tab" href="#survey" aria-selected="false">アンケート用紙から</a></nav>`);
+
+    // Act
+    const labels = pageControls(doc);
+
+    // Assert
+    expect(labels).toEqual(["記事", "アンケート用紙から"]);
+  });
+});
