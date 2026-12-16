@@ -39,7 +39,7 @@ so the person must recognise it before allowing access.
                     {% if field.is_hidden %}{{ field }}{% endif %}
                 {% endfor %}
                 <h1>
-                    {% blocktrans with name=application.name %}Allow “{{ name }}” to use SciTeX as you?{% endblocktrans %}
+                    {% blocktrans with name=application.name host=redirect_host %}Allow “{{ name }}” at {{ host }} to use SciTeX as you?{% endblocktrans %}
                 </h1>
                 <ul class="consent-facts">
                     <li>

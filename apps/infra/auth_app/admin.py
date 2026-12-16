@@ -192,7 +192,10 @@ class AccountSwitchEventAdmin(admin.ModelAdmin):
         return False
 
 
-@admin.action(description="Revoke: delete the client and every token it holds")
+@admin.action(
+    description="Revoke: delete the client and every token it holds",
+    permissions=("delete",),
+)
 def revoke_connector_clients(modeladmin, request, queryset):
     count = 0
     for client in queryset.select_related("application"):

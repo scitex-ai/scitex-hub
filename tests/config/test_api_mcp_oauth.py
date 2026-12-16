@@ -18,7 +18,7 @@ import json
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import resolve
 from django.utils import timezone
 from oauth2_provider.models import AccessToken, Application
@@ -157,7 +157,7 @@ class OAuthConnectorTest(TestCase):
 
     def test_an_access_token_lists_the_tools_its_consented_scopes_grant(self):
         # Arrange
-        token = self._token("openid hub:*:read")
+        token = self._token("openid hub:projects:read")
         # Act
         names = self._tools(token)
         # Assert
@@ -165,7 +165,7 @@ class OAuthConnectorTest(TestCase):
 
     def test_an_access_token_reaches_no_tool_beyond_its_scopes(self):
         # Arrange
-        token = self._token("hub:*:read")
+        token = self._token("hub:projects:read")
         # Act
         names = self._tools(token)
         # Assert
@@ -193,7 +193,9 @@ class OAuthConnectorTest(TestCase):
 
     def test_an_expired_access_token_is_a_401(self):
         # Arrange
-        token = self._token("hub:*:read", expires_in=-60, value="oauth-test-expired")
+        token = self._token(
+            "hub:projects:read", expires_in=-60, value="oauth-test-expired"
+        )
         # Act
         response = self._post(MCP_AUTH, _rpc("tools/list"), token)
         # Assert
@@ -201,8 +203,10 @@ class OAuthConnectorTest(TestCase):
 
     def test_a_revoked_access_token_is_a_401(self):
         # Arrange
-        token = self._token("hub:*:read", value="oauth-test-revoked")
-        AccessToken.objects.get(application=self.app, scope="hub:*:read").revoke()
+        token = self._token("hub:projects:read", value="oauth-test-revoked")
+        AccessToken.objects.get(
+            application=self.app, scope="hub:projects:read"
+        ).revoke()
         # Act
         response = self._post(MCP_AUTH, _rpc("tools/list"), token)
         # Assert
@@ -219,7 +223,7 @@ class OAuthConnectorTest(TestCase):
     def test_a_token_for_this_resource_is_accepted(self):
         # Arrange: RFC 8707 audience = the credential-only MCP route.
         token = self._token(
-            "hub:*:read",
+            "hub:projects:read",
             value="oauth-test-aud-ok",
             resource=[f"http://testserver{MCP_AUTH}"],
         )
@@ -231,7 +235,7 @@ class OAuthConnectorTest(TestCase):
     def test_a_token_for_another_resource_is_a_401(self):
         # Arrange
         token = self._token(
-            "hub:*:read",
+            "hub:projects:read",
             value="oauth-test-aud-other",
             resource=["https://elsewhere.example/api"],
         )
@@ -247,7 +251,7 @@ class OAuthConnectorTest(TestCase):
         from oauth2_provider.settings import oauth2_settings
 
         token = self._token(
-            "hub:*:read",
+            "hub:projects:read",
             value="oauth-test-aud-public",
             resource=[f"https://hub.example{MCP_AUTH}"],
         )
@@ -260,3 +264,110 @@ class OAuthConnectorTest(TestCase):
             response = self._post(MCP_AUTH, _rpc("tools/list"), token)
         # Assert
         assert response.status_code == 200
+
+
+class DelegationLimitsTest(TestCase):
+    """Which OAuth tokens act on /api/v1, and what they never do."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(username="delegating-member")
+        cls.other = User.objects.create_user(username="app-author")
+        cls.own_app = Application.objects.create(
+            name="Own tool",
+            user=cls.user,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris="https://tool.example/cb",
+        )
+        cls.member_app = Application.objects.create(
+            name="Someone's tool",
+            user=cls.other,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris="https://tool.example/cb",
+        )
+
+    def _token(self, app, scope, value, resource=None):
+        AccessToken.objects.create(
+            user=self.user,
+            application=app,
+            token=value,
+            scope=scope,
+            expires=timezone.now() + timedelta(hours=1),
+            resource=resource or [],
+        )
+        return value
+
+    def _post(self, path, body, token):
+        return Client().post(
+            path,
+            body,
+            content_type="application/json",
+            HTTP_ACCEPT=ACCEPT,
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+
+    def test_a_token_of_another_members_app_does_not_act_on_the_api(self):
+        # Arrange
+        token = self._token(self.member_app, "hub:projects:read", "deleg-member-app")
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401
+
+    @override_settings(OAUTH_API_TRUSTED_CLIENT_IDS=frozenset())
+    def test_a_staff_listed_app_acts_for_any_user(self):
+        # Arrange
+        token = self._token(self.member_app, "hub:projects:read", "deleg-listed")
+        # Act
+        with override_settings(
+            OAUTH_API_TRUSTED_CLIENT_IDS=frozenset({self.member_app.client_id})
+        ):
+            response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 200
+
+    def test_read_everything_does_not_reach_api_keys(self):
+        # Arrange
+        from apps.infra.accounts_app.services.api_oauth import delegated_grants
+
+        # Act
+        grants = delegated_grants("*:read", self.user)
+        # Assert
+        assert (
+            "hub:tokens:read" in grants,
+            "hub:spend-caps:read" in grants,
+            "hub:projects:read" in grants,
+        ) == (False, False, True)
+
+    def test_an_oauth_caller_cannot_mint_an_api_key(self):
+        # Arrange
+        token = self._token(self.own_app, "hub:tokens:write", "deleg-mint")
+        # Act
+        response = Client().post(
+            "/api/v1/hub/tokens",
+            json.dumps({"name": "minted"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+            HTTP_IDEMPOTENCY_KEY="mint-1",
+        )
+        # Assert
+        assert response.status_code in (401, 403)
+
+    def test_a_connector_token_without_a_resource_is_refused(self):
+        # Arrange
+        from apps.infra.auth_app.oauth_connectors.models import ConnectorClient
+
+        connector = Application.objects.create(
+            name="Claude",
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris="https://claude.ai/cb",
+        )
+        ConnectorClient.objects.create(application=connector)
+        token = self._token(connector, "hub:projects:read", "deleg-no-resource")
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401

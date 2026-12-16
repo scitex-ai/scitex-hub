@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.views.decorators.clickjacking import xframe_options_deny
 from django.views.decorators.csrf import csrf_exempt
 from oauth2_provider.compat import login_not_required
 from oauth2_provider.views import (
@@ -30,16 +31,51 @@ def register(request):
     return service.register(request)
 
 
-class ConnectorAuthorizationView(AuthorizationView):
-    """DOT's /oauth/authorize/, with the connector safeguards on consent.
+def _unreviewed(application, user) -> bool:
+    from apps.infra.accounts_app.services.api_oauth import is_reviewed_client
 
-    A self-registered connector always gets the consent screen (its
-    ``approval_prompt=auto`` is ignored), and the screen names the client and
-    the host it will send the person back to, flagged as not reviewed by
-    SciTeX. Every other client behaves exactly as before.
+    return application is not None and not is_reviewed_client(application, user)
+
+
+@method_decorator(xframe_options_deny, name="dispatch")
+class ConnectorAuthorizationView(AuthorizationView):
+    """DOT's /oauth/authorize/, with the safeguards on consent.
+
+    * PKCE must use S256 (a missing or ``plain`` method gets no consent form);
+    * a client SciTeX has not reviewed (a self-registered connector, or an app
+      another member registered) always gets the consent screen (its
+      ``approval_prompt=auto`` is ignored), flagged as unreviewed;
+    * the screen names the client and the host it sends the person back to;
+    * the page cannot be framed (``X-Frame-Options: DENY`` and CSP
+      ``frame-ancestors 'none'``).
     """
 
     template_name = "oauth2_provider/authorize.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        response = super().dispatch(request, *args, **kwargs)
+        response["Content-Security-Policy"] = "frame-ancestors 'none'"
+        return response
+
+    def _pkce_refusal(self, request):
+        params = request.GET if request.method == "GET" else request.POST
+        if params.get("code_challenge_method") == "S256":
+            return None
+        return self.render_to_response(
+            {
+                "error": {
+                    "error": "invalid_request",
+                    "description": "PKCE code_challenge_method must be S256",
+                }
+            },
+            status=400,
+        )
+
+    def post(self, request, *args, **kwargs):
+        refusal = self._pkce_refusal(request)
+        if refusal is not None:
+            return refusal
+        return super().post(request, *args, **kwargs)
 
     def _application(self, request):
         from oauth2_provider.models import get_application_model
@@ -50,8 +86,11 @@ class ConnectorAuthorizationView(AuthorizationView):
         return get_application_model().objects.filter(client_id=client_id).first()
 
     def get(self, request, *args, **kwargs):
+        refusal = self._pkce_refusal(request)
+        if refusal is not None:
+            return refusal
         application = self._application(request)
-        if service.is_connector(application):
+        if _unreviewed(application, request.user):
             query = request.GET.copy()
             query["approval_prompt"] = "force"
             request.GET = query
@@ -62,7 +101,7 @@ class ConnectorAuthorizationView(AuthorizationView):
         application = context.get("application")
         redirect_uri = context.get("redirect_uri") or ""
         context["redirect_host"] = urlsplit(redirect_uri).netloc
-        context["is_connector"] = service.is_connector(application)
+        context["is_connector"] = _unreviewed(application, self.request.user)
         return context
 
 
@@ -75,9 +114,14 @@ class ServerMetadataView(OAuthServerMetadataView):
 
         response = super().get(request, *args, **kwargs)
         data = json.loads(response.content)
-        data["registration_endpoint"] = _public_origin(request) + reverse(
-            "oauth-connectors-register"
-        )
+        if service.registration_enabled():
+            data["registration_endpoint"] = _public_origin(request) + reverse(
+                "oauth-connectors-register"
+            )
+        else:
+            data.pop("registration_endpoint", None)
+        # Only S256 is accepted (ConnectorAuthorizationView).
+        data["code_challenge_methods_supported"] = ["S256"]
         response.content = json.dumps(data)
         response["Content-Length"] = str(len(response.content))
         return response

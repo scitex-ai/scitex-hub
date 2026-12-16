@@ -70,15 +70,21 @@ def _refuse_hidden_app_api(request, user) -> None:
 
 def api_caller(request):
     from apps.client_ip import get_client_ip
-    from apps.infra.accounts_app.auth import resolve_api_key
+    from apps.infra.accounts_app.auth import is_bearer_throttled, resolve_api_key
 
     header = request.headers.get("Authorization", "")
     if header.startswith("Bearer "):
         raw = header[7:].strip()
-        if raw and not raw.startswith(KEY_PREFIX):
+        if (
+            raw
+            and not raw.startswith(KEY_PREFIX)
+            and not is_bearer_throttled(get_client_ip(request))
+        ):
             # An OAuth access token of a remote connector (api_oauth); one
             # that does not resolve falls through to the key lookup below,
             # which refuses it and counts the failure against the address.
+            # An address already throttled for failing bearers is not looked
+            # up at all (the key lookup refuses it the same way).
             from .api_oauth import oauth_caller
 
             caller = oauth_caller(request, _tier)

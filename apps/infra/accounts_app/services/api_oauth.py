@@ -15,6 +15,12 @@ the access token the Hub's authorization server (django-oauth-toolkit at
 
 What an OAuth client is granted is decided at consent, never by the token
 request: the token's scopes are whatever the person approved.
+
+Which clients' tokens act on ``/api/v1`` (:func:`api_client_allowed`): a
+self-registered connector, an app the token's own user registered, or an app
+staff listed in ``OAUTH_API_TRUSTED_CLIENT_IDS``. A member's app authorised
+by someone else does not. Minting API keys and setting spend caps are never
+delegated to an OAuth client (:data:`DELEGATION_EXCLUDED_RESOURCES`).
 """
 
 from __future__ import annotations
@@ -24,21 +30,37 @@ from oauth2_provider.scopes import BaseScopes
 from .api_key_scope_choices import FULL_ACCESS, scope_groups
 from .api_scopes import effective_scopes, is_v1_scope
 
+#: ``(package, resource)`` an OAuth client is never granted, even under
+#: ``*:read``: API keys (``hub:tokens``) and spend caps (``hub:spend-caps``)
+#: stay with the person's own key or browser session.
+DELEGATION_EXCLUDED_RESOURCES = frozenset({("hub", "tokens"), ("hub", "spend-caps")})
+
+
+def _delegable(scope: str) -> bool:
+    parts = scope.split(":")
+    return len(parts) != 3 or (parts[0], parts[1]) not in DELEGATION_EXCLUDED_RESOURCES
+
 
 def api_scope_choices() -> dict:
     """``{scope: label}`` of every v1 scope an OAuth client may ask for.
 
     The key page's choices for an ordinary member (so no staff-only grant),
-    without full access.
+    without full access. The key page groups them under their package; the
+    consent screen lists them flat, so a package scope's label names its
+    package ("Compute: Read jobs" vs "Datasets: Read jobs").
     """
     from django.contrib.auth.models import AnonymousUser
 
-    return {
-        choice.scope: choice.label
-        for group in scope_groups(AnonymousUser())
-        for choice in group.choices
-        if choice.scope != FULL_ACCESS
-    }
+    out = {}
+    for group in scope_groups(AnonymousUser()):
+        for choice in group.choices:
+            if choice.scope == FULL_ACCESS or not _delegable(choice.scope):
+                continue
+            package_scope = not choice.scope.startswith("*")
+            out[choice.scope] = (
+                f"{group.title}: {choice.label}" if package_scope else choice.label
+            )
+    return out
 
 
 def connector_default_scopes() -> list:
@@ -97,6 +119,53 @@ def public_origin(request) -> str:
     return request.build_absolute_uri("/").rstrip("/")
 
 
+def delegated_grants(scope_text: str, user) -> tuple:
+    """The v1 grants an OAuth token's approved scopes give on ``/api/v1``.
+
+    Only offered v1 scopes count (never ``*`` or a legacy grant such as
+    ``mcp``), and ``*:read`` becomes the explicit read scopes it stands for,
+    without the non-delegable resources.
+    """
+    offered = api_scope_choices()
+    granted = []
+    for scope in scope_text.split():
+        if scope == "*:read":
+            granted.extend(
+                s for s in offered if s.endswith(":read") and not s.startswith("*")
+            )
+        elif scope in offered and is_v1_scope(scope):
+            granted.append(scope)
+    return effective_scopes(list(dict.fromkeys(granted)), user)
+
+
+def trusted_client_ids() -> frozenset:
+    from django.conf import settings
+
+    return frozenset(getattr(settings, "OAUTH_API_TRUSTED_CLIENT_IDS", ()) or ())
+
+
+def is_reviewed_client(application, user) -> bool:
+    """Whether ``user`` may treat ``application`` as known (no warning).
+
+    True for an app staff listed, or one ``user`` registered themself; False
+    for a self-registered connector and for another member's app.
+    """
+    if application is None:
+        return False
+    if application.client_id in trusted_client_ids():
+        return True
+    if _is_connector(application):
+        return False
+    return bool(user is not None and application.user_id == getattr(user, "pk", None))
+
+
+def api_client_allowed(application, user) -> bool:
+    """Whether a token of ``application`` held by ``user`` acts on /api/v1."""
+    if application is None:
+        return False
+    return _is_connector(application) or is_reviewed_client(application, user)
+
+
 def oauth_caller(request, tier_of):
     """The ``ApiCaller`` of the request's OAuth access token, or ``None``.
 
@@ -129,19 +198,21 @@ def oauth_caller(request, tier_of):
     ):
         return None
     application = token.application
-    if application is not None and not application.is_usable(request):
+    if application is None or not application.is_usable(request):
         return None
     user = token.user
     if user is None or not user.is_active:
         return None
+    if not api_client_allowed(application, user):
+        return None
+    # A connector's token must name the resource it was issued for (RFC 8707;
+    # MCP clients send it), so it cannot be replayed against another API.
+    if _is_connector(application) and not token.resource:
+        return None
     request.user = user
-    # Only v1 scopes, and never full access: neither a legacy grant (``mcp``
-    # is full access for staff keys) nor ``*`` is offered at consent
-    # (ApiScopes), so a stored token naming one gets nothing from it.
-    granted = [s for s in token.scope.split() if is_v1_scope(s) and s != FULL_ACCESS]
     return ApiCaller(
         user=user,
-        scopes=effective_scopes(granted, user),
+        scopes=delegated_grants(token.scope, user),
         via="oauth",
         token_id=f"oauth:{getattr(application, 'client_id', '')}",
         tier=tier_of(user),
@@ -149,9 +220,14 @@ def oauth_caller(request, tier_of):
 
 
 __all__ = [
+    "DELEGATION_EXCLUDED_RESOURCES",
     "ApiScopes",
+    "api_client_allowed",
     "api_scope_choices",
+    "delegated_grants",
+    "is_reviewed_client",
     "connector_default_scopes",
     "oauth_caller",
     "public_origin",
+    "trusted_client_ids",
 ]

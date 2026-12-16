@@ -262,6 +262,11 @@ OAUTH2_PROVIDER = {
     # SCITEX_HUB_OAUTH_PKCE_EXEMPT_CLIENT_IDS; public clients never are
     # (SciTexOAuth2Validator.is_pkce_required).
     "PKCE_REQUIRED": True,
+    # PKCE "plain" is refused (S256 only; RFC 9700 2.1.1). The authorize view
+    # (auth_app.oauth_connectors) also refuses a missing method up front.
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    # A refresh token used twice revokes the whole token family (RFC 9700).
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
 }
 
 #: django-oauth-toolkit's (default) Application model, named so a Hub model can
@@ -274,8 +279,33 @@ OAUTH_CONNECTORS = {
     "per_ip_per_hour": int(
         os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_PER_IP_PER_HOUR", "10")
     ),
+    "global_per_hour": int(
+        os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_GLOBAL_PER_HOUR", "200")
+    ),
     "unused_days": int(os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_UNUSED_DAYS", "30")),
 }
+
+#: Self-registration of remote MCP connectors (/oauth/connectors/register).
+#: OFF unless the deployment turns it on.
+OAUTH_CONNECTOR_REGISTRATION_ENABLED = os.getenv(
+    "SCITEX_HUB_OAUTH_CONNECTOR_REGISTRATION", ""
+).strip().lower() in ("1", "true", "yes", "on")
+
+#: CIDRs of the tunnel peer (cloudflared) whose CF-Connecting-IP the connector
+#: registration rate limit believes; any other peer is keyed on itself.
+OAUTH_CONNECTOR_PROXY_PEERS = tuple(
+    cidr.strip()
+    for cidr in os.getenv("SCITEX_HUB_OAUTH_CONNECTOR_PROXY_PEERS", "").split(",")
+    if cidr.strip()
+)
+
+#: OAuth client ids staff reviewed: their tokens act on /api/v1 for any user,
+#: and their consent screen carries no "unreviewed" warning.
+OAUTH_API_TRUSTED_CLIENT_IDS = frozenset(
+    client_id.strip()
+    for client_id in os.getenv("SCITEX_HUB_OAUTH_API_TRUSTED_CLIENT_IDS", "").split(",")
+    if client_id.strip()
+)
 
 OAUTH_PKCE_EXEMPT_CLIENT_IDS = frozenset(
     client_id.strip()

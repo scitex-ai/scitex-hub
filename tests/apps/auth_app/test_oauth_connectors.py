@@ -85,6 +85,36 @@ def test_other_redirects_are_refused(uri):
         check_redirect_uri(uri)
 
 
+@pytest.mark.django_db
+def test_every_consent_scope_label_is_distinct():
+    # Arrange: the consent screen lists scopes flat, so two scopes with one
+    # label ("Read jobs" for compute:jobs:read and dataset:jobs:read) would
+    # read as a duplicate and hide which access is granted.
+    from apps.infra.accounts_app.services.api_oauth import api_scope_choices
+
+    labels = list(api_scope_choices().values())
+    # Act
+    duplicates = sorted({label for label in labels if labels.count(label) > 1})
+    # Assert
+    assert duplicates == []
+
+
+@pytest.mark.django_db
+def test_a_package_scope_label_names_its_package():
+    # Arrange
+    from apps.infra.accounts_app.services.api_oauth import api_scope_choices
+
+    choices = api_scope_choices()
+    # Act
+    jobs = {
+        s: choices[s]
+        for s in ("compute:jobs:read", "dataset:jobs:read")
+        if s in choices
+    }
+    # Assert
+    assert len(set(jobs.values())) == len(jobs)
+
+
 class RegistrationTest(TestCase):
     def setUp(self):
         cache.clear()
@@ -378,3 +408,124 @@ class OriginTest(TestCase):
         response = self._post("https://evil.example")
         # Assert
         assert response.status_code == 403
+
+
+class RegistrationSwitchTest(TestCase):
+    """Self-registration is OFF unless the deployment turns it on."""
+
+    def setUp(self):
+        cache.clear()
+
+    @override_settings(OAUTH_CONNECTOR_REGISTRATION_ENABLED=False)
+    def test_registration_is_refused_while_switched_off(self):
+        # Arrange / Act
+        response = _register()
+        # Assert
+        assert (response.status_code, Application.objects.count()) == (404, 0)
+
+    @override_settings(OAUTH_CONNECTOR_REGISTRATION_ENABLED=False)
+    def test_metadata_names_no_registration_endpoint_while_off(self):
+        # Arrange / Act
+        doc = Client().get("/.well-known/oauth-authorization-server/oauth").json()
+        # Assert
+        assert "registration_endpoint" not in doc
+
+    def test_the_default_setting_is_off(self):
+        # Arrange
+        from config.settings import settings_auth
+
+        # Act
+        enabled = settings_auth.OAUTH_CONNECTOR_REGISTRATION_ENABLED
+        # Assert
+        assert enabled is False
+
+    def test_metadata_advertises_only_s256(self):
+        # Arrange / Act
+        doc = Client().get("/.well-known/oauth-authorization-server/oauth").json()
+        # Assert
+        assert doc["code_challenge_methods_supported"] == ["S256"]
+
+
+class NameRulesTest(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_a_vendor_name_is_kept_on_that_vendors_host(self):
+        # Arrange / Act
+        response = _register(client_name="Claude")
+        # Assert
+        assert (response.status_code, response.json()["client_name"]) == (201, "Claude")
+
+    def test_a_vendor_name_on_another_https_host_is_refused(self):
+        # Arrange / Act
+        response = _register(
+            client_name="ChatGPT", redirect_uris=["https://elsewhere.example/cb"]
+        )
+        # Assert
+        assert response.status_code == 400
+
+    def test_a_local_app_claiming_a_vendor_is_shown_neutrally(self):
+        # Arrange / Act
+        response = _register(
+            client_name="Claude Code", redirect_uris=["http://localhost:33418/cb"]
+        )
+        # Assert
+        assert response.json()["client_name"] == "AI app on this computer"
+
+    def test_a_non_ascii_redirect_host_is_refused(self):
+        # Arrange / Act
+        response = _register(redirect_uris=["https://exämple.com/cb"])
+        # Assert
+        assert response.status_code == 400
+
+    def test_stored_redirect_uris_are_one_per_line(self):
+        # Arrange
+        uris = ["https://claude.ai/a", "https://claude.ai/b"]
+        # Act
+        client_id = _register(redirect_uris=uris).json()["client_id"]
+        # Assert
+        stored = Application.objects.get(client_id=client_id).redirect_uris
+        assert stored.split("\n") == uris
+
+
+@override_settings(OAUTH_CONNECTORS={"per_ip_per_hour": 100, "global_per_hour": 2})
+class GlobalRateLimitTest(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_the_total_hourly_cap_holds_across_addresses(self):
+        # Arrange
+        clients = [Client(REMOTE_ADDR=f"203.0.113.{i}") for i in range(1, 4)]
+        # Act
+        statuses = [_register(c).status_code for c in clients]
+        # Assert
+        assert statuses == [201, 201, 429]
+
+
+class ConsentHeadersTest(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_the_consent_page_forbids_framing_by_csp(self):
+        # Arrange
+        client_id = _register().json()["client_id"]
+        browser = Client()
+        browser.force_login(User.objects.create_user(username="csp-member"))
+        query = urlencode(
+            {
+                "response_type": "code",
+                "client_id": client_id,
+                "redirect_uri": CALLBACK,
+                "scope": "*:read",
+                "state": "s",
+                "code_challenge": CHALLENGE,
+                "code_challenge_method": "S256",
+            }
+        )
+        # Act
+        page = browser.get("/oauth/authorize/?" + query)
+        # Assert
+        assert (
+            page["X-Frame-Options"],
+            page["Content-Security-Policy"],
+        ) == ("DENY", "frame-ancestors 'none'")
