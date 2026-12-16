@@ -686,6 +686,7 @@ def test_the_new_conversation_note_is_in_the_users_language(compiled_catalogs):
     ) == (True, True, False)
 
 
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.guards(
     defect="rehearsal 5: after a build the 120B model answered in English with "
     "the page's other actions instead of what was produced"
