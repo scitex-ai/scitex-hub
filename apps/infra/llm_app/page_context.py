@@ -110,12 +110,42 @@ def guide_parts(path: str) -> tuple:
     return label, actions[:MAX_ACTIONS], others
 
 
-def guide_prompt(context: dict, *, can_act: bool = False) -> str:
-    """The whole system text for the agent panel; empty without ``ctx_path``."""
+#: Interface languages named in the system text (others are named by code).
+LANGUAGE_NAMES = {"ja": "Japanese", "en": "English"}
+
+
+def language_line(language: str | None) -> str:
+    """Which language to answer in: the user's interface language (rehearsal 5:
+    a model answered a Japanese user in English after a tool ran)."""
+    code = (language or "").split("-")[0].lower()
+    if not code:
+        return ""
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"The user's interface language is {name}. Answer in {name} unless the "
+        "user writes to you in another language."
+    )
+
+
+def guide_prompt(
+    context: dict,
+    *,
+    can_act: bool = False,
+    language: str | None = None,
+    tools_listed: bool = False,
+) -> str:
+    """The whole system text for the agent panel; empty without ``ctx_path``.
+
+    ``tools_listed``: the page's app offers its own steps as tools (listed
+    after this text), so the page's declared actions are not listed again;
+    they are the app's manual screens, not what the assistant does.
+    """
     path = _clean(context.get("ctx_path"), MAX_PATH)
     if not path.startswith("/"):
         return ""
     label, actions, others = guide_parts(path)
+    if tools_listed:
+        actions = []
     name = _page_name(_clean(context.get("ctx_title"), MAX_TITLE), label or "SciTeX")
     where = (
         name if not label or label.lower() in name.lower() else f"{name}, in {label}"
@@ -125,7 +155,14 @@ def guide_prompt(context: dict, *, can_act: bool = False) -> str:
         "user is looking at. Be brief and friendly.",
         f"The user is on: {where}.",
     ]
-    if actions:
+    if language_line(language):
+        lines.append(language_line(language))
+    if tools_listed:
+        lines.append(
+            "What the user can do on this page is the list of things you can do "
+            "with your tools, given below."
+        )
+    elif actions:
         lines.append("What the user can do on this page:")
         lines.extend(
             f"{n}. {title}: {text}" if text else f"{n}. {title}"
