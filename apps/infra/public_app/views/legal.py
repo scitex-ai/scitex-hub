@@ -20,7 +20,8 @@ Handles contact, privacy policy, terms of use, cookie policy, and the
 """
 
 from django.conf import settings
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import translation
 
 from .. import legal_v2
@@ -88,9 +89,14 @@ _V2_TITLES = {
 }
 
 
-def _render_legal_v2(request, document: str):
-    """The rewritten document (legal_v2), Japanese governing, English reference."""
+def _render_legal_v2(request, document: str, *, upcoming: bool = False):
+    """The rewritten document (legal_v2), Japanese governing, English reference.
+
+    ``upcoming`` is the public advance copy linked from the change notice: it
+    says when the text takes effect instead of carrying the staff-preview note.
+    """
     lang = legal_v2.choose_language(request)
+    enabled = getattr(settings, "LEGAL_PAGES_V2_ENABLED", False)
     return render(
         request,
         "public_app/legal/v2/page.html",
@@ -99,9 +105,36 @@ def _render_legal_v2(request, document: str):
             "lang": lang,
             "page_title": _V2_TITLES[(document, lang)],
             "body": legal_v2.render_document(document, lang),
-            "preview": not getattr(settings, "LEGAL_PAGES_V2_ENABLED", False),
+            "preview": not enabled and not upcoming,
+            "upcoming": upcoming,
+            "effective_ja": legal_v2.date_ja(legal_v2.EFFECTIVE_DATE),
+            "effective_en": legal_v2.date_en(legal_v2.EFFECTIVE_DATE),
+            "effective_iso": legal_v2.EFFECTIVE_DATE.isoformat(),
         },
     )
+
+
+def _upcoming(request, document: str, current_url_name: str):
+    """The new text for everyone, before it takes effect (linked from the notice).
+
+    Once LEGAL_PAGES_V2_ENABLED is on the new text IS the current page, so the
+    advance copy redirects there and old notice links keep working.
+    """
+    if getattr(settings, "LEGAL_PAGES_V2_ENABLED", False):
+        query = request.META.get("QUERY_STRING", "")
+        target = reverse(f"public_app:{current_url_name}")
+        return redirect(f"{target}?{query}" if query else target)
+    return _render_legal_v2(request, document, upcoming=True)
+
+
+def terms_upcoming(request):
+    """The new Terms of Use, readable before they take effect."""
+    return _upcoming(request, "terms", "terms")
+
+
+def privacy_upcoming(request):
+    """The new Privacy Policy, readable before it takes effect."""
+    return _upcoming(request, "privacy", "privacy")
 
 
 def privacy_policy(request):

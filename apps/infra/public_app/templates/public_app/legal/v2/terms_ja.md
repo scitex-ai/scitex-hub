@@ -174,4 +174,4 @@
 - 所在地: {{ company_address }}
 - メール: {{ contact_email }}
 
-附則: 本規約は {{ updated_ja }} から適用します。
+附則: 本規約は {{ effective_ja }} から適用します。

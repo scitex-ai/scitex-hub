@@ -66,6 +66,10 @@ urlpatterns = [
     ),
     path("privacy/", views.privacy_policy, name="privacy"),
     path("terms/", views.terms_of_use, name="terms"),
+    # The rewritten texts, public before they take effect (linked from the
+    # change notice mail); they redirect to the pages above once the flag flips.
+    path("terms/upcoming/", views.terms_upcoming, name="terms_upcoming"),
+    path("privacy/upcoming/", views.privacy_upcoming, name="privacy_upcoming"),
     path("cookies/", views.cookie_policy, name="cookies"),
     # 特定商取引法に基づく表記 (legally required before charging JP customers)
     path("tokushoho/", views.tokushoho, name="tokushoho"),

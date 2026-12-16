@@ -174,4 +174,4 @@ For questions about these Terms or the Service, contact:
 - Address: {{ company_address }}
 - Email: {{ contact_email }}
 
-Supplementary provision: these Terms apply from {{ updated_en }}.
+Supplementary provision: these Terms apply from {{ effective_en }}.
