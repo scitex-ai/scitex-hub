@@ -43,7 +43,10 @@ async def _chat_messages(data: dict, user, *, can_act: bool) -> list[dict]:
     from apps.infra.llm_app.page_context import log_system_text
 
     context = request_context(data)
-    system_prompt = _build_system_prompt(context, user, can_act=can_act)
+    # sync_to_async: the SERI panel prompt reads the project from the DB.
+    system_prompt = await sync_to_async(_build_system_prompt)(
+        context, user, can_act=can_act
+    )
     if can_act:
         system_prompt = await _inject_project_root(
             system_prompt, user, context.get("project_slug", "")
