@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import logging
 import os
-import subprocess
 import threading
 import time
 
@@ -78,7 +77,10 @@ def handle_env_status(broker, msg: dict) -> dict:
     elif (alloc is not None and alloc.state == AllocationState.STARTING) or (
         start and not start.get("error") and not start.get("done")
     ):
-        answer["state"] = "starting"
+        # "resuming": the previous session is still being released; the
+        # start submits once it is gone.
+        waiting = alloc is not None and getattr(alloc, "resuming", False)
+        answer["state"] = "resuming" if waiting else (start.get("phase") or "starting")
     elif not _shared_mode() and _shell_activity(broker, username):
         answer["state"] = "running"  # per-tab sessions (non-shared mode)
     return answer
@@ -125,19 +127,26 @@ def handle_env_start(broker, msg: dict) -> dict:
     with _starts_lock:
         current = _starts.get(username)
         if current and not current.get("error") and not current.get("done"):
-            return {"status": "ok", "state": "starting"}
-        _starts[username] = {"since": time.time(), "error": "", "done": False}
+            return {"status": "ok", "state": current.get("phase") or "starting"}
+        entry = {"since": time.time(), "error": "", "done": False}
+        _starts[username] = entry
+
+    def _resuming():
+        with _starts_lock:
+            entry["phase"] = "resuming"
 
     def _run():
         try:
-            _, error = ensure_allocation(broker, msg, None)
+            _, error = ensure_allocation(broker, msg, None, on_wait=_resuming)
         except Exception as exc:  # never let the thread die silently
             logger.exception("Workspace start failed")
             error = {"error": f"Startup error: {exc}"}
         with _starts_lock:
-            entry = _starts.setdefault(username, {})
+            entry["phase"] = ""
             entry["done"] = True
             entry["error"] = (error or {}).get("error", "") if error else ""
+            if _starts.get(username) is not entry:
+                return  # stopped meanwhile: that answer stands
         if error:
             logger.warning("Workspace start for a user failed: %s", error)
 
@@ -147,15 +156,13 @@ def handle_env_start(broker, msg: dict) -> dict:
 
 def _cancel_lost_jobs(username: str) -> int:
     """Cancel this user's terminal jobs the broker does not hold (squeue)."""
+    from . import _retiring
     from .slurm_health import find_existing_jobs
 
     cancelled = 0
     for job_id in find_existing_jobs(username):
-        try:
-            subprocess.run(["scancel", job_id], capture_output=True, timeout=5)
-            cancelled += 1
-        except Exception:
-            logger.exception("scancel of a lost terminal job failed")
+        _retiring.cancel(username, job_id)  # a later start waits it out
+        cancelled += 1
     return cancelled
 
 

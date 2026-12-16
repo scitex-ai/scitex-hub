@@ -28,10 +28,16 @@
     <p class="env-state env-state-{{ state }}" data-env-state>
       {% if state == "running" %}{% trans "Running" %}
       {% elif state == "starting" %}{% trans "Starting…" %}
+      {% elif state == "resuming" %}{% trans "Resuming…" %}
       {% elif state == "unavailable" %}{% trans "Not available" %}
       {% else %}{% trans "Stopped" %}{% endif %}
     </p>
     {% if state == "unavailable" %}<p class="env-hint">{{ env.message }}</p>{% endif %}
+    {% if state == "resuming" %}
+      <p class="env-hint" data-env-resuming>
+        {% trans "Your previous session is still shutting down. Your workspace starts as soon as it has; this can take a few minutes. You can leave this page." %}
+      </p>
+    {% endif %}
     {% if idle_stop_minutes %}
       <p class="env-hint">
         {% blocktrans trimmed with minutes=idle_stop_minutes %}
@@ -42,7 +48,7 @@
     {% endif %}
 
     <div class="env-actions">
-      {% if state == "running" or state == "starting" %}
+      {% if state == "running" or state == "starting" or state == "resuming" %}
         <form method="post" action="{% url 'workspace_app:stop' %}">
           {% csrf_token %}
           <button type="submit" class="env-btn env-btn-stop">{% trans "Stop" %}</button>

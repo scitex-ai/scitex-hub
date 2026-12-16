@@ -29,7 +29,8 @@
   border-color: var(--status-success, #2e7d32);
 }
 
-.env-state-starting {
+.env-state-starting,
+.env-state-resuming {
   border-color: var(--status-warning, #b26a00);
 }
 

@@ -16,11 +16,13 @@ from typing import Optional
 from apps.workspace.console_app.services.user_process_env import user_process_env
 
 from . import _alloc_workload as workload
+from . import _retiring
 
 logger = logging.getLogger(__name__)
 
 # How long to wait for sbatch job to start running
-SBATCH_STARTUP_TIMEOUT = 60  # seconds
+# A job may pend briefly while SLURM frees what a just-released job held.
+SBATCH_STARTUP_TIMEOUT = 120  # seconds
 SBATCH_SUBMIT_TIMEOUT = 30  # seconds
 SQUEUE_POLL_INTERVAL = 1.0  # seconds
 # After job is RUNNING, poll for apptainer instance readiness
@@ -102,6 +104,7 @@ class Allocation:
         self.started_at: Optional[float] = None
         self.last_error: str = ""
         self.workload_row = None  # WorkloadSession (see _alloc_workload)
+        self._sbatch_sent = False  # a submission may exist even without a reply
 
     @staticmethod
     def cleanup_stale_jobs() -> int:
@@ -258,6 +261,7 @@ class Allocation:
                 f"for {self.username}/{self.project_slug} "
                 f"(script: {docker_script_path})"
             )
+            self._sbatch_sent = True
             result = subprocess.run(
                 sbatch_cmd,
                 capture_output=True,
@@ -324,7 +328,7 @@ class Allocation:
             )
             # A job submitted before the failure must not keep running; if
             # sbatch timed out after SLURM accepted it, find it by name.
-            if not self.job_id:
+            if not self.job_id and self._sbatch_sent:
                 self._cancel_unbound_jobs()
             self._cancel_job()
             self.state = AllocationState.DEAD
@@ -447,7 +451,7 @@ class Allocation:
                     return True
             except Exception:
                 pass
-            if not self.check_alive():
+            if _retiring.job_has_ended(self.job_id):
                 return False
             time.sleep(INSTANCE_VERIFY_INTERVAL)
 
@@ -488,7 +492,13 @@ class Allocation:
                     last_state = state
                 if state == "RUNNING":
                     return True
-                if not state or state in ("FAILED", "CANCELLED", "TIMEOUT"):
+                # An empty answer means gone only when squeue succeeded; a
+                # slow controller's error is "unknown", so keep polling.
+                if (not state and result.returncode == 0) or state in (
+                    "FAILED",
+                    "CANCELLED",
+                    "TIMEOUT",
+                ):
                     return False
             except Exception:
                 pass
@@ -506,28 +516,20 @@ class Allocation:
         return False
 
     def _cancel_job(self):
-        """Cancel the SLURM job and close its WorkloadSession row."""
+        """Cancel the SLURM job and close its WorkloadSession row. The job is
+        retiring until SLURM releases it; a start meanwhile waits for it."""
         if self.job_id:
-            try:
-                subprocess.run(
-                    ["scancel", self.job_id],
-                    capture_output=True,
-                    timeout=5,
-                )
-            except Exception:
-                pass
+            _retiring.cancel(self.username, self.job_id)
         workload.record_ended(self)
 
     def _cancel_unbound_jobs(self):
-        """Cancel this user's terminal jobs that no allocation tracks (lost sbatch reply)."""
-        try:
-            for job_id in self.find_existing_jobs(self.username):
-                subprocess.run(["scancel", job_id], capture_output=True, timeout=5)
-                logger.warning(
-                    f"Allocation {self.allocation_id[:8]}: cancelled untracked job {job_id}"
-                )
-        except Exception as e:
-            logger.error(f"Allocation {self.allocation_id[:8]}: orphan cleanup failed: {e}")
+        """A lost sbatch reply: SLURM may accept the submission after the
+        client gave up, so cancel whatever job of this user appears."""
+        cancelled = _retiring.sweep_unbound(self.username)
+        if cancelled:
+            logger.warning(
+                f"Allocation {self.allocation_id[:8]}: cancelled untracked job(s) {cancelled}"
+            )
 
     def _cleanup_script(self):
         """Remove the temporary script file."""

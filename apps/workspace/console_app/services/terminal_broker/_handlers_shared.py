@@ -13,7 +13,6 @@ Both are re-exported here so broker.py and tests keep their import paths.
 import base64
 import logging
 import socket
-import subprocess
 import threading
 import time
 import uuid
@@ -21,6 +20,7 @@ from pathlib import Path
 
 from apps.workspace.console_app.views.terminal.config import SLURM_TIME_LIMIT_SECONDS
 
+from . import _retiring
 from ._alloc_cooldown import _get_cooldown, _hard_fail_info
 from ._handler_utils import send_state
 from ._paths import broker_user_data_root
@@ -232,14 +232,19 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
     return {"status": "ok", "session_id": shell_id}
 
 
-def ensure_allocation(broker, msg: dict, client):
+def ensure_allocation(broker, msg: dict, client, on_wait=None):
     """Return ``(allocation, None)`` once the user's allocation is READY, or
     ``(None, error_answer)``.
 
     One allocation per user. A new allocation is put into the index while it
     is STARTING, so a terminal tab and the Workspace page that start at the
     same time wait for one sbatch instead of racing two. ``client`` may be
-    None (the Workspace page starts without a terminal attached)."""
+    None (the Workspace page starts without a terminal attached).
+
+    A start right after a stop first waits until SLURM has released the
+    previous job (``_retiring.settle``; ``on_wait`` is called when it has to
+    wait), then attaches to a live job or submits exactly one. A stop during
+    that wait withdraws the start; nothing is submitted."""
     username = msg["username"]
     project_slug = msg["project_slug"]
     alloc_key = (username,)
@@ -249,8 +254,9 @@ def ensure_allocation(broker, msg: dict, client):
         alloc = broker.allocations.get(alloc_id) if alloc_id else None
 
     if alloc is not None and alloc.state == AllocationState.STARTING:
-        # Another tab is already starting this allocation — wait
-        deadline = time.time() + 120
+        # Another tab is already starting this allocation — wait (it may
+        # first wait for the previous session to be released).
+        deadline = time.time() + _retiring.SETTLE_TIMEOUT + 180
         while time.time() < deadline and alloc.state == AllocationState.STARTING:
             time.sleep(1)
         if alloc.state != AllocationState.READY:
@@ -276,11 +282,6 @@ def ensure_allocation(broker, msg: dict, client):
                 "error": f"{last_reason} (retrying in {wait}s)",
             }
 
-    # Wait for node to be ready (waits for daemon recovery if needed)
-    node_ready, node_err = _wait_for_node_or_fail(broker, client, alloc_key)
-    if not node_ready:
-        return None, {"status": "error", "error": node_err, "transient": True}
-
     alloc = Allocation(
         username=username,
         project_slug=project_slug,
@@ -299,22 +300,48 @@ def ensure_allocation(broker, msg: dict, client):
             broker.allocations[alloc.allocation_id] = alloc
             broker.alloc_index[alloc_key] = alloc.allocation_id
     if alloc is None:
-        return ensure_allocation(broker, msg, client)
+        return ensure_allocation(broker, msg, client, on_wait)
     if client is not None:
         send_state(broker, client, "", "allocation_starting")
+
+    def _drop():
+        with broker.lock:
+            if broker.alloc_index.get(alloc_key) == alloc.allocation_id:
+                broker.alloc_index.pop(alloc_key, None)
+            broker.allocations.pop(alloc.allocation_id, None)
 
     def _fail(reason: str):
         existing = _hard_fail_info.get(alloc_key)
         fail_count = (existing[2] + 1) if existing else 0
         _hard_fail_info[alloc_key] = (time.time(), reason, fail_count)
-        with broker.lock:
-            if broker.alloc_index.get(alloc_key) == alloc.allocation_id:
-                broker.alloc_index.pop(alloc_key, None)
-            broker.allocations.pop(alloc.allocation_id, None)
+        _drop()
         return None, {"status": "error", "error": reason}
 
-    # Check squeue for existing jobs before submitting new sbatch
-    existing_jobs = Allocation.find_existing_jobs(username)
+    def _still_wanted() -> bool:
+        with broker.lock:
+            return broker.alloc_index.get(alloc_key) == alloc.allocation_id
+
+    # 1. The previous session first: never attach to a job that is being
+    #    released, never submit beside it. Not a hard failure if it times out.
+    def _waiting():
+        alloc.resuming = True  # whoever started it, the page says "Resuming"
+        if on_wait is not None:
+            on_wait()
+
+    existing_jobs, settle_error = _retiring.settle(
+        username, on_wait=_waiting, keep_waiting=_still_wanted
+    )
+    if existing_jobs is None:
+        _drop()
+        return None, {"status": "error", "error": settle_error, "transient": True}
+
+    # 2. Wait for node to be ready (waits for daemon recovery if needed)
+    node_ready, node_err = _wait_for_node_or_fail(broker, client, alloc_key)
+    if not node_ready:
+        _drop()
+        return None, {"status": "error", "error": node_err, "transient": True}
+
+    # 3. Attach to the live job, or submit exactly one.
     if len(existing_jobs) > 1:
         logger.error(
             f"Multiple SLURM terminal jobs for {username}: {existing_jobs}. "
@@ -322,10 +349,7 @@ def ensure_allocation(broker, msg: dict, client):
         )
         # Cancel all but the first, then attach to the first
         for extra_jid in existing_jobs[1:]:
-            try:
-                subprocess.run(["scancel", extra_jid], capture_output=True, timeout=5)
-            except Exception:
-                pass
+            _retiring.cancel(username, extra_jid)
 
     if existing_jobs:
         # Attach to existing job instead of creating duplicate

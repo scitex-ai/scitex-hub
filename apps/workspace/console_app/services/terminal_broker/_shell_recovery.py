@@ -14,7 +14,6 @@ import time
 from . import _alloc_workload
 from ._alloc_cooldown import _get_cooldown, _hard_fail_info
 from ._handler_utils import respawn_pty, send_state
-from .allocation import Allocation
 from .session import SessionState
 from .shell import MAX_RESPAWNS as SHELL_MAX_RESPAWNS
 
@@ -122,40 +121,37 @@ def _auto_recover_allocation(
 
     send_state(broker, client, pty_id, "allocation_recovering")
 
-    new_alloc = Allocation(
-        username=old_alloc.username,
-        project_slug=old_alloc.project_slug,
-        container_path=old_alloc.container_path,
-        host_user_dir=old_alloc.host_user_dir,
-        host_project_dir=old_alloc.host_project_dir,
-        time_limit_seconds=old_alloc.time_limit_seconds,
+    # Through ensure_allocation: shells of one user recover into ONE new
+    # allocation (the index makes the others wait), and the start first waits
+    # for the dead job to be released instead of attaching to it.
+    from ._handlers_shared import ensure_allocation
+
+    with broker.lock:
+        if broker.alloc_index.get(alloc_key) == old_alloc.allocation_id:
+            broker.alloc_index.pop(alloc_key, None)
+        broker.allocations.pop(old_alloc.allocation_id, None)
+    new_alloc, error = ensure_allocation(
+        broker,
+        {
+            "username": old_alloc.username,
+            "project_slug": old_alloc.project_slug,
+            "container_path": old_alloc.container_path,
+            "user_data_dir": str(old_alloc.host_user_dir),
+            "project_dir": str(old_alloc.host_project_dir),
+        },
+        client,
     )
-
-    # Check squeue for existing jobs before submitting new sbatch
-    existing_jobs = Allocation.find_existing_jobs(old_alloc.username)
-    if existing_jobs:
-        started = new_alloc.attach_to_existing(existing_jobs[0])
-    else:
-        started = new_alloc.start()
-
-    if not started:
-        reason = new_alloc.last_error or "Could not restart environment"
-        existing = _hard_fail_info.get(alloc_key)
-        fail_count = (existing[2] + 1) if existing else 0
-        _hard_fail_info[alloc_key] = (time.time(), reason, fail_count)
+    if error is not None:
         send_state(
             broker,
             client,
             pty_id,
             "dead",
-            extra={"reason": reason},
+            extra={"reason": error.get("error") or "Could not restart environment"},
         )
         return
 
     with broker.lock:
-        broker.allocations[new_alloc.allocation_id] = new_alloc
-        broker.alloc_index[alloc_key] = new_alloc.allocation_id
-        _hard_fail_info.pop(alloc_key, None)
         shell.allocation_id = new_alloc.allocation_id
         shell.command = new_alloc.get_shell_command(project_slug=old_alloc.project_slug)
         shell.spawn_count = 0
