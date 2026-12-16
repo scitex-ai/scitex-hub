@@ -526,3 +526,29 @@ def test_a_result_names_its_same_site_page_or_file_as_the_steps_link(data, link)
 
     # Assert
     assert found == link
+
+
+@pytest.mark.django_db(transaction=True)
+def test_live_papers_cards_speak_the_users_language(compiled_catalogs):
+    # Arrange: the Live Paper page, whose cards are its manifest actions.
+    from django.contrib.auth.models import User
+
+    client = Client()
+    client.force_login(User.objects.create_user("lp-cards"))
+    page = {"embed": "1", "ctx_path": "/apps/live-paper/", "ctx_title": "Live Paper"}
+
+    # Act (the language a request activates is put back for later tests)
+    from django.utils import translation
+
+    with translation.override("en"):
+        english = client.get("/chat/", page).content.decode()
+        client.cookies["django_language"] = "ja"
+        japanese = client.get("/chat/", page).content.decode()
+
+    # Assert
+    assert (
+        "Read the paper" in english,
+        "論文を読む" in japanese,
+        "数値の出典をたどる" in japanese,
+        "Read the paper" in japanese,
+    ) == (True, True, True, False)
