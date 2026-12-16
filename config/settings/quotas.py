@@ -58,6 +58,10 @@ SLURM_QUOTAS = {
         "SCITEX_HUB_SLURM_INTERACTIVE_PARTITION",
         get_str("SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_PARTITION", "compute"),
     ),
+    # Pin interactive allocations to these node(s) (sbatch --nodelist), for a
+    # cluster whose user storage or compute accounts exist only on some nodes
+    # (the JupyterLab helper's ``node`` is the same idea). Empty: any node.
+    "interactive_nodelist": get_str("SCITEX_HUB_SLURM_INTERACTIVE_NODELIST", ""),
     "interactive_time_limit": get_str(
         "SCITEX_HUB_SLURM_INTERACTIVE_TIME_LIMIT",
         get_str("SCITEX_HUB_QUOTA_SLURM_INTERACTIVE_TIME_LIMIT", "04:00:00"),

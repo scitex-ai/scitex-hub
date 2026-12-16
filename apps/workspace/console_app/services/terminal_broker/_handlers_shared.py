@@ -36,6 +36,7 @@ __all__ = [
     "handle_restart_shared",
     "handle_stop_allocation",
     "stop_all_allocations",
+    "ensure_allocation",
 ]
 
 
@@ -75,7 +76,6 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
     project_slug = msg["project_slug"]
     screen_session = msg.get("screen_session", "scitex-0")
     shell_key = (username, screen_session)
-    alloc_key = (username,)  # 1 allocation per user, not per project
 
     # 0. Resolve model provider SERVER-SIDE (registry validation + API-key
     # lookup from the encrypted llm_app store) BEFORE any allocation work.
@@ -144,92 +144,9 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
             return {"status": "ok", "session_id": existing_shell_id}
 
     # 2. Get or create allocation
-    with broker.lock:
-        alloc_id = broker.alloc_index.get(alloc_key)
-        alloc = broker.allocations.get(alloc_id) if alloc_id else None
-
-    if not alloc or alloc.state == AllocationState.DEAD:
-        # Cooldown: only for hard failures (node DOWN, SLURM not installed)
-        last_info = _hard_fail_info.get(alloc_key)
-        if last_info:
-            last_fail, last_reason, fail_count = last_info
-            cooldown = _get_cooldown(fail_count)
-            elapsed = time.time() - last_fail
-            if elapsed < cooldown:
-                wait = int(cooldown - elapsed)
-                return {
-                    "status": "error",
-                    "error": f"{last_reason} (retrying in {wait}s)",
-                }
-
-        # Wait for node to be ready (waits for daemon recovery if needed)
-        node_ready, node_err = _wait_for_node_or_fail(broker, client, alloc_key)
-        if not node_ready:
-            return {
-                "status": "error",
-                "error": node_err,
-                "transient": True,
-            }
-
-        alloc = Allocation(
-            username=username,
-            project_slug=project_slug,
-            container_path=msg["container_path"],
-            host_user_dir=Path(msg["user_data_dir"]),
-            host_project_dir=Path(msg["project_dir"]),
-            time_limit_seconds=SLURM_TIME_LIMIT_SECONDS,
-        )
-        send_state(broker, client, "", "allocation_starting")
-
-        # Check squeue for existing jobs before submitting new sbatch
-        existing_jobs = Allocation.find_existing_jobs(username)
-        if len(existing_jobs) > 1:
-            logger.error(
-                f"Multiple SLURM terminal jobs for {username}: {existing_jobs}. "
-                f"This should not happen — cancelling extras."
-            )
-            # Cancel all but the first, then attach to the first
-            for extra_jid in existing_jobs[1:]:
-                try:
-                    subprocess.run(
-                        ["scancel", extra_jid], capture_output=True, timeout=5
-                    )
-                except Exception:
-                    pass
-
-        if existing_jobs:
-            # Attach to existing job instead of creating duplicate
-            logger.info(
-                f"Found existing SLURM job {existing_jobs[0]} for {username}, attaching"
-            )
-            if not alloc.attach_to_existing(existing_jobs[0]):
-                reason = alloc.last_error or "Failed to attach to existing environment"
-                existing = _hard_fail_info.get(alloc_key)
-                fail_count = (existing[2] + 1) if existing else 0
-                _hard_fail_info[alloc_key] = (time.time(), reason, fail_count)
-                return {"status": "error", "error": reason}
-        elif not alloc.start():
-            reason = alloc.last_error or "Failed to start computing environment"
-            existing = _hard_fail_info.get(alloc_key)
-            fail_count = (existing[2] + 1) if existing else 0
-            _hard_fail_info[alloc_key] = (time.time(), reason, fail_count)
-            return {"status": "error", "error": reason}
-
-        with broker.lock:
-            broker.allocations[alloc.allocation_id] = alloc
-            broker.alloc_index[alloc_key] = alloc.allocation_id
-            _hard_fail_info.pop(alloc_key, None)  # clear cooldown on success
-
-    elif alloc.state == AllocationState.STARTING:
-        # Another tab is already starting this allocation — wait
-        deadline = time.time() + 60
-        while time.time() < deadline and alloc.state == AllocationState.STARTING:
-            time.sleep(1)
-        if alloc.state != AllocationState.READY:
-            return {
-                "status": "error",
-                "error": "Environment startup timed out, please retry",
-            }
+    alloc, error = ensure_allocation(broker, msg, client)
+    if error is not None:
+        return error
 
     # 3. Spawn shell inside allocation. Resolve broker-visible project_dir so
     # BasePTY chdirs to the project root before fork (falls back to HOME → /tmp
@@ -313,6 +230,122 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
         broker.shell_index[shell_key] = shell_id
 
     return {"status": "ok", "session_id": shell_id}
+
+
+def ensure_allocation(broker, msg: dict, client):
+    """Return ``(allocation, None)`` once the user's allocation is READY, or
+    ``(None, error_answer)``.
+
+    One allocation per user. A new allocation is put into the index while it
+    is STARTING, so a terminal tab and the Workspace page that start at the
+    same time wait for one sbatch instead of racing two. ``client`` may be
+    None (the Workspace page starts without a terminal attached)."""
+    username = msg["username"]
+    project_slug = msg["project_slug"]
+    alloc_key = (username,)
+
+    with broker.lock:
+        alloc_id = broker.alloc_index.get(alloc_key)
+        alloc = broker.allocations.get(alloc_id) if alloc_id else None
+
+    if alloc is not None and alloc.state == AllocationState.STARTING:
+        # Another tab is already starting this allocation — wait
+        deadline = time.time() + 120
+        while time.time() < deadline and alloc.state == AllocationState.STARTING:
+            time.sleep(1)
+        if alloc.state != AllocationState.READY:
+            return None, {
+                "status": "error",
+                "error": "Environment startup timed out, please retry",
+            }
+        return alloc, None
+
+    if alloc is not None and alloc.state == AllocationState.READY:
+        return alloc, None
+
+    # Cooldown: only for hard failures (node DOWN, SLURM not installed)
+    last_info = _hard_fail_info.get(alloc_key)
+    if last_info:
+        last_fail, last_reason, fail_count = last_info
+        cooldown = _get_cooldown(fail_count)
+        elapsed = time.time() - last_fail
+        if elapsed < cooldown:
+            wait = int(cooldown - elapsed)
+            return None, {
+                "status": "error",
+                "error": f"{last_reason} (retrying in {wait}s)",
+            }
+
+    # Wait for node to be ready (waits for daemon recovery if needed)
+    node_ready, node_err = _wait_for_node_or_fail(broker, client, alloc_key)
+    if not node_ready:
+        return None, {"status": "error", "error": node_err, "transient": True}
+
+    alloc = Allocation(
+        username=username,
+        project_slug=project_slug,
+        container_path=msg["container_path"],
+        host_user_dir=Path(msg["user_data_dir"]),
+        host_project_dir=Path(msg["project_dir"]),
+        time_limit_seconds=SLURM_TIME_LIMIT_SECONDS,
+    )
+    alloc.state = AllocationState.STARTING
+    with broker.lock:
+        racing_id = broker.alloc_index.get(alloc_key)
+        racing = broker.allocations.get(racing_id) if racing_id else None
+        if racing is not None and racing.state != AllocationState.DEAD:
+            alloc = None  # someone else registered one first; use theirs
+        else:
+            broker.allocations[alloc.allocation_id] = alloc
+            broker.alloc_index[alloc_key] = alloc.allocation_id
+    if alloc is None:
+        return ensure_allocation(broker, msg, client)
+    if client is not None:
+        send_state(broker, client, "", "allocation_starting")
+
+    def _fail(reason: str):
+        existing = _hard_fail_info.get(alloc_key)
+        fail_count = (existing[2] + 1) if existing else 0
+        _hard_fail_info[alloc_key] = (time.time(), reason, fail_count)
+        with broker.lock:
+            if broker.alloc_index.get(alloc_key) == alloc.allocation_id:
+                broker.alloc_index.pop(alloc_key, None)
+            broker.allocations.pop(alloc.allocation_id, None)
+        return None, {"status": "error", "error": reason}
+
+    # Check squeue for existing jobs before submitting new sbatch
+    existing_jobs = Allocation.find_existing_jobs(username)
+    if len(existing_jobs) > 1:
+        logger.error(
+            f"Multiple SLURM terminal jobs for {username}: {existing_jobs}. "
+            f"This should not happen — cancelling extras."
+        )
+        # Cancel all but the first, then attach to the first
+        for extra_jid in existing_jobs[1:]:
+            try:
+                subprocess.run(["scancel", extra_jid], capture_output=True, timeout=5)
+            except Exception:
+                pass
+
+    if existing_jobs:
+        # Attach to existing job instead of creating duplicate
+        logger.info(
+            f"Found existing SLURM job {existing_jobs[0]} for {username}, attaching"
+        )
+        if not alloc.attach_to_existing(existing_jobs[0]):
+            return _fail(alloc.last_error or "Failed to attach to existing environment")
+    elif not alloc.start():
+        return _fail(alloc.last_error or "Failed to start computing environment")
+
+    alloc.state = AllocationState.READY  # start()/attach returned True: ready
+    _hard_fail_info.pop(alloc_key, None)  # clear cooldown on success
+    with broker.lock:
+        still_wanted = broker.alloc_index.get(alloc_key) == alloc.allocation_id
+    if not still_wanted:
+        # Stopped while it was starting: do not leave the job running.
+        alloc.stop()
+        return None, {"status": "error", "error": "Stopped while starting"}
+    return alloc, None
 
 
 def handle_stop_allocation(broker, msg: dict) -> dict:
