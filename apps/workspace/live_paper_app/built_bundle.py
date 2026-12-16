@@ -35,7 +35,9 @@ BUILT_BUNDLE_RELPATH = ".scitex/live_paper/bundle"
 AUTHOR_BUNDLE_RELPATH = "data/live_paper/bundle"
 #: Bundles an author placed by hand: the research template's, or a bundle
 #: laid out at the project root. Either one is shown as is, never rebuilt.
-AUTHOR_BUNDLES = (AUTHOR_BUNDLE_RELPATH, ".")
+#: Writer-published bundle (SERI and other Writer flows), kept under .scitex.
+WRITER_BUNDLE_RELPATH = ".scitex/writer/live-paper/bundle"
+AUTHOR_BUNDLES = (WRITER_BUNDLE_RELPATH, AUTHOR_BUNDLE_RELPATH, ".")
 
 
 class NotCompiled(Exception):

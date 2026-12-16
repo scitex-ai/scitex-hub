@@ -25,6 +25,7 @@ from .paper_version import version_context
 from .built_bundle import (
     AUTHOR_BUNDLE_RELPATH,
     BUILT_BUNDLE_RELPATH,
+    WRITER_BUNDLE_RELPATH,
     NotCompiled,
     refresh_built_bundle,
     writer_url,
@@ -131,14 +132,9 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 "project_app:detail", kwargs=project
             )
 
-        author_bundle = Path(AUTHOR_BUNDLE_RELPATH)
-        source_prefix = (
-            author_bundle
-            if resolved == Path(access.root).resolve() / author_bundle
-            else Path()
-        )
         request.live_paper_evidence_links = project_evidence_links(
-            project, source_prefix=source_prefix
+            project,
+            source_prefix=authored_bundle_prefix(resolved, Path(access.root)),
         )
         request.live_paper_open_with_url = reverse("api-hub_artifact_openers_list")
     return BundleContext(
@@ -201,10 +197,32 @@ def project_evidence_links(project: dict, *, source_prefix: Path = Path()):
     return evidence_links
 
 
-#: Where a project keeps its Live Paper bundle, most specific first. The
-#: research template's ``make live-paper-build`` writes the first; a bundle
-#: placed at the project root (manuscript + claims.json) is the second.
-BUNDLE_LOCATIONS = (AUTHOR_BUNDLE_RELPATH, BUILT_BUNDLE_RELPATH, ".")
+def authored_bundle_prefix(resolved: Path, root: Path) -> Path:
+    """The project-relative folder of an authored bundle at ``resolved``.
+
+    Authored bundles (Writer's under ``.scitex/writer/live-paper``, or the
+    research template's ``data/live_paper``) name their source files relative
+    to the bundle directory, so evidence links need this prefix to open the
+    project file. Any other bundle names files from the project root.
+    """
+    root = root.resolve()
+    for relpath in (WRITER_BUNDLE_RELPATH, AUTHOR_BUNDLE_RELPATH):
+        if resolved == root / relpath:
+            return Path(relpath)
+    return Path()
+
+
+#: Where a project keeps its Live Paper bundle, most specific first: the one
+#: Writer publishes (SERI and other Writer flows), the research template's
+#: ``make live-paper-build`` output, the one built here from the compiled
+#: manuscript, then a bundle placed at the project root (manuscript +
+#: claims.json). Keep in step with scitex_live_paper.project_bundle.
+BUNDLE_LOCATIONS = (
+    WRITER_BUNDLE_RELPATH,
+    AUTHOR_BUNDLE_RELPATH,
+    BUILT_BUNDLE_RELPATH,
+    ".",
+)
 
 
 def _refresh_project_bundle(request, access) -> None:
