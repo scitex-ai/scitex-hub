@@ -113,6 +113,7 @@ def scitex_version(request):
     package = get_hub_package_metadata()
     return {
         "SCITEX_HUB_VERSION": package["version"],
+        "SCITEX_HUB_PUBLIC_VERSION": package["public_version"],
         "SCITEX_HUB_DESCRIPTION": package["description"],
     }
 
