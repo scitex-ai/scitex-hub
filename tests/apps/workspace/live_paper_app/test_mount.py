@@ -378,3 +378,21 @@ def test_a_writer_published_bundle_opens_first_with_the_project_as_resource_root
         "/bundle-reader/selected/blob/.scitex/writer/live-paper/bundle/data/gdp.csv",
         root,
     )
+
+
+def test_live_check_triggers_default_to_open_visible_and_manual_without_polling():
+    # Arrange
+    from apps.workspace.live_paper_app.mount import live_check_triggers
+
+    # Act
+    default = live_check_triggers()
+    with override_settings(
+        SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS="visible, bogus,visible,manual"
+    ):
+        configured = live_check_triggers()
+
+    # Assert: no interval unless configured; unknown names dropped.
+    assert (default, configured) == (
+        ("open", "visible", "manual"),
+        ("visible", "manual"),
+    )

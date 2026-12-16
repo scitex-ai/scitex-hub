@@ -185,6 +185,11 @@ def live_check_context(request, project_root) -> dict:
     * ``live_url`` / ``rebuild_url``: an app that built the bundle (SERI's
       articles) links to the reader with these query parameters; they must be
       same-site ``/apps/...`` paths. Generic: any app may supply them.
+    * ``live_check_triggers``: when the reader re-checks (operator,
+      2026-12-17): on open, when the tab becomes visible or focused, and on
+      the reader's 再確認 button - no fixed-interval poll. Hashing is
+      mtime-gated, so these checks are cheap. Setting
+      ``SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS`` (default ``open,visible,manual``).
 
     Keys the installed Live Paper does not know are left out, so an older
     reader keeps working.
@@ -197,7 +202,21 @@ def live_check_context(request, project_root) -> dict:
         value = request.GET.get(key, "")
         if key in known and value and _same_site_app_path(value):
             context[key] = value
+    if "live_check_triggers" in known:
+        context["live_check_triggers"] = live_check_triggers()
     return context
+
+
+def live_check_triggers() -> tuple[str, ...]:
+    """The configured re-check triggers, known names only."""
+    from django.conf import settings
+
+    allowed = ("open", "visible", "manual", "interval")
+    raw = getattr(
+        settings, "SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS", "open,visible,manual"
+    )
+    chosen = [t.strip() for t in str(raw).split(",") if t.strip() in allowed]
+    return tuple(dict.fromkeys(chosen)) or ("open", "visible", "manual")
 
 
 def _authorized_project_root(request, bundle_dir: Path):
