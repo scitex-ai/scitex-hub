@@ -105,9 +105,13 @@ def check_metadata(data) -> dict:
     response_types = data.get("response_types", ["code"])
     if response_types != ["code"]:
         raise Refused("invalid_client_metadata", "only response_type code is offered")
-    method = data.get("token_endpoint_auth_method", "none")
-    if method != "none":
-        # A self-registered client cannot keep a secret we could trust.
+    # Absent means public (RFC 7591 lets the server choose); anything named
+    # other than "none" is refused: a self-registered client cannot keep a
+    # secret we could trust.
+    if (
+        "token_endpoint_auth_method" in data
+        and data["token_endpoint_auth_method"] != "none"
+    ):
         raise Refused(
             "invalid_client_metadata",
             "connectors register as public clients: token_endpoint_auth_method none",
