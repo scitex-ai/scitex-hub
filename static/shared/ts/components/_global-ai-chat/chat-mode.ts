@@ -57,6 +57,12 @@ export interface ChatModeRefs {
   sketchBtn: HTMLButtonElement | null;
 }
 
+/** The page's translated sentence for a conversation that starts afresh. */
+export function contextChangedText(doc: Document = document): string {
+  const text = doc.querySelector("[data-ai-context-changed]")?.textContent?.trim();
+  return text || "The AI model or project changed, so a new conversation starts here.";
+}
+
 export class AIPanelChatMode {
   private messagesEl: HTMLElement | null = null;
   private inputEl: HTMLTextAreaElement | null = null;
@@ -256,7 +262,7 @@ export class AIPanelChatMode {
     setTimeout(show, 350);
   }
 
-  createMsgEl(role: "user" | "assistant" | "error"): HTMLElement {
+  createMsgEl(role: "user" | "assistant" | "error" | "note"): HTMLElement {
     const el = document.createElement("div");
     el.className = `stx-shell-ai-msg ${role}`;
     this.messagesEl?.appendChild(el);
@@ -326,10 +332,11 @@ export class AIPanelChatMode {
       history.length === 0 &&
       this.messagesEl.querySelector(".stx-shell-ai-msg.user")
     ) {
-      const notice = this.createMsgEl("error");
+      // A neutral line (not an error) in the user's language: why the
+      // earlier messages are not part of this request.
+      const notice = this.createMsgEl("note");
       notice.setAttribute("role", "status");
-      notice.textContent =
-        "Earlier chat messages are excluded from this request.";
+      notice.textContent = contextChangedText();
     }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
