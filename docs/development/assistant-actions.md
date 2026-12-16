@@ -151,11 +151,22 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Errors.** The pane shows one sentence for the kind of failure
   (`rate_limited`, `too_large`, `timeout`, `unavailable`, `provider`) in the
   user's language (ja catalog) and a Retry button that sends the message again.
-* **Welcome cards.** On an opted-in app page, "What can I do here?" lists the
-  app's own starters when its plugin module declares `ASSISTANT_STARTERS =
-  {"ja": [{"title", "prompt", "description"}], "en": [...]}` for the user's
-  language; otherwise one card per project operation that needs no item id
-  (summary as title, a request to run it as the prompt).
+* **Welcome cards** (CEO 2026-12-17: the pane is a shared component, no
+  app-written prompts; `ASSISTANT_STARTERS` is no longer read). Derived from
+  the page app's project operations: the summary sentence in the user's
+  language as title (first sentence whose script matches), a request to run it
+  as the prompt, ranked by the project's state — the furthest lifecycle stage
+  reached through the pane (find → register/import → extract/write/build →
+  publish/validate → summary) decides which stage comes first; nothing run yet
+  puts find/register first. Only the page's own app is listed.
+* **The app's own steps only.** On an opted-in app page the tools are only
+  that app's operations (they wrap Writer, Live Paper, ...); the prompt lists
+  them by plain title and asks the model not to name components behind them
+  unless the user asks. Rules for every tool turn (`turn.ACTION_RULES`): run
+  only what was asked for or confirmed, look up before saying "missing",
+  verify user-stated numbers, do rather than instruct, name no UI control that
+  is not in the page information, quote returned links. Plain URLs and
+  `/apps/...` paths in answers are linked (`markdown-render.linkifyText`).
 * **Step names.** A step tag shows the operation's short title (its
   summary up to the first 「。」 or ". "), its status and duration; the full
   summary is the tag's hover text.

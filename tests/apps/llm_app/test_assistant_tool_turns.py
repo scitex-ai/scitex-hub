@@ -26,12 +26,18 @@ from django.urls import reverse
 from apps.infra.llm_app.assistant.actions import compact_json
 from apps.infra.llm_app.models import AssistantStep
 from tests.apps.llm_app.test_assistant_app_operations import (
+    DELETE,
     GENERATE,
     PACKAGE,
     _call,
     _user_project,
 )
 from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _stream
+
+ALL_DEMO_OPERATIONS = tuple(
+    f"{PACKAGE}.{op}"
+    for op in ("figures.generate", "figures.delete", "reports.publish", "sources.find")
+)
 
 
 def _rate_limited(requested: int, wait: str = "0.2s") -> dict:
@@ -226,26 +232,68 @@ def test_a_large_tool_result_is_summarised_as_valid_json_within_budget():
 
 @pytest.mark.django_db(transaction=True)
 def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
-    demo_app,
+    demo_app, compiled_catalogs
 ):
-    # Arrange
+    # Arrange: summaries are 「日本語。English」; the card takes the user's one.
     user, _project, _root = _user_project(demo_app, "turn-cards")
     client = Client()
     client.force_login(user)
-    page = {"embed": "1", "ctx_path": f"/apps/{PACKAGE}/", "ctx_title": "Demo"}
+    page = {
+        "embed": "1",
+        "ctx_path": f"/apps/{PACKAGE}/?project=turn-cards/survey",
+        "ctx_title": "Demo",
+    }
 
     # Act
-    english = client.get("/chat/", page).content.decode()
-    client.cookies["django_language"] = "ja"
-    japanese = client.get("/chat/", page).content.decode()
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=ALL_DEMO_OPERATIONS):
+        english = client.get("/chat/", page).content.decode()
+        client.cookies["django_language"] = "ja"
+        japanese = client.get("/chat/", page).content.decode()
 
-    # Assert: English from the operations; Japanese from the app's own starters.
+    # Assert
     assert (
-        "Generate a figure from the project&#x27;s data" in english,
-        "Please do this for the selected project: Generate a figure" in english,
-        "今月の図を作る" in japanese,
-        'data-capability-prompt="今月の図を作って"' in japanese,
-    ) == (True, True, True, True)
+        "Find public data for a topic" in english,
+        "公開データを探す" in english,
+        "Please do this for the selected project: Find public data" in english,
+        "公開データを探す" in japanese,
+        "選択中のプロジェクトで次を実行してください: 公開データを探す" in japanese,
+        "Find public data" in japanese,
+        "ここでできること" in japanese,
+        "What can I do here?" in japanese,
+    ) == (True, False, True, True, True, False, True, False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_welcome_cards_are_ranked_by_how_far_the_project_got(demo_app):
+    # Arrange
+    from apps.infra.llm_app.assistant.app_operations import operation_starters
+
+    user, _project, _root = _user_project(demo_app, "turn-rank")
+    page = f"/apps/{PACKAGE}/?project=turn-rank/survey"
+
+    def first_cards():
+        return [
+            card["id"].rsplit(".", 1)[-1]
+            for card in operation_starters(
+                page, "en", user=user, project_ref="turn-rank/survey"
+            )
+        ]
+
+    # Act
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=ALL_DEMO_OPERATIONS):
+        fresh = first_cards()
+        AssistantStep.objects.create(
+            user=user,
+            turn_id="0" * 32,
+            kind="action",
+            name=GENERATE,
+            status="ok",
+            project_ref="turn-rank/survey",
+        )
+        drafted = first_cards()
+
+    # Assert: nothing yet -> find first; a draft made -> publish first.
+    assert (fresh[0], drafted[0], "delete" in fresh) == ("find", "publish", False)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -350,3 +398,35 @@ def test_a_finished_operation_names_package_operation_and_project(
         end["operation"],
         end["project"],
     ) == ("ok", PACKAGE, "assistant-demo.figures.generate", "turn-done/survey")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_app_page_offers_only_that_apps_own_steps(demo_app):
+    # Arrange: generic actions (Writer-like) are configured too.
+    from apps.infra.llm_app.assistant.actions import ActionContext, actions_for
+    from apps.infra.llm_app.assistant.turn import actions_prompt
+
+    user, project, _root = _user_project(demo_app, "turn-own")
+    page = f"/apps/{PACKAGE}/?project=turn-own/survey"
+    ctx = ActionContext(request=None, user=user, project=project, page=page)
+    elsewhere = ActionContext(request=None, user=user, project=project, page="/apps/x/")
+
+    # Act
+    with override_settings(
+        SCITEX_HUB_ASSISTANT_ACTION_MODULES=(
+            "tests.apps.llm_app.assistant_test_actions",
+        )
+    ):
+        on_app = [a.name for a in actions_for(ctx)]
+        off_app = [a.name for a in actions_for(elsewhere)]
+        prompt = actions_prompt(actions_for(ctx))
+
+    # Assert
+    assert (
+        on_app,
+        "test_echo" in off_app,
+        "- Generate a figure from the project" in prompt,
+        "Assistant Demo:" in prompt,
+        "Only run actions the user asked for or confirmed" in prompt,
+        "unless the user asks how it works" in prompt,
+    ) == ([GENERATE, DELETE], True, True, False, True, True)

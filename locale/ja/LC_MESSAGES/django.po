@@ -11835,3 +11835,7 @@ msgstr "AI サービスがこの依頼に応答できませんでした。もう
 #, python-format
 msgid "Please do this for the selected project: %(task)s"
 msgstr "選択中のプロジェクトで次を実行してください: %(task)s"
+
+#: templates/global_base_partials/page_capabilities.html
+msgid "What can I do here?"
+msgstr "ここでできること"
