@@ -5,10 +5,15 @@ export {}; // Make this a module so declare global augmentation is valid
 import { readActiveProjectSlug } from "./components/_global-ai-chat/context";
 import { initChatShell } from "./components/_global-ai-chat/chat-shell";
 import { AIPanelChatMode } from "./components/_global-ai-chat/chat-mode";
-import { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
+import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
 import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
 import { initFileDrop } from "./components/_global-ai-chat/file-drop";
-import { AIPanelJobsMode } from "./components/_global-ai-chat/jobs-mode";
+import type { AIPanelJobsMode } from "./components/_global-ai-chat/jobs-mode";
+import {
+  startConsoleMode,
+  startJobsMode,
+  whenPanelShown,
+} from "./components/_global-ai-chat/panel-modes";
 import { startJobsBadgePoller } from "./components/_global-ai-chat/jobs-badge-poller";
 import { SessionsPanel } from "./components/_global-ai-chat/sessions-panel";
 import { fetchAndPopulateSttModels } from "./components/_global-ai-chat/stt-models";
@@ -456,44 +461,15 @@ class GlobalAIChat {
       .forEach((p) => (p.style.display = "none"));
 
     if (mode === "console") {
-      this.initConsoleMode();
-      this.initJobsMode();
+      // The console terminal connects (and starts the billed environment)
+      // only once the panel is shown, not on every page load.
+      whenPanelShown(this.panel, () => {
+        if (this.mode === "console") {
+          this.consoleMode = startConsoleMode(this.consoleMode);
+        }
+      });
+      this.jobsMode = startJobsMode(this.jobsMode);
     }
-  }
-
-  private initConsoleMode(): void {
-    const containerEl = document.getElementById(
-      "stx-shell-ai-console-terminal",
-    );
-    const statusEl = document.getElementById("stx-shell-ai-console-status");
-    const tabsListEl = document.getElementById(
-      "stx-shell-ai-console-tabs-list",
-    );
-    if (!containerEl) return;
-    if (!this.consoleMode) this.consoleMode = new AIPanelConsoleMode();
-    const toolbar = {
-      cameraBtn: document.getElementById(
-        "stx-shell-ai-console-camera",
-      ) as HTMLButtonElement | null,
-      sketchBtn: document.getElementById(
-        "stx-shell-ai-console-sketch",
-      ) as HTMLButtonElement | null,
-      micBtn: document.getElementById(
-        "stx-shell-ai-console-mic",
-      ) as HTMLButtonElement | null,
-      fileInput: document.getElementById(
-        "stx-shell-ai-console-image-file",
-      ) as HTMLInputElement | null,
-    };
-    void this.consoleMode.init(containerEl, statusEl, toolbar, tabsListEl);
-  }
-
-  private initJobsMode(): void {
-    const listEl = document.getElementById("stx-shell-ai-jobs-list");
-    const summaryEl = document.getElementById("stx-shell-ai-jobs-summary");
-    if (!listEl || !summaryEl) return;
-    if (!this.jobsMode) this.jobsMode = new AIPanelJobsMode();
-    this.jobsMode.init(listEl, summaryEl);
   }
 
   /* ── Panel Open / Close ───────────────────────────────────── */

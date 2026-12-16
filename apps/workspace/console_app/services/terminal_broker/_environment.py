@@ -79,7 +79,8 @@ def handle_env_status(broker, msg: dict) -> dict:
     ):
         # "resuming": the previous session is still being released; the
         # start submits once it is gone.
-        answer["state"] = start.get("phase") or "starting"
+        waiting = alloc is not None and getattr(alloc, "resuming", False)
+        answer["state"] = "resuming" if waiting else (start.get("phase") or "starting")
     elif not _shared_mode() and _shell_activity(broker, username):
         answer["state"] = "running"  # per-tab sessions (non-shared mode)
     return answer

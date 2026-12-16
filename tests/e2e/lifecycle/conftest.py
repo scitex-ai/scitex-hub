@@ -233,6 +233,14 @@ def lc_browser_ctx(run):
             base_url=run.base_url, viewport={"width": 1280, "height": 900}
         )
         ctx.set_default_timeout(30_000)
+        # SCITEX_E2E_LIFECYCLE_AI_PANEL=chat: keep the AI panel in chat mode, so
+        # a page view never opens a console terminal. A hub whose frontend
+        # predates "console connects only when the panel is shown" otherwise
+        # resumes a stopped workspace on every page view.
+        if os.getenv("SCITEX_E2E_LIFECYCLE_AI_PANEL") == "chat":
+            ctx.add_init_script(
+                "try { localStorage.setItem('stx-shell-ai-mode', 'chat'); } catch (e) {}"
+            )
         yield ctx
         ctx.close()
         browser.close()

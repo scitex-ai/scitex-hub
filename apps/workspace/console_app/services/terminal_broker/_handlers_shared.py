@@ -323,8 +323,13 @@ def ensure_allocation(broker, msg: dict, client, on_wait=None):
 
     # 1. The previous session first: never attach to a job that is being
     #    released, never submit beside it. Not a hard failure if it times out.
+    def _waiting():
+        alloc.resuming = True  # whoever started it, the page says "Resuming"
+        if on_wait is not None:
+            on_wait()
+
     existing_jobs, settle_error = _retiring.settle(
-        username, on_wait=on_wait, keep_waiting=_still_wanted
+        username, on_wait=_waiting, keep_waiting=_still_wanted
     )
     if existing_jobs is None:
         _drop()

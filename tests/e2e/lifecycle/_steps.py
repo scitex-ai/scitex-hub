@@ -1266,13 +1266,19 @@ def delete_account(s: Ctx):
         code = api(run, "GET", "/api/me/", run.state["api_key"]).status_code
         if code != 401:
             problems.append(f"old API key answers {code}")
-    audit = run.manage(
-        snippet(
-            AFTER_DELETE,
-            username=run.username,
-            account=run.state.get("credit_account_id"),
-        )
+    after_delete = snippet(
+        AFTER_DELETE,
+        username=run.username,
+        account=run.state.get("credit_account_id"),
     )
+    audit = run.manage(after_delete)
+    # The environment job is cancelled at once; SLURM then releases it.
+    deadline = time.monotonic() + RELEASE_WAIT
+    while audit["containers"] and isinstance(audit["containers"], int):
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(10)
+        audit = run.manage(after_delete)
     terms = requests.get(run.base_url + "/terms/", timeout=30).text
     forfeits = bool(re.search(r"forfeit", terms, re.I))
     if audit["user_rows"]:
