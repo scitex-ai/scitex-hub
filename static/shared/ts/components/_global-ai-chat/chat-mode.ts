@@ -19,7 +19,7 @@ import type { SessionsPanel } from "./sessions-panel";
 import type { ImageInputManager } from "./image-input";
 import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
-import { appendCopyButton, openForUser } from "./message-actions";
+import { appendCopyButton, onConfirm, openForUser } from "./message-actions";
 import { copyTranscript, printTranscript } from "./chat-transcript";
 import { postChatTurn, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
@@ -27,6 +27,8 @@ import {
   collectHistory,
   embedPagePath,
   embedPageTitle,
+  followBottom,
+  keepAtBottom,
   notifyParentSent,
   scrollToStart,
 } from "./embed-conversation";
@@ -65,6 +67,8 @@ export class AIPanelChatMode {
   private modelBadge: HTMLElement | null = null;
 
   private busy = false;
+  /** Sent once with the next message: the user confirmed that step. */
+  private pendingConfirmToken: string | null = null;
   private autoSpeak = false;
   private currentAudio: HTMLAudioElement | null = null;
   private recorder: VoiceRecorder | null = null;
@@ -101,23 +105,22 @@ export class AIPanelChatMode {
     // Image, webcam, and sketch support
     this.imageInput = initImageCapture(refs);
 
-    // Track user scroll position — auto-scroll only when at bottom
-    this.messagesEl?.addEventListener("scroll", () => {
-      if (!this.messagesEl) return;
-      const el = this.messagesEl;
-      this._userAtBottom =
-        el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    // A Confirm button under an answer is sent as the next message.
+    onConfirm(this.messagesEl, ({ token, label }) => {
+      if (this.busy || !this.inputEl) return;
+      this.pendingConfirmToken = token;
+      this.inputEl.value = `Confirm: ${label}`;
+      void this.send();
     });
 
-    // MutationObserver: auto-scroll when new content is added to messages
-    if (this.messagesEl) {
-      const el = this.messagesEl;
-      const mo = new MutationObserver(() => {
-        if (!this._userAtBottom) return;
-        el.scrollTop = 999999;
-      });
-      mo.observe(el, { childList: true, subtree: true });
-    }
+    // Auto-scroll on new content only while the user is at the bottom.
+    followBottom(
+      this.messagesEl,
+      () => this._userAtBottom,
+      (atBottom) => {
+        this._userAtBottom = atBottom;
+      },
+    );
   }
 
   /** Scroll to bottom — always scroll during active chat */
@@ -162,10 +165,7 @@ export class AIPanelChatMode {
       return;
     }
     this.scrollToBottom();
-    const iv = setInterval(() => {
-      if (this.messagesEl) this.messagesEl.scrollTop = 999999;
-    }, 100);
-    setTimeout(() => clearInterval(iv), 3000);
+    keepAtBottom(this.messagesEl);
   }
 
   /** Clear chat and show empty state */
@@ -212,12 +212,8 @@ export class AIPanelChatMode {
         msg.media,
         msg.historyScope,
       );
-    // Scroll to bottom repeatedly — images may load/fail and shift layout
     this.scrollToBottom();
-    const iv = setInterval(() => {
-      if (this.messagesEl) this.messagesEl.scrollTop = 999999;
-    }, 100);
-    setTimeout(() => clearInterval(iv), 3000);
+    keepAtBottom(this.messagesEl);
   }
 
   /** One saved message, rendered as it was shown. */
@@ -372,6 +368,8 @@ export class AIPanelChatMode {
     withPageContext(this.context, project, this.collectPageHints());
 
     setChatRequestState(this.modelBadge, "sending");
+    const confirmToken = this.pendingConfirmToken ?? undefined;
+    this.pendingConfirmToken = null;
     try {
       const resp = await postChatTurn({
         prompt,
@@ -379,6 +377,7 @@ export class AIPanelChatMode {
         context: this.context,
         history,
         images,
+        confirmToken,
       });
 
       if (!resp.ok || !resp.body) {

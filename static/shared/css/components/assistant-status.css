@@ -107,6 +107,50 @@
   font-weight: 600;
 }
 
+.stx-shell-ai-msg-open + .stx-shell-ai-msg-open {
+  margin-left: 0.75rem;
+}
+
+/* How each app step ended (tool-tags.ts). */
+.stx-shell-ai-tool-tag[data-status="failed"],
+.stx-shell-ai-tool-tag[data-status="timeout"],
+.stx-shell-ai-tool-tag[data-status="refused"] {
+  color: var(--status-error, #b42318);
+}
+
+.stx-shell-ai-tool-tag[data-status="needs_confirmation"] {
+  color: var(--status-warning, #b54708);
+}
+
+/* A delete/overwrite step waiting for the user (message-actions.ts). */
+.stx-shell-ai-msg-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--status-warning, #b54708);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+
+.stx-shell-ai-msg-confirm button {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--status-warning, #b54708);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stx-shell-ai-msg-confirm button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Answers stay selectable wherever the panel sits. */
 .stx-shell-ai-msg,
 .stx-shell-ai-msg * {

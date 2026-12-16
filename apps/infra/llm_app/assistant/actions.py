@@ -18,6 +18,7 @@ import importlib
 import json
 import logging
 import re
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -39,6 +40,8 @@ class ActionContext:
     user: Any
     project: Any = None
     page: str = ""
+    #: Groups the logged steps of one user message (models.AssistantStep).
+    turn_id: str = field(default_factory=lambda: uuid.uuid4().hex)
 
     @property
     def project_ref(self) -> str:
@@ -55,6 +58,12 @@ class ActionResult:
     data: dict
     open_url: str = ""
     open_label: str = ""
+    #: A same-site page showing the result, linked in the pane (not opened).
+    link_url: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.data.get("ok") is not False
 
     def for_model(self) -> str:
         payload = dict(self.data)
@@ -76,6 +85,8 @@ class AssistantAction:
         default_factory=lambda: {"type": "object", "properties": {}, "required": []}
     )
     needs_project: bool = True
+    #: Deletes or overwrites the user's data: run only after the user confirms.
+    destructive: bool = False
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
@@ -111,12 +122,21 @@ def registered_actions() -> list[AssistantAction]:
 
 
 def actions_for(ctx: ActionContext) -> list[AssistantAction]:
-    """The actions usable now: project actions only with a selected project."""
-    return [
-        a
+    """The actions usable now: project actions only with a selected project.
+
+    The listed modules' actions, then the operations the current page's app
+    declares through ``scitex.apis`` (:mod:`.app_operations`).
+    """
+    from .app_operations import operation_actions
+
+    found = {
+        a.name: a
         for a in registered_actions()
         if ctx.project is not None or not a.needs_project
-    ]
+    }
+    for action in operation_actions(ctx):
+        found.setdefault(action.name, action)
+    return list(found.values())
 
 
 def run_action(

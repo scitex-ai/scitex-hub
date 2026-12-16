@@ -78,6 +78,10 @@ def complete(
         raise TransportError("The configured AI endpoint failed.") from exc
     if not isinstance(message, dict):
         raise TransportError("The configured AI endpoint failed.")
+    usage = body.get("usage") if isinstance(body, dict) else None
+    if isinstance(usage, dict):
+        # The provider's count for this round, logged per step (not sent on).
+        message = {**message, "usage": usage}
     return message
 
 
