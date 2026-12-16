@@ -21,7 +21,6 @@ from scitex_live_paper import (
     mount,
 )
 
-from .paper_version import version_context
 from .built_bundle import (
     AUTHOR_BUNDLE_RELPATH,
     BUILT_BUNDLE_RELPATH,
@@ -29,6 +28,7 @@ from .built_bundle import (
     refresh_built_bundle,
     writer_url,
 )
+from .paper_version import version_context
 
 
 def hub_resolver(request, **url_kwargs) -> BundleContext:
@@ -141,6 +141,11 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             project, source_prefix=source_prefix
         )
         request.live_paper_open_with_url = reverse("api-hub_artifact_openers_list")
+    if project_root is None and raw and request.GET.get("project"):
+        # An app-built bundle opened by path names its project too; with the
+        # project authorized and the bundle inside it, the reader can re-check
+        # claims against the project's current files.
+        project_root = _authorized_project_root(request, resolved)
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
         paper_state=PaperState(),
@@ -148,7 +153,66 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         options=RendererOptions(embed_mode=False),
         # The paper's version from the project repository's tags.
         **(version_context(project_root) if project_root is not None else {}),
+        **live_check_context(request, project_root),
     )
+
+
+def _bundle_context_fields() -> set[str]:
+    import dataclasses
+
+    try:
+        return {f.name for f in dataclasses.fields(BundleContext)}
+    except TypeError:
+        return set()
+
+
+def _same_site_app_path(value: object) -> bool:
+    from apps.infra.llm_app.assistant.actions import is_safe_open_url
+
+    return is_safe_open_url(value)
+
+
+def live_check_context(request, project_root) -> dict:
+    """What Live Paper's live re-check needs from its host (scitex-live-paper#309).
+
+    * ``resource_root``: the project folder, so each claim's project source
+      can be re-hashed against the bundle (only for an authorized project).
+    * ``live_url`` / ``rebuild_url``: an app that built the bundle (SERI's
+      articles) links to the reader with these query parameters; they must be
+      same-site ``/apps/...`` paths. Generic: any app may supply them.
+
+    Keys the installed Live Paper does not know are left out, so an older
+    reader keeps working.
+    """
+    known = _bundle_context_fields()
+    context = {}
+    if project_root is not None and "resource_root" in known:
+        context["resource_root"] = Path(project_root)
+    for key in ("live_url", "rebuild_url"):
+        value = request.GET.get(key, "")
+        if key in known and value and _same_site_app_path(value):
+            context[key] = value
+    return context
+
+
+def _authorized_project_root(request, bundle_dir: Path):
+    """The named project's root when the caller may read it and the bundle is inside."""
+    from scitex_sdk.host import project_access
+
+    from apps.infra.project_app.services.filesystem.permissions import (
+        validate_path_in_project,
+    )
+
+    try:
+        access = project_access(request, remember=False)
+    except Exception:  # noqa: BLE001 - optional context: no project, no re-check
+        return None
+    root = Path(access.root)
+    try:
+        inside = validate_path_in_project(root, bundle_dir)
+    except Exception:  # noqa: BLE001
+        inside = False
+    return root if inside else None
 
 
 def viewed_project(selection_id: str, default_owner: str = ""):

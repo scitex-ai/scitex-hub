@@ -287,3 +287,45 @@ def test_viewed_project_is_none_for_a_selection_without_a_slug():
     found = viewed_project("", "")
     # Assert
     assert found is None
+
+
+def test_live_check_context_passes_the_project_root_and_only_same_site_app_urls(
+    tmp_path,
+):
+    # Arrange: an app-built bundle opened with its live and rebuild links.
+    import dataclasses
+
+    from scitex_live_paper import BundleContext
+
+    from apps.workspace.live_paper_app.mount import live_check_context
+
+    known = {f.name for f in dataclasses.fields(BundleContext)}
+    safe = RequestFactory().get(
+        "/apps/live-paper/",
+        {
+            "live_url": "/apps/seri/articles/2027-01/p44/v1/live/?project=a/b",
+            "rebuild_url": "/apps/seri/articles/2027-01/p44/rebuild/?project=a/b",
+        },
+    )
+    unsafe = RequestFactory().get(
+        "/apps/live-paper/",
+        {"live_url": "https://evil.example/x", "rebuild_url": "//evil.example/y"},
+    )
+
+    # Act
+    with_root = live_check_context(safe, tmp_path)
+    hostile = live_check_context(unsafe, None)
+
+    # Assert: the root always (when known); app links only when the installed
+    # reader takes them; foreign links never.
+    assert (
+        with_root.get("resource_root"),
+        "live_url" in with_root,
+        "rebuild_url" in with_root,
+        hostile,
+    ) == (
+        tmp_path if "resource_root" in known else None,
+        "live_url" in known,
+        "rebuild_url" in known,
+        {},
+    )

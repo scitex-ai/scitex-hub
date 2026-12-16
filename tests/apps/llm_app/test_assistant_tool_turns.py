@@ -430,3 +430,34 @@ def test_an_app_page_offers_only_that_apps_own_steps(demo_app):
         "Only run actions the user asked for or confirmed" in prompt,
         "unless the user asks how it works" in prompt,
     ) == ([GENERATE, DELETE], True, True, False, True, True)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_agent_panel_ranks_by_the_project_it_names(demo_app):
+    # Arrange: the panel frame sends the page path bare and the project apart.
+    user, _project, _root = _user_project(demo_app, "turn-panel")
+    AssistantStep.objects.create(
+        user=user,
+        turn_id="0" * 32,
+        kind="action",
+        name=GENERATE,
+        status="ok",
+        project_ref="turn-panel/survey",
+    )
+    client = Client()
+    client.force_login(user)
+    frame = {
+        "embed": "1",
+        "ctx_path": f"/apps/{PACKAGE}/",
+        "ctx_title": "Demo",
+        "project": "turn-panel/survey",
+    }
+
+    # Act
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=ALL_DEMO_OPERATIONS):
+        html = client.get("/chat/", frame).content.decode()
+
+    # Assert: a draft exists, so publishing comes before finding.
+    assert html.index("Publish the figures as a report") < html.index(
+        "Find public data for a topic"
+    )
