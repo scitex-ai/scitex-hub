@@ -753,6 +753,17 @@ VENDOR_LOOK_ALIKES = [
     "チャットジーピーティー",
     "ｸﾛｰﾄﾞ",
     "クロ・ード",
+    # katakana variants: kanji one / full-width dash for the long mark, Hiragana
+    "クロ\u4e00ド",
+    "クロ\uff0dド",
+    "くろーど",
+    # digits and symbols read as letters, sharp s
+    "Cl4ude",
+    "Claud3",
+    "Cl@ude",
+    "Micro5oft",
+    "Goo9le",
+    "Micro\u00dfoft",
     # a vendor name pushed past the display cut
     "A" * 95 + " Claude",
 ]

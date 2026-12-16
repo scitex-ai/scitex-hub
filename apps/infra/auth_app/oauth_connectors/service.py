@@ -210,7 +210,23 @@ _LATIN1_FOLDS = (
 #: ASCII characters read as letters of a vendor name ("C1aude", "OpenAl"),
 #: applied to the name AND to the vendor names, so "l"/"I"/"1"/"|"/"!" all
 #: compare equal, as do "0"/"o" and "rn"/"m".
-_ASCII_SKELETON = str.maketrans({"0": "o", "1": "l", "i": "l", "|": "l", "!": "l"})
+_ASCII_SKELETON = str.maketrans(
+    {
+        "0": "o",
+        "1": "l",
+        "i": "l",
+        "|": "l",
+        "!": "l",
+        "4": "a",
+        "@": "a",
+        "3": "e",
+        "5": "s",
+        "$": "s",
+        "9": "g",
+    }
+)
+#: Characters that stand in for the katakana prolonged sound mark.
+_KANA_DASHES = str.maketrans(dict.fromkeys("一-‐―〜", "ー"))
 _JAPANESE = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
 _ASCII_ALNUM = re.compile(r"[A-Za-z0-9]")
 
@@ -234,14 +250,24 @@ def _skeleton(text: str) -> str:
     return text.translate(_ASCII_SKELETON).replace("rn", "m")
 
 
+def _katakana(text: str) -> str:
+    """``text`` with Hiragana folded to Katakana and dash look-alikes to ー."""
+    folded = "".join(
+        chr(ord(ch) + 0x60) if "\u3041" <= ch <= "\u3096" else ch for ch in text
+    )
+    return folded.translate(_KANA_DASHES)
+
+
 def brands_named(name: str) -> set:
     """The vendor names an allowlisted, NFKC-normalised ``name`` refers to.
 
     Refuses a space-separated word mixing ASCII letters or digits with
     Japanese characters (a Japanese character standing in for a letter,
-    such as "C丨aude"). Latin-1 look-alikes are folded, accents stripped,
-    and the ASCII skeleton of the name is compared with the skeletons of the
-    vendor names; katakana vendor names are matched separately.
+    such as "C丨aude"). Latin-1 look-alikes are folded (ß -> s first),
+    accents stripped, and the ASCII skeleton of the name (digits and symbols
+    read as letters) is compared with the skeletons of the vendor names.
+    Katakana vendor names are matched after Hiragana is folded to Katakana
+    and dash look-alikes to the prolonged sound mark.
     """
     for word in name.split():
         if _ASCII_ALNUM.search(word) and _JAPANESE.search(word):
@@ -251,11 +277,12 @@ def brands_named(name: str) -> set:
             )
     found = set()
     for fold in _LATIN1_FOLDS:
-        lowered = unicodedata.normalize("NFKD", name.casefold().translate(fold))
+        sharp_s = name.replace("ß", "s").replace("ẞ", "s")  # before casefold ("ss")
+        lowered = unicodedata.normalize("NFKD", sharp_s.casefold().translate(fold))
         ascii_only = "".join(ch for ch in lowered if ch.isascii())
-        folded = _skeleton(re.sub(r"[^a-z0-9|!]", "", ascii_only))
+        folded = _skeleton(re.sub(r"[^a-z0-9|!@$]", "", ascii_only))
         found |= {brand for brand in BRAND_HOSTS if _skeleton(brand) in folded}
-    kana = re.sub(r"[\s・･]", "", name)
+    kana = re.sub(r"[\s・･]", "", _katakana(name))
     found |= {brand for word, brand in KANA_BRANDS.items() if word in kana}
     return found
 
