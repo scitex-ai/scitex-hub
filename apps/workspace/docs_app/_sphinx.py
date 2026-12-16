@@ -81,6 +81,25 @@ def resolve_sphinx_path(module: str) -> "Path | None":
     return None
 
 
+def is_documented_module(module: str) -> bool:
+    """Whether ``module`` names documentation this host is meant to serve.
+
+    Separates "no such page" (404) from "the documentation build is missing"
+    (503): only a module that is declared — the Hub's own docs, or a provider
+    named by ``documentation_providers()`` — can be temporarily unavailable.
+    While the provider registry itself is unavailable nothing can be ruled
+    out, so every module counts as declared.
+    """
+    if module in {"scitex-hub", "python"}:
+        return True
+    from apps.infra.public_app.services.interface_catalog import documentation_providers
+
+    providers, state = documentation_providers()
+    if state != "available":
+        return True
+    return any(row.name == module for row in providers)
+
+
 def check_docs_available(module: str) -> bool:
     """Check if Sphinx documentation is built for a module."""
     doc_path = resolve_sphinx_path(module)
@@ -117,6 +136,8 @@ def serve_sphinx_docs(request, module, page="index.html"):
     """Serve Sphinx-built documentation files wrapped in Django template."""
     doc_base = resolve_sphinx_path(module)
     if doc_base is None:
+        if not is_documented_module(module):
+            raise Http404("No documentation by that name")
         return _docs_unavailable()
 
     doc_file = doc_base / page
@@ -163,6 +184,7 @@ def _docs_unavailable():
 def register_sphinx_packages(docs_pages, pages_by_slug):
     """Compose provider sidebar metadata; defer artifact resolution until opened."""
     from collections import Counter
+
     from apps.infra.public_app.services.interface_catalog import documentation_providers
 
     providers, state = documentation_providers()

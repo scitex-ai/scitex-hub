@@ -113,9 +113,12 @@ def api_routes(urlconf=None) -> dict:
             # Dev-only parity references, never mounted in production and
             # deleted once parity closes (config/urls.py, CCT 2806).
             continue
-        if route.startswith("docs/"):
+        if route.startswith("docs/") or (
+            route.startswith("apps/docs/") and route.endswith("catalog.json")
+        ):
             # Documentation pages that describe the API (/docs/api/<dist>/...,
-            # generated from the SDK catalogue), not endpoints of it.
+            # generated from the SDK catalogue, and that same catalogue under
+            # the docs app's /apps/docs/api/), not endpoints of it.
             continue
         owner = _owner(item.callback)
         if not (owner.startswith("apps.") or owner.startswith("config.")):

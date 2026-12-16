@@ -1,7 +1,7 @@
 """Fixtures for the root JupyterLab helper, runnable without root.
 
 No patching. The host programs (useradd, groupadd, passwd, sbatch, squeue,
-scancel) are small scripts that really edit a scratch etc dir and log their
+scancel, sacct) are small scripts that really edit a scratch etc dir and log their
 calls; the helper runs them exactly as it runs the real ones (absolute paths,
 fixed environment). Ids are chosen so every chown targets the test's own uid
 or gid, which a non-root process may do.
@@ -73,6 +73,13 @@ IFS=','; for id in $ids; do grep "^$id|" "@ETC@/squeue" || true; done
 echo "scancel $*" >> "@LOG@/calls"
 if [ -e "@LOG@/scancel-fail" ]; then echo "scancel: error: refused" >&2; exit 1; fi
 """,
+    "sacct": r"""
+printf '%s\n' "$@" > "@LOG@/sacct.argv"
+jid=""
+while [ $# -gt 0 ]; do case "$1" in -j) jid="$2"; shift 2;; *) shift;; esac; done
+if [ -e "@ETC@/sacct-fail" ]; then cat "@ETC@/sacct-fail" >&2; exit 1; fi
+cat "@ETC@/sacct-$jid" 2>/dev/null || true
+""",
     "apptainer": "exit 0\n",
 }
 
@@ -120,6 +127,13 @@ class Host:
 
     def sbatch_count(self) -> int:
         return len(list(self.log.glob("sbatch-*.argv")))
+
+    def set_sacct(self, job_id: str, text: str) -> None:
+        (self.etc / f"sacct-{job_id}").write_text(text)
+
+    def sacct_argv(self) -> list[str]:
+        path = self.log / "sacct.argv"
+        return path.read_text().splitlines() if path.exists() else []
 
     def set_squeue(self, rows: list[tuple[str, int, str]]) -> None:
         (self.etc / "squeue").write_text("".join(f"{i}|{u}|{n}\n" for i, u, n in rows))

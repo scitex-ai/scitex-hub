@@ -26,6 +26,7 @@
         {% endfor %}
         <p class="api-ops-foot">
             {% trans "Machine-readable:" %} <a href="{% url 'public_app:api_catalog_json' %}">catalog.json</a>
+            · <a href="{% url 'public_app:llms_txt' %}">llms.txt</a>
             · {% trans "Python client and CLI:" %} <code>pip install scitex-sdk</code>
         </p>
     {% endif %}

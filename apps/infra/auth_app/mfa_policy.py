@@ -167,6 +167,20 @@ def begin_login(request, user, *, redirect_url: str):
     )
 
 
+def is_navigation(request) -> bool:
+    """Is this a top-level page load (or a form post from a page)?
+
+    Browsers mark background requests with ``Sec-Fetch-Mode`` (``cors``,
+    ``same-origin``, ``no-cors``) and many scripts with
+    ``X-Requested-With``; a request without either is treated as a
+    navigation, as non-browser clients and older browsers expect.
+    """
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return False
+    mode = request.headers.get("Sec-Fetch-Mode")
+    return mode is None or mode == "navigate"
+
+
 def _exempt_prefixes() -> tuple[str, ...]:
     from django.conf import settings
 
@@ -224,6 +238,17 @@ class StaffMFAMiddleware:
                     "mfa_url": target,
                 },
                 status=403,
+            )
+        if not is_navigation(request):
+            # Background requests (fetch/XHR, EventSource, prefetch) are
+            # refused, never redirected: following a redirect to the
+            # enrolment page would draw a NEW TOTP secret into the session
+            # behind the page the person is reading, and the code from the
+            # QR code shown to them would then be refused.
+            from django.http import HttpResponseForbidden
+
+            return HttpResponseForbidden(
+                "Two-factor authentication is required for this account."
             )
         if enrolled:
             # allauth's re-authentication view returns to ``next`` afterwards.

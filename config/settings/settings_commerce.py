@@ -276,6 +276,15 @@ def _credits_flag(name: str) -> bool:
 # by operator direction 2026-11-29; see billing_provider.subscriptions_enabled.
 SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 
+# Rewritten Terms of Use and Privacy Policy (public-beta drafts, 2026-12-15):
+# API/agent use welcomed, the operating company named, a consumer-valid
+# liability clause, the plan and credit terms, and the APPI disclosures.
+# OFF until the operator approves the text; while off /terms/ and /privacy/
+# serve the current pages and staff can preview the new ones with
+# ?preview=v2. The text lives in public_app/templates/public_app/legal/v2/
+# and reads every number from the pricing SSOT (apps/infra/public_app/legal_v2.py).
+LEGAL_PAGES_V2_ENABLED = _credits_flag("SCITEX_HUB_LEGAL_PAGES_V2_ENABLED")
+
 # ---------------------------------------
 # SciTeX Cloud plan facts — THE single source of truth for the plan story
 # ---------------------------------------

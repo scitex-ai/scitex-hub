@@ -4,6 +4,10 @@ A request is ``{"verb": <name>, ...fields}``. Every field of a verb is
 required, no other key is accepted, and each value is checked by type AND
 pattern before any verb runs. Paths, scripts and job ids never appear in a
 request: the helper derives them from its own config and state.
+
+The one free-text field is a batch job's ``code``: it is data, written by the
+helper to a root-owned file that the fixed template runs read-only. It is
+never interpolated into the job script, an argv or the environment.
 """
 
 from __future__ import annotations
@@ -12,7 +16,11 @@ import json
 import re
 import uuid
 
-MAX_REQUEST_BYTES = 4096
+#: The largest batch program, in UTF-8 bytes.
+MAX_CODE_BYTES = 65536
+#: Room for the largest program even if every byte is JSON-escaped as \u00XX
+#: (6 bytes), plus the other fields.
+MAX_REQUEST_BYTES = 6 * MAX_CODE_BYTES + 4096
 
 _USERNAME_RE = re.compile(r"\A[a-z_][a-z0-9_-]{0,31}\Z")
 # Hub owner usernames and project slugs as they appear in the data path.
@@ -73,12 +81,29 @@ def _mode(value) -> str:
     return value
 
 
-WORKLOADS = ("jupyter", "terminal")
+WORKLOADS = ("jupyter", "terminal", "batch")
+#: Workloads that run a token-protected JupyterLab server.
+INTERACTIVE_WORKLOADS = ("jupyter", "terminal")
 
 
 def _workload(value) -> str:
     if value not in WORKLOADS:
         raise ValueError("must be one of " + ", ".join(WORKLOADS))
+    return value
+
+
+def check_code(value) -> str:
+    """A batch program: str, valid UTF-8, 1..MAX_CODE_BYTES bytes, no NUL."""
+    if not isinstance(value, str):
+        raise ValueError("not a string")
+    if "\0" in value:
+        raise ValueError("contains NUL")
+    try:
+        size = len(value.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise ValueError("not valid UTF-8") from None
+    if not 1 <= size <= MAX_CODE_BYTES:
+        raise ValueError(f"must be 1..{MAX_CODE_BYTES} bytes")
     return value
 
 
@@ -99,7 +124,6 @@ SCHEMAS = {
         "service_id": _service_id,
         "project_id": _int,
         "uid": _int,
-        "token": _pattern(_TOKEN_RE),
         "mode": _mode,
         "cpus": _int,
         "mem_gb": _int,
@@ -108,13 +132,39 @@ SCHEMAS = {
     "cancel": {
         "service_id": _service_id,
     },
+    "job_status": {
+        "service_id": _service_id,
+    },
     "kill_all": {},
 }
 
 #: Optional fields: (check, default). Closed like SCHEMAS; absent means default.
 OPTIONAL = {
-    "submit": {"workload": (_workload, "jupyter")},
+    "submit": {
+        "workload": (_workload, "jupyter"),
+        "token": (_pattern(_TOKEN_RE), None),
+        "code": (check_code, None),
+    },
 }
+
+
+def _check_submit(obj: dict, fields: dict) -> None:
+    """Fields that depend on the workload: an interactive session needs its
+    token and takes no code; a batch job needs its code and takes no token."""
+    if fields["workload"] == "batch":
+        if "code" not in obj:
+            raise ProtocolError("missing_field", "code")
+        if "token" in obj:
+            raise ProtocolError("unknown_field", "token")
+    else:
+        if "token" not in obj:
+            raise ProtocolError("missing_field", "token")
+        if "code" in obj:
+            raise ProtocolError("unknown_field", "code")
+
+
+#: Cross-field checks per verb, run after every field passed its own check.
+CROSS_CHECKS = {"submit": _check_submit}
 
 
 def parse_request(raw: bytes) -> tuple[str, dict]:
@@ -155,6 +205,8 @@ def parse_request(raw: bytes) -> tuple[str, dict]:
             fields[key] = check(obj[key]) if key in obj else default
         except ValueError as exc:
             raise ProtocolError("bad_field", f"{key}: {exc}") from None
+    if verb in CROSS_CHECKS:
+        CROSS_CHECKS[verb](obj, fields)
     return verb, fields
 
 

@@ -205,6 +205,7 @@ def test_plan_facts_read_the_paid_plans_from_the_catalogue(settings):
 def test_the_paid_plans_are_live_only_when_subscriptions_are(settings):
     # Arrange
     settings.SUBSCRIPTIONS_ENABLED = True
+    settings.STRIPE_SECRET_KEY = "sk_test_pricing-tests"  # plans open only on a test key
     # Act
     observed = [p.coming_soon for p in plan_facts().paid]
     # Assert
@@ -399,6 +400,7 @@ def test_billing_has_the_credits_faq(payments_off, django_user_model):
 def test_legal_notices_never_bill_the_free_first_month_retroactively(settings):
     # Arrange: the subscription wording renders once subscriptions are sold.
     settings.SUBSCRIPTIONS_ENABLED = True
+    settings.STRIPE_SECRET_KEY = "sk_test_pricing-tests"  # plans open only on a test key
     client = Client()
     # Act
     en = _visible_text(client.get("/tokushoho-en/").content.decode())

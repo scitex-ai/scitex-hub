@@ -1,0 +1,148 @@
+"""The rewritten Terms of Use and Privacy Policy (behind LEGAL_PAGES_V2_ENABLED).
+
+Each document is one Markdown file per language under
+``templates/public_app/legal/v2/`` (``terms_ja.md``, ``terms_en.md``,
+``privacy_ja.md``, ``privacy_en.md``). A file is a Django template first —
+every company detail, plan figure, credit pack and rate limit is a variable
+from :func:`legal_facts`, never typed into the text — and Markdown second.
+The Japanese text is the governing version; the English one is a translation.
+
+Where each figure comes from (one owner each; nothing is restated here):
+
+* company name, representative, address, contact email —
+  ``settings.COMPANY_*`` (the same values as the 特商法 page);
+* Free plan storage and monthly credit, credit packs, compile fee —
+  :func:`plan_facts.plan_facts` (enforced quota, credit ledger, ``CREDITS``);
+* global free budget — ``CREDITS["free_usage_cap_usd"]``;
+* keyless API limits — ``SCITEX_API_RATE_BUCKETS["public"]``;
+* paid plans (price, trial, storage, included credit, spend cap) —
+  ``data/pricing.json`` rows :data:`PAID_PLAN_IDS`;
+* payment grace and running-work grace — ``SPEND_CONTROLS``.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+
+import markdown
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.utils.safestring import SafeString, mark_safe
+
+from .plan_facts import plan_facts, usd_text
+from .pricing import load_pricing
+
+#: The documents and languages served. Japanese governs.
+DOCUMENTS = ("terms", "privacy")
+LANGUAGES = ("ja", "en")
+
+#: The paid SciTeX Cloud plans, as pricing.json rows, in display order.
+PAID_PLAN_IDS = ("subscription-student", "subscription-general")
+
+#: The date the current text was last changed. Move it with every text change.
+LAST_UPDATED = date(2026, 12, 15)
+
+_MARKDOWN_EXTENSIONS = ("attr_list", "tables", "sane_lists")
+
+
+def _usd(value) -> str:
+    return usd_text(Decimal(str(value)))
+
+
+def _paid_plan(row: dict) -> dict:
+    attrs = row.get("attributes") or {}
+    cap = attrs.get("spend_cap") or {}
+    trial = attrs.get("free_trial") or {}
+    return {
+        "id": row["id"],
+        "name": row["label"],
+        "price": _usd(row["amount"]),
+        "trial_days": trial.get("days") or 0,
+        "storage_gb": (attrs.get("included_storage") or {}).get("amount"),
+        "credit": _usd((attrs.get("included_compute_credit") or {}).get("amount", 0)),
+        "cap_default": _usd(cap.get("default_usd", 0)),
+        "cap_max": _usd(cap.get("max_usd", 0)),
+        "academic": bool(attrs.get("eligibility")),
+    }
+
+
+def legal_facts(catalog: dict | None = None) -> dict:
+    """Every value the legal texts state, read from its owner.
+
+    ``catalog`` is the parsed pricing.json (default: :func:`load_pricing`).
+    """
+    facts = plan_facts()
+    catalog = catalog if catalog is not None else load_pricing()
+    rows = {row["id"]: row for row in catalog["published_prices"]}
+    missing = [pid for pid in PAID_PLAN_IDS if pid not in rows]
+    if missing:
+        raise KeyError(
+            f"pricing.json has no row {missing}; the Terms state the paid plans "
+            "from these rows and must not render without them."
+        )
+    anon = (getattr(settings, "SCITEX_API_RATE_BUCKETS", {}) or {}).get("public", {})
+    spend = getattr(settings, "SPEND_CONTROLS", {}) or {}
+    return {
+        "company_name": settings.COMPANY_NAME,
+        "company_representative": settings.COMPANY_REPRESENTATIVE,
+        "company_address": settings.COMPANY_ADDRESS,
+        "contact_email": settings.COMPANY_CONTACT_EMAIL,
+        "currency": catalog["currency"],
+        "tax_included": bool(catalog.get("tax_included")),
+        "free": {
+            "name": facts.free.name,
+            "storage_gb": facts.storage_gb,
+            "credit": usd_text(facts.compute_credit_usd),
+        },
+        "free_budget": _usd(settings.CREDITS["free_usage_cap_usd"]),
+        "anon_per_minute": anon.get("per_minute"),
+        "anon_per_day": anon.get("per_day"),
+        "paid_plans": [_paid_plan(rows[pid]) for pid in PAID_PLAN_IDS],
+        "packs": [pack.price_text for pack in facts.packs],
+        "packs_credit_equals_price": facts.packs_credit_equals_price,
+        "compile_fee": facts.compile_fee_text,
+        "payment_grace_days": spend.get("payment_grace_days"),
+        "running_grace_minutes": spend.get("running_grace_minutes"),
+        "updated_iso": LAST_UPDATED.isoformat(),
+        "updated_ja": f"{LAST_UPDATED.year}年{LAST_UPDATED.month}月{LAST_UPDATED.day}日",
+        "updated_en": f"{LAST_UPDATED:%B} {LAST_UPDATED.day}, {LAST_UPDATED.year}",
+    }
+
+
+def render_markdown_source(document: str, lang: str, facts: dict | None = None) -> str:
+    """The document's Markdown with every variable filled in (for review copies)."""
+    if document not in DOCUMENTS or lang not in LANGUAGES:
+        raise ValueError(f"unknown legal document {document!r} / {lang!r}")
+    return render_to_string(
+        f"public_app/legal/v2/{document}_{lang}.md",
+        facts if facts is not None else legal_facts(),
+    )
+
+
+def render_document(document: str, lang: str) -> SafeString:
+    """The document as HTML. The source is our own template, so it is trusted."""
+    source = render_markdown_source(document, lang)
+    return mark_safe(  # noqa: S308 - our template, values from settings
+        markdown.markdown(source, extensions=list(_MARKDOWN_EXTENSIONS))
+    )
+
+
+def choose_language(request) -> str:
+    """``?lang=ja|en`` wins; otherwise the active locale (Japanese or English)."""
+    requested = (request.GET.get("lang") or "").lower()
+    if requested in LANGUAGES:
+        return requested
+    from django.utils import translation
+
+    return "ja" if (translation.get_language() or "").startswith("ja") else "en"
+
+
+def v2_requested(request) -> bool:
+    """Serve the new text: the setting is on, or a staff member previews it."""
+    if getattr(settings, "LEGAL_PAGES_V2_ENABLED", False):
+        return True
+    user = getattr(request, "user", None)
+    return request.GET.get("preview") == "v2" and bool(
+        user is not None and getattr(user, "is_staff", False)
+    )

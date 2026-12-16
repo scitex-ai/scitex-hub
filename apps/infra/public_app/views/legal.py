@@ -23,6 +23,7 @@ from django.conf import settings
 from django.shortcuts import render
 from django.utils import translation
 
+from .. import legal_v2
 from ..pricing import annotate_jpy_reference, get_usd_jpy_rate, published_price_rows
 from ..pricing_pages import rate_card
 
@@ -79,13 +80,41 @@ def contact(request):
     )
 
 
+_V2_TITLES = {
+    ("terms", "ja"): "利用規約",
+    ("terms", "en"): "Terms of Use",
+    ("privacy", "ja"): "プライバシーポリシー",
+    ("privacy", "en"): "Privacy Policy",
+}
+
+
+def _render_legal_v2(request, document: str):
+    """The rewritten document (legal_v2), Japanese governing, English reference."""
+    lang = legal_v2.choose_language(request)
+    return render(
+        request,
+        "public_app/legal/v2/page.html",
+        {
+            "document": document,
+            "lang": lang,
+            "page_title": _V2_TITLES[(document, lang)],
+            "body": legal_v2.render_document(document, lang),
+            "preview": not getattr(settings, "LEGAL_PAGES_V2_ENABLED", False),
+        },
+    )
+
+
 def privacy_policy(request):
-    """Privacy policy page."""
+    """Privacy policy page (the rewritten text when LEGAL_PAGES_V2_ENABLED)."""
+    if legal_v2.v2_requested(request):
+        return _render_legal_v2(request, "privacy")
     return render(request, "public_app/legal/privacy_policy.html")
 
 
 def terms_of_use(request):
-    """Terms of use page."""
+    """Terms of use page (the rewritten text when LEGAL_PAGES_V2_ENABLED)."""
+    if legal_v2.v2_requested(request):
+        return _render_legal_v2(request, "terms")
     return render(request, "public_app/legal/terms_of_use.html")
 
 

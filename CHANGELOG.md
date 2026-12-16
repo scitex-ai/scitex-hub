@@ -11,8 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Clew claims through the API (scitex-clew 0.62.0): `clew.claims.list`,
+  `clew.claims.get`, `clew.claims.create` and `clew.claims.validate` (Clew's
+  verify, with each claim's outcome, exit code and evidence state), at
+  `/api/v1/clew/claims` and as MCP tools `clew_claims_*`. Added to the
+  operation allowlist; the Hub imports nothing from Clew.
+
 ### Fixed
 
+- Settings > API keys offers every admitted operation's scope, grouped by
+  package, so a key can get exactly the access a tool needs (e.g.
+  `hub:spend-caps:write`, `clew:claims:write`) instead of full access. The
+  checkboxes and the server's allowlist are one list derived from the
+  admitted-operation catalogue (the source of `/llms.txt`): the page offered
+  `scholar:bibtex-entries:write` while the server refused it as unknown. The
+  operator-only `mcp` grant is offered to, and accepted from, staff only; a
+  crafted POST of it by any other account is refused.
 - Every API operation that takes a project accepts each identifier
   `hub.projects.create` returns: `id` (`owner~slug`), `uid` (`prj_<hex>`) and
   `handle` (`owner/slug`). Before, `?project=` on hub files, uploads,
@@ -91,6 +107,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [docs/security/staff-two-factor.md](docs/security/staff-two-factor.md).
 
 ### Fixed
+
+- The `scitex-hub` client talks to the v1 API. `project list/get/create/
+  update/delete` (CLI, Python API and local MCP tools) call
+  `/api/v1/hub/projects` with the API key as a Bearer token, an
+  `Idempotency-Key` on writes and cursor pagination; they used
+  `/api/v1/projects/`, which answers 404. A refusal prints the server's
+  problem (`HTTP 401 api.unauthenticated: ...`). `account whoami` reads
+  `/api/v1/hub/users/me` and shows the email. Projects created through the
+  API can be app projects (`is_app`, `app_category`). A test holds every
+  operation the client calls against the server's descriptor.
+- One default server for every command: `https://scitex.ai`, overridable by
+  `--url`/`--server`, `SCITEX_HUB_URL` or the config key `hub.url`.
+  `workspace`, `app list/submit` and `sdk` defaulted to `localhost:8000` or
+  `127.0.0.1:8000`, and the config example to `scitex-hub.com`.
 
 - A new "SciTeX Minimal" project's sample claim traces back to its data.
   The starter is now scitex-template's starter pipeline: `data/sample.csv`,

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -235,6 +236,43 @@ def test_documented_mcp_call_lists_tools_for_the_default_key(docs_page, api_key)
     assert isinstance(body["result"]["tools"], list)
 
 
+def _client_section(html: str) -> str:
+    section = html[html.index('id="clients"') : html.index('id="mcp"')]
+    return unescape(re.sub(r"<[^>]+>", "", section))
+
+
+def _documented_client_reads(section: str) -> list:
+    """Operation ids the Python client and the CLI example call with no inputs."""
+    python = re.findall(r'api\.call\("([a-z0-9.-]+)"\)', section)
+    cli = re.findall(r"scitex-sdk api call ([a-z0-9.-]+)\s*$", section, re.M)
+    return python + cli
+
+
+def test_documented_client_calls_answer_as_documented(db, api_key):
+    """The SDK client resolves each documented call from this host's own
+    catalogue (the declared method and path), and the request it would send
+    answers 200 for the default key: ``hub.users.me`` is a GET, not a POST."""
+    # Arrange
+    from scitex_sdk.app.api_catalog import entries_by_id
+    from scitex_sdk.app.api_client import request_for
+
+    client = Client()
+    section = _client_section(client.get(DOCS).content.decode())
+    catalog = entries_by_id(client.get("/docs/api/catalog.json").json())
+    operation_ids = _documented_client_reads(section)
+    # Act
+    observed = []
+    for operation_id in operation_ids:
+        method, path, query, _body = request_for(operation_id, {}, catalog)
+        response = client.generic(method, path, HTTP_AUTHORIZATION=f"Bearer {api_key}")
+        observed.append((operation_id, method, response.status_code))
+    # Assert
+    assert observed == [
+        ("hub.users.me", "GET", 200),
+        ("hub.users.me", "GET", 200),
+    ]
+
+
 def test_api_keys_settings_page_links_to_getting_started(db):
     # Arrange
     user = User.objects.create_user(username="key-owner", password="pw-123456789")
@@ -246,3 +284,104 @@ def test_api_keys_settings_page_links_to_getting_started(db):
     assert re.search(
         r'<a href="/docs/web-api/#getting-started" class="btn[^"]*"', html
     ), "styled link to the Getting Started anchor"
+
+
+class _WriteExamples(HTMLParser):
+    """The documented write requests (``<pre data-api-write-example>``)."""
+
+    def __init__(self):
+        super().__init__()
+        self.examples = []
+        self._example = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "pre" and "data-api-write-example" in attrs:
+            self._example = [int(attrs["data-expect-status"]), ""]
+
+    def handle_endtag(self, tag):
+        if tag == "pre" and self._example is not None:
+            self.examples.append(tuple(self._example))
+            self._example = None
+
+    def handle_data(self, data):
+        if self._example is not None:
+            self._example[1] += data
+
+
+@pytest.fixture
+def write_key(db):
+    """A key with the write permission the guide tells the reader to tick."""
+    user = User.objects.create_user(username="agent-writer", email="w@example.com")
+    _, full_key = APIKey.create_key(
+        user=user, name="writer", scopes=[*DEFAULT_SCOPES, "hub:projects:write"]
+    )
+    return full_key
+
+
+@pytest.fixture
+def write_example(db):
+    parser = _WriteExamples()
+    parser.feed(Client().get(DOCS).content.decode())
+    assert len(parser.examples) == 1
+    return parser.examples[0]
+
+
+def test_documented_write_sends_an_idempotency_key(write_example):
+    # Arrange
+    _status, text = write_example
+    # Act
+    headers = _curl(text, "unused")["headers"]
+    # Assert
+    assert headers.get("Idempotency-Key")
+
+
+def test_documented_write_answers_the_documented_status(write_example, write_key):
+    # Arrange
+    expected, text = write_example
+    # Act
+    response = _send(Client(), _curl(text, write_key))
+    # Assert
+    assert (response.status_code, response.json()["data"]["handle"]) == (
+        expected,
+        "agent-writer/my-first-project",
+    )
+
+
+def test_documented_write_replays_and_refuses_a_changed_body(write_example, write_key):
+    # Arrange
+    _expected, text = write_example
+    request = _curl(text, write_key)
+    client = Client()
+    first = _send(client, request)
+    # Act
+    replay = _send(client, request)
+    changed = _send(client, {**request, "body": '{"name": "another-project"}'})
+    # Assert
+    assert (
+        replay.status_code,
+        replay.get("Idempotent-Replayed"),
+        replay.json() == first.json(),
+        changed.status_code,
+    ) == (first.status_code, "true", True, 409)
+
+
+def test_documented_write_without_the_header_is_refused(write_example, write_key):
+    # Arrange
+    _expected, text = write_example
+    request = _curl(text, write_key)
+    headers = {k: v for k, v in request["headers"].items() if k != "Idempotency-Key"}
+    # Act
+    response = _send(Client(), {**request, "headers": headers})
+    # Assert
+    assert response.status_code == 400
+
+
+def test_getting_started_does_not_ask_for_an_mcp_scope(db):
+    # Arrange
+    html = Client().get(DOCS).content.decode()
+    section = html[html.index('id="create-key"') : html.index('id="first-call"')]
+    # Act
+    asks = "MCP tools" in section
+    # Assert
+    assert asks is False
