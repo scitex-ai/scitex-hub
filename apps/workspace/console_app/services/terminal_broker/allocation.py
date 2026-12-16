@@ -319,7 +319,10 @@ class Allocation:
                 f"Allocation {self.allocation_id[:8]}: {self.last_error}",
                 exc_info=True,
             )
-            # A job submitted before the failure must not keep running.
+            # A job submitted before the failure must not keep running; if
+            # sbatch timed out after SLURM accepted it, find it by name.
+            if not self.job_id:
+                self._cancel_unbound_jobs()
             self._cancel_job()
             self.state = AllocationState.DEAD
             return False
@@ -511,6 +514,17 @@ class Allocation:
             except Exception:
                 pass
         workload.record_ended(self)
+
+    def _cancel_unbound_jobs(self):
+        """Cancel this user's terminal jobs that no allocation tracks (lost sbatch reply)."""
+        try:
+            for job_id in self.find_existing_jobs(self.username):
+                subprocess.run(["scancel", job_id], capture_output=True, timeout=5)
+                logger.warning(
+                    f"Allocation {self.allocation_id[:8]}: cancelled untracked job {job_id}"
+                )
+        except Exception as e:
+            logger.error(f"Allocation {self.allocation_id[:8]}: orphan cleanup failed: {e}")
 
     def _cleanup_script(self):
         """Remove the temporary script file."""

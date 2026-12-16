@@ -79,6 +79,20 @@ class TestSbatchArgv:
         assert argv[:3] == ["sbatch", "--uid=20001", "--gid=20002"]
 
 
+class TestTerminalJobName:
+    def test_the_job_is_named_as_the_broker_finds_it(self):
+        # Arrange
+        from apps.workspace.console_app.services.terminal_broker.slurm_health import (
+            terminal_job_name,
+        )
+
+        expected = f"--job-name={terminal_job_name('alice')}"
+        # Act
+        names = [a for a in _sbatch() if a.startswith("--job-name")]
+        # Assert
+        assert names == [expected]
+
+
 class TestInstanceBinds:
     def test_only_the_users_home_and_job_scratch_are_bound(self):
         # Arrange

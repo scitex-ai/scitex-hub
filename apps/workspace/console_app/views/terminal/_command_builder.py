@@ -190,7 +190,41 @@ def build_sbatch_cmd(
         project_slug=project_slug,
     )
     cmd = with_nodelist(cmd, SLURM_NODELIST)
+    cmd = with_terminal_job_name(cmd, username)
     return with_sbatch_identity(with_slurm_tags(cmd, tags), uid, gid, as_root=as_root)
+
+
+def with_terminal_job_name(cmd: list[str], username: str) -> list[str]:
+    """Name the job exactly as ``find_existing_jobs`` looks for it.
+
+    One shared allocation per user; the broker's attach, stop, delete and
+    account-deletion paths find it by this name, so any other name leaves
+    the job invisible to them.
+    """
+    if not username:
+        return list(cmd)
+    from apps.workspace.console_app.services.terminal_broker.slurm_health import (
+        terminal_job_name,
+    )
+
+    name = f"--job-name={terminal_job_name(username)}"
+    out, i, replaced = [], 0, False
+    while i < len(cmd):
+        arg = cmd[i]
+        if arg == "--job-name" or arg == "-J":
+            out.append(name)
+            i += 2
+            replaced = True
+            continue
+        if arg.startswith("--job-name="):
+            out.append(name)
+            replaced = True
+        else:
+            out.append(arg)
+        i += 1
+    if not replaced:
+        out.insert(1, name)
+    return out
 
 
 def with_nodelist(cmd: list[str], nodelist: str) -> list[str]:
