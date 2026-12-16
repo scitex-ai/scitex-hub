@@ -124,7 +124,9 @@ def get_provider_models(provider_id: str) -> list[str]:
         return curated
 
     # Dynamic discovery via litellm (for OpenRouter, Ollama, etc.)
-    import litellm
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
 
     prefix = info["model_prefix"]
     costs = litellm.model_cost

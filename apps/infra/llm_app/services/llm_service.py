@@ -120,7 +120,9 @@ class UserLLMService:
         start_time = time.time()
 
         try:
-            import litellm
+            from apps.infra.llm_app.litellm_import import import_litellm
+
+            litellm = import_litellm()
 
             # Get API key
             from apps.infra.llm_app.utils import LLM_PROVIDERS

@@ -173,7 +173,9 @@ async def run_tool_loop(
         called, and accumulated token/cost usage dict with keys:
         prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd.
     """
-    import litellm
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
 
     tools_used: list[str] = []
     accumulated_prompt_tokens = 0
@@ -285,7 +287,9 @@ async def run_tool_loop_streaming(
       prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd
     accumulated across all rounds.
     """
-    import litellm
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
 
     tools_used: list[str] = []
     accumulated_prompt_tokens = 0
