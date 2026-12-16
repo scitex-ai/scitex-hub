@@ -102,8 +102,8 @@ msgid "Free to start, no card needed."
 msgstr "無料で始められます。カードは不要です。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
-msgid "Free to start. No card needed."
-msgstr "無料で始められます。カードは不要です。"
+msgid "Start free (no card required)"
+msgstr "無料で始める（カード不要）"
 
 #: apps/infra/auth_app/templates/auth_app/signup.html
 msgid "Academic email examples:"
