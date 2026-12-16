@@ -44,8 +44,10 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-#: scitex-writer's own default, for an install that does not export it.
-UPSTREAM_FALLBACK = "https://github.com/scitex-ai/scitex-writer.git"
+#: Where scitex-writer clones its template from by default. Writer reads the
+#: same environment variable first (``SCITEX_WRITER_TEMPLATE_URL``); only its
+#: public ``Writer`` port may be imported here (test_writer_public_port_contract).
+UPSTREAM_DEFAULT = "https://github.com/scitex-ai/scitex-writer.git"
 
 #: Seconds one git command of a fetch may take before it is abandoned.
 GIT_TIMEOUT_SECONDS = 300
@@ -70,21 +72,17 @@ def mirror_path() -> Path:
 
 
 def upstream_url() -> str:
-    try:
-        from scitex_writer._project._create import resolve_template_url
-
-        return resolve_template_url()
-    except ImportError:
-        return os.environ.get("SCITEX_WRITER_TEMPLATE_URL") or UPSTREAM_FALLBACK
+    return os.environ.get("SCITEX_WRITER_TEMPLATE_URL") or UPSTREAM_DEFAULT
 
 
 def wanted_refs() -> list[str]:
-    """The template refs a creation may ask for, as Writer resolves them.
+    """The template refs creation asks Writer for: the configured branch/tag.
 
-    The configured branch or tag; with neither, Writer's own default (its
-    release tag) and the branch it falls back to when a copy lacks that tag.
+    Empty when neither is configured: Writer then picks its own ref (its
+    release tag, falling back to a branch), which the copy cannot promise to
+    hold, so the copy is not used (writer_template_url returns None).
     """
-    refs = [
+    return [
         ref
         for ref in (
             _setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
@@ -92,17 +90,6 @@ def wanted_refs() -> list[str]:
         )
         if ref
     ]
-    if refs:
-        return refs
-    try:
-        from scitex_writer._project._create import (
-            DEFAULT_TEMPLATE_BRANCH,
-            default_template_ref,
-        )
-
-        return list(dict.fromkeys([default_template_ref()[0], DEFAULT_TEMPLATE_BRANCH]))
-    except ImportError:
-        return ["main"]
 
 
 def _enabled() -> bool:
@@ -122,9 +109,8 @@ def _usable_age(mirror: Path, refs: list[str]) -> Optional[float]:
     stamp = _stamp(mirror)
     if stamp is None or stamp.get("upstream") != upstream_url():
         return None
-    # Fetched for these refs, and holding at least one of them (Writer falls
-    # back from a missing release tag to its default branch by itself).
-    if stamp.get("wanted") != list(refs) or not stamp.get("refs"):
+    # Fetched for exactly these refs, and holding them.
+    if stamp.get("wanted") != list(refs) or set(stamp.get("refs") or ()) != set(refs):
         return None
     try:
         return max(0.0, time.time() - float(stamp["fetched_at"]))
@@ -141,10 +127,11 @@ def writer_template_url() -> Optional[str]:
     configured = _setting("SCITEX_WRITER_TEMPLATE_URL")
     if configured:
         return configured
-    if not _enabled():
+    refs = wanted_refs()
+    if not _enabled() or not refs:
         return None
     mirror = mirror_path()
-    age = _usable_age(mirror, wanted_refs())
+    age = _usable_age(mirror, refs)
     refresh_every = float(
         getattr(settings, "SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS", 3600)
     )
@@ -241,6 +228,11 @@ def refresh_mirror() -> bool:
     mirror.parent.mkdir(parents=True, exist_ok=True)
     upstream = upstream_url()
     refs = wanted_refs()
+    if not refs:
+        raise RuntimeError(
+            "No SCITEX_WRITER_TEMPLATE_BRANCH or _TAG is configured; new "
+            "workspaces use Writer's own template ref, so there is nothing to copy."
+        )
     with open(mirror.parent / f".{mirror.name}.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

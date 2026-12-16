@@ -126,6 +126,18 @@ def test_a_copy_fetched_for_other_refs_is_not_used(upstream, settings):
     assert url is None
 
 
+def test_without_a_configured_ref_writer_picks_its_own_source(upstream, settings):
+    # Arrange: Writer would choose its own ref, which the copy cannot promise.
+    mirror.refresh_mirror()
+    settings.SCITEX_WRITER_TEMPLATE_BRANCH = None
+
+    # Act
+    url = mirror.writer_template_url()
+
+    # Assert
+    assert url is None
+
+
 def test_switched_off_means_writer_default(upstream, settings):
     # Arrange
     settings.SCITEX_WRITER_TEMPLATE_MIRROR_ENABLED = False
