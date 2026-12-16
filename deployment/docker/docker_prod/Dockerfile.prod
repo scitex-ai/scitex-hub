@@ -738,7 +738,7 @@ RUN uv pip install --system --no-cache \
     # Release 10 (2026-12-16): live-paper 0.5.56, sdk 0.5.26, clew 0.63.1 (hosted tenants get every Clew store: citations, stamps, environments)
     # (source-free claims follow their supports), scholar 1.31.1 (pyproject floor;
     # writer 2.52.8 needs >=1.30.0).
-    "scitex-live-paper==0.5.56" \
+    "scitex-live-paper==0.5.57" \
     # 0.5.25 (2026-12-16): URL-grammar checks and the catalogue grammar section.
     # 0.5.26 (2026-12-16): the API client uses each operation's declared method.
     "scitex-sdk==0.5.26" \
