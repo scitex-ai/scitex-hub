@@ -166,7 +166,7 @@ def test_terminal_tests_have_the_database_their_workload_tests_need():
     )
     # Assert
     assert observed == (
-        "postgres:16",
+        "mirror.gcr.io/library/postgres:16",
         "${{ job.container.id && 'postgres' || 'localhost' }}",
         True,
     )
