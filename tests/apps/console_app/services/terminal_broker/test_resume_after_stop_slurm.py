@@ -499,3 +499,35 @@ def test_a_stop_while_resuming_submits_nothing(resume_then_stop):
     new = [j for j in outcome.held if j != outcome.old_job]
     # Assert
     assert new == []
+
+
+# --------------------------------------------------------------------------- #
+# Node readiness looks at the nodes allocations run on, not the whole cluster
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def test_node():
+    """The node the test jobs run on (pinned, or the partition's first)."""
+    return (
+        NODELIST
+        or subprocess.run(
+            ["sinfo", "-h", "-N", "-p", PARTITION, "-o", "%N"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout.split()[0]
+    )
+
+
+def test_node_readiness_reports_the_pinned_node(test_node):
+    from apps.workspace.console_app.services.terminal_broker.slurm_health import (
+        _get_node_state,
+    )
+
+    # Arrange
+    targets = [f"--partition={PARTITION}", f"--nodes={test_node}"]
+    # Act
+    name, _state = _get_node_state(targets)
+    # Assert
+    assert name == test_node
