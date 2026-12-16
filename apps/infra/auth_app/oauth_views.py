@@ -19,6 +19,18 @@ def userinfo(request):
     from .email_addresses import is_verified
 
     user = request.resource_owner
+    if user is None:
+        # A token with no user behind it (a client-credentials token, which the
+        # server no longer issues, or one created by hand) has no profile.
+        response = JsonResponse(
+            {
+                "error": "invalid_token",
+                "error_description": "The access token is not bound to a user.",
+            },
+            status=401,
+        )
+        response["WWW-Authenticate"] = 'Bearer error="invalid_token"'
+        return response
     return JsonResponse(
         {
             "sub": str(user.id),

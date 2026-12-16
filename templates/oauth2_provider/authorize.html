@@ -1,0 +1,36 @@
+{% extends "auth_app/auth_base.html" %}
+{% load i18n %}
+{% comment %}
+The consent screen of /oauth/authorize/ (django-oauth-toolkit). It names the
+application, who registered it (_application_owner.html) and what it may do.
+{% endcomment %}
+{% block title %}{% trans "Allow access" %} - SciTeX{% endblock %}
+{% block auth_content %}
+    <div class="consent-card" data-testid="oauth-consent">
+        {% if not error %}
+            <form id="authorizationForm" method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                    {% if field.is_hidden %}{{ field }}{% endif %}
+                {% endfor %}
+                <h1>
+                    {% blocktrans with name=application.name %}Allow “{{ name }}” to use SciTeX as you?{% endblocktrans %}
+                </h1>
+                {% include "oauth2_provider/_application_owner.html" %}
+                <p>{% trans "It will be able to:" %}</p>
+                <ul>
+                    {% for scope in scopes_descriptions %}<li>{{ scope }}</li>{% endfor %}
+                </ul>
+                {{ form.errors }}
+                {{ form.non_field_errors }}
+                <div>
+                    <input type="submit" class="btn btn-outline-secondary" value="{% trans 'Cancel' %}" />
+                    <input type="submit" class="btn btn-primary" name="allow" value="{% trans 'Allow' %}" />
+                </div>
+            </form>
+        {% else %}
+            <h1>{% trans "This request cannot be completed" %}</h1>
+            <p>{{ error.error }}: {{ error.description }}</p>
+        {% endif %}
+    </div>
+{% endblock %}
