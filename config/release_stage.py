@@ -5,9 +5,11 @@ single source. The global header badge, the landing hero banner and the About
 page notice all read their copy from :func:`get_release_stage`; no template
 spells a stage word itself (tests/config/test_release_stage.py enforces it).
 
-The package version shown beside the badge (e.g. ``0.22.0a8``) is the
-installed distribution's PEP 440 version, set by the release process, not by
-this setting.
+The package version is the installed distribution's PEP 440 version, set by
+the release process, not by this setting. Its pre-release segment (``a8`` in
+``0.22.0a8``) is a build detail, so visible labels show only the release
+series (``v0.22``, config.package_metadata.public_version) beside this stage;
+the exact build stays in the footer, tooltips and data attributes.
 
 Importable while settings compose: Django is imported inside the functions
 only, never at module scope (settings_shared.py calls :func:`normalize_stage`).
