@@ -112,6 +112,8 @@ def check_redirect_uri(uri) -> str:
     host = (parts.hostname or "").lower()
     if parts.fragment or not host or parts.username or parts.password:
         raise Refused("invalid_redirect_uri", "redirect_uri not allowed")
+    if "%" in (parts.netloc or ""):
+        raise Refused("invalid_redirect_uri", "a redirect_uri host may not be encoded")
     if parts.scheme == "https":
         return uri
     if parts.scheme == "http" and _is_loopback(host):
@@ -198,15 +200,64 @@ def _name_char_allowed(ch: str) -> bool:
     return any(low <= code <= high for low, high in _NAME_RANGES)
 
 
-def _vendor_fold(text: str) -> str:
-    """Lower-case ASCII letters and digits of an allowlisted name.
+#: Latin-1 letters that read as other letters, folded BEFORE accents are
+#: stripped (NFKD would otherwise leave them as non-ASCII and drop them).
+_LATIN1_FOLDS = (
+    str.maketrans({"ø": "o", "ð": "d", "þ": "p", "æ": "ae", "œ": "oe"}),
+    # a ligature also reads as its first letter ("Clæude" ~ "Claude")
+    str.maketrans({"ø": "o", "ð": "d", "þ": "p", "æ": "a", "œ": "o"}),
+)
+#: ASCII characters read as letters of a vendor name ("C1aude", "OpenAl"),
+#: applied to the name AND to the vendor names, so "l"/"I"/"1"/"|"/"!" all
+#: compare equal, as do "0"/"o" and "rn"/"m".
+_ASCII_SKELETON = str.maketrans({"0": "o", "1": "l", "i": "l", "|": "l", "!": "l"})
+_JAPANESE = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
+_ASCII_ALNUM = re.compile(r"[A-Za-z0-9]")
 
-    Latin-1 letters lose their accents (``é`` -> ``e``), so an accented
-    vendor name still meets the vendor check.
+#: Vendor names written in katakana, matched with spaces and the middle dot
+#: removed (after NFKC, so half-width katakana is folded first).
+KANA_BRANDS = {
+    "クロード": "claude",
+    "アンソロピック": "anthropic",
+    "オープンエーアイ": "openai",
+    "チャットジーピーティー": "chatgpt",
+    "ジェミニ": "gemini",
+    "グーグル": "google",
+    "マイクロソフト": "microsoft",
+    "コパイロット": "copilot",
+    "ギットハブ": "github",
+    "サイテックス": "scitex",
+}
+
+
+def _skeleton(text: str) -> str:
+    return text.translate(_ASCII_SKELETON).replace("rn", "m")
+
+
+def brands_named(name: str) -> set:
+    """The vendor names an allowlisted, NFKC-normalised ``name`` refers to.
+
+    Refuses a space-separated word mixing ASCII letters or digits with
+    Japanese characters (a Japanese character standing in for a letter,
+    such as "C丨aude"). Latin-1 look-alikes are folded, accents stripped,
+    and the ASCII skeleton of the name is compared with the skeletons of the
+    vendor names; katakana vendor names are matched separately.
     """
-    decomposed = unicodedata.normalize("NFKD", text)
-    ascii_only = "".join(ch for ch in decomposed if ch.isascii())
-    return re.sub(r"[^a-z0-9]", "", ascii_only.casefold())
+    for word in name.split():
+        if _ASCII_ALNUM.search(word) and _JAPANESE.search(word):
+            raise Refused(
+                "invalid_client_metadata",
+                "a word of client_name mixes Latin letters or digits with Japanese",
+            )
+    found = set()
+    for fold in _LATIN1_FOLDS:
+        lowered = unicodedata.normalize("NFKD", name.casefold().translate(fold))
+        ascii_only = "".join(ch for ch in lowered if ch.isascii())
+        folded = _skeleton(re.sub(r"[^a-z0-9|!]", "", ascii_only))
+        found |= {brand for brand in BRAND_HOSTS if _skeleton(brand) in folded}
+    kana = re.sub(r"[\s・･]", "", name)
+    found |= {brand for word, brand in KANA_BRANDS.items() if word in kana}
+    return found
 
 
 def clean_client_name(raw, uris) -> str:
@@ -215,7 +266,8 @@ def clean_client_name(raw, uris) -> str:
     NFKC-normalised, without control or format characters (bidi overrides
     included), whitespace collapsed, then held to a strict allowlist of
     characters (:data:`_NAME_RANGES`; anything else is refused). A vendor's
-    name, read on the accent-stripped ASCII letters, is kept only when every
+    name (:func:`brands_named`: look-alike letters folded, katakana vendor
+    names included) is kept only when every
     redirect host belongs to that vendor; a local (loopback) app claiming one
     is shown as a neutral local app, anything else is refused.
     """
@@ -225,17 +277,16 @@ def clean_client_name(raw, uris) -> str:
         raise Refused("invalid_client_metadata", "client_name must be a string")
     text = unicodedata.normalize("NFKC", raw)
     text = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
-    name = " ".join(text.split())[:MAX_NAME] or "MCP connector"
-    if not all(_name_char_allowed(ch) for ch in name):
+    full = " ".join(text.split()) or "MCP connector"
+    name = full[:MAX_NAME]
+    if not all(_name_char_allowed(ch) for ch in full):
         raise Refused(
             "invalid_client_metadata",
             "client_name may use Latin letters, digits, punctuation and Japanese only",
         )
-    folded = _vendor_fold(name)
     hosts = redirect_hosts(uris)
-    for brand, vendor_hosts in BRAND_HOSTS.items():
-        if brand not in folded:
-            continue
+    for brand in sorted(brands_named(full)):
+        vendor_hosts = BRAND_HOSTS[brand]
         if all(_host_of_vendor(h, vendor_hosts) for h in hosts):
             continue
         if all(_is_loopback(h) for h in hosts):

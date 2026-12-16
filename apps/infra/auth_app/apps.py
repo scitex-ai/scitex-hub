@@ -31,6 +31,7 @@ def _connect_connector_usage() -> None:
     """
     from oauth2_provider.signals import app_authorized
 
+    from apps.infra.auth_app.oauth_connectors import checks  # noqa: F401
     from apps.infra.auth_app.oauth_connectors.service import mark_used
 
     app_authorized.connect(mark_used, dispatch_uid="oauth-connectors-mark-used")

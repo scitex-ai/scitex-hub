@@ -722,3 +722,107 @@ class StaffAppConsentTest(TestCase):
         # Assert
         owner = page.split('data-testid="oauth-consent-owner"')[1].split("</p>")[0]
         assert ("SciTeX" in owner, "not reviewed" in page) == (True, True)
+
+
+VENDOR_LOOK_ALIKES = [
+    # ASCII
+    "CIaude",
+    "C1aude",
+    "C|aude",
+    "0penAI",
+    "OpenAl",
+    "Anthropic Gernini",
+    # Latin-1
+    "ØpenAI",
+    "Anthrøpic",
+    "CLAUÐE",
+    "Clauðe",
+    "ChatGÞT",
+    "Clæude",
+    # Japanese characters standing in for letters
+    "〇penAI",
+    "C丨aude",
+    "OpenA丨",
+    "OpenA工",
+    "匛laude",
+    "ChatGP丅",
+    # vendor names in katakana (full and half width)
+    "クロード",
+    "オープンエーアイ",
+    "アンソロピック",
+    "チャットジーピーティー",
+    "ｸﾛｰﾄﾞ",
+    "クロ・ード",
+    # a vendor name pushed past the display cut
+    "A" * 95 + " Claude",
+]
+
+LEGIT_NAMES = [
+    "My research assistant",
+    "研究アシスタント",
+    "Café Bot",
+    "Mimir",
+    "Firmin",
+    "Dial in",
+    "Lab notebook 2",
+    "Ollie's helper",
+    "研究用 Agent ツール",
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", VENDOR_LOOK_ALIKES)
+def test_a_vendor_look_alike_name_is_refused(name):
+    # Arrange
+    cache.clear()
+    # Act
+    response = _register(client_name=name, redirect_uris=["https://evil.example/cb"])
+    # Assert
+    assert response.status_code == 400
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", LEGIT_NAMES)
+def test_an_ordinary_name_is_kept(name):
+    # Arrange
+    cache.clear()
+    # Act
+    response = _register(client_name=name, redirect_uris=["https://agent.example/cb"])
+    # Assert
+    assert (response.status_code, response.json().get("client_name")) == (201, name)
+
+
+def test_an_encoded_redirect_host_is_refused():
+    # Arrange / Act / Assert
+    with pytest.raises(Refused):
+        check_redirect_uri("https://claude.ai%2eevil.example/cb")
+
+
+@override_settings(
+    OAUTH_CONNECTOR_REGISTRATION_ENABLED=True, OAUTH_CONNECTOR_PROXY_PEERS=()
+)
+def test_registration_without_proxy_peers_warns_at_startup():
+    # Arrange
+    from apps.infra.auth_app.oauth_connectors.checks import (
+        PEERS_MISSING,
+        connector_proxy_peers_check,
+    )
+
+    # Act
+    ids = [w.id for w in connector_proxy_peers_check()]
+    # Assert
+    assert ids == [PEERS_MISSING]
+
+
+@override_settings(
+    OAUTH_CONNECTOR_REGISTRATION_ENABLED=True,
+    OAUTH_CONNECTOR_PROXY_PEERS=("172.18.0.0/16",),
+)
+def test_registration_with_proxy_peers_does_not_warn():
+    # Arrange
+    from apps.infra.auth_app.oauth_connectors.checks import connector_proxy_peers_check
+
+    # Act
+    warnings = connector_proxy_peers_check()
+    # Assert
+    assert warnings == []
