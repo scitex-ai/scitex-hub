@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .assistant import usage as assistant_usage
 
 app_name = "llm_app"
 
@@ -40,6 +41,12 @@ urlpatterns = [
         name="api_funded_chat_allowance",
     ),
     path("api/model/", views.api_current_model, name="api_current_model"),
+    # The pane's own model tokens/time and app-action time for one project/month.
+    path(
+        "api/assistant/usage/",
+        assistant_usage.api_assistant_usage,
+        name="api_assistant_usage",
+    ),
     # Text-to-speech: returns audio/mpeg bytes for browser playback
     path("api/tts/", views.api_tts, name="api_tts"),
     # TTS relay: container agent → channel layer → browser speakers

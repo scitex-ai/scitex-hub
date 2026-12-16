@@ -11,9 +11,7 @@ Django's test client, and a local OpenAI-compatible HTTP server standing in
 for the AI provider (as in test_assistant_pane_switch_and_actions.py).
 """
 
-import importlib
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -31,36 +29,6 @@ from tests.apps.llm_app.test_assistant_pane_switch_and_actions import (
 PACKAGE = "assistant-demo"
 GENERATE = "assistant_demo_figures_generate"
 DELETE = "assistant_demo_figures_delete"
-
-
-@pytest.fixture
-def demo_app(tmp_path):
-    """Install the test plugin's distribution metadata on sys.path, then remove it."""
-    site = tmp_path / "site"
-    dist = site / "scitex_assistant_demo-0.1.dist-info"
-    dist.mkdir(parents=True)
-    (dist / "METADATA").write_text(
-        "Metadata-Version: 2.1\nName: scitex-assistant-demo\nVersion: 0.1\n"
-    )
-    (dist / "entry_points.txt").write_text(
-        f"[scitex.apis]\n{PACKAGE} = tests.apps.llm_app.assistant_test_api:PLUGIN\n"
-    )
-    sys.path.insert(0, str(site))
-    importlib.invalidate_caches()
-    with override_settings(
-        BASE_DIR=tmp_path,
-        SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True,
-        SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=True,
-        SCITEX_HUB_ASSISTANT_ACTION_MODULES=(),
-        SCITEX_HUB_CHAT_PROJECT_API_PACKAGES=(PACKAGE,),
-        SCITEX_API_ENABLED_OPERATIONS=(
-            f"{PACKAGE}.figures.generate",
-            f"{PACKAGE}.figures.delete",
-        ),
-    ):
-        yield tmp_path
-    sys.path.remove(str(site))
-    importlib.invalidate_caches()
 
 
 def _user_project(base: Path, username: str, slug: str = "survey"):

@@ -1,20 +1,27 @@
 /**
  * App steps in the assistant pane: each step shows how it ended and links its
- * result, and a delete/overwrite waits for the user's Confirm, which is sent
- * up to the chat with the call's token.
+ * result; a delete/overwrite waits for the user's Confirm; a failed answer
+ * shows the server's sentence (in the user's language) with a Retry button.
+ * Confirm and Retry both send the next message up to the chat.
  */
 
 import { describe, expect, it } from "vitest";
 
 import { processStream } from "@/components/_global-ai-chat/stream-handler";
-import { onConfirm } from "@/components/_global-ai-chat/message-actions";
+import {
+  type ResendDetail,
+  onResend,
+} from "@/components/_global-ai-chat/message-actions";
 
 function sse(events: object[]): Response {
   const body = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
   return new Response(`${body}data: [DONE]\n\n`);
 }
 
-async function render(events: object[]): Promise<HTMLElement> {
+async function render(
+  events: object[],
+  prompt = "",
+): Promise<{ messagesEl: HTMLElement; msgEl: HTMLElement }> {
   const messagesEl = document.createElement("div");
   const msgEl = document.createElement("div");
   messagesEl.appendChild(msgEl);
@@ -25,8 +32,9 @@ async function render(events: object[]): Promise<HTMLElement> {
     speak: () => undefined,
     autoSpeak: false,
     scrollIfNeeded: () => undefined,
+    prompt,
   });
-  return msgEl;
+  return { messagesEl, msgEl };
 }
 
 describe("assistant app steps", () => {
@@ -47,7 +55,7 @@ describe("assistant app steps", () => {
     ];
 
     // Act
-    const msgEl = await render(events);
+    const { msgEl } = await render(events);
 
     // Assert
     const tags = [...msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag")];
@@ -66,7 +74,7 @@ describe("assistant app steps", () => {
 
   it("asks before a destructive step and sends the token on Confirm", async () => {
     // Arrange
-    const msgEl = await render([
+    const { messagesEl, msgEl } = await render([
       { type: "tool_start", name: "Delete a figure" },
       { type: "confirm", token: "tok-123", name: "Delete a figure" },
       {
@@ -76,10 +84,8 @@ describe("assistant app steps", () => {
         duration_ms: 0,
       },
     ]);
-    const received: string[] = [];
-    onConfirm(msgEl.parentElement, ({ token, label }) =>
-      received.push(`${token}:${label}`),
-    );
+    const received: ResendDetail[] = [];
+    onResend(messagesEl, (detail) => received.push(detail));
     const button = msgEl.querySelector<HTMLButtonElement>(
       ".stx-shell-ai-msg-confirm button",
     );
@@ -88,10 +94,41 @@ describe("assistant app steps", () => {
     button?.click();
 
     // Assert
-    expect([received, button?.disabled, button?.dataset.confirmToken]).toEqual([
-      ["tok-123:Delete a figure"],
+    expect([received, button?.disabled]).toEqual([
+      [{ prompt: "Confirm: Delete a figure", confirmToken: "tok-123" }],
       true,
-      "tok-123",
     ]);
+  });
+
+  it("shows the server's sentence with a Retry that resends the message", async () => {
+    // Arrange
+    const sentence = "AI サービスが混み合っています。約 3 秒後にもう一度お試しください。";
+    const { messagesEl } = await render(
+      [
+        {
+          type: "error",
+          error: sentence,
+          message: sentence,
+          category: "rate_limited",
+          retry: true,
+          retry_label: "再試行",
+        },
+      ],
+      "1 月号の p.44 を作って",
+    );
+    const received: ResendDetail[] = [];
+    onResend(messagesEl, (detail) => received.push(detail));
+    const errEl = messagesEl.querySelector<HTMLElement>(".stx-shell-ai-msg.error");
+    const retry = errEl?.querySelector<HTMLButtonElement>("[data-retry]");
+
+    // Act
+    retry?.click();
+
+    // Assert
+    expect([
+      errEl?.textContent?.startsWith(sentence),
+      retry?.textContent,
+      received,
+    ]).toEqual([true, "再試行", [{ prompt: "1 月号の p.44 を作って" }]]);
   });
 });

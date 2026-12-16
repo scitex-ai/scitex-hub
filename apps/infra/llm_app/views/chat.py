@@ -10,16 +10,6 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from scitex_sdk.app import chat as sdk_chat
 
-from apps.infra.llm_app.assistant.actions import (
-    ActionContext,
-    actions_for,
-    resolve_project,
-)
-from apps.infra.llm_app.assistant.turn import (
-    actions_prompt,
-    assistant_events,
-    identity_line,
-)
 from apps.infra.llm_app.funded_chat.config import (
     PUBLIC_LABEL,
     FundedChatConfigurationError,
@@ -35,6 +25,14 @@ from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-export
     managed_entry,
     managed_listing,
 )
+from apps.infra.llm_app.views.chat_managed import (  # noqa: E402,F401 (re-exported)
+    CONFIRM_WINDOW_SECONDS,
+    _action_context,
+    _chat_messages,
+    _confirmed_call,
+    _managed_answer,
+    _managed_turn,
+)
 from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
     _build_system_prompt,
     _derive_app_name,
@@ -45,110 +43,11 @@ from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
     request_context,
 )
 from apps.infra.llm_app.views.speech import api_tts, api_tts_relay  # noqa: F401
-from apps.infra.llm_app.views.sse_utils import build_multimodal_user_msg, with_keepalive
+from apps.infra.llm_app.views.sse_utils import with_keepalive
 
 MAX_CHAT_HTTP_BODY_BYTES = 131_072
 #: What a user on the SciTeX-funded allowance sees instead of a provider/model id.
 FUNDED_MODEL_LABEL = PUBLIC_LABEL
-
-
-async def _chat_messages(
-    data: dict, user, *, can_act: bool, entry=None, actions=()
-) -> list[dict]:
-    """System text, the prior turns, then the new message; the size is logged.
-
-    On a managed destination (``entry``) the text starts with who the
-    assistant is (that destination) and ends with the app actions it may run.
-    """
-    from apps.infra.llm_app.page_context import log_system_text
-
-    context = request_context(data)
-    # Off the event loop: an app's page context may read the database.
-    system_prompt = await sync_to_async(_build_system_prompt)(
-        context, user, can_act=can_act or bool(actions)
-    )
-    if can_act:
-        system_prompt = await _inject_project_root(
-            system_prompt, user, context.get("project_slug", "")
-        )
-    if entry is not None:
-        system_prompt = "\n\n".join(
-            part
-            for part in (identity_line(entry), system_prompt, actions_prompt(actions))
-            if part
-        )
-    log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
-    return [
-        {"role": "system", "content": system_prompt},
-        *_history_messages(data.get("history")),
-        build_multimodal_user_msg(
-            data.get("prompt", "").strip(), data.get("attachments", [])
-        ),
-    ]
-
-
-def _action_context(request, context: dict) -> ActionContext:
-    """The asking user, their selected project (owned only) and the page."""
-    from urllib.parse import parse_qs, urlsplit
-
-    page = context.get("ctx_path") or context.get("page") or ""
-    page = page if isinstance(page, str) else ""
-    ref = context.get("project_slug")
-    if not ref and page:
-        ref = (parse_qs(urlsplit(page).query).get("project") or [""])[0]
-    project = resolve_project(request.user, ref) if ref else None
-    return ActionContext(request=request, user=request.user, project=project, page=page)
-
-
-#: How long a destructive call waits for the user's Confirm in the pane.
-CONFIRM_WINDOW_SECONDS = 600
-
-
-def _confirmed_call(ctx: ActionContext, token: object, actions: list):
-    """The destructive call this user confirms with ``token``; runs at most once.
-
-    Only a call stored for the same user and project within the window, whose
-    action is still offered on this page, is returned.
-    """
-    from datetime import timedelta
-
-    from django.utils import timezone
-
-    from apps.infra.llm_app.models import AssistantStep
-
-    if not isinstance(token, str) or not 16 <= len(token) <= 64:
-        return None
-    step = AssistantStep.objects.filter(
-        user=ctx.user,
-        confirm_token=token,
-        status="needs_confirmation",
-        project_ref=ctx.project_ref,
-        created_at__gte=timezone.now() - timedelta(seconds=CONFIRM_WINDOW_SECONDS),
-    ).first()
-    action = next((a for a in actions if step and a.name == step.name), None)
-    if action is None:
-        return None
-    claimed = AssistantStep.objects.filter(
-        pk=step.pk, status="needs_confirmation"
-    ).update(status="confirmed")
-    return (action, step.arguments) if claimed else None
-
-
-async def _managed_turn(request, data: dict, entry):
-    """Messages and events of one managed-assistant turn (actions included)."""
-    ctx = await sync_to_async(_action_context)(request, request_context(data))
-    actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
-    confirmed = None
-    if actions and data.get("confirm_token"):
-        confirmed = await sync_to_async(_confirmed_call)(
-            ctx, data.get("confirm_token"), actions
-        )
-    messages = await _chat_messages(
-        data, request.user, can_act=False, entry=entry, actions=actions
-    )
-    return assistant_events(
-        entry, messages, ctx=ctx, actions=actions, confirmed=confirmed
-    )
 
 
 def _request_idempotency_key(request) -> str:
@@ -392,34 +291,6 @@ async def api_chat_stream(request):
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
     return response
-
-
-async def _managed_answer(request, data: dict, entry) -> JsonResponse:
-    """The non-streamed managed turn: the text, the actions run, pages opened."""
-    chunks, tools_used, opened, steps, confirmations = [], [], [], [], []
-    async for event in await _managed_turn(request, data, entry):
-        if event["type"] == "error":
-            return JsonResponse({"success": False, "error": event["error"]}, status=502)
-        if event["type"] == "chunk":
-            chunks.append(event["text"])
-        elif event["type"] == "tool_start":
-            tools_used.append(event["name"])
-        elif event["type"] == "tool_end":
-            steps.append({k: v for k, v in event.items() if k != "type"})
-        elif event["type"] == "confirm":
-            confirmations.append({k: v for k, v in event.items() if k != "type"})
-        elif event["type"] == "open":
-            opened.append({"url": event["url"], "label": event["label"]})
-    return JsonResponse(
-        {
-            "success": True,
-            "text": "".join(chunks),
-            "tools_used": tools_used,
-            "steps": steps,
-            "confirmations": confirmations,
-            "opened": opened,
-        }
-    )
 
 
 @transaction.non_atomic_requests
