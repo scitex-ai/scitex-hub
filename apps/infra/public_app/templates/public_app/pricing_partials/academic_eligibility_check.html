@@ -63,7 +63,8 @@
     })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
-        var d = res.d;
+        // A single resource answers {"data": {...}}; a problem answers problem+json.
+        var d = (res.ok && res.d && res.d.data) || res.d || {};
         if (!res.ok || !d.status) {
           box.dataset.academicResult = "error";
           verdict.textContent = "";
