@@ -259,6 +259,25 @@ OAUTH2_PROVIDER = {
     # SCITEX_HUB_OAUTH_PKCE_EXEMPT_CLIENT_IDS; public clients never are
     # (SciTexOAuth2Validator.is_pkce_required).
     "PKCE_REQUIRED": True,
+    # Only the authorization-code grant (and its refresh): the password grant
+    # would let an application trade a person's password for a token outside
+    # the sign-in form, its throttling and the staff two-factor rule; client
+    # credentials yield tokens with no person behind them. Nothing first-party
+    # uses either. Policy: apps.infra.auth_app.oauth_policy.
+    "OAUTH2_SERVER_CLASS": "apps.infra.auth_app.oauth_policy.authorization_code_server",
+    "COMPLIANT_BCP_RFC9700_PASSWORD_GRANT": True,
+    "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
+    "OIDC_RESPONSE_TYPES_SUPPORTED": ["code"],
+    # https redirect URIs, or http on a loopback host only (RFC 8252). "http"
+    # stays listed because the toolkit also reads this list when it sends the
+    # person back; SciTexOAuth2Validator.validate_redirect_uri and the
+    # registration form (auth_app.oauth_urls) refuse http on any other host.
+    "ALLOWED_REDIRECT_URI_SCHEMES": ["https", "http"],
+    # Every authorization shows the consent screen (the toolkit default, kept
+    # explicit). An application cannot skip it: skip_authorization is not on
+    # the registration form, and only staff can register applications.
+    "REQUEST_APPROVAL_PROMPT": "force",
 }
 
 OAUTH_PKCE_EXEMPT_CLIENT_IDS = frozenset(
