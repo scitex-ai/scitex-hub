@@ -15,13 +15,13 @@ from __future__ import annotations
 import threading
 
 import pytest
+from django.contrib.auth.models import User
+
+from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.project_setup_background import (
     finish_setup,
     wait_for_background_setup,
 )
-from django.contrib.auth.models import User
-
-from apps.infra.project_app.models import Project
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -78,6 +78,86 @@ def test_without_background_the_step_runs_before_returning(project, settings):
 
     # Assert
     assert (ran, _preparing(project)) == ([True], False)
+
+
+def _tree(settings, project):
+    return (
+        settings.BASE_DIR
+        / "data"
+        / "users"
+        / project.owner.username
+        / "proj"
+        / project.slug
+    )
+
+
+def _step_writing_after(delete):
+    """A step that deletes (like the user, mid-run), then writes its outputs."""
+
+    def step():
+        tree = delete()
+        (tree / "figures").mkdir(parents=True, exist_ok=True)
+        (tree / "figures" / "sample_plot.png").write_bytes(b"png")
+
+    return step
+
+
+def test_a_project_deleted_while_its_step_runs_leaves_no_tree(
+    project, settings, tmp_path
+):
+    # Arrange
+    settings.BASE_DIR = tmp_path
+    settings.PROJECT_SETUP_IN_BACKGROUND = True
+    tree = _tree(settings, project)
+    tree.mkdir(parents=True)
+
+    def delete():
+        Project.objects.filter(pk=project.pk).delete()
+        return tree
+
+    # Act
+    finish_setup(project, _step_writing_after(delete), project_dir=tree)
+    wait_for_background_setup(timeout=30)
+
+    # Assert
+    assert (tree.exists(), tree.parent.is_dir()) == (False, True)
+
+
+def test_an_account_deleted_while_the_step_runs_leaves_no_user_directory(
+    project, settings, tmp_path
+):
+    # Arrange: the account deletion has already removed the user's directory.
+    settings.BASE_DIR = tmp_path
+    settings.PROJECT_SETUP_IN_BACKGROUND = True
+    tree = _tree(settings, project)
+    user_root = tree.parent.parent
+
+    def delete():
+        User.objects.filter(pk=project.owner_id).delete()
+        return tree
+
+    # Act
+    finish_setup(project, _step_writing_after(delete), project_dir=tree)
+    wait_for_background_setup(timeout=30)
+
+    # Assert
+    assert user_root.exists() is False
+
+
+def test_a_project_that_still_exists_keeps_what_its_step_wrote(
+    project, settings, tmp_path
+):
+    # Arrange
+    settings.BASE_DIR = tmp_path
+    settings.PROJECT_SETUP_IN_BACKGROUND = True
+    tree = _tree(settings, project)
+
+    # Act
+    finish_setup(project, _step_writing_after(lambda: tree), project_dir=tree)
+    wait_for_background_setup(timeout=30)
+
+    # Assert
+    assert (tree / "figures" / "sample_plot.png").is_file()
 
 
 def test_no_step_marks_the_project_ready_at_once(project, settings):
