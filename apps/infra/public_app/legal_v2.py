@@ -36,7 +36,10 @@ from .pricing import load_pricing
 
 #: The documents and languages served. English governs.
 DOCUMENTS = ("terms", "privacy")
-LANGUAGES = ("ja", "en")
+LANGUAGES = ("en", "ja")
+
+#: Served unless the reader asks for Japanese (``?lang=ja``).
+DEFAULT_LANGUAGE = "en"
 
 #: The paid SciTeX Cloud plans, as pricing.json rows, in display order.
 PAID_PLAN_IDS = ("subscription-student", "subscription-general")
@@ -59,6 +62,7 @@ def date_ja(value: date) -> str:
 def date_en(value: date) -> str:
     """``December 30, 2026``."""
     return f"{value:%B} {value.day}, {value.year}"
+
 
 _MARKDOWN_EXTENSIONS = ("attr_list", "tables", "sane_lists")
 
@@ -149,13 +153,16 @@ def render_document(document: str, lang: str) -> SafeString:
 
 
 def choose_language(request) -> str:
-    """``?lang=ja|en`` wins; otherwise the active locale (Japanese or English)."""
+    """English for everyone; Japanese only when asked for with ``?lang=ja``.
+
+    English is the governing text (operator 2026-12-16), so it is the default
+    whatever the browser or Hub language is; the page links the Japanese
+    reference translation.
+    """
     requested = (request.GET.get("lang") or "").lower()
     if requested in LANGUAGES:
         return requested
-    from django.utils import translation
-
-    return "ja" if (translation.get_language() or "").startswith("ja") else "en"
+    return DEFAULT_LANGUAGE
 
 
 def v2_requested(request) -> bool:

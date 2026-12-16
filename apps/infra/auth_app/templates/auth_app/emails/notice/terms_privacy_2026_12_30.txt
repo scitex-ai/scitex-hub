@@ -1,35 +1,4 @@
-{% extends "auth_app/emails/notice/base.txt" %}{% block content %}利用規約・プライバシーポリシー改定のお知らせ
-
-いつも SciTeX をご利用いただきありがとうございます。
-
-SciTeX Cloud の利用規約とプライバシーポリシーを全面的に改定します。
-改定後の内容は、下記の適用開始日から適用されます。
-
-  適用開始日: {{ effective_ja }}
-
-■ 主な変更点
-- 利用規約を SciTeX Cloud 向けに書き直しました。英語版が正本、日本語版は参考訳です。
-- スクリプトや AI エージェントによる利用を歓迎することを明記し、API キーで行われた操作の扱いと利用上限を定めました（第5条）。
-- 無料プラン・有料プラン・前払いの利用クレジットの条件と、米ドル建ての決済（Stripe）について定めました（第8条）。
-- ベータ版であること（仕様や上限が変わりうること、稼働保証がないこと、重要なデータはご自身でもバックアップしていただくこと）を定めました（第9条）。
-- AI 機能をお使いになると、処理する内容が AI モデルの提供者に送られることを明記しました（第10条）。
-- プライバシーポリシーに、取得する情報、委託先（Stripe、Cloudflare など）と米国への移転、保存期間、開示等の請求方法を明記しました。広告・追跡用の Cookie は使いません。
-
-新しい利用規約: {{ terms_url_ja }}
-新しいプライバシーポリシー: {{ privacy_url_ja }}
-
-■ 早期アクセス期間について
-SciTeX Cloud は現在、早期アクセス（アルファ／ベータ）期間中です。これまでに料金をお支払いいただいた方はいません。この期間はサービスの改善にあわせて、今回のような規約の変更が生じることがあります。変更するときは、今回のように事前にお知らせします。
-
-改定後の規約は {{ effective_ja }} 以降のご利用に適用されます。内容に同意いただけない場合は、アカウント設定からいつでもアカウントを削除できます。
-
-ご質問は {{ contact_email }} までお寄せください（このメールへの返信も同じ窓口に届きます）。
-
-{{ company_name }}
-
-
-========================================
-Updates to our Terms of Use and Privacy Policy
+{% extends "auth_app/emails/notice/base.txt" %}{% block content %}Updates to our Terms of Use and Privacy Policy
 
 Thank you for using SciTeX.
 
@@ -39,15 +8,15 @@ The new texts take effect on the date below.
   Effective date: {{ effective_en }}
 
 What changes
-- The Terms are rewritten for SciTeX Cloud. The English text governs; the Japanese text is a reference translation.
+- The Terms are rewritten for SciTeX Cloud. The English text governs; a Japanese reference translation is available.
 - Use through scripts and AI agents is welcome. Actions taken with your API key count as your own, and usage limits apply (Article 5).
 - The Free plan, paid plans and prepaid credit are defined, with payment in US dollars through Stripe (Article 8).
 - The Service is in beta: features and limits may change, there is no availability guarantee, and you should keep your own backup of important data (Article 9).
 - When you use AI features, the content they process is sent to the AI model provider (Article 10).
 - The Privacy Policy now lists the information we collect, our processors (such as Stripe and Cloudflare) and transfers to the United States, retention periods, and how to request disclosure or deletion. We use no advertising or tracking cookies.
 
-New Terms of Use: {{ terms_url_en }}
-New Privacy Policy: {{ privacy_url_en }}
+New Terms of Use: {{ terms_url }}
+New Privacy Policy: {{ privacy_url }}
 
 About early access
 SciTeX Cloud is in early access (alpha/beta). No one has paid for it yet. During this stage, changes like this one can happen as we improve the service. When they do, we will tell you in advance, as we are doing now.

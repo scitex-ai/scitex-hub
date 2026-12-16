@@ -7,7 +7,7 @@ Mail-client safe: table layout, inline styles, absolute image URLs, a PNG mark
   content    the body (use the .stx-* inline styles shown in the notices)
 Brand: navy #1a2a40 (the favicon's background), white card, muted footer.
 {% endcomment %}
-<html lang="ja">
+<html lang="en">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,14 +43,13 @@ Brand: navy #1a2a40 (the favicon's background), white card, muted footer.
                         </tr>
                         <tr>
                             <td style="padding:20px 28px 26px; border-top:1px solid #e5e9ef; font-family:'Helvetica Neue', Arial, 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif; color:#6b7785; font-size:12px; line-height:1.6;">
-                                <p style="margin:0 0 6px;">{{ company_name }} ({{ company_name_en }}){% if company_address %} · {{ company_address }}{% endif %}</p>
+                                <p style="margin:0 0 6px;">{{ company_name_en }}</p>
                                 <p style="margin:0 0 6px;">
-                                    お問い合わせ / Contact:
+                                    Contact:
                                     <a href="mailto:{{ contact_email }}" style="color:#1a2a40;">{{ contact_email }}</a>
                                     · <a href="{{ site_url }}/" style="color:#1a2a40;">{{ site_url }}</a>
                                 </p>
                                 <p style="margin:0;">
-                                    このメールは SciTeX にアカウントをお持ちの方にお送りしている公式のお知らせです。
                                     This is an official notice to everyone with a SciTeX account.
                                 </p>
                             </td>

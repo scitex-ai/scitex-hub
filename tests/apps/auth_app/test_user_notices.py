@@ -110,7 +110,7 @@ def _recipients() -> list[str]:
 
 
 @pytest.mark.parametrize("part", ["html", "text"])
-@pytest.mark.parametrize("date_text", ["2026年12月30日", "December 30, 2026"])
+@pytest.mark.parametrize("date_text", ["December 30, 2026"])
 def test_notice_states_the_effective_date(part: str, date_text: str) -> None:
     # Arrange
     rendered = render_notice(NOTICE)
@@ -132,12 +132,7 @@ def test_effective_date_is_the_announced_one() -> None:
 @pytest.mark.parametrize("part", ["html", "text"])
 @pytest.mark.parametrize(
     "path",
-    [
-        "/terms/upcoming/?lang=ja",
-        "/terms/upcoming/?lang=en",
-        "/privacy/upcoming/?lang=ja",
-        "/privacy/upcoming/?lang=en",
-    ],
+    ["/terms/upcoming/", "/privacy/upcoming/"],
 )
 def test_notice_links_to_the_advance_copies_absolutely(part: str, path: str) -> None:
     # Arrange
@@ -151,12 +146,7 @@ def test_notice_links_to_the_advance_copies_absolutely(part: str, path: str) -> 
 @pytest.mark.parametrize("part", ["html", "text"])
 @pytest.mark.parametrize(
     "phrase",
-    [
-        "早期アクセス（アルファ／ベータ）",
-        "これまでに料金をお支払いいただいた方はいません",
-        "early access (alpha/beta)",
-        "No one has paid for it yet",
-    ],
+    ["early access (alpha/beta)", "No one has paid for it yet"],
 )
 def test_notice_carries_the_early_access_note(part: str, phrase: str) -> None:
     # Arrange

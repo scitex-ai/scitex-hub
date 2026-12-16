@@ -173,7 +173,7 @@ def test_page_never_labels_japanese_as_governing(view) -> None:
 @pytest.mark.parametrize("part", ["html", "text"])
 @pytest.mark.parametrize(
     "phrase",
-    ["英語版が正本、日本語版は参考訳です", "The English text governs"],
+    ["The English text governs", "a Japanese reference translation is available"],
 )
 def test_notice_says_english_governs(part: str, phrase: str) -> None:
     # Arrange

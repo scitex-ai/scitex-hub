@@ -78,9 +78,7 @@ def _layout_context(icon_src: str) -> dict:
         "site_url": base,
         "icon_src": icon_src,
         "contact_email": contact_email(),
-        "company_name": getattr(settings, "COMPANY_NAME", ""),
         "company_name_en": "SciTeX Inc.",
-        "company_address": getattr(settings, "COMPANY_ADDRESS", ""),
     }
 
 
@@ -88,14 +86,13 @@ def _terms_privacy_context() -> dict:
     from apps.infra.public_app import legal_v2
 
     base = site_url()
+    # English only (operator 2026-12-16): the pages open in English, the
+    # governing text; their language switch offers the Japanese translation.
     return {
         "effective_iso": legal_v2.EFFECTIVE_DATE.isoformat(),
-        "effective_ja": legal_v2.date_ja(legal_v2.EFFECTIVE_DATE),
         "effective_en": legal_v2.date_en(legal_v2.EFFECTIVE_DATE),
-        "terms_url_ja": f"{base}{reverse('public_app:terms_upcoming')}?lang=ja",
-        "terms_url_en": f"{base}{reverse('public_app:terms_upcoming')}?lang=en",
-        "privacy_url_ja": f"{base}{reverse('public_app:privacy_upcoming')}?lang=ja",
-        "privacy_url_en": f"{base}{reverse('public_app:privacy_upcoming')}?lang=en",
+        "terms_url": f"{base}{reverse('public_app:terms_upcoming')}",
+        "privacy_url": f"{base}{reverse('public_app:privacy_upcoming')}",
     }
 
 
@@ -106,10 +103,7 @@ NOTICES: dict[str, Notice] = {
     for notice in (
         Notice(
             id="terms-privacy-2026-12-30",
-            subject=(
-                "【SciTeX】利用規約・プライバシーポリシー改定のお知らせ"
-                " / Updates to our Terms of Use and Privacy Policy"
-            ),
+            subject="SciTeX: Updates to our Terms of Use and Privacy Policy",
             template="terms_privacy_2026_12_30",
             context=_terms_privacy_context,
         ),
