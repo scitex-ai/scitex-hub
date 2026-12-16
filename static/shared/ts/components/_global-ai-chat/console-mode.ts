@@ -25,7 +25,9 @@ import {
 import { loadXtermCSS, loadXtermModules } from "./console-terminal-factory";
 import {
   nextReconnectDelay,
+  startOnEnter,
   stoppedReconnectMessage,
+  WORKSPACE_STOPPED_CLOSE_CODE,
 } from "./console-reconnect-policy";
 
 /** Adapter: WebcamCapture/SketchCanvas → upload image → type path into terminal */
@@ -337,7 +339,8 @@ export class AIPanelConsoleMode {
 
   // --- WebSocket ---
 
-  private connectInstance(inst: TerminalInstance): void {
+  /** ``start``: the user asked to start a stopped workspace (Enter). */
+  private connectInstance(inst: TerminalInstance, start = false): void {
     if (inst.connected) return;
     this.setStatus("connecting");
 
@@ -345,7 +348,7 @@ export class AIPanelConsoleMode {
     const projectId =
       document.querySelector<HTMLElement>(".project-selector-btn")?.dataset
         .activeProjectId || "0";
-    const url = `${proto}//${window.location.host}/ws/console/terminal/?project_id=${projectId}&session=${encodeURIComponent(inst.sessionName)}`;
+    const url = `${proto}//${window.location.host}/ws/console/terminal/?project_id=${projectId}&session=${encodeURIComponent(inst.sessionName)}${start ? "&start=1" : ""}`;
 
     inst.ws = new WebSocket(url);
 
@@ -383,6 +386,13 @@ export class AIPanelConsoleMode {
         inst.terminal?.write(
           `\r\n\x1b[1;33m${stoppedReconnectMessage(ev.code)}\x1b[0m\r\n`,
         );
+        if (ev.code === WORKSPACE_STOPPED_CLOSE_CODE && inst.terminal) {
+          startOnEnter(inst.terminal, () => {
+            if (this.instances.get(inst.id) !== inst) return;
+            inst.reconnectAttempt = 0;
+            this.connectInstance(inst, true);
+          });
+        }
         return;
       }
       inst.reconnectAttempt = attempt + 1;

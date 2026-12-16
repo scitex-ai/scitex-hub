@@ -19,7 +19,11 @@ export const PERMANENT_CLOSE_CODES: ReadonlySet<number> = new Set([
   4003, // terminal unavailable on this server
   4402, // monthly spend cap reached
   4403, // account restricted
+  4409, // workspace stopped: only the user's Start may start it
 ]);
+
+/** The workspace is stopped (idle stop, Stop, Delete). */
+export const WORKSPACE_STOPPED_CLOSE_CODE = 4409;
 
 export const RECONNECT_BASE_DELAY_MS = 3000;
 export const RECONNECT_MAX_DELAY_MS = 60000;
@@ -41,6 +45,27 @@ export function nextReconnectDelay(code: number, attempt: number): number | null
 /** Short status line for a close the client will not retry. */
 export function stoppedReconnectMessage(code: number): string {
   if (code === 4003) return "Terminal is not available on this server yet.";
+  if (code === WORKSPACE_STOPPED_CLOSE_CODE)
+    return "Your workspace is stopped. Press Enter to start it.";
   if (PERMANENT_CLOSE_CODES.has(code)) return "Terminal connection refused.";
   return "Terminal disconnected. Reopen the console to try again.";
+}
+
+/** Minimal xterm surface for {@link startOnEnter}. */
+interface KeyTerminal {
+  onData(cb: (data: string) => void): { dispose(): void };
+}
+
+/**
+ * Call ``start`` once, when the user presses Enter in ``terminal``.
+ *
+ * A stopped workspace is started (and billed) only by the user. A page load
+ * or a reconnect never starts it; pressing Enter on the "stopped" line does.
+ */
+export function startOnEnter(terminal: KeyTerminal, start: () => void): void {
+  const sub = terminal.onData((data) => {
+    if (data !== "\r") return;
+    sub.dispose();
+    start();
+  });
 }

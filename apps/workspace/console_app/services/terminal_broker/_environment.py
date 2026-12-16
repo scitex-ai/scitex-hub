@@ -101,6 +101,9 @@ def _close_legacy_sessions(broker, username: str) -> int:
         broker.session_index = {
             k: v for k, v in broker.session_index.items() if k[0] != username
         }
+    from ._start_intent import tell_stopped
+
+    tell_stopped(broker, mine)
     for s in mine:
         try:
             s.close()

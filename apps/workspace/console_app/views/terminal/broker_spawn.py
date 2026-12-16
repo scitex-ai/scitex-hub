@@ -19,6 +19,10 @@ import scitex_logging as slogging
 from apps.workspace.console_app.services.terminal_broker._pipeline_status import (
     PipelineStatus,
 )
+from apps.workspace.console_app.services.terminal_broker._start_intent import (
+    CLOSE_CODE_STOPPED,
+    ENVIRONMENT_STOPPED,
+)
 from apps.workspace.console_app.views.terminal.pty_children import (
     register_pty_child,
 )
@@ -50,6 +54,18 @@ async def _send_pipeline_failure(
     await consumer.send(text_data=rendered)
     log = logger.warning if expected else logger.error
     log(f"Pipeline failure: {pipeline.render_plain()}")
+
+
+async def _close_stopped(consumer) -> None:
+    """The workspace is stopped: say so and close with 4409 (no reconnect;
+    the page offers Start, the only way to start it again)."""
+    await consumer.send(
+        text_data=(
+            "\r\n\x1b[1;33mYour workspace is stopped. "
+            "Press Start to open a terminal.\x1b[0m\r\n"
+        )
+    )
+    await consumer.close(code=CLOSE_CODE_STOPPED)
 
 
 async def _wait_for_slurm_ready(consumer) -> bool:
@@ -189,6 +205,11 @@ async def spawn_via_broker(consumer):
         def on_session_state(msg: dict):
             import json
 
+            if msg.get("state") == ENVIRONMENT_STOPPED:
+                # Stopped (idle stop, Stop, Delete): close like a refused
+                # spawn, so every terminal shows Start instead of reconnecting.
+                asyncio.create_task(_close_stopped(consumer))
+                return
             payload = json.dumps(msg)
             asyncio.create_task(consumer.send(text_data=f"\x1b]9997;{payload}\x07"))
 
@@ -202,7 +223,17 @@ async def spawn_via_broker(consumer):
             project_slug=project_slug,
             tmux_session=consumer.screen_session,
             provider=getattr(consumer, "provider", ""),
+            start=getattr(consumer, "start_requested", False),
         )
+
+        if not session_id and (
+            getattr(consumer.broker_client, "_last_spawn_code", "")
+            == ENVIRONMENT_STOPPED
+        ):
+            # Not a failure: the workspace is stopped and only the user's
+            # Start may start it. The page shows Start (close code 4409).
+            await _close_stopped(consumer)
+            return
 
         if not session_id:
             broker_error = (

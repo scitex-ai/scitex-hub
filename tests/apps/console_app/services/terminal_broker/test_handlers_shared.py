@@ -102,6 +102,7 @@ class TestAllocationKeyPerUser:
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/proj-a",
             "screen_session": "scitex-0",
+            "start": True,  # the user's start: only that creates an allocation
         }
 
         result1 = handle_spawn_shared(broker, msg1, client)
@@ -288,6 +289,7 @@ class TestAllocationCooldown:
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/myproj",
             "screen_session": "scitex-0",
+            "start": True,  # the user's start reaches the cooldown
         }
 
         result = handle_spawn_shared(broker, msg, client)
