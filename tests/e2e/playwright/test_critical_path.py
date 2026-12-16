@@ -319,10 +319,9 @@ def test_signed_in_step_meets_polish_bar_on_mobile(
 
 
 def test_landing_primary_button_opens_signup(desktop_page):
-    """CP01: the landing's single primary button is "Start free" -> signup.
+    """CP01: the landing's primary button is "Start free" -> signup.
 
-    Beta review 2026-12-15 made signup the one hero action; the guided demo
-    stays reachable from the hero as a text link.
+    The hero holds exactly two buttons: "Start free" and "Log in".
     """
     # Arrange
     page = desktop_page
@@ -334,16 +333,16 @@ def test_landing_primary_button_opens_signup(desktop_page):
     assert urlparse(page.url).path == "/auth/signup/"
 
 
-def test_landing_hero_links_the_guided_demo(desktop_page):
-    """CP01 -> CP02: the no-sign-up demo is one click from the hero."""
+def test_landing_log_in_button_opens_signin(desktop_page):
+    """CP01: the hero's second button is "Log in" -> sign-in page."""
     # Arrange
     page = desktop_page
     page.goto("/landing/")
     # Act
-    page.locator('.landing-v2-hero .landing-v2-signin a[href="/demo/"]').click()
+    page.locator("#cta-log-in").click()
     page.wait_for_load_state("domcontentloaded")
     # Assert
-    assert urlparse(page.url).path == "/demo/"
+    assert urlparse(page.url).path == "/auth/signin/"
 
 
 def test_guided_demo_embeds_the_showcase_live_paper(desktop_page):

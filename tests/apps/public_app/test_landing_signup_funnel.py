@@ -90,6 +90,18 @@ def _start_free(hero_html):
     return found[0] if len(found) == 1 else {"attrs": {}, "text": ""}
 
 
+@pytest.fixture(name="log_in")
+def _log_in(hero_html):
+    found = [a for a in _anchors(hero_html) if a["attrs"].get("id") == "cta-log-in"]
+    return found[0] if len(found) == 1 else {"attrs": {}, "text": ""}
+
+
+@pytest.fixture(name="hero_copy")
+def _hero_copy(hero_html):
+    """The text column of the hero, without the screenshot gallery."""
+    return _between(hero_html, 'class="landing-v2-hero-copy"', 'class="landing-v2-hero-gallery"')
+
+
 @pytest.fixture(name="member_signup_html")
 def _member_signup_html(client, django_user_model):
     user = django_user_model.objects.create_user(
@@ -99,7 +111,7 @@ def _member_signup_html(client, django_user_model):
     return client.get(reverse("auth_app:signup")).content.decode("utf-8", "replace")
 
 
-# --- 1. one primary call to action ---------------------------------------
+# --- 1. two hero buttons: start free, log in ---------------------------------------
 
 
 @pytest.mark.django_db
@@ -123,23 +135,53 @@ def test_start_free_cta_links_to_signup_by_url_name(start_free):
 
 
 @pytest.mark.django_db
-def test_start_free_cta_says_start_free(start_free):
+def test_start_free_cta_says_start_free_no_card_required(start_free):
     # Arrange
-    label = "Start free"
+    label = "Start free (no card required)"
     # Act
-    text = start_free["text"]
+    text = start_free["text"].strip()
     # Assert
-    assert label in text
+    assert text == label
 
 
 @pytest.mark.django_db
-def test_hero_actions_hold_exactly_one_button(hero_html):
-    # Arrange
+def test_hero_actions_hold_exactly_two_buttons(hero_html):
+    # Arrange: operator 2026-12-17 -- "Start free" and "Log in", nothing else.
     actions = _between(hero_html, 'class="landing-v2-actions"', "</div>")
     # Act
     ids = [a["attrs"].get("id") for a in _anchors(actions)]
     # Assert
-    assert ids == ["cta-start-free"]
+    assert ids == ["cta-start-free", "cta-log-in"]
+
+
+@pytest.mark.django_db
+def test_log_in_cta_links_to_signin_by_url_name(log_in):
+    # Arrange
+    expected = reverse("auth_app:signin")
+    # Act
+    href = log_in["attrs"].get("href")
+    # Assert
+    assert href == expected
+
+
+@pytest.mark.django_db
+def test_log_in_cta_says_log_in(log_in):
+    # Arrange
+    label = "Log in"
+    # Act
+    text = log_in["text"].strip()
+    # Assert
+    assert text == label
+
+
+@pytest.mark.django_db
+def test_log_in_cta_is_a_button_not_a_text_link(log_in):
+    # Arrange: a bare text link was hard to tap on a phone.
+    expected = {"landing-v2-button", "landing-v2-button-quiet"}
+    # Act
+    classes = set(log_in["attrs"].get("class", "").split())
+    # Assert
+    assert expected <= classes
 
 
 @pytest.mark.django_db
@@ -153,13 +195,54 @@ def test_hero_drops_the_competing_try_free_button(hero_html):
 
 
 @pytest.mark.django_db
-def test_hero_reassurance_line_is_number_free(hero_html):
-    # Arrange
-    note = _between(hero_html, 'class="landing-v2-cta-note"', "</p>")
+@pytest.mark.parametrize(
+    "removed",
+    [
+        'href="#pricing"',
+        "See pricing",
+        'href="/demo/"',
+        "verify itself",
+        "Already have an account?",
+        'class="landing-v2-signin"',
+        'class="landing-v2-cta-note"',
+    ],
+)
+def test_hero_copy_holds_no_extra_links_or_notes(hero_copy, removed):
+    # Arrange: pricing has a header tab; the demo is linked further down.
+    marker = removed
     # Act
-    text = re.sub(r"<[^>]+>", "", note).lstrip(">").strip()
+    present = marker in hero_copy
     # Assert
-    assert text == "Free to start. No card needed."
+    assert not present
+
+
+@pytest.mark.django_db
+def test_hero_copy_holds_only_the_two_cta_links(hero_copy):
+    # Arrange
+    expected = [reverse("auth_app:signup"), reverse("auth_app:signin")]
+    # Act
+    hrefs = [
+        a["attrs"].get("href")
+        for a in _anchors(hero_copy)
+        if a["attrs"].get("href", "").startswith("/")
+        or a["attrs"].get("href", "").startswith("#pricing")
+    ]
+    # Assert
+    assert hrefs == expected
+
+
+@pytest.mark.django_db
+def test_hero_buttons_render_in_japanese(client):
+    # Arrange
+    client.cookies["django_language"] = "ja"
+    # Act
+    html = client.get(reverse("public_app:landing"), HTTP_ACCEPT_LANGUAGE="ja")
+    actions = _between(
+        html.content.decode("utf-8", "replace"), 'class="landing-v2-actions"', "</div>"
+    )
+    labels = [a["text"].strip() for a in _anchors(actions)]
+    # Assert
+    assert labels == ["無料で始める（カード不要）", "ログイン"]
 
 
 # --- 2. header Sign in / Sign up for anonymous visitors -----------------
