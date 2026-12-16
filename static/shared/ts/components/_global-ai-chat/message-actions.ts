@@ -29,6 +29,29 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** The page's UI language ("ja", "en", ...), as Django rendered `<html lang>`. */
+export function pageLanguage(doc: Document = document): string {
+  return (doc.documentElement.lang || "en").toLowerCase().split("-")[0];
+}
+
+const COPY_WORDS: Record<
+  string,
+  { label: string; title: string; copied: string; fallback: string }
+> = {
+  en: {
+    label: "Copy",
+    title: "Copy this answer",
+    copied: "Copied",
+    fallback: "Select the text to copy",
+  },
+  ja: {
+    label: "コピー",
+    title: "この回答をコピー",
+    copied: "コピーしました",
+    fallback: "テキストを選択してコピーしてください",
+  },
+};
+
 /** A "Copy" button under one answer; copies the answer as written. */
 export function appendCopyButton(msgEl: HTMLElement, text: string): void {
   if (!text.trim() || msgEl.querySelector(":scope > .stx-shell-ai-msg-copy")) return;
@@ -36,12 +59,13 @@ export function appendCopyButton(msgEl: HTMLElement, text: string): void {
   button.type = "button";
   button.className = "stx-shell-ai-msg-copy";
   button.dataset.copyAnswer = "";
-  const label = "Copy";
+  const words = COPY_WORDS[pageLanguage()] ?? COPY_WORDS.en;
+  const label = words.label;
   button.textContent = label;
-  button.title = "Copy this answer";
+  button.title = words.title;
   button.addEventListener("click", async () => {
     const copied = await copyText(text);
-    button.textContent = copied ? "Copied" : "Select the text to copy";
+    button.textContent = copied ? words.copied : words.fallback;
     setTimeout(() => {
       button.textContent = label;
     }, 1600);
@@ -55,12 +79,40 @@ export function openForUser(url: string): void {
   window.location.assign(url);
 }
 
-/** Name of the event a Confirm button sends up to the chat (chat-mode.ts). */
-export const CONFIRM_EVENT = "stx-ai-confirm";
+/**
+ * The event a Confirm or Retry button sends up to the chat (chat-mode.ts):
+ * the message to send next, and for Confirm the token of the stored call.
+ */
+export const RESEND_EVENT = "stx-ai-resend";
 
-export interface ConfirmDetail {
-  token: string;
-  label: string;
+export interface ResendDetail {
+  prompt: string;
+  confirmToken?: string;
+}
+
+function resend(button: HTMLButtonElement, detail: ResendDetail): void {
+  button.disabled = true;
+  button.dispatchEvent(
+    new CustomEvent<ResendDetail>(RESEND_EVENT, { detail, bubbles: true }),
+  );
+}
+
+/**
+ * A Retry button under a failed answer (the server's ``retry_label``, in the
+ * user's language): sends the same message again.
+ */
+export function appendRetryButton(
+  errEl: HTMLElement,
+  prompt: string,
+  label: string,
+): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "stx-shell-ai-error-retry";
+  button.dataset.retry = "";
+  button.textContent = label;
+  button.addEventListener("click", () => resend(button, { prompt }));
+  errEl.append(" ", button);
 }
 
 /**
@@ -81,26 +133,20 @@ export function appendConfirmButton(
   button.type = "button";
   button.dataset.confirmToken = token;
   button.textContent = `Confirm: ${label}`;
-  button.addEventListener("click", () => {
-    button.disabled = true;
-    button.dispatchEvent(
-      new CustomEvent<ConfirmDetail>(CONFIRM_EVENT, {
-        detail: { token, label },
-        bubbles: true,
-      }),
-    );
-  });
+  button.addEventListener("click", () =>
+    resend(button, { prompt: `Confirm: ${label}`, confirmToken: token }),
+  );
   box.append(text, button);
   msgEl.appendChild(box);
 }
 
-/** Call ``handler`` when a Confirm button inside ``container`` is clicked. */
-export function onConfirm(
+/** Call ``handler`` when a Confirm or Retry button inside ``container`` is clicked. */
+export function onResend(
   container: HTMLElement | null,
-  handler: (detail: ConfirmDetail) => void,
+  handler: (detail: ResendDetail) => void,
 ): void {
-  container?.addEventListener(CONFIRM_EVENT, (event) => {
-    handler((event as CustomEvent<ConfirmDetail>).detail);
+  container?.addEventListener(RESEND_EVENT, (event) => {
+    handler((event as CustomEvent<ResendDetail>).detail);
   });
 }
 

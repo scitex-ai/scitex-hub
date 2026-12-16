@@ -103,9 +103,10 @@ def test_hero_keeps_real_entry_contracts_without_stock_photography():
         for marker in (
             "{% url 'auth_app:signup' %}",
             "{% url 'auth_app:signin' %}",
-            "#pricing",
         )
     )
+    # Pricing has its own header tab; the hero does not repeat it.
+    assert "#pricing" not in source
     # Keep provenance in the asset record without covering the hero photograph
     # with attribution or promotional text.
     assert "research-collaboration-" not in source

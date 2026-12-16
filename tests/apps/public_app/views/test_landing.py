@@ -71,9 +71,10 @@ class LandingHeroCtaTest(TestCase):
         resp = self.client.get("/landing/")
         # Assert — the hero CTA offers the Free plan (operator 2026-11-29: Free
         # plan + prepaid credits, no trial or subscription; supersedes the 2026-09-12
-        # "30-day Free Trial" wording). The CTA itself is the promise.
+        # "30-day Free Trial" wording). The CTA itself is the promise
+        # (operator 2026-12-17: the no-card note lives in the button label).
         body = resp.content
-        assert "Free to start. No card needed.".encode() in body
+        assert "Start free (no card required)".encode() in body
 
     def test_landing_offers_sign_up(self):
         # Arrange: an anonymous visitor

@@ -992,6 +992,10 @@ norecursedirs = ["node_modules", ".git", "__pycache__", "*.egg-info", ".dev"]
 # (`pytest tests/ -x`). E2E tests are marked `@pytest.mark.e2e` and the
 # browser flags are passed explicitly by the "E2E Mobile Tests" workflow.
 addopts = [
+    # The run's own throwaway PostgreSQL; must load before pytest-django
+    # reads the Django settings (tests/_test_postgres.py says why).
+    "-p",
+    "tests._test_postgres",
     "--verbose",
     "--strict-markers",
     "--tb=short",

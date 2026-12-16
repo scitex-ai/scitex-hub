@@ -346,6 +346,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
@@ -467,6 +470,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
@@ -486,6 +492,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |

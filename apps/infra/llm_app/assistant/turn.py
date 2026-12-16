@@ -38,6 +38,7 @@ from .actions import (
     run_action,
 )
 from .destinations import AssistantDestination
+from .errors import error_event, waiting_event
 
 logger = logging.getLogger(__name__)
 
@@ -73,19 +74,46 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
     """The rule that makes the model act instead of instructing the user."""
     if not actions:
         return ""
+    one_app = len({a.app for a in actions}) == 1 and any(a.operation for a in actions)
     lines = [
         "You can do these for the user yourself, with your tools:",
-        *(f"- {a.app}: {a.title}" for a in actions),
+        # On an app page: the app's own plain step names, not "<App>: ...".
+        *(f"- {a.title}" if one_app else f"- {a.app}: {a.title}" for a in actions),
         "When the user asks for one of them (in any language), call the tool; "
         "do not tell the user to click or do it themselves. For several steps "
         "(for example compile the PDF, then open it in Live Paper) call the "
         "tools in order, passing ids from earlier results. After a tool, say "
-        "briefly what happened. These actions need no confirmation from you: "
-        "run them when asked. An action that deletes or overwrites data "
+        "briefly what happened. An action that deletes or overwrites data "
         "answers needs_confirmation: the user confirms it in the pane, so tell "
         "them that and do not call it again.",
+        *ACTION_RULES,
     ]
     return "\n".join(lines)
+
+
+#: App-agnostic rules for every pane turn that has tools (rehearsal 2,
+#: 2026-12-17): no invented UI, look before saying "missing", verify numbers,
+#: do rather than instruct, and never act beyond what was asked.
+ACTION_RULES = (
+    "Rules:",
+    "- Only run actions the user asked for or confirmed in this conversation. "
+    "Never publish, submit, send or share anything on your own initiative; "
+    "offer it and wait for the user's yes.",
+    "- Before saying that data, a file or a result is missing, call a tool "
+    "that reads or looks it up, if one exists, and answer from its result.",
+    "- Never accept a number, date or name the user states as fact without "
+    "checking it with a tool when one can; say what the tool found.",
+    "- Prefer doing over instructing: if a tool can do it, do it instead of "
+    "describing steps.",
+    "- Do not name tabs, buttons or menus unless they appear in the page "
+    "information you were given; refer to results by their links instead.",
+    "- When a tool returns a link or a project path, include it as given so "
+    "the user can open it.",
+    "- Describe what you do in this app's own plain terms (what the user gets: "
+    "an article, a PDF, a table). Do not name the components or services that "
+    "run behind it (for example a typesetting engine or a paper viewer) unless "
+    "the user asks how it works.",
+)
 
 
 def _run_in_worker(action, ctx, arguments) -> ActionResult:
@@ -120,17 +148,32 @@ def _record(ctx: ActionContext, entry, **fields) -> None:
     )
 
 
-async def _complete(entry, conversation, ctx, *, tools=None) -> dict:
-    """One model round, logged with its duration and the provider's usage."""
+async def _complete(
+    entry, conversation, ctx, *, tools=None, waits: asyncio.Queue | None = None
+) -> dict:
+    """One model round, logged with its duration and the provider's usage.
+
+    Each wait on the provider's per-minute limit is put on ``waits``.
+    """
     started = time.monotonic()
     status = "failed"
     message: dict = {}
+    loop = asyncio.get_running_loop()
+
+    def on_wait(seconds: float) -> None:
+        if waits is not None:
+            loop.call_soon_threadsafe(waits.put_nowait, seconds)
+
     try:
         message = await asyncio.to_thread(
-            transport.complete, entry, conversation, tools=tools
+            transport.complete, entry, conversation, tools=tools, on_wait=on_wait
         )
         status = "ok"
         return message
+    except transport.TransportError as exc:
+        # rate_limited / too_large / timeout / unavailable / provider
+        status = exc.category
+        raise
     finally:
         if ctx is not None:
             usage = message.get("usage") or {}
@@ -146,11 +189,33 @@ async def _complete(entry, conversation, ctx, *, tools=None) -> dict:
             )
 
 
+async def _round(entry, conversation, ctx, language, *, tools=None):
+    """One model round as events: ``waiting`` while the provider's limit is
+    waited out, then ``("message", message)``; a TransportError is raised."""
+    waits: asyncio.Queue = asyncio.Queue()
+    task = asyncio.create_task(
+        _complete(entry, conversation, ctx, tools=tools, waits=waits)
+    )
+    while True:
+        getter = asyncio.create_task(waits.get())
+        done, _pending = await asyncio.wait(
+            {task, getter}, return_when=asyncio.FIRST_COMPLETED
+        )
+        if getter in done:
+            yield waiting_event(getter.result(), language)
+            continue
+        getter.cancel()
+        while not waits.empty():
+            yield waiting_event(waits.get_nowait(), language)
+        yield ("message", task.result())
+        return
+
+
 def _count(value) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
 
-async def _streamed(entry, messages) -> AsyncIterator[dict]:
+async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
     events = transport.stream(entry, messages)
     pending = None
     try:
@@ -160,8 +225,20 @@ async def _streamed(entry, messages) -> AsyncIterator[dict]:
             pending = None
             if event is None:
                 return
+            if event["type"] == "waiting":
+                yield waiting_event(event.get("seconds") or 0, language)
+                continue
+            if event["type"] == "error":
+                yield error_event(
+                    transport.TransportError(
+                        category=event.get("category") or "provider",
+                        retry_after=event.get("retry_after"),
+                    ),
+                    language,
+                )
+                return
             yield event
-            if event["type"] in ("done", "error"):
+            if event["type"] == "done":
                 return
     finally:
         if pending is None:
@@ -233,10 +310,32 @@ async def _ask_confirmation(action, ctx, entry, arguments) -> str:
     return token
 
 
-def _step_events(label: str, result: ActionResult, status: str, elapsed: int):
+def _start_event(label: str, action: AssistantAction | None) -> dict:
+    """``tool_start``: the short title, and the full summary for the tag's hover."""
+    start = {"type": "tool_start", "name": label}
+    if action is not None and action.summary and action.summary != label:
+        start["summary"] = action.summary
+    return start
+
+
+def _step_events(
+    label: str,
+    result: ActionResult,
+    status: str,
+    elapsed: int,
+    action: AssistantAction | None = None,
+    ctx: ActionContext | None = None,
+):
+    """``tool_end`` (plus ``open``). A completed app operation also names its
+    package, operation id and project, so the pane can tell the app page
+    beside it to refresh (``scitex:assistant-step-done``, stream-handler.ts)."""
     end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
+    if status == "ok" and action is not None and action.operation:
+        end["package"] = action.package
+        end["operation"] = action.operation
+        end["project"] = ctx.project_ref if ctx is not None else ""
     yield end
     if result.open_url and is_safe_open_url(result.open_url):
         yield {
@@ -253,15 +352,17 @@ async def assistant_events(
     ctx: ActionContext | None = None,
     actions: list[AssistantAction] | None = None,
     confirmed: tuple[AssistantAction, dict] | None = None,
+    language: str | None = None,
 ) -> AsyncIterator[dict]:
     """Stream one turn; tools only when the destination accepts them.
 
     ``confirmed`` is a destructive call the user has just confirmed in the
     pane: it runs first, as the user's own step, then the model continues.
+    ``language`` is the user's, for the error sentence (errors.py).
     """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
-        async for event in _streamed(entry, messages):
+        async for event in _streamed(entry, messages, language):
             yield event
         return
     by_name = {action.name: action for action in actions}
@@ -275,10 +376,12 @@ async def assistant_events(
     try:
         if confirmed is not None:
             action, arguments = confirmed
-            yield {"type": "tool_start", "name": action.title}
+            yield _start_event(action.title, action)
             result, status, elapsed = await _run_step(action, ctx, entry, arguments)
             steps += 1
-            for event in _step_events(action.title, result, status, elapsed):
+            for event in _step_events(
+                action.title, result, status, elapsed, action, ctx
+            ):
                 yield event
             conversation += [
                 {
@@ -305,7 +408,11 @@ async def assistant_events(
         # Rounds are bounded too: unknown or unconfirmed calls run no step.
         while steps < max_steps and rounds <= max_steps and time.monotonic() < deadline:
             rounds += 1
-            message = await _complete(entry, conversation, ctx, tools=tools)
+            async for event in _round(entry, conversation, ctx, language, tools=tools):
+                if isinstance(event, tuple):
+                    message = event[1]
+                else:
+                    yield event
             calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
             if not calls:
                 yield {"type": "chunk", "text": message.get("content") or ""}
@@ -323,7 +430,7 @@ async def assistant_events(
                 action = by_name.get(name)
                 label = action.title if action else str(name)[:64]
                 arguments = _arguments(call)
-                yield {"type": "tool_start", "name": label}
+                yield _start_event(label, action)
                 if action is None:
                     result = ActionResult({"ok": False, "error": "Unknown action."})
                     status, elapsed = "failed", 0
@@ -355,7 +462,7 @@ async def assistant_events(
                         action, ctx, entry, arguments
                     )
                     steps += 1
-                for event in _step_events(label, result, status, elapsed):
+                for event in _step_events(label, result, status, elapsed, action, ctx):
                     yield event
                 conversation.append(
                     {
@@ -371,11 +478,15 @@ async def assistant_events(
                 "say what was done and what is left for the next message.",
             }
         )
-        message = await _complete(entry, conversation, ctx)
+        async for event in _round(entry, conversation, ctx, language):
+            if isinstance(event, tuple):
+                message = event[1]
+            else:
+                yield event
         yield {"type": "chunk", "text": message.get("content") or ""}
         yield {"type": "done"}
     except transport.TransportError as exc:
-        yield {"type": "error", "error": str(exc)}
+        yield error_event(exc, language)
 
 
 # EOF

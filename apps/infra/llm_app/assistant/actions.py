@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 #: The most characters of one action result given back to the model.
-MAX_RESULT_CHARS = 4000
+MAX_RESULT_CHARS = 2400
 
 
 @dataclass
@@ -69,7 +69,55 @@ class ActionResult:
         payload = dict(self.data)
         if self.open_url:
             payload["opened_for_user"] = self.open_label or self.open_url
-        return json.dumps(payload, ensure_ascii=False, default=str)[:MAX_RESULT_CHARS]
+        return compact_json(payload, max_result_chars())
+
+
+def max_result_chars() -> int:
+    """The most characters of one action result given back to the model."""
+    try:
+        value = int(getattr(settings, "SCITEX_HUB_ASSISTANT_RESULT_CHARS", 0))
+    except (TypeError, ValueError):
+        value = 0
+    return value if value > 0 else MAX_RESULT_CHARS
+
+
+def _shrink(value, items: int, chars: int):
+    """Long lists keep their first ``items`` (plus a count); long strings ``chars``."""
+    if isinstance(value, dict):
+        return {k: _shrink(v, items, chars) for k, v in value.items()}
+    if isinstance(value, list):
+        kept = [_shrink(v, items, chars) for v in value[:items]]
+        if len(value) > items:
+            kept.append(f"... {len(value) - items} more not shown")
+        return kept
+    if isinstance(value, str) and len(value) > chars:
+        return value[:chars] + "..."
+    return value
+
+
+def compact_json(payload: dict, budget: int) -> str:
+    """JSON of ``payload`` within ``budget`` characters, still valid JSON.
+
+    A large result (a search listing dozens of documents) is summarised by
+    keeping the first items of each list and the start of each long string,
+    tighter until it fits; only as a last resort is the structure dropped.
+    Every character sent back costs provider tokens on the next round, and a
+    provider's per-minute token limit is what failed turns after a tool on dev.
+    """
+    text = json.dumps(payload, ensure_ascii=False, default=str)
+    for items, chars in ((10, 400), (5, 200), (3, 120), (1, 80)):
+        if len(text) <= budget:
+            return text
+        text = json.dumps(
+            _shrink(payload, items, chars), ensure_ascii=False, default=str
+        )
+    if len(text) <= budget:
+        return text
+    head = {k: payload[k] for k in ("ok", "status", "error") if k in payload}
+    head["truncated"] = True
+    # Escaping at most doubles a character, so half the budget stays valid JSON.
+    head["start"] = text[: max(0, budget // 2 - 100)]
+    return json.dumps(head, ensure_ascii=False, default=str)
 
 
 @dataclass(frozen=True)
@@ -87,6 +135,11 @@ class AssistantAction:
     needs_project: bool = True
     #: Deletes or overwrites the user's data: run only after the user confirms.
     destructive: bool = False
+    #: The full summary, shown on hover of the step tag ("" = the title).
+    summary: str = ""
+    #: The scitex.apis package and operation id an app operation runs ("" otherwise).
+    package: str = ""
+    operation: str = ""
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
@@ -124,18 +177,21 @@ def registered_actions() -> list[AssistantAction]:
 def actions_for(ctx: ActionContext) -> list[AssistantAction]:
     """The actions usable now: project actions only with a selected project.
 
-    The listed modules' actions, then the operations the current page's app
-    declares through ``scitex.apis`` (:mod:`.app_operations`).
+    On an opted-in app page, only that app's own operations (``scitex.apis``,
+    :mod:`.app_operations`): they already wrap whatever runs behind them
+    (Writer, Live Paper), and users should meet the app's own steps, not its
+    components (CEO, 2026-12-17). Elsewhere, the listed modules' actions.
     """
     from .app_operations import operation_actions
 
+    own = operation_actions(ctx)
+    if own:
+        return own
     found = {
         a.name: a
         for a in registered_actions()
         if ctx.project is not None or not a.needs_project
     }
-    for action in operation_actions(ctx):
-        found.setdefault(action.name, action)
     return list(found.values())
 
 

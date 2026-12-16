@@ -427,6 +427,21 @@ CREATE_PROJECT_MAX_SECONDS = 15
 # --------------------------------------------------------------------------- #
 WS_PAGE = "/apps/workspace/dashboard/"
 
+
+def open_ws_page(page, tries: int = 3) -> None:
+    """Open the Workspace page. The page reloads itself when the status
+    changes (environment.js), which aborts a navigation started at the same
+    moment (net::ERR_ABORTED); open it again then."""
+    for attempt in range(tries):
+        try:
+            page.goto(WS_PAGE)
+            return
+        except Exception as exc:  # noqa: BLE001 - playwright raises plain Error
+            if "ERR_ABORTED" not in str(exc) or attempt == tries - 1:
+                raise
+            page.wait_for_timeout(1000)
+
+
 #: Seconds E03 may wait for the hub's idle stop (idle limit + 2 min). The
 #: default 2100 s covers the default 30-minute limit; a quick walk on a hub
 #: whose terminal broker runs a short SCITEX_HUB_INTERACTIVE_IDLE_STOP_MINUTES
@@ -468,7 +483,7 @@ def ws_page_clean(page) -> list[str]:
 
 def ws_start(s: Ctx, label: str) -> None:
     run, page = s.run, s.page
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     page.locator("form[action$='/workspace/start/'] button[type=submit]").click()
     page.wait_for_load_state()
     refused = page.locator(".env-notice-error")
@@ -484,7 +499,7 @@ def ws_start(s: Ctx, label: str) -> None:
         body = ws_status(run, page)
         if body.get("status") == "resuming" and not resumed:
             resumed = True
-            page.goto(WS_PAGE)
+            open_ws_page(page)
             expect(
                 page.locator("[data-env-resuming]").count() == 1,
                 "status is resuming but the page does not say so",
@@ -494,7 +509,7 @@ def ws_start(s: Ctx, label: str) -> None:
             break
         time.sleep(3)
     s.resumed = resumed
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     leaks = ws_page_clean(page)
     expect(not leaks, f"the Workspace page shows server internals: {leaks}")
     expect(
@@ -545,7 +560,7 @@ def workspace_run(s: Ctx):
         res["why"] == "ok",
         f"no output from the command; last output {res['seen'][-200:]!r}",
     )
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     s.shot()
 
 
@@ -562,7 +577,7 @@ def workspace_idle_pause(s: Ctx):
     )
     t0 = time.monotonic()
     body = wait_ws(run, page, ("stopped",), need)
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     s.shot()
     expect(
         body.get("status") == "stopped",
@@ -601,6 +616,8 @@ def no_start_on_page_views(s: Ctx, after: str) -> None:
         "() => { try { localStorage.setItem('stx-shell-ai-mode', 'console');"
         " localStorage.setItem('stx-shell-ai-panel-collapsed', 'false'); } catch (e) {} }"
     )
+    # A stopped job SLURM is still releasing is not a start: compare job ids.
+    before = set(run.manage(snippet(JOBS_OF_USER, username=run.username))["jobs"])
     paths = list(PAGES_AFTER_STOP)
     if run.state.get("project_url"):
         paths.append(run.state["project_url"].replace(run.base_url, ""))
@@ -612,16 +629,18 @@ def no_start_on_page_views(s: Ctx, after: str) -> None:
     code = page.evaluate(TERMINAL_CLOSE_JS, ws_url)
     time.sleep(NO_START_WATCH)
     body = ws_status(run, page)
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     s.shot()
     left = run.manage(snippet(JOBS_OF_USER, username=run.username))
     s.detail = (
         f"{len(paths)} pages + a terminal reconnect after {after}: status "
         f"{body.get('status')!r}, terminal closed {code}, jobs {left['jobs']}"
+        f" (being released before: {sorted(before)})"
     )
     expect(body.get("status") == "stopped", f"a page view restarted it: {body}")
     expect(code == 4409, f"the terminal was not told the workspace is stopped ({code})")
-    expect(not left["jobs"], f"a page view started SLURM job(s): {left['jobs']}")
+    started = sorted(set(left["jobs"]) - before)
+    expect(not started, f"a page view started SLURM job(s): {started}")
     expect(
         page.locator("form[action$='/workspace/start/'] button[type=submit]").count()
         == 1,
@@ -640,7 +659,7 @@ def workspace_resume(s: Ctx):
     if ws_status(run, page).get("status") != "stopped":
         post_form(run, page, "/apps/workspace/stop/")
         wait_ws(run, page, ("stopped",), 60)
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     label = page.locator(
         "form[action$='/workspace/start/'] button[type=submit]"
     ).inner_text()
@@ -653,7 +672,7 @@ def workspace_resume(s: Ctx):
 @register("exec", "E05", "Stop the workspace", ("E04",))
 def workspace_stop(s: Ctx):
     run, page = s.run, s.page
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     page.locator("form[action$='/workspace/stop/'] button[type=submit]").click()
     page.wait_for_load_state()
     body = wait_ws(run, page, ("stopped",), 60)
@@ -674,7 +693,7 @@ out["records"] = UserWorkspace.objects.filter(user__username="__USERNAME__").cou
 def workspace_delete(s: Ctx):
     run, page = s.run, s.page
     ws_start(s, "start before delete")
-    page.goto(WS_PAGE)
+    open_ws_page(page)
     page.locator("form[action$='/workspace/delete/'] button[type=submit]").click()
     page.wait_for_load_state()
     body = wait_ws(run, page, ("stopped",), 60)

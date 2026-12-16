@@ -53,6 +53,25 @@ class SciTexOAuth2Validator(OAuth2Validator):
         )
         return application is None or application.client_type != "confidential"
 
+    def validate_redirect_uri(self, client_id, redirect_uri, request, *args, **kwargs):
+        """A registered URI that is ``https``, or ``http`` on a loopback host.
+
+        Checked at authorize time too, so an ``http`` URI on another host that
+        an application row still carries is refused before any redirect.
+        """
+        from .oauth_policy import redirect_uri_allowed
+
+        return redirect_uri_allowed(redirect_uri) and super().validate_redirect_uri(
+            client_id, redirect_uri, request, *args, **kwargs
+        )
+
+    def get_default_redirect_uri(self, client_id, request, *args, **kwargs):
+        """The application's default redirect URI, unless the policy refuses it."""
+        from .oauth_policy import redirect_uri_allowed
+
+        uri = super().get_default_redirect_uri(client_id, request, *args, **kwargs)
+        return uri if uri and redirect_uri_allowed(uri) else None
+
     def get_userinfo_claims(self, request):
         """Return claims for the /oauth/userinfo/ endpoint."""
         claims = super().get_userinfo_claims(request)

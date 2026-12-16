@@ -72,6 +72,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: localhost
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_STORE_DSN: postgresql://scitex:scitex_test_pass@localhost:5432/scitex_test?connect_timeout=5  # pragma: allowlist secret
           SCITEX_HUB_TEST_MODE: "1"

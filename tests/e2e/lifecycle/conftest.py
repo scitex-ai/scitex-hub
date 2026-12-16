@@ -21,7 +21,12 @@ SCITEX_E2E_LIFECYCLE_MANAGE     OPTIONAL operator hook: a shell command that run
                                 the deletion audit, the unused-balance report,
                                 cleanup. Steps that need it are BLOCKED without it.
 SCITEX_E2E_LIFECYCLE_EMAIL      address template for the throwaway account,
-                                default ``agent+{username}@scitex.ai``.
+                                default ``{username}@qa.scitex.invalid``: the
+                                reserved QA domain (``auth_app.internal_accounts``),
+                                so the account is never mailed, never counted
+                                as a user and is deactivated by cleanup even if
+                                its deletion fails. Override only for a hub that
+                                predates the QA domain.
 SCITEX_E2E_LIFECYCLE_OUT        evidence directory (screenshots, results.json,
                                 RESULTS.md); default
                                 ``GITIGNORED/e2e_screenshots/lifecycle/<run>``.
@@ -47,6 +52,12 @@ BASE_URL = os.getenv("SCITEX_E2E_LIFECYCLE_BASE_URL", "").rstrip("/")
 
 #: Marker line a manage-hook snippet prints to hand JSON back to the suite.
 JSON_MARK = "E2E_JSON:"
+
+#: Throwaway accounts live on the reserved QA domain (RFC 2606 ``.invalid``);
+#: the same literal as ``auth_app.internal_accounts.QA_EMAIL_DOMAIN``, which
+#: this suite cannot import (it runs outside the hub's Django).
+QA_EMAIL_DOMAIN = "qa.scitex.invalid"
+DEFAULT_EMAIL_TEMPLATE = "{username}@" + QA_EMAIL_DOMAIN
 
 
 def _run_id() -> str:
@@ -168,7 +179,7 @@ def run() -> Run:
         if out_env
         else REPO_ROOT / "GITIGNORED/e2e_screenshots/lifecycle" / run_id
     )
-    template = os.getenv("SCITEX_E2E_LIFECYCLE_EMAIL", "agent+{username}@scitex.ai")
+    template = os.getenv("SCITEX_E2E_LIFECYCLE_EMAIL", DEFAULT_EMAIL_TEMPLATE)
     r = Run(
         base_url=BASE_URL,
         public_url=os.getenv("SCITEX_E2E_LIFECYCLE_PUBLIC_URL", BASE_URL).rstrip("/"),
@@ -196,7 +207,8 @@ def _cleanup(r: Run) -> None:
     (r.out / "cleanup.json").write_text(json.dumps(r.state["cleanup"], indent=2))
 
 
-#: Only ever touches the ONE account this run created (name starts golden-).
+#: Deletes only the ONE account this run created (name starts golden-), then
+#: deactivates whatever QA-domain account is still active.
 CLEANUP_SNIPPET = r"""
 import json
 from django.contrib.auth import get_user_model
@@ -230,6 +242,14 @@ else:
         out["account"] = "deleted by cleanup"
     except Exception as e:
         out["account"] = f"cleanup deletion failed: {type(e).__name__}: {str(e)[:200]}"
+# Safety net: no QA throwaway stays active past the end of a run -- this run's
+# if its deletion failed, and any an earlier interrupted run left behind.
+# Touches only accounts on the reserved QA domain.
+try:
+    from apps.infra.auth_app.internal_accounts import deactivate_qa_accounts
+    out["qa_accounts_deactivated"] = deactivate_qa_accounts()
+except Exception as e:
+    out["qa_accounts_error"] = type(e).__name__
 print("E2E_JSON:" + json.dumps(out))
 """
 

@@ -34,6 +34,11 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 
 * Keys are never written in the list: `api_key_env` names the variable that
   holds the key, and only `SCITEX_*API_KEY` names are read.
+  Or `api_key_file` names a file inside `SCITEX_HUB_ASSISTANT_KEY_DIR`
+  (default `/run/secrets`; a key mounted read-only), read per request.
+* `"staff_only": true` lists an entry only for staff and the usernames in its
+  `"users"` list (test accounts); others neither see it nor can name it (409).
+  For endpoints whose terms forbid third-party use (TSUBAME).
 * An entry that does not validate (scheme, host, credentials in the URL, a
   key variable outside `SCITEX_*API_KEY`) is left out and logged.
 * `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,
@@ -140,6 +145,69 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Limits.** Past the step or turn limit the model is asked, without tools,
   to say what was done and what is left. A timed-out action's worker thread
   is not killed; the pane stops waiting for it.
+* **Provider limits.** A provider's per-minute limit (429; Groq on-demand:
+  8,000 TPM per model, and the reply budget `max_tokens` counts) is waited
+  out for up to 90 s per round (`SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS`):
+  the provider's retry-after when given, else backoff 2, 4, 8 … s (≤ 20 s),
+  with the reply budget shrunk so the request fits. Meanwhile the pane shows
+  「少しお待ちください（混み合っています）…」 (`waiting` events); the error and
+  its Retry button come only when the budget is used up. Tool rounds and the
+  plain streamed answer both do this. The provider's status, code and message
+  go to the server log (organization id removed), never to the browser.
+* **Result size.** An action result goes back to the model as JSON of at most
+  `SCITEX_HUB_ASSISTANT_RESULT_CHARS` (default 2,400) characters: long lists
+  keep their first items plus a count, long strings their start.
+* **Errors.** The pane shows one sentence for the kind of failure
+  (`rate_limited`, `too_large`, `timeout`, `unavailable`, `provider`) in the
+  user's language (ja catalog) and a Retry button that sends the message again.
+* **Welcome cards** (CEO 2026-12-17: the pane is a shared component, no
+  app-written prompts; `ASSISTANT_STARTERS` is no longer read). Derived from
+  the page app's project operations: the summary sentence in the user's
+  language as title (first sentence whose script matches), a request to run it
+  as the prompt, ranked by the project's state — the furthest lifecycle stage
+  reached through the pane (find → register/import → extract/write/build →
+  publish/validate → summary) decides which stage comes first; nothing run yet
+  puts find/register first. Only the page's own app is listed. An
+  operation whose verb is `build` (the app's one-call task, e.g. 「静岡県の
+  経済指標を一括で作る」) leads until it has run for the project; only
+  operations the Hub serves (the allowlist) are offered.
+* **The page's real controls.** At send time the panel reads the visible tab
+  and button labels of the page beside it (same-origin parent,
+  `page-controls.ts`) as `context.page_controls`; the guide lists them as the
+  only tabs and buttons the model may name.
+* **Result links.** A step's link is the result's `url`, else its `pdf` or a
+  `*_url` key (same-site `/apps/` only), so a made PDF opens from the step
+  tag; the guide lets the model give a tool's link as returned.
+* **The app's own steps only.** On an opted-in app page the tools are only
+  that app's operations (they wrap Writer, Live Paper, ...); the prompt lists
+  them by plain title and asks the model not to name components behind them
+  unless the user asks. Rules for every tool turn (`turn.ACTION_RULES`): run
+  only what was asked for or confirmed, look up before saying "missing",
+  verify user-stated numbers, do rather than instruct, name no UI control that
+  is not in the page information, quote returned links. Plain URLs and
+  `/apps/...` paths in answers are linked (`markdown-render.linkifyText`).
+* **Step names.** A step tag shows the operation's short title (its
+  summary up to the first 「。」 or ". "), its status and duration; the full
+  summary is the tag's hover text.
+* **Refreshing the app page.** When a pane step that ran an app operation
+  ends `ok`, the pane dispatches `scitex:assistant-step-done` on `window` and,
+  when same-origin, on the parent window (the page beside the agent panel),
+  with `detail = {package, operation, project, url?}`
+  (`static/shared/ts/components/_global-ai-chat/step-events.ts`):
+
+  ```js
+  window.addEventListener("scitex:assistant-step-done", (e) => {
+    const { package: pkg, operation, project } = e.detail;
+    if (pkg === "seri" && project === currentProject) reloadArticles();
+  });
+  ```
+* **Usage.** `GET /api/v1/hub/assistant-months/{YYYY-MM|current}?project=owner/slug`
+  (hub operation `hub.assistant-months.get`, unbooked; in-process
+  `assistant.usage.assistant_usage()`) totals the pane's model rounds,
+  provider tokens and time and its action runs and time for the user's own
+  project, so an app's monthly measurement can show the pane beside its steps;
+  `by_model` lists `{model, provider, rounds, input_tokens, output_tokens, ms}`
+  per model id, to price the tokens per model.
 
 ## 4. Where the code is
 

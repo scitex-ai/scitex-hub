@@ -418,9 +418,20 @@ def handle_stop_allocation(broker, msg: dict) -> dict:
         # the background: on a slow controller each scancel takes up to 10 s,
         # and Stop/Delete answer the page, which gives up after 15 s.
         _retiring.retire(username, alloc.job_id or "")
-        threading.Thread(target=alloc.stop, daemon=True, name="stop").start()
+        threading.Thread(
+            target=_stop_until_gone, args=(username, alloc), daemon=True, name="stop"
+        ).start()
         return {"status": "ok"}
     return {"status": "error", "error": "No active session found"}
+
+
+def _stop_until_gone(username: str, alloc) -> None:
+    """Stop ``alloc``, then keep cancelling its job until SLURM no longer
+    runs it (a lost scancel would otherwise leave it running, and billing,
+    until its time limit)."""
+    alloc.stop()
+    if alloc.job_id:
+        _retiring.cancel_until_gone(username, alloc.job_id)
 
 
 def _close_terminal_workloads(username: str, *, reason: str) -> None:

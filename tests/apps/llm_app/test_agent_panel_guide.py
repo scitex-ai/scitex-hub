@@ -116,7 +116,7 @@ def test_the_guide_asks_for_a_short_answer_in_the_users_language():
         for phrase in (
             "language the user writes in",
             "never translate them",
-            "do not name an icon, button, sidebar or menu",
+            "Do not name any tab, button, icon, sidebar or menu",
             "at most 60 words",
             "at most three things",
             "at most three short numbered steps",
@@ -280,3 +280,25 @@ def test_the_panel_request_sends_the_guide_then_the_turns_and_logs_its_size(capl
 
 
 # EOF
+
+
+def test_the_guide_lists_the_pages_real_controls_as_the_only_nameable_ones():
+    # Arrange: the labels the panel read from the page, one hostile.
+    context = {
+        **WRITER,
+        "page_controls": ["記事", "アンケート", "記事", "<script>x</script>", 7],
+    }
+
+    # Act
+    text = guide_prompt(context, can_act=True)
+    without = guide_prompt(WRITER, can_act=True)
+
+    # Assert: listed once each, cleaned; the rule points at that list; a tool's
+    # link may be given as returned.
+    assert (
+        "「記事」, 「アンケート」, 「script x /script」, 「7」" in text,
+        "the only ones you may name" in text,
+        "Tabs and buttons on this page" in without,
+        "give it exactly as returned" in text,
+        "give it exactly as returned" in guide_prompt(WRITER),
+    ) == (True, True, False, True, False)

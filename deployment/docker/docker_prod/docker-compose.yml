@@ -149,7 +149,7 @@ services:
       # Hub session/API key for the bridge). See docs/ops/ssh-gateway.md.
       - SCITEX_HUB_SSH_GATEWAY_TRUSTED_PROXIES=ws_ssh_proxy
       - SCITEX_HUB_OIDC_RSA_PRIVATE_KEY_FILE=/run/secrets/scitex-hub-oidc-rsa-key
-      - PYTHONPATH=/home/scitex/.local/lib/python3.11/site-packages:/app
+      - PYTHONPATH=/home/scitex/.local/lib/python3.12/site-packages:/app
       - CROSSREF_LOCAL_DB=/data/crossref/crossref.db
       - CROSSREF_LOCAL_MODE=db
       - OPENALEX_LOCAL_DB=/data/openalex/openalex.db

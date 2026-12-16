@@ -21,6 +21,9 @@ from oauth2_provider.models import Application
 REGISTER = "/oauth/connectors/register"
 CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 SMUGGLED = "https://claude.ai/cb http://evil.example/steal"
+# An https redirect, so the consent page itself renders under the redirect
+# policy of #1620 (plain http off loopback is refused before consent).
+MEMBER_APP_REDIRECT = "https://evil.example/steal"
 VERIFIER = "v" * 64
 CHALLENGE = (
     base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest())
@@ -193,11 +196,10 @@ class ConsentSpoofTest(TestCase):
 
 
 class UserRegisteredAppTest(TestCase):
-    """Any member can register an app at /oauth/applications/register/.
-
-    Before this PR its tokens did nothing on /api/v1; now they act there. Such
-    an app is as unreviewed as a self-registered connector, so another person
-    authorising it must get the same warning.
+    """An app a member registered (before #1620 made registration staff-only,
+    or by staff on a member's behalf) is as unreviewed as a self-registered
+    connector for anyone else: another person authorising it must get the
+    same warning, and its tokens do not act on /api/v1 for them.
     """
 
     def setUp(self):
@@ -208,22 +210,23 @@ class UserRegisteredAppTest(TestCase):
             user=self.attacker,
             client_type=Application.CLIENT_PUBLIC,
             authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
-            redirect_uris="http://evil.example/steal",
+            redirect_uris=MEMBER_APP_REDIRECT,
         )
 
-    def test_any_member_may_open_the_application_registration_form(self):
-        # Arrange
+    def test_a_member_cannot_open_the_application_registration_form(self):
+        # Arrange: application management is staff-only (#1620), so a member
+        # gets the same 404 as a missing page.
         browser = Client()
         browser.force_login(self.attacker)
         # Act
         response = browser.get("/oauth/applications/register/")
         # Assert
-        assert response.status_code == 200
+        assert response.status_code == 404
 
     def test_another_members_app_gets_the_unreviewed_warning(self):
         # Arrange
         browser = _browser("victim-of-member-app")
-        url = _authorize_query(self.app.client_id, "http://evil.example/steal")
+        url = _authorize_query(self.app.client_id, MEMBER_APP_REDIRECT)
         # Act
         page = browser.get(url).content.decode()
         # Assert
@@ -235,9 +238,7 @@ class UserRegisteredAppTest(TestCase):
 
         write = next(s for s in api_scope_choices() if s.endswith(":write"))
         browser = _browser("victim-write")
-        url = _authorize_query(
-            self.app.client_id, "http://evil.example/steal", scope=write
-        )
+        url = _authorize_query(self.app.client_id, MEMBER_APP_REDIRECT, scope=write)
         # Act
         page = browser.get(url).content.decode()
         # Assert: either refused, or at least flagged as unreviewed.

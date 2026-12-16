@@ -2,9 +2,10 @@
 {% load i18n %}
 {% comment %}
 The consent screen of /oauth/authorize/ (django-oauth-toolkit). It names the
-client, the host the person is sent back to, and whether SciTeX reviewed the
-client: a remote MCP connector registered itself (auth_app.oauth_connectors),
-so the person must recognise it before allowing access.
+client, the host the person is sent back to, who registered it
+(_application_owner.html), whether SciTeX reviewed it (a remote MCP connector
+registered itself, auth_app.oauth_connectors; another member's app is not
+reviewed either), and what it may do.
 {% endcomment %}
 {% block title %}{% trans "Allow access" %} - SciTeX{% endblock %}
 {% block auth_extra_css %}
@@ -41,6 +42,7 @@ so the person must recognise it before allowing access.
                 <h1>
                     {% blocktrans with name=application.name host=redirect_host %}Allow “{{ name }}” at {{ host }} to use SciTeX as you?{% endblocktrans %}
                 </h1>
+                {% include "oauth2_provider/_application_owner.html" %}
                 <ul class="consent-facts">
                     <li>
                         {% trans "Signed in as" %} <strong>{{ request.user.username }}</strong>
@@ -51,7 +53,7 @@ so the person must recognise it before allowing access.
                 </ul>
                 {% if is_connector %}
                     <p class="consent-warning" data-testid="oauth-consent-unreviewed">
-                        {% blocktrans with host=redirect_host %}This AI connector registered itself; SciTeX has not reviewed it. Allow it only if you added it yourself just now and you recognise {{ host }}.{% endblocktrans %}
+                        {% blocktrans with host=redirect_host %}SciTeX has not reviewed this app. Allow it only if you added it yourself just now and you recognise {{ host }}.{% endblocktrans %}
                     </p>
                 {% endif %}
                 <p>{% trans "It will be able to:" %}</p>

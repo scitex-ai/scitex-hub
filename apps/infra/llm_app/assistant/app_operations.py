@@ -26,6 +26,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 from functools import partial
 from urllib.parse import quote
 
@@ -91,14 +92,183 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
                 AssistantAction(
                     name=spec.name,
                     app=plugin.title or plugin.id,
-                    title=spec.title,
+                    title=_first_sentence(spec.title),
                     description=spec.description,
                     parameters=_without_project(spec.input_schema),
                     run=partial(run_operation, op, view),
                     destructive=op.verb in destructive,
+                    summary=spec.title,
+                    package=op.package,
+                    operation=op.operation_id,
                 )
             )
     return actions
+
+
+#: The most welcome cards one app page shows.
+MAX_STARTERS = 4
+
+
+def _first_sentence(text: str) -> str:
+    """The short title of a summary: the text before the first 「。」 or ". ".
+
+    「p.44 経済指標を一括で作る。One call for ...」 -> 「p.44 経済指標を一括で作る」;
+    a period inside a token ("p.44") does not end the sentence.
+    """
+    sentence = re.split(r"。|\.(?:\s|$)", (text or "").strip(), maxsplit=1)[0]
+    return sentence.strip() or (text or "").strip()
+
+
+#: Where a verb sits in a project's lifecycle: find things, bring them in,
+#: make something from them, put it out, look back. Unknown verbs are "make".
+STAGE_OF_VERB = {
+    **dict.fromkeys(("find", "list", "get", "describe", "inspect"), 0),
+    **dict.fromkeys(
+        (
+            "register",
+            "import",
+            "upload",
+            "fetch",
+            "download",
+            "add",
+            "create",
+            "run",
+            "init",
+            "load",
+        ),
+        1,
+    ),
+    **dict.fromkeys(
+        (
+            "extract",
+            "generate",
+            "write",
+            "build",
+            "render",
+            "convert",
+            "compile",
+            "update",
+            "parse",
+        ),
+        2,
+    ),
+    **dict.fromkeys(
+        ("publish", "submit", "export", "deploy", "ship", "validate", "send"), 3
+    ),
+    **dict.fromkeys(("summary", "audit", "benchmark", "diff"), 4),
+}
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
+#: Verbs of an operation that makes the app's whole result in one call
+#: ("build the issue's article"): offered first until the project has one.
+TASK_VERBS = ("build",)
+
+
+def _sentences(text: str) -> list[str]:
+    parts = re.split(r"。|\.(?:\s|$)", (text or "").strip())
+    return [s.strip() for s in parts if s.strip()]
+
+
+def localized_title(summary: str, language: str) -> str:
+    """The summary's first sentence in the user's language, else its first sentence.
+
+    Operation summaries are written by the app (often 「日本語。English ...」);
+    the pane picks, generically, the first sentence whose script matches the
+    language (Japanese: kana/kanji; others: none), shortened to a card title.
+    """
+    sentences = _sentences(summary)
+    if not sentences:
+        return ""
+    want_cjk = language == "ja"
+    for sentence in sentences:
+        if bool(_CJK.search(sentence)) == want_cjk:
+            chosen = sentence
+            break
+    else:
+        chosen = sentences[0]
+    if len(chosen) > 60:
+        cut = chosen[:60].rsplit(" ", 1)[0] if " " in chosen[:60] else chosen[:60]
+        chosen = cut.rstrip(",;:") + "…"
+    return chosen
+
+
+def _done_verbs(package: str, user, project_ref: str) -> list[str]:
+    """Verbs of this app's operations that ran ``ok`` for the project in the pane."""
+    if user is None or not project_ref:
+        return []
+    from apps.infra.llm_app.models import AssistantStep
+
+    prefix = package.replace("-", "_") + "_"
+    names = AssistantStep.objects.filter(
+        user=user,
+        project_ref=project_ref,
+        kind=AssistantStep.KIND_ACTION,
+        status="ok",
+        name__startswith=prefix,
+    ).values_list("name", flat=True)
+    return [name.rsplit("_", 1)[-1] for name in names]
+
+
+def _done_stage(package: str, user, project_ref: str) -> int | None:
+    """The furthest lifecycle stage this project reached with this app's
+    operations through the pane (``AssistantStep``), or None if none ran."""
+    stages = [STAGE_OF_VERB.get(v, 2) for v in _done_verbs(package, user, project_ref)]
+    return max(stages) if stages else None
+
+
+def operation_starters(
+    page: str, language: str | None = None, user=None, project_ref: str = ""
+) -> list[dict]:
+    """Welcome suggestions for an opted-in app page, derived from its operations.
+
+    Nothing app-written but the operations themselves (CEO, 2026-12-17: the
+    pane is a shared component). One card per project operation that needs no
+    item id: its summary's sentence in the user's language as the title, and a
+    request to run it as the prompt. Cards are ranked by the project's state:
+    with nothing run yet, finding and bringing in data comes first; once a
+    stage was reached through the pane, the next stage comes first (drafts
+    made -> publish/validate). Only the page's own app is ever mentioned.
+    """
+    package = page_package(page)
+    if not package or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+        return []
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+    from scitex_sdk.app.api_mcp import tool_specs
+    from scitex_sdk.app.api_ops import operations
+    from scitex_sdk.app.api_serve import admitted_plugins
+
+    language = (language or translation.get_language() or "en").split("-")[0]
+    verbs = _done_verbs(package, user, project_ref)
+    stages = [STAGE_OF_VERB.get(v, 2) for v in verbs]
+    target = min(max(stages) + 1, 4) if stages else 0
+    # Until the app's one-call task has made the project's result, it leads.
+    task_first = not any(v in TASK_VERBS for v in verbs)
+    ranked = []
+    for ref, plugin in admitted_plugins():
+        if ref.name != package:
+            continue
+        served = {spec.operation.operation_id for spec in tool_specs(plugin)}
+        for order, op in enumerate(operations(plugin)):
+            if not op.project_scoped or op.is_item or op.operation_id not in served:
+                continue
+            title = localized_title(op.summary or op.operation_id, language)
+            stage = STAGE_OF_VERB.get(op.verb, 2)
+            lead = 0 if task_first and op.verb in TASK_VERBS else 1
+            ranked.append((lead, abs(stage - target), stage < target, order, op, title))
+    ranked.sort(key=lambda row: row[:4])
+    cards = []
+    with translation.override(language):
+        for *_rank, op, title in ranked[:MAX_STARTERS]:
+            cards.append(
+                {
+                    "id": op.operation_id,
+                    "title": title[:120],
+                    "description": "",
+                    "prompt": _("Please do this for the selected project: %(task)s")
+                    % {"task": title},
+                }
+            )
+    return cards
 
 
 def _without_project(schema: dict) -> dict:
@@ -166,11 +336,30 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
         error = body.get("detail") or body.get("title") or "The operation failed."
         return ActionResult({"ok": False, "status": status, "error": str(error)})
     data = body.get("data", body.get("job", body))
-    url = data.get("url") if isinstance(data, dict) else ""
     return ActionResult(
-        {"ok": True, "status": status, "data": data},
-        link_url=url if is_safe_open_url(url) else "",
+        {"ok": True, "status": status, "data": data}, link_url=result_link(data)
     )
+
+
+#: Keys of an operation's result that may hold the page or file it made.
+_LINK_KEYS = ("url", "pdf", "pdf_url", "html_url", "page_url", "view_url", "href")
+
+
+def result_link(data) -> str:
+    """The same-site ``/apps/`` link an operation returned, or "".
+
+    ``url`` first, then the usual keys of a made file or page (``pdf``,
+    ``*_url``), so the pane can show the result as a link whatever the app
+    called it.
+    """
+    if not isinstance(data, dict):
+        return ""
+    keys = [*_LINK_KEYS, *sorted(k for k in data if str(k).endswith("_url"))]
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, str) and is_safe_open_url(value):
+            return value
+    return ""
 
 
 # EOF

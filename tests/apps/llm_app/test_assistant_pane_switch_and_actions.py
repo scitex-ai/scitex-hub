@@ -126,9 +126,7 @@ def default_destination(environ):
     return configure
 
 
-def test_catalog_lists_the_default_then_valid_extras_only(
-    environ, default_destination
-):
+def test_catalog_lists_the_default_then_valid_extras_only(environ, default_destination):
     # Arrange
     default_destination("http://127.0.0.1:9/v1")
     environ.set("SCITEX_HUB_TEST_API_KEY", "second-key")
@@ -364,3 +362,86 @@ def test_only_same_site_app_pages_are_opened(url, safe):
 
     # Assert
     assert allowed is safe
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
+def test_a_staff_only_destination_is_offered_and_sent_only_to_staff_and_test_users(
+    tmp_path, default_destination
+):
+    # Arrange: a restricted endpoint whose key is a mounted file.
+    keys = tmp_path / "secrets"
+    keys.mkdir()
+    (keys / "tsubame-api-key").write_text("file-key\n")
+    with _Provider([]) as public, _Provider([{"content": "from tsubame"}]) as tsubame:
+        default_destination(public.base)
+        extra = [
+            {
+                "label": "TSUBAME（Qwen・検証用）",
+                "provider": "TSUBAME",
+                "model": "qwen-test",
+                "api_base": tsubame.base,
+                "api_key_file": str(keys / "tsubame-api-key"),
+                "staff_only": True,
+                "users": ["pane-tester"],
+                "tools": True,
+            },
+            {
+                "provider": "Outside",
+                "model": "m",
+                "api_base": tsubame.base,
+                "api_key_file": str(tmp_path / "elsewhere.key"),
+            },
+        ]
+        with override_settings(
+            SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps(extra),
+            SCITEX_HUB_ASSISTANT_KEY_DIR=str(keys),
+        ):
+            labels = {}
+            for name in ("pane-public", "pane-tester"):
+                client = Client()
+                client.force_login(User.objects.create_user(name))
+                listing = client.get(reverse("llm_app:api_current_model")).json()
+                labels[name] = [d["label"] for d in listing["destinations"]]
+            restricted = listing["destinations"][1]["id"]
+            # Staff (whose pages sit behind the staff sign-in checks) by user.
+            staff = User.objects.create_user("pane-staff", is_staff=True)
+            labels["pane-staff"] = [e.label for e in destinations.catalog(staff)]
+            outsider = Client()
+            outsider.force_login(User.objects.get(username="pane-public"))
+            tester = Client()
+            tester.force_login(User.objects.get(username="pane-tester"))
+
+            # Act
+            refused = outsider.post(
+                reverse("llm_app:api_chat_stream"),
+                {"prompt": "hi", "destination_id": restricted},
+                content_type="application/json",
+            )
+            events = _stream(
+                tester.post(
+                    reverse("llm_app:api_chat_stream"),
+                    {"prompt": "hi", "destination_id": restricted},
+                    content_type="application/json",
+                )
+            )
+
+    # Assert: hidden from others and refused when named; the key comes from
+    # the file inside the key directory; a file outside it is not listed.
+    assert (
+        labels,
+        refused.status_code,
+        [e["text"] for e in events if e["type"] == "chunk"],
+        tsubame.requests[0]["auth"],
+        public.requests,
+    ) == (
+        {
+            "pane-public": ["Default · default-model"],
+            "pane-tester": ["Default · default-model", "TSUBAME（Qwen・検証用）"],
+            "pane-staff": ["Default · default-model", "TSUBAME（Qwen・検証用）"],
+        },
+        409,
+        ["from tsubame"],
+        "Bearer file-key",
+        [],
+    )

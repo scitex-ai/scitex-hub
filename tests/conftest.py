@@ -89,6 +89,18 @@ ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():
     load_dotenv(ENV_FILE)
 
+# The run's own PostgreSQL (tests/_test_postgres.py): a throwaway server and
+# per-run, per-worker database names. Normally already provided by the
+# `-p tests._test_postgres` plugin before Django read its settings; called
+# again (idempotent) for runs that clear addopts, and after load_dotenv so a
+# developer's .env.dev can never point the suite at a shared database.
+from tests._test_postgres import (  # noqa: E402
+    apply_to_django_settings,
+    provide_test_environment,
+)
+
+provide_test_environment()
+
 
 # Setup Django (handle missing dependencies gracefully)
 try:
@@ -98,6 +110,8 @@ try:
     # Also set on the settings object: pytest-django may have loaded settings
     # before the environment line above ran.
     settings.ERRORS_STORE_ENABLED = False
+    # pytest-django may have read DATABASES before the variables were set.
+    apply_to_django_settings(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -369,10 +383,31 @@ def _restore_signal_dispositions():
 # =============================================================================
 
 
+def _import_litellm_once():
+    """Import LiteLLM at session start so a broken import fails the run.
+
+    A first ``import litellm`` that raises part-way leaves ``litellm._logging``
+    behind; later tests then fail with an unrelated-looking AttributeError
+    from LiteLLM's log filter, and the real error is never shown
+    (apps/infra/llm_app/litellm_import.py). Importing here, once per process
+    (xdist workers run this hook too), surfaces the real exception with its
+    traceback before any test runs. Environments without LiteLLM installed
+    (jobs that install only the dev extra) are left alone.
+    """
+    import importlib.util
+
+    if importlib.util.find_spec("litellm") is None:
+        return
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    import_litellm()
+
+
 def pytest_configure(config):
     from tests.hang_watchdog import start_hang_watchdog
 
     start_hang_watchdog()
+    _import_litellm_once()
 
 
 @pytest.hookimpl(tryfirst=True)
