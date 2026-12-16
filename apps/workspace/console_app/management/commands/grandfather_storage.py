@@ -43,6 +43,7 @@ class Command(BaseCommand):
         parser.add_argument("--days", type=int, default=None, help="Grace length")
 
     def handle(self, *args, **options):
+        from apps.infra.spend_app.services.per_user import run_per_user
         from apps.infra.spend_app.services.storage_scan import user_storage_bytes
         from apps.workspace.console_app.models import UserQuota
         from config.settings.quotas import STORAGE_GRACE_DAYS, get_user_quotas
@@ -50,17 +51,18 @@ class Command(BaseCommand):
         days = options["days"] if options["days"] is not None else STORAGE_GRACE_DAYS
         until = timezone.now() + timedelta(days=days)
         sizes = Counter()
-        over = granted = already = 0
-        for user in get_user_model().objects.filter(is_active=True).iterator():
+        counts = Counter()
+
+        def grandfather(user):
             used = user_storage_bytes(user)
             sizes[bucket(used)] += 1
             quota = get_user_quotas(user)["storage"]
             if quota.get("grace_until"):
-                already += 1
-                continue
+                counts["already"] += 1
+                return
             if used <= int(quota["total_gb"]) * GIB:
-                continue
-            over += 1
+                return
+            counts["over"] += 1
             if options["apply"]:
                 row, _ = UserQuota.objects.get_or_create(user=user)
                 row.storage_grandfathered_gb = math.ceil(used / GIB)
@@ -72,11 +74,21 @@ class Command(BaseCommand):
                         "updated_at",
                     ]
                 )
-                granted += 1
+                counts["granted"] += 1
+
+        tally = run_per_user(
+            get_user_model().objects.filter(is_active=True).iterator(),
+            grandfather,
+            loop="grandfather_storage",
+            require_workspace_name=True,
+        )
         self.stdout.write(f"size distribution: {dict(sorted(sizes.items()))}")
-        self.stdout.write(f"over quota (no grace yet): {over}")
-        self.stdout.write(f"already in grace: {already}")
+        self.stdout.write(f"over quota (no grace yet): {counts['over']}")
+        self.stdout.write(f"already in grace: {counts['already']}")
+        self.stdout.write(f"skipped: {dict(sorted(tally.skipped.items()))}")
         if options["apply"]:
-            self.stdout.write(f"grace recorded until {until:%Y-%m-%d}: {granted}")
+            self.stdout.write(
+                f"grace recorded until {until:%Y-%m-%d}: {counts['granted']}"
+            )
         else:
             self.stdout.write("dry run: nothing written (use --apply)")
