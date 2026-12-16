@@ -11477,6 +11477,11 @@ msgctxt "API resource"
 msgid "artifact openers"
 msgstr "成果物を開くアプリ"
 
+#: apps/infra/hub_api/_assistant_usage.py
+msgctxt "API resource"
+msgid "assistant months"
+msgstr "AI アシスタントの月別利用"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "bibtex entries"
@@ -11794,3 +11799,39 @@ msgid ""
 "Beta. Core workflow is functional, and the verification pipeline is still "
 "being extended. Features may change."
 msgstr "ベータ。コアのワークフローは機能しており、検証パイプラインは拡張中です。機能は変更される場合があります。"
+
+#: apps/infra/llm_app/assistant/errors.py
+#, python-format
+msgid ""
+"The AI service is busy (its per-minute limit was reached). Try again in "
+"about %(seconds)d seconds."
+msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。約 %(seconds)d 秒後にもう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid ""
+"The AI service is busy (its per-minute limit was reached). Try again in a "
+"minute."
+msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。1 分ほどしてからもう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid ""
+"This request is too large for the selected AI model. Start a new "
+"conversation or ask for one step at a time."
+msgstr "この依頼は選択中の AI モデルには大きすぎます。新しい会話を始めるか、1 ステップずつ依頼してください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "The AI service did not answer in time. Try again."
+msgstr "AI サービスから時間内に応答がありませんでした。もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "The AI service is not reachable right now. Try again shortly."
+msgstr "AI サービスに現在接続できません。しばらくしてからもう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "The AI service could not answer this request. Try again."
+msgstr "AI サービスがこの依頼に応答できませんでした。もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/app_operations.py
+#, python-format
+msgid "Please do this for the selected project: %(task)s"
+msgstr "選択中のプロジェクトで次を実行してください: %(task)s"

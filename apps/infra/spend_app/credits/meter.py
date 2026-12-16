@@ -37,6 +37,8 @@ UNBOOKED_OPERATIONS = frozenset(
         "hub.academic-eligibilities.get",
         "hub.spend-caps.get",
         "hub.spend-caps.update",
+        # the assistant pane's own usage on a project (reading a bill, too)
+        "hub.assistant-months.get",
     }
 )
 

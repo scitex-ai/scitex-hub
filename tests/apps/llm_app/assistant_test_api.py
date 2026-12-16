@@ -35,6 +35,17 @@ OPERATIONS = (
 
 PLUGIN = build_plugin(PACKAGE, "Assistant Demo", "1", OPERATIONS)
 
+#: Welcome cards in Japanese; other languages get cards from OPERATIONS.
+ASSISTANT_STARTERS = {
+    "ja": [
+        {
+            "title": "今月の図を作る",
+            "description": "プロジェクトのデータから図を作ります。",
+            "prompt": "今月の図を作って",
+        }
+    ]
+}
+
 
 def generate_figure(call):
     figure = call.project.path("figures/fig-1.txt")

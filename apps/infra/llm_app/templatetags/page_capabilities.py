@@ -10,6 +10,8 @@ actions gets the first apps of the site instead. The rows are the same ones
 
 from __future__ import annotations
 
+import logging
+
 from django import template
 from django.utils.translation import gettext as _
 
@@ -31,8 +33,17 @@ def capability_context(request) -> dict:
     if request is None:
         return {"capability_actions": [], "capability_apps": []}
     path = str(request.GET.get("ctx_path") or request.path)[:200]
+    from apps.infra.llm_app.assistant.app_operations import operation_starters
+
+    # An opted-in app page offers its own operations as cards the AI runs.
+    try:
+        actions = operation_starters(path)
+    except Exception:  # noqa: BLE001 - the welcome pane must render regardless
+        logging.getLogger(__name__).exception("assistant starters unavailable")
+        actions = []
+    if actions:
+        return {"capability_actions": actions, "capability_apps": []}
     module = capabilities.current_app(path)
-    actions = []
     if module is not None:
         actions = capabilities.action_rows(module, 0, on_this_page=True)[:MAX_ITEMS]
         actions = [{**row, "prompt": how_do_i(row["title"])} for row in actions]

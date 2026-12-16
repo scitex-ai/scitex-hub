@@ -1,0 +1,286 @@
+"""Turns that continue after an app action: provider limits, result size, errors.
+
+Defect (dev rehearsal 2026-12-16): every turn needing a model call AFTER a tool
+result ended with "The configured AI endpoint failed." on every Groq model.
+The provider answered 429 "Rate limit reached ... tokens per minute (TPM):
+Limit 8000, Used ..., Requested ..." (the reply budget counts too), and the
+pane neither waited nor said why. Now the transport waits as the provider
+asks (shrinking the reply budget to fit the limit), large tool results are
+summarised before going back to the model, and a failure is one sentence in
+the user's language with a Retry button.
+
+Real pieces: the real test plugin (conftest ``demo_app``), real users and
+projects, Django's test client, and a local HTTP server that answers like
+Groq (status, error JSON, retry hint) standing in for the provider.
+"""
+
+import json
+import logging
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+import pytest
+from django.test import Client, override_settings
+from django.urls import reverse
+
+from apps.infra.llm_app.assistant.actions import compact_json
+from apps.infra.llm_app.models import AssistantStep
+from tests.apps.llm_app.test_assistant_app_operations import (
+    GENERATE,
+    PACKAGE,
+    _call,
+    _user_project,
+)
+from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _stream
+
+
+def _rate_limited(requested: int, wait: str = "0.2s") -> dict:
+    message = (
+        "Rate limit reached for model `openai/gpt-oss-20b` in organization "
+        "`org_secretish` service tier `on_demand` on tokens per minute (TPM): "
+        f"Limit 8000, Used 4100, Requested {requested}. Please try again in {wait}."
+    )
+    return {
+        "status": 429,
+        "body": {
+            "error": {
+                "message": message,
+                "type": "tokens",
+                "code": "rate_limit_exceeded",
+            }
+        },
+    }
+
+
+class _GroqLike:
+    """Answers from a script: ``{"status", "body"}`` errors or assistant messages."""
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.requests = []
+
+    def __enter__(self):
+        provider = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                provider.requests.append(body)
+                reply = (
+                    provider.replies.pop(0) if provider.replies else {"content": "?"}
+                )
+                status = reply.get("status", 200)
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                if status != 200:
+                    self.wfile.write(json.dumps(reply["body"]).encode())
+                    return
+                answer = {
+                    "choices": [{"message": {"role": "assistant", **reply}}],
+                    "usage": {"prompt_tokens": 4100, "completion_tokens": 60},
+                }
+                self.wfile.write(json.dumps(answer).encode())
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}/v1"
+        return self
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+        self.thread.join()
+
+
+def _turn(client, prompt, project_ref, **headers):
+    destination = client.get(reverse("llm_app:api_current_model")).json()["destination"]
+    return _stream(
+        client.post(
+            reverse("llm_app:api_chat_stream"),
+            {
+                "prompt": prompt,
+                "destination_id": destination["id"],
+                "context": {
+                    "page": f"/apps/{PACKAGE}/?project={project_ref}",
+                    "project_slug": project_ref,
+                },
+            },
+            content_type="application/json",
+            **headers,
+        )
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="turn after a tool result fails on the provider's per-minute token limit"
+)
+def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
+    demo_app, default_destination, caplog
+):
+    # Arrange: the round after the tool result is refused once, like Groq did.
+    user, _project, root = _user_project(demo_app, "turn-limit")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        _rate_limited(requested=8100),
+        {"content": "Figure ready."},
+    ]
+    with _GroqLike(replies) as provider, caplog.at_level(logging.WARNING):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        events = _turn(client, "plot CPI", "turn-limit/survey")
+
+    # Assert
+    retried = provider.requests[2]
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    assert (
+        [e["type"] for e in events if e["type"] in ("tool_end", "chunk", "error")],
+        [e.get("text") for e in events if e["type"] == "chunk"],
+        (root / "figures" / "fig-1.txt").exists(),
+        retried["max_tokens"] < 2048,
+        retried["messages"][-1]["role"],
+        "429" in logged and "rate_limit_exceeded" in logged,
+        "org_secretish" in logged,
+    ) == (
+        ["tool_end", "chunk"],
+        ["Figure ready."],
+        True,
+        True,
+        "tool",
+        True,
+        False,
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(LANGUAGE_CODE="en")
+def test_a_provider_limit_that_persists_is_told_in_the_users_language(
+    demo_app, default_destination, compiled_catalogs
+):
+    # Arrange: the provider keeps asking for a minute's wait (beyond the budget).
+    user, _project, _root = _user_project(demo_app, "turn-ja")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        _rate_limited(requested=7000, wait="1m5s"),
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        # The footer's language switch sets this cookie (EnglishDefaultLanguageMiddleware).
+        client.cookies["django_language"] = "ja"
+
+        # Act
+        events = _turn(client, "図を作って", "turn-ja/survey")
+
+    # Assert
+    (error,) = [e for e in events if e["type"] == "error"]
+    failed_round = AssistantStep.objects.filter(user=user, kind="model").last()
+    assert (
+        error["category"],
+        error["retry"],
+        error["retry_label"],
+        "AI サービスが混み合っています" in error["message"],
+        "65" in error["message"],
+        "configured AI endpoint" in error["message"],
+        failed_round.status,
+    ) == ("rate_limited", True, "再試行", True, True, False, "rate_limited")
+
+
+def test_a_large_tool_result_is_summarised_as_valid_json_within_budget():
+    # Arrange: a public-statistics listing with 300 documents.
+    payload = {
+        "ok": True,
+        "data": {
+            "documents": [
+                {
+                    "title": f"静岡県 経済指標 第{i}号",
+                    "url": f"https://example.org/{i}.pdf",
+                }
+                for i in range(300)
+            ],
+            "note": "x" * 5000,
+        },
+    }
+
+    # Act
+    text = compact_json(payload, 2400)
+    parsed = json.loads(text)
+
+    # Assert
+    documents = parsed["data"]["documents"]
+    assert (
+        len(text) <= 2400,
+        parsed["ok"],
+        documents[-1].endswith("more not shown"),
+        len(documents) < 300,
+    ) == (True, True, True, True)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
+    demo_app,
+):
+    # Arrange
+    user, _project, _root = _user_project(demo_app, "turn-cards")
+    client = Client()
+    client.force_login(user)
+    page = {"embed": "1", "ctx_path": f"/apps/{PACKAGE}/", "ctx_title": "Demo"}
+
+    # Act
+    english = client.get("/chat/", page).content.decode()
+    client.cookies["django_language"] = "ja"
+    japanese = client.get("/chat/", page).content.decode()
+
+    # Assert: English from the operations; Japanese from the app's own starters.
+    assert (
+        "Generate a figure from the project&#x27;s data" in english,
+        "Please do this for the selected project: Generate a figure" in english,
+        "今月の図を作る" in japanese,
+        'data-capability-prompt="今月の図を作って"' in japanese,
+    ) == (True, True, True, True)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_panes_own_tokens_and_time_are_totalled_per_project(
+    demo_app, default_destination
+):
+    # Arrange: one turn with a tool (two model rounds, one action).
+    user, _project, _root = _user_project(demo_app, "turn-usage")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Done."},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        _turn(client, "plot CPI", "turn-usage/survey")
+
+    # Act
+    answer = client.get(
+        "/api/v1/hub/assistant-months/current", {"project": "turn-usage/survey"}
+    )
+    usage = answer.json()["data"]
+    stranger = client.get(
+        "/api/v1/hub/assistant-months/current", {"project": "someone/else"}
+    )
+
+    # Assert
+    assert (
+        answer.status_code,
+        usage["turns"],
+        usage["model"]["rounds"],
+        usage["model"]["input_tokens"],
+        usage["model"]["output_tokens"],
+        usage["actions"]["runs"],
+        list(usage["by_action"]),
+        stranger.status_code,
+    ) == (200, 1, 2, 8200, 120, 1, [GENERATE], 404)

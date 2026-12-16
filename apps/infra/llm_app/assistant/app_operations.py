@@ -25,7 +25,9 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib
 import json
+import re
 from functools import partial
 from urllib.parse import quote
 
@@ -99,6 +101,70 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
                 )
             )
     return actions
+
+
+#: The most welcome cards one app page shows.
+MAX_STARTERS = 4
+
+
+def _first_sentence(text: str) -> str:
+    sentence = re.split(r"(?<=[.。])\s", (text or "").strip(), maxsplit=1)[0]
+    return sentence.rstrip(".。")
+
+
+def operation_starters(page: str, language: str | None = None) -> list[dict]:
+    """Welcome cards for an opted-in app page, built from its operations.
+
+    An app may declare localized starters beside its plugin descriptor:
+    ``ASSISTANT_STARTERS = {"ja": [{"title": ..., "prompt": ..., "description":
+    ...}], "en": [...]}`` in the module its ``scitex.apis`` entry point names
+    (``seri._survey_api``). Otherwise each project operation that needs no item
+    id becomes a card: its summary's first sentence as the title and a request
+    to run it (in the user's language) as the prompt the card sends.
+    """
+    package = page_package(page)
+    if not package or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+        return []
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+    from scitex_sdk.app.api_ops import operations
+    from scitex_sdk.app.api_serve import admitted_plugins
+
+    language = (language or translation.get_language() or "en").split("-")[0]
+    cards: list[dict] = []
+    for ref, plugin in admitted_plugins():
+        if ref.name != package:
+            continue
+        module = importlib.import_module(ref.target.partition(":")[0])
+        declared = getattr(module, "ASSISTANT_STARTERS", None)
+        rows = declared.get(language) if isinstance(declared, dict) else None
+        if rows:
+            for i, row in enumerate(rows):
+                if isinstance(row, dict) and row.get("title") and row.get("prompt"):
+                    cards.append(
+                        {
+                            "id": f"{package}-starter-{i}",
+                            "title": str(row["title"])[:120],
+                            "description": str(row.get("description") or "")[:240],
+                            "prompt": str(row["prompt"])[:500],
+                        }
+                    )
+            continue
+        with translation.override(language):
+            for op in operations(plugin):
+                if not op.project_scoped or op.is_item:
+                    continue
+                title = _first_sentence(op.summary or op.operation_id)
+                cards.append(
+                    {
+                        "id": op.operation_id,
+                        "title": title[:120],
+                        "description": "",
+                        "prompt": _("Please do this for the selected project: %(task)s")
+                        % {"task": title},
+                    }
+                )
+    return cards[:MAX_STARTERS]
 
 
 def _without_project(schema: dict) -> dict:

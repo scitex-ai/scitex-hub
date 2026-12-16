@@ -19,7 +19,7 @@ import type { SessionsPanel } from "./sessions-panel";
 import type { ImageInputManager } from "./image-input";
 import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
-import { appendCopyButton, onConfirm, openForUser } from "./message-actions";
+import { appendCopyButton, onResend, openForUser } from "./message-actions";
 import { copyTranscript, printTranscript } from "./chat-transcript";
 import { postChatTurn, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
@@ -106,10 +106,10 @@ export class AIPanelChatMode {
     this.imageInput = initImageCapture(refs);
 
     // A Confirm button under an answer is sent as the next message.
-    onConfirm(this.messagesEl, ({ token, label }) => {
+    onResend(this.messagesEl, ({ prompt, confirmToken }) => {
       if (this.busy || !this.inputEl) return;
-      this.pendingConfirmToken = token;
-      this.inputEl.value = `Confirm: ${label}`;
+      this.pendingConfirmToken = confirmToken ?? null;
+      this.inputEl.value = prompt;
       void this.send();
     });
 
@@ -411,6 +411,7 @@ export class AIPanelChatMode {
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
         scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
+        prompt,
       });
       if (succeeded) {
         userEl.dataset.historyScope = historyScope;

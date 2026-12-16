@@ -38,6 +38,7 @@ from .actions import (
     run_action,
 )
 from .destinations import AssistantDestination
+from .errors import error_event
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +132,10 @@ async def _complete(entry, conversation, ctx, *, tools=None) -> dict:
         )
         status = "ok"
         return message
+    except transport.TransportError as exc:
+        # rate_limited / too_large / timeout / unavailable / provider
+        status = exc.category
+        raise
     finally:
         if ctx is not None:
             usage = message.get("usage") or {}
@@ -150,7 +155,7 @@ def _count(value) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
 
-async def _streamed(entry, messages) -> AsyncIterator[dict]:
+async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
     events = transport.stream(entry, messages)
     pending = None
     try:
@@ -160,8 +165,11 @@ async def _streamed(entry, messages) -> AsyncIterator[dict]:
             pending = None
             if event is None:
                 return
+            if event["type"] == "error":
+                yield error_event(transport.TransportError(), language)
+                return
             yield event
-            if event["type"] in ("done", "error"):
+            if event["type"] == "done":
                 return
     finally:
         if pending is None:
@@ -253,15 +261,17 @@ async def assistant_events(
     ctx: ActionContext | None = None,
     actions: list[AssistantAction] | None = None,
     confirmed: tuple[AssistantAction, dict] | None = None,
+    language: str | None = None,
 ) -> AsyncIterator[dict]:
     """Stream one turn; tools only when the destination accepts them.
 
     ``confirmed`` is a destructive call the user has just confirmed in the
     pane: it runs first, as the user's own step, then the model continues.
+    ``language`` is the user's, for the error sentence (errors.py).
     """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
-        async for event in _streamed(entry, messages):
+        async for event in _streamed(entry, messages, language):
             yield event
         return
     by_name = {action.name: action for action in actions}
@@ -375,7 +385,7 @@ async def assistant_events(
         yield {"type": "chunk", "text": message.get("content") or ""}
         yield {"type": "done"}
     except transport.TransportError as exc:
-        yield {"type": "error", "error": str(exc)}
+        yield error_event(exc, language)
 
 
 # EOF

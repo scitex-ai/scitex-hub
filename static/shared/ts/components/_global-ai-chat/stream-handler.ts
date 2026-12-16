@@ -13,7 +13,11 @@ import {
   highlightCodeBlocks,
   fixExternalLinks,
 } from "./markdown-render";
-import { appendConfirmButton, appendOpenLink } from "./message-actions";
+import {
+  appendConfirmButton,
+  appendOpenLink,
+  appendRetryButton,
+} from "./message-actions";
 
 export interface StreamContext {
   messagesEl: HTMLElement;
@@ -22,6 +26,8 @@ export interface StreamContext {
   speak: (text: string) => void;
   autoSpeak: boolean;
   scrollIfNeeded?: () => void;
+  /** The message this answer is for, sent again by a Retry button. */
+  prompt?: string;
 }
 
 const RENDER_DEBOUNCE_MS = 150;
@@ -236,6 +242,10 @@ export async function processStream(
           `AI request failed: ${event.error as string}`,
         );
         saveMessage({ role: "error", text: errEl.textContent ?? "" });
+        // The server's sentence is in the user's language; so is the label.
+        if (event.retry && ctx.prompt && typeof event.retry_label === "string") {
+          appendRetryButton(errEl, ctx.prompt, event.retry_label);
+        }
       }
     }
   }

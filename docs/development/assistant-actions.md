@@ -140,6 +140,27 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Limits.** Past the step or turn limit the model is asked, without tools,
   to say what was done and what is left. A timed-out action's worker thread
   is not killed; the pane stops waiting for it.
+* **Provider limits.** A provider's tokens-per-minute limit (Groq on-demand:
+  8,000 TPM per model, and the reply budget `max_tokens` counts) is waited
+  out when the provider says how long (≤ 45 s per round), with the reply
+  budget shrunk so the request fits. The provider's status, code and message
+  go to the server log (organization id removed), never to the browser.
+* **Result size.** An action result goes back to the model as JSON of at most
+  `SCITEX_HUB_ASSISTANT_RESULT_CHARS` (default 2,400) characters: long lists
+  keep their first items plus a count, long strings their start.
+* **Errors.** The pane shows one sentence for the kind of failure
+  (`rate_limited`, `too_large`, `timeout`, `unavailable`, `provider`) in the
+  user's language (ja catalog) and a Retry button that sends the message again.
+* **Welcome cards.** On an opted-in app page, "What can I do here?" lists the
+  app's own starters when its plugin module declares `ASSISTANT_STARTERS =
+  {"ja": [{"title", "prompt", "description"}], "en": [...]}` for the user's
+  language; otherwise one card per project operation that needs no item id
+  (summary as title, a request to run it as the prompt).
+* **Usage.** `GET /api/v1/hub/assistant-months/{YYYY-MM|current}?project=owner/slug`
+  (hub operation `hub.assistant-months.get`, unbooked; in-process
+  `assistant.usage.assistant_usage()`) totals the pane's model rounds,
+  provider tokens and time and its action runs and time for the user's own
+  project, so an app's monthly measurement can show the pane beside its steps.
 
 ## 4. Where the code is
 
