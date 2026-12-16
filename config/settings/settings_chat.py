@@ -22,6 +22,32 @@ SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
     _getenv_alias("SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
 
+# More AI destinations the user may switch to in the assistant pane (JSON
+# list; see apps/infra/llm_app/assistant/destinations.py). Keys are named by
+# environment variable (api_key_env), never written here.
+SCITEX_HUB_ASSISTANT_DESTINATIONS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_DESTINATIONS", "[]") or "[]"
+)
+# The name the pane shows for the SDK's configured destination ("" = provider
+# · model), and whether that endpoint accepts tool calls (app actions).
+SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(
+    "SCITEX_HUB_ASSISTANT_DEFAULT_LABEL", ""
+)
+SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+# Modules contributing assistant actions (each exposes ACTIONS); see
+# docs/development/assistant-actions.md. Comma-separated; empty = the built-in list.
+SCITEX_HUB_ASSISTANT_ACTION_MODULES = tuple(
+    name.strip()
+    for name in (
+        _getenv_alias("SCITEX_HUB_ASSISTANT_ACTION_MODULES", "")
+        or "apps.workspace.writer_app.assistant_actions,"
+        "apps.workspace.live_paper_app.assistant_actions"
+    ).split(",")
+    if name.strip()
+)
+
 # Campaign Chat Mode
 SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY = _getenv_alias(
     "SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY", ""
@@ -98,9 +124,9 @@ SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
 )
 SCITEX_HUB_CAPABILITIES_DENIED_HOSTS = tuple(
     name.strip()
-    for name in (
-        _getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or ""
-    ).split(",")
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or "").split(
+        ","
+    )
     if name.strip()
 )
 

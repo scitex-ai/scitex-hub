@@ -1,0 +1,179 @@
+"""App actions the assistant runs for the user, delivered to the model as tools.
+
+Operator, 2026-12-16: "the AI on the right does it" — a user asks the pane
+"compile the PDF in Writer and open it in Live Paper" and the assistant does
+both; the UI tells people to ask the AI rather than listing manual steps.
+
+An action wraps an endpoint the app already serves (its HTTP API), run with
+the identity of the chat request, so permissions, quotas and metering are the
+endpoint's own. Each app contributes a module listed in
+``settings.SCITEX_HUB_ASSISTANT_ACTION_MODULES`` that exposes ``ACTIONS``, a
+list of :class:`AssistantAction`. See docs/development/assistant-actions.md.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from django.conf import settings
+from django.http import QueryDict
+
+logger = logging.getLogger(__name__)
+
+_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+#: The most characters of one action result given back to the model.
+MAX_RESULT_CHARS = 4000
+
+
+@dataclass
+class ActionContext:
+    """Who asks, from which page, about which of their projects."""
+
+    request: Any
+    user: Any
+    project: Any = None
+    page: str = ""
+
+    @property
+    def project_ref(self) -> str:
+        """``owner/slug`` of the selected project, or ""."""
+        if self.project is None:
+            return ""
+        return f"{self.project.owner.username}/{self.project.slug}"
+
+
+@dataclass
+class ActionResult:
+    """What the model is told, and optionally a page the pane opens."""
+
+    data: dict
+    open_url: str = ""
+    open_label: str = ""
+
+    def for_model(self) -> str:
+        payload = dict(self.data)
+        if self.open_url:
+            payload["opened_for_user"] = self.open_label or self.open_url
+        return json.dumps(payload, ensure_ascii=False, default=str)[:MAX_RESULT_CHARS]
+
+
+@dataclass(frozen=True)
+class AssistantAction:
+    """One action: a tool name, what it does, its arguments and its runner."""
+
+    name: str
+    app: str
+    title: str
+    description: str
+    run: Callable[[ActionContext, dict], ActionResult]
+    parameters: dict = field(
+        default_factory=lambda: {"type": "object", "properties": {}, "required": []}
+    )
+    needs_project: bool = True
+
+    def tool(self) -> dict:
+        """The OpenAI-style tool definition the model sees."""
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": f"{self.app}: {self.title}. {self.description}",
+                "parameters": self.parameters,
+            },
+        }
+
+
+def _load(module_name: str) -> list[AssistantAction]:
+    try:
+        module = importlib.import_module(module_name)
+    except ImportError:
+        logger.warning("assistant actions module %s is not importable", module_name)
+        return []
+    actions = getattr(module, "ACTIONS", ())
+    return [
+        a for a in actions if isinstance(a, AssistantAction) and _NAME.match(a.name)
+    ]
+
+
+def registered_actions() -> list[AssistantAction]:
+    """Every action of every listed module; a duplicated name keeps the first."""
+    found: dict[str, AssistantAction] = {}
+    for module_name in getattr(settings, "SCITEX_HUB_ASSISTANT_ACTION_MODULES", ()):
+        for action in _load(module_name):
+            found.setdefault(action.name, action)
+    return list(found.values())
+
+
+def actions_for(ctx: ActionContext) -> list[AssistantAction]:
+    """The actions usable now: project actions only with a selected project."""
+    return [
+        a
+        for a in registered_actions()
+        if ctx.project is not None or not a.needs_project
+    ]
+
+
+def run_action(
+    action: AssistantAction, ctx: ActionContext, arguments: object
+) -> ActionResult:
+    """Run one action; any failure becomes a short result the model can report."""
+    if not isinstance(arguments, dict):
+        return ActionResult({"ok": False, "error": "Arguments must be an object."})
+    if action.needs_project and ctx.project is None:
+        return ActionResult({"ok": False, "error": "No project is selected."})
+    try:
+        return action.run(ctx, arguments)
+    except Exception:  # noqa: BLE001 - the model gets a neutral line, the log the rest
+        logger.exception("assistant action %s failed", action.name)
+        return ActionResult({"ok": False, "error": "The action failed."})
+
+
+def call_view(
+    ctx: ActionContext, view, *, method: str, body: dict | None = None, **kwargs
+):
+    """Run an app's own view as the chat request's user; returns (status, json)."""
+    request = copy.copy(ctx.request)
+    request.META = ctx.request.META.copy()
+    request.method = method
+    request.GET = QueryDict(mutable=True)
+    request._body = json.dumps(body or {}).encode()
+    request.META["CONTENT_TYPE"] = "application/json"
+    request.__dict__.pop("headers", None)
+    response = view(request, **kwargs)
+    try:
+        data = json.loads(response.content.decode("utf-8"))
+    except (ValueError, AttributeError):
+        data = {}
+    return response.status_code, data if isinstance(data, dict) else {}
+
+
+def resolve_project(user, project_ref: object):
+    """The user's own project named by ``slug`` or ``owner/slug``; else None."""
+    from apps.infra.llm_app.views.chat_prompt import _owned_project_slug
+
+    slug = _owned_project_slug(project_ref, user.username)
+    if not slug:
+        return None
+    from apps.infra.project_app.models import Project
+
+    return Project.objects.filter(owner=user, slug=slug).select_related("owner").first()
+
+
+def is_safe_open_url(url: object) -> bool:
+    """Only a same-site app path may be opened for the user."""
+    return (
+        isinstance(url, str)
+        and url.startswith("/apps/")
+        and "//" not in url
+        and "\\" not in url
+        and not any(ch.isspace() or ord(ch) < 32 for ch in url)
+    )
+
+
+# EOF

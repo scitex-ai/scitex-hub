@@ -1,0 +1,153 @@
+"""The AI destinations a user may pick in the assistant pane.
+
+The list is configuration, never code (operator, 2026-12-16: "switch the model
+at any time, e.g. Qwen on TSUBAME in prod, Groq on dev"):
+
+* the SDK's configured destination (``SCITEX_APP_LLM_PROVIDER`` / ``_MODEL`` /
+  ``_API_BASE`` / ``_API_KEY``) comes first when it is set, as before;
+* ``SCITEX_HUB_ASSISTANT_DESTINATIONS`` adds more, as a JSON list::
+
+    [{"label": "Qwen · TSUBAME", "provider": "TSUBAME", "model": "qwen3",
+      "api_base": "https://.../v1", "api_key_env": "SCITEX_HUB_TSUBAME_API_KEY",
+      "tools": true}]
+
+A key is never written into that list: ``api_key_env`` names the environment
+variable that holds it, and only ``SCITEX_*API_KEY`` names are read, so the
+list cannot point at another secret of the process. ``tools`` says the
+endpoint accepts OpenAI-style tool calls; only then does the assistant get app
+actions. An entry that does not validate is left out and logged, never sent to.
+
+Every entry is still disclosed before a prompt is sent: the browser names the
+destination it was shown (its ``id``), and a request naming an id that is not
+in this list is refused, exactly as for the single destination before.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+from dataclasses import dataclass
+
+from django.conf import settings
+from scitex_sdk.app import chat as sdk_chat
+
+logger = logging.getLogger(__name__)
+
+_KEY_ENV = re.compile(r"^SCITEX_[A-Z0-9_]*API_KEY$")
+_MAX_LABEL = 60
+DEFAULT_KEY_ENV = "SCITEX_APP_LLM_API_KEY"
+
+
+@dataclass(frozen=True)
+class AssistantDestination:
+    """One AI destination of the pane; holds the name of its key, not the key."""
+
+    label: str
+    destination: sdk_chat.ChatDestination
+    api_key_env: str = ""
+    tools: bool = False
+
+    @property
+    def id(self) -> str:
+        return self.destination.id
+
+    @property
+    def provider(self) -> str:
+        return self.destination.provider
+
+    @property
+    def model(self) -> str:
+        return self.destination.model
+
+    @property
+    def api_base(self) -> str:
+        return self.destination.api_base
+
+    def api_key(self) -> str:
+        return os.getenv(self.api_key_env, "") if self.api_key_env else ""
+
+    def as_dict(self) -> dict:
+        """The public wire form: what the user is shown before sending."""
+        return {**self.destination.as_dict(), "label": self.label, "tools": self.tools}
+
+
+def _label(value, provider: str, model: str) -> str:
+    text = " ".join(str(value or "").split())[:_MAX_LABEL]
+    return text or f"{provider} · {model}"
+
+
+def _configured_default() -> AssistantDestination | None:
+    try:
+        destination = sdk_chat.configured_destination()
+    except ValueError:
+        return None
+    return AssistantDestination(
+        label=_label(
+            getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_LABEL", ""),
+            destination.provider,
+            destination.model,
+        ),
+        destination=destination,
+        api_key_env=DEFAULT_KEY_ENV,
+        tools=bool(getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", False)),
+    )
+
+
+def _entry(raw) -> AssistantDestination:
+    if not isinstance(raw, dict):
+        raise ValueError("entry is not an object")
+    key_env = str(raw.get("api_key_env") or "")
+    if key_env and not _KEY_ENV.match(key_env):
+        raise ValueError("api_key_env must name a SCITEX_*API_KEY variable")
+    destination = sdk_chat.ChatDestination(
+        str(raw.get("provider") or "").strip(),
+        str(raw.get("model") or "").strip(),
+        str(raw.get("api_base") or "").strip().rstrip("/"),
+    )
+    return AssistantDestination(
+        label=_label(raw.get("label"), destination.provider, destination.model),
+        destination=destination,
+        api_key_env=key_env,
+        tools=raw.get("tools") is True,
+    )
+
+
+def _configured_extra() -> list:
+    raw = getattr(settings, "SCITEX_HUB_ASSISTANT_DESTINATIONS", ())
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "[]")
+        except ValueError:
+            logger.warning("SCITEX_HUB_ASSISTANT_DESTINATIONS is not JSON; ignored")
+            return []
+    return list(raw) if isinstance(raw, (list, tuple)) else []
+
+
+def catalog() -> list[AssistantDestination]:
+    """Every usable destination, the default first; duplicates once."""
+    entries = []
+    default = _configured_default()
+    if default is not None:
+        entries.append(default)
+    for position, raw in enumerate(_configured_extra()):
+        try:
+            entries.append(_entry(raw))
+        except ValueError as exc:
+            logger.warning("assistant destination %d left out: %s", position, exc)
+    unique = {}
+    for entry in entries:
+        unique.setdefault(entry.id, entry)
+    return list(unique.values())
+
+
+def resolve(destination_id: object) -> AssistantDestination | None:
+    """The listed destination the browser named, or ``None``."""
+    for entry in catalog():
+        if entry.destination.matches(destination_id):
+            return entry
+    return None
+
+
+# EOF

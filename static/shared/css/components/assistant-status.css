@@ -1,0 +1,120 @@
+/* The AI line above the composer and its switcher
+   (templates/chat/partials/assistant_status.html, model-badge.ts).
+   One line: "AI [model ▾] provider · model". The SDK stylesheet hides every
+   [data-route-label] but the current one; this file only lays them out. */
+
+.stx-assistant-status {
+  padding: 0.25rem 0;
+}
+
+.stx-assistant-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-secondary, currentColor);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.stx-assistant-status[data-route-state="configured"] .stx-assistant-switch {
+  display: inline-flex;
+}
+
+.stx-assistant-switch {
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+}
+
+.stx-assistant-switch-select,
+.chat-welcome-model-select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.125rem 1.25rem 0.125rem 0.375rem;
+  border: 1px solid var(--border-default, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--bg-secondary, transparent);
+  color: var(--text-primary, inherit);
+  font: inherit;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.stx-assistant-switch-select:disabled,
+.chat-welcome-model-select:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.stx-assistant-switch-select:focus-visible,
+.chat-welcome-model-select:focus-visible {
+  outline: 2px solid var(--stx-accent, #b8956a);
+  outline-offset: 1px;
+}
+
+/* The endpoint under the choice: disclosed, quiet. */
+.stx-assistant-badge {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  opacity: 0.75;
+}
+
+.stx-assistant-status:not([data-route-state="configured"]) .stx-assistant-badge {
+  display: none;
+}
+
+/* The welcome composer's switcher shows once it is filled. */
+.chat-welcome-model-select:empty {
+  display: none;
+}
+
+.chat-welcome-model-select {
+  font-size: 12px;
+  max-width: 14rem;
+}
+
+/* Copy one answer (stream-handler.ts). */
+.stx-shell-ai-msg-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border-default, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, inherit);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.stx-shell-ai-msg-copy:hover {
+  color: var(--text-primary, inherit);
+}
+
+/* A page the assistant opened for the user (stream-handler.ts). */
+.stx-shell-ai-msg-open {
+  display: inline-block;
+  margin-top: 0.375rem;
+  font-weight: 600;
+}
+
+/* Answers stay selectable wherever the panel sits. */
+.stx-shell-ai-msg,
+.stx-shell-ai-msg * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.stx-shell-ai-msg .stx-shell-ai-msg-copy {
+  user-select: none;
+  -webkit-user-select: none;
+}

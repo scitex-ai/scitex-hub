@@ -335,13 +335,19 @@ def test_the_composers_show_ai_destination_status_before_the_first_send():
     pane = (partials / "workspace_chat_pane.html").read_text()
     assert 'id="chat-welcome-model-name">{{ chat_allowance.model' in pane
 
-    status_template = "scitex_sdk/ui/_assistant_status.html"
+    assert "data-ai-destination-select" in pane
+
+    status_template = "chat/partials/assistant_status.html"
     for composer in ("global_ai_panel.html", "workspace_ai_pane.html"):
         assert f'include "{status_template}"' in (partials / composer).read_text()
 
     html = render_to_string(status_template)
     assert 'id="stx-shell-ai-model-badge"' in html
     assert 'data-route-state="checking"' in html
+    assert "data-ai-destination-select" in html
+    # Ops-only lines are not shown to users (operator 2026-12-16: the pane
+    # showed a working answer next to "unavailable · planned AI").
+    assert "data-ai-plan" not in html
 
 
 def test_no_multiline_django_comments_in_the_partials_this_slice_touched():

@@ -1,0 +1,53 @@
+/** One chat turn's HTTP request: the page context and the streaming POST. */
+
+import { getCsrfToken } from "../../utils/csrf";
+
+export type ChatContext = Record<string, string | string[] | undefined>;
+
+/**
+ * Fill the context the server reads: the project, the page hints and, in the
+ * floating dock chat, the page under the panel (not /chat/ itself).
+ */
+export function withPageContext(
+  context: ChatContext,
+  project: string | null,
+  pageHints: string[],
+  search: string = window.location.search,
+): ChatContext {
+  context.project_slug = project || undefined;
+  context.page_hints = pageHints;
+  const qs = new URLSearchParams(search);
+  const ctxPath = qs.get("ctx_path");
+  if (ctxPath) {
+    context.ctx_path = ctxPath;
+    context.ctx_title = qs.get("ctx_title") ?? "";
+    context.page = ctxPath;
+  }
+  return context;
+}
+
+export interface ChatTurn {
+  prompt: string;
+  destinationId: string;
+  context: ChatContext;
+  history: unknown[];
+  images: unknown[];
+}
+
+export function postChatTurn(turn: ChatTurn): Promise<Response> {
+  return fetch("/apps/llm/api/chat/stream/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCsrfToken(),
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify({
+      prompt: turn.prompt,
+      destination_id: turn.destinationId,
+      context: turn.context,
+      history: turn.history,
+      ...(turn.images.length > 0 && { attachments: turn.images }),
+    }),
+  });
+}
