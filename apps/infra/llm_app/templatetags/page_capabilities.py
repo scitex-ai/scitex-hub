@@ -29,6 +29,20 @@ def how_do_i(title: str) -> str:
     return _("How do I %(task)s?") % {"task": task}
 
 
+def _selected_project(request, path: str) -> str:
+    """``owner/slug`` of the user's own project the page shows (``?project=``), or ""."""
+    from urllib.parse import parse_qs, urlsplit
+
+    from apps.infra.llm_app.assistant.actions import resolve_project
+
+    user = getattr(request, "user", None)
+    if not getattr(user, "is_authenticated", False):
+        return ""
+    ref = (parse_qs(urlsplit(path).query).get("project") or [""])[0]
+    project = resolve_project(user, ref) if ref else None
+    return f"{project.owner.username}/{project.slug}" if project else ""
+
+
 def capability_context(request) -> dict:
     if request is None:
         return {"capability_actions": [], "capability_apps": []}
@@ -37,7 +51,9 @@ def capability_context(request) -> dict:
 
     # An opted-in app page offers its own operations as cards the AI runs.
     try:
-        actions = operation_starters(path)
+        actions = operation_starters(
+            path, user=request.user, project_ref=_selected_project(request, path)
+        )
     except Exception:  # noqa: BLE001 - the welcome pane must render regardless
         logging.getLogger(__name__).exception("assistant starters unavailable")
         actions = []

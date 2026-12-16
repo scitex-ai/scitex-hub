@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib
 import json
 import re
 from functools import partial
@@ -120,15 +119,106 @@ def _first_sentence(text: str) -> str:
     return sentence.strip() or (text or "").strip()
 
 
-def operation_starters(page: str, language: str | None = None) -> list[dict]:
-    """Welcome cards for an opted-in app page, built from its operations.
+#: Where a verb sits in a project's lifecycle: find things, bring them in,
+#: make something from them, put it out, look back. Unknown verbs are "make".
+STAGE_OF_VERB = {
+    **dict.fromkeys(("find", "list", "get", "describe", "inspect"), 0),
+    **dict.fromkeys(
+        (
+            "register",
+            "import",
+            "upload",
+            "fetch",
+            "download",
+            "add",
+            "create",
+            "run",
+            "init",
+            "load",
+        ),
+        1,
+    ),
+    **dict.fromkeys(
+        (
+            "extract",
+            "generate",
+            "write",
+            "build",
+            "render",
+            "convert",
+            "compile",
+            "update",
+            "parse",
+        ),
+        2,
+    ),
+    **dict.fromkeys(
+        ("publish", "submit", "export", "deploy", "ship", "validate", "send"), 3
+    ),
+    **dict.fromkeys(("summary", "audit", "benchmark", "diff"), 4),
+}
+_CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
 
-    An app may declare localized starters beside its plugin descriptor:
-    ``ASSISTANT_STARTERS = {"ja": [{"title": ..., "prompt": ..., "description":
-    ...}], "en": [...]}`` in the module its ``scitex.apis`` entry point names
-    (``seri._survey_api``). Otherwise each project operation that needs no item
-    id becomes a card: its summary's first sentence as the title and a request
-    to run it (in the user's language) as the prompt the card sends.
+
+def _sentences(text: str) -> list[str]:
+    parts = re.split(r"。|\.(?:\s|$)", (text or "").strip())
+    return [s.strip() for s in parts if s.strip()]
+
+
+def localized_title(summary: str, language: str) -> str:
+    """The summary's first sentence in the user's language, else its first sentence.
+
+    Operation summaries are written by the app (often 「日本語。English ...」);
+    the pane picks, generically, the first sentence whose script matches the
+    language (Japanese: kana/kanji; others: none), shortened to a card title.
+    """
+    sentences = _sentences(summary)
+    if not sentences:
+        return ""
+    want_cjk = language == "ja"
+    for sentence in sentences:
+        if bool(_CJK.search(sentence)) == want_cjk:
+            chosen = sentence
+            break
+    else:
+        chosen = sentences[0]
+    if len(chosen) > 60:
+        cut = chosen[:60].rsplit(" ", 1)[0] if " " in chosen[:60] else chosen[:60]
+        chosen = cut.rstrip(",;:") + "…"
+    return chosen
+
+
+def _done_stage(package: str, user, project_ref: str) -> int | None:
+    """The furthest lifecycle stage this project reached with this app's
+    operations through the pane (``AssistantStep``), or None if none ran."""
+    if user is None or not project_ref:
+        return None
+    from apps.infra.llm_app.models import AssistantStep
+
+    prefix = package.replace("-", "_") + "_"
+    names = AssistantStep.objects.filter(
+        user=user,
+        project_ref=project_ref,
+        kind=AssistantStep.KIND_ACTION,
+        status="ok",
+        name__startswith=prefix,
+    ).values_list("name", flat=True)
+    stages = [STAGE_OF_VERB.get(name.rsplit("_", 1)[-1], 2) for name in names]
+    return max(stages) if stages else None
+
+
+def operation_starters(
+    page: str, language: str | None = None, user=None, project_ref: str = ""
+) -> list[dict]:
+    """Welcome suggestions for an opted-in app page, derived from its operations.
+
+    Nothing app-written but the operations themselves (CEO, 2026-12-17: the
+    pane is a shared component). One card per project operation that needs no
+    item id: its summary's sentence in the user's language as the title, and a
+    request to run it as the prompt. Cards are ranked by the project's state:
+    with nothing run yet, finding and bringing in data comes first; once a
+    stage was reached through the pane, the next stage comes first (drafts
+    made -> publish/validate). Only the page's own app is ever mentioned.
     """
     package = page_package(page)
     if not package or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
@@ -139,40 +229,32 @@ def operation_starters(page: str, language: str | None = None) -> list[dict]:
     from scitex_sdk.app.api_serve import admitted_plugins
 
     language = (language or translation.get_language() or "en").split("-")[0]
-    cards: list[dict] = []
+    done = _done_stage(package, user, project_ref)
+    target = 0 if done is None else min(done + 1, 4)
+    ranked = []
     for ref, plugin in admitted_plugins():
         if ref.name != package:
             continue
-        module = importlib.import_module(ref.target.partition(":")[0])
-        declared = getattr(module, "ASSISTANT_STARTERS", None)
-        rows = declared.get(language) if isinstance(declared, dict) else None
-        if rows:
-            for i, row in enumerate(rows):
-                if isinstance(row, dict) and row.get("title") and row.get("prompt"):
-                    cards.append(
-                        {
-                            "id": f"{package}-starter-{i}",
-                            "title": str(row["title"])[:120],
-                            "description": str(row.get("description") or "")[:240],
-                            "prompt": str(row["prompt"])[:500],
-                        }
-                    )
-            continue
-        with translation.override(language):
-            for op in operations(plugin):
-                if not op.project_scoped or op.is_item:
-                    continue
-                title = _first_sentence(op.summary or op.operation_id)
-                cards.append(
-                    {
-                        "id": op.operation_id,
-                        "title": title[:120],
-                        "description": "",
-                        "prompt": _("Please do this for the selected project: %(task)s")
-                        % {"task": title},
-                    }
-                )
-    return cards[:MAX_STARTERS]
+        for order, op in enumerate(operations(plugin)):
+            if not op.project_scoped or op.is_item:
+                continue
+            title = localized_title(op.summary or op.operation_id, language)
+            stage = STAGE_OF_VERB.get(op.verb, 2)
+            ranked.append((abs(stage - target), stage < target, order, op, title))
+    ranked.sort(key=lambda row: row[:3])
+    cards = []
+    with translation.override(language):
+        for _distance, _behind, _order, op, title in ranked[:MAX_STARTERS]:
+            cards.append(
+                {
+                    "id": op.operation_id,
+                    "title": title[:120],
+                    "description": "",
+                    "prompt": _("Please do this for the selected project: %(task)s")
+                    % {"task": title},
+                }
+            )
+    return cards
 
 
 def _without_project(schema: dict) -> dict:

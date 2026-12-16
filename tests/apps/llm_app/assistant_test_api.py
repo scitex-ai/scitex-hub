@@ -31,20 +31,37 @@ OPERATIONS = (
         summary="Delete a figure from the project",
         project_scoped=True,
     ),
+    # Only admitted where a test enables them (welcome-suggestion ranking).
+    ApiOperation(
+        PACKAGE,
+        "reports",
+        "publish",
+        f"{__name__}:publish_report",
+        summary="レポートを公開する。Publish the figures as a report",
+        item=False,
+        project_scoped=True,
+    ),
+    ApiOperation(
+        PACKAGE,
+        "sources",
+        "find",
+        f"{__name__}:find_sources",
+        summary="公開データを探す。Find public data for a topic",
+        params=(ApiField("topic", "string", False, "Topic"),),
+        item=False,
+        project_scoped=True,
+    ),
 )
 
 PLUGIN = build_plugin(PACKAGE, "Assistant Demo", "1", OPERATIONS)
 
-#: Welcome cards in Japanese; other languages get cards from OPERATIONS.
-ASSISTANT_STARTERS = {
-    "ja": [
-        {
-            "title": "今月の図を作る",
-            "description": "プロジェクトのデータから図を作ります。",
-            "prompt": "今月の図を作って",
-        }
-    ]
-}
+
+def publish_report(call):
+    return {"id": "report-1"}
+
+
+def find_sources(call):
+    return {"sources": []}
 
 
 def generate_figure(call):

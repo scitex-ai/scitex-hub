@@ -33,6 +33,11 @@ from tests.apps.llm_app.test_assistant_app_operations import (
 )
 from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _stream
 
+ALL_DEMO_OPERATIONS = tuple(
+    f"{PACKAGE}.{op}"
+    for op in ("figures.generate", "figures.delete", "reports.publish", "sources.find")
+)
+
 
 def _rate_limited(requested: int, wait: str = "0.2s") -> dict:
     message = (
@@ -226,26 +231,66 @@ def test_a_large_tool_result_is_summarised_as_valid_json_within_budget():
 
 @pytest.mark.django_db(transaction=True)
 def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
-    demo_app,
+    demo_app, compiled_catalogs
 ):
-    # Arrange
+    # Arrange: summaries are 「日本語。English」; the card takes the user's one.
     user, _project, _root = _user_project(demo_app, "turn-cards")
     client = Client()
     client.force_login(user)
-    page = {"embed": "1", "ctx_path": f"/apps/{PACKAGE}/", "ctx_title": "Demo"}
+    page = {
+        "embed": "1",
+        "ctx_path": f"/apps/{PACKAGE}/?project=turn-cards/survey",
+        "ctx_title": "Demo",
+    }
 
     # Act
-    english = client.get("/chat/", page).content.decode()
-    client.cookies["django_language"] = "ja"
-    japanese = client.get("/chat/", page).content.decode()
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=ALL_DEMO_OPERATIONS):
+        english = client.get("/chat/", page).content.decode()
+        client.cookies["django_language"] = "ja"
+        japanese = client.get("/chat/", page).content.decode()
 
-    # Assert: English from the operations; Japanese from the app's own starters.
+    # Assert
     assert (
-        "Generate a figure from the project&#x27;s data" in english,
-        "Please do this for the selected project: Generate a figure" in english,
-        "今月の図を作る" in japanese,
-        'data-capability-prompt="今月の図を作って"' in japanese,
-    ) == (True, True, True, True)
+        "Find public data for a topic" in english,
+        "公開データを探す" in english,
+        "Please do this for the selected project: Find public data" in english,
+        "公開データを探す" in japanese,
+        "選択中のプロジェクトで次を実行してください: 公開データを探す" in japanese,
+        "Find public data" in japanese,
+    ) == (True, False, True, True, True, False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_welcome_cards_are_ranked_by_how_far_the_project_got(demo_app):
+    # Arrange
+    from apps.infra.llm_app.assistant.app_operations import operation_starters
+
+    user, _project, _root = _user_project(demo_app, "turn-rank")
+    page = f"/apps/{PACKAGE}/?project=turn-rank/survey"
+
+    def first_cards():
+        return [
+            card["id"].rsplit(".", 1)[-1]
+            for card in operation_starters(
+                page, "en", user=user, project_ref="turn-rank/survey"
+            )
+        ]
+
+    # Act
+    with override_settings(SCITEX_API_ENABLED_OPERATIONS=ALL_DEMO_OPERATIONS):
+        fresh = first_cards()
+        AssistantStep.objects.create(
+            user=user,
+            turn_id="0" * 32,
+            kind="action",
+            name=GENERATE,
+            status="ok",
+            project_ref="turn-rank/survey",
+        )
+        drafted = first_cards()
+
+    # Assert: nothing yet -> find first; a draft made -> publish first.
+    assert (fresh[0], drafted[0], "delete" in fresh) == ("find", "publish", False)
 
 
 @pytest.mark.django_db(transaction=True)
