@@ -93,11 +93,14 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
                 AssistantAction(
                     name=spec.name,
                     app=plugin.title or plugin.id,
-                    title=spec.title,
+                    title=_first_sentence(spec.title),
                     description=spec.description,
                     parameters=_without_project(spec.input_schema),
                     run=partial(run_operation, op, view),
                     destructive=op.verb in destructive,
+                    summary=spec.title,
+                    package=op.package,
+                    operation=op.operation_id,
                 )
             )
     return actions
@@ -108,8 +111,13 @@ MAX_STARTERS = 4
 
 
 def _first_sentence(text: str) -> str:
-    sentence = re.split(r"(?<=[.。])\s", (text or "").strip(), maxsplit=1)[0]
-    return sentence.rstrip(".。")
+    """The short title of a summary: the text before the first 「。」 or ". ".
+
+    「p.44 経済指標を一括で作る。One call for ...」 -> 「p.44 経済指標を一括で作る」;
+    a period inside a token ("p.44") does not end the sentence.
+    """
+    sentence = re.split(r"。|\.(?:\s|$)", (text or "").strip(), maxsplit=1)[0]
+    return sentence.strip() or (text or "").strip()
 
 
 def operation_starters(page: str, language: str | None = None) -> list[dict]:

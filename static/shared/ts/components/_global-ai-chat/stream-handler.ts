@@ -4,6 +4,7 @@
  */
 
 import { appendToolTags, markToolStatus } from "./tool-tags";
+import { dispatchStepDone } from "./step-events";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
 import { renderMedia, MediaRef } from "./media-renderer";
@@ -141,7 +142,11 @@ export async function processStream(
         // Flush text before tool tag
         finalizeTextSegment();
         toolsUsed.push(event.name as string);
-        appendToolTags(msgEl, [event.name as string]);
+        appendToolTags(
+          msgEl,
+          [event.name as string],
+          typeof event.summary === "string" ? event.summary : undefined,
+        );
         if (event.name === "audio_speak" && event.args) {
           try {
             const a = JSON.parse(event.args as string) as Record<
@@ -174,6 +179,15 @@ export async function processStream(
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
           finalizeTextSegment();
           appendOpenLink(msgEl, resultUrl, `${String(event.name)} result`);
+        }
+        // A finished app operation: let the app page beside the pane refresh.
+        if (event.status === "ok" && typeof event.operation === "string") {
+          dispatchStepDone({
+            package: String(event.package ?? ""),
+            operation: event.operation,
+            project: String(event.project ?? ""),
+            ...(typeof resultUrl === "string" && { url: resultUrl }),
+          });
         }
       } else if (event.type === "confirm") {
         // A delete/overwrite the server did not run: the user decides.

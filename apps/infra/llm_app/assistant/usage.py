@@ -60,11 +60,33 @@ def assistant_usage(user, project_ref: str, month: str | None = None) -> dict:
         .values("name")
         .annotate(runs=Count("id"), ms=Sum("duration_ms"))
     }
+    # Per model id (the step's name; the destination is provider:model), so a
+    # caller can price the tokens with that model's rates.
+    by_model = [
+        {
+            "model": row["name"],
+            "provider": (row["destination"] or "").partition(":")[0],
+            "rounds": row["rounds"],
+            "input_tokens": row["input_tokens"] or 0,
+            "output_tokens": row["output_tokens"] or 0,
+            "ms": row["ms"] or 0,
+        }
+        for row in rows.filter(kind=AssistantStep.KIND_MODEL)
+        .values("name", "destination")
+        .annotate(
+            rounds=Count("id"),
+            input_tokens=Sum("input_tokens"),
+            output_tokens=Sum("output_tokens"),
+            ms=Sum("duration_ms"),
+        )
+        .order_by("name", "destination")
+    ]
     return {
         "project": project_ref,
         "month": label,
         "turns": rows.values("turn_id").distinct().count(),
         "model": {k: v or 0 for k, v in model.items()},
+        "by_model": by_model,
         "actions": {k: v or 0 for k, v in actions.items()},
         "by_action": by_action,
     }

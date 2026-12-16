@@ -9,6 +9,10 @@ import { describe, expect, it } from "vitest";
 
 import { processStream } from "@/components/_global-ai-chat/stream-handler";
 import {
+  STEP_DONE_EVENT,
+  type StepDoneDetail,
+} from "@/components/_global-ai-chat/step-events";
+import {
   type ResendDetail,
   onResend,
 } from "@/components/_global-ai-chat/message-actions";
@@ -130,5 +134,58 @@ describe("assistant app steps", () => {
       retry?.textContent,
       received,
     ]).toEqual([true, "再試行", [{ prompt: "1 月号の p.44 を作って" }]]);
+  });
+
+  it("names a step by its short title and keeps the summary on hover", async () => {
+    // Arrange
+    const summary =
+      "p.44 経済指標を一括で作る。One call for the whole p.44 article of an issue.";
+
+    // Act
+    const { msgEl } = await render([
+      { type: "tool_start", name: "p.44 経済指標を一括で作る", summary },
+      {
+        type: "tool_end",
+        name: "p.44 経済指標を一括で作る",
+        status: "ok",
+        duration_ms: 8800,
+      },
+    ]);
+
+    // Assert
+    const tag = msgEl.querySelector<HTMLElement>(".stx-shell-ai-tool-tag");
+    expect([tag?.textContent, tag?.title]).toEqual([
+      "p.44 経済指標を一括で作る · done 8.8 s",
+      summary,
+    ]);
+  });
+
+  it("tells the page a finished app operation, so it can refresh", async () => {
+    // Arrange
+    const seen: StepDoneDetail[] = [];
+    const listener = (e: Event) => seen.push((e as CustomEvent<StepDoneDetail>).detail);
+    window.addEventListener(STEP_DONE_EVENT, listener);
+    const ended = {
+      type: "tool_end",
+      name: "p.44 経済指標を一括で作る",
+      duration_ms: 8800,
+      package: "seri",
+      operation: "seri.articles.build",
+      project: "owner/demo",
+    };
+
+    // Act: one ok step, one failed step.
+    await render([
+      { type: "tool_start", name: ended.name },
+      { ...ended, status: "ok" },
+      { type: "tool_start", name: ended.name },
+      { ...ended, status: "failed" },
+    ]);
+    window.removeEventListener(STEP_DONE_EVENT, listener);
+
+    // Assert
+    expect(seen).toEqual([
+      { package: "seri", operation: "seri.articles.build", project: "owner/demo" },
+    ]);
   });
 });

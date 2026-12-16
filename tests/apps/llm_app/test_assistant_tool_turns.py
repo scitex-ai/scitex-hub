@@ -282,5 +282,71 @@ def test_the_panes_own_tokens_and_time_are_totalled_per_project(
         usage["model"]["output_tokens"],
         usage["actions"]["runs"],
         list(usage["by_action"]),
+        [
+            (m["model"], m["provider"], m["rounds"], m["input_tokens"])
+            for m in usage["by_model"]
+        ],
         stranger.status_code,
-    ) == (200, 1, 2, 8200, 120, 1, [GENERATE], 404)
+    ) == (
+        200,
+        1,
+        2,
+        8200,
+        120,
+        1,
+        [GENERATE],
+        [("default-model", "Default", 2, 8200)],
+        404,
+    )
+
+
+@pytest.mark.parametrize(
+    "summary, title",
+    [
+        (
+            "p.44 経済指標を一括で作る。One call for the whole 静岡県の経済指標 (p.44) "
+            "article of an issue.",
+            "p.44 経済指標を一括で作る",
+        ),
+        ("公開統計を探す。Find official public-statistics pages", "公開統計を探す"),
+        ("Generate a figure. From the project data.", "Generate a figure"),
+        ("Read data v1.2 of the project", "Read data v1.2 of the project"),
+    ],
+)
+def test_a_step_is_named_by_its_summarys_first_sentence(summary, title):
+    # Arrange
+    from apps.infra.llm_app.assistant.app_operations import _first_sentence
+
+    # Act
+    short = _first_sentence(summary)
+
+    # Assert
+    assert short == title
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finished_operation_names_package_operation_and_project(
+    demo_app, default_destination
+):
+    # Arrange
+    user, _project, _root = _user_project(demo_app, "turn-done")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Done."},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        events = _turn(client, "plot CPI", "turn-done/survey")
+
+    # Assert: what the pane passes on as scitex:assistant-step-done.
+    (end,) = [e for e in events if e["type"] == "tool_end"]
+    assert (
+        end["status"],
+        end["package"],
+        end["operation"],
+        end["project"],
+    ) == ("ok", PACKAGE, "assistant-demo.figures.generate", "turn-done/survey")
