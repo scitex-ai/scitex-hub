@@ -11,7 +11,7 @@ and stores result or error in the PlatformJob record.
 """
 
 import logging  # noqa: STX-I007 — Django context, no @stx.session
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from celery import shared_task
 from celery.exceptions import SoftTimeLimitExceeded
@@ -96,24 +96,35 @@ def _mark_failed(job, error_message: str) -> None:
     job.save(update_fields=["status", "error_message", "finished_at"])
 
 
-def _resolve_callable(app_name: str, job_name: str):
-    """
-    Resolve the Python callable for a given (app_name, job_name) pair.
+# ---------------------------------------------------------------------------
+# Job registry
+# ---------------------------------------------------------------------------
 
-    Convention: each app registers its jobs in
-        apps.<app_name>.services.jobs.<job_name>.execute(job_id, **params)
-    """
+# The ONLY jobs the shared worker will run: (app_name, job_name) -> dotted
+# module path whose ``execute(job_id, **params)`` is the job. The module path
+# is a constant here, never built from request input. A job is added by
+# adding a line to this mapping in a reviewed change. Empty: no hub app
+# registers a platform job today.
+REGISTERED_JOBS: Dict[Tuple[str, str], str] = {}
+
+
+class UnknownJob(LookupError):
+    """Raised when (app_name, job_name) is not in ``REGISTERED_JOBS``."""
+
+
+def is_registered(app_name: str, job_name: str) -> bool:
+    return (app_name, job_name) in REGISTERED_JOBS
+
+
+def _resolve_callable(app_name: str, job_name: str):
+    """Return the ``execute`` callable registered for (app_name, job_name)."""
     import importlib
 
-    module_path = f"apps.{app_name}.services.jobs.{job_name}"
-    try:
-        module = importlib.import_module(module_path)
-        return module.execute
-    except (ImportError, AttributeError) as exc:
-        raise RuntimeError(
-            f"No callable found for {app_name}.{job_name} "
-            f"(expected {module_path}.execute): {exc}"
-        )
+    module_path = REGISTERED_JOBS.get((app_name, job_name))
+    if module_path is None:
+        raise UnknownJob(f"Unknown job {app_name}.{job_name}")
+    module = importlib.import_module(module_path)
+    return module.execute
 
 
 # ---------------------------------------------------------------------------
@@ -136,6 +147,9 @@ class JobQueue:
     ):
         """Create a PlatformJob record and dispatch the Celery task.
 
+        Raises ``UnknownJob`` when (app_name, job_name) is not registered in
+        ``REGISTERED_JOBS``; no record is created.
+
         Raises ``spend_app.services.gate.Refused`` when the owner has
         ``max_queued_jobs`` jobs queued or running, or when the account is
         at its monthly spend cap or restricted: a job is new billable work.
@@ -146,6 +160,8 @@ class JobQueue:
         gate.require(owner, gate.Action.SUBMIT_JOB)
         if gate.has_account(owner):
             gate.check_queue_quota(owner)
+        if not is_registered(app_name, job_name):
+            raise UnknownJob(f"Unknown job {app_name}.{job_name}")
 
         job = PlatformJob.objects.create(
             app_name=app_name,
