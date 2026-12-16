@@ -5,8 +5,9 @@
 {% comment %}
 The rewritten Terms of Use / Privacy Policy (legal_v2.py). The body is the
 Markdown document for {{ lang }}, rendered with every figure from the SSOT.
-Served only while settings.LEGAL_PAGES_V2_ENABLED is on, or to staff with
-?preview=v2.
+Served while settings.LEGAL_PAGES_V2_ENABLED is on, to staff with
+?preview=v2, and to everyone as the advance copy at /terms/upcoming/ and
+/privacy/upcoming/ (``upcoming``), which states the effective date.
 {% endcomment %}
 {% block title %}{{ page_title }} - SciTeX{% endblock %}
 {% block extra_css %}
@@ -68,6 +69,15 @@ Served only while settings.LEGAL_PAGES_V2_ENABLED is on, or to staff with
             </nav>
             {% if preview %}
                 <p class="legal-preview-note" data-legal-preview>Staff preview of the draft text. Visitors still see the current page.</p>
+            {% endif %}
+            {% if upcoming %}
+                <p class="legal-preview-note" data-legal-upcoming="{{ effective_iso }}" lang="{{ lang }}">
+                    {% if lang == "ja" %}
+                        この改定版は {{ effective_ja }} から適用されます。それまでは<a href="{% if document == 'terms' %}{% url 'public_app:terms' %}{% else %}{% url 'public_app:privacy' %}{% endif %}">現行版</a>が適用されます。
+                    {% else %}
+                        This revised text takes effect on {{ effective_en }}. Until then, the <a href="{% if document == 'terms' %}{% url 'public_app:terms' %}{% else %}{% url 'public_app:privacy' %}{% endif %}">current version</a> applies.
+                    {% endif %}
+                </p>
             {% endif %}
         </header>
     </div>

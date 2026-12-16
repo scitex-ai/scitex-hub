@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+{% comment %}
+The branded layout of every official notice from SciTeX (auth_app/user_notices).
+Mail-client safe: table layout, inline styles, absolute image URLs, a PNG mark
+(Gmail and Outlook do not show SVG). A notice fills the blocks:
+  preheader  inbox preview line
+  content    the body (use the .stx-* inline styles shown in the notices)
+Brand: navy #1a2a40 (the favicon's background), white card, muted footer.
+{% endcomment %}
+<html lang="ja">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="margin:0; padding:0; background:#eef1f5; -webkit-text-size-adjust:100%;">
+        <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">
+            {% block preheader %}{% endblock %}
+        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f5;">
+            <tr>
+                <td align="center" style="padding:24px 12px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background:#ffffff; border-radius:10px; overflow:hidden; border:1px solid #dde3ea;">
+                        <tr>
+                            <td style="background:#1a2a40; padding:18px 28px;">
+                                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td style="vertical-align:middle; padding-right:12px;">
+                                            <img src="{{ icon_src }}" alt="SciTeX" width="40" height="40" style="display:block; width:40px; height:40px; border:0; border-radius:8px;">
+                                        </td>
+                                        <td style="vertical-align:middle; font-family:'Helvetica Neue', Arial, 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif; color:#ffffff; font-size:22px; font-weight:700; letter-spacing:0.3px;">
+                                            SciTeX
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:28px 28px 8px; font-family:'Helvetica Neue', Arial, 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif; color:#1f2933; font-size:15px; line-height:1.7;">
+                                {% block content %}{% endblock %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:20px 28px 26px; border-top:1px solid #e5e9ef; font-family:'Helvetica Neue', Arial, 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif; color:#6b7785; font-size:12px; line-height:1.6;">
+                                <p style="margin:0 0 6px;">{{ company_name }} ({{ company_name_en }}){% if company_address %} · {{ company_address }}{% endif %}</p>
+                                <p style="margin:0 0 6px;">
+                                    お問い合わせ / Contact:
+                                    <a href="mailto:{{ contact_email }}" style="color:#1a2a40;">{{ contact_email }}</a>
+                                    · <a href="{{ site_url }}/" style="color:#1a2a40;">{{ site_url }}</a>
+                                </p>
+                                <p style="margin:0;">
+                                    このメールは SciTeX にアカウントをお持ちの方にお送りしている公式のお知らせです。
+                                    This is an official notice to everyone with a SciTeX account.
+                                </p>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

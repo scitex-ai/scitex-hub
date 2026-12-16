@@ -137,4 +137,4 @@ We may change this Policy when laws or the Service change. We will announce impo
 
 We are not a member of an accredited personal information protection organisation.
 
-Supplementary provision: this Policy applies from {{ updated_en }}.
+Supplementary provision: this Policy applies from {{ effective_en }}.

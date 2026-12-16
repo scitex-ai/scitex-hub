@@ -43,6 +43,22 @@ PAID_PLAN_IDS = ("subscription-student", "subscription-general")
 #: The date the current text was last changed. Move it with every text change.
 LAST_UPDATED = date(2026, 12, 15)
 
+#: The date the current text takes effect (the documents' supplementary
+#: provision). Registered users are notified in advance by the official notice
+#: ``terms-privacy-2026-12-30`` (auth_app/user_notices); the text is readable
+#: before then at /terms/upcoming/ and /privacy/upcoming/.
+EFFECTIVE_DATE = date(2026, 12, 30)
+
+
+def date_ja(value: date) -> str:
+    """``2026年12月30日``."""
+    return f"{value.year}年{value.month}月{value.day}日"
+
+
+def date_en(value: date) -> str:
+    """``December 30, 2026``."""
+    return f"{value:%B} {value.day}, {value.year}"
+
 _MARKDOWN_EXTENSIONS = ("attr_list", "tables", "sane_lists")
 
 
@@ -105,8 +121,11 @@ def legal_facts(catalog: dict | None = None) -> dict:
         "payment_grace_days": spend.get("payment_grace_days"),
         "running_grace_minutes": spend.get("running_grace_minutes"),
         "updated_iso": LAST_UPDATED.isoformat(),
-        "updated_ja": f"{LAST_UPDATED.year}年{LAST_UPDATED.month}月{LAST_UPDATED.day}日",
-        "updated_en": f"{LAST_UPDATED:%B} {LAST_UPDATED.day}, {LAST_UPDATED.year}",
+        "updated_ja": date_ja(LAST_UPDATED),
+        "updated_en": date_en(LAST_UPDATED),
+        "effective_iso": EFFECTIVE_DATE.isoformat(),
+        "effective_ja": date_ja(EFFECTIVE_DATE),
+        "effective_en": date_en(EFFECTIVE_DATE),
     }
 
 

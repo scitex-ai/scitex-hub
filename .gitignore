@@ -208,6 +208,10 @@ data/ssh_keys/
 !apps/*/static/**/*.pdf
 !apps/*/static/**/*.mp4
 
+# Plain-text mail templates are source, not user data (user_notices: the
+# text part of every notice; without this they never reach CI or prod).
+!apps/**/templates/**/emails/**/*.txt
+
 # Template assets should be tracked
 !templates/**/*.svg
 !templates/**/*.png

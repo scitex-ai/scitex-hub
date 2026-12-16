@@ -1,0 +1,14 @@
+{% autoescape off %}SciTeX
+========================================
+
+{% block content %}{% endblock %}
+
+----------------------------------------
+{{ company_name }} ({{ company_name_en }}){% if company_address %}
+{{ company_address }}{% endif %}
+お問い合わせ / Contact: {{ contact_email }}
+{{ site_url }}/
+
+このメールは SciTeX にアカウントをお持ちの方にお送りしている公式のお知らせです。
+This is an official notice to everyone with a SciTeX account.
+{% endautoescape %}

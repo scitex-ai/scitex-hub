@@ -34,6 +34,11 @@ from apps.infra.auth_app.mail_delivery_record import (  # noqa: F401
     MailDeliveryAttempt,
 )
 
+# The ledger of official notices to users (user_notices/); same reason.
+from apps.infra.auth_app.user_notices.models import (  # noqa: F401
+    UserNoticeDelivery,
+)
+
 
 class UserProfile(models.Model):
     """Extended user profile for SciTeX users"""
