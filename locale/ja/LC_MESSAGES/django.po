@@ -11859,3 +11859,8 @@ msgstr "数値を選ぶと、元になったデータとコードを確かめら
 #: apps/infra/llm_app/assistant/errors.py
 msgid "Please wait a moment (the AI service is busy)…"
 msgstr "少しお待ちください（混み合っています）…"
+
+#: templates/global_base_partials/global_footer.html
+#, python-format
+msgid "build %(build)s"
+msgstr "ビルド %(build)s"
