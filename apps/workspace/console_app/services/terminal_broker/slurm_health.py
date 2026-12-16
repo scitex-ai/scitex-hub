@@ -40,6 +40,7 @@ def instance_name_for(username: str) -> str:
     """
     return f"scitex-{username}"
 
+
 # Healthy SLURM node states
 _HEALTHY_STATES = frozenset(("idle", "mixed", "allocated", "alloc"))
 # Recoverable SLURM node states
@@ -407,6 +408,11 @@ def cleanup_stale_jobs() -> int:
                 or state == "COMPLETING"
             )
             if should_cancel:
+                if jname.startswith(f"{JOB_NAME_PREFIX}-"):
+                    # A start right after this boot waits for it, never attaches.
+                    from . import _retiring
+
+                    _retiring.retire(jname[len(JOB_NAME_PREFIX) + 1 :], jid)
                 try:
                     subprocess.run(["scancel", jid], capture_output=True, timeout=5)
                     cancelled += 1

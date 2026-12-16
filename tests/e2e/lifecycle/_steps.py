@@ -67,6 +67,7 @@ class Ctx:
         self.run, self.page, self.browser_ctx, self.sid = run, page, browser_ctx, sid
         self.detail = ""
         self.shot_name = ""
+        self.resumed = False  # a start that first waited for the previous session
 
     def shot(self, suffix: str = "") -> str:
         name = f"{self.sid}{'-' + suffix if suffix else ''}.png"
@@ -335,6 +336,13 @@ WS_PAGE = "/apps/workspace/dashboard/"
 #: can lower it. A limit longer than the budget fails E03 and says so.
 IDLE_WAIT = int(os.getenv("SCITEX_E2E_LIFECYCLE_IDLE_WAIT", "") or 2100)
 
+#: Seconds a start may take: waiting for the previous session to be released
+#: (up to the broker's settle limit) plus booting the environment.
+START_WAIT = 720
+
+#: Seconds SLURM may take to release a deleted environment's job.
+RELEASE_WAIT = 300
+
 #: What a user must never read on the Workspace page.
 INTERNALS = ("docker", "sbatch", "squeue", "slurm", "/app/", "/home/", ".sif")
 
@@ -371,7 +379,24 @@ def ws_start(s: Ctx, label: str) -> None:
         leaks = ws_page_clean(page)
         expect(not leaks, f"the Workspace page shows server internals: {leaks}")
         raise StepFailed(f"{label} refused; page says {refused.first.inner_text()!r}")
-    body = wait_ws(run, page, ("running",), 240)
+    # A start right after a stop first waits ("resuming") until the previous
+    # session is released, then boots: allow both.
+    body, resumed = {}, False
+    deadline = time.monotonic() + START_WAIT
+    while time.monotonic() < deadline:
+        body = ws_status(run, page)
+        if body.get("status") == "resuming" and not resumed:
+            resumed = True
+            page.goto(WS_PAGE)
+            expect(
+                page.locator("[data-env-resuming]").count() == 1,
+                "status is resuming but the page does not say so",
+            )
+            s.shot("resuming")
+        if body.get("status") in ("running", "stopped") or body.get("failed"):
+            break
+        time.sleep(3)
+    s.resumed = resumed
     page.goto(WS_PAGE)
     leaks = ws_page_clean(page)
     expect(not leaks, f"the Workspace page shows server internals: {leaks}")
@@ -461,7 +486,8 @@ def workspace_resume(s: Ctx):
     ).inner_text()
     ws_start(s, "resume")
     s.shot()
-    s.detail = f"running again (button {label.strip()!r})"
+    waited = "after waiting for the previous session" if s.resumed else "at once"
+    s.detail = f"running again {waited} (button {label.strip()!r})"
 
 
 @register("exec", "E05", "Stop the workspace", ("E04",))
@@ -493,7 +519,12 @@ def workspace_delete(s: Ctx):
     page.wait_for_load_state()
     body = wait_ws(run, page, ("stopped",), 60)
     s.shot()
+    # Cancelled at once; SLURM then releases the job (seconds to minutes).
+    deadline = time.monotonic() + RELEASE_WAIT
     left = run.manage(snippet(JOBS_OF_USER, username=run.username))
+    while left["jobs"] and time.monotonic() < deadline:
+        time.sleep(10)
+        left = run.manage(snippet(JOBS_OF_USER, username=run.username))
     s.detail = f"status {body.get('status')}; jobs left {left['jobs']}; records {left['records']}"
     expect(body.get("status") == "stopped", "still running after delete")
     expect(not left["jobs"], f"SLURM job(s) still allocated: {left['jobs']}")

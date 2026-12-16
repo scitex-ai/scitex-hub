@@ -161,6 +161,55 @@ def test_status_counts_idle_seconds_from_the_start(client, alice, served):
     assert body["idle_seconds"] >= 120
 
 
+# -- resuming: a start waiting for the previous session to be released -------
+
+
+@pytest.fixture
+def resuming(alice, served):
+    """The broker's own record of a start that waits for the previous
+    session (what ``ensure_allocation``'s ``on_wait`` sets)."""
+    from apps.workspace.console_app.services.terminal_broker import _environment
+
+    entry = {"since": time.time(), "error": "", "done": False, "phase": "resuming"}
+    with _environment._starts_lock:
+        _environment._starts[alice.username] = entry
+    yield entry
+    with _environment._starts_lock:
+        _environment._starts.pop(alice.username, None)
+
+
+def test_status_while_the_previous_session_ends_is_resuming(client, resuming):
+    # Arrange: the fixtures above
+    # Act
+    body = client.get(STATUS).json()
+    # Assert
+    assert body["status"] == "resuming"
+
+
+def test_the_page_says_the_previous_session_is_shutting_down(client, resuming):
+    # Arrange: the fixtures above
+    # Act
+    page = client.get("/apps/workspace/dashboard/").content.decode()
+    # Assert
+    assert "data-env-resuming" in page
+
+
+def test_the_page_offers_stop_while_resuming(client, resuming):
+    # Arrange: the fixtures above
+    # Act
+    page = client.get("/apps/workspace/dashboard/").content.decode()
+    # Assert
+    assert 'action="/apps/workspace/stop/"' in page
+
+
+def test_a_stop_while_resuming_shows_stopped(client, resuming):
+    # Arrange: the fixtures above
+    # Act
+    client.post("/apps/workspace/stop/")
+    # Assert
+    assert client.get(STATUS).json()["status"] == "stopped"
+
+
 # -- stop / delete -------------------------------------------------------------
 
 

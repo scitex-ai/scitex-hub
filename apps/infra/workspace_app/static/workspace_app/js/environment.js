@@ -1,11 +1,15 @@
-// Workspace page: while the environment is starting, poll its status and
-// reload once it is running or stopped, so the buttons match the state.
+// Workspace page: while the environment is starting (or resuming: waiting for
+// the previous session to shut down), poll its status and reload once it is
+// running or stopped, so the buttons match the state.
 (function () {
   "use strict";
   var page = document.querySelector(".env-page");
-  if (!page || page.dataset.state !== "starting") {
+  var waiting = ["starting", "resuming"];
+  if (!page || waiting.indexOf(page.dataset.state) < 0) {
     return;
   }
+  // A resume can wait minutes for the previous session; keep polling ~10 min.
+  var maxTries = 300;
   var url = page.dataset.statusUrl;
   var tries = 0;
   function poll() {
@@ -15,14 +19,14 @@
         return r.json();
       })
       .then(function (body) {
-        if (body.status && body.status !== "starting") {
+        if (body.status && body.status !== page.dataset.state) {
           window.location.reload();
-        } else if (tries < 90) {
+        } else if (tries < maxTries) {
           window.setTimeout(poll, 2000);
         }
       })
       .catch(function () {
-        if (tries < 90) {
+        if (tries < maxTries) {
           window.setTimeout(poll, 4000);
         }
       });
