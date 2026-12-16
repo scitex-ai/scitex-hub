@@ -90,7 +90,7 @@ _V2_TITLES = {
 
 
 def _render_legal_v2(request, document: str, *, upcoming: bool = False):
-    """The rewritten document (legal_v2), Japanese governing, English reference.
+    """The rewritten document (legal_v2), English governing, Japanese reference.
 
     ``upcoming`` is the public advance copy linked from the change notice: it
     says when the text takes effect instead of carrying the staff-preview note.

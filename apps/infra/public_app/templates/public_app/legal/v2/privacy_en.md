@@ -2,7 +2,7 @@
 
 Last updated: {{ updated_en }}
 
-{{ company_name }} (SciTeX Inc., "we", "us") handles personal information in SciTeX Cloud, including the scitex.ai website, API, CLI, MCP, SDK and related services (the "Service"), as described in this Policy and in accordance with the Act on the Protection of Personal Information of Japan (the "APPI") and other laws. The Japanese version of this Policy is the governing version; this English version is a translation for reference.
+{{ company_name }} (SciTeX Inc., "we", "us") handles personal information in SciTeX Cloud, including the scitex.ai website, API, CLI, MCP, SDK and related services (the "Service"), as described in this Policy and in accordance with the Act on the Protection of Personal Information of Japan (the "APPI") and other laws. This English version of this Policy is the governing version; the Japanese version is a translation for reference (section 15).
 
 ## 1. Who we are {#controller}
 
@@ -136,5 +136,9 @@ We may change this Policy when laws or the Service change. We will announce impo
 - Email: {{ contact_email }}
 
 We are not a member of an accredited personal information protection organisation.
+
+## 15. Governing language {#governing-language}
+
+This Policy is made in English and Japanese. The English version is the governing version; the Japanese version is a translation provided for reference. If the two versions differ or conflict, the English version prevails.
 
 Supplementary provision: this Policy applies from {{ effective_en }}.
