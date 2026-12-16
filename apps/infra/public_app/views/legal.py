@@ -137,18 +137,30 @@ def privacy_upcoming(request):
     return _upcoming(request, "privacy", "privacy")
 
 
+def _current_legal_page(request, template: str):
+    """The current (pre-v2) Terms/Privacy page, English first.
+
+    English is the governing text, so the page opens in English whatever the
+    browser or Hub language is; the Japanese reference translation is served
+    only on request (``?lang=ja``), from the language switch on the page.
+    """
+    lang = "ja" if (request.GET.get("lang") or "").lower() == "ja" else "en"
+    with translation.override(lang):
+        return render(request, template, {"legal_lang": lang})
+
+
 def privacy_policy(request):
     """Privacy policy page (the rewritten text when LEGAL_PAGES_V2_ENABLED)."""
     if legal_v2.v2_requested(request):
         return _render_legal_v2(request, "privacy")
-    return render(request, "public_app/legal/privacy_policy.html")
+    return _current_legal_page(request, "public_app/legal/privacy_policy.html")
 
 
 def terms_of_use(request):
     """Terms of use page (the rewritten text when LEGAL_PAGES_V2_ENABLED)."""
     if legal_v2.v2_requested(request):
         return _render_legal_v2(request, "terms")
-    return render(request, "public_app/legal/terms_of_use.html")
+    return _current_legal_page(request, "public_app/legal/terms_of_use.html")
 
 
 def cookie_policy(request):
