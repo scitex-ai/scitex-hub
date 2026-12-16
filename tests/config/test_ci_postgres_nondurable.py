@@ -25,6 +25,11 @@ PGDATA = "/var/lib/postgresql/data"
 # (workflow, job, step that runs pytest against the service)
 PYTEST_POSTGRES_JOBS = [
     ("pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml", "test", "Run tests"),
+    (
+        "pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml",
+        "prod-runtime-mail",
+        "Run the mail tests",
+    ),
     ("tests.yml", "terminal-tests", "Run terminal tests"),
     ("tests.yml", "security-regression", "Run security regression suite"),
 ]

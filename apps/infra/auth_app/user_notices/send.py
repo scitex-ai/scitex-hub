@@ -14,8 +14,9 @@ automatically -- the mail may have gone out -- and is reported as ``stuck``.
 
 from __future__ import annotations
 
-import email.policy
 import time
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
 from dataclasses import dataclass, field
 from typing import Callable, Iterator, Optional
 
@@ -47,21 +48,32 @@ class NoticeMessage(EmailMultiAlternatives):
 
     Structure: multipart/alternative [text/plain, multipart/related [text/html,
     image/png (Content-ID)]], the layout mail clients expect for an inline
-    image. Built on the stdlib message Django returns (Django 6 dropped the
-    ``mixed_subtype`` hook).
+    image.
+
+    Built with the ``email.mime`` classes on whatever message Django returns,
+    because that differs by Django version: 5.2 (production) returns a
+    ``SafeMIMEMultipart`` from a ``message()`` that takes no arguments, 6.x a
+    stdlib ``EmailMessage`` from ``message(*, policy=...)``. Both are
+    ``email.message.Message`` trees whose payload is a list of parts, so the
+    HTML part is swapped for a related container in the same way on both, using
+    the returned message's own policy.
     """
 
-    def message(self, *, policy=email.policy.default):
-        msg = super().message(policy=policy)
-        html = msg.get_body(preferencelist=("html",))
-        html.add_related(
-            brand_mark_path().read_bytes(),
-            maintype="image",
-            subtype="png",
-            cid=f"<{BRAND_MARK_CID}>",
-            disposition="inline",
-            filename="scitex.png",
+    def message(self, *args, **kwargs):
+        msg = super().message(*args, **kwargs)
+        parts = msg.get_payload()
+        index = next(
+            i for i, part in enumerate(parts) if part.get_content_type() == "text/html"
         )
+        related = MIMEMultipart("related", policy=msg.policy)
+        related.attach(parts[index])
+        mark = MIMEImage(
+            brand_mark_path().read_bytes(), "png", policy=msg.policy
+        )
+        mark["Content-ID"] = f"<{BRAND_MARK_CID}>"
+        mark.add_header("Content-Disposition", "inline", filename="scitex.png")
+        related.attach(mark)
+        parts[index] = related
         return msg
 
 
