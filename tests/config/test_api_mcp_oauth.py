@@ -110,7 +110,7 @@ class OAuthConnectorTest(TestCase):
             redirect_uris="https://connector.example/callback",
         )
 
-    def _token(self, scope, *, expires_in=3600, value=None):
+    def _token(self, scope, *, expires_in=3600, value=None, resource=None):
         value = value or f"oauth-test-{scope.replace(' ', '-').replace('*', 'all')}"
         AccessToken.objects.create(
             user=self.user,
@@ -118,6 +118,7 @@ class OAuthConnectorTest(TestCase):
             token=value,
             scope=scope,
             expires=timezone.now() + timedelta(seconds=expires_in),
+            resource=resource or [],
         )
         return value
 
@@ -214,3 +215,48 @@ class OAuthConnectorTest(TestCase):
         response = self._post(MCP_AUTH, _rpc("tools/list"), token)
         # Assert
         assert response.status_code == 401
+
+    def test_a_token_for_this_resource_is_accepted(self):
+        # Arrange: RFC 8707 audience = the credential-only MCP route.
+        token = self._token(
+            "hub:*:read",
+            value="oauth-test-aud-ok",
+            resource=[f"http://testserver{MCP_AUTH}"],
+        )
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 200
+
+    def test_a_token_for_another_resource_is_a_401(self):
+        # Arrange
+        token = self._token(
+            "hub:*:read",
+            value="oauth-test-aud-other",
+            resource=["https://elsewhere.example/api"],
+        )
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401
+
+    def test_the_audience_is_the_public_https_url_behind_a_plain_http_proxy(self):
+        # Arrange: dev's proxy forwards no scheme, so the request says http;
+        # the token names the public https resource the connector was given.
+        from django.test import override_settings
+        from oauth2_provider.settings import oauth2_settings
+
+        token = self._token(
+            "hub:*:read",
+            value="oauth-test-aud-public",
+            resource=[f"https://hub.example{MCP_AUTH}"],
+        )
+        provider = {
+            **oauth2_settings.user_settings,
+            "OIDC_ISS_ENDPOINT": "https://hub.example/oauth",
+        }
+        # Act
+        with override_settings(OAUTH2_PROVIDER=provider):
+            response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 200

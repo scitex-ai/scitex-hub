@@ -79,23 +79,62 @@ class ApiScopes(BaseScopes):
         return list(oauth2_settings.DEFAULT_SCOPES)
 
 
+def public_origin(request) -> str:
+    """The Hub's public origin: the OAuth issuer's, else the request's.
+
+    Behind a proxy that does not forward the scheme (dev), the request says
+    ``http``; discovery documents and audience checks must use the public
+    ``https`` address a connector was given.
+    """
+    from urllib.parse import urlsplit
+
+    from oauth2_provider.settings import oauth2_settings
+
+    issuer = oauth2_settings.OIDC_ISS_ENDPOINT
+    if issuer:
+        parts = urlsplit(issuer)
+        return f"{parts.scheme}://{parts.netloc}"
+    return request.build_absolute_uri("/").rstrip("/")
+
+
 def oauth_caller(request, tier_of):
     """The ``ApiCaller`` of the request's OAuth access token, or ``None``.
 
-    ``None`` when the bearer is not a valid (known, unexpired, unrevoked)
-    access token of this Hub's authorization server; the caller then treats
-    it as an invalid credential.
+    ``None`` when the bearer is not a valid access token of this Hub's
+    authorization server: unknown, expired, revoked (DOT deletes revoked
+    tokens), issued for another resource (RFC 8707 audience, checked
+    against the PUBLIC URL of this request), or of an unusable application.
+    The caller then treats it as an invalid credential.
     """
-    from oauth2_provider.oauth2_backends import get_oauthlib_core
+    import hashlib
+
+    from oauth2_provider.models import get_access_token_model
     from scitex_sdk.app.api_exec import ApiCaller
 
-    valid, oauth_request = get_oauthlib_core().verify_request(request, scopes=[])
-    token = getattr(oauth_request, "access_token", None)
-    user = getattr(token, "user", None)
-    if not valid or token is None or user is None or not user.is_active:
+    header = request.headers.get("Authorization", "")
+    raw = header[7:].strip() if header.startswith("Bearer ") else ""
+    if not raw:
+        return None
+    checksum = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    token = (
+        get_access_token_model()
+        .objects.select_related("user", "application")
+        .filter(token_checksum=checksum)
+        .first()
+    )
+    if token is None or not token.is_valid():
+        return None
+    if token.resource and not token.allows_audience(
+        public_origin(request) + request.path
+    ):
+        return None
+    application = token.application
+    if application is not None and not application.is_usable(request):
+        return None
+    user = token.user
+    if user is None or not user.is_active:
         return None
     request.user = user
-    application = getattr(token, "application", None)
     # Only v1 scopes, and never full access: neither a legacy grant (``mcp``
     # is full access for staff keys) nor ``*`` is offered at consent
     # (ApiScopes), so a stored token naming one gets nothing from it.
@@ -114,4 +153,5 @@ __all__ = [
     "api_scope_choices",
     "connector_default_scopes",
     "oauth_caller",
+    "public_origin",
 ]

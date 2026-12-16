@@ -18,14 +18,9 @@ from . import service
 
 
 def _public_origin(request) -> str:
-    """The Hub's public origin: the OAuth issuer's, else the request's."""
-    from oauth2_provider.settings import oauth2_settings
+    from apps.infra.accounts_app.services.api_oauth import public_origin
 
-    issuer = oauth2_settings.OIDC_ISS_ENDPOINT
-    if issuer:
-        parts = urlsplit(issuer)
-        return f"{parts.scheme}://{parts.netloc}"
-    return request.build_absolute_uri("/").rstrip("/")
+    return public_origin(request)
 
 
 @csrf_exempt
