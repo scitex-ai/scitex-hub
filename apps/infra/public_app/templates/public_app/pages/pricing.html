@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="{% static 'public_app/css/pricing-alpha.css' %}" />
     <link rel="stylesheet" href="{% static 'public_app/css/pricing-tier-cards.css' %}" />
     <link rel="stylesheet" href="{% static 'public_app/css/pricing-rate-card.css' %}" />
+    <link rel="stylesheet" href="{% static 'public_app/css/academic-eligibility.css' %}" />
 {% endblock %}
 {% block content %}
     {% tokushoho_url as tokushoho_href %}
@@ -71,7 +72,7 @@
                             <p class="plan-note pricing-card-required">{% trans "No card needed." %}</p>
                             {% get_cloud_plan as cloud_plan %}
                             {% if cloud_plan.subscriptions %}
-                                <a href="{% url 'accounts_app:billing' %}" class="btn btn-primary btn-block" data-plan-upgrade-link>{% trans "Upgrade to Academic or General" %}</a>
+                                <a href="{% url 'accounts_app:billing' %}" class="btn btn-primary btn-block" data-plan-upgrade-link>{% trans "Upgrade to a monthly plan" %}</a>
                             {% endif %}
                         {% else %}
                             <a href="{% url 'public_app:services' %}#inquiry" class="btn btn-outline-primary btn-block">{% trans "Inquire here" %}</a>
@@ -81,6 +82,10 @@
                 {% endfor %}
             </div>
         </section>
+    </div>
+
+    <div class="container py-2">
+        {% include "public_app/pricing_partials/academic_eligibility_check.html" with value=request.GET.academic_email %}
     </div>
 
     <div class="container py-4">

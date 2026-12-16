@@ -401,6 +401,36 @@ def start_subscription_checkout(request):
 
 @login_required
 @require_POST
+def request_academic_review(request):
+    """Ask staff to decide whether the account email's domain qualifies for Academic.
+
+    Only for the account's OWN email, and only when the domain rules answer
+    "unknown". Recorded as an ``AcademicReviewRequest`` for staff (admin);
+    asking again while one is open changes nothing.
+    """
+    from .. import academic_eligibility
+
+    try:
+        _request, created = academic_eligibility.request_review(
+            request.user, note=request.POST.get("note", "")
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        if created:
+            messages.success(
+                request,
+                _(
+                    "Review requested. We will check your email domain and reply by email."
+                ),
+            )
+        else:
+            messages.info(request, _("Your review request is already with our staff."))
+    return redirect(reverse("accounts_app:billing") + "#academic-eligibility")
+
+
+@login_required
+@require_POST
 def cancel_subscription(request):
     """Stop renewal at the end of the paid period (no proration, per 特商法)."""
     subscription = get_object_or_404(

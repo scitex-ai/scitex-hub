@@ -11661,3 +11661,108 @@ msgstr "利用額の集計"
 msgctxt "API resource"
 msgid "users"
 msgstr "アカウント"
+
+
+#: config/settings/settings_commerce.py (CLOUD_PLAN names, operator 2026-12-16)
+msgid "SciTeX Cloud Pro Academic"
+msgstr "SciTeX Cloud Pro 学術プラン"
+
+msgid "SciTeX Cloud Pro General"
+msgstr "SciTeX Cloud Pro 一般プラン"
+
+#: apps/infra/public_app/data/pricing.json
+msgid "A free plan and two monthly plans with included usage credit. Usage beyond an included allowance is metered."
+msgstr "無料プランと、利用クレジット付きの 2 つのマンスリープラン。含まれる分を超えた利用は従量課金です。"
+
+msgid "The academic monthly plan of SciTeX Cloud is a hosted pricing plan, not a separate self-hosted license."
+msgstr "SciTeX Cloud の学術向けマンスリープランはホスティングの料金プランであり、別個のセルフホストライセンスではありません。"
+
+#: apps/infra/public_app/academic_eligibility.py
+msgid "This is a university or academic email domain: it qualifies for the Academic plan."
+msgstr "大学・学術機関のメールドメインです。学術プランの対象です。"
+
+msgid "This is a recognised research institution: it qualifies for the Academic plan."
+msgstr "登録済みの研究機関です。学術プランの対象です。"
+
+msgid "Our staff reviewed this domain: it qualifies for the Academic plan."
+msgstr "スタッフが確認したドメインです。学術プランの対象です。"
+
+msgid "Personal email addresses do not qualify. Use your university or institute email address."
+msgstr "個人のメールアドレスは対象外です。大学または研究機関のメールアドレスをお使いください。"
+
+msgid "Our staff reviewed this domain: it does not qualify for the Academic plan."
+msgstr "スタッフが確認した結果、このドメインは学術プランの対象外です。"
+
+msgid "Enter an email address such as name@university.ac.jp."
+msgstr "name@university.ac.jp のようなメールアドレスを入力してください。"
+
+msgid "We cannot tell from the domain alone. If it belongs to a university or research institution, request a manual review."
+msgstr "ドメインだけでは判定できません。大学または研究機関のものであれば、手動審査を依頼してください。"
+
+#, python-format
+msgid "%(plan)s needs a university or research-institution email address. %(why)s"
+msgstr "%(plan)s には大学または研究機関のメールアドレスが必要です。%(why)s"
+
+#, python-format
+msgid "%(plan)s needs a verified email address. Verify your email address first."
+msgstr "%(plan)s には確認済みのメールアドレスが必要です。先にメールアドレスを確認してください。"
+
+#: apps/infra/public_app/views/billing.py
+msgid "Review requested. We will check your email domain and reply by email."
+msgstr "審査を依頼しました。メールドメインを確認のうえ、メールでご連絡します。"
+
+msgid "Your review request is already with our staff."
+msgstr "審査の依頼はすでにスタッフに届いています。"
+
+#: apps/infra/public_app/templates/public_app/pricing_partials/academic_eligibility_check.html
+#, python-format
+msgid "Check your eligibility for %(plan)s"
+msgstr "%(plan)s の対象かどうかを確認"
+
+msgid "University and research-institution email addresses qualify (for example .ac.jp, .edu, .ac.uk, .edu.au). Checkout needs that address to be verified on your account."
+msgstr "大学・研究機関のメールアドレスが対象です(例: .ac.jp、.edu、.ac.uk、.edu.au)。お申し込みには、そのアドレスがアカウントで確認済みである必要があります。"
+
+msgid "Check"
+msgstr "確認"
+
+msgid "Eligible"
+msgstr "対象"
+
+msgid "Not eligible"
+msgstr "対象外"
+
+msgid "Unknown — manual review available"
+msgstr "判定不可 — 手動審査を依頼できます"
+
+msgid "Verify your email address to check out this plan."
+msgstr "このプランに申し込むには、メールアドレスを確認してください。"
+
+#, python-format
+msgid "Manual review of %(domain)s requested on %(date)s. We will reply by email."
+msgstr "%(date)s に %(domain)s の手動審査を依頼しました。メールでご連絡します。"
+
+msgid "Institution and role (optional)"
+msgstr "所属機関と役職(任意)"
+
+msgid "e.g. Example Institute of Science, postdoc"
+msgstr "例: ○○研究所、ポスドク"
+
+#, python-format
+msgid "Request a manual review of %(domain)s"
+msgstr "%(domain)s の手動審査を依頼"
+
+#, python-format
+msgid "Not sure? <a href=\"%(billing_href)s#academic-eligibility\">Request a manual review</a> of your account's email domain."
+msgstr "判定できない場合は、アカウントのメールドメインの<a href=\"%(billing_href)s#academic-eligibility\">手動審査を依頼</a>できます。"
+
+#, python-format
+msgid "Not sure? Sign up or sign in with that address, then <a href=\"%(billing_href)s#academic-eligibility\">request a manual review</a>."
+msgstr "判定できない場合は、そのアドレスで登録またはサインインしてから<a href=\"%(billing_href)s#academic-eligibility\">手動審査を依頼</a>してください。"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "Upgrade to a monthly plan"
+msgstr "マンスリープランにアップグレード"
+
+#: apps/infra/spend_app/templates/spend_app/credits_billing.html
+msgid "SciTeX Cloud has a free plan and two monthly plans. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit a monthly plan includes. Nothing is charged while you are on the free plan."
+msgstr "SciTeX Cloud には無料プランと 2 つのマンスリープランがあります。従量制の処理(計算、ストレージ、転送、および統計・図・PDF ビルドなどの API 呼び出し)はクレジットから支払われます: 毎月の無料クレジット、またはマンスリープランに含まれる利用クレジットです。無料プランの間は料金は発生しません。"

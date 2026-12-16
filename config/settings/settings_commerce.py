@@ -337,14 +337,21 @@ CLOUD_PLAN = {
         # (default / max), eligibility — are the pricing.json rows cited
         # here: prices live in ONE place. Shown as "coming soon" until
         # SUBSCRIPTIONS_ENABLED.
+        # Names (operator 2026-12-16): THE one place a plan is named. The
+        # catalogue rows, Stripe product names, receipts, pages, emails and the
+        # API (hub.prices.list) read them from here.
         {
             "id": "academic",
-            "name": "SciTeX Cloud Academic",
+            "name": "SciTeX Cloud Pro Academic",
             "catalog_id": "subscription-student",
+            # Checkout needs a verified email in an academic or research
+            # domain (apps.infra.public_app.academic_eligibility; the domain
+            # rules are data: public_app/data/academic_domains.json).
+            "eligibility": "academic_email",
         },
         {
             "id": "general",
-            "name": "SciTeX Cloud General",
+            "name": "SciTeX Cloud Pro General",
             "catalog_id": "subscription-general",
         },
     ],

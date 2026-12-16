@@ -23,7 +23,12 @@ def ensure_product(stripe_client, row):
     product_id = f"scitex-{row['id']}"
     existing = stripe_client.Product.list(ids=[product_id], limit=1).data
     if existing:
-        return existing[0]
+        product = existing[0]
+        # The plan name is set in settings.CLOUD_PLAN; a rename reaches the
+        # Stripe product (checkout page, invoices, receipts) on the next run.
+        if product.name != row["label"]:
+            stripe_client.Product.modify(product_id, name=row["label"])
+        return product
     return stripe_client.Product.create(
         id=product_id,
         name=row["label"],
@@ -108,7 +113,9 @@ class Command(BaseCommand):
 
         client = build_stripe_client(secret_key)
         env_lines = bootstrap_catalog(client)
-        self.stdout.write(f"# Customer Portal configuration: {ensure_portal_configuration(client)}")
+        self.stdout.write(
+            f"# Customer Portal configuration: {ensure_portal_configuration(client)}"
+        )
         self.stdout.write("# Add to the environment (SECRET/.env.*):")
         for line in env_lines:
             self.stdout.write(line)

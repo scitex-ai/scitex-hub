@@ -83,7 +83,6 @@
     },
     {
       "id": "subscription-student",
-      "label": "SciTeX Cloud Academic",
       "amount": 19,
       "unit": "month",
       "basis": "per_user",
@@ -123,7 +122,6 @@
     },
     {
       "id": "subscription-general",
-      "label": "SciTeX Cloud General",
       "amount": 39,
       "unit": "month",
       "basis": "per_user",
@@ -260,7 +258,7 @@
         "subscription-student",
         "subscription-general"
       ],
-      "description": "A free plan and two monthly plans (Academic and General) with included usage credit. Usage beyond an included allowance is metered."
+      "description": "A free plan and two monthly plans with included usage credit. Usage beyond an included allowance is metered."
     },
     {
       "id": "selfhosted",
@@ -401,6 +399,7 @@
     "mext_partnership": "50% off all plans — a standing discount to government-funded institutions",
     "pilot_program": "Free (6 months) — Professional-tier features for up to 10 researchers"
   },
+  "_plan_names": "Rows a SciTeX Cloud plan cites (settings.CLOUD_PLAN catalog_id: subscription-student, subscription-general) carry NO label here: the plan's name is set once in CLOUD_PLAN and pricing._apply_plan_facts writes it onto the row, so pages, Stripe product names, receipts and the API cannot disagree (operator 2026-12-16).",
   "_withheld_is_a_gate": "A row with a non-empty `withheld` is in the catalogue and NOT published, whatever its available_from says. It is a stated reason, not a flag — an empty string is not a hold. No row is withheld now, and a test pins that.",
   "coupons": {
     "coming_soon": true,
@@ -418,6 +417,6 @@
   "self_hosted_license_policy": [
     "AGPL-3.0 is available to anyone under its terms.",
     "Enterprise and custom licensing terms and prices are agreed by consultation.",
-    "Cloud Academic is a hosted pricing plan, not a separate self-hosted license."
+    "The academic monthly plan of SciTeX Cloud is a hosted pricing plan, not a separate self-hosted license."
   ]
 }

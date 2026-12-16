@@ -245,6 +245,20 @@ def current_plan_name() -> str:
     )
 
 
+def catalog_plan_names() -> dict[str, str]:
+    """``{catalog row id: plan name}`` for every plan that cites a pricing.json row.
+
+    The (untranslated) names, for the catalogue overlay: a paid plan's row
+    carries no name of its own, so Stripe, receipts and pages all print the
+    CLOUD_PLAN name.
+    """
+    return {
+        entry["catalog_id"]: entry["name"]
+        for entry in _cloud_plan().get("plans") or ()
+        if entry.get("catalog_id")
+    }
+
+
 def free_storage_gb(user=None) -> int:
     """The storage allowance: the ENFORCED quota for ``user`` (or the default)."""
     if (

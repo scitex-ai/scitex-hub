@@ -138,6 +138,9 @@ class StripeBillingProvider:
         return self._stripe_client or stripe_setup.build_stripe_client(self.secret_key)
 
     def start_card_setup(self, user, *, pricing_id, success_url, cancel_url):
+        from .. import academic_eligibility
+
+        academic_eligibility.require_for_plan(user, pricing_id)
         setup = stripe_setup.start_card_setup(
             user,
             pricing_id=pricing_id,
@@ -376,6 +379,9 @@ class StripeBillingProvider:
             raise BillingOperationRefused(
                 f"The plan {pricing_id!r} is not offered online."
             )
+        from .. import academic_eligibility
+
+        academic_eligibility.require_for_plan(user, pricing_id)
         card = user.payment_methods.filter(is_usable=True, is_default=True).first()
         if card is None:
             raise BillingOperationRefused("Add a card before choosing a plan.")

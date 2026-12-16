@@ -109,6 +109,9 @@ def start_checkout(
         raise BillingOperationRefused(
             "Verify your email address before choosing a plan."
         )
+    from .. import academic_eligibility
+
+    academic_eligibility.require_for_plan(user, pricing_id)
     subscriptions = list(user.plan_subscriptions.all())
     if any(s.is_current for s in subscriptions):
         raise BillingOperationRefused("You already have a monthly plan.")

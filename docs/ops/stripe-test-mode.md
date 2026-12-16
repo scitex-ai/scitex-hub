@@ -19,7 +19,7 @@
 
 | Card | What it shows | Code |
 |---|---|---|
-| Plan | current plan; **Upgrade to Academic / General** (Free accounts); first-month-free end date; "Renews on" or "Ends on … it will not renew"; monthly cap and its maximum; **Cancel plan**; **Card and invoices (Stripe)** (Customer Portal) | `spend_app/credits/views.py` `_plan_context`, template `spend_app/credits_billing.html` |
+| Plan | current plan; **Upgrade to SciTeX Cloud Pro Academic / Pro General** (Free accounts; Academic needs an eligible, verified email — the eligibility check sits below the buttons); first-month-free end date; "Renews on" or "Ends on … it will not renew"; monthly cap and its maximum; **Cancel plan**; **Card and invoices (Stripe)** (Customer Portal) | `spend_app/credits/views.py` `_plan_context`, template `spend_app/credits_billing.html` |
 | Credit balance | free/plan credit left + purchased credit | `credits/ledger.py` |
 | Add credit | the packs (`CREDITS["packs"]`) | `credits/purchase.py` |
 | Receipts | pack receipts + plan invoices (Stripe-hosted links) | `purchase.receipts`, `plan_checkout.invoices` |
@@ -99,9 +99,9 @@ the billing page says "Card registration opens soon".
 docker exec -it scitex-hub-dev-django-1 python manage.py stripe_bootstrap_test
 ```
 
-It reads the subscription rows of `pricing.json` (Cloud Academic $19/mo, Cloud
-Standard $39/mo), creates or finds them in Stripe (product id
-`scitex-<pricing id>`, price `lookup_key` includes the amount, `tax_behavior`
+It reads the subscription rows of `pricing.json` (SciTeX Cloud Pro Academic $19/mo, SciTeX
+Cloud Pro General $39/mo; names from `settings.CLOUD_PLAN`), creates or finds them in Stripe (product id
+`scitex-<pricing id>`, renamed when CLOUD_PLAN renames the plan, price `lookup_key` includes the amount, `tax_behavior`
 inclusive) and prints only the `SCITEX_HUB_STRIPE_PRICE_*=price_...` lines.
 Re-running creates nothing new. It refuses a live key unless given `--live`.
 
@@ -213,7 +213,7 @@ Any future expiry, any 3-digit CVC, any postal code.
    `4000 0025 0000 3155`, complete the 3D Secure test page.
 4. Back on Billing, the card shows `visa •••• 3155  Verified` (refresh once if
    the webhook is a second behind).
-5. In **Plan**, click **SciTeX Cloud Standard — $39/mo**. The plan shows
+5. In **Plan**, click **Upgrade to SciTeX Cloud Pro General — $39.00 per month**. The plan shows
    `active` with a renewal date; in the Stripe Dashboard the subscription
    starts at the registration date (backdated, per the 特商法 page) and the
    first invoice is paid.

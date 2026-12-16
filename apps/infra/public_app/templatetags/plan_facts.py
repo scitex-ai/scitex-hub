@@ -22,6 +22,36 @@ def get_cloud_plan(context):
     return plan_facts(user)
 
 
+@register.simple_tag(takes_context=True)
+def get_academic_check(context, value=None):
+    """The Academic-plan eligibility check for the check UI.
+
+    ``value`` is an address the visitor typed (pricing page, no-JS form);
+    without one, a signed-in account's own email is checked. Returns a dict:
+    ``plan`` (the Academic plan's name), ``answer`` (``Eligibility`` or None),
+    ``own`` (the answer is for the account's own email), ``verified``,
+    ``pending`` (an open review request).
+    """
+    from apps.infra.public_app import academic_eligibility as rules
+
+    request = context.get("request")
+    user = getattr(request, "user", None) if request is not None else None
+    signed_in = bool(user is not None and getattr(user, "is_authenticated", False))
+    value = (value or "").strip()
+    own = not value and signed_in
+    if own:
+        value = user.email or ""
+    return {
+        "plan": rules.academic_plan_name(),
+        "answer": rules.check(value) if value else None,
+        "value": value,
+        "own": own,
+        "signed_in": signed_in,
+        "verified": rules.email_verified(user) if own else False,
+        "pending": rules.pending_review(user) if signed_in else None,
+    }
+
+
 _CENT = Decimal("0.01")
 
 
