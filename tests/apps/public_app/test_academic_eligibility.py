@@ -382,3 +382,13 @@ def test_billing_offers_a_review_for_an_unknown_domain(plans_open, django_user_m
     html = client.get(reverse("accounts_app:billing")).content.decode()
     # Assert
     assert 'data-academic-review="form"' in html
+
+
+@pytest.mark.django_db
+def test_the_check_script_reads_the_api_envelope_it_gets(client):
+    # Arrange: the API answers one resource as {"data": {...}}
+    envelope = set(client.get("/api/v1/hub/academic-eligibilities/ox.ac.uk").json())
+    # Act
+    html = client.get(reverse("public_app:pricing")).content.decode()
+    # Assert
+    assert (envelope, "res.d.data" in html) == ({"data"}, True)
