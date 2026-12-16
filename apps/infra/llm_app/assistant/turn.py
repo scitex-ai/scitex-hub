@@ -38,7 +38,7 @@ from .actions import (
     run_action,
 )
 from .destinations import AssistantDestination
-from .errors import error_event
+from .errors import error_event, waiting_event
 
 logger = logging.getLogger(__name__)
 
@@ -148,14 +148,25 @@ def _record(ctx: ActionContext, entry, **fields) -> None:
     )
 
 
-async def _complete(entry, conversation, ctx, *, tools=None) -> dict:
-    """One model round, logged with its duration and the provider's usage."""
+async def _complete(
+    entry, conversation, ctx, *, tools=None, waits: asyncio.Queue | None = None
+) -> dict:
+    """One model round, logged with its duration and the provider's usage.
+
+    Each wait on the provider's per-minute limit is put on ``waits``.
+    """
     started = time.monotonic()
     status = "failed"
     message: dict = {}
+    loop = asyncio.get_running_loop()
+
+    def on_wait(seconds: float) -> None:
+        if waits is not None:
+            loop.call_soon_threadsafe(waits.put_nowait, seconds)
+
     try:
         message = await asyncio.to_thread(
-            transport.complete, entry, conversation, tools=tools
+            transport.complete, entry, conversation, tools=tools, on_wait=on_wait
         )
         status = "ok"
         return message
@@ -178,6 +189,28 @@ async def _complete(entry, conversation, ctx, *, tools=None) -> dict:
             )
 
 
+async def _round(entry, conversation, ctx, language, *, tools=None):
+    """One model round as events: ``waiting`` while the provider's limit is
+    waited out, then ``("message", message)``; a TransportError is raised."""
+    waits: asyncio.Queue = asyncio.Queue()
+    task = asyncio.create_task(
+        _complete(entry, conversation, ctx, tools=tools, waits=waits)
+    )
+    while True:
+        getter = asyncio.create_task(waits.get())
+        done, _pending = await asyncio.wait(
+            {task, getter}, return_when=asyncio.FIRST_COMPLETED
+        )
+        if getter in done:
+            yield waiting_event(getter.result(), language)
+            continue
+        getter.cancel()
+        while not waits.empty():
+            yield waiting_event(waits.get_nowait(), language)
+        yield ("message", task.result())
+        return
+
+
 def _count(value) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
@@ -192,8 +225,17 @@ async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
             pending = None
             if event is None:
                 return
+            if event["type"] == "waiting":
+                yield waiting_event(event.get("seconds") or 0, language)
+                continue
             if event["type"] == "error":
-                yield error_event(transport.TransportError(), language)
+                yield error_event(
+                    transport.TransportError(
+                        category=event.get("category") or "provider",
+                        retry_after=event.get("retry_after"),
+                    ),
+                    language,
+                )
                 return
             yield event
             if event["type"] == "done":
@@ -366,7 +408,11 @@ async def assistant_events(
         # Rounds are bounded too: unknown or unconfirmed calls run no step.
         while steps < max_steps and rounds <= max_steps and time.monotonic() < deadline:
             rounds += 1
-            message = await _complete(entry, conversation, ctx, tools=tools)
+            async for event in _round(entry, conversation, ctx, language, tools=tools):
+                if isinstance(event, tuple):
+                    message = event[1]
+                else:
+                    yield event
             calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
             if not calls:
                 yield {"type": "chunk", "text": message.get("content") or ""}
@@ -432,7 +478,11 @@ async def assistant_events(
                 "say what was done and what is left for the next message.",
             }
         )
-        message = await _complete(entry, conversation, ctx)
+        async for event in _round(entry, conversation, ctx, language):
+            if isinstance(event, tuple):
+                message = event[1]
+            else:
+                yield event
         yield {"type": "chunk", "text": message.get("content") or ""}
         yield {"type": "done"}
     except transport.TransportError as exc:

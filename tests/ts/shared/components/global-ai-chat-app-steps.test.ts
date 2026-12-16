@@ -228,3 +228,38 @@ describe("assistant answers in the page language", () => {
     expect([button?.textContent, button?.title]).toEqual(["コピー", "この回答をコピー"]);
   });
 });
+
+describe("a busy AI service is waited out", () => {
+  it("shows one waiting line, gone once the answer comes, and no Retry", async () => {
+    // Arrange
+    const note = "少しお待ちください（混み合っています）…";
+    const events = [
+      { type: "waiting", seconds: 2.3, text: note },
+      { type: "waiting", seconds: 4.3, text: note },
+      { type: "chunk", text: "できました。" },
+    ];
+
+    // Act
+    const { messagesEl, msgEl } = await render(events, "作って");
+
+    // Assert
+    expect([
+      msgEl.querySelectorAll(".stx-shell-ai-waiting").length,
+      msgEl.textContent?.includes("できました。"),
+      messagesEl.querySelector(".stx-shell-ai-msg.error"),
+    ]).toEqual([0, true, null]);
+  });
+
+  it("keeps the waiting line up while only waits have arrived", async () => {
+    // Arrange
+    const note = "少しお待ちください（混み合っています）…";
+
+    // Act
+    const { msgEl } = await render([{ type: "waiting", seconds: 2, text: note }]);
+
+    // Assert
+    expect(
+      [...msgEl.querySelectorAll(".stx-shell-ai-waiting")].map((e) => e.textContent),
+    ).toEqual([note]);
+  });
+});

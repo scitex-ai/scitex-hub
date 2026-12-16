@@ -1,6 +1,7 @@
 /** One chat turn's HTTP request: the page context and the streaming POST. */
 
 import { getCsrfToken } from "../../utils/csrf";
+import { parentPageControls } from "./page-controls";
 
 export type ChatContext = Record<string, string | string[] | undefined>;
 
@@ -22,6 +23,8 @@ export function withPageContext(
     context.ctx_path = ctxPath;
     context.ctx_title = qs.get("ctx_title") ?? "";
     context.page = ctxPath;
+    // The page's real tabs and buttons: the only ones the model may name.
+    context.page_controls = parentPageControls();
   }
   return context;
 }

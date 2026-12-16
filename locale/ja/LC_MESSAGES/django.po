@@ -11839,3 +11839,23 @@ msgstr "選択中のプロジェクトで次を実行してください: %(task)
 #: templates/global_base_partials/page_capabilities.html
 msgid "What can I do here?"
 msgstr "ここでできること"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Read the paper"
+msgstr "論文を読む"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Open the compiled PDF with each claim marked."
+msgstr "数値や主張に印のついたPDFを開きます。"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Trace a claim to its source"
+msgstr "数値の出典をたどる"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Select a claim to see the data and code it came from."
+msgstr "数値を選ぶと、元になったデータとコードを確かめられます。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "Please wait a moment (the AI service is busy)…"
+msgstr "少しお待ちください（混み合っています）…"

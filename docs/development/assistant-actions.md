@@ -145,10 +145,14 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Limits.** Past the step or turn limit the model is asked, without tools,
   to say what was done and what is left. A timed-out action's worker thread
   is not killed; the pane stops waiting for it.
-* **Provider limits.** A provider's tokens-per-minute limit (Groq on-demand:
+* **Provider limits.** A provider's per-minute limit (429; Groq on-demand:
   8,000 TPM per model, and the reply budget `max_tokens` counts) is waited
-  out when the provider says how long (≤ 45 s per round), with the reply
-  budget shrunk so the request fits. The provider's status, code and message
+  out for up to 90 s per round (`SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS`):
+  the provider's retry-after when given, else backoff 2, 4, 8 … s (≤ 20 s),
+  with the reply budget shrunk so the request fits. Meanwhile the pane shows
+  「少しお待ちください（混み合っています）…」 (`waiting` events); the error and
+  its Retry button come only when the budget is used up. Tool rounds and the
+  plain streamed answer both do this. The provider's status, code and message
   go to the server log (organization id removed), never to the browser.
 * **Result size.** An action result goes back to the model as JSON of at most
   `SCITEX_HUB_ASSISTANT_RESULT_CHARS` (default 2,400) characters: long lists
@@ -163,7 +167,17 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   as the prompt, ranked by the project's state — the furthest lifecycle stage
   reached through the pane (find → register/import → extract/write/build →
   publish/validate → summary) decides which stage comes first; nothing run yet
-  puts find/register first. Only the page's own app is listed.
+  puts find/register first. Only the page's own app is listed. An
+  operation whose verb is `build` (the app's one-call task, e.g. 「静岡県の
+  経済指標を一括で作る」) leads until it has run for the project; only
+  operations the Hub serves (the allowlist) are offered.
+* **The page's real controls.** At send time the panel reads the visible tab
+  and button labels of the page beside it (same-origin parent,
+  `page-controls.ts`) as `context.page_controls`; the guide lists them as the
+  only tabs and buttons the model may name.
+* **Result links.** A step's link is the result's `url`, else its `pdf` or a
+  `*_url` key (same-site `/apps/` only), so a made PDF opens from the step
+  tag; the guide lets the model give a tool's link as returned.
 * **The app's own steps only.** On an opted-in app page the tools are only
   that app's operations (they wrap Writer, Live Paper, ...); the prompt lists
   them by plain title and asks the model not to name components behind them

@@ -158,6 +158,9 @@ STAGE_OF_VERB = {
     **dict.fromkeys(("summary", "audit", "benchmark", "diff"), 4),
 }
 _CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
+#: Verbs of an operation that makes the app's whole result in one call
+#: ("build the issue's article"): offered first until the project has one.
+TASK_VERBS = ("build",)
 
 
 def _sentences(text: str) -> list[str]:
@@ -188,11 +191,10 @@ def localized_title(summary: str, language: str) -> str:
     return chosen
 
 
-def _done_stage(package: str, user, project_ref: str) -> int | None:
-    """The furthest lifecycle stage this project reached with this app's
-    operations through the pane (``AssistantStep``), or None if none ran."""
+def _done_verbs(package: str, user, project_ref: str) -> list[str]:
+    """Verbs of this app's operations that ran ``ok`` for the project in the pane."""
     if user is None or not project_ref:
-        return None
+        return []
     from apps.infra.llm_app.models import AssistantStep
 
     prefix = package.replace("-", "_") + "_"
@@ -203,7 +205,13 @@ def _done_stage(package: str, user, project_ref: str) -> int | None:
         status="ok",
         name__startswith=prefix,
     ).values_list("name", flat=True)
-    stages = [STAGE_OF_VERB.get(name.rsplit("_", 1)[-1], 2) for name in names]
+    return [name.rsplit("_", 1)[-1] for name in names]
+
+
+def _done_stage(package: str, user, project_ref: str) -> int | None:
+    """The furthest lifecycle stage this project reached with this app's
+    operations through the pane (``AssistantStep``), or None if none ran."""
+    stages = [STAGE_OF_VERB.get(v, 2) for v in _done_verbs(package, user, project_ref)]
     return max(stages) if stages else None
 
 
@@ -225,26 +233,32 @@ def operation_starters(
         return []
     from django.utils import translation
     from django.utils.translation import gettext as _
+    from scitex_sdk.app.api_mcp import tool_specs
     from scitex_sdk.app.api_ops import operations
     from scitex_sdk.app.api_serve import admitted_plugins
 
     language = (language or translation.get_language() or "en").split("-")[0]
-    done = _done_stage(package, user, project_ref)
-    target = 0 if done is None else min(done + 1, 4)
+    verbs = _done_verbs(package, user, project_ref)
+    stages = [STAGE_OF_VERB.get(v, 2) for v in verbs]
+    target = min(max(stages) + 1, 4) if stages else 0
+    # Until the app's one-call task has made the project's result, it leads.
+    task_first = not any(v in TASK_VERBS for v in verbs)
     ranked = []
     for ref, plugin in admitted_plugins():
         if ref.name != package:
             continue
+        served = {spec.operation.operation_id for spec in tool_specs(plugin)}
         for order, op in enumerate(operations(plugin)):
-            if not op.project_scoped or op.is_item:
+            if not op.project_scoped or op.is_item or op.operation_id not in served:
                 continue
             title = localized_title(op.summary or op.operation_id, language)
             stage = STAGE_OF_VERB.get(op.verb, 2)
-            ranked.append((abs(stage - target), stage < target, order, op, title))
-    ranked.sort(key=lambda row: row[:3])
+            lead = 0 if task_first and op.verb in TASK_VERBS else 1
+            ranked.append((lead, abs(stage - target), stage < target, order, op, title))
+    ranked.sort(key=lambda row: row[:4])
     cards = []
     with translation.override(language):
-        for _distance, _behind, _order, op, title in ranked[:MAX_STARTERS]:
+        for *_rank, op, title in ranked[:MAX_STARTERS]:
             cards.append(
                 {
                     "id": op.operation_id,
@@ -322,11 +336,30 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
         error = body.get("detail") or body.get("title") or "The operation failed."
         return ActionResult({"ok": False, "status": status, "error": str(error)})
     data = body.get("data", body.get("job", body))
-    url = data.get("url") if isinstance(data, dict) else ""
     return ActionResult(
-        {"ok": True, "status": status, "data": data},
-        link_url=url if is_safe_open_url(url) else "",
+        {"ok": True, "status": status, "data": data}, link_url=result_link(data)
     )
+
+
+#: Keys of an operation's result that may hold the page or file it made.
+_LINK_KEYS = ("url", "pdf", "pdf_url", "html_url", "page_url", "view_url", "href")
+
+
+def result_link(data) -> str:
+    """The same-site ``/apps/`` link an operation returned, or "".
+
+    ``url`` first, then the usual keys of a made file or page (``pdf``,
+    ``*_url``), so the pane can show the result as a link whatever the app
+    called it.
+    """
+    if not isinstance(data, dict):
+        return ""
+    keys = [*_LINK_KEYS, *sorted(k for k in data if str(k).endswith("_url"))]
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, str) and is_safe_open_url(value):
+            return value
+    return ""
 
 
 # EOF
