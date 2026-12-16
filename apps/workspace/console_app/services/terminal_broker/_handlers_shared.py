@@ -414,7 +414,11 @@ def handle_stop_allocation(broker, msg: dict) -> dict:
         # row as a plain completion. A reason written earlier (the idle
         # reaper's) is kept, because only open rows change.
         _close_terminal_workloads(username, reason="user")
-        alloc.stop()
+        # Retire the job now (a start meanwhile waits for it) and cancel it in
+        # the background: on a slow controller each scancel takes up to 10 s,
+        # and Stop/Delete answer the page, which gives up after 15 s.
+        _retiring.retire(username, alloc.job_id or "")
+        threading.Thread(target=alloc.stop, daemon=True, name="stop").start()
         return {"status": "ok"}
     return {"status": "error", "error": "No active session found"}
 

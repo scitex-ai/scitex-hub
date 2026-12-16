@@ -71,6 +71,20 @@ def cancel(username: str, job_id: str) -> None:
         logger.warning("scancel %s did not answer: %s", job_id, exc)
 
 
+def cancel_soon(username: str, job_id: str) -> None:
+    """Mark ``job_id`` retiring now and send ``scancel`` in the background.
+
+    For Stop and Delete, which answer the page: a slow controller takes up
+    to 10 s per ``scancel``, and two of them made the page's request time out
+    ("service not available") although the workspace was stopped. Retiring
+    first is what keeps a start meanwhile from attaching to the job; settle()
+    cancels again if this ``scancel`` is lost."""
+    retire(username, job_id)
+    threading.Thread(
+        target=cancel, args=(username, job_id), daemon=True, name="scancel"
+    ).start()
+
+
 def held_jobs(username: str) -> Optional[list[tuple[str, str]]]:
     """``[(job_id, state)]`` SLURM holds for ``username``'s terminal, or
     ``None`` when the controller did not answer."""

@@ -164,7 +164,7 @@ def _cancel_lost_jobs(username: str) -> int:
 
     cancelled = 0
     for job_id in find_existing_jobs(username):
-        _retiring.cancel(username, job_id)  # a later start waits it out
+        _retiring.cancel_soon(username, job_id)  # a later start waits it out
         cancelled += 1
     return cancelled
 

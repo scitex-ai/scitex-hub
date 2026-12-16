@@ -567,6 +567,9 @@ PAGES_AFTER_STOP = ("/", WS_PAGE)
 #: Seconds to watch for a start after the page views (a start registers at once).
 NO_START_WATCH = 20
 
+#: Milliseconds each page gets after "load" to open its terminal connections.
+PAGE_SETTLE_MS = 5000
+
 #: A terminal that connects without the user's start: what every page load and
 #: reconnect does. Resolves with the close code (4409 = workspace stopped).
 TERMINAL_CLOSE_JS = """
@@ -591,8 +594,9 @@ def no_start_on_page_views(s: Ctx, after: str) -> None:
     if run.state.get("project_url"):
         paths.append(run.state["project_url"].replace(run.base_url, ""))
     for path in paths:
-        page.goto(path)
-        page.wait_for_load_state("networkidle")
+        page.goto(path)  # waits for "load"; pages keep polling, so never idle
+        page.wait_for_timeout(PAGE_SETTLE_MS)  # the shell connects its terminals
+    s.shot("project-page")  # what the project page's terminals show
     ws_url = re.sub(r"^http", "ws", run.base_url) + "/ws/console/terminal/?project_id=0"
     code = page.evaluate(TERMINAL_CLOSE_JS, ws_url)
     time.sleep(NO_START_WATCH)
