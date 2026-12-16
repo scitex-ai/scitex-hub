@@ -317,26 +317,53 @@ def signin(s: Ctx):
 
 STAFF_2FA = """
 from django.conf import settings
-out["mfa_app"] = any(a.startswith("allauth.mfa") for a in settings.INSTALLED_APPS)
-out["flags"] = {n: getattr(settings, n) for n in dir(settings)
-                if n.isupper() and any(k in n for k in ("TOTP", "2FA", "MFA"))
-                and isinstance(getattr(settings, n), (bool, int, str))}
+from django.contrib.auth import get_user_model
+from django.test import Client
+name = "__USERNAME__-staff"
+assert name.startswith("golden-")
+U = get_user_model()
+staff = U.objects.create_user(username=name, email=name + "@example.invalid", is_staff=True)
+try:
+    host = next((h for h in settings.ALLOWED_HOSTS if h != "*" and not h.startswith(".")), "localhost")
+    c = Client()
+    c.force_login(staff)  # a password-only session: no MFA step recorded
+    out["mfa_app"] = any(a.startswith("allauth.mfa") for a in settings.INSTALLED_APPS)
+    out["middleware"] = any(m.endswith("StaffMFAMiddleware") for m in settings.MIDDLEWARE)
+    out["pages"] = {}
+    for path in ("/accounts/settings/billing/", "/admin/"):
+        r = c.get(path, secure=True, HTTP_HOST=host)
+        out["pages"][path] = [r.status_code, r.get("Location", "")]
+finally:
+    from apps.infra.accounts_app.services.account_deletion import delete_user_account
+    delete_user_account(staff)
+    out["staff_left"] = U.objects.filter(username=name).exists()
 """
 
 
 @register("user", "U04", "Staff sign-in requires a second factor (TOTP)")
 def staff_2fa(s: Ctx):
-    res = s.run.manage(snippet(STAFF_2FA))
+    """A throwaway staff account with a password-only session (no TOTP step)
+    is sent to MFA enrolment / re-authentication instead of the page. The
+    account is deleted at once."""
+    res = s.run.manage(snippet(STAFF_2FA, username=s.run.username))
+    pages = res.get("pages", {})
     s.detail = (
-        f"allauth.mfa installed={res['mfa_app']}; 2FA settings={res['flags'] or 'none'}"
+        f"allauth.mfa={res.get('mfa_app')}; StaffMFAMiddleware={res.get('middleware')}; "
+        f"password-only staff session: {pages}; staff account left={res.get('staff_left')}"
     )
-    required = any(
-        bool(v) for k, v in res["flags"].items() if "REQUIRE" in k or "ENFORCE" in k
+    # Sent to TOTP enrolment / MFA re-authentication (allauth.mfa URLs live
+    # under the hub's 2fa prefix), or refused outright.
+    to_mfa = ("2fa", "mfa", "totp", "reauthenticate")
+    blocked = all(
+        (code in (302, 303) and any(k in (where or "").lower() for k in to_mfa))
+        or code in (401, 403)
+        for code, where in pages.values()
     )
     expect(
-        res["mfa_app"] and required,
-        "staff can sign in with a password alone (no TOTP enforcement deployed)",
+        res.get("mfa_app") and res.get("middleware") and pages and blocked,
+        "a staff session without a second factor reaches staff pages",
     )
+    expect(not res.get("staff_left"), "the throwaway staff account was not deleted")
 
 
 @register("user", "U05", "Create the first project (/new/)", ("U03",))
@@ -1214,8 +1241,13 @@ def delete_account(s: Ctx):
     page.fill("#password", run.password)
     page.locator("#confirm_text").press_sequentially(f"delete {run.username}", delay=20)
     page.once("dialog", lambda d: d.accept())  # the page asks "are you sure?"
+    t0 = time.monotonic()
     with page.expect_navigation(timeout=90_000):
-        page.locator("#delete-btn:enabled").click(timeout=15_000)
+        # The click waits for the deletion request it starts; deleting an
+        # account that holds Stripe subscriptions (B12 adds a second one)
+        # takes longer than a plain click timeout.
+        page.locator("#delete-btn:enabled").click(timeout=90_000)
+    run.state["delete_seconds"] = round(time.monotonic() - t0, 1)
     s.shot()
     expect(
         re.search(r"permanently deleted", visible_text(page), re.I),
@@ -1256,5 +1288,5 @@ def delete_account(s: Ctx):
         problems.append("credit account still linked to the user")
     if not forfeits:
         problems.append("Terms do not say unused credit is forfeited")
-    s.detail = f"audit {audit}; Terms state forfeiture: {forfeits}"
+    s.detail = f"deleted in {run.state.get('delete_seconds')} s; audit {audit}; Terms state forfeiture: {forfeits}"
     expect(not problems, "; ".join(problems))
