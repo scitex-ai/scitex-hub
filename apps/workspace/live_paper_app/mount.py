@@ -132,14 +132,16 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 "project_app:detail", kwargs=project
             )
 
-        # Authored bundles (SERI/Writer under .scitex/writer/live-paper, or
-        # data/live_paper) name files relative to the bundle directory.
+        # Authored and app-registered bundles name files relative to the
+        # bundle directory (bundles.json, SERI/Writer, data/live_paper).
+        root_resolved = Path(access.root).resolve()
+        relpaths = (
+            *(entry.path for entry in _registered(access.root)),
+            WRITER_BUNDLE_RELPATH,
+            AUTHOR_BUNDLE_RELPATH,
+        )
         source_prefix = next(
-            (
-                Path(relpath)
-                for relpath in (WRITER_BUNDLE_RELPATH, AUTHOR_BUNDLE_RELPATH)
-                if resolved == Path(access.root).resolve() / relpath
-            ),
+            (Path(rel) for rel in relpaths if resolved == root_resolved / rel),
             Path(),
         )
         request.live_paper_evidence_links = project_evidence_links(
@@ -158,7 +160,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         options=RendererOptions(embed_mode=False),
         # The paper's version from the project repository's tags.
         **(version_context(project_root) if project_root is not None else {}),
-        **live_check_context(request, project_root),
+        **live_check_context(request, project_root, resolved),
     )
 
 
@@ -177,19 +179,41 @@ def _same_site_app_path(value: object) -> bool:
     return is_safe_open_url(value)
 
 
-def live_check_context(request, project_root) -> dict:
+def _registered(root) -> list:
+    """Bundles apps registered with Live Paper (scitex-live-paper#310), if any."""
+    try:
+        from scitex_live_paper import registered_bundles
+    except ImportError:  # an older reader: no registry
+        return []
+    return registered_bundles(root)
+
+
+def _registered_links(project_root, bundle_dir) -> dict:
+    """``live_url`` / ``rebuild_url`` stored with the registered *bundle_dir*."""
+    if project_root is None or bundle_dir is None:
+        return {}
+    root = Path(project_root).resolve()
+    for entry in _registered(project_root):
+        if (root / entry.path).resolve() == Path(bundle_dir).resolve():
+            return {"live_url": entry.live_url, "rebuild_url": entry.rebuild_url}
+    return {}
+
+
+def live_check_context(request, project_root, bundle_dir=None) -> dict:
     """What Live Paper's live re-check needs from its host (scitex-live-paper#309).
 
     * ``resource_root``: the project folder, so each claim's project source
       can be re-hashed against the bundle (only for an authorized project).
-    * ``live_url`` / ``rebuild_url``: an app that built the bundle (SERI's
-      articles) links to the reader with these query parameters; they must be
-      same-site ``/apps/...`` paths. Generic: any app may supply them.
+    * ``live_url`` / ``rebuild_url``: stored with the bundle when the app
+      registered it (``scitex_live_paper.register_bundle``, #310); otherwise
+      the query parameters an app's link carries. Same-site ``/apps/...``
+      paths only. Generic: any app may supply them.
     * ``live_check_triggers``: when the reader re-checks (operator,
       2026-12-17): on open, when the tab becomes visible or focused, and on
       the reader's 再確認 button - no fixed-interval poll. Hashing is
       mtime-gated, so these checks are cheap. Setting
-      ``SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS`` (default ``open,visible,manual``).
+      ``SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS`` (default
+      ``open,visible,focus,button``; ``interval:<seconds>`` is opt-in).
 
     Keys the installed Live Paper does not know are left out, so an older
     reader keeps working.
@@ -198,8 +222,9 @@ def live_check_context(request, project_root) -> dict:
     context = {}
     if project_root is not None and "resource_root" in known:
         context["resource_root"] = Path(project_root)
+    registered = _registered_links(project_root, bundle_dir)
     for key in ("live_url", "rebuild_url"):
-        value = request.GET.get(key, "")
+        value = registered.get(key) or request.GET.get(key, "")
         if key in known and value and _same_site_app_path(value):
             context[key] = value
     if "live_check_triggers" in known:
@@ -207,16 +232,27 @@ def live_check_context(request, project_root) -> dict:
     return context
 
 
+DEFAULT_CHECK_TRIGGERS = ("open", "visible", "focus", "button")
+
+
 def live_check_triggers() -> tuple[str, ...]:
-    """The configured re-check triggers, known names only."""
+    """The configured re-check triggers (Live Paper's names), known ones only.
+
+    ``open``, ``visible``, ``focus``, ``button`` (``manual`` is the button),
+    and the opt-in ``interval:<seconds>``.
+    """
+    import re
+
     from django.conf import settings
 
-    allowed = ("open", "visible", "manual", "interval")
-    raw = getattr(
-        settings, "SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS", "open,visible,manual"
-    )
-    chosen = [t.strip() for t in str(raw).split(",") if t.strip() in allowed]
-    return tuple(dict.fromkeys(chosen)) or ("open", "visible", "manual")
+    raw = getattr(settings, "SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS", "")
+    chosen = []
+    for token in str(raw or "").split(","):
+        token = token.strip()
+        token = "button" if token == "manual" else token
+        if token in DEFAULT_CHECK_TRIGGERS or re.fullmatch(r"interval:\d+", token):
+            chosen.append(token)
+    return tuple(dict.fromkeys(chosen)) or DEFAULT_CHECK_TRIGGERS
 
 
 def _authorized_project_root(request, bundle_dir: Path):

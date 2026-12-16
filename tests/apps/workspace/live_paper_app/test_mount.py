@@ -322,12 +322,12 @@ def test_live_check_context_passes_the_project_root_and_only_same_site_app_urls(
         with_root.get("resource_root"),
         "live_url" in with_root,
         "rebuild_url" in with_root,
-        hostile,
+        sorted(set(hostile) & {"resource_root", "live_url", "rebuild_url"}),
     ) == (
         tmp_path if "resource_root" in known else None,
         "live_url" in known,
         "rebuild_url" in known,
-        {},
+        [],
     )
 
 
@@ -387,12 +387,48 @@ def test_live_check_triggers_default_to_open_visible_and_manual_without_polling(
     # Act
     default = live_check_triggers()
     with override_settings(
-        SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS="visible, bogus,visible,manual"
+        SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS="visible, bogus,visible,manual,interval:60"
     ):
         configured = live_check_triggers()
 
-    # Assert: no interval unless configured; unknown names dropped.
+    # Assert: no interval unless configured; manual is the button; unknown dropped.
     assert (default, configured) == (
-        ("open", "visible", "manual"),
-        ("visible", "manual"),
+        ("open", "visible", "focus", "button"),
+        ("visible", "button", "interval:60"),
+    )
+
+
+def test_links_stored_with_a_registered_bundle_win_over_the_query(tmp_path):
+    # Arrange: an app registered its bundle with live and rebuild links.
+    scitex_live_paper = pytest.importorskip("scitex_live_paper")
+    if not hasattr(scitex_live_paper, "register_bundle"):
+        pytest.skip("installed Live Paper has no bundle registry (#310)")
+    import dataclasses
+
+    from scitex_live_paper import BundleContext, register_bundle
+
+    from apps.workspace.live_paper_app.mount import live_check_context
+
+    bundle = _bundle(tmp_path / "out/articles/v1")
+    register_bundle(
+        tmp_path,
+        bundle,
+        app="seri",
+        live_url="/apps/seri/articles/a/v1/live/?project=a/b",
+        rebuild_url="/apps/seri/articles/a/rebuild/?project=a/b",
+    )
+    request = RequestFactory().get(
+        "/apps/live-paper/", {"live_url": "/apps/other/live/"}
+    )
+    known = {f.name for f in dataclasses.fields(BundleContext)}
+
+    # Act
+    context = live_check_context(request, tmp_path, bundle)
+
+    # Assert
+    assert (context.get("live_url"), context.get("rebuild_url")) == (
+        "/apps/seri/articles/a/v1/live/?project=a/b" if "live_url" in known else None,
+        "/apps/seri/articles/a/rebuild/?project=a/b"
+        if "rebuild_url" in known
+        else None,
     )
