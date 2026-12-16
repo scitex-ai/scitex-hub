@@ -3,7 +3,7 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
-import { appendToolTags } from "./tool-tags";
+import { appendToolTags, markToolStatus } from "./tool-tags";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
 import { renderMedia, MediaRef } from "./media-renderer";
@@ -13,7 +13,7 @@ import {
   highlightCodeBlocks,
   fixExternalLinks,
 } from "./markdown-render";
-import { appendOpenLink } from "./message-actions";
+import { appendConfirmButton, appendOpenLink } from "./message-actions";
 
 export interface StreamContext {
   messagesEl: HTMLElement;
@@ -153,6 +153,27 @@ export async function processStream(
           } catch {
             /**/
           }
+        }
+      } else if (event.type === "tool_end") {
+        // How the step ended, and a link to its result page when it has one.
+        if (typeof event.status === "string") {
+          markToolStatus(
+            msgEl,
+            String(event.name),
+            event.status,
+            event.duration_ms as number | undefined,
+          );
+        }
+        const resultUrl = event.url;
+        if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
+          finalizeTextSegment();
+          appendOpenLink(msgEl, resultUrl, `${String(event.name)} result`);
+        }
+      } else if (event.type === "confirm") {
+        // A delete/overwrite the server did not run: the user decides.
+        if (typeof event.token === "string") {
+          finalizeTextSegment();
+          appendConfirmButton(msgEl, event.token, String(event.name));
         }
       } else if (event.type === "open") {
         // The assistant ran an app action that opens a page for the user.

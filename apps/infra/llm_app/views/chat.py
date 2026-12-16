@@ -100,14 +100,55 @@ def _action_context(request, context: dict) -> ActionContext:
     return ActionContext(request=request, user=request.user, project=project, page=page)
 
 
+#: How long a destructive call waits for the user's Confirm in the pane.
+CONFIRM_WINDOW_SECONDS = 600
+
+
+def _confirmed_call(ctx: ActionContext, token: object, actions: list):
+    """The destructive call this user confirms with ``token``; runs at most once.
+
+    Only a call stored for the same user and project within the window, whose
+    action is still offered on this page, is returned.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.infra.llm_app.models import AssistantStep
+
+    if not isinstance(token, str) or not 16 <= len(token) <= 64:
+        return None
+    step = AssistantStep.objects.filter(
+        user=ctx.user,
+        confirm_token=token,
+        status="needs_confirmation",
+        project_ref=ctx.project_ref,
+        created_at__gte=timezone.now() - timedelta(seconds=CONFIRM_WINDOW_SECONDS),
+    ).first()
+    action = next((a for a in actions if step and a.name == step.name), None)
+    if action is None:
+        return None
+    claimed = AssistantStep.objects.filter(
+        pk=step.pk, status="needs_confirmation"
+    ).update(status="confirmed")
+    return (action, step.arguments) if claimed else None
+
+
 async def _managed_turn(request, data: dict, entry):
     """Messages and events of one managed-assistant turn (actions included)."""
     ctx = await sync_to_async(_action_context)(request, request_context(data))
-    actions = actions_for(ctx) if entry.tools else []
+    actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
+    confirmed = None
+    if actions and data.get("confirm_token"):
+        confirmed = await sync_to_async(_confirmed_call)(
+            ctx, data.get("confirm_token"), actions
+        )
     messages = await _chat_messages(
         data, request.user, can_act=False, entry=entry, actions=actions
     )
-    return assistant_events(entry, messages, ctx=ctx, actions=actions)
+    return assistant_events(
+        entry, messages, ctx=ctx, actions=actions, confirmed=confirmed
+    )
 
 
 def _request_idempotency_key(request) -> str:
@@ -355,7 +396,7 @@ async def api_chat_stream(request):
 
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:
     """The non-streamed managed turn: the text, the actions run, pages opened."""
-    chunks, tools_used, opened = [], [], []
+    chunks, tools_used, opened, steps, confirmations = [], [], [], [], []
     async for event in await _managed_turn(request, data, entry):
         if event["type"] == "error":
             return JsonResponse({"success": False, "error": event["error"]}, status=502)
@@ -363,6 +404,10 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             chunks.append(event["text"])
         elif event["type"] == "tool_start":
             tools_used.append(event["name"])
+        elif event["type"] == "tool_end":
+            steps.append({k: v for k, v in event.items() if k != "type"})
+        elif event["type"] == "confirm":
+            confirmations.append({k: v for k, v in event.items() if k != "type"})
         elif event["type"] == "open":
             opened.append({"url": event["url"], "label": event["label"]})
     return JsonResponse(
@@ -370,6 +415,8 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             "success": True,
             "text": "".join(chunks),
             "tools_used": tools_used,
+            "steps": steps,
+            "confirmations": confirmations,
             "opened": opened,
         }
     )

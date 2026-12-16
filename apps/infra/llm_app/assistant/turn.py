@@ -1,17 +1,32 @@
 """One assistant turn on a listed destination: text, or app actions then text.
 
 Events are the chat stream's own (``chunk``, ``tool_start``, ``tool_end``,
-``error``) plus ``open``: a same-site page the pane opens for the user after an
-action such as ``live_paper_open``.
+``error``) plus:
+
+* ``open`` - a same-site page the pane opens for the user after an action
+  such as ``live_paper_open``;
+* ``confirm`` - a destructive action the model asked for, NOT run: the pane
+  shows a Confirm button that sends the next message with its ``token``.
+
+``tool_end`` carries the step's ``status`` (ok, failed, timeout,
+needs_confirmation), ``duration_ms`` and, when the result has a page, ``url``.
+Every model round and action is logged as a ``models.AssistantStep`` (time,
+provider usage), and a turn is bounded by ``SCITEX_HUB_ASSISTANT_MAX_STEPS``
+actions, ``SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS`` per action and
+``SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS`` for the whole turn.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import secrets
+import time
 from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.db import close_old_connections
 
 from . import transport
@@ -24,8 +39,20 @@ from .actions import (
 )
 from .destinations import AssistantDestination
 
-#: Rounds of tool calls in one turn before the model must answer in text.
-MAX_ROUNDS = 4
+logger = logging.getLogger(__name__)
+
+#: Actions one turn may run, its per-action and whole-turn time limits.
+DEFAULT_MAX_STEPS = 8
+DEFAULT_STEP_TIMEOUT_SECONDS = 120
+DEFAULT_TURN_TIMEOUT_SECONDS = 600
+
+
+def _limit(name: str, default: int) -> int:
+    try:
+        value = int(getattr(settings, name, default))
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default
 
 
 def identity_line(entry: AssistantDestination) -> str:
@@ -52,8 +79,11 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
         "When the user asks for one of them (in any language), call the tool; "
         "do not tell the user to click or do it themselves. For several steps "
         "(for example compile the PDF, then open it in Live Paper) call the "
-        "tools in order. After a tool, say briefly what happened. These "
-        "actions need no confirmation: run them when asked.",
+        "tools in order, passing ids from earlier results. After a tool, say "
+        "briefly what happened. These actions need no confirmation from you: "
+        "run them when asked. An action that deletes or overwrites data "
+        "answers needs_confirmation: the user confirms it in the pane, so tell "
+        "them that and do not call it again.",
     ]
     return "\n".join(lines)
 
@@ -63,6 +93,61 @@ def _run_in_worker(action, ctx, arguments) -> ActionResult:
         return run_action(action, ctx, arguments)
     finally:
         close_old_connections()
+
+
+def _record(ctx: ActionContext, entry, **fields) -> None:
+    """Log one step (models.AssistantStep); a logging failure never fails the turn."""
+    from apps.infra.llm_app.models import AssistantStep
+
+    try:
+        AssistantStep.objects.create(
+            user=ctx.user,
+            turn_id=ctx.turn_id,
+            project_ref=ctx.project_ref,
+            destination=f"{entry.provider}:{entry.model}"[:200],
+            **fields,
+        )
+    except Exception:  # noqa: BLE001 - measurement must not break the answer
+        logger.exception("assistant step not recorded")
+    logger.info(
+        "assistant step user=%s turn=%s kind=%s name=%s status=%s ms=%s",
+        getattr(ctx.user, "pk", None),
+        ctx.turn_id,
+        fields.get("kind"),
+        fields.get("name"),
+        fields.get("status"),
+        fields.get("duration_ms"),
+    )
+
+
+async def _complete(entry, conversation, ctx, *, tools=None) -> dict:
+    """One model round, logged with its duration and the provider's usage."""
+    started = time.monotonic()
+    status = "failed"
+    message: dict = {}
+    try:
+        message = await asyncio.to_thread(
+            transport.complete, entry, conversation, tools=tools
+        )
+        status = "ok"
+        return message
+    finally:
+        if ctx is not None:
+            usage = message.get("usage") or {}
+            await sync_to_async(_record)(
+                ctx,
+                entry,
+                kind="model",
+                name=entry.model[:128],
+                status=status,
+                duration_ms=int((time.monotonic() - started) * 1000),
+                input_tokens=_count(usage.get("prompt_tokens")),
+                output_tokens=_count(usage.get("completion_tokens")),
+            )
+
+
+def _count(value) -> int | None:
+    return value if isinstance(value, int) and value >= 0 else None
 
 
 async def _streamed(entry, messages) -> AsyncIterator[dict]:
@@ -96,14 +181,84 @@ def _arguments(call: dict) -> object:
         return None
 
 
+async def _run_step(action, ctx, entry, arguments) -> tuple[ActionResult, str, int]:
+    """Run one action within the step time limit; log it."""
+    limit = _limit(
+        "SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS", DEFAULT_STEP_TIMEOUT_SECONDS
+    )
+    started = time.monotonic()
+    try:
+        result = await asyncio.wait_for(
+            sync_to_async(_run_in_worker, thread_sensitive=False)(
+                action, ctx, arguments
+            ),
+            timeout=limit,
+        )
+        status = "ok" if result.ok else "failed"
+    except asyncio.TimeoutError:
+        # The worker thread cannot be killed; the pane stops waiting for it.
+        result = ActionResult(
+            {"ok": False, "error": f"The step did not finish within {limit} s."}
+        )
+        status = "timeout"
+    elapsed = int((time.monotonic() - started) * 1000)
+    link = result.link_url if is_safe_open_url(result.link_url) else ""
+    await sync_to_async(_record)(
+        ctx,
+        entry,
+        kind="action",
+        name=action.name,
+        app=action.app[:64],
+        status=status,
+        duration_ms=elapsed,
+        arguments=arguments if isinstance(arguments, dict) else {},
+        result_url=link[:500],
+    )
+    return result, status, elapsed
+
+
+async def _ask_confirmation(action, ctx, entry, arguments) -> str:
+    """Store the destructive call unrun; the token lets the user confirm it."""
+    token = secrets.token_urlsafe(24)
+    await sync_to_async(_record)(
+        ctx,
+        entry,
+        kind="action",
+        name=action.name,
+        app=action.app[:64],
+        status="needs_confirmation",
+        arguments=arguments if isinstance(arguments, dict) else {},
+        confirm_token=token,
+    )
+    return token
+
+
+def _step_events(label: str, result: ActionResult, status: str, elapsed: int):
+    end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
+    if result.link_url and is_safe_open_url(result.link_url):
+        end["url"] = result.link_url
+    yield end
+    if result.open_url and is_safe_open_url(result.open_url):
+        yield {
+            "type": "open",
+            "url": result.open_url,
+            "label": result.open_label or label,
+        }
+
+
 async def assistant_events(
     entry: AssistantDestination,
     messages: list[dict],
     *,
     ctx: ActionContext | None = None,
     actions: list[AssistantAction] | None = None,
+    confirmed: tuple[AssistantAction, dict] | None = None,
 ) -> AsyncIterator[dict]:
-    """Stream one turn; tools only when the destination accepts them."""
+    """Stream one turn; tools only when the destination accepts them.
+
+    ``confirmed`` is a destructive call the user has just confirmed in the
+    pane: it runs first, as the user's own step, then the model continues.
+    """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
         async for event in _streamed(entry, messages):
@@ -112,11 +267,45 @@ async def assistant_events(
     by_name = {action.name: action for action in actions}
     tools = [action.tool() for action in actions]
     conversation = list(messages)
+    max_steps = _limit("SCITEX_HUB_ASSISTANT_MAX_STEPS", DEFAULT_MAX_STEPS)
+    deadline = time.monotonic() + _limit(
+        "SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", DEFAULT_TURN_TIMEOUT_SECONDS
+    )
+    steps = 0
     try:
-        for _round in range(MAX_ROUNDS):
-            message = await asyncio.to_thread(
-                transport.complete, entry, conversation, tools=tools
-            )
+        if confirmed is not None:
+            action, arguments = confirmed
+            yield {"type": "tool_start", "name": action.title}
+            result, status, elapsed = await _run_step(action, ctx, entry, arguments)
+            steps += 1
+            for event in _step_events(action.title, result, status, elapsed):
+                yield event
+            conversation += [
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "confirmed",
+                            "type": "function",
+                            "function": {
+                                "name": action.name,
+                                "arguments": json.dumps(arguments),
+                            },
+                        }
+                    ],
+                },
+                {
+                    "role": "tool",
+                    "tool_call_id": "confirmed",
+                    "content": result.for_model(),
+                },
+            ]
+        rounds = 0
+        # Rounds are bounded too: unknown or unconfirmed calls run no step.
+        while steps < max_steps and rounds <= max_steps and time.monotonic() < deadline:
+            rounds += 1
+            message = await _complete(entry, conversation, ctx, tools=tools)
             calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
             if not calls:
                 yield {"type": "chunk", "text": message.get("content") or ""}
@@ -133,20 +322,41 @@ async def assistant_events(
                 name = (call.get("function") or {}).get("name")
                 action = by_name.get(name)
                 label = action.title if action else str(name)[:64]
+                arguments = _arguments(call)
                 yield {"type": "tool_start", "name": label}
                 if action is None:
                     result = ActionResult({"ok": False, "error": "Unknown action."})
-                else:
-                    result = await sync_to_async(
-                        _run_in_worker, thread_sensitive=False
-                    )(action, ctx, _arguments(call))
-                yield {"type": "tool_end", "name": label}
-                if result.open_url and is_safe_open_url(result.open_url):
+                    status, elapsed = "failed", 0
+                elif steps >= max_steps or time.monotonic() >= deadline:
+                    result = ActionResult(
+                        {"ok": False, "error": "Not run: this turn's step limit."}
+                    )
+                    status, elapsed = "refused", 0
+                elif action.destructive:
+                    token = await _ask_confirmation(action, ctx, entry, arguments)
                     yield {
-                        "type": "open",
-                        "url": result.open_url,
-                        "label": result.open_label or label,
+                        "type": "confirm",
+                        "token": token,
+                        "name": label,
+                        "app": action.app,
+                        "arguments": arguments if isinstance(arguments, dict) else {},
                     }
+                    result = ActionResult(
+                        {
+                            "ok": False,
+                            "needs_confirmation": True,
+                            "error": "Not run yet: the user was asked to confirm "
+                            "it in the pane.",
+                        }
+                    )
+                    status, elapsed = "needs_confirmation", 0
+                else:
+                    result, status, elapsed = await _run_step(
+                        action, ctx, entry, arguments
+                    )
+                    steps += 1
+                for event in _step_events(label, result, status, elapsed):
+                    yield event
                 conversation.append(
                     {
                         "role": "tool",
@@ -154,7 +364,14 @@ async def assistant_events(
                         "content": result.for_model(),
                     }
                 )
-        message = await asyncio.to_thread(transport.complete, entry, conversation)
+        conversation.append(
+            {
+                "role": "system",
+                "content": "The step or time limit of this turn is reached: "
+                "say what was done and what is left for the next message.",
+            }
+        )
+        message = await _complete(entry, conversation, ctx)
         yield {"type": "chunk", "text": message.get("content") or ""}
         yield {"type": "done"}
     except transport.TransportError as exc:

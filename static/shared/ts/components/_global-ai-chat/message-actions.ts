@@ -55,6 +55,55 @@ export function openForUser(url: string): void {
   window.location.assign(url);
 }
 
+/** Name of the event a Confirm button sends up to the chat (chat-mode.ts). */
+export const CONFIRM_EVENT = "stx-ai-confirm";
+
+export interface ConfirmDetail {
+  token: string;
+  label: string;
+}
+
+/**
+ * A Confirm button for an action that deletes or overwrites data. The server
+ * did not run it; clicking sends the next message with the call's token, and
+ * the server runs exactly that call, once.
+ */
+export function appendConfirmButton(
+  msgEl: HTMLElement,
+  token: string,
+  label: string,
+): void {
+  const box = document.createElement("div");
+  box.className = "stx-shell-ai-msg-confirm";
+  const text = document.createElement("span");
+  text.textContent = `"${label}" deletes or overwrites data. Run it?`;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.confirmToken = token;
+  button.textContent = `Confirm: ${label}`;
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    button.dispatchEvent(
+      new CustomEvent<ConfirmDetail>(CONFIRM_EVENT, {
+        detail: { token, label },
+        bubbles: true,
+      }),
+    );
+  });
+  box.append(text, button);
+  msgEl.appendChild(box);
+}
+
+/** Call ``handler`` when a Confirm button inside ``container`` is clicked. */
+export function onConfirm(
+  container: HTMLElement | null,
+  handler: (detail: ConfirmDetail) => void,
+): void {
+  container?.addEventListener(CONFIRM_EVENT, (event) => {
+    handler((event as CustomEvent<ConfirmDetail>).detail);
+  });
+}
+
 /** A link to the page the assistant opened, kept in the answer. */
 export function appendOpenLink(msgEl: HTMLElement, url: string, label: string): void {
   const link = document.createElement("a");

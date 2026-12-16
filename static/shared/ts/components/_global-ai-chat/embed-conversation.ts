@@ -123,3 +123,36 @@ export function scrollToStart(
   container.scrollTop = Math.max(0, container.scrollTop + offset - gap);
   return container.scrollTop;
 }
+
+/**
+ * Track whether the user is at the bottom of ``container`` (within 40 px) and
+ * scroll new content into view only then, so reading earlier text is not
+ * interrupted by a streaming answer.
+ */
+export function followBottom(
+  container: HTMLElement | null,
+  atBottom: () => boolean,
+  setAtBottom: (value: boolean) => void,
+): void {
+  if (!container) return;
+  container.addEventListener("scroll", () => {
+    setAtBottom(
+      container.scrollHeight - container.scrollTop - container.clientHeight < 40,
+    );
+  });
+  new MutationObserver(() => {
+    if (atBottom()) container.scrollTop = 999999;
+  }).observe(container, { childList: true, subtree: true });
+}
+
+/**
+ * Keep a restored conversation at its bottom while images load or fail and
+ * shift the layout (re-applied every 100 ms for ``ms``).
+ */
+export function keepAtBottom(container: HTMLElement, ms = 3000): void {
+  container.scrollTop = 999999;
+  const iv = setInterval(() => {
+    container.scrollTop = 999999;
+  }, 100);
+  setTimeout(() => clearInterval(iv), ms);
+}

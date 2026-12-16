@@ -101,7 +101,47 @@ Built in today:
 | `writer_compile_pdf` | Writer | Runs Writer's full compile for the selected project and waits for the PDF. |
 | `live_paper_open` | Live Paper | Opens the project's compiled paper in Live Paper (says to compile first when there is no PDF). |
 
-## 3. Where the code is
+## 3. An app's `scitex.apis` operations (no Hub code per app)
+
+On an app page (`/apps/<package>/?project=owner/slug`) the pane also offers
+that app's **project-scoped operations** - the ones it declares through
+scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
+(`/api/v1/<package>/`) and hosted MCP. Code:
+`apps/infra/llm_app/assistant/app_operations.py`.
+
+| Setting | Meaning |
+|---|---|
+| `SCITEX_HUB_CHAT_PROJECT_API_PACKAGES` | Packages whose operations the pane offers (e.g. `seri`). Default: none. |
+| `SCITEX_HUB_API_ENABLED_OPERATIONS` | Operation ids served at all (the REST/MCP allowlist; default deny). |
+| `SCITEX_HUB_ASSISTANT_CONFIRM_VERBS` | Verbs that run only after the user confirms; empty = delete, remove, purge, clean, archive, revoke, reset, restore, rollback, uninstall. |
+| `SCITEX_HUB_ASSISTANT_MAX_STEPS` | Actions one turn may run (default 8). |
+| `SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS` | Wait for one action (default 120). |
+| `SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS` | Whole turn (default 600). |
+
+* **Tools.** The SDK's MCP tool name, description and input schema
+  (`seri_survey_runs_run`, ...). `project` is not in the schema: the Hub
+  fills in the pane's selected project (the user's own), whatever the model
+  sends.
+* **Authority.** Each call runs the operation's own REST view with the chat
+  request's session: the Hub's caller hook, project authorization, CSRF,
+  scopes, rate limits, idempotency (a key derived from the chat request's) and
+  metering are exactly the REST endpoint's.
+* **Steps in the pane.** `tool_end` carries `status` (ok, failed, timeout,
+  refused, needs_confirmation), `duration_ms` and `url` when the result's
+  `data.url` is a same-site `/apps/` page; the pane marks the step and links
+  the result.
+* **Confirmation.** A confirm verb is not run: the stream sends `confirm`
+  with a token, the pane shows a Confirm button, and the next message carries
+  `confirm_token`. The server runs exactly the stored call, once, for the same
+  user and project, within 10 minutes.
+* **Log.** Every model round (with the provider's token usage) and every
+  action is a `llm_app.AssistantStep` row (`turn_id` groups one message), for
+  time and cost measurement.
+* **Limits.** Past the step or turn limit the model is asked, without tools,
+  to say what was done and what is left. A timed-out action's worker thread
+  is not killed; the pane stops waiting for it.
+
+## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
 * `apps/infra/llm_app/assistant/transport.py` - the chat-completions client.

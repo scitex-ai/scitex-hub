@@ -47,6 +47,28 @@ SCITEX_HUB_ASSISTANT_ACTION_MODULES = tuple(
     ).split(",")
     if name.strip()
 )
+# Limits of one assistant turn that runs app actions: actions per turn, the
+# wait for one action, and the whole turn (seconds). An app page's scitex.apis
+# operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists
+# the package; verbs in CONFIRM_VERBS (comma-separated; empty = delete, remove,
+# purge, clean, archive, revoke, reset, restore, rollback, uninstall) run only
+# after the user confirms in the pane.
+SCITEX_HUB_ASSISTANT_MAX_STEPS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_MAX_STEPS", "8") or "8"
+)
+SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS", "120") or "120"
+)
+SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", "600") or "600"
+)
+SCITEX_HUB_ASSISTANT_CONFIRM_VERBS = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", "") or "").split(
+        ","
+    )
+    if name.strip()
+)
 
 # Campaign Chat Mode
 SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY = _getenv_alias(
