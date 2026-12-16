@@ -342,18 +342,61 @@ class DelegationLimitsTest(TestCase):
         ) == (False, False, True)
 
     def test_an_oauth_caller_cannot_mint_an_api_key(self):
-        # Arrange
-        token = self._token(self.own_app, "hub:tokens:write", "deleg-mint")
-        # Act
-        response = Client().post(
-            "/api/v1/hub/tokens",
-            json.dumps({"name": "minted"}),
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {token}",
-            HTTP_IDEMPOTENCY_KEY="mint-1",
+        # Arrange: a delegated caller that DOES hold the token-write scope, so
+        # only the delegation refusal (not a missing scope) can stop it.
+        from types import SimpleNamespace
+
+        from scitex_sdk.app.api_exec import ApiCaller, ApiProblem
+
+        from apps.infra.accounts_app.models.api_key import APIKey
+        from apps.infra.hub_api import _tokens
+
+        call = SimpleNamespace(
+            caller=ApiCaller(
+                user=self.user,
+                scopes=("hub:tokens:write",),
+                via="oauth",
+                token_id="oauth:test",
+                tier="member",
+            ),
+            params={"name": "minted"},
         )
+        # Act
+        try:
+            _tokens.create_token(call)
+            refused = None
+        except ApiProblem as problem:
+            refused = problem.status
         # Assert
-        assert response.status_code in (401, 403)
+        assert (refused, APIKey.objects.filter(user=self.user).count()) == (403, 0)
+
+    def test_an_oauth_caller_cannot_rotate_an_api_key(self):
+        # Arrange
+        from types import SimpleNamespace
+
+        from scitex_sdk.app.api_exec import ApiCaller, ApiProblem
+
+        from apps.infra.hub_api import _tokens
+
+        call = SimpleNamespace(
+            caller=ApiCaller(
+                user=self.user,
+                scopes=("hub:tokens:write",),
+                via="oauth",
+                token_id="oauth:test",
+                tier="member",
+            ),
+            params={},
+            id="1",
+        )
+        # Act
+        try:
+            _tokens.rotate_token(call)
+            refused = None
+        except ApiProblem as problem:
+            refused = problem.status
+        # Assert
+        assert refused == 403
 
     def test_a_connector_token_without_a_resource_is_refused(self):
         # Arrange

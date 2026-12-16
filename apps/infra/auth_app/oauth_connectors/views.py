@@ -58,9 +58,23 @@ class ConnectorAuthorizationView(AuthorizationView):
         return response
 
     def _pkce_refusal(self, request):
+        """An error page unless PKCE is S256, or not required for this client.
+
+        A request carrying a challenge must use S256 (``plain`` and a missing
+        method are refused). A request without one is left to the toolkit only
+        for a client the validator exempts from PKCE (a confidential
+        first-party client in ``OAUTH_PKCE_EXEMPT_CLIENT_IDS``); every other
+        client, connectors included, is refused here.
+        """
+        from oauth2_provider.settings import oauth2_settings
+
         params = request.GET if request.method == "GET" else request.POST
         if params.get("code_challenge_method") == "S256":
             return None
+        if not params.get("code_challenge"):
+            validator = oauth2_settings.OAUTH2_VALIDATOR_CLASS()
+            if not validator.is_pkce_required(params.get("client_id"), None):
+                return None
         return self.render_to_response(
             {
                 "error": {

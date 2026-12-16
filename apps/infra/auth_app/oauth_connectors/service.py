@@ -173,11 +173,64 @@ def _host_of_vendor(host: str, vendor_hosts) -> bool:
     return any(host == d or host.endswith("." + d) for d in vendor_hosts)
 
 
+#: Scripts whose letters pass for Latin ones; a name mixing one of them with
+#: Latin letters is refused (a look-alike such as Cyrillic "С" in "Сlaude").
+CONFUSABLE_SCRIPTS = frozenset({"CYRILLIC", "GREEK", "ARMENIAN", "CHEROKEE", "COPTIC"})
+
+#: Letters of those scripts that read as a Latin letter, for the vendor check
+#: of a single-script name (a skeleton in the spirit of UTS #39).
+_SKELETON = str.maketrans(
+    {
+        **dict.fromkeys("аАɑα", "a"),
+        **dict.fromkeys("ВвβЬ", "b"),
+        **dict.fromkeys("СсϲςϹ", "c"),
+        **dict.fromkeys("ԁ", "d"),
+        **dict.fromkeys("ЕеЁёΕε", "e"),
+        **dict.fromkeys("ԍ", "g"),
+        **dict.fromkeys("НнһΗ", "h"),
+        **dict.fromkeys("ІіӀӏΙιΊ", "i"),
+        **dict.fromkeys("Јј", "j"),
+        **dict.fromkeys("КкΚκ", "k"),
+        **dict.fromkeys("Ⅼ", "l"),
+        **dict.fromkeys("МмΜ", "m"),
+        **dict.fromkeys("Νη", "n"),
+        **dict.fromkeys("ОоΟοσ", "o"),
+        **dict.fromkeys("РрΡρ", "p"),
+        **dict.fromkeys("ԛ", "q"),
+        **dict.fromkeys("Ѕѕ", "s"),
+        **dict.fromkeys("ТтΤτ", "t"),
+        **dict.fromkeys("υ", "u"),
+        **dict.fromkeys("νѵ", "v"),
+        **dict.fromkeys("ԝѡ", "w"),
+        **dict.fromkeys("ХхΧχ", "x"),
+        **dict.fromkeys("УуҮүΥγ", "y"),
+        **dict.fromkeys("Ζ", "z"),
+    }
+)
+
+
+def _scripts(text: str) -> set:
+    """The scripts of the letters in ``text`` (first word of their names)."""
+    out = set()
+    for ch in text:
+        if unicodedata.category(ch).startswith("L"):
+            out.add(unicodedata.name(ch, "UNKNOWN").split(" ")[0])
+    return out
+
+
+def _skeleton(text: str) -> str:
+    """Lower-case ASCII letters and digits a reader would see in ``text``."""
+    return re.sub(r"[^a-z0-9]", "", text.casefold().translate(_SKELETON))
+
+
 def clean_client_name(raw, uris) -> str:
     """The name the consent screen shows for a connector.
 
     NFKC-normalised, without control or format characters (bidi overrides
-    included), whitespace collapsed. A vendor's name is kept only when every
+    included), whitespace collapsed. A name mixing Latin letters with letters
+    of a look-alike script is refused; the vendor check reads the name's
+    confusables skeleton, so a single-script look-alike is caught too. A
+    vendor's name is kept only when every
     redirect host belongs to that vendor; a local (loopback) app claiming one
     is shown as a neutral local app, anything else is refused.
     """
@@ -188,7 +241,13 @@ def clean_client_name(raw, uris) -> str:
     text = unicodedata.normalize("NFKC", raw)
     text = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
     name = " ".join(text.split())[:MAX_NAME] or "MCP connector"
-    folded = re.sub(r"[^a-z0-9]", "", name.casefold())
+    scripts = _scripts(name)
+    if "LATIN" in scripts and scripts & CONFUSABLE_SCRIPTS:
+        raise Refused(
+            "invalid_client_metadata",
+            "client_name mixes Latin letters with look-alike letters of another script",
+        )
+    folded = _skeleton(name)
     hosts = redirect_hosts(uris)
     for brand, vendor_hosts in BRAND_HOSTS.items():
         if brand not in folded:
@@ -251,11 +310,16 @@ def _count(key: str) -> int:
 
 
 def _rate_limited(bucket: str) -> bool:
-    """Count this registration; True once over the per-client or total cap."""
+    """Count this registration; True once over the per-client or total cap.
+
+    The per-client check runs first, and only a request it lets through
+    counts toward the total, so one client flooding cannot use up the total
+    cap and lock every other client out.
+    """
     limits = config()
-    if _count("oauth-connectors:register:all") > limits["global_per_hour"]:
+    if _count(f"oauth-connectors:register:{bucket}") > limits["per_ip_per_hour"]:
         return True
-    return _count(f"oauth-connectors:register:{bucket}") > limits["per_ip_per_hour"]
+    return _count("oauth-connectors:register:all") > limits["global_per_hour"]
 
 
 def register(request) -> JsonResponse:

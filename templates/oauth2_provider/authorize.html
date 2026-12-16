@@ -53,7 +53,7 @@ reviewed either), and what it may do.
                 </ul>
                 {% if is_connector %}
                     <p class="consent-warning" data-testid="oauth-consent-unreviewed">
-                        {% blocktrans with host=redirect_host %}SciTeX has not reviewed this app. Allow it only if you added it yourself just now and you recognise {{ host }}.{% endblocktrans %}
+                        {% blocktrans with host=redirect_host %}This app is not reviewed by SciTeX for access to your account. Allow it only if you added it yourself just now and you recognise {{ host }}.{% endblocktrans %}
                     </p>
                 {% endif %}
                 <p>{% trans "It will be able to:" %}</p>

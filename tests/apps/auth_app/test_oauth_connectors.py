@@ -529,3 +529,143 @@ class ConsentHeadersTest(TestCase):
             page["X-Frame-Options"],
             page["Content-Security-Policy"],
         ) == ("DENY", "frame-ancestors 'none'")
+
+
+class LookAlikeNameTest(TestCase):
+    """A vendor name spelt with look-alike letters is not a way around the
+    vendor check."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_a_cyrillic_look_alike_of_claude_is_refused(self):
+        # Arrange: Cyrillic U+0421 in place of Latin "C".
+        name = "Сlaude"
+        # Act
+        response = _register(
+            client_name=name, redirect_uris=["https://elsewhere.example/cb"]
+        )
+        # Assert
+        assert response.status_code == 400
+
+    def test_a_greek_look_alike_of_scitex_is_refused(self):
+        # Arrange: Greek U+03A4 in place of Latin "T".
+        name = "SciΤeX"
+        # Act
+        response = _register(client_name=name)
+        # Assert
+        assert response.status_code == 400
+
+    def test_a_single_script_look_alike_still_meets_the_vendor_check(self):
+        # Arrange: three Greek capitals that read as "TEX".
+        from apps.infra.auth_app.oauth_connectors.service import _skeleton
+
+        # Act
+        skeleton = _skeleton("ΤΕΧ")
+        # Assert
+        assert skeleton == "tex"
+
+    def test_a_name_in_another_script_without_a_vendor_is_kept(self):
+        # Arrange
+        name = "研究用エージェント"
+        # Act
+        response = _register(
+            client_name=name, redirect_uris=["https://agent.example/cb"]
+        )
+        # Assert
+        assert (response.status_code, response.json()["client_name"]) == (201, name)
+
+
+@override_settings(OAUTH_CONNECTORS={"per_ip_per_hour": 2, "global_per_hour": 5})
+class FloodDoesNotExhaustTheTotalTest(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_a_flooding_address_cannot_lock_others_out(self):
+        # Arrange: one address sends far more than both caps.
+        flooder = Client(REMOTE_ADDR="198.51.100.9")
+        for _ in range(20):
+            _register(flooder)
+        # Act
+        response = _register(Client(REMOTE_ADDR="203.0.113.50"))
+        # Assert
+        assert response.status_code == 201
+
+
+class PkceExemptionTest(TestCase):
+    """#1620's exemption for confidential first-party clients still holds."""
+
+    def setUp(self):
+        cache.clear()
+        self.browser = Client()
+        self.browser.force_login(User.objects.create_user(username="pkce-member"))
+        self.first_party = Application.objects.create(
+            name="First party",
+            user=User.objects.create_user(username="pkce-staff", is_staff=True),
+            client_type=Application.CLIENT_CONFIDENTIAL,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris="https://first.example/cb",
+        )
+
+    def _authorize(self, client_id, redirect_uri):
+        query = {
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "scope": "openid",
+            "state": "s",
+        }
+        return self.browser.get("/oauth/authorize/?" + urlencode(query))
+
+    def test_an_exempt_confidential_client_works_without_pkce(self):
+        # Arrange
+        exempt = frozenset({self.first_party.client_id})
+        # Act
+        with override_settings(OAUTH_PKCE_EXEMPT_CLIENT_IDS=exempt):
+            page = self._authorize(
+                self.first_party.client_id, "https://first.example/cb"
+            )
+        # Assert
+        assert "authorizationForm" in page.content.decode()
+
+    def test_a_connector_still_needs_pkce(self):
+        # Arrange
+        client_id = _register().json()["client_id"]
+        # Act
+        page = self._authorize(client_id, CALLBACK)
+        # Assert
+        assert "authorizationForm" not in page.content.decode()
+
+
+class StaffAppConsentTest(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_a_staff_app_not_allowlisted_is_named_scitex_and_not_reviewed(self):
+        # Arrange
+        staff = User.objects.create_user(username="consent-staff", is_staff=True)
+        app = Application.objects.create(
+            name="Staff tool",
+            user=staff,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris="https://staff-tool.example/cb",
+        )
+        browser = Client()
+        browser.force_login(User.objects.create_user(username="consent-member-2"))
+        query = urlencode(
+            {
+                "response_type": "code",
+                "client_id": app.client_id,
+                "redirect_uri": "https://staff-tool.example/cb",
+                "scope": "*:read",
+                "state": "s",
+                "code_challenge": CHALLENGE,
+                "code_challenge_method": "S256",
+            }
+        )
+        # Act
+        page = browser.get("/oauth/authorize/?" + query).content.decode()
+        # Assert
+        owner = page.split('data-testid="oauth-consent-owner"')[1].split("</p>")[0]
+        assert ("SciTeX" in owner, "not reviewed" in page) == (True, True)
