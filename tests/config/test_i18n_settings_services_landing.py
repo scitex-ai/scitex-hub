@@ -213,11 +213,13 @@ def test_billing_unavailable_under_japanese_has_no_english_sentences(signed_in_c
     # Arrange — product names, units and acronyms read the same in both
     # languages (the same rule as the Billing page's own Japanese test).
     brands = re.compile(r"\b(Stripe|SciTeX|Cloud|Hub|API|PDF|GB|USD)\b")
+    # The account's own email domain (the eligibility check) is data, not copy.
+    domains = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b")
     # Act
     text = _visible_text(_main_content(_get(signed_in_client, reverse("accounts_app:billing"), "ja")))
     # Assert
     assert _JAPANESE.search(text) and not re.search(
-        r"[A-Za-z]{4,}", brands.sub("", text)
+        r"[A-Za-z]{4,}", brands.sub("", domains.sub("", text))
     ), text
 
 

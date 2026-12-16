@@ -5,6 +5,7 @@
 {% block title %}{% trans "Billing - Settings - SciTeX Hub" %}{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'shared/css/layouts/settings-layout.css' %}" />
+    <link rel="stylesheet" href="{% static 'public_app/css/academic-eligibility.css' %}" />
     <style>
         .credits-total { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
         .credits-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -25,7 +26,7 @@
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Billing" %}</h1>
                     <p class="settings-subtitle">
-                        {% trans "SciTeX Cloud has a free plan and two monthly plans, Academic and General. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit a monthly plan includes. Nothing is charged while you are on the free plan." %}
+                        {% trans "SciTeX Cloud has a free plan and two monthly plans. Metered work (compute, storage, transfer and API calls such as statistics, figures and PDF builds) is paid from credit: the free monthly credit, or the usage credit a monthly plan includes. Nothing is charged while you are on the free plan." %}
                     </p>
                 </div>
 
@@ -86,13 +87,15 @@
                                     <form method="post" action="{% url 'public_app:billing_subscribe_checkout' %}">
                                         {% csrf_token %}
                                         <input type="hidden" name="pricing_id" value="{{ offer.pricing_id }}">
-                                        <button type="submit" class="btn btn-primary" data-plan-upgrade="{{ offer.pricing_id }}">
+                                        <button type="submit" class="btn btn-primary" data-plan-upgrade="{{ offer.pricing_id }}"{% if offer.refusal %} disabled aria-describedby="plan-refusal-{{ offer.pricing_id }}" data-plan-upgrade-blocked{% endif %}>
                                             {% blocktrans with plan=offer.plan.name price=offer.plan.price_text %}Upgrade to {{ plan }} — {{ price }}, first month free{% endblocktrans %}
                                         </button>
+                                        {% if offer.refusal %}<p class="credits-note" id="plan-refusal-{{ offer.pricing_id }}" data-plan-refusal="{{ offer.pricing_id }}">{{ offer.refusal }}</p>{% endif %}
                                     </form>
                                 {% endfor %}
                             </div>
                         {% endif %}
+                        {% include "public_app/pricing_partials/academic_eligibility_check.html" %}
                     {% endif %}
                 </div>
 

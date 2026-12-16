@@ -31,6 +31,7 @@ from .billing import (
     billing_checkout,
     cancel_subscription,
     open_billing_portal,
+    request_academic_review,
     start_card_setup,
     start_subscription,
     start_subscription_checkout,
@@ -128,6 +129,7 @@ __all__ = [
     "start_subscription_checkout",
     "cancel_subscription",
     "open_billing_portal",
+    "request_academic_review",
     # Status
     "public_status_view",
     "public_status_api",

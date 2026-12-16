@@ -84,6 +84,11 @@ urlpatterns = [
         name="billing_subscribe_checkout",
     ),
     path("billing/cancel/", views.cancel_subscription, name="billing_cancel"),
+    path(
+        "billing/academic-review/",
+        views.request_academic_review,
+        name="billing_academic_review",
+    ),
     path("billing/portal/", views.open_billing_portal, name="billing_portal"),
     # Demo page
     path("demo/", views.demo, name="demo"),

@@ -125,9 +125,14 @@ def _apply_plan_facts(data: dict[str, Any]) -> dict[str, Any]:
     """
     from django.conf import settings
 
-    from .plan_facts import current_plan_name, free_storage_gb
+    from .plan_facts import catalog_plan_names, current_plan_name, free_storage_gb
 
+    # A plan's NAME is set once, in settings.CLOUD_PLAN: every row a plan
+    # cites is labelled from there (pages, Stripe product names, receipts).
+    names = catalog_plan_names()
     for row in data["published_prices"]:
+        if row.get("id") in names:
+            row["label"] = names[row["id"]]
         if row.get("id") != FREE_PLAN_ROW_ID:
             continue
         row["label"] = current_plan_name()

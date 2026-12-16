@@ -305,7 +305,7 @@ def test_landing_compares_free_and_both_paid_plans(payments_off):
     assert (
         [p.price_text for p in facts.paid if p.price_text not in text],
         "Coming soon" in text,
-        re.findall(r"\bPro\b|COUPON|50% off", text),
+        re.findall(r"(?<!Cloud )\bPro\b|COUPON|50% off", text),
     ) == ([], True, [])
 
 

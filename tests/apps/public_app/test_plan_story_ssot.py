@@ -50,7 +50,9 @@ STORY = ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
 #: services" does not trip it; the academic price is its own plan, never a
 #: coupon or a "50% off" line.
 BANNED = {
-    "Pro": re.compile(r"\bPro\b"),
+    # "SciTeX Cloud Pro ..." is the name of the monthly plans (operator
+    # 2026-12-16), set in CLOUD_PLAN; a bare "Pro" is still the retired copy.
+    "Pro": re.compile(r"(?<!Cloud )\bPro\b"),
     "academic coupon": re.compile(r"ACADEMIC50|50\s?% off", re.I),
     # Operator 2026-12-04 (uid 417): purchased credit is non-refundable (except
     # where the law requires) and never expires. No page may promise a refund

@@ -106,6 +106,7 @@ def _complete_returned_subscription(request) -> None:
 
 def _plan_context(request) -> dict:
     """The Plan card: current plan, trial / renewal / end date, cap, upgrades."""
+    from apps.infra.public_app import academic_eligibility
     from apps.infra.public_app.models import PlanSubscription
     from apps.infra.public_app.plan_facts import plan_facts
     from apps.infra.public_app.services.billing_provider import (
@@ -138,7 +139,13 @@ def _plan_context(request) -> dict:
     if subscription is None and subscriptions_enabled():
         offered = {row["id"] for row in signup_plan_allowlist()}
         upgrades = [
-            {"pricing_id": catalog_id, "plan": facts.plan(plan_id)}
+            {
+                "pricing_id": catalog_id,
+                "plan": facts.plan(plan_id),
+                # Why checkout would refuse it (Academic: the email domain and
+                # its verification), so the page says so before Stripe opens.
+                "refusal": academic_eligibility.refusal_for(user, catalog_id),
+            }
             for catalog_id, plan_id in by_catalog.items()
             if catalog_id in offered
         ]

@@ -18,6 +18,7 @@ from scitex_sdk.app.api_ops import build_plugin
 from scitex_sdk.app.api_plugin import ApiPluginRef
 
 from . import (
+    _academic_eligibility,
     _artifact_openers,
     _capabilities,
     _changes,
@@ -41,6 +42,7 @@ OPERATIONS = (
     *_users.OPERATIONS,
     *_tokens.OPERATIONS,
     *_credits.OPERATIONS,
+    *_academic_eligibility.OPERATIONS,
     *_spend_caps.OPERATIONS,
     *_projects.OPERATIONS,
     *_files.OPERATIONS,

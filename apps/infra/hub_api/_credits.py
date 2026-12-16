@@ -338,6 +338,8 @@ def price_rows() -> list[dict]:
             plan.price_usd_month,
             "Plan price; credit_usd is the usage credit included each month",
             credit_usd=plan.included_credit_usd,
+            # The plan's name, from settings.CLOUD_PLAN (the only place it is set).
+            name=plan.name,
             overage=plan.overage,
             trial_days=plan.trial_days,
         )

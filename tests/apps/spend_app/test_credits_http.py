@@ -259,6 +259,8 @@ def test_billing_under_japanese_has_no_english_sentences(
     main = main.split(">", 1)[1].split("</main>", 1)[0]
     main = re.sub(r"<(script|style)\b.*?</\1>", " ", main, flags=re.S | re.I)
     text = re.sub(r"<[^>]+>", " ", main)
+    # The account's own email domain (the eligibility check) is data, not copy.
+    text = re.sub(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", " ", text)
     leftovers = re.findall(r"\b(?!SciTeX|Stripe|Cloud|Hub|API|PDF)[A-Za-z]{4,}\b", text)
     # Assert
     assert leftovers == []
