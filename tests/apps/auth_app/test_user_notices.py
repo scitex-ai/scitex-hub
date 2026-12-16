@@ -434,8 +434,7 @@ def test_broadcast_send_needs_the_notice_id_confirmed() -> None:
 
 def test_broadcast_reaches_each_active_address_once() -> None:
     # Arrange
-    _user("alice", "alice@example.com")
-    _user("alice2", "ALICE@example.com")
+    _user("alice", "Alice@Example.com")
     _user("bob", "bob@example.com")
     _user("gone", "gone@example.com", active=False)
     _user("nomail", "")

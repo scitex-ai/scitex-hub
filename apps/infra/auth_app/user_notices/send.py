@@ -14,14 +14,13 @@ automatically -- the mail may have gone out -- and is reported as ``stuck``.
 
 from __future__ import annotations
 
+import email.policy
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterator, Optional
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from email.mime.image import MIMEImage
-
 from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -43,8 +42,31 @@ PURPOSE = "notice"
 DEFAULT_THROTTLE_SECONDS = 2.0
 
 
-def build_message(rendered: RenderedNotice, to: str) -> EmailMultiAlternatives:
-    message = EmailMultiAlternatives(
+class NoticeMessage(EmailMultiAlternatives):
+    """HTML + text, with the brand mark inside the HTML part.
+
+    Structure: multipart/alternative [text/plain, multipart/related [text/html,
+    image/png (Content-ID)]], the layout mail clients expect for an inline
+    image. Built on the stdlib message Django returns (Django 6 dropped the
+    ``mixed_subtype`` hook).
+    """
+
+    def message(self, *, policy=email.policy.default):
+        msg = super().message(policy=policy)
+        html = msg.get_body(preferencelist=("html",))
+        html.add_related(
+            brand_mark_path().read_bytes(),
+            maintype="image",
+            subtype="png",
+            cid=f"<{BRAND_MARK_CID}>",
+            disposition="inline",
+            filename="scitex.png",
+        )
+        return msg
+
+
+def build_message(rendered: RenderedNotice, to: str) -> NoticeMessage:
+    message = NoticeMessage(
         subject=rendered.subject,
         body=rendered.text,
         from_email=settings.DEFAULT_FROM_EMAIL,
@@ -52,12 +74,6 @@ def build_message(rendered: RenderedNotice, to: str) -> EmailMultiAlternatives:
         reply_to=[contact_email()],
     )
     message.attach_alternative(rendered.html, "text/html")
-    # The brand mark travels inside the mail (multipart/related, cid:).
-    message.mixed_subtype = "related"
-    mark = MIMEImage(brand_mark_path().read_bytes(), _subtype="png")
-    mark.add_header("Content-ID", f"<{BRAND_MARK_CID}>")
-    mark.add_header("Content-Disposition", "inline", filename="scitex.png")
-    message.attach(mark)
     return message
 
 
