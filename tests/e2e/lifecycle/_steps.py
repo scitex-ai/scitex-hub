@@ -886,13 +886,27 @@ def overage_on_renewal(s: Ctx):
             f"the hub does not show the overage paid: {done.get('row')}",
         )
         page.goto("/accounts/settings/billing/")
-        shown = page.locator(
+        row = page.locator(
             f"[data-billing-overage='paid'][data-billing-overage-usd='{expected:.2f}']"
-        ).count()
+        )
+        shown = row.count()
+        if shown:
+            row.first.scroll_into_view_if_needed()
         s.shot()
         expect(shown, "the Billing page does not show the paid overage line")
         page.goto(invoice["url"])
-        page.wait_for_load_state()
+        try:  # a paid hosted invoice folds its lines under a details link
+            page.get_by_text("View invoice and payment details").first.click(
+                timeout=60_000
+            )
+        except Exception:  # noqa: BLE001 - an unpaid one shows them already
+            pass
+        try:  # Stripe's hosted invoice renders its lines with JavaScript
+            page.get_by_text("beyond the included credit").first.wait_for(
+                timeout=60_000
+            )
+        except Exception:  # noqa: BLE001 - the expect below reports what was seen
+            pass
         receipt = visible_text(page)
         s.shot("receipt")
         expect(
