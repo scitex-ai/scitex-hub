@@ -95,8 +95,15 @@ def _make_bare_repo(served_root: Path, owner: str, repo: str) -> None:
     (source / "README.md").write_text("hello\n")
     _git("add", "-A", cwd=source)
     _git(
-        "-c", "user.email=t@example.com", "-c", "user.name=t",
-        "commit", "-q", "-m", "init", cwd=source,
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=t",
+        "commit",
+        "-q",
+        "-m",
+        "init",
+        cwd=source,
     )
     bare = served_root / owner / f"{repo}.git"
     bare.parent.mkdir(parents=True, exist_ok=True)
@@ -180,11 +187,16 @@ def fake_gitea(tmp_path: Path):
 
 
 @pytest.fixture
-def provisioned_workspace(tmp_path: Path, fake_gitea):
+def provisioned_workspace(tmp_path: Path, fake_gitea, db):
     """Run the REAL project-provisioning code against the fake Gitea origin."""
+    from django.contrib.auth.models import User
+
     from apps.infra.project_app.signals.project_initialization import (
         _clone_gitea_repo_to_data_dir,
     )
+
+    # Provisioning creates a home only for an existing, active account.
+    User.objects.create_user(username=OWNER)
 
     base_dir = tmp_path / "django"
     base_dir.mkdir()
@@ -215,8 +227,15 @@ def registry_submission(tmp_path: Path, fake_gitea):
     (dev_dir / "app.py").write_text("# app\n")
     _git("add", "-A", cwd=dev_dir)
     _git(
-        "-c", "user.email=t@example.com", "-c", "user.name=t",
-        "commit", "-q", "-m", "init", cwd=dev_dir,
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=t",
+        "commit",
+        "-q",
+        "-m",
+        "init",
+        cwd=dev_dir,
     )
 
     with override_settings(
@@ -234,7 +253,9 @@ def legacy_poisoned_repo(tmp_path: Path) -> Path:
     repo.mkdir()
     _git("init", "-q", "-b", "main", str(repo))
     _git(
-        "remote", "add", "origin",
+        "remote",
+        "add",
+        "origin",
         f"http://{OWNER}:{ADMIN_TOKEN}@gitea:3000/{OWNER}/p.git",
         cwd=repo,
     )
@@ -408,5 +429,6 @@ def test_sanitize_origin_url_depoisons_a_pre_fix_repo(legacy_poisoned_repo):
     assert not _scan_for_token(legacy_poisoned_repo), (
         "admin token still on disk after sanitize_origin_url()"
     )
+
 
 # EOF

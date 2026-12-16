@@ -13,7 +13,9 @@ knows nothing about any leaf:
   On a plan whose overage is metered (``CLOUD_PLAN``), the zero balance does
   not stop the call: usage beyond it is billed up to the holder's monthly
   spend cap, and at the cap the call is refused (402
-  ``host.spend_cap_reached``).
+  ``host.spend_cap_reached``). While a payment has failed (past due or
+  restricted, ``services.dunning``) that overage is paused: the call runs
+  only on remaining credit, else 402 ``host.payment_past_due``.
 * **Sponsored** (``payer == "promotion"``, contract §12 API-K005): when the
   ``public_compute`` promotion budget is spent for the month, the call keeps
   running but in the ``public`` priority class (degraded, never refused,
@@ -38,11 +40,14 @@ import logging
 from scitex_sdk.app.api_exec import ApiProblem
 
 from apps.infra.spend_app.credits import free_cap, gate, ledger, plan, promotion
-from apps.infra.spend_app.services import anon_compile, spend_cap
+from apps.infra.spend_app.services import anon_compile, policy, spend_cap
+from apps.infra.spend_app.services.gate import standing_for as gate_standing
 
 logger = logging.getLogger(__name__)
 
 SPONSORED_KIND = "public_compute"
+#: A metered plan whose payment failed: overage paused (dunning).
+PAYMENT_PAST_DUE = "host.payment_past_due"
 #: Cost classes whose calls need credit before they run.
 GATED_COSTS = ("standard", "heavy")
 
@@ -109,7 +114,12 @@ class ApiAdmission:
             and getattr(user, "pk", None)
             and plan.overage_metered(user)
         ):
-            ApiAdmission._require_under_spend_cap(user)
+            if gate_standing(user) is policy.Standing.GOOD:
+                ApiAdmission._require_under_spend_cap(user)
+                return
+            # A payment failed: usage beyond the included credit is paused
+            # until it is settled. Calls the remaining credit covers still run.
+            ApiAdmission._require_balance_while_unpaid(caller, op)
             return
         try:
             gate.require_credit(
@@ -123,6 +133,26 @@ class ApiAdmission:
                 exc.code,
                 exc.detail,
                 extra={"link": exc.link},
+            ) from None
+
+    @staticmethod
+    def _require_balance_while_unpaid(caller, op) -> None:
+        try:
+            gate.require_credit(
+                caller.user,
+                token_id=caller.token_id or "",
+                operation_id=op.operation_id,
+            )
+        except gate.InsufficientCredit:
+            from apps.infra.spend_app.services.gate import billing_url
+
+            raise ApiProblem(
+                402,
+                PAYMENT_PAST_DUE,
+                "Your last payment did not go through, so usage beyond the "
+                "included credit is paused. Update your card in Billing to "
+                "continue; nothing is deleted.",
+                extra={"link": billing_url()},
             ) from None
 
     @staticmethod

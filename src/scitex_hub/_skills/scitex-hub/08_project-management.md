@@ -1,85 +1,74 @@
 ---
 description: |
   [TOPIC] Project Management CLI
-  [DETAILS] CLI commands for SciTeX Hub project CRUD — create, list, delete, rename. Each project gets a Gitea repo + Django project + workspace directory..
+  [DETAILS] CLI, Python and MCP project CRUD over the Hub's v1 API (/api/v1/hub/projects) — list, get, create, update, delete. Authenticates with an API key; default server https://scitex.ai.
 tags: [scitex-hub-project-management]
 ---
 
 # Project Management CLI
 
+Every command calls the Hub's v1 API (`/api/v1/hub/projects`) with an API key
+(`Authorization: Bearer`). The key comes from `$SCITEX_HUB_TOKEN`, the token
+cached by `scitex-hub auth login`, or `$SCITEX_API_KEY`; create one at
+https://scitex.ai/accounts/settings/api-keys/. Without a key the server answers
+`HTTP 401 api.unauthenticated` and the CLI prints that message.
+
+The server is `https://scitex.ai` unless `--url`, `$SCITEX_HUB_URL` or the
+config key `hub.url` says otherwise (the same rule for every command).
+
 ## Commands
 
 ```bash
-scitex-hub project create <name> [-d "description"] [-t template]
-scitex-hub project list [--json]
-scitex-hub project delete <slug> [--yes]
-scitex-hub project rename <slug> <new-name>
+scitex-hub project list [-q NAME] [--limit N] [--json]
+scitex-hub project get <project> [--json]
+scitex-hub project create <name> [-d "description"] [--visibility private|public] [--json]
+scitex-hub project update <project> [-d "description"] [--visibility private|public]
+scitex-hub project delete <project> [--yes]
+scitex-hub project --url https://scitex.ai list      # any server
 ```
 
-## Options
+`<project>` is `owner/slug`, a bare slug of your own project, or `prj_<uid>`.
+Writes (`create`, `update`, `delete`) take `--dry-run` and `--yes`, and send an
+`Idempotency-Key`. `list` follows the cursor pages to the end.
 
-### project create
-| Option | Default | Description |
-|--------|---------|-------------|
-| `name` | (required) | Project name |
-| `-d / --description` | `""` | Short description |
-| `-t / --template` | `scitex_minimal` | Template ID |
-
-Creates in one step: Gitea repository + Django project record + workspace directory.
-
-### project list
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--json` | (flag) | Output as JSON |
-
-### project delete
-| Option | Default | Description |
-|--------|---------|-------------|
-| `slug` | (required) | URL-safe project name |
-| `--yes` | (flag) | Skip confirmation prompt |
-
-### project rename
-| Option | Default | Description |
-|--------|---------|-------------|
-| `slug` | (required) | Current URL-safe name |
-| `new-name` | (required) | New project name |
+A project created through the API starts empty (templates are chosen on the web
+page). Renaming is not in the API yet: `project rename` prints the Settings page
+to rename it on.
 
 ## Python API
 
 ```python
-from scitex_hub.project import project_list, project_create, project_delete, project_rename
+from scitex_hub.project import (
+    project_list, project_get, project_create, project_update, project_delete,
+)
 
-projects = project_list()
-# -> [{"id": "abc123", "name": "my-project", "description": "...", "created_at": "...", "updated_at": "..."}, ...]
-
-result = project_create("my-research", description="Paper on X", template="scitex_minimal")
-# -> {"project_id": "abc123", "name": "my-research", "success": True}
-
-project_delete("my-research")   # raises RuntimeError on failure
-
-project_rename("my-research", "my-research-v2")
+projects = project_list()                  # [{"id": "alice~eeg", "handle": "alice/eeg", "uid": "prj_...", ...}]
+p = project_create("my-research", description="Paper on X")
+project_update("my-research", visibility="public")
+project_delete("my-research")              # confirms with the handle; owner only
 ```
+
+Errors raise `scitex_hub._v1.HubApiError` (a `RuntimeError`) with the server's
+`status`, `code`, `detail` and `link`.
 
 ## MCP Tools
 
 | Tool | What it does |
 |------|-------------|
-| `cloud_project_create` | Create project (Gitea + workspace) |
-| `cloud_project_list` | List all projects |
-| `cloud_project_delete` | Delete project by slug |
-| `cloud_project_rename` | Rename project |
-| `cloud_project_switch` | Switch active project context |
+| `project_list` | List your projects |
+| `project_get` | One project |
+| `project_create` | Create a project (empty) |
+| `project_update` | Change description / visibility |
+| `project_delete` | Delete a project you own |
+| `project_switch` | Switch the active project (on-site only) |
 
 ## Examples
 
 ```bash
-# Create and verify
-scitex-hub project create neural-dynamics -d "Spiking network paper"
+export SCITEX_HUB_TOKEN="<your API key>"   # from /accounts/settings/api-keys/
+scitex-hub project create neural-dynamics -d "Spiking network paper" --yes
 scitex-hub project list
-
-# Rename then delete
-scitex-hub project rename neural-dynamics neural-dynamics-v2
-scitex-hub project delete neural-dynamics-v2 --yes
+scitex-hub project delete neural-dynamics --yes
 ```
 
 # EOF
