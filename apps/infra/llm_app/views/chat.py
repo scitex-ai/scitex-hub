@@ -131,7 +131,7 @@ def api_current_model(request):
         "funded": funded_config is not None,
     }
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        detail.update(managed_listing())
+        detail.update(managed_listing(request.user))
         if health := sdk_chat.configured_health_status(destination):
             detail["health"] = health
     response = JsonResponse(detail)
@@ -201,7 +201,7 @@ async def api_chat_stream(request):
 
     entry = None
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entry, refused = managed_entry(data.get("destination_id"))
+        entry, refused = managed_entry(data.get("destination_id"), request.user)
         if refused is not None:
             return refused
         destination, funded_config, use_connection = entry.destination, None, False
@@ -307,7 +307,7 @@ async def api_chat(request):
     app_name = _derive_app_name(request_context(data))
 
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entry, refused = managed_entry(data.get("destination_id"))
+        entry, refused = managed_entry(data.get("destination_id"), request.user)
         if refused is not None:
             return refused
         return await _managed_answer(request, data, entry)
