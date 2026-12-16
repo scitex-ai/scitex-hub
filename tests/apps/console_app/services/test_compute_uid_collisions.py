@@ -142,7 +142,7 @@ def test_a_deleted_users_uid_and_username_are_not_reused(host_etc):
     assert new.uid > old.uid and ComputeIdentity.objects.filter(uid=old.uid).exists()
 
 
-@pytest.mark.django_db(transaction=True, serialized_rollback=True)
+@pytest.mark.django_db(transaction=True)
 def test_concurrent_first_starts_get_distinct_uids(host_etc):
     # Arrange: eight users start at the same moment, each on its own connection
     users = [_user(f"c{i}") for i in range(8)]
