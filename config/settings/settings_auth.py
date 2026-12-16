@@ -242,6 +242,9 @@ OAUTH2_PROVIDER = {
         "email": "Email address",
     },
     "DEFAULT_SCOPES": ["openid", "profile", "email"],
+    # SCOPES plus the /api/v1 scopes a remote MCP connector may ask for at
+    # consent (the API-key page's choices, without full access).
+    "SCOPES_BACKEND_CLASS": "apps.infra.accounts_app.services.api_oauth.ApiScopes",
     # OpenID Connect (id_tokens + discovery documents) is on exactly when a
     # signing key is configured. Without one, django-oauth-toolkit's OIDC
     # views raise ImproperlyConfigured under DEBUG (a 500) and 404 otherwise.

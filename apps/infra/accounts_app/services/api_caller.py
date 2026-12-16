@@ -11,6 +11,9 @@ credential grants. This is that answer, and it knows nothing about any leaf:
   that does not resolve is refused outright (the SDK answers 401
   problem+json) — a bad bearer never falls back to anonymous or to the
   session.
+* ``Authorization: Bearer <OAuth access token>`` — a remote MCP connector
+  that signed the person in through ``/oauth/`` (``api_oauth``): the v1
+  scopes granted at consent, the same project rights as a key.
 * a logged-in browser session — every scope; the user's PROJECT rights still
   come from ``project_access`` and the SDK enforces CSRF on its writes.
 * anything else — ``None``: 401, or the anonymous ``public`` class for an
@@ -33,6 +36,10 @@ from .api_scopes import effective_scopes
 #: ``last_used_at`` is written at most this often per key, so a busy script
 #: does not turn every read into a row update.
 LAST_USED_RESOLUTION = timedelta(minutes=1)
+
+#: Every personal API key starts with this (``APIKey.generate_key``); any
+#: other bearer is tried as an OAuth access token first.
+KEY_PREFIX = "scitex_"
 
 
 def _touch(key) -> None:
@@ -67,7 +74,18 @@ def api_caller(request):
 
     header = request.headers.get("Authorization", "")
     if header.startswith("Bearer "):
-        key, _reason = resolve_api_key(header[7:].strip(), get_client_ip(request))
+        raw = header[7:].strip()
+        if raw and not raw.startswith(KEY_PREFIX):
+            # An OAuth access token of a remote connector (api_oauth); one
+            # that does not resolve falls through to the key lookup below,
+            # which refuses it and counts the failure against the address.
+            from .api_oauth import oauth_caller
+
+            caller = oauth_caller(request, _tier)
+            if caller is not None:
+                _refuse_hidden_app_api(request, caller.user)
+                return caller
+        key, _reason = resolve_api_key(raw, get_client_ip(request))
         if key is None:
             return None
         _refuse_hidden_app_api(request, key.user)

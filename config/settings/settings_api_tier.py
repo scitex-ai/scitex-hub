@@ -265,6 +265,24 @@ SCITEX_API_CLIENT_IP = "apps.client_ip.get_client_ip"
 #: protected-resource metadata / well-known documents instead.
 SCITEX_API_MCP_ANONYMOUS = True
 
+#: RFC 9728 documents named in the hosted MCP 401 challenges, served at the
+#: root by django-oauth-toolkit (config/urls.py). /api/v1/mcp/auth is the
+#: credential-only twin a remote connector (Claude custom connector, ChatGPT
+#: app) points at: its first request meets the challenge and starts OAuth
+#: sign-in at /oauth/. Absolute, so only when the deployment names its address.
+_SITE_URL = (
+    (os.environ.get("SCITEX_HUB_SITE_URL", "") or os.environ.get("SITE_URL", ""))
+    .strip()
+    .rstrip("/")
+)
+_PRM = "/.well-known/oauth-protected-resource"
+SCITEX_API_MCP_RESOURCE_METADATA_URL = (
+    f"{_SITE_URL}{_PRM}/api/v1/mcp" if _SITE_URL else None
+)
+SCITEX_API_MCP_AUTH_RESOURCE_METADATA_URL = (
+    f"{_SITE_URL}{_PRM}/api/v1/mcp/auth" if _SITE_URL else None
+)
+
 #: Where an anonymous caller turned away by the tier creates a key: named in
 #: the refusal (scitex-sdk >= 0.5.1) and returned as its `link`.
 SCITEX_API_KEYS_URL = "/accounts/settings/api-keys/"

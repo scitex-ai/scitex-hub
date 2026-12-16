@@ -15,15 +15,16 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
+from oauth2_provider import urls as oauth2_provider_urls
 
 from apps.infra.auth_app.oauth_views import userinfo as oauth_userinfo  # noqa: E402
 from apps.infra.hub_api import _export as hub_export
 from apps.infra.hub_api import _transfer as hub_transfer
 from apps.infra.platform_app.views.media import serve_media
-from apps.infra.project_app.views import guest_views
 from apps.infra.project_app.views import (
     accept_invitation,
     decline_invitation,
+    guest_views,
     project_create,
 )
 from apps.infra.public_app.views import healthz
@@ -194,6 +195,16 @@ urlpatterns = [
         name="oauth-userinfo",
     ),
     path("oauth/", include("oauth2_provider.urls", namespace="oauth2_provider")),
+    # RFC 8414 / RFC 9728 discovery at the ROOT, where MCP connectors look:
+    # /.well-known/oauth-authorization-server[/oauth] (the issuer is /oauth) and
+    # /.well-known/oauth-protected-resource[/api/v1/mcp[/auth]].
+    path(
+        "",
+        include(
+            (oauth2_provider_urls.metadata_urlpatterns, "oauth_metadata"),
+            namespace="oauth_metadata",
+        ),
+    ),
     # --- My Projects ---
     path(
         "apps/my-projects/api/",

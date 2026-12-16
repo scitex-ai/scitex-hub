@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Remote MCP connectors sign in with OAuth (Claude custom connectors, ChatGPT apps).
+
+A connector cannot be handed a pasted ``scitex_…`` key. It points at the
+credential-only hosted MCP (``/api/v1/mcp/auth``), meets the 401 challenge,
+discovers the Hub's authorization server through the RFC 9728 / RFC 8414
+documents at the server root, signs the person in at ``/oauth/`` and then
+calls the tools with the access token, which grants the v1 scopes approved at
+consent (``accounts_app.services.api_oauth``).
+
+Real users, real django-oauth-toolkit tokens, the real URLconf; nothing mocked.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import timedelta
+
+from django.contrib.auth.models import User
+from django.test import Client, TestCase
+from django.urls import resolve
+from django.utils import timezone
+from oauth2_provider.models import AccessToken, Application
+
+MCP = "/api/v1/mcp"
+MCP_AUTH = "/api/v1/mcp/auth"
+ACCEPT = "application/json, text/event-stream"
+
+
+def _rpc(method, params=None):
+    return json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
+    )
+
+
+def _public_tools():
+    from config.urls import _mcp_endpoint as endpoint
+
+    return {n for n in endpoint.specs if endpoint.tier_of(n) == "public"}
+
+
+def test_the_credential_only_mcp_route_is_mounted():
+    # Arrange
+    path = MCP_AUTH
+    # Act
+    match = resolve(path)
+    # Assert
+    assert match.url_name == "api-mcp-auth"
+
+
+class DiscoveryDocumentsTest(TestCase):
+    """What a connector reads before it signs anyone in."""
+
+    def test_the_authorization_server_metadata_is_served_at_the_root(self):
+        # Arrange: the issuer is /oauth, so RFC 8414 puts it here.
+        path = "/.well-known/oauth-authorization-server/oauth"
+        # Act
+        doc = Client().get(path).json()
+        # Assert
+        assert (
+            doc["issuer"].endswith("/oauth"),
+            doc["authorization_endpoint"].endswith("/oauth/authorize/"),
+            doc["token_endpoint"].endswith("/oauth/token/"),
+            "S256" in doc["code_challenge_methods_supported"],
+        ) == (True, True, True, True)
+
+    def test_the_consent_page_offers_v1_scopes_but_never_full_access(self):
+        # Arrange
+        path = "/.well-known/oauth-authorization-server/oauth"
+        # Act
+        scopes = set(Client().get(path).json()["scopes_supported"])
+        # Assert
+        assert (
+            "*:read" in scopes,
+            "openid" in scopes,
+            "*" in scopes,
+            "mcp" in scopes,
+        ) == (
+            True,
+            True,
+            False,
+            False,
+        )
+
+    def test_the_protected_resource_document_names_the_route_and_its_server(self):
+        # Arrange
+        path = "/.well-known/oauth-protected-resource/api/v1/mcp/auth"
+        # Act
+        doc = Client().get(path).json()
+        # Assert
+        assert (
+            doc["resource"].endswith(MCP_AUTH),
+            [s.endswith("/oauth") for s in doc["authorization_servers"]],
+            doc["bearer_methods_supported"],
+        ) == (True, [True], ["header"])
+
+
+class OAuthConnectorTest(TestCase):
+    """An access token issued at /oauth/ drives the hosted MCP tools."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(username="connector-member")
+        cls.app = Application.objects.create(
+            name="A remote connector",
+            user=cls.user,
+            client_type=Application.CLIENT_CONFIDENTIAL,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris="https://connector.example/callback",
+        )
+
+    def _token(self, scope, *, expires_in=3600, value=None):
+        value = value or f"oauth-test-{scope.replace(' ', '-').replace('*', 'all')}"
+        AccessToken.objects.create(
+            user=self.user,
+            application=self.app,
+            token=value,
+            scope=scope,
+            expires=timezone.now() + timedelta(seconds=expires_in),
+        )
+        return value
+
+    def _post(self, path, body, token=None):
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}
+        return Client().post(
+            path, body, content_type="application/json", HTTP_ACCEPT=ACCEPT, **headers
+        )
+
+    def _tools(self, token, path=MCP_AUTH):
+        response = self._post(path, _rpc("tools/list"), token)
+        return {t["name"] for t in response.json()["result"]["tools"]}
+
+    def test_no_credential_on_the_auth_route_is_the_401_that_starts_sign_in(self):
+        # Arrange
+        body = _rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}})
+        # Act
+        response = self._post(MCP_AUTH, body)
+        # Assert
+        assert (
+            response.status_code,
+            response["WWW-Authenticate"].startswith("Bearer"),
+        ) == (
+            401,
+            True,
+        )
+
+    def test_the_anonymous_route_still_answers_without_a_credential(self):
+        # Arrange: /api/v1/mcp keeps its anonymous public-tier session
+        # (test_api_v1_mcp_mount pins which tools that session sees).
+        body = _rpc("tools/list")
+        # Act
+        response = self._post(MCP, body)
+        # Assert
+        assert response.status_code == 200
+
+    def test_an_access_token_lists_the_tools_its_consented_scopes_grant(self):
+        # Arrange
+        token = self._token("openid hub:*:read")
+        # Act
+        names = self._tools(token)
+        # Assert
+        assert "hub_projects_list" in names
+
+    def test_an_access_token_reaches_no_tool_beyond_its_scopes(self):
+        # Arrange
+        token = self._token("hub:*:read")
+        # Act
+        names = self._tools(token)
+        # Assert
+        assert [
+            n for n in names if not n.startswith("hub_") and n not in _public_tools()
+        ] == []
+
+    def test_openid_scopes_alone_grant_only_the_public_tools(self):
+        # Arrange
+        token = self._token("openid profile email")
+        # Act
+        names = self._tools(token)
+        # Assert
+        assert names == _public_tools()
+
+    def test_a_stored_full_access_or_legacy_scope_grants_nothing(self):
+        # Arrange: neither is offered at consent; a token naming one is inert.
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        token = self._token("* mcp", value="oauth-test-forbidden")
+        # Act
+        names = self._tools(token)
+        # Assert
+        assert names == _public_tools()
+
+    def test_an_expired_access_token_is_a_401(self):
+        # Arrange
+        token = self._token("hub:*:read", expires_in=-60, value="oauth-test-expired")
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401
+
+    def test_a_revoked_access_token_is_a_401(self):
+        # Arrange
+        token = self._token("hub:*:read", value="oauth-test-revoked")
+        AccessToken.objects.get(application=self.app, scope="hub:*:read").revoke()
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401
+
+    def test_an_unknown_bearer_is_a_401(self):
+        # Arrange
+        token = "not-a-token-this-hub-issued"
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401
