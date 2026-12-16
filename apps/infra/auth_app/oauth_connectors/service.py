@@ -173,64 +173,49 @@ def _host_of_vendor(host: str, vendor_hosts) -> bool:
     return any(host == d or host.endswith("." + d) for d in vendor_hosts)
 
 
-#: Scripts whose letters pass for Latin ones; a name mixing one of them with
-#: Latin letters is refused (a look-alike such as Cyrillic "С" in "Сlaude").
-CONFUSABLE_SCRIPTS = frozenset({"CYRILLIC", "GREEK", "ARMENIAN", "CHEROKEE", "COPTIC"})
-
-#: Letters of those scripts that read as a Latin letter, for the vendor check
-#: of a single-script name (a skeleton in the spirit of UTS #39).
-_SKELETON = str.maketrans(
-    {
-        **dict.fromkeys("аАɑα", "a"),
-        **dict.fromkeys("ВвβЬ", "b"),
-        **dict.fromkeys("СсϲςϹ", "c"),
-        **dict.fromkeys("ԁ", "d"),
-        **dict.fromkeys("ЕеЁёΕε", "e"),
-        **dict.fromkeys("ԍ", "g"),
-        **dict.fromkeys("НнһΗ", "h"),
-        **dict.fromkeys("ІіӀӏΙιΊ", "i"),
-        **dict.fromkeys("Јј", "j"),
-        **dict.fromkeys("КкΚκ", "k"),
-        **dict.fromkeys("Ⅼ", "l"),
-        **dict.fromkeys("МмΜ", "m"),
-        **dict.fromkeys("Νη", "n"),
-        **dict.fromkeys("ОоΟοσ", "o"),
-        **dict.fromkeys("РрΡρ", "p"),
-        **dict.fromkeys("ԛ", "q"),
-        **dict.fromkeys("Ѕѕ", "s"),
-        **dict.fromkeys("ТтΤτ", "t"),
-        **dict.fromkeys("υ", "u"),
-        **dict.fromkeys("νѵ", "v"),
-        **dict.fromkeys("ԝѡ", "w"),
-        **dict.fromkeys("ХхΧχ", "x"),
-        **dict.fromkeys("УуҮүΥγ", "y"),
-        **dict.fromkeys("Ζ", "z"),
-    }
+#: The characters a connector's client_name may contain after NFKC: printable
+#: ASCII (Latin letters, digits, space, punctuation), Latin-1 letters, and
+#: Japanese (Hiragana, Katakana with the prolonged sound mark, CJK ideographs,
+#: CJK punctuation, full/half-width forms). Anything else (Greek, Cyrillic,
+#: Lisu, Cherokee, ...) is refused: a strict allowlist leaves no look-alike
+#: letter for the vendor check to miss.
+_NAME_RANGES = (
+    (0x0020, 0x007E),  # printable ASCII
+    (0x00C0, 0x00D6),  # Latin-1 letters (without the multiplication sign)
+    (0x00D8, 0x00F6),  # ... and without the division sign
+    (0x00F8, 0x00FF),
+    (0x3000, 0x303F),  # CJK symbols and punctuation
+    (0x3040, 0x309F),  # Hiragana
+    (0x30A0, 0x30FF),  # Katakana (incl. U+30FC prolonged sound mark)
+    (0x3400, 0x4DBF),  # CJK Unified Ideographs Extension A
+    (0x4E00, 0x9FFF),  # CJK Unified Ideographs
+    (0xFF00, 0xFFEF),  # half-width and full-width forms
 )
 
 
-def _scripts(text: str) -> set:
-    """The scripts of the letters in ``text`` (first word of their names)."""
-    out = set()
-    for ch in text:
-        if unicodedata.category(ch).startswith("L"):
-            out.add(unicodedata.name(ch, "UNKNOWN").split(" ")[0])
-    return out
+def _name_char_allowed(ch: str) -> bool:
+    code = ord(ch)
+    return any(low <= code <= high for low, high in _NAME_RANGES)
 
 
-def _skeleton(text: str) -> str:
-    """Lower-case ASCII letters and digits a reader would see in ``text``."""
-    return re.sub(r"[^a-z0-9]", "", text.casefold().translate(_SKELETON))
+def _vendor_fold(text: str) -> str:
+    """Lower-case ASCII letters and digits of an allowlisted name.
+
+    Latin-1 letters lose their accents (``é`` -> ``e``), so an accented
+    vendor name still meets the vendor check.
+    """
+    decomposed = unicodedata.normalize("NFKD", text)
+    ascii_only = "".join(ch for ch in decomposed if ch.isascii())
+    return re.sub(r"[^a-z0-9]", "", ascii_only.casefold())
 
 
 def clean_client_name(raw, uris) -> str:
     """The name the consent screen shows for a connector.
 
     NFKC-normalised, without control or format characters (bidi overrides
-    included), whitespace collapsed. A name mixing Latin letters with letters
-    of a look-alike script is refused; the vendor check reads the name's
-    confusables skeleton, so a single-script look-alike is caught too. A
-    vendor's name is kept only when every
+    included), whitespace collapsed, then held to a strict allowlist of
+    characters (:data:`_NAME_RANGES`; anything else is refused). A vendor's
+    name, read on the accent-stripped ASCII letters, is kept only when every
     redirect host belongs to that vendor; a local (loopback) app claiming one
     is shown as a neutral local app, anything else is refused.
     """
@@ -241,13 +226,12 @@ def clean_client_name(raw, uris) -> str:
     text = unicodedata.normalize("NFKC", raw)
     text = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
     name = " ".join(text.split())[:MAX_NAME] or "MCP connector"
-    scripts = _scripts(name)
-    if "LATIN" in scripts and scripts & CONFUSABLE_SCRIPTS:
+    if not all(_name_char_allowed(ch) for ch in name):
         raise Refused(
             "invalid_client_metadata",
-            "client_name mixes Latin letters with look-alike letters of another script",
+            "client_name may use Latin letters, digits, punctuation and Japanese only",
         )
-    folded = _skeleton(name)
+    folded = _vendor_fold(name)
     hosts = redirect_hosts(uris)
     for brand, vendor_hosts in BRAND_HOSTS.items():
         if brand not in folded:

@@ -531,41 +531,68 @@ class ConsentHeadersTest(TestCase):
         ) == ("DENY", "frame-ancestors 'none'")
 
 
-class LookAlikeNameTest(TestCase):
-    """A vendor name spelt with look-alike letters is not a way around the
-    vendor check."""
+class NameAllowlistTest(TestCase):
+    """A client_name may hold only Latin, digits, ASCII punctuation and
+    Japanese, so no look-alike letter of another script can slip past the
+    vendor check (cases from the security re-review)."""
 
     def setUp(self):
         cache.clear()
 
-    def test_a_cyrillic_look_alike_of_claude_is_refused(self):
+    def _status(self, name):
+        return _register(
+            client_name=name, redirect_uris=["https://evil.example/cb"]
+        ).status_code
+
+    def test_lisu_only_claude_is_refused(self):
+        # Arrange: Lisu letters that read as CLAUDE.
+        name = "\ua4da\ua4e1\ua4ee\ua4f4\ua4d3\ua4f0"
+        # Act / Assert
+        assert self._status(name) == 400
+
+    def test_latin_plus_lisu_scitex_is_refused(self):
+        # Arrange: Lisu TA (U+A4D4) for T.
+        name = "Sci\ua4d4eX"
+        # Act / Assert
+        assert self._status(name) == 400
+
+    def test_latin_plus_lisu_claude_is_refused(self):
+        # Arrange: Lisu CHA (U+A4DA) for C.
+        name = "\ua4dalaude"
+        # Act / Assert
+        assert self._status(name) == 400
+
+    def test_greek_only_openai_is_refused(self):
+        # Arrange: Greek capitals reading as OPENAI.
+        name = "\u039f\u03a1\u0395\u039d\u0391\u0399"
+        # Act / Assert
+        assert self._status(name) == 400
+
+    def test_greek_cyrillic_mix_scitex_is_refused(self):
+        # Arrange: Cyrillic DZE + Greek capitals.
+        name = "\u0405\u03f9\u0399\u03a4\u0395\u03a7"
+        # Act / Assert
+        assert self._status(name) == 400
+
+    def test_cyrillic_look_alike_of_claude_is_refused(self):
         # Arrange: Cyrillic U+0421 in place of Latin "C".
-        name = "Сlaude"
-        # Act
-        response = _register(
-            client_name=name, redirect_uris=["https://elsewhere.example/cb"]
-        )
-        # Assert
-        assert response.status_code == 400
+        name = "\u0421laude"
+        # Act / Assert
+        assert self._status(name) == 400
 
-    def test_a_greek_look_alike_of_scitex_is_refused(self):
+    def test_greek_look_alike_of_scitex_is_refused(self):
         # Arrange: Greek U+03A4 in place of Latin "T".
-        name = "SciΤeX"
-        # Act
-        response = _register(client_name=name)
-        # Assert
-        assert response.status_code == 400
+        name = "Sci\u03a4eX"
+        # Act / Assert
+        assert self._status(name) == 400
 
-    def test_a_single_script_look_alike_still_meets_the_vendor_check(self):
-        # Arrange: three Greek capitals that read as "TEX".
-        from apps.infra.auth_app.oauth_connectors.service import _skeleton
+    def test_cherokee_mixed_is_refused(self):
+        # Arrange: Cherokee U+13DF in place of "C".
+        name = "\u13dflaude"
+        # Act / Assert
+        assert self._status(name) == 400
 
-        # Act
-        skeleton = _skeleton("ΤΕΧ")
-        # Assert
-        assert skeleton == "tex"
-
-    def test_a_name_in_another_script_without_a_vendor_is_kept(self):
+    def test_a_japanese_name_is_kept(self):
         # Arrange
         name = "研究用エージェント"
         # Act
@@ -575,11 +602,37 @@ class LookAlikeNameTest(TestCase):
         # Assert
         assert (response.status_code, response.json()["client_name"]) == (201, name)
 
+    def test_a_japanese_and_latin_name_is_kept(self):
+        # Arrange
+        name = "研究用 Agent ツール"
+        # Act
+        response = _register(
+            client_name=name, redirect_uris=["https://agent.example/cb"]
+        )
+        # Assert
+        assert (response.status_code, response.json()["client_name"]) == (201, name)
+
+    def test_an_accented_vendor_name_still_meets_the_vendor_check(self):
+        # Arrange: Latin-1 letters are allowed, and read without accents.
+        name = "Cl\u00e1ude"
+        # Act / Assert
+        assert self._status(name) == 400
+
 
 @override_settings(OAUTH_CONNECTORS={"per_ip_per_hour": 2, "global_per_hour": 5})
 class FloodDoesNotExhaustTheTotalTest(TestCase):
     def setUp(self):
         cache.clear()
+
+    def test_two_flooding_addresses_cannot_lock_a_third_out(self):
+        # Arrange
+        for ip in ("198.51.100.1", "198.51.100.2"):
+            for _ in range(20):
+                _register(Client(REMOTE_ADDR=ip))
+        # Act
+        response = _register(Client(REMOTE_ADDR="203.0.113.77"))
+        # Assert
+        assert response.status_code == 201
 
     def test_a_flooding_address_cannot_lock_others_out(self):
         # Arrange: one address sends far more than both caps.
