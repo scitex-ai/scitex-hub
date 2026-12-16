@@ -177,18 +177,21 @@ def registered_actions() -> list[AssistantAction]:
 def actions_for(ctx: ActionContext) -> list[AssistantAction]:
     """The actions usable now: project actions only with a selected project.
 
-    The listed modules' actions, then the operations the current page's app
-    declares through ``scitex.apis`` (:mod:`.app_operations`).
+    On an opted-in app page, only that app's own operations (``scitex.apis``,
+    :mod:`.app_operations`): they already wrap whatever runs behind them
+    (Writer, Live Paper), and users should meet the app's own steps, not its
+    components (CEO, 2026-12-17). Elsewhere, the listed modules' actions.
     """
     from .app_operations import operation_actions
 
+    own = operation_actions(ctx)
+    if own:
+        return own
     found = {
         a.name: a
         for a in registered_actions()
         if ctx.project is not None or not a.needs_project
     }
-    for action in operation_actions(ctx):
-        found.setdefault(action.name, action)
     return list(found.values())
 
 

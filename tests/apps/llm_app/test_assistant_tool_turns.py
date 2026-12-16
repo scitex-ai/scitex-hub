@@ -26,6 +26,7 @@ from django.urls import reverse
 from apps.infra.llm_app.assistant.actions import compact_json
 from apps.infra.llm_app.models import AssistantStep
 from tests.apps.llm_app.test_assistant_app_operations import (
+    DELETE,
     GENERATE,
     PACKAGE,
     _call,
@@ -257,7 +258,9 @@ def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
         "公開データを探す" in japanese,
         "選択中のプロジェクトで次を実行してください: 公開データを探す" in japanese,
         "Find public data" in japanese,
-    ) == (True, False, True, True, True, False)
+        "ここでできること" in japanese,
+        "What can I do here?" in japanese,
+    ) == (True, False, True, True, True, False, True, False)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -395,3 +398,35 @@ def test_a_finished_operation_names_package_operation_and_project(
         end["operation"],
         end["project"],
     ) == ("ok", PACKAGE, "assistant-demo.figures.generate", "turn-done/survey")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_app_page_offers_only_that_apps_own_steps(demo_app):
+    # Arrange: generic actions (Writer-like) are configured too.
+    from apps.infra.llm_app.assistant.actions import ActionContext, actions_for
+    from apps.infra.llm_app.assistant.turn import actions_prompt
+
+    user, project, _root = _user_project(demo_app, "turn-own")
+    page = f"/apps/{PACKAGE}/?project=turn-own/survey"
+    ctx = ActionContext(request=None, user=user, project=project, page=page)
+    elsewhere = ActionContext(request=None, user=user, project=project, page="/apps/x/")
+
+    # Act
+    with override_settings(
+        SCITEX_HUB_ASSISTANT_ACTION_MODULES=(
+            "tests.apps.llm_app.assistant_test_actions",
+        )
+    ):
+        on_app = [a.name for a in actions_for(ctx)]
+        off_app = [a.name for a in actions_for(elsewhere)]
+        prompt = actions_prompt(actions_for(ctx))
+
+    # Assert
+    assert (
+        on_app,
+        "test_echo" in off_app,
+        "- Generate a figure from the project" in prompt,
+        "Assistant Demo:" in prompt,
+        "Only run actions the user asked for or confirmed" in prompt,
+        "unless the user asks how it works" in prompt,
+    ) == ([GENERATE, DELETE], True, True, False, True, True)

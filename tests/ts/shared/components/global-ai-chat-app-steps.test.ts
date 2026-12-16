@@ -14,8 +14,10 @@ import {
 } from "@/components/_global-ai-chat/step-events";
 import {
   type ResendDetail,
+  appendCopyButton,
   onResend,
 } from "@/components/_global-ai-chat/message-actions";
+import { linkifyText } from "@/components/_global-ai-chat/markdown-render";
 
 function sse(events: object[]): Response {
   const body = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
@@ -187,5 +189,42 @@ describe("assistant app steps", () => {
     expect(seen).toEqual([
       { package: "seri", operation: "seri.articles.build", project: "owner/demo" },
     ]);
+  });
+});
+
+describe("assistant answers in the page language", () => {
+  it("links a PDF path a tool returned, leaving prose and code blocks alone", () => {
+    // Arrange
+    const el = document.createElement("div");
+    el.innerHTML =
+      "<p>PDF: /apps/seri/articles/2027-01/v1/manuscript.pdf?project=a%2Fb。続き</p>" +
+      "<pre>/apps/not/linked</pre><p>See https://example.org/x.</p>";
+
+    // Act
+    const made = linkifyText(el);
+
+    // Assert
+    const links = [...el.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect([made, links]).toEqual([
+      2,
+      [
+        "/apps/seri/articles/2027-01/v1/manuscript.pdf?project=a%2Fb",
+        "https://example.org/x",
+      ],
+    ]);
+  });
+
+  it("labels the Copy button in Japanese on a Japanese page", () => {
+    // Arrange
+    document.documentElement.lang = "ja";
+    const msg = document.createElement("div");
+
+    // Act
+    appendCopyButton(msg, "回答");
+    const button = msg.querySelector<HTMLButtonElement>(".stx-shell-ai-msg-copy");
+    document.documentElement.lang = "en";
+
+    // Assert
+    expect([button?.textContent, button?.title]).toEqual(["コピー", "この回答をコピー"]);
   });
 });

@@ -29,6 +29,29 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** The page's UI language ("ja", "en", ...), as Django rendered `<html lang>`. */
+export function pageLanguage(doc: Document = document): string {
+  return (doc.documentElement.lang || "en").toLowerCase().split("-")[0];
+}
+
+const COPY_WORDS: Record<
+  string,
+  { label: string; title: string; copied: string; fallback: string }
+> = {
+  en: {
+    label: "Copy",
+    title: "Copy this answer",
+    copied: "Copied",
+    fallback: "Select the text to copy",
+  },
+  ja: {
+    label: "コピー",
+    title: "この回答をコピー",
+    copied: "コピーしました",
+    fallback: "テキストを選択してコピーしてください",
+  },
+};
+
 /** A "Copy" button under one answer; copies the answer as written. */
 export function appendCopyButton(msgEl: HTMLElement, text: string): void {
   if (!text.trim() || msgEl.querySelector(":scope > .stx-shell-ai-msg-copy")) return;
@@ -36,12 +59,13 @@ export function appendCopyButton(msgEl: HTMLElement, text: string): void {
   button.type = "button";
   button.className = "stx-shell-ai-msg-copy";
   button.dataset.copyAnswer = "";
-  const label = "Copy";
+  const words = COPY_WORDS[pageLanguage()] ?? COPY_WORDS.en;
+  const label = words.label;
   button.textContent = label;
-  button.title = "Copy this answer";
+  button.title = words.title;
   button.addEventListener("click", async () => {
     const copied = await copyText(text);
-    button.textContent = copied ? "Copied" : "Select the text to copy";
+    button.textContent = copied ? words.copied : words.fallback;
     setTimeout(() => {
       button.textContent = label;
     }, 1600);

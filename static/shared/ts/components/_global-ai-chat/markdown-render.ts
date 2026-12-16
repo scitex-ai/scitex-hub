@@ -190,8 +190,51 @@ async function renderGraphvizBlock(block: HTMLElement): Promise<void> {
   }
 }
 
-/** Make external links open in new tab */
+/** A web URL or a same-site app path in plain text (an answer quoting a tool result). */
+const LINKABLE = /(https?:\/\/[^\s<>"'）」』、。]+|\/apps\/[^\s<>"'）」』、。]+)/g;
+
+/**
+ * Turn URLs and `/apps/...` paths written as plain text (or as inline code)
+ * into links, so a result a tool returned (a PDF, a run page) can be opened
+ * from the answer. Text already inside a link is left alone.
+ */
+export function linkifyText(container: HTMLElement): number {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = n as Text;
+    if (!text.parentElement?.closest("a, pre") && LINKABLE.test(text.data)) {
+      nodes.push(text);
+    }
+    LINKABLE.lastIndex = 0;
+  }
+  let made = 0;
+  for (const text of nodes) {
+    const parts = text.data.split(LINKABLE);
+    const fragment = document.createDocumentFragment();
+    parts.forEach((part, i) => {
+      if (i % 2 === 0) {
+        if (part) fragment.append(part);
+        return;
+      }
+      const trailing = part.match(/[.,;:!?)\]]+$/)?.[0] ?? "";
+      const href = trailing ? part.slice(0, -trailing.length) : part;
+      const a = document.createElement("a");
+      a.href = href;
+      a.textContent = href;
+      a.className = "stx-shell-ai-autolink";
+      fragment.append(a);
+      if (trailing) fragment.append(trailing);
+      made += 1;
+    });
+    text.replaceWith(fragment);
+  }
+  return made;
+}
+
+/** Link plain URLs/app paths, then make external links open in a new tab. */
 export function fixExternalLinks(container: HTMLElement): void {
+  linkifyText(container);
   container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
     if (a.hostname !== window.location.hostname) {
       a.target = "_blank";
