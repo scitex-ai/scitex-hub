@@ -192,11 +192,13 @@ def test_shared_apt_list_has_the_writer_tool_package(package):
 
 
 #: Japanese manuscripts, per engine: pdfLaTeX needs CJKutf8 and the Wadalab
-#: fonts; XeLaTeX needs xeCJK (which loads ctexhook from texlive-lang-chinese)
-#: and a Japanese OpenType font.
+#: fonts; XeLaTeX needs the Noto CJK JP fonts Writer's article layouts name,
+#: and, for manuscripts that load xeCJK, xeCJK (which loads ctexhook from
+#: texlive-lang-chinese) and the IPAex fonts.
 JAPANESE_PACKAGES = (
     "latex-cjk-common",
     "latex-cjk-japanese-wadalab",
+    "fonts-noto-cjk",
     "texlive-lang-cjk",
     "texlive-lang-chinese",
     "fonts-ipaexfont",
@@ -239,10 +241,16 @@ def test_smoke_test_compiles_japanese_with_both_engines(image):
         )
         is not None,
         "\\usepackage{xeCJK}" in run,
+        re.search(
+            r"\bxelatex -interaction=nonstopmode -halt-on-error ja-noto\.tex", run
+        )
+        is not None,
+        "\\setmainfont{Noto Serif CJK JP}" in run
+        and "\\setsansfont{Noto Sans CJK JP}" in run,
         "日本語のテスト" in run,
     )
     # Assert
-    assert found == (True, True, True, True, True), run
+    assert found == (True, True, True, True, True, True, True), run
 
 
 def test_dev_and_prod_japanese_smoke_tests_are_identical():

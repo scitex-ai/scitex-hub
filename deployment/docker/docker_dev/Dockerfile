@@ -349,9 +349,16 @@ RUN ja="$(mktemp -d)" && cd "$ja" && \
         '\end{document}' > ja-xelatex.tex && \
     { xelatex -interaction=nonstopmode -halt-on-error ja-xelatex.tex > /dev/null \
         || { tail -40 ja-xelatex.log; exit 1; }; } && \
-    test -s ja-pdflatex.pdf && test -s ja-xelatex.pdf && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{fontspec}' \
+        '\setmainfont{Noto Serif CJK JP}' '\setsansfont{Noto Sans CJK JP}' \
+        '\XeTeXlinebreaklocale "ja"' '\begin{document}' \
+        '日本語のテスト。{\bfseries 太字}と{\sffamily\bfseries 見出し}。' \
+        '\end{document}' > ja-noto.tex && \
+    { xelatex -interaction=nonstopmode -halt-on-error ja-noto.tex > /dev/null \
+        || { tail -40 ja-noto.log; exit 1; }; } && \
+    test -s ja-pdflatex.pdf && test -s ja-xelatex.pdf && test -s ja-noto.pdf && \
     cd / && rm -rf "$ja" && \
-    echo "✅ Japanese TeX verified (pdflatex + CJKutf8, xelatex + xeCJK)"
+    echo "✅ Japanese TeX verified (pdflatex + CJKutf8, xelatex + xeCJK, xelatex + Noto CJK JP)"
 
 # ============================================
 # Runtime Configuration
