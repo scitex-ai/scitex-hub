@@ -23,14 +23,15 @@ import sys
 from pathlib import Path
 
 import pytest
+from django.test import Client, override_settings
+from django.utils import translation
+
 from config.release_stage import (
     DEFAULT_STAGE,
     STAGES,
     get_release_stage,
     normalize_stage,
 )
-from django.test import Client, override_settings
-from django.utils import translation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SURFACES = ["/landing/", "/about/"]
@@ -249,6 +250,10 @@ _ALLOWED = {
     # Historical release notes and the dated roadmap name past milestones.
     "apps/infra/public_app/templates/public_app/release_note.html",
     "apps/infra/public_app/templates/public_app/pages/_roadmap.html",
+    # A dated, sent-once notice to users: it states the stage at the time it
+    # was sent (and quotes the Terms' beta article), so it must not follow the
+    # setting afterwards. New notices are new dated templates.
+    "apps/infra/auth_app/templates/auth_app/emails/notice/terms_privacy_2026_12_30.html",
     # A module's own status badge (mod.status), not the Hub's release stage.
     "templates/global_base_partials/module_tab_bar.html",
     # Design-system catalogues demonstrate the badge component itself.
