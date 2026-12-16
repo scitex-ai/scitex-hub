@@ -30,7 +30,7 @@ import {
   effectiveTheme,
   embedUrl,
 } from "./chat-float";
-import { trustedParentNavigationPath } from "./embed-navigation";
+import { isAppPagePath, trustedParentNavigationPath } from "./embed-navigation";
 
 const SIDE_CLASS = "stx-agent-side";
 const SHEET_CLASS = "stx-agent-sheet";
@@ -254,7 +254,9 @@ export function initChatPanel(
     );
     if (!target) return;
     navigationPending = true;
-    close();
+    // An app page the assistant opened ("open it in Live Paper"): the panel
+    // stays open beside it. Settings pages close the panel first.
+    if (!isAppPagePath(target)) close();
     navigate(target);
   });
   // A top-level Back or a Settings Cancel may restore this page from bfcache.

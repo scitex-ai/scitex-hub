@@ -359,4 +359,24 @@ describe("agent panel frame and parent navigation", () => {
     expect(ui.panel.hidden).toBe(false);
     expect(ui.frame.getAttribute("src")).toContain("/chat/?embed=1");
   });
+
+  it("keeps the panel open when the assistant opens an app page", () => {
+    // Arrange
+    const ui = mountPanel();
+    const navigate = vi.fn();
+    initChatPanel(ui.dock, { navigate });
+    ui.toggle.click();
+    // Act
+    window.dispatchEvent(new MessageEvent("message", {
+      origin: window.location.origin,
+      source: ui.frame.contentWindow,
+      data: { type: EMBED_PARENT_NAVIGATION, href: "/apps/live-paper/?project=u%2Fp" },
+    }));
+    // Assert
+    expect([navigate.mock.calls, ui.panel.hidden, saved().open]).toEqual([
+      [["/apps/live-paper/?project=u%2Fp"]],
+      false,
+      true,
+    ]);
+  });
 });

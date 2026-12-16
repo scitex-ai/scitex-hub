@@ -58,6 +58,11 @@
                             hub-chat-free-daily-message-allowance-20260917).
                             {% endcomment %}
                             <span id="chat-welcome-model-name">{{ chat_allowance.model|default:'' }}</span>
+                            {# Switch the AI before the first message too (filled by model-badge.ts). #}
+                            <select class="chat-welcome-model-select"
+                                    data-ai-destination-select
+                                    aria-label="{% trans 'AI model for this chat' %}"
+                                    title="{% trans 'Switch the AI model at any time' %}"></select>
                         </span>
                         <button class="chat-welcome-btn" id="chat-welcome-mic" title="Voice input">
                             <i class="fas fa-microphone"></i>

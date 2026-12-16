@@ -888,18 +888,25 @@ def test_no_byok_chat_routes_have_no_legacy_campaign_bypass():
 def test_chat_endpoints_bound_request_body_before_json_decode():
     import inspect
 
-    from apps.infra.llm_app.views.chat import api_chat, api_chat_stream
+    from apps.infra.llm_app.views.chat import (
+        _parse_chat_request,
+        api_chat,
+        api_chat_stream,
+    )
 
+    parser = inspect.getsource(_parse_chat_request)
+    assert parser.index("len(request.body)") < parser.index("loads(request.body)")
     for endpoint in (api_chat, api_chat_stream):
         source = inspect.getsource(endpoint)
-        assert source.index("len(request.body)") < source.index("loads(request.body)")
+        assert "_parse_chat_request(request)" in source
+        assert "loads(request.body)" not in source
 
 
 def test_browser_chat_supplies_an_internal_durable_request_identity():
     from pathlib import Path
 
     source = Path(
-        "static/shared/ts/components/_global-ai-chat/chat-mode.ts"
+        "static/shared/ts/components/_global-ai-chat/chat-request.ts"
     ).read_text()
 
     assert '"Idempotency-Key"' in source

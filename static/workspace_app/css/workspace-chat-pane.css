@@ -393,46 +393,6 @@
   border-color: var(--text-secondary, #c9d1d9);
 }
 
-/* Model dropdown: absolute-positioned menu spawned by badge click */
-.ai-model-dropdown {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  min-width: 200px;
-  max-height: 280px;
-  overflow-y: auto;
-  background: var(--bg-secondary, #161b22);
-  border: 1px solid var(--border-default, #30363d);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  z-index: 1000;
-  padding: 4px 0;
-  margin-bottom: 4px;
-}
-
-.ai-model-dropdown-item {
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--text-primary, #f0f6fc);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ai-model-dropdown-item:hover {
-  background: rgba(56, 139, 253, 0.1);
-}
-
-.ai-model-dropdown-item.selected {
-  color: var(--color-accent-fg, #58a6ff);
-  font-weight: 600;
-}
-
-.ai-model-dropdown-item.selected::before {
-  content: "\2713 ";
-}
-
 /* Image previews container */
 #pane-chat .stx-shell-ai-image-previews {
   order: 0;

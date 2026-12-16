@@ -1,27 +1,40 @@
-import asyncio
 import json
 import uuid
 from functools import partial
 
 from asgiref.sync import sync_to_async
-
-from channels.layers import get_channel_layer
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from scitex_sdk.app import chat as sdk_chat
 
+from apps.infra.llm_app.assistant.actions import (
+    ActionContext,
+    actions_for,
+    resolve_project,
+)
+from apps.infra.llm_app.assistant.turn import (
+    actions_prompt,
+    assistant_events,
+    identity_line,
+)
 from apps.infra.llm_app.funded_chat.config import (
     PUBLIC_LABEL,
     FundedChatConfigurationError,
-    load_funded_chat_config,
 )
 from apps.infra.llm_app.funded_chat.errors import provider_error_payload
 from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatService
 from apps.infra.llm_app.services import UserLLMService
+from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-exported)
+    _chat_destination,
+    _destination_changed,
+    _destination_unavailable,
+    managed_entry,
+    managed_listing,
+)
 from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
     _build_system_prompt,
     _derive_app_name,
@@ -31,6 +44,7 @@ from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
     is_guide,
     request_context,
 )
+from apps.infra.llm_app.views.speech import api_tts, api_tts_relay  # noqa: F401
 from apps.infra.llm_app.views.sse_utils import build_multimodal_user_msg, with_keepalive
 
 MAX_CHAT_HTTP_BODY_BYTES = 131_072
@@ -38,15 +52,30 @@ MAX_CHAT_HTTP_BODY_BYTES = 131_072
 FUNDED_MODEL_LABEL = PUBLIC_LABEL
 
 
-async def _chat_messages(data: dict, user, *, can_act: bool) -> list[dict]:
-    """System text, the prior turns, then the new message; the size is logged."""
+async def _chat_messages(
+    data: dict, user, *, can_act: bool, entry=None, actions=()
+) -> list[dict]:
+    """System text, the prior turns, then the new message; the size is logged.
+
+    On a managed destination (``entry``) the text starts with who the
+    assistant is (that destination) and ends with the app actions it may run.
+    """
     from apps.infra.llm_app.page_context import log_system_text
 
     context = request_context(data)
-    system_prompt = _build_system_prompt(context, user, can_act=can_act)
+    # Off the event loop: an app's page context may read the database.
+    system_prompt = await sync_to_async(_build_system_prompt)(
+        context, user, can_act=can_act or bool(actions)
+    )
     if can_act:
         system_prompt = await _inject_project_root(
             system_prompt, user, context.get("project_slug", "")
+        )
+    if entry is not None:
+        system_prompt = "\n\n".join(
+            part
+            for part in (identity_line(entry), system_prompt, actions_prompt(actions))
+            if part
         )
     log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
     return [
@@ -56,6 +85,29 @@ async def _chat_messages(data: dict, user, *, can_act: bool) -> list[dict]:
             data.get("prompt", "").strip(), data.get("attachments", [])
         ),
     ]
+
+
+def _action_context(request, context: dict) -> ActionContext:
+    """The asking user, their selected project (owned only) and the page."""
+    from urllib.parse import parse_qs, urlsplit
+
+    page = context.get("ctx_path") or context.get("page") or ""
+    page = page if isinstance(page, str) else ""
+    ref = context.get("project_slug")
+    if not ref and page:
+        ref = (parse_qs(urlsplit(page).query).get("project") or [""])[0]
+    project = resolve_project(request.user, ref) if ref else None
+    return ActionContext(request=request, user=request.user, project=project, page=page)
+
+
+async def _managed_turn(request, data: dict, entry):
+    """Messages and events of one managed-assistant turn (actions included)."""
+    ctx = await sync_to_async(_action_context)(request, request_context(data))
+    actions = actions_for(ctx) if entry.tools else []
+    messages = await _chat_messages(
+        data, request.user, can_act=False, entry=entry, actions=actions
+    )
+    return assistant_events(entry, messages, ctx=ctx, actions=actions)
 
 
 def _request_idempotency_key(request) -> str:
@@ -120,81 +172,14 @@ def _sanitized_provider_payload(exc: BaseException, *, model: str = "") -> dict:
     )
 
 
-def _chat_destination(service):
-    """Bind the advertised destination to the provider snapshot used for dispatch."""
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        return sdk_chat.configured_destination(), None, False
-
-    config = None
-    use_connection = bool(service.connection)
-    if use_connection:
-        if not service.llm_connection:
-            raise ValueError("Missing AI connection settings")
-        provider = service.connection.service
-        model = service.llm_connection.default_model
-    else:
-        config = load_funded_chat_config()
-        if not config.enabled:
-            raise ValueError("Funded AI is disabled")
-        provider, model = config.provider, config.model
-
-    bases = getattr(settings, "SCITEX_HUB_AI_CHAT_ENDPOINTS", {})
-    if not isinstance(bases, dict) or not isinstance(bases.get(provider), str):
-        raise ValueError("Missing approved AI endpoint")
-    destination = sdk_chat.ChatDestination(provider, model, bases[provider].rstrip("/"))
-    return destination, config, use_connection
-
-
-async def _managed_assistant_events(destination, messages):
-    """Bridge the SDK's provider iterator without blocking the Hub event loop."""
-    events = sdk_chat.stream_chat(
-        messages[-1]["content"],
-        system_prompt=messages[0]["content"],
-        history=messages[1:-1],
-        max_history=len(messages),
-        destination=destination,
-    )
-    pending = None
-    try:
-        while True:
-            pending = asyncio.create_task(asyncio.to_thread(next, events, None))
-            event = await asyncio.shield(pending)
-            pending = None
-            if event is None:
-                break
-            yield event
-    finally:
-        if pending is None:
-            events.close()
-        else:
-            # A disconnected browser must not close a generator mid-read.
-            pending.add_done_callback(lambda _task: events.close())
-
-
-def _destination_unavailable(*, status: int = 503):
-    detail = {"success": False, "error": "No approved AI destination is configured."}
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        detail["error"] = "The workspace AI destination is unavailable. Contact your administrator."
-        if planned := sdk_chat.planned_destination():
-            detail["planned_destination"] = planned
-    else:
-        detail["settings_url"] = "/accounts/settings/ai-providers/"
-    response = JsonResponse(detail, status=status)
-    response["Cache-Control"] = "no-store"
-    return response
-
-
-def _destination_changed():
-    return JsonResponse(
-        {"success": False, "error": "AI destination changed. Review it before sending again."},
-        status=409,
-    )
-
-
 @login_required
 @require_http_methods(["GET"])
 def api_current_model(request):
-    """Return the destination clients must show before submitting a prompt."""
+    """Return the destination clients must show before submitting a prompt.
+
+    On a managed deployment ``destinations`` lists every destination the user
+    may switch to; ``destination`` is the default (the first).
+    """
     try:
         destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
@@ -206,6 +191,7 @@ def api_current_model(request):
         "funded": funded_config is not None,
     }
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        detail.update(managed_listing())
         if health := sdk_chat.configured_health_status(destination):
             detail["health"] = health
     response = JsonResponse(detail)
@@ -213,78 +199,45 @@ def api_current_model(request):
     return response
 
 
-@login_required
-@require_http_methods(["POST"])
-def api_tts(request):
-    """Read chat text using the Hub server's offline speech engine."""
-    try:
-        data = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-    if not isinstance(data, dict) or not isinstance(data.get("text"), str):
-        return JsonResponse({"error": "text required"}, status=400)
-    text = data["text"].strip()[:4096]
-    voice = data.get("voice")
-    if not text or (voice is not None and not isinstance(voice, str)):
-        return JsonResponse({"error": "Invalid speech request"}, status=400)
-    if data.get("backend") not in (None, "", "pyttsx3"):
-        return JsonResponse({"error": "Only offline server speech is available."}, status=400)
-
-    try:
-        from scitex_audio import generate_bytes
-
-        audio = generate_bytes(text, backend="pyttsx3", voice=voice)
-    except (ImportError, OSError, RuntimeError, ValueError):
-        return JsonResponse({"error": "Offline server speech is unavailable."}, status=503)
-    if not audio:
-        return JsonResponse({"error": "Offline server speech is unavailable."}, status=503)
-    content_type = "audio/wav" if audio[:4] == b"RIFF" and audio[8:12] == b"WAVE" else "audio/mpeg"
-    return HttpResponse(audio, content_type=content_type, headers={"Cache-Control": "no-store"})
-
-
-@login_required
-@require_http_methods(["POST"])
-def api_tts_relay(request):
-    """Relay TTS from container agent to user's browser via channel layer.
-
-    Called by scitex MCP ``audio_speak`` inside Apptainer when it detects
-    it's running in a container context (SCITEX_CONTAINER=1).  Pushes a
-    ``tts_speak`` message to the user's terminal WebSocket group so the
-    browser can call ``/llm/api/tts/`` and play audio through speakers.
-    """
-    import logging
-
-    logger = logging.getLogger(__name__)
-
-    try:
-        data = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-
-    text = data.get("text", "").strip()[:4096]
-    if not text:
-        return JsonResponse({"error": "text required"}, status=400)
-
-    username = request.user.username
-    group_name = f"speech_{username}"
-
-    try:
-        from asgiref.sync import async_to_sync
-
-        channel_layer = get_channel_layer()
-        # Use async_to_sync (not a throwaway new_event_loop) so the send runs
-        # on the same event loop the in-memory/Redis channel layer is bound to.
-        # InMemoryChannelLayer keys its queues to the running loop, so sending
-        # on an isolated loop would silently drop the message for any reader on
-        # the request's loop.
-        async_to_sync(channel_layer.group_send)(
-            group_name,
-            {"type": "tts_speak", "text": text},
+def _bad_request(data):
+    prompt = data.get("prompt") if isinstance(data, dict) else None
+    if not isinstance(prompt, str) or not prompt.strip():
+        return JsonResponse(
+            {"success": False, "error": "prompt is required"}, status=400
         )
-        return JsonResponse({"success": True, "relayed_to": group_name})
-    except Exception as e:
-        logger.error("TTS relay failed: %s", e)
-        return JsonResponse({"error": str(e)}, status=500)
+    return None
+
+
+def _parse_chat_request(request):
+    """``(idempotency_key, data, None)`` or ``(None, None, error response)``."""
+    if len(request.body) > MAX_CHAT_HTTP_BODY_BYTES:
+        return (
+            None,
+            None,
+            JsonResponse({"success": False, "error": "Request too large"}, status=413),
+        )
+    try:
+        idempotency_key = _request_idempotency_key(request)
+    except ValueError:
+        return (
+            None,
+            None,
+            JsonResponse(
+                {"success": False, "error": "Invalid Idempotency-Key"}, status=400
+            ),
+        )
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return (
+            None,
+            None,
+            JsonResponse({"success": False, "error": "Invalid JSON"}, status=400),
+        )
+    refused = _bad_request(data)
+    if refused is not None:
+        return None, None, refused
+    return idempotency_key, data, None
 
 
 @transaction.non_atomic_requests
@@ -298,40 +251,34 @@ async def api_chat_stream(request):
 
     from apps.infra.llm_app.services.llm_service import UserLLMService as _ULS
 
-    if len(request.body) > MAX_CHAT_HTTP_BODY_BYTES:
-        return JsonResponse(
-            {"success": False, "error": "Request too large"}, status=413
-        )
-    try:
-        idempotency_key = _request_idempotency_key(request)
-    except ValueError:
-        return JsonResponse(
-            {"success": False, "error": "Invalid Idempotency-Key"}, status=400
-        )
-    try:
-        data = _json.loads(request.body)
-    except _json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
-
-    prompt = data.get("prompt") if isinstance(data, dict) else None
-    if not isinstance(prompt, str) or not prompt.strip():
-        return JsonResponse(
-            {"success": False, "error": "prompt is required"}, status=400
-        )
+    idempotency_key, data, refused = _parse_chat_request(request)
+    if refused is not None:
+        return refused
 
     context = request_context(data)
     # Derive app_name from page context for accurate usage tracking
     app_name = _derive_app_name(context)
 
-    service = await sync_to_async(_ULS)(user=request.user)
-    try:
-        destination, funded_config, use_connection = _chat_destination(service)
-    except (ValueError, FundedChatConfigurationError):
-        return _destination_unavailable()
-    if not destination.matches(data.get("destination_id")):
-        return _destination_changed()
+    entry = None
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        entry, refused = managed_entry(data.get("destination_id"))
+        if refused is not None:
+            return refused
+        destination, funded_config, use_connection = entry.destination, None, False
+        service = None
+    else:
+        service = await sync_to_async(_ULS)(user=request.user)
+        try:
+            destination, funded_config, use_connection = _chat_destination(service)
+        except (ValueError, FundedChatConfigurationError):
+            return _destination_unavailable()
+        if not destination.matches(data.get("destination_id")):
+            return _destination_changed()
     use_funded = funded_config is not None
-    messages = await _chat_messages(data, request.user, can_act=use_connection)
+    if entry is not None:
+        managed_events = await _managed_turn(request, data, entry)
+    else:
+        messages = await _chat_messages(data, request.user, can_act=use_connection)
 
     # Resolve project root for media detection in tool results
     username = request.user.username
@@ -370,10 +317,8 @@ async def api_chat_stream(request):
                     _execute_funded_chat, thread_sensitive=True
                 )(request.user, messages, idempotency_key, funded_config, destination)
                 yield f"data: {_json.dumps({'type': 'chunk', 'text': result.text})}\n\n"
-            elif not use_connection:
-                async for event in with_keepalive(
-                    _managed_assistant_events(destination, messages)
-                ):
+            elif entry is not None:
+                async for event in with_keepalive(managed_events):
                     yield event
             else:
                 async for event in with_keepalive(
@@ -408,6 +353,28 @@ async def api_chat_stream(request):
     return response
 
 
+async def _managed_answer(request, data: dict, entry) -> JsonResponse:
+    """The non-streamed managed turn: the text, the actions run, pages opened."""
+    chunks, tools_used, opened = [], [], []
+    async for event in await _managed_turn(request, data, entry):
+        if event["type"] == "error":
+            return JsonResponse({"success": False, "error": event["error"]}, status=502)
+        if event["type"] == "chunk":
+            chunks.append(event["text"])
+        elif event["type"] == "tool_start":
+            tools_used.append(event["name"])
+        elif event["type"] == "open":
+            opened.append({"url": event["url"], "label": event["label"]})
+    return JsonResponse(
+        {
+            "success": True,
+            "text": "".join(chunks),
+            "tools_used": tools_used,
+            "opened": opened,
+        }
+    )
+
+
 @transaction.non_atomic_requests
 @login_required
 @require_http_methods(["POST"])
@@ -415,28 +382,17 @@ async def api_chat(request):
     """Non-streaming AI chat endpoint with MCP tool access."""
     from apps.infra.llm_app.services.llm_service import LLMProviderError, RateLimitError
 
-    if len(request.body) > MAX_CHAT_HTTP_BODY_BYTES:
-        return JsonResponse(
-            {"success": False, "error": "Request too large"}, status=413
-        )
-    try:
-        idempotency_key = _request_idempotency_key(request)
-    except ValueError:
-        return JsonResponse(
-            {"success": False, "error": "Invalid Idempotency-Key"}, status=400
-        )
-    try:
-        data = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
-
-    prompt = data.get("prompt") if isinstance(data, dict) else None
-    if not isinstance(prompt, str) or not prompt.strip():
-        return JsonResponse(
-            {"success": False, "error": "prompt is required"}, status=400
-        )
+    idempotency_key, data, refused = _parse_chat_request(request)
+    if refused is not None:
+        return refused
 
     app_name = _derive_app_name(request_context(data))
+
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        entry, refused = managed_entry(data.get("destination_id"))
+        if refused is not None:
+            return refused
+        return await _managed_answer(request, data, entry)
 
     service = await sync_to_async(UserLLMService)(user=request.user)
     try:
@@ -478,15 +434,6 @@ async def api_chat(request):
         except Exception as exc:
             payload = _sanitized_provider_payload(exc, model=FUNDED_MODEL_LABEL)
             return JsonResponse({"success": False, **payload}, status=502)
-
-    if not use_connection:
-        chunks = []
-        async for event in _managed_assistant_events(destination, messages):
-            if event["type"] == "error":
-                return JsonResponse({"success": False, "error": event["error"]}, status=502)
-            if event["type"] == "chunk":
-                chunks.append(event["text"])
-        return JsonResponse({"success": True, "text": "".join(chunks), "tools_used": []})
 
     try:
         result = await service.complete_with_tools(

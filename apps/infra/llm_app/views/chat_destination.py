@@ -1,0 +1,85 @@
+"""Which AI destination a chat request goes to, and the answers when it cannot.
+
+A managed deployment lists its destinations (``assistant.destinations``); the
+user picks one in the pane and the request names it by id. Otherwise the
+destination is the user's own provider connection or the funded route.
+"""
+
+from django.conf import settings
+from django.http import JsonResponse
+from scitex_sdk.app import chat as sdk_chat
+
+from apps.infra.llm_app.assistant import destinations
+from apps.infra.llm_app.funded_chat.config import load_funded_chat_config
+
+
+def _chat_destination(service):
+    """Bind the advertised destination to the provider snapshot used for dispatch."""
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        entries = destinations.catalog()
+        if not entries:
+            raise ValueError("No managed AI destination")
+        return entries[0].destination, None, False
+
+    config = None
+    use_connection = bool(service.connection)
+    if use_connection:
+        if not service.llm_connection:
+            raise ValueError("Missing AI connection settings")
+        provider = service.connection.service
+        model = service.llm_connection.default_model
+    else:
+        config = load_funded_chat_config()
+        if not config.enabled:
+            raise ValueError("Funded AI is disabled")
+        provider, model = config.provider, config.model
+
+    bases = getattr(settings, "SCITEX_HUB_AI_CHAT_ENDPOINTS", {})
+    if not isinstance(bases, dict) or not isinstance(bases.get(provider), str):
+        raise ValueError("Missing approved AI endpoint")
+    destination = sdk_chat.ChatDestination(provider, model, bases[provider].rstrip("/"))
+    return destination, config, use_connection
+
+
+def managed_entry(destination_id):
+    """``(entry, None)`` for a listed destination, else ``(None, response)``."""
+    entries = destinations.catalog()
+    if not entries:
+        return None, _destination_unavailable()
+    for entry in entries:
+        if entry.destination.matches(destination_id):
+            return entry, None
+    return None, _destination_changed()
+
+
+def managed_listing() -> dict:
+    """The destinations the pane offers; the first is the default."""
+    return {"destinations": [entry.as_dict() for entry in destinations.catalog()]}
+
+
+def _destination_unavailable(*, status: int = 503):
+    detail = {"success": False, "error": "No approved AI destination is configured."}
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        detail["error"] = (
+            "The workspace AI destination is unavailable. Contact your administrator."
+        )
+        if planned := sdk_chat.planned_destination():
+            detail["planned_destination"] = planned
+    else:
+        detail["settings_url"] = "/accounts/settings/ai-providers/"
+    response = JsonResponse(detail, status=status)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def _destination_changed():
+    return JsonResponse(
+        {
+            "success": False,
+            "error": "AI destination changed. Review it before sending again.",
+        },
+        status=409,
+    )
+
+
+# EOF

@@ -16,10 +16,12 @@ import { loadHistory, pushHistory } from "./history";
 import { getCsrfToken } from "../../utils/csrf";
 import type { SessionMessage } from "./session-types";
 import type { SessionsPanel } from "./sessions-panel";
-import { ImageInputManager } from "./image-input";
-import { SketchCanvas } from "./sketch-canvas";
-import { WebcamCapture } from "./webcam-capture";
+import type { ImageInputManager } from "./image-input";
+import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
+import { appendCopyButton, openForUser } from "./message-actions";
+import { copyTranscript, printTranscript } from "./chat-transcript";
+import { postChatTurn, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
 import {
   collectHistory,
@@ -67,8 +69,6 @@ export class AIPanelChatMode {
   private currentAudio: HTMLAudioElement | null = null;
   private recorder: VoiceRecorder | null = null;
   private imageInput: ImageInputManager | null = null;
-  private sketchCanvas: SketchCanvas | null = null;
-  private webcamCapture: WebcamCapture | null = null;
 
   // C-p / C-n history (readline-style)
   private history: string[] = [];
@@ -99,25 +99,7 @@ export class AIPanelChatMode {
     this.history = loadHistory();
 
     // Image, webcam, and sketch support
-    if (refs.imagePreviewEl && refs.imageFileInput) {
-      this.imageInput = new ImageInputManager(
-        refs.imagePreviewEl,
-        refs.imageFileInput,
-      );
-      if (this.inputEl) this.imageInput.bindPaste(this.inputEl);
-      this.sketchCanvas = new SketchCanvas(this.imageInput);
-      this.webcamCapture = new WebcamCapture(
-        this.imageInput,
-        refs.imageFileInput,
-      );
-      refs.cameraBtn?.addEventListener(
-        "click",
-        () => void this.webcamCapture?.open(),
-      );
-      refs.sketchBtn?.addEventListener("click", () =>
-        this.sketchCanvas?.open(),
-      );
-    }
+    this.imageInput = initImageCapture(refs);
 
     // Track user scroll position — auto-scroll only when at bottom
     this.messagesEl?.addEventListener("scroll", () => {
@@ -193,27 +175,12 @@ export class AIPanelChatMode {
 
   /** Copy all chat messages as plain text to clipboard */
   async copyChat(): Promise<void> {
-    if (!this.messagesEl) return;
-    const msgs = this.messagesEl.querySelectorAll(".stx-shell-ai-msg");
-    const lines: string[] = [];
-    msgs.forEach((el) => {
-      const role = el.classList.contains("user") ? "You" : "AI";
-      lines.push(`${role}: ${(el as HTMLElement).innerText.trim()}`);
-    });
-    const text = lines.join("\n\n");
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      /* clipboard not available */
-    }
+    if (this.messagesEl) await copyTranscript(this.messagesEl);
   }
 
   /** Print the chat conversation via browser print dialog */
   printChat(): void {
-    if (!this.messagesEl) return;
-    document.body.classList.add("scitex-print-chat");
-    window.print();
-    document.body.classList.remove("scitex-print-chat");
+    if (this.messagesEl) printTranscript();
   }
 
   /* ── Conversation ──────────────────────────────────────────── */
@@ -269,6 +236,7 @@ export class AIPanelChatMode {
       media,
     );
     if (historyScope) message.dataset.historyScope = historyScope;
+    if (role === "assistant") appendCopyButton(message, text);
     return message;
   }
 
@@ -401,33 +369,16 @@ export class AIPanelChatMode {
     this.busy = true;
     if (this.sendBtn) this.sendBtn.disabled = true;
 
-    this.context.project_slug = project || undefined;
-    this.context.page_hints = this.collectPageHints();
-    // Floating dock chat: answer about the page under the iframe, not /chat/.
-    const qs = new URLSearchParams(window.location.search);
-    const ctxPath = qs.get("ctx_path");
-    if (ctxPath) {
-      this.context.ctx_path = ctxPath;
-      this.context.ctx_title = qs.get("ctx_title") ?? "";
-      this.context.page = ctxPath;
-    }
+    withPageContext(this.context, project, this.collectPageHints());
 
     setChatRequestState(this.modelBadge, "sending");
     try {
-      const resp = await fetch("/apps/llm/api/chat/stream/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": getCsrfToken(),
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({
-          prompt,
-          destination_id: destinationId,
-          context: this.context,
-          history,
-          ...(images.length > 0 && { attachments: images }),
-        }),
+      const resp = await postChatTurn({
+        prompt,
+        destinationId,
+        context: this.context,
+        history,
+        images,
       });
 
       if (!resp.ok || !resp.body) {
@@ -454,7 +405,7 @@ export class AIPanelChatMode {
         historyScope,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      const { answer, succeeded } = await processStream(resp, msgEl, {
+      const { answer, succeeded, openUrl } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
@@ -467,14 +418,20 @@ export class AIPanelChatMode {
         msgEl.dataset.historyScope = historyScope;
       }
       setChatRequestState(this.modelBadge, succeeded ? "succeeded" : "failed");
-      void this.sessionsPanel?.saveMessage(
+      const saved = this.sessionsPanel?.saveMessage(
         "assistant",
         answer || msgEl.textContent || "",
         undefined,
         undefined,
         succeeded ? historyScope : undefined,
       );
+      if (succeeded) appendCopyButton(msgEl, answer || msgEl.innerText);
       this.showAnswerStart(msgEl);
+      // Once the answer is saved: the page the assistant opened (Live Paper…).
+      if (succeeded && openUrl) {
+        await Promise.resolve(saved).catch(() => undefined);
+        openForUser(openUrl);
+      }
     } catch (err) {
       setChatRequestState(this.modelBadge, "failed");
       typing.remove();

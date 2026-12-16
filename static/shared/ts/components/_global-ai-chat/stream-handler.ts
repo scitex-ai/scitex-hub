@@ -13,6 +13,7 @@ import {
   highlightCodeBlocks,
   fixExternalLinks,
 } from "./markdown-render";
+import { appendOpenLink } from "./message-actions";
 
 export interface StreamContext {
   messagesEl: HTMLElement;
@@ -47,7 +48,7 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<{ answer: string; succeeded: boolean }> {
+): Promise<{ answer: string; succeeded: boolean; openUrl: string | null }> {
   const toolsUsed: string[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
@@ -102,6 +103,7 @@ export async function processStream(
   let fullText = "";
   let failed = false;
   let completed = false;
+  let pendingOpen: string | null = null;
 
   while (true) {
     const { value, done } = await reader.read();
@@ -151,6 +153,14 @@ export async function processStream(
           } catch {
             /**/
           }
+        }
+      } else if (event.type === "open") {
+        // The assistant ran an app action that opens a page for the user.
+        const url = event.url as string;
+        if (typeof url === "string" && url.startsWith("/apps/")) {
+          finalizeTextSegment();
+          appendOpenLink(msgEl, url, String(event.label ?? "page"));
+          pendingOpen = url;
         }
       } else if (event.type === "context") {
         contextUser = event.username as string;
@@ -247,5 +257,9 @@ export async function processStream(
   }
   // The answer as written (markdown), so a reopened conversation renders it
   // the same; the bubble's text content would lose its line breaks.
-  return { answer: fullText, succeeded: completed && !failed };
+  return {
+    answer: fullText,
+    succeeded: completed && !failed,
+    openUrl: pendingOpen,
+  };
 }

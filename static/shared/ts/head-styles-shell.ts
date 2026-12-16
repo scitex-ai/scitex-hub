@@ -26,6 +26,8 @@ import "/static/workspace_app/css/workspace-chat-pane-mobile.css";
 import "/static/shared/css/components/chat-allowance.css";
 import "/static/shared/css/components/page-capabilities.css";
 import "/static/shared/css/components/workspace-chat-embed.css";
+/* The AI line and its switcher (hub template chat/partials/assistant_status.html). */
+import "/static/shared/css/components/assistant-status.css";
 import "/static/workspace_app/css/workspace-console-pane.css";
 import "/static/shared/css/components/ai-setup-hub.css";
 import "/static/shared/css/components/footer-collapse.css";

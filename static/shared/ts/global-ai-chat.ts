@@ -17,7 +17,6 @@ import {
 import { startJobsBadgePoller } from "./components/_global-ai-chat/jobs-badge-poller";
 import { SessionsPanel } from "./components/_global-ai-chat/sessions-panel";
 import { fetchAndPopulateSttModels } from "./components/_global-ai-chat/stt-models";
-import { fetchAndPopulateLlmModels } from "./components/_global-ai-chat/llm-model-selector";
 import { fetchMcpStatus } from "./components/_global-ai-chat/mcp-status";
 import { refreshChatDestination } from "./components/_global-ai-chat/model-badge";
 import { initKeyboardShortcuts } from "./components/keyboard-shortcuts";
@@ -93,7 +92,6 @@ class GlobalAIChat {
   private sendBtn: HTMLButtonElement | null = null;
   private micBtn: HTMLButtonElement | null = null;
   private sttModelSelect: HTMLSelectElement | null = null;
-  private llmModelSelect: HTMLSelectElement | null = null;
   private mcpBadge: HTMLElement | null = null;
   private modelBadge: HTMLElement | null = null;
 
@@ -123,9 +121,6 @@ class GlobalAIChat {
     ) as HTMLButtonElement;
     this.sttModelSelect = document.getElementById(
       "stx-shell-ai-stt-model",
-    ) as HTMLSelectElement;
-    this.llmModelSelect = document.getElementById(
-      "stx-shell-ai-llm-model",
     ) as HTMLSelectElement;
     this.mcpBadge = document.getElementById("stx-shell-ai-mcp-badge");
     this.modelBadge = document.getElementById("stx-shell-ai-model-badge");
@@ -167,10 +162,7 @@ class GlobalAIChat {
 
     if (this.sttModelSelect)
       fetchAndPopulateSttModels(this.sttModelSelect, this.micBtn);
-    if (this.llmModelSelect)
-      fetchAndPopulateLlmModels(this.llmModelSelect, this.modelBadge);
     fetchMcpStatus(this.mcpBadge);
-    this.setupModelBadgeSwitcher();
 
     document.body.classList.add("stx-shell-ai-present");
 
@@ -313,47 +305,6 @@ class GlobalAIChat {
       if ((e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       this.switchMode(this.mode === "chat" ? "console" : "chat");
-    });
-  }
-
-  /* ── Model Badge Click → Inline Switcher ───────────────── */
-
-  private setupModelBadgeSwitcher(): void {
-    if (!this.modelBadge || !this.llmModelSelect) return;
-    this.modelBadge.style.cursor = "pointer";
-    this.modelBadge.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const old = document.getElementById("ai-model-dropdown");
-      if (old) {
-        old.remove();
-        return;
-      }
-      if (!this.llmModelSelect!.options.length) return;
-      const dd = document.createElement("div");
-      dd.id = "ai-model-dropdown";
-      dd.className = "ai-model-dropdown";
-      for (const opt of Array.from(this.llmModelSelect!.options)) {
-        if (opt.disabled) continue;
-        const item = document.createElement("div");
-        item.className = "ai-model-dropdown-item";
-        if (opt.selected) item.classList.add("selected");
-        item.textContent = opt.textContent;
-        item.addEventListener("click", () => {
-          this.llmModelSelect!.value = opt.value;
-          this.llmModelSelect!.dispatchEvent(new Event("change"));
-          dd.remove();
-        });
-        dd.appendChild(item);
-      }
-      this.modelBadge!.style.position = "relative";
-      this.modelBadge!.appendChild(dd);
-      const close = (ev: MouseEvent) => {
-        if (!dd.contains(ev.target as Node) && ev.target !== this.modelBadge) {
-          dd.remove();
-          document.removeEventListener("click", close);
-        }
-      };
-      setTimeout(() => document.addEventListener("click", close), 0);
     });
   }
 
