@@ -341,16 +341,17 @@ jobs:
     # The mail tests on the PRODUCTION interpreter, on every pull request.
     #
     # Pull requests into develop run the full suite on Python 3.12 only, and
-    # `.[all,dev]` resolves Django 6.x there. Production runs Python 3.11
-    # (deployment/docker/docker_prod/Dockerfile.prod, `FROM python:3.11-...
-    # AS runtime`), where Django 6 is not installable, so the same pyproject
-    # resolves Django 5.2.x. Code written against the Django 6 mail API passed
-    # CI and raised TypeError for every recipient of a production broadcast
-    # (2026-12-16: EmailMessage.message() takes no `policy` on 5.2 and returns
-    # a SafeMIMEMultipart, not a stdlib EmailMessage).
+    # `.[all,dev]` resolves the newest Django there. Production ran Python 3.11
+    # until 2026-12-16, where the same pyproject resolved Django 5.2.x. Code
+    # written against the Django 6 mail API passed CI and raised TypeError for
+    # every recipient of a production broadcast (EmailMessage.message() takes
+    # no `policy` on 5.2 and returns a SafeMIMEMultipart, not a stdlib
+    # EmailMessage).
     #
-    # This leg installs the same `.[all,dev]` on the production Python, so it
-    # gets the Django series production gets, and runs every test file that
+    # This leg reads the production interpreter (`FROM python:X.Y... AS
+    # runtime`) and the exact Django pin from
+    # deployment/docker/docker_prod/Dockerfile.prod at run time, installs
+    # `.[all,dev]` plus that Django on that Python, and runs every test file that
     # touches django.core.mail. The file list is found at run time, so a new
     # mail test is covered without editing this job.
     # tests/config/test_prod_runtime_ci_leg.py pins the Python version to the
@@ -406,9 +407,15 @@ jobs:
           UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
         run: |
           set -euo pipefail
-          uv venv --seed --managed-python --python 3.11 .venv
+          dockerfile=deployment/docker/docker_prod/Dockerfile.prod
+          prod_python=$(sed -nE 's/^FROM python:([0-9]+\.[0-9]+)[^ ]* AS runtime$/\1/p' "$dockerfile")
+          prod_django=$(sed -nE 's/^ *"Django==([0-9][0-9a-z.]*)" \\$/\1/p' "$dockerfile")
+          echo "production image: python ${prod_python:-?}, Django ${prod_django:-?}"
+          test -n "$prod_python"
+          test -n "$prod_django"
+          uv venv --seed --managed-python --python "$prod_python" .venv
           .venv/bin/python -c "import sysconfig; sysconfig.get_config_vars(); print('managed Python sysconfig OK')"
-          uv pip install --python .venv/bin/python -e ".[all,dev]"
+          uv pip install --python .venv/bin/python -e ".[all,dev]" "Django==$prod_django"
           .venv/bin/python -c "import sys, django; print(f'python {sys.version.split()[0]}, django {django.__version__}')"
       - name: Run the mail tests
         env:
