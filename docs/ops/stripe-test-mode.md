@@ -32,8 +32,17 @@
 | Subscription created / updated / deleted | `customer.subscription.*` | mirrored into `PlanSubscription` (`stripe_provider._sync_subscription`); `deleted` → back to Free |
 | Each period paid (the $0 first-month invoice too) | `invoice.paid` / `invoice.payment_succeeded` | `spend_app/credits/plan_grants.grant_for_invoice`: unused included credit expires, the row's `included_compute_credit` is granted; key `plan-grant:<invoice>` |
 | Cancel | `Subscription.modify(cancel_at_period_end=True)` (Billing or Portal) | "Ends on …" until the period ends, then `deleted` |
-| Payment failed | `invoice.payment_failed` | `spend_app/services/dunning.py`: past due → grace → read-only, never deletes |
+| Period ends (renewal invoice opened as a draft) | `invoice.created` (`billing_reason` ≠ `subscription_create`) | `spend_app/credits/overage_billing.py`: the period's metered overage (usage the balance could not cover, `ledger.overage_usd`) capped at the holder's monthly cap (`gate.effective_cap`) is added to that draft as ONE invoice item; row `OverageCharge`, key `invoice:<renewal invoice>` |
+| Renewal already finalized / plan ended | `invoice.paid` of a renewal with no overage line yet; `customer.subscription.deleted` | the same period is charged on its own invoice (`metadata.kind=plan_overage`), finalized and paid at once; key `final:<subscription>` for the last period |
+| Payment failed | `invoice.payment_failed` | `spend_app/services/dunning.py`: past due → grace → read-only, never deletes; the overage line is marked failed and usage beyond the included credit is paused (`api_admission`, 402 `host.payment_past_due`) until paid |
 | Return from Checkout | `?subscribe=complete&session_id=…` | read back from Stripe (`plan_checkout.complete_from_return`): a backup for hosts that cannot receive webhooks |
+
+Overage: windows are contiguous per account (each starts where the previous
+one ended), the charge is `min(overage, cap)` rounded down to the cent (CHECK
+constraints on `OverageCharge`), and the Stripe idempotency key is the period
+key, so a period is charged once. With a live key the period is recorded as
+`held` and nothing is sent. The Billing page shows "this period so far" and
+each period's line with its invoice; the Stripe receipt carries the same line.
 
 Idempotency: each webhook event is claimed once by its event id
 (`public_app/services/webhook_processing.py`), and every ledger write has its own
@@ -110,6 +119,7 @@ Events to send:
 
 - `checkout.session.completed` (marks the card usable; required)
 - `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` (mirror plan status; required)
+- `invoice.created` (adds the period's overage to the renewal draft; required for metered plans)
 - `setup_intent.succeeded`, `invoice.paid`, `invoice.payment_failed` (recorded in `BillingEvent` for audit; plan status follows from the subscription events)
 - `charge.refunded` (removes refunded credit-pack credit; required once packs are sold)
 - `charge.dispute.created`, `charge.dispute.closed` (hold and, if won, release a disputed pack's credit; required once packs are sold)

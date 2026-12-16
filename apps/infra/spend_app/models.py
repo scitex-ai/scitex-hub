@@ -160,4 +160,9 @@ class BillingAccountEvent(models.Model):
 
 
 # The prepaid-credit ledger lives in its own module; imported so Django sees it.
-from .credit_models import CreditAccount, CreditEntry, PromotionAlert  # noqa: E402,F401
+from .credit_models import (  # noqa: E402,F401
+    CreditAccount,
+    CreditEntry,
+    OverageCharge,
+    PromotionAlert,
+)

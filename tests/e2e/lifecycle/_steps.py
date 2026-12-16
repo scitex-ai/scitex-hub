@@ -79,7 +79,9 @@ class Ctx:
         try:
             for width, height, tail in PHONE_AND_DESKTOP:
                 self.page.set_viewport_size({"width": width, "height": height})
-                self.page.screenshot(path=str(folder / (stem + tail + ".png")), full_page=True)
+                self.page.screenshot(
+                    path=str(folder / (stem + tail + ".png")), full_page=True
+                )
             self.shot_name = "screenshots/" + stem + ".png"
         except Exception:  # noqa: BLE001 - a failed screenshot never hides a result
             pass
@@ -446,7 +448,8 @@ def cancel_plan(s: Ctx):
         "billing page does not show the end date after cancelling",
     )
     expect(
-        state.get("cancel_at_period_end") and state.get("plan") == "subscription-student",
+        state.get("cancel_at_period_end")
+        and state.get("plan") == "subscription-student",
         f"after cancel: cancel_at_period_end={state.get('cancel_at_period_end')} plan={state.get('plan')}",
     )
     s.detail = "cancelled at period end; plan kept until then"
@@ -713,7 +716,9 @@ out["included_usd"] = str(catalog.plan_terms(sub.pricing_id).included_compute_cr
 """
 
 
-@register("billing", "B08", "Subscription renewal grants a fresh month of credit", ("U06",))
+@register(
+    "billing", "B08", "Subscription renewal grants a fresh month of credit", ("U06",)
+)
 def subscription_renewal(s: Ctx):
     """A renewal invoice (Stripe's signed ``invoice.paid``, replayed with the
     hub's signing secret against the real subscription) resets the included
@@ -789,6 +794,179 @@ def unused_paid_balance(s: Ctx):
         res.get("covers_account") and res.get("consistent"),
         "the report does not cover the account's purchased credit",
     )
+
+
+#: B12 runs its plan on a Stripe TEST CLOCK so the renewal can be reached in
+#: minutes: the clock, its customer and subscription are Stripe test objects
+#: deleted at the end of the step. The webhooks are Stripe's own, delivered to
+#: the hub by whichever route it has (``stripe listen`` on dev).
+OVERAGE_SETUP = """
+import os, time, stripe
+from decimal import Decimal
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from apps.infra.spend_app.credits import ledger
+from apps.infra.spend_app.services import gate
+u = get_user_model().objects.get(username="__USERNAME__")
+assert u.username.startswith("golden-")
+stripe.api_key = settings.STRIPE_SECRET_KEY
+assert stripe.api_key.startswith(("sk_test_", "rk_test_")), "TEST keys only"
+now = int(time.time())
+clock = stripe.test_helpers.TestClock.create(frozen_time=now, name="__USERNAME__")
+cus = stripe.Customer.create(test_clock=clock.id, email=u.email, metadata={"user_pk": str(u.pk)})
+pm = stripe.PaymentMethod.attach("pm_card_visa", customer=cus.id)
+stripe.Customer.modify(cus.id, invoice_settings={"default_payment_method": pm.id})
+sub = stripe.Subscription.create(customer=cus.id, items=[{"price": settings.STRIPE_PRICE_IDS["subscription-student"]}],
+  trial_end=now + 86400, metadata={"user_pk": str(u.pk), "pricing_id": "subscription-student"})
+from apps.infra.public_app.services.billing_provider import get_billing_provider
+get_billing_provider()._sync_subscription(sub, user=u)
+b = ledger.balance(u)
+res = ledger.debit(u, b.total_usd + Decimal("__OVER__"), idempotency_key="__USERNAME__-overage-use", operation_id="e2e.lifecycle.overage")
+out["clock"], out["subscription"], out["trial_end"] = clock.id, sub.id, now + 86400
+out["overage_usd"] = str(res.shortfall_usd)
+out["cap_usd"] = str(gate.effective_cap(u, pricing_id="subscription-student")[0])
+"""
+
+OVERAGE_ADVANCE = """
+import time, stripe
+from django.conf import settings
+stripe.api_key = settings.STRIPE_SECRET_KEY
+assert stripe.api_key.startswith(("sk_test_", "rk_test_"))
+stripe.test_helpers.TestClock.advance("__CLOCK__", frozen_time=__TO__)
+for _ in range(90):
+    if stripe.test_helpers.TestClock.retrieve("__CLOCK__").status == "ready":
+        break
+    time.sleep(2)
+out["status"] = stripe.test_helpers.TestClock.retrieve("__CLOCK__").status
+"""
+
+OVERAGE_STATE = """
+import stripe
+from django.conf import settings
+from apps.infra.spend_app.credit_models import OverageCharge
+stripe.api_key = settings.STRIPE_SECRET_KEY
+assert stripe.api_key.startswith(("sk_test_", "rk_test_"))
+row = OverageCharge.objects.filter(subscription_id="__SUB__").order_by("-window_end").first()
+out["row"] = None if row is None else {"status": row.status, "billed_usd": str(row.billed_usd),
+  "metered_usd": str(row.metered_usd), "invoice": row.invoice_id, "error": row.error[:200]}
+inv = None
+for i in stripe.Invoice.list(subscription="__SUB__", limit=10).data:
+    if i.billing_reason == "subscription_cycle":
+        inv = i
+        break
+if inv is not None:
+    lines = stripe.Invoice.list_lines(inv.id, limit=20).data
+    out["invoice"] = {"id": inv.id, "status": inv.status, "amount_paid": inv.amount_paid,
+      "url": inv.hosted_invoice_url, "lines": [{"amount": l.amount, "description": l.description} for l in lines]}
+"""
+
+OVERAGE_CLEANUP = """
+import stripe
+from django.conf import settings
+stripe.api_key = settings.STRIPE_SECRET_KEY
+assert stripe.api_key.startswith(("sk_test_", "rk_test_"))
+stripe.test_helpers.TestClock.delete("__CLOCK__")
+out["deleted"] = "__CLOCK__"
+"""
+
+#: Usage beyond the included credit that B12 books (USD).
+OVERAGE_USD = "2.37"
+
+
+def _overage_state(run: Run, sub: str, want, seconds: int = 120) -> dict:
+    res = {}
+    for _ in range(max(1, seconds // 3)):
+        res = run.manage(snippet(OVERAGE_STATE, sub=sub))
+        if want(res):
+            break
+        time.sleep(3)
+    return res
+
+
+@register(
+    "billing",
+    "B12",
+    "Usage beyond the credit is on the renewal invoice, which is paid",
+    ("U03",),
+)
+def overage_on_renewal(s: Ctx):
+    """A Stripe test clock carries an Academic plan to its renewal: Stripe opens
+    the draft renewal, the hub adds the period's overage to it (webhook
+    ``invoice.created``), Stripe finalizes and charges the test card, and the
+    Billing page and the Stripe receipt both show the overage line."""
+    run, page = s.run, s.page
+    setup = run.manage(snippet(OVERAGE_SETUP, username=run.username, over=OVERAGE_USD))
+    clock, sub = setup["clock"], setup["subscription"]
+    try:
+        expected = min(Decimal(setup["overage_usd"]), Decimal(setup["cap_usd"]))
+        cents = int(expected * 100)
+        run.manage(snippet(OVERAGE_ADVANCE, clock=clock, to=setup["trial_end"] + 120))
+        drafted = _overage_state(
+            run, sub, lambda r: (r.get("row") or {}).get("status") == "invoiced"
+        )
+        expect(
+            (drafted.get("row") or {}).get("status") == "invoiced",
+            f"the hub did not add the overage to the renewal: {drafted.get('row')}",
+        )
+        run.manage(
+            snippet(OVERAGE_ADVANCE, clock=clock, to=setup["trial_end"] + 3 * 3600)
+        )
+        done = _overage_state(
+            run,
+            sub,
+            lambda r: (
+                (r.get("row") or {}).get("status") == "paid"
+                and (r.get("invoice") or {}).get("status") == "paid"
+            ),
+        )
+        invoice = done.get("invoice") or {}
+        line = [x for x in invoice.get("lines", []) if x["amount"] == cents]
+        expect(
+            invoice.get("status") == "paid", f"renewal invoice: {invoice.get('status')}"
+        )
+        expect(
+            line and "beyond the included credit" in (line[0]["description"] or ""),
+            f"no ${expected} overage line on the renewal: {invoice.get('lines')}",
+        )
+        expect(
+            (done.get("row") or {}).get("status") == "paid",
+            f"the hub does not show the overage paid: {done.get('row')}",
+        )
+        page.goto("/accounts/settings/billing/")
+        row = page.locator(
+            f"[data-billing-overage='paid'][data-billing-overage-usd='{expected:.2f}']"
+        )
+        shown = row.count()
+        if shown:
+            row.first.scroll_into_view_if_needed()
+        s.shot()
+        expect(shown, "the Billing page does not show the paid overage line")
+        page.goto(invoice["url"])
+        try:  # a paid hosted invoice folds its lines under a details link
+            page.get_by_text("View invoice and payment details").first.click(
+                timeout=60_000
+            )
+        except Exception:  # noqa: BLE001 - an unpaid one shows them already
+            pass
+        try:  # Stripe's hosted invoice renders its lines with JavaScript
+            page.get_by_text("beyond the included credit").first.wait_for(
+                timeout=60_000
+            )
+        except Exception:  # noqa: BLE001 - the expect below reports what was seen
+            pass
+        receipt = visible_text(page)
+        s.shot("receipt")
+        expect(
+            "beyond the included credit" in receipt,
+            "the Stripe receipt does not show the overage line",
+        )
+        s.detail = (
+            f"overage ${setup['overage_usd']} (cap ${setup['cap_usd']}) -> renewal "
+            f"{invoice['id']} line ${expected} + plan, paid ${invoice['amount_paid'] / 100:.2f}; "
+            "Billing page + Stripe receipt show the line"
+        )
+    finally:
+        run.state["overage_cleanup"] = run.manage(snippet(OVERAGE_CLEANUP, clock=clock))
 
 
 # --------------------------------------------------------------------------- #

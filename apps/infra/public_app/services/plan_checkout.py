@@ -172,7 +172,8 @@ def invoices(user, *, stripe_client, limit: int = 12) -> list[dict]:
         subscription_id = _field(
             _field(_field(invoice, "parent"), "subscription_details"), "subscription"
         ) or _field(invoice, "subscription")
-        if not subscription_id:
+        overage = (_field(_field(invoice, "metadata"), "kind") or "") == "plan_overage"
+        if not subscription_id and not overage:
             continue  # a credit pack's invoice is listed with its pack
         rows.append(
             {

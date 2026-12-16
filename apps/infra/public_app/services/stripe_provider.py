@@ -39,6 +39,7 @@ SUBSCRIPTION_EVENT_TYPES = (
     "customer.subscription.deleted",
 )
 
+INVOICE_CREATED_EVENT_TYPES = ("invoice.created",)
 INVOICE_FAILED_EVENT_TYPES = ("invoice.payment_failed",)
 INVOICE_PAID_EVENT_TYPES = ("invoice.paid", "invoice.payment_succeeded")
 CREDIT_PACK_AFTERCARE_EVENT_TYPES = (
@@ -204,24 +205,45 @@ class StripeBillingProvider:
             # any date is quoted or any product is opened (blockers 2 and 3).
             self.activate_trial_from_setup(event, row, stripe_client=client)
         elif event_type in SUBSCRIPTION_EVENT_TYPES:
-            self._confirm_activation(
-                self._sync_subscription(_field(_field(event, "data"), "object"))
+            stripe_subscription = _field(_field(event, "data"), "object")
+            self._confirm_activation(self._sync_subscription(stripe_subscription))
+            if event_type == "customer.subscription.deleted":
+                # The plan ended: its last period's overage is charged now.
+                from apps.infra.spend_app.credits import overage_billing
+
+                overage_billing.on_subscription_ended(
+                    stripe_subscription, provider=self
+                )
+        elif event_type in INVOICE_CREATED_EVENT_TYPES:
+            # A renewal invoice opens as a draft: the period that just ended
+            # is closed and its metered overage is added to it as one line.
+            from apps.infra.spend_app.credits import overage_billing
+
+            overage_billing.on_invoice_created(
+                _field(_field(event, "data"), "object"), provider=self
             )
         elif event_type in INVOICE_FAILED_EVENT_TYPES:
             # Failed payment: grace period with reminders, then read-only (no
             # new compute). Never deletes. See spend_app.services.dunning.
+            from apps.infra.spend_app.credits import overage_billing
             from apps.infra.spend_app.services import dunning
 
             dunning.on_payment_failed(event)
+            overage_billing.on_invoice_failed(_field(_field(event, "data"), "object"))
         elif event_type in INVOICE_PAID_EVENT_TYPES:
-            from apps.infra.spend_app.credits import plan_grants
+            from apps.infra.spend_app.credits import overage_billing, plan_grants
             from apps.infra.spend_app.services import dunning
 
+            invoice = _field(_field(event, "data"), "object")
             dunning.on_payment_succeeded(event)
+            # The overage on this invoice is paid; a period the renewal did not
+            # carry (finalized at once) is charged on its own invoice. This
+            # runs BEFORE the grant, which opens the next period's credit.
+            overage_billing.on_invoice_paid(invoice, provider=self)
             # One paid invoice of a monthly plan = one billing period: grant the
             # plan's included credit (idempotent by invoice id; no-op for a
             # credit pack's invoice, which has no subscription).
-            plan_grants.grant_for_invoice(_field(_field(event, "data"), "object"))
+            plan_grants.grant_for_invoice(invoice)
 
     def activate_trial_from_setup(self, event, card, *, stripe_client=None):
         """Create the trial the payment step promised, from the completed setup.

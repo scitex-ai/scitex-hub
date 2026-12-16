@@ -5,7 +5,7 @@ One automated, repeatable check that a deployed hub runs the three beta lifecycl
 | Group | Steps |
 |---|---|
 | User | U01 sign up → U02 verify e-mail → U03 sign in → U04 staff TOTP → U05 first project → U06 upgrade to Academic (Stripe TEST Checkout; first month free, included credit = SSOT, cap shown) → U07 cancel (ends at period end) → U08 delete account (data gone, credit forfeited per the Terms) |
-| Billing | B01 free monthly grant = pricing SSOT → B02 API key + first call → B03 debit per key → B04 402 when credit is used up → B05 429 when the global free budget is reached → B06 credit pack via Stripe TEST Checkout → B07 a signed Stripe event for the purchase reached the hub → B08 renewal (a signed `invoice.paid` replayed against the real subscription resets the included credit) → B09 the cancellation is on Stripe → B10 receipt → B11 unused paid balance report |
+| Billing | B01 free monthly grant = pricing SSOT → B02 API key + first call → B03 debit per key → B04 402 when credit is used up → B05 429 when the global free budget is reached → B06 credit pack via Stripe TEST Checkout → B07 a signed Stripe event for the purchase reached the hub → B08 renewal (a signed `invoice.paid` replayed against the real subscription resets the included credit) → B09 the cancellation is on Stripe → B10 receipt → B11 unused paid balance report → B12 usage beyond the included credit is a line on the renewal invoice (a Stripe test clock reaches the renewal), which is paid; Billing page and Stripe receipt show it |
 | Execution environment | E01 start → E02 run → E03 idle pause → E04 stop → E05 resume → E06 delete, resources released |
 
 Each step asserts what the user sees and saves a screenshot. A step whose prerequisite failed is recorded
