@@ -300,3 +300,17 @@ class ProjectRenameTest(TestCase):
             "/rn-owner/seri-demo/settings/",
             "seri-demo",
         )
+
+
+def test_a_reserved_route_404_is_not_looked_up_as_an_old_project_url():
+    """/api/v1/<a>/<b> looks like /<owner>/<slug> but is a route: no DB query.
+
+    Without the database (no django_db mark) any query raises, so this proves the
+    old-slug lookup stops at the reserved first segment.
+    """
+    from django.test import RequestFactory
+
+    from apps.infra.project_app.middleware_slug_redirect import renamed_location
+
+    for path in ("/api/v1/no-such-package/things", "/static/a/b.css", "/admin/x/y/"):
+        assert renamed_location(RequestFactory().get(path)) is None

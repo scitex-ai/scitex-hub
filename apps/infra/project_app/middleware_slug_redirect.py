@@ -27,6 +27,12 @@ def renamed_location(request) -> str | None:
     match = _PROJECT_PATH.match(request.path_info)
     if match is None:
         return None
+    from config.urls_helpers import RESERVED_PATHS
+
+    # A reserved first segment (/api/, /static/, /apps/, ...) is a route, never
+    # a username: its 404s are not old project URLs and must not touch the DB.
+    if match["owner"] in RESERVED_PATHS:
+        return None
     from django.contrib.auth.models import User
 
     from .models import Project, ProjectSlugHistory
