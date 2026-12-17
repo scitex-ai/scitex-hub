@@ -65,11 +65,13 @@ class ActionResult:
     def ok(self) -> bool:
         return self.data.get("ok") is not False
 
-    def for_model(self) -> str:
+    def for_model(self, budget: int | None = None) -> str:
+        """The result as the model reads it, within *budget* characters (the
+        serving destination's, else SCITEX_HUB_ASSISTANT_RESULT_CHARS)."""
         payload = dict(self.data)
         if self.open_url:
             payload["opened_for_user"] = self.open_label or self.open_url
-        return compact_json(payload, max_result_chars())
+        return compact_json(payload, budget or max_result_chars())
 
 
 def max_result_chars() -> int:
@@ -82,14 +84,21 @@ def max_result_chars() -> int:
 
 
 def _shrink(value, items: int, chars: int):
-    """Long lists keep their first ``items`` (plus a count); long strings ``chars``."""
+    """Long lists keep their first and last items with a count of those left
+    out between (a monthly series keeps its newest months); long strings
+    keep ``chars``."""
     if isinstance(value, dict):
         return {k: _shrink(v, items, chars) for k, v in value.items()}
     if isinstance(value, list):
-        kept = [_shrink(v, items, chars) for v in value[:items]]
-        if len(value) > items:
-            kept.append(f"... {len(value) - items} more not shown")
-        return kept
+        if len(value) <= items:
+            return [_shrink(v, items, chars) for v in value]
+        tail = max(1, items // 2)
+        head = items - tail
+        return [
+            *(_shrink(v, items, chars) for v in value[:head]),
+            f"... {len(value) - items} of {len(value)} items not shown ...",
+            *(_shrink(v, items, chars) for v in value[len(value) - tail :]),
+        ]
     if isinstance(value, str) and len(value) > chars:
         return value[:chars] + "..."
     return value

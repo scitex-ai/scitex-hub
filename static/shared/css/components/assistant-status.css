@@ -189,3 +189,16 @@
   border: none;
   text-align: center;
 }
+
+/* A composite step's own sub-steps under its tag (tool-tags.ts appendSubSteps). */
+.stx-shell-ai-substeps {
+  margin: 2px 0 4px 1.2em;
+  padding: 0;
+  font-size: 0.85em;
+  color: var(--text-secondary, #666);
+}
+
+.stx-shell-ai-substeps li[data-status="failed"],
+.stx-shell-ai-substeps li[data-status="timeout"] {
+  color: var(--status-error, #b42318);
+}

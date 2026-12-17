@@ -37,6 +37,8 @@ const STEP_STATUS_TEXT: Record<string, string> = {
   timeout: "timed out",
   refused: "not run (limit)",
   needs_confirmation: "waiting for your confirmation",
+  skipped: "skipped",
+  running: "running",
 };
 
 /**
@@ -61,4 +63,41 @@ export function markToolStatus(
       ? ` ${(durationMs / 1000).toFixed(1)} s`
       : "";
   tag.textContent = `${name} · ${text}${seconds}`;
+}
+
+/** One sub-step a composite operation reported (``tool_end.steps``). */
+export interface SubStep {
+  label: string;
+  seconds?: number;
+  status?: string;
+}
+
+/**
+ * The ordered sub-steps of a step (find → register → read → figures → write),
+ * as a small list right under that step's newest tag.
+ */
+export function appendSubSteps(
+  msgEl: HTMLElement,
+  name: string,
+  steps: SubStep[],
+): HTMLElement | null {
+  const tags = Array.from(
+    msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag"),
+  ).filter((tag) => tag.dataset.toolName === name);
+  const tag = tags[tags.length - 1];
+  const rows = steps.filter((s) => typeof s?.label === "string" && s.label);
+  if (!tag || !rows.length) return null;
+  const list = document.createElement("ol");
+  list.className = "stx-shell-ai-substeps";
+  for (const step of rows) {
+    const item = document.createElement("li");
+    if (step.status) item.dataset.status = step.status;
+    const status = step.status ? ` · ${STEP_STATUS_TEXT[step.status] ?? step.status}` : "";
+    const seconds =
+      typeof step.seconds === "number" ? ` ${step.seconds.toFixed(1)} s` : "";
+    item.textContent = `${step.label}${status}${seconds}`;
+    list.appendChild(item);
+  }
+  tag.insertAdjacentElement("afterend", list);
+  return list;
 }
