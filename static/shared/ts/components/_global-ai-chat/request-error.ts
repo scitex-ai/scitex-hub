@@ -54,10 +54,54 @@ export function renderErrorBody(
   errEl.appendChild(link);
 }
 
+/**
+ * Whether the request failed because the user is no longer logged in: a
+ * redirect (to the login page), 401, or a 403 that is not the endpoint's own
+ * JSON refusal (a CSRF page after the session went away).
+ */
+export function isSignedOut(resp: Response): boolean {
+  if (resp.type === "opaqueredirect" || resp.status === 401) return true;
+  if (resp.redirected && /\/auth\/login\//.test(resp.url)) return true;
+  if (resp.status !== 403) return false;
+  return !(resp.headers.get("Content-Type") ?? "").includes("application/json");
+}
+
+/** The page's translated sentence and button for a lost login. */
+function signedOutText(doc: Document): { text: string; button: string } {
+  const el = doc.querySelector<HTMLElement>("[data-ai-login-expired]");
+  return {
+    text:
+      el?.textContent?.trim() ||
+      "Your login has expired. Reload the page and log in.",
+    button: el?.dataset.reloadLabel?.trim() || "Reload",
+  };
+}
+
+/** The lost-login line with a Reload button (the page then asks to log in). */
+export function renderSignedOut(
+  errEl: HTMLElement,
+  doc: Document = document,
+  reload: () => void = () => (window.top ?? window).location.reload(),
+): void {
+  const { text, button } = signedOutText(doc);
+  errEl.textContent = text + " ";
+  errEl.dataset.signedOut = "1";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "stx-shell-ai-error-action";
+  btn.textContent = button;
+  btn.addEventListener("click", () => reload());
+  errEl.appendChild(btn);
+}
+
 export async function renderRequestError(
   errEl: HTMLElement,
   resp: Response,
 ): Promise<void> {
+  if (isSignedOut(resp)) {
+    renderSignedOut(errEl);
+    return;
+  }
   const fallback = `Request failed: ${resp.status}`;
   try {
     renderErrorBody(errEl, (await resp.json()) as ChatErrorBody, fallback);

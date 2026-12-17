@@ -71,9 +71,14 @@
                             <textarea id="stx-shell-ai-input"
                                       class="stx-shell-ai-input"
                                       {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
-                                      rows="1"
-                                      placeholder="Ask anything"
+                                      rows="4"
+                                      placeholder="{% trans 'Ask anything' %}&#10;{% trans 'Alt+A: come back here · Ctrl/⌘+U: attach a file' %}"
                                       autocomplete="off"></textarea>
+                            <button id="stx-shell-ai-attach" class="stx-shell-ai-input-btn" data-ai-attach
+                                    aria-keyshortcuts="Control+U Meta+U"
+                                    title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
                             <button id="stx-shell-ai-camera" class="stx-shell-ai-input-btn" title="Attach image">
                                 <i class="fas fa-camera"></i>
                             </button>

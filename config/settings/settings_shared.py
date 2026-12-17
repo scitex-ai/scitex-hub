@@ -398,24 +398,21 @@ try:
     # under WSL2 where a closed port may hang rather than refuse.
     _r = _redis.from_url(REDIS_URL, socket_connect_timeout=0.5, socket_timeout=0.5)
     _r.ping()
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": REDIS_URL,
-            "KEY_PREFIX": "scitex_hub",
-            "TIMEOUT": 3600,
-        }
-    }
-    SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-    SESSION_CACHE_ALIAS = "default"
+    _redis_ok = True
 except (ImportError, Exception):
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-            "LOCATION": "cache_table",
-        }
-    }
-    SESSION_ENGINE = "django.contrib.sessions.backends.db"
+    _redis_ok = False
+
+# Sessions persist in the database (cached_db); the Redis accelerator has its
+# own database, so a default-cache clear() signs nobody out (_session_store).
+from ._session_store import SESSIONS_CACHE_ALIAS, cache_and_session_settings  # noqa: E402
+
+_sessions_url = _getenv_alias("SCITEX_HUB_REDIS_SESSIONS_URL", "")
+CACHES, SESSION_ENGINE = cache_and_session_settings(
+    REDIS_URL,
+    _redis_ok,
+    authenticated_redis_url(_sessions_url) if _sessions_url else "",
+)
+SESSION_CACHE_ALIAS = SESSIONS_CACHE_ALIAS
 
 SESSION_COOKIE_AGE = 86400
 #: A sign-in with "Remember me" ticked lasts this long (14 days), instead of

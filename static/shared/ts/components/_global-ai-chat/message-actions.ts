@@ -35,48 +35,54 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** The page's UI language ("ja", "en", ...), as Django rendered `<html lang>`. */
-export function pageLanguage(doc: Document = document): string {
-  return (doc.documentElement.lang || "en").toLowerCase().split("-")[0];
+export interface CopyWords {
+  copy: string;
+  copied: string;
+  failed: string;
 }
 
-const COPY_WORDS: Record<
-  string,
-  { label: string; title: string; copied: string; fallback: string }
-> = {
-  en: {
-    label: "Copy",
-    title: "Copy this answer",
-    copied: "Copied",
-    fallback: "Select the text to copy",
-  },
-  ja: {
-    label: "コピー",
-    title: "この回答をコピー",
-    copied: "コピーしました",
-    fallback: "テキストを選択してコピーしてください",
-  },
-};
+/**
+ * The copy words in the user's language, from the i18n catalogue (rendered
+ * into templates/chat/partials/assistant_status.html).
+ */
+export function copyWords(doc: Document = document): CopyWords {
+  const el = doc.querySelector<HTMLElement>("[data-ai-copy-words]");
+  return {
+    copy: el?.dataset.copy || "Copy",
+    copied: el?.dataset.copied || "Copied",
+    failed: el?.dataset.copyFailed || "Select the text to copy",
+  };
+}
 
-/** A "Copy" button under one answer; copies the answer as written. */
+const COPY_ICON = "fas fa-copy";
+const COPIED_ICON = "fas fa-check";
+
+function setCopyState(button: HTMLButtonElement, icon: string, label: string): void {
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  const glyph = button.querySelector("i");
+  if (glyph) glyph.className = icon;
+}
+
+/**
+ * A copy icon in the answer's corner (shown on hover); copies the answer as
+ * written. Right-click on the answer offers the same (message-context-menu.ts).
+ */
 export function appendCopyButton(msgEl: HTMLElement, text: string): void {
   if (!text.trim() || msgEl.querySelector(":scope > .stx-shell-ai-msg-copy")) return;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "stx-shell-ai-msg-copy";
   button.dataset.copyAnswer = "";
-  const words = COPY_WORDS[pageLanguage()] ?? COPY_WORDS.en;
-  const label = words.label;
-  button.textContent = label;
-  button.title = words.title;
+  button.appendChild(document.createElement("i")).setAttribute("aria-hidden", "true");
+  const words = copyWords();
+  setCopyState(button, COPY_ICON, words.copy);
   button.addEventListener("click", async () => {
     const copied = await copyText(text);
-    button.textContent = copied ? words.copied : words.fallback;
-    setTimeout(() => {
-      button.textContent = label;
-    }, 1600);
+    setCopyState(button, copied ? COPIED_ICON : COPY_ICON, copied ? words.copied : words.failed);
+    setTimeout(() => setCopyState(button, COPY_ICON, words.copy), 1600);
   });
-  msgEl.appendChild(button);
+  msgEl.prepend(button);
 }
 
 /** Open an app page for the user: the page beside the panel, or this tab. */

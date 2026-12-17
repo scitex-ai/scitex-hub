@@ -37,3 +37,25 @@ export async function execBashCommand(
 
   return { text, returncode: d.returncode };
 }
+
+/**
+ * Run *command* for the pane and write the outcome into a new message made by
+ * *createMsgEl* (output as preformatted text, or the error). Returns the text
+ * shown, or ``null`` on error.
+ */
+export async function runBashInto(
+  command: string,
+  projectSlug: string | null,
+  csrfToken: string,
+  createMsgEl: (role: "assistant" | "error") => HTMLElement,
+): Promise<string | null> {
+  try {
+    const { text } = await execBashCommand(command, projectSlug, csrfToken);
+    const outEl = createMsgEl("assistant");
+    outEl.innerHTML = `<pre style="margin:0;white-space:pre-wrap;font-family:monospace">${text}</pre>`;
+    return text;
+  } catch (err) {
+    createMsgEl("error").textContent = `Bash error: ${err}`;
+    return null;
+  }
+}
