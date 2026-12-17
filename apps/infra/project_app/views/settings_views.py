@@ -27,6 +27,35 @@ def _collaborator_cap_message(project) -> str:
     return ""
 
 
+def _rename(request, project, new_name):
+    """Rename from the General form; a redirect to answer with, or None."""
+    from apps.infra.project_app.services import project_rename
+
+    here = ("project_app:settings", project.owner.username, project.slug)
+    if not project_rename.may_rename(request.user, project):
+        messages.error(request, _("Only the owner or staff may rename a project."))
+        return redirect(here[0], username=here[1], slug=here[2])
+    moves = project_rename.slug_for(new_name) != project.slug
+    if moves and request.POST.get("rename_confirmed") != "1":
+        messages.error(request, _("Confirm the rename to change the project's URL."))
+        return redirect(here[0], username=here[1], slug=here[2])
+    try:
+        result = project_rename.rename_project(project, new_name, request.user)
+    except (project_rename.RenameRefused, project_rename.RenameFailed) as exc:
+        messages.error(request, str(exc))
+        return redirect(here[0], username=here[1], slug=here[2])
+    if result["old_slug"] != result["slug"]:
+        messages.success(
+            request,
+            _("Renamed. The old URL /%(old)s/ now redirects here.")
+            % {"old": f"{project.owner.username}/{result['old_slug']}"},
+        )
+        return redirect(
+            "project_app:settings", username=project.owner.username, slug=project.slug
+        )
+    return None
+
+
 @login_required
 def project_settings(request, username, slug):
     """GitHub-style repository settings page"""
@@ -69,9 +98,15 @@ def project_settings(request, username, slug):
             if not is_valid:
                 messages.error(request, error_message)
                 return redirect("project_app:settings", username=username, slug=slug)
-            project.name = new_name
             project.description = request.POST.get("description", "").strip()
-            project.save()
+            project.save(update_fields=["description", "updated_at"])
+            if new_name != project.name:
+                # A real rename: URL, Gitea repository and directory move
+                # together (services/project_rename.py). A changed URL is
+                # confirmed in the page first (settings.ts), and checked here.
+                renamed = _rename(request, project, new_name)
+                if renamed is not None:
+                    return renamed
             messages.success(request, "General settings updated successfully")
 
         elif action == "update_visibility":

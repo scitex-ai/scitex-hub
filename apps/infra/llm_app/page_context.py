@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 
 MAX_PATH = 200
 MAX_TITLE = 120
+#: Tabs and buttons of the page the panel reads from it (``page_controls``).
+MAX_CONTROLS = 20
+MAX_CONTROL = 40
 #: Actions of the current page given to the model (the answer names three).
 MAX_ACTIONS = 6
 #: Characters of the guide system text; a budget, not a target.
@@ -39,11 +42,15 @@ GUIDE_RULES = """How to answer:
 - If they ask how to do one thing from the list: at most three short numbered steps, then stop.
 - Otherwise: answer briefly, in a few sentences.
 - Plain sentences only: no tables, no headings, no code formatting, no web addresses or paths, no names of tools, functions or commands.
-- Name only what is in the list above or the other apps; never invent buttons or features. You are not told where controls are on the page: do not name an icon, button, sidebar or menu; refer to an action by its title. Say so when an action is in another app. If you do not know, say so in one line."""
+- Name only what is in the list above, the page's controls listed above, or the other apps; never invent tabs, buttons or features. Do not name any tab, button, icon, sidebar or menu that is not in those lists; refer to an action by its title. Say so when an action is in another app. If you do not know, say so in one line."""
 
 ACT_RULE = (
     "- You can act for the user with your tools; ask before anything that "
-    "changes or deletes their data."
+    "changes or deletes their data.\n"
+    "- Exception to plain sentences: when a tool returns a link to a page or "
+    "file, give it as a Markdown link to exactly the address returned, with "
+    "link text in the user's language that says what it is; never a bare path "
+    "or a placeholder."
 )
 NO_ACT_RULE = (
     "- You cannot click or change anything yourself; you explain how the user does it."
@@ -67,8 +74,23 @@ def _page_name(title: str, fallback: str) -> str:
     parts = [title]
     for separator in _TITLE_SEPARATORS:
         parts = [piece for part in parts for piece in part.split(separator)]
-    kept = [p.strip() for p in parts if p.strip() and p.strip().lower() not in _SITE_NAMES]
+    kept = [
+        p.strip() for p in parts if p.strip() and p.strip().lower() not in _SITE_NAMES
+    ]
     return " · ".join(kept[:2]) or fallback
+
+
+def page_controls(context: dict) -> list[str]:
+    """The tab and button labels the page shows, as the panel read them."""
+    raw = context.get("page_controls")
+    if not isinstance(raw, (list, tuple)):
+        return []
+    labels = []
+    for value in raw[: MAX_CONTROLS * 2]:
+        label = _clean(value, MAX_CONTROL)
+        if label and label not in labels:
+            labels.append(label)
+    return labels[:MAX_CONTROLS]
 
 
 def guide_parts(path: str) -> tuple:
@@ -90,12 +112,42 @@ def guide_parts(path: str) -> tuple:
     return label, actions[:MAX_ACTIONS], others
 
 
-def guide_prompt(context: dict, *, can_act: bool = False) -> str:
-    """The whole system text for the agent panel; empty without ``ctx_path``."""
+#: Interface languages named in the system text (others are named by code).
+LANGUAGE_NAMES = {"ja": "Japanese", "en": "English"}
+
+
+def language_line(language: str | None) -> str:
+    """Which language to answer in: the user's interface language (rehearsal 5:
+    a model answered a Japanese user in English after a tool ran)."""
+    code = (language or "").split("-")[0].lower()
+    if not code:
+        return ""
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"The user's interface language is {name}. Answer in {name} unless the "
+        "user writes to you in another language."
+    )
+
+
+def guide_prompt(
+    context: dict,
+    *,
+    can_act: bool = False,
+    language: str | None = None,
+    tools_listed: bool = False,
+) -> str:
+    """The whole system text for the agent panel; empty without ``ctx_path``.
+
+    ``tools_listed``: the page's app offers its own steps as tools (listed
+    after this text), so the page's declared actions are not listed again;
+    they are the app's manual screens, not what the assistant does.
+    """
     path = _clean(context.get("ctx_path"), MAX_PATH)
     if not path.startswith("/"):
         return ""
     label, actions, others = guide_parts(path)
+    if tools_listed:
+        actions = []
     name = _page_name(_clean(context.get("ctx_title"), MAX_TITLE), label or "SciTeX")
     where = (
         name if not label or label.lower() in name.lower() else f"{name}, in {label}"
@@ -105,7 +157,14 @@ def guide_prompt(context: dict, *, can_act: bool = False) -> str:
         "user is looking at. Be brief and friendly.",
         f"The user is on: {where}.",
     ]
-    if actions:
+    if language_line(language):
+        lines.append(language_line(language))
+    if tools_listed:
+        lines.append(
+            "What the user can do on this page is the list of things you can do "
+            "with your tools, given below."
+        )
+    elif actions:
         lines.append("What the user can do on this page:")
         lines.extend(
             f"{n}. {title}: {text}" if text else f"{n}. {title}"
@@ -113,7 +172,15 @@ def guide_prompt(context: dict, *, can_act: bool = False) -> str:
         )
     else:
         lines.append("This page has no listed actions; suggest one of the other apps.")
-    if others:
+    controls = page_controls(context)
+    if controls:
+        lines.append(
+            "Tabs and buttons on this page (the only ones you may name): "
+            + ", ".join(f"「{label}」" for label in controls)
+            + "."
+        )
+    if others and not tools_listed:
+        # On an app page with its own steps, other apps are not offered.
         lines.append("Other apps: " + ", ".join(others) + ".")
     lines.append(GUIDE_RULES)
     lines.append(ACT_RULE if can_act else NO_ACT_RULE)

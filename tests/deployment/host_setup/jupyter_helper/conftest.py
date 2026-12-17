@@ -199,3 +199,22 @@ class Host:
 @pytest.fixture
 def host(tmp_path):
     return Host(tmp_path)
+
+
+@pytest.fixture
+def uid_is_a_group():
+    """Skip unless the test's own uid is also one of its group ids.
+
+    The helper gives a job's files to the job uid's same-numbered group
+    (``os.fchown(fd, -1, uid)``), as useradd's user-private groups do. Here the
+    job uid is the test's own uid, and a non-root process may only chown to a
+    group it belongs to. That holds on CI and most workstations (uid 1000, group
+    1000), but not on hosts whose accounts share one primary group (e.g. HPC
+    centres), where those chowns fail with EPERM.
+    """
+    if ME not in os.getgroups() and ME != os.getegid():
+        pytest.skip(
+            f"uid {ME} is not one of this account's group ids; the helper chowns "
+            "job files to the job uid's same-numbered group, which only root or a "
+            "member may do"
+        )

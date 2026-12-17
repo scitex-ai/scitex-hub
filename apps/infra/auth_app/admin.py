@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 
 from .models import (
     AccountSwitchEvent,
+    ConnectorClient,
     EmailVerification,
     LoginHistory,
     MailDeliveryAttempt,
@@ -189,3 +190,57 @@ class AccountSwitchEventAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.action(
+    description="Revoke: delete the client and every token it holds",
+    permissions=("delete",),
+)
+def revoke_connector_clients(modeladmin, request, queryset):
+    count = 0
+    for client in queryset.select_related("application"):
+        client.application.delete()  # cascades tokens, grants and the row
+        count += 1
+    modeladmin.message_user(request, f"Revoked {count} connector client(s).")
+
+
+@admin.register(ConnectorClient)
+class ConnectorClientAdmin(admin.ModelAdmin):
+    """Staff list and revoke self-registered MCP connector clients."""
+
+    list_display = (
+        "client_name",
+        "client_id",
+        "redirect_host_list",
+        "registered_ip",
+        "registered_at",
+        "last_used_at",
+    )
+    search_fields = ("application__name", "application__client_id", "registered_ip")
+    date_hierarchy = "registered_at"
+    actions = (revoke_connector_clients,)
+    readonly_fields = ("application", "registered_ip", "registered_at", "last_used_at")
+
+    @admin.display(description="Client name")
+    def client_name(self, obj):
+        return obj.application.name
+
+    @admin.display(description="Client id")
+    def client_id(self, obj):
+        return obj.application.client_id
+
+    @admin.display(description="Redirect hosts")
+    def redirect_host_list(self, obj):
+        return ", ".join(obj.redirect_hosts)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def delete_model(self, request, obj):
+        obj.application.delete()
+
+    def delete_queryset(self, request, queryset):
+        revoke_connector_clients(self, request, queryset)

@@ -16,14 +16,21 @@ same SDK machinery, admitted by an explicit ref because it lives in Hub source
 
 from __future__ import annotations
 
+#: The hosted MCP that always asks for a credential: a remote connector
+#: (Claude custom connector, ChatGPT app) points here, so its first request is
+#: answered by the 401 challenge that starts OAuth sign-in instead of the
+#: anonymous public-tier session ``/api/v1/mcp`` grants.
+MCP_AUTH_ROUTE = "api/v1/mcp/auth"
 
-def mcp_endpoint():
+
+def mcp_endpoint(*, anonymous=None, resource_metadata_url=None):
     """The hosted MCP endpoint over the Hub dock and every admitted leaf.
 
     Hosted MCP for ordinary user keys at ``/api/v1/mcp`` serves the same
     admitted operations as tools, filtered by the caller's scopes and tier
     (API contract v1 section 11), authenticated by ``SCITEX_API_CALLER``.
     The operator-only ``/mcp`` in ``config/asgi.py`` stays until it is retired.
+    ``anonymous`` and ``resource_metadata_url`` default to the settings.
     """
     from django.conf import settings
     from scitex_sdk.app.api_mcp_http import HostedMcp
@@ -34,28 +41,55 @@ def mcp_endpoint():
     return HostedMcp(
         [plugin for _ref, plugin in admitted_plugins([HUB_REF]) + admitted_plugins()],
         tool_tiers=getattr(settings, "SCITEX_API_MCP_TOOL_TIERS", None),
-        anonymous=bool(getattr(settings, "SCITEX_API_MCP_ANONYMOUS", False)),
-        resource_metadata_url=getattr(
-            settings, "SCITEX_API_MCP_RESOURCE_METADATA_URL", None
-        ),
+        anonymous=bool(getattr(settings, "SCITEX_API_MCP_ANONYMOUS", False))
+        if anonymous is None
+        else anonymous,
+        resource_metadata_url=resource_metadata_url
+        or getattr(settings, "SCITEX_API_MCP_RESOURCE_METADATA_URL", None),
         allowed_origins=tuple(
             getattr(settings, "SCITEX_API_MCP_ALLOWED_ORIGINS", ()) or ()
         ),
     )
 
 
-def v1_urlpatterns(endpoint=None) -> list:
-    """Hosted MCP, then the Hub dock, then every admitted leaf (no catch-all).
+def mcp_auth_endpoint():
+    """The credential-only hosted MCP of :data:`MCP_AUTH_ROUTE`.
 
-    ``endpoint`` defaults to a fresh :func:`mcp_endpoint`.
+    Its 401 challenge names the RFC 9728 document of that route
+    (``SCITEX_API_MCP_AUTH_RESOURCE_METADATA_URL``), from which a connector
+    finds the Hub's OAuth authorization server.
     """
-    from scitex_sdk.app.api_mcp_http import mcp_urlpattern
+    from django.conf import settings
+
+    return mcp_endpoint(
+        anonymous=False,
+        resource_metadata_url=getattr(
+            settings, "SCITEX_API_MCP_AUTH_RESOURCE_METADATA_URL", None
+        ),
+    )
+
+
+def v1_urlpatterns(endpoint=None, auth_endpoint=None) -> list:
+    """Hosted MCP (both routes), the Hub dock, every admitted leaf (no catch-all).
+
+    ``endpoint`` and ``auth_endpoint`` default to a fresh :func:`mcp_endpoint`
+    and :func:`mcp_auth_endpoint`.
+    """
+    from django.urls import path
+    from scitex_sdk.app.api_mcp_http import mcp_urlpattern, mcp_view
     from scitex_sdk.app.api_serve import api_urlpatterns
 
     from apps.infra.hub_api import HUB_REF
 
     return (
-        [mcp_urlpattern(endpoint=endpoint or mcp_endpoint())]
+        [
+            path(
+                MCP_AUTH_ROUTE,
+                mcp_view(endpoint=auth_endpoint or mcp_auth_endpoint()),
+                name="api-mcp-auth",
+            ),
+            mcp_urlpattern(endpoint=endpoint or mcp_endpoint()),
+        ]
         + api_urlpatterns(refs=[HUB_REF], catch_all=False)
         + api_urlpatterns(catch_all=False)
     )

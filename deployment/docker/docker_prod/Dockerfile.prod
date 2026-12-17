@@ -53,7 +53,7 @@ RUN apk add --no-cache ca-certificates curl \
 # daemon version exactly, otherwise munge authentication fails.
 # This stage almost never changes (only on cluster SLURM upgrades).
 
-FROM python:3.11-slim-bookworm AS slurm-builder
+FROM python:3.12-slim-bookworm AS slurm-builder
 
 # Controller is slurmctld 23.11.4 on compute-01; a client newer than the
 # controller is unsupported. Override with --build-arg SLURM_VERSION=...
@@ -85,7 +85,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Used for container job submission on the NAS/HPC cluster.
 # Pre-built .deb — fast to install, rarely changes.
 
-FROM python:3.11-slim-bookworm AS apptainer-builder
+FROM python:3.12-slim-bookworm AS apptainer-builder
 
 ARG APPTAINER_VERSION=1.3.4
 
@@ -129,7 +129,7 @@ RUN chmod 755 /usr/local/bin/yq
 # cmake and a toolchain and the runtime stage deliberately carries neither.
 # Only /opt/whisper is copied forward.
 
-FROM python:3.11-slim-bookworm AS whisper-builder
+FROM python:3.12-slim-bookworm AS whisper-builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         cmake build-essential git wget ca-certificates \
@@ -194,7 +194,7 @@ RUN npm install -g @mermaid-js/mermaid-cli
 # Why uv instead of pip?
 #   10-50x faster resolution and install. Critical for Layer A/B rebuilds.
 
-FROM python:3.11-slim-bookworm AS python-builder
+FROM python:3.12-slim-bookworm AS python-builder
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -346,7 +346,12 @@ RUN --mount=type=cache,target=/root/.cache/ms-playwright \
 # ============================================
 # Cherry-picks from all builder stages. Only runtime deps, no compilers.
 
-FROM python:3.11-slim-bookworm AS runtime
+# Python 3.12 (2026-12-16): the series CI's pull-request suite runs on. On 3.11
+# the same pyproject resolved Django 5.2 while CI tested Django 6, and a notice
+# broadcast written against the Django 6 mail API failed for every production
+# recipient. Django itself is pinned exactly in Layer C0 below. Every builder
+# stage uses the same base so compiled site-packages match this interpreter.
+FROM python:3.12-slim-bookworm AS runtime
 COPY --from=storage-tools-builder /out/fclones /usr/local/bin/fclones
 
 LABEL maintainer="ywatanabe@scitex.ai"
@@ -465,7 +470,7 @@ RUN sed -i 's/main/main contrib/g' /etc/apt/sources.list.d/debian.sources 2>/dev
 # Production image-only services must not let the application user replace the
 # dependency graph verified below. Keep packages root-owned; root-init grants
 # write access only when an explicit editable/development mode is selected.
-COPY --from=python-builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=python-builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=python-builder /usr/local/bin /usr/local/bin
 COPY --from=python-builder /root/.cache/ms-playwright* /root/.cache/
 
@@ -536,8 +541,11 @@ RUN useradd -m -u 1000 scitex && \
 # --- Pinned Python extras (rarely change, cache-friendly) ---
 # These are fixed-version PyPI packages with no dependency on app source code.
 # Placed before COPY . . so they stay cached across deploys.
+# daphne 4.2.3 (2026-12-16): the version releases 12 and 13 actually shipped.
+# The old ==4.1.2 here was below the pyproject floor (daphne>=4.2.2), so the
+# ".[all]" layer replaced it on every build and the pin described nothing.
 COPY --from=python-builder /usr/local/bin/uv /usr/local/bin/uv
-RUN uv pip install --system --no-cache daphne==4.1.2 psycopg2-binary
+RUN uv pip install --system --no-cache daphne==4.2.3 psycopg2-binary
 
 # Local file: npm dependencies require the release-matched sibling sources.
 # Install the complete frontend graph only after source and final Python wheels.
@@ -639,6 +647,10 @@ RUN python -c "from importlib.resources import files; p = files('scitex_hub').jo
 #   18 png + 56 csv + 1 npz), stackplot_ys.csv among them, and no member name
 #   containing a glob star, in the artifact this line installs.
 RUN uv pip install --system --no-cache \
+    # Django 6.0.11 (2026-12-16): the version CI's Python 3.12 suite resolves
+    # from the pyproject floor (Django>=5.2.11). Exact here so a release night
+    # cannot pick up a Django published minutes earlier. Bump deliberately.
+    "Django==6.0.11" \
     # 0.36.0 (2026-10-09): FigRecipe leaf-move pilot
     # (card hub-figrecipe-leaf-move-20261009). First release carrying the
     # leaf-owned SDK Django surface the hub adapter prefers:
@@ -728,7 +740,10 @@ RUN uv pip install --system --no-cache \
     # 2.52.9 (2026-12-16, release 10, scitex-writer PR #715): figure and
     # table thumbnails load under /apps/writer/ (the list returned the
     # mounted path, which the client prefixed again -> 404).
-    "scitex-writer==2.52.9" \
+    # 2.53.1 (2026-12-17, release 14): Japanese compile path and the magazine
+    # layout profile (writer #718/#719); the wheel carries the article
+    # example's data and figure that 2.53.0's wheel lacked.
+    "scitex-writer==2.53.1" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
@@ -755,10 +770,18 @@ RUN uv pip install --system --no-cache \
     # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
     # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
     # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
-    "scitex-template==0.7.8" \
+    # 0.7.13 (2026-12-17, release 14): a timed-out starter run keeps the tail
+    # of its output, so a stalled first-project run shows where it stopped.
+    "scitex-template==0.7.13" \
+    # 0.8.1 (2026-12-17, release 14): a session start no longer calls
+    # os.sync() (pyproject floor >=0.8.1, hub #1630). Exact here so the
+    # starter run's session code is the version the release was checked on.
+    "scitex-session==0.8.1" \
     # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
     # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
-    "scitex-hpc[all]==0.10.1" \
+    # 0.10.2 (2026-12-17, release 14): Grid Engine reports a qdel'd job as
+    # cancelled, not failed.
+    "scitex-hpc[all]==0.10.2" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
@@ -875,6 +898,31 @@ RUN pdflatex --version && \
     test -s "$WHISPER_MODELS_DIR/ggml-base.bin" && \
     ffmpeg -version > /dev/null && \
     echo "✅ Production image verified"
+
+# Japanese manuscripts (operator decision, 2026-12-17): compile a tiny Japanese
+# document with each engine Writer offers, or fail the build. The packages are
+# in writer-compile-tools.apt; this block is identical in docker_dev/Dockerfile.
+RUN ja="$(mktemp -d)" && cd "$ja" && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{CJKutf8}' \
+        '\begin{document}' '\begin{CJK}{UTF8}{min}日本語のテスト\end{CJK}' \
+        '\end{document}' > ja-pdflatex.tex && \
+    { pdflatex -interaction=nonstopmode -halt-on-error ja-pdflatex.tex > /dev/null \
+        || { tail -40 ja-pdflatex.log; exit 1; }; } && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{xeCJK}' \
+        '\setCJKmainfont{IPAexMincho}' '\begin{document}' '日本語のテスト' \
+        '\end{document}' > ja-xelatex.tex && \
+    { xelatex -interaction=nonstopmode -halt-on-error ja-xelatex.tex > /dev/null \
+        || { tail -40 ja-xelatex.log; exit 1; }; } && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{fontspec}' \
+        '\setmainfont{Noto Serif CJK JP}' '\setsansfont{Noto Sans CJK JP}' \
+        '\XeTeXlinebreaklocale "ja"' '\begin{document}' \
+        '日本語のテスト。{\bfseries 太字}と{\sffamily\bfseries 見出し}。' \
+        '\end{document}' > ja-noto.tex && \
+    { xelatex -interaction=nonstopmode -halt-on-error ja-noto.tex > /dev/null \
+        || { tail -40 ja-noto.log; exit 1; }; } && \
+    test -s ja-pdflatex.pdf && test -s ja-xelatex.pdf && test -s ja-noto.pdf && \
+    cd / && rm -rf "$ja" && \
+    echo "✅ Japanese TeX verified (pdflatex + CJKutf8, xelatex + xeCJK, xelatex + Noto CJK JP)"
 
 # Writer/template import smoke test (2026-07-08 visitor-pool outage):
 # `import scitex_writer.writer` exercises the exact import chain the

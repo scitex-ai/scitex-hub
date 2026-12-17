@@ -1,0 +1,213 @@
+"""The managed assistant's turn: messages, page/project context, confirmations.
+
+Split out of views/chat.py (size); chat.py re-exports every name here.
+"""
+
+from asgiref.sync import sync_to_async
+from django.http import JsonResponse
+from django.utils import translation
+
+from apps.infra.llm_app.assistant.actions import (
+    ActionContext,
+    actions_for,
+    resolve_project,
+)
+from apps.infra.llm_app.assistant.fallback import Serving, serving_events
+from apps.infra.llm_app.assistant.turn import (
+    actions_prompt,
+    assistant_events,
+    identity_line,
+    model_switch_note,
+)
+from apps.infra.llm_app.views.chat_prompt import (
+    _build_system_prompt,
+    _history_messages,
+    _inject_project_root,
+    is_guide,
+    request_context,
+)
+from apps.infra.llm_app.views.sse_utils import build_multimodal_user_msg
+
+
+async def _chat_messages(
+    data: dict, user, *, can_act: bool, entry=None, actions=()
+) -> list[dict]:
+    """System text, the prior turns, then the new message; the size is logged.
+
+    On a managed destination (``entry``) the text starts with who the
+    assistant is (that destination) and ends with the app actions it may run.
+    """
+    from apps.infra.llm_app.page_context import log_system_text
+
+    context = request_context(data)
+    # Off the event loop: an app's page context may read the database.
+    system_prompt = await sync_to_async(_build_system_prompt)(
+        context,
+        user,
+        can_act=can_act or bool(actions),
+        # The answer follows the user's interface language; the app's own
+        # steps (the tools) replace the page's declared actions in the guide.
+        language=translation.get_language(),
+        tools_listed=entry is not None and any(a.operation for a in actions),
+    )
+    if can_act:
+        system_prompt = await _inject_project_root(
+            system_prompt, user, context.get("project_slug", "")
+        )
+    if entry is not None:
+        system_prompt = "\n\n".join(
+            part
+            for part in (identity_line(entry), system_prompt, actions_prompt(actions))
+            if part
+        )
+    log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
+    # The user switched the AI model mid-conversation: the history is kept and
+    # the new model is told so once, before the new message.
+    switched = (
+        [{"role": "system", "content": model_switch_note(entry)}]
+        if entry is not None and data.get("model_switched") is True
+        else []
+    )
+    return [
+        {"role": "system", "content": system_prompt},
+        # Trimmed (oldest first) to the budget of the destination serving
+        # this turn: a fallback trims, the return sends everything again.
+        *_history_messages(
+            data.get("history"),
+            budget_tokens=entry.history_budget() if entry is not None else None,
+        ),
+        *switched,
+        build_multimodal_user_msg(
+            data.get("prompt", "").strip(), data.get("attachments", [])
+        ),
+    ]
+
+
+def _action_context(request, context: dict) -> ActionContext:
+    """The asking user, their selected project (owned only) and the page."""
+    from urllib.parse import parse_qs, urlsplit
+
+    page = context.get("ctx_path") or context.get("page") or ""
+    page = page if isinstance(page, str) else ""
+    ref = context.get("project_slug")
+    if not ref and page:
+        ref = (parse_qs(urlsplit(page).query).get("project") or [""])[0]
+    project = resolve_project(request.user, ref) if ref else None
+    return ActionContext(request=request, user=request.user, project=project, page=page)
+
+
+#: How long a destructive call waits for the user's Confirm in the pane.
+CONFIRM_WINDOW_SECONDS = 600
+
+
+def _confirmed_call(ctx: ActionContext, token: object, actions: list):
+    """The destructive call this user confirms with ``token``; runs at most once.
+
+    Only a call stored for the same user and project within the window, whose
+    action is still offered on this page, is returned.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.infra.llm_app.models import AssistantStep
+
+    if not isinstance(token, str) or not 16 <= len(token) <= 64:
+        return None
+    step = AssistantStep.objects.filter(
+        user=ctx.user,
+        confirm_token=token,
+        status="needs_confirmation",
+        project_ref=ctx.project_ref,
+        created_at__gte=timezone.now() - timedelta(seconds=CONFIRM_WINDOW_SECONDS),
+    ).first()
+    action = next((a for a in actions if step and a.name == step.name), None)
+    if action is None:
+        return None
+    claimed = AssistantStep.objects.filter(
+        pk=step.pk, status="needs_confirmation"
+    ).update(status="confirmed")
+    return (action, step.arguments) if claimed else None
+
+
+async def _managed_turn(request, data: dict, entry):
+    """Messages and events of one managed-assistant turn (actions included).
+
+    While *entry*'s endpoint is down the turn waits for it ("switching" line)
+    or, past its window, its fallback serves the turn and the answer starts
+    with one neutral line saying so.
+    """
+    return _turn_events(request, data, entry)
+
+
+async def _turn_events(request, data: dict, entry):
+    note = None
+    async for item in serving_events(entry, request.user, translation.get_language()):
+        if isinstance(item, Serving):
+            entry, note = item.entry, item.note
+        else:
+            yield item
+    if entry is None:
+        # Down past its window, no fallback: one plain line, nothing sent out.
+        yield {"type": "chunk", "text": note}
+        return
+    ctx = await sync_to_async(_action_context)(request, request_context(data))
+    actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
+    confirmed = None
+    if actions and data.get("confirm_token"):
+        confirmed = await sync_to_async(_confirmed_call)(
+            ctx, data.get("confirm_token"), actions
+        )
+    messages = await _chat_messages(
+        data, request.user, can_act=False, entry=entry, actions=actions
+    )
+    events = assistant_events(
+        entry,
+        messages,
+        ctx=ctx,
+        actions=actions,
+        confirmed=confirmed,
+        language=translation.get_language(),
+    )
+    async for event in events if note is None else _noted(note, events):
+        yield event
+
+
+async def _noted(note: str, events):
+    """*events* after one neutral line (the fallback served this turn)."""
+    yield {"type": "chunk", "text": f"*{note}*\n\n"}
+    async for event in events:
+        yield event
+
+
+async def _managed_answer(request, data: dict, entry) -> JsonResponse:
+    """The non-streamed managed turn: the text, the actions run, pages opened."""
+    chunks, tools_used, opened, steps, confirmations = [], [], [], [], []
+    async for event in await _managed_turn(request, data, entry):
+        if event["type"] == "error":
+            body = {k: v for k, v in event.items() if k != "type"}
+            status = 429 if event.get("category") == "rate_limited" else 502
+            return JsonResponse({"success": False, **body}, status=status)
+        if event["type"] == "chunk":
+            chunks.append(event["text"])
+        elif event["type"] == "tool_start":
+            tools_used.append(event["name"])
+        elif event["type"] == "tool_end":
+            steps.append({k: v for k, v in event.items() if k != "type"})
+        elif event["type"] == "confirm":
+            confirmations.append({k: v for k, v in event.items() if k != "type"})
+        elif event["type"] == "open":
+            opened.append({"url": event["url"], "label": event["label"]})
+    return JsonResponse(
+        {
+            "success": True,
+            "text": "".join(chunks),
+            "tools_used": tools_used,
+            "steps": steps,
+            "confirmations": confirmations,
+            "opened": opened,
+        }
+    )
+
+
+# EOF

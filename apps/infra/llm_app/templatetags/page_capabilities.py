@@ -10,6 +10,8 @@ actions gets the first apps of the site instead. The rows are the same ones
 
 from __future__ import annotations
 
+import logging
+
 from django import template
 from django.utils.translation import gettext as _
 
@@ -27,12 +29,43 @@ def how_do_i(title: str) -> str:
     return _("How do I %(task)s?") % {"task": task}
 
 
+def _selected_project(request, path: str) -> str:
+    """``owner/slug`` of the user's own project the page shows, or "".
+
+    The page's own ``?project=``; the agent panel's chat frame passes the
+    page path without its query and names the project in its own ``project``
+    parameter (``_site-dock/chat-float.ts`` ``embedUrl``).
+    """
+    from urllib.parse import parse_qs, urlsplit
+
+    from apps.infra.llm_app.assistant.actions import resolve_project
+
+    user = getattr(request, "user", None)
+    if not getattr(user, "is_authenticated", False):
+        return ""
+    ref = (parse_qs(urlsplit(path).query).get("project") or [""])[0]
+    ref = ref or str(request.GET.get("project") or "")
+    project = resolve_project(user, ref) if ref else None
+    return f"{project.owner.username}/{project.slug}" if project else ""
+
+
 def capability_context(request) -> dict:
     if request is None:
         return {"capability_actions": [], "capability_apps": []}
     path = str(request.GET.get("ctx_path") or request.path)[:200]
+    from apps.infra.llm_app.assistant.app_operations import operation_starters
+
+    # An opted-in app page offers its own operations as cards the AI runs.
+    try:
+        actions = operation_starters(
+            path, user=request.user, project_ref=_selected_project(request, path)
+        )
+    except Exception:  # noqa: BLE001 - the welcome pane must render regardless
+        logging.getLogger(__name__).exception("assistant starters unavailable")
+        actions = []
+    if actions:
+        return {"capability_actions": actions, "capability_apps": []}
     module = capabilities.current_app(path)
-    actions = []
     if module is not None:
         actions = capabilities.action_rows(module, 0, on_this_page=True)[:MAX_ITEMS]
         actions = [{**row, "prompt": how_do_i(row["title"])} for row in actions]
@@ -46,6 +79,87 @@ def capability_context(request) -> dict:
         apps = [row for row in capabilities.app_rows() if row["id"] in shown]
         apps = apps[:MAX_APPS]
     return {"capability_actions": actions, "capability_apps": apps}
+
+
+def pending_confirmations(request) -> list[dict]:
+    """The user's calls on this page's project that wait for Confirm.
+
+    A reload loses the pane's confirm card; the call itself is stored
+    (``AssistantStep``, ``needs_confirmation``, within the confirm window), so
+    the page carries it and the pane draws the card again (rehearsal 6).
+    """
+    if request is None or not getattr(request.user, "is_authenticated", False):
+        return []
+    import json
+    from datetime import timedelta
+
+    from django.utils import timezone, translation
+
+    from apps.infra.llm_app.assistant.actions import (
+        ActionContext,
+        actions_for,
+        resolve_project,
+    )
+    from apps.infra.llm_app.assistant.turn import confirm_texts
+    from apps.infra.llm_app.models import AssistantStep
+    from apps.infra.llm_app.views.chat_managed import CONFIRM_WINDOW_SECONDS
+
+    path = str(request.GET.get("ctx_path") or request.path)[:200]
+    ref = _selected_project(request, path)
+    if not ref:
+        return []
+    steps = AssistantStep.objects.filter(
+        user=request.user,
+        project_ref=ref,
+        status="needs_confirmation",
+        created_at__gte=timezone.now() - timedelta(seconds=CONFIRM_WINDOW_SECONDS),
+    ).order_by("created_at")
+    if not steps.exists():
+        return []
+    ctx = ActionContext(
+        request=request,
+        user=request.user,
+        project=resolve_project(request.user, ref),
+        page=path,
+    )
+    by_name = {action.name: action for action in actions_for(ctx)}
+    # The newest pending call per action and arguments (one card, not a pile).
+    newest = {}
+    for step in steps:
+        newest[(step.name, json.dumps(step.arguments, sort_keys=True))] = step
+    steps = sorted(newest.values(), key=lambda step: step.created_at)
+    cards = []
+    for step in steps:
+        action = by_name.get(step.name)
+        if action is None or not step.confirm_token:
+            continue
+        cards.append(
+            {
+                "token": step.confirm_token,
+                "name": action.title,
+                **confirm_texts(action, action.title, translation.get_language()),
+            }
+        )
+    return cards
+
+
+@register.simple_tag(takes_context=True)
+def pending_confirmations_json(context) -> str:
+    """JSON for ``data-ai-pending-confirmations`` (chat-mode.ts redraws the cards)."""
+    import json
+
+    try:
+        cards = pending_confirmations(context.get("request"))
+    except Exception:  # noqa: BLE001 - the pane must render regardless
+        logging.getLogger(__name__).exception("pending confirmations unavailable")
+        cards = []
+    from django.utils.html import _json_script_escapes
+    from django.utils.safestring import mark_safe
+
+    # As json_script: <, > and & escaped, so the text cannot close the tag.
+    return mark_safe(
+        json.dumps(cards, ensure_ascii=False).translate(_json_script_escapes)
+    )
 
 
 @register.inclusion_tag(

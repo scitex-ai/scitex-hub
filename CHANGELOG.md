@@ -11,7 +11,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0b1] - 2026-12-17
+
+First beta-numbered release (production release 14). The production image runs
+Python 3.12 with Django 6.0.11 and pins scitex-writer 2.53.1, scitex-hpc
+0.10.2, scitex-template 0.7.13 and scitex-session 0.8.1. The entries below,
+down to 0.22.0a8, ship in this release.
+
 ### Added
+
+- Writer compiles Japanese manuscripts in both Hub images.
+  `deployment/docker/writer-compile-tools.apt` adds `latex-cjk-common` and
+  `latex-cjk-japanese-wadalab` (pdfLaTeX + CJKutf8), `fonts-noto-cjk`
+  (XeLaTeX with the Noto CJK JP fonts Writer's article layouts name), and
+  `texlive-lang-cjk`, `texlive-lang-chinese` and `fonts-ipaexfont` (XeLaTeX +
+  xeCJK). The dev and prod smoke tests compile a Japanese document each way,
+  so an image that cannot do it fails the build.
 
 - Clew claims through the API (scitex-clew 0.62.0): `clew.claims.list`,
   `clew.claims.get`, `clew.claims.create` and `clew.claims.validate` (Clew's
@@ -21,6 +36,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clearing the cache no longer signs every user out. Sessions lived only in
+  the default Redis cache, and Django's `cache.clear()` empties the whole
+  Redis database, so one `cache.clear()` in a script signed everyone out (it
+  happened on dev). Sessions now persist in the database
+  (`SESSION_ENGINE = cached_db`); Redis only speeds up reads, under its own
+  `sessions` cache alias on Redis database 3 (override with
+  `SCITEX_HUB_REDIS_SESSIONS_URL`). Without Redis the hub keeps the plain
+  database engine. Expired session rows are deleted daily at 03:00 JST by
+  the `clear-expired-sessions` beat task (`manage.py clearsessions`). A test
+  now fails when application code calls `clear()` on the default cache.
+
+  **Deploy note:** the switch signs every user out once, because existing
+  sessions exist only in the old cache and are not read by the new engine.
+  Announce it with the release. No migration is needed (`django_session`
+  already exists; `django.contrib.sessions` was always installed).
+
+- A new project's starter analysis no longer stalls on a busy server. Every
+  `@stx.session` run synced the whole machine's disks when it started
+  (scitex-session before 0.8.1), so the starter run could pass its 180 s
+  limit and the project opened without its sample figure and claims. The Hub
+  now requires scitex-session 0.8.1.
+- A stopped workspace stays stopped. Opening any Hub page after the idle
+  stop, Stop or "Delete workspace" restarted the (billed) workspace: the Hub
+  shell reconnects its terminal on every page, and a terminal that connected
+  started the environment. A terminal now only attaches to a running
+  workspace; on a stopped one it says so and offers Start (project terminal:
+  a Start button; AI panel console: press Enter). Only the user's Start, the
+  stopped terminal's Start, Restart after a session ended, or an SSH login
+  start it. A session that ended by itself (time limit, node failure) is no
+  longer restarted automatically; the terminal offers Restart.
 - Settings > API keys offers every admitted operation's scope, grouped by
   package, so a key can get exactly the access a tool needs (e.g.
   `hub:spend-caps:write`, `clew:claims:write`) instead of full access. The

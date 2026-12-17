@@ -13,6 +13,8 @@ The broadcast is a dry run unless both ``--send`` and ``--confirm NOTICE`` (the
 notice id typed again) are given. It is idempotent per notice id: an address
 already sent this notice is skipped, so an interrupted or ``--limit``-ed run is
 simply run again. ``--to`` review copies never mark anyone as notified.
+Internal accounts (``auth_app.internal_accounts``: the visitor pool, QA
+throwaways on the reserved QA domain, staff) are never broadcast recipients.
 """
 
 from pathlib import Path
@@ -45,7 +47,10 @@ class Command(BaseCommand):
         target.add_argument(
             "--all-active-users",
             action="store_true",
-            help="Every active account (dry run unless --send --confirm).",
+            help=(
+                "Every active account except internal ones (visitor pool, QA, "
+                "staff); dry run unless --send --confirm."
+            ),
         )
         target.add_argument(
             "--render-to",

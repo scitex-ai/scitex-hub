@@ -184,6 +184,12 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   display: none;
 }
 
+/* Collapse: a chevron toward the right edge beside the page; a bar on the sheet. */
+.site-dock-chat[data-mode="side"] .site-dock-chat-glyph-collapse-sheet,
+.site-dock-chat:not([data-mode="side"]) .site-dock-chat-glyph-collapse-side {
+  display: none;
+}
+
 .site-dock-chat-glyph-restore,
 .site-dock-chat.is-maximized .site-dock-chat-glyph-max {
   display: none;

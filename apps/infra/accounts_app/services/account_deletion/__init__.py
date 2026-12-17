@@ -21,7 +21,7 @@ after the record is saved -- never a silent success -- and
 an artifact that is already gone is recorded as ``absent``.
 """
 
-from ._artifacts import user_artifact_dirs
+from ._artifacts import remove_user_artifact_dirs, user_artifact_dirs
 from ._orphans import find_orphans, orphan_counts, purge_orphan
 from ._record import AccountDeletionIncomplete, AccountDeletionRefused
 from ._service import delete_user_account, retry_account_deletion
@@ -33,6 +33,7 @@ __all__ = [
     "find_orphans",
     "orphan_counts",
     "purge_orphan",
+    "remove_user_artifact_dirs",
     "retry_account_deletion",
     "user_artifact_dirs",
 ]

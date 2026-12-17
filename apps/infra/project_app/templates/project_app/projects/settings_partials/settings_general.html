@@ -1,3 +1,4 @@
+{% load i18n %}
 <!-- General Settings Section -->
 <div class="settings-section" id="general">
     <div class="settings-section-header">
@@ -6,8 +7,14 @@
     </div>
     <div class="form-group">
         <label for="name">Repository name</label>
-        <input type="text" id="name" name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?" value="{{ project.name }}" required />
-        <p class="form-help">Used in URLs: /{{ project.owner.username }}/{{ project.slug }}/</p>
+        <input type="text" id="name" name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?" value="{{ project.name }}" required
+               data-rename-current-name="{{ project.name }}"
+               data-rename-current-slug="{{ project.slug }}"
+               data-rename-owner="{{ project.owner.username }}"
+               data-msg-confirm-rename="{% trans 'Rename this project to “{name}”?' %}"
+               data-msg-confirm-rename-detail="{% trans 'Its URL becomes /{owner}/{slug}/, and its Git repository and folder are renamed too. The old URL /{owner}/{old}/ will redirect to the new one. Clones made from the old repository address should update their remote.' %}" />
+        <input type="hidden" name="rename_confirmed" value="" data-rename-confirmed />
+        <p class="form-help">{% blocktrans with owner=project.owner.username slug=project.slug %}Used in URLs: /{{ owner }}/{{ slug }}/. Renaming changes the URL, the Git repository and the folder; the old URL redirects.{% endblocktrans %}</p>
     </div>
     <div class="form-group">
         <label for="description">Description</label>

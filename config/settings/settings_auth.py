@@ -242,6 +242,9 @@ OAUTH2_PROVIDER = {
         "email": "Email address",
     },
     "DEFAULT_SCOPES": ["openid", "profile", "email"],
+    # SCOPES plus the /api/v1 scopes a remote MCP connector may ask for at
+    # consent (the API-key page's choices, without full access).
+    "SCOPES_BACKEND_CLASS": "apps.infra.accounts_app.services.api_oauth.ApiScopes",
     # OpenID Connect (id_tokens + discovery documents) is on exactly when a
     # signing key is configured. Without one, django-oauth-toolkit's OIDC
     # views raise ImproperlyConfigured under DEBUG (a 500) and 404 otherwise.
@@ -259,7 +262,69 @@ OAUTH2_PROVIDER = {
     # SCITEX_HUB_OAUTH_PKCE_EXEMPT_CLIENT_IDS; public clients never are
     # (SciTexOAuth2Validator.is_pkce_required).
     "PKCE_REQUIRED": True,
+    # Only the authorization-code grant (and its refresh): the password grant
+    # would let an application trade a person's password for a token outside
+    # the sign-in form, its throttling and the staff two-factor rule; client
+    # credentials yield tokens with no person behind them. Nothing first-party
+    # uses either. Policy: apps.infra.auth_app.oauth_policy.
+    "OAUTH2_SERVER_CLASS": "apps.infra.auth_app.oauth_policy.authorization_code_server",
+    "COMPLIANT_BCP_RFC9700_PASSWORD_GRANT": True,
+    "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
+    "OIDC_RESPONSE_TYPES_SUPPORTED": ["code"],
+    # https redirect URIs, or http on a loopback host only (RFC 8252). "http"
+    # stays listed because the toolkit also reads this list when it sends the
+    # person back; SciTexOAuth2Validator.validate_redirect_uri and the
+    # registration form (auth_app.oauth_urls) refuse http on any other host.
+    "ALLOWED_REDIRECT_URI_SCHEMES": ["https", "http"],
+    # Every authorization shows the consent screen (the toolkit default, kept
+    # explicit). An application cannot skip it: skip_authorization is not on
+    # the registration form, and only staff can register applications.
+    "REQUEST_APPROVAL_PROMPT": "force",
+    # PKCE "plain" is refused (S256 only; RFC 9700 2.1.1). The authorize view
+    # (auth_app.oauth_connectors) also refuses a missing method up front.
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    # A refresh token used twice revokes the whole token family (RFC 9700).
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
 }
+
+#: django-oauth-toolkit's (default) Application model, named so a Hub model can
+#: point at it (auth_app.oauth_connectors.ConnectorClient): Django resolves a
+#: foreign key to a swappable model through this setting.
+OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"
+
+#: Remote MCP connectors that register themselves (auth_app.oauth_connectors).
+OAUTH_CONNECTORS = {
+    "per_ip_per_hour": int(
+        os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_PER_IP_PER_HOUR", "10")
+    ),
+    "global_per_hour": int(
+        os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_GLOBAL_PER_HOUR", "200")
+    ),
+    "unused_days": int(os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_UNUSED_DAYS", "30")),
+}
+
+#: Self-registration of remote MCP connectors (/oauth/connectors/register).
+#: OFF unless the deployment turns it on.
+OAUTH_CONNECTOR_REGISTRATION_ENABLED = os.getenv(
+    "SCITEX_HUB_OAUTH_CONNECTOR_REGISTRATION", ""
+).strip().lower() in ("1", "true", "yes", "on")
+
+#: CIDRs of the tunnel peer (cloudflared) whose CF-Connecting-IP the connector
+#: registration rate limit believes; any other peer is keyed on itself.
+OAUTH_CONNECTOR_PROXY_PEERS = tuple(
+    cidr.strip()
+    for cidr in os.getenv("SCITEX_HUB_OAUTH_CONNECTOR_PROXY_PEERS", "").split(",")
+    if cidr.strip()
+)
+
+#: OAuth client ids staff reviewed: their tokens act on /api/v1 for any user,
+#: and their consent screen carries no "unreviewed" warning.
+OAUTH_API_TRUSTED_CLIENT_IDS = frozenset(
+    client_id.strip()
+    for client_id in os.getenv("SCITEX_HUB_OAUTH_API_TRUSTED_CLIENT_IDS", "").split(",")
+    if client_id.strip()
+)
 
 OAUTH_PKCE_EXEMPT_CLIENT_IDS = frozenset(
     client_id.strip()

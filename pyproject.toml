@@ -1,6 +1,6 @@
 [project]
 name = "scitex-hub"
-version = "0.22.0a8"
+version = "0.22.0b1"
 description = "A browser workspace connecting research projects, apps, and collaborators"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -69,7 +69,10 @@ dependencies = [
     # only declares matplotlib + pyyaml, NOT scitex-session itself
     # (upstream gap, ywatanabe1989/scitex-python). Declare it directly
     # so the import works in any install graph.
-    "scitex-session>=0.1.6",
+    # >=0.8.1: a session start no longer calls os.sync() (a host-wide disk
+    # write-back that held the first-project starter run past its 180 s
+    # limit on a busy host).
+    "scitex-session>=0.8.1",
     # >=2.43.0: the root->workspace contract (PR #389). The hub hands leaves the
     # project root; older writers compose root/00_shared and fail to compile.
     # >=2.43.6: PDF provenance follows the running source tree and the
@@ -992,6 +995,10 @@ norecursedirs = ["node_modules", ".git", "__pycache__", "*.egg-info", ".dev"]
 # (`pytest tests/ -x`). E2E tests are marked `@pytest.mark.e2e` and the
 # browser flags are passed explicitly by the "E2E Mobile Tests" workflow.
 addopts = [
+    # The run's own throwaway PostgreSQL; must load before pytest-django
+    # reads the Django settings (tests/_test_postgres.py says why).
+    "-p",
+    "tests._test_postgres",
     "--verbose",
     "--strict-markers",
     "--tb=short",

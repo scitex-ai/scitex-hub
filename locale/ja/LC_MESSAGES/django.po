@@ -102,8 +102,8 @@ msgid "Free to start, no card needed."
 msgstr "無料で始められます。カードは不要です。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
-msgid "Free to start. No card needed."
-msgstr "無料で始められます。カードは不要です。"
+msgid "Start free (no card required)"
+msgstr "無料で始める（カード不要）"
 
 #: apps/infra/auth_app/templates/auth_app/signup.html
 msgid "Academic email examples:"
@@ -2853,6 +2853,42 @@ msgstr "新規フォルダ"
 
 msgid "Rename"
 msgstr "名前を変更"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_general.html
+msgid "Rename this project to “{name}”?"
+msgstr "このプロジェクトの名前を「{name}」に変更しますか？"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_general.html
+msgid ""
+"Its URL becomes /{owner}/{slug}/, and its Git repository and folder are "
+"renamed too. The old URL /{owner}/{old}/ will redirect to the new one. Clones "
+"made from the old repository address should update their remote."
+msgstr ""
+"URL は /{owner}/{slug}/ になり、Git リポジトリとフォルダの名前も変わります。"
+"以前の URL /{owner}/{old}/ は新しい URL に転送されます。以前のリポジトリの"
+"アドレスから clone した場合は、remote の URL を更新してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_general.html
+#, python-format
+msgid ""
+"Used in URLs: /%(owner)s/%(slug)s/. Renaming changes the URL, the Git "
+"repository and the folder; the old URL redirects."
+msgstr ""
+"URL に使われます：/%(owner)s/%(slug)s/。名前を変更すると URL、Git リポジトリ、"
+"フォルダの名前も変わり、以前の URL は転送されます。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Only the owner or staff may rename a project."
+msgstr "プロジェクトの名前を変更できるのは、オーナーかスタッフだけです。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Confirm the rename to change the project's URL."
+msgstr "プロジェクトの URL を変えるには、名前の変更を確認してください。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "Renamed. The old URL /%(old)s/ now redirects here."
+msgstr "名前を変更しました。以前の URL /%(old)s/ はここに転送されます。"
 
 msgid "Delete"
 msgstr "削除"
@@ -11477,6 +11513,11 @@ msgctxt "API resource"
 msgid "artifact openers"
 msgstr "成果物を開くアプリ"
 
+#: apps/infra/hub_api/_assistant_usage.py
+msgctxt "API resource"
+msgid "assistant months"
+msgstr "AI アシスタントの月別利用"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "bibtex entries"
@@ -11794,3 +11835,205 @@ msgid ""
 "Beta. Core workflow is functional, and the verification pipeline is still "
 "being extended. Features may change."
 msgstr "ベータ。コアのワークフローは機能しており、検証パイプラインは拡張中です。機能は変更される場合があります。"
+
+#: apps/infra/llm_app/assistant/errors.py
+#, python-format
+msgid ""
+"The AI service is busy (its per-minute limit was reached). Try again in "
+"about %(seconds)d seconds."
+msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。約 %(seconds)d 秒後にもう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid ""
+"The AI service is busy (its per-minute limit was reached). Try again in a "
+"minute."
+msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。1 分ほどしてからもう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid ""
+"This request is too large for the selected AI model. Start a new "
+"conversation or ask for one step at a time."
+msgstr "この依頼は選択中の AI モデルには大きすぎます。新しい会話を始めるか、1 ステップずつ依頼してください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "The AI service did not answer in time. Try again."
+msgstr "AI サービスから時間内に応答がありませんでした。もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "The AI service is not reachable right now. Try again shortly."
+msgstr "AI サービスに現在接続できません。しばらくしてからもう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "The AI service could not answer this request. Try again."
+msgstr "AI サービスがこの依頼に応答できませんでした。もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/app_operations.py
+#, python-format
+msgid "Please do this for the selected project: %(task)s"
+msgstr "選択中のプロジェクトで次を実行してください: %(task)s"
+
+#: templates/global_base_partials/page_capabilities.html
+msgid "What can I do here?"
+msgstr "ここでできること"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Read the paper"
+msgstr "論文を読む"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Open the compiled PDF with each claim marked."
+msgstr "数値や主張に印のついたPDFを開きます。"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Trace a claim to its source"
+msgstr "数値の出典をたどる"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid "Select a claim to see the data and code it came from."
+msgstr "数値を選ぶと、元になったデータとコードを確かめられます。"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid "Please wait a moment (the AI service is busy)…"
+msgstr "少しお待ちください（混み合っています）…"
+
+#: apps/infra/llm_app/assistant/fallback.py
+#, python-format
+msgid "Our own AI is resting, so %(label)s answered."
+msgstr "自前の AI が休止中のため、%(label)s で回答しました。"
+
+#: apps/infra/llm_app/assistant/fallback.py
+msgid "Switching over. Please wait a moment…"
+msgstr "切り替え中です。少しお待ちください…"
+
+#: apps/infra/llm_app/assistant/fallback.py
+#, python-format
+msgid "Our own AI (%(name)s) is paused. Please wait a little and try again."
+msgstr "自前の AI（%(name)s）が休止中です。少し待ってからもう一度お試しください。"
+
+#: templates/global_base_partials/global_footer.html
+#, python-format
+msgid "build %(build)s"
+msgstr "ビルド %(build)s"
+
+#: apps/infra/llm_app/assistant/turn.py
+#, python-format
+msgid "“%(task)s” deletes or overwrites data. Run it?"
+msgstr "「%(task)s」はデータを削除または上書きします。実行しますか？"
+
+#: apps/infra/llm_app/assistant/turn.py
+#, python-format
+msgid "“%(task)s” makes the result visible to others. Run it?"
+msgstr "「%(task)s」を実行すると、結果がほかの人にも見えるようになります。実行しますか？"
+
+#: apps/infra/llm_app/assistant/turn.py
+#, python-format
+msgid "Run: %(task)s"
+msgstr "実行する：%(task)s"
+
+#: templates/chat/partials/assistant_status.html
+msgid "The project changed, so a new conversation starts here."
+msgstr "プロジェクトが変わったため、ここから新しい会話です"
+
+#: templates/chat/partials/assistant_status.html
+#, python-format
+msgid "Switched the AI model to %(label)s (the conversation continues)."
+msgstr "AI モデルを %(label)s に切り替えました（会話は続いています）"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Your login has expired. Reload the page and log in."
+msgstr "ログインが切れました。再読み込みしてログインしてください"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Reset to initial state"
+msgstr "初期状態に戻す"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Reset failed:"
+msgstr "初期状態に戻せませんでした："
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Delete “{name}”?"
+msgstr "「{name}」を削除しますか？"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Delete {count} items?"
+msgstr "{count} 個の項目を削除しますか？"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Committed files can be restored from the project's Git history."
+msgstr "コミット済みのファイルは、プロジェクトの Git 履歴から復元できます。"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid "Reset this project to its initial state?"
+msgstr "このプロジェクトを初期状態に戻しますか？"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid "This will:"
+msgstr "次のことを行います："
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "remove %(count)d file added since the first commit"
+msgid_plural "remove %(count)d files added since the first commit"
+msgstr[0] "最初のコミット以降に追加されたファイル %(count)d 件を削除"
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "restore %(count)d changed or deleted file"
+msgid_plural "restore %(count)d changed or deleted files"
+msgstr[0] "変更・削除されたファイル %(count)d 件を元に戻す"
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "delete %(count)d untracked item (app outputs such as .scitex/)"
+msgid_plural "delete %(count)d untracked items (app outputs such as .scitex/)"
+msgstr[0] "Git で管理されていない項目 %(count)d 件（.scitex/ などのアプリの出力）を削除"
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "archive %(count)d AI conversation about this project and start a new one"
+msgid_plural ""
+"archive %(count)d AI conversations about this project and start a new one"
+msgstr[0] "このプロジェクトの AI 会話 %(count)d 件をアーカイブし、新しい会話を始める"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid "Removed:"
+msgstr "削除されるもの："
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "… and %(count)d more"
+msgstr "…ほか %(count)d 件"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid ""
+"Git history is kept: the reset is saved as a new commit “Reset to initial "
+"state”, so earlier work can be recovered."
+msgstr ""
+"Git の履歴は残ります。初期化は新しいコミット「Reset to initial state」として"
+"保存されるため、以前の作業はいつでも取り戻せます。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Attached"
+msgstr "添付"
+
+#: templates/global_base_partials/site_dock.html
+msgid "Collapse to the right"
+msgstr "右側にたたむ"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Select the text to copy"
+msgstr "テキストを選択してコピーしてください"
+
+#: templates/global_base_partials/workspace_ai_pane.html
+msgid "Ask anything"
+msgstr "何でも聞いてください"
+
+#: templates/global_base_partials/workspace_ai_pane.html
+msgid "Alt+A: come back here · Ctrl/⌘+U: attach a file"
+msgstr "Alt+A：ここへ戻る・Ctrl/⌘+U：ファイルを添付"
+
+#: templates/global_base_partials/workspace_ai_pane.html
+#: templates/global_base_partials/workspace_chat_pane.html
+msgid "Attach a file"
+msgstr "ファイルを添付"

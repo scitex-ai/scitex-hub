@@ -21,7 +21,6 @@ from scitex_live_paper import (
     mount,
 )
 
-from .paper_version import version_context
 from .built_bundle import (
     AUTHOR_BUNDLE_RELPATH,
     BUILT_BUNDLE_RELPATH,
@@ -30,6 +29,7 @@ from .built_bundle import (
     refresh_built_bundle,
     writer_url,
 )
+from .paper_version import version_context
 
 
 def hub_resolver(request, **url_kwargs) -> BundleContext:
@@ -131,12 +131,16 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             request.live_paper_project_tools_url = reverse(
                 "project_app:detail", kwargs=project
             )
-
         request.live_paper_evidence_links = project_evidence_links(
             project,
             source_prefix=authored_bundle_prefix(resolved, Path(access.root)),
         )
         request.live_paper_open_with_url = reverse("api-hub_artifact_openers_list")
+    if project_root is None and raw and request.GET.get("project"):
+        # An app-built bundle opened by path names its project too; with the
+        # project authorized and the bundle inside it, the reader can re-check
+        # claims against the project's current files.
+        project_root = _authorized_project_root(request, resolved)
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
         paper_state=PaperState(),
@@ -144,7 +148,119 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         options=RendererOptions(embed_mode=False),
         # The paper's version from the project repository's tags.
         **(version_context(project_root) if project_root is not None else {}),
+        **live_check_context(request, project_root, resolved),
     )
+
+
+def _bundle_context_fields() -> set[str]:
+    import dataclasses
+
+    try:
+        return {f.name for f in dataclasses.fields(BundleContext)}
+    except TypeError:
+        return set()
+
+
+def _same_site_app_path(value: object) -> bool:
+    from apps.infra.llm_app.assistant.actions import is_safe_open_url
+
+    return is_safe_open_url(value)
+
+
+def _registered(root) -> list:
+    """Bundles apps registered with Live Paper (scitex-live-paper#310), if any."""
+    try:
+        from scitex_live_paper import registered_bundles
+    except ImportError:  # an older reader: no registry
+        return []
+    return registered_bundles(root)
+
+
+def _registered_links(project_root, bundle_dir) -> dict:
+    """``live_url`` / ``rebuild_url`` stored with the registered *bundle_dir*."""
+    if project_root is None or bundle_dir is None:
+        return {}
+    root = Path(project_root).resolve()
+    for entry in _registered(project_root):
+        if (root / entry.path).resolve() == Path(bundle_dir).resolve():
+            return {"live_url": entry.live_url, "rebuild_url": entry.rebuild_url}
+    return {}
+
+
+def live_check_context(request, project_root, bundle_dir=None) -> dict:
+    """What Live Paper's live re-check needs from its host (scitex-live-paper#309).
+
+    * ``resource_root``: the project folder, so each claim's project source
+      can be re-hashed against the bundle (only for an authorized project).
+    * ``live_url`` / ``rebuild_url``: stored with the bundle when the app
+      registered it (``scitex_live_paper.register_bundle``, #310); otherwise
+      the query parameters an app's link carries. Same-site ``/apps/...``
+      paths only. Generic: any app may supply them.
+    * ``live_check_triggers``: when the reader re-checks (operator,
+      2026-12-17): on open, when the tab becomes visible or focused, and on
+      the reader's 再確認 button - no fixed-interval poll. Hashing is
+      mtime-gated, so these checks are cheap. Setting
+      ``SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS`` (default
+      ``open,visible,focus,button``; ``interval:<seconds>`` is opt-in).
+
+    Keys the installed Live Paper does not know are left out, so an older
+    reader keeps working.
+    """
+    known = _bundle_context_fields()
+    context = {}
+    if project_root is not None and "resource_root" in known:
+        context["resource_root"] = Path(project_root)
+    registered = _registered_links(project_root, bundle_dir)
+    for key in ("live_url", "rebuild_url"):
+        value = registered.get(key) or request.GET.get(key, "")
+        if key in known and value and _same_site_app_path(value):
+            context[key] = value
+    if "live_check_triggers" in known:
+        context["live_check_triggers"] = live_check_triggers()
+    return context
+
+
+DEFAULT_CHECK_TRIGGERS = ("open", "visible", "focus", "button")
+
+
+def live_check_triggers() -> tuple[str, ...]:
+    """The configured re-check triggers (Live Paper's names), known ones only.
+
+    ``open``, ``visible``, ``focus``, ``button`` (``manual`` is the button),
+    and the opt-in ``interval:<seconds>``.
+    """
+    import re
+
+    from django.conf import settings
+
+    raw = getattr(settings, "SCITEX_HUB_LIVE_PAPER_CHECK_TRIGGERS", "")
+    chosen = []
+    for token in str(raw or "").split(","):
+        token = token.strip()
+        token = "button" if token == "manual" else token
+        if token in DEFAULT_CHECK_TRIGGERS or re.fullmatch(r"interval:\d+", token):
+            chosen.append(token)
+    return tuple(dict.fromkeys(chosen)) or DEFAULT_CHECK_TRIGGERS
+
+
+def _authorized_project_root(request, bundle_dir: Path):
+    """The named project's root when the caller may read it and the bundle is inside."""
+    from scitex_sdk.host import project_access
+
+    from apps.infra.project_app.services.filesystem.permissions import (
+        validate_path_in_project,
+    )
+
+    try:
+        access = project_access(request, remember=False)
+    except Exception:  # noqa: BLE001 - optional context: no project, no re-check
+        return None
+    root = Path(access.root)
+    try:
+        inside = validate_path_in_project(root, bundle_dir)
+    except Exception:  # noqa: BLE001
+        inside = False
+    return root if inside else None
 
 
 def viewed_project(selection_id: str, default_owner: str = ""):
@@ -200,13 +316,19 @@ def project_evidence_links(project: dict, *, source_prefix: Path = Path()):
 def authored_bundle_prefix(resolved: Path, root: Path) -> Path:
     """The project-relative folder of an authored bundle at ``resolved``.
 
-    Authored bundles (Writer's under ``.scitex/writer/live-paper``, or the
-    research template's ``data/live_paper``) name their source files relative
-    to the bundle directory, so evidence links need this prefix to open the
-    project file. Any other bundle names files from the project root.
+    Authored bundles (app-registered ones in ``bundles.json``, Writer's under
+    ``.scitex/writer/live-paper``, or the research template's
+    ``data/live_paper``) name their source files relative to the bundle
+    directory, so evidence links need this prefix to open the project file.
+    Any other bundle names files from the project root.
     """
+    relpaths = (
+        *(entry.path for entry in _registered(root)),
+        WRITER_BUNDLE_RELPATH,
+        AUTHOR_BUNDLE_RELPATH,
+    )
     root = root.resolve()
-    for relpath in (WRITER_BUNDLE_RELPATH, AUTHOR_BUNDLE_RELPATH):
+    for relpath in relpaths:
         if resolved == root / relpath:
             return Path(relpath)
     return Path()

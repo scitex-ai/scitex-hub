@@ -146,4 +146,4 @@ def test_dock_guide_describes_actions_without_naming_controls():
     # Act
     prompt = _build_system_prompt(context, AnonymousUser())
     # Assert
-    assert "do not name an icon, button, sidebar or menu" in prompt
+    assert "Do not name any tab, button, icon, sidebar or menu" in prompt

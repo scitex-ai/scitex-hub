@@ -117,6 +117,16 @@ def _remove_dirs(username: str, user_id: int) -> tuple[str, str]:
     return _remove_paths(user_artifact_dirs(username, user_id))
 
 
+def remove_user_artifact_dirs(username: str, user_id: int) -> str:
+    """Remove a deleted account's per-user directories again; what was removed.
+
+    For work that ended after the account deletion and wrote into them (a
+    project's background setup step). The same removal as the deletion's
+    ``files`` step.
+    """
+    return _remove_dirs(username, user_id)[1]
+
+
 def _delete_sessions(user_id: int) -> int:
     """Delete every session of ``user_id`` from the configured session store."""
     engine = settings.SESSION_ENGINE

@@ -22,6 +22,54 @@ SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
     _getenv_alias("SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
 
+# More AI destinations the user may switch to in the assistant pane (JSON
+# list; see apps/infra/llm_app/assistant/destinations.py). Keys are named by
+# environment variable (api_key_env), never written here.
+SCITEX_HUB_ASSISTANT_DESTINATIONS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_DESTINATIONS", "[]") or "[]"
+)
+# The name the pane shows for the SDK's configured destination ("" = provider
+# · model), and whether that endpoint accepts tool calls (app actions).
+SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(
+    "SCITEX_HUB_ASSISTANT_DEFAULT_LABEL", ""
+)
+SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+# Modules contributing assistant actions (each exposes ACTIONS); see
+# docs/development/assistant-actions.md. Comma-separated; empty = the built-in list.
+SCITEX_HUB_ASSISTANT_ACTION_MODULES = tuple(
+    name.strip()
+    for name in (
+        _getenv_alias("SCITEX_HUB_ASSISTANT_ACTION_MODULES", "")
+        or "apps.workspace.writer_app.assistant_actions,"
+        "apps.workspace.live_paper_app.assistant_actions"
+    ).split(",")
+    if name.strip()
+)
+# Limits of one assistant turn that runs app actions: actions per turn, the
+# wait for one action, and the whole turn (seconds). An app page's scitex.apis
+# operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists
+# the package; verbs in CONFIRM_VERBS (comma-separated; empty = delete, remove,
+# purge, clean, archive, revoke, reset, restore, rollback, uninstall) run only
+# after the user confirms in the pane.
+SCITEX_HUB_ASSISTANT_MAX_STEPS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_MAX_STEPS", "8") or "8"
+)
+SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS", "120") or "120"
+)
+SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", "600") or "600"
+)
+SCITEX_HUB_ASSISTANT_CONFIRM_VERBS = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", "") or "").split(
+        ","
+    )
+    if name.strip()
+)
+
 # Campaign Chat Mode
 SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY = _getenv_alias(
     "SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY", ""
@@ -98,9 +146,9 @@ SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
 )
 SCITEX_HUB_CAPABILITIES_DENIED_HOSTS = tuple(
     name.strip()
-    for name in (
-        _getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or ""
-    ).split(",")
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or "").split(
+        ","
+    )
     if name.strip()
 )
 

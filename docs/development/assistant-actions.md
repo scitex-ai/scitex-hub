@@ -1,0 +1,239 @@
+# Assistant pane: AI destinations and app actions
+
+The assistant pane (the agent panel beside every page, `/chat/?embed=1`) is
+where users ask the AI to do things. Two rules (operator, 2026-12-16):
+
+1. The user can switch the AI model at any time. The list comes from
+   configuration, never from code.
+2. The AI does app actions itself ("compile the PDF in Writer and open it in
+   Live Paper"). Every action is an endpoint the app already serves, delivered
+   to the AI as a tool. UI copy points people to ask the AI rather than listing
+   manual steps.
+
+## 1. AI destinations (configuration)
+
+On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
+
+| Setting | Meaning |
+|---|---|
+| `SCITEX_APP_LLM_PROVIDER` / `_MODEL` / `_API_BASE` / `_API_KEY` | The default destination (first in the list), as before. |
+| `SCITEX_HUB_ASSISTANT_DEFAULT_LABEL` | Its name in the pane; empty = `provider · model`. |
+| `SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS` | `true` when that endpoint accepts OpenAI-style tool calls. |
+| `SCITEX_HUB_ASSISTANT_DESTINATIONS` | More destinations, a JSON list (below). |
+
+```json
+[
+  {"label": "Qwen · TSUBAME", "provider": "TSUBAME", "model": "qwen3",
+   "api_base": "https://inference.example/v1",
+   "api_key_env": "SCITEX_HUB_TSUBAME_API_KEY", "tools": true},
+  {"label": "Groq", "provider": "Groq", "model": "openai/gpt-oss-20b",
+   "api_base": "https://api.groq.com/openai/v1",
+   "api_key_env": "SCITEX_HUB_GROQ_API_KEY", "tools": true}
+]
+```
+
+* Keys are never written in the list: `api_key_env` names the variable that
+  holds the key, and only `SCITEX_*API_KEY` names are read.
+  Or `api_key_file` names a file inside `SCITEX_HUB_ASSISTANT_KEY_DIR`
+  (default `/run/secrets`; a key mounted read-only), read per request.
+* `"staff_only": true` lists an entry only for staff and the usernames in its
+  `"users"` list (test accounts); others neither see it nor can name it (409).
+  For endpoints whose terms forbid third-party use (TSUBAME).
+* An entry that does not validate (scheme, host, credentials in the URL, a
+  key variable outside `SCITEX_*API_KEY`) is left out and logged.
+* `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,
+  model, api_base, tools). The browser sends the chosen `destination_id`; the
+  server refuses an id it does not list (409). Nothing else changes for
+  metering: requests are made exactly as before, per destination.
+* The pane's system text starts with who the assistant is, from the
+  destination actually used, so an open-weights model does not introduce
+  itself as another company's product.
+
+## 2. App actions (tools)
+
+An action is a Python object an app contributes; the assistant offers it to
+the model as a tool when the chosen destination has `tools: true`.
+
+```python
+# apps/workspace/<app>/assistant_actions.py
+from apps.infra.llm_app.assistant.actions import (
+    ActionContext, ActionResult, AssistantAction, call_view,
+)
+
+def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
+    from .views import compile_full_view           # the app's own endpoint
+    status, data = call_view(ctx, compile_full_view, method="POST",
+                             body={"doc_type": "manuscript"},
+                             project_id=ctx.project.id)
+    return ActionResult({"ok": status == 200, **data})
+
+ACTIONS = [
+    AssistantAction(
+        name="writer_compile_pdf",            # [a-z][a-z0-9_]*, unique
+        app="Writer",
+        title="Compile the manuscript to PDF",  # shown in the pane
+        description="Builds the PDF ...",       # for the model
+        parameters={"type": "object", "properties": {}, "required": []},
+        run=compile_pdf,
+        needs_project=True,                   # offered only with a project
+    ),
+]
+```
+
+Then list the module in `SCITEX_HUB_ASSISTANT_ACTION_MODULES` (comma-separated;
+the default lists Writer and Live Paper).
+
+Rules:
+
+* **Wrap the app's endpoint; do not reimplement it.** `call_view` runs the
+  view as the user who asked, so permissions, quotas, sandboxing and billing
+  are the endpoint's own.
+* **Projects are the user's own.** `ctx.project` is resolved from the pane's
+  project, owner-only; an action that needs one is not offered without it.
+* **Opening a page.** Return `ActionResult(data, open_url="/apps/...",
+  open_label="Live Paper")`. The pane shows a link and navigates the page
+  beside it there (same-site `/apps/` paths only); the panel stays open.
+* **Results are short JSON** (capped at 4000 characters) the model reports in
+  a sentence. Failures return `{"ok": false, "error": "..."}` with text safe
+  to show; exceptions are logged and become "The action failed."
+* **Tests** use a real action module and a local OpenAI-compatible server
+  (see `tests/apps/llm_app/test_assistant_pane_switch_and_actions.py`).
+
+Built in today:
+
+| Tool | App | What it does |
+|---|---|---|
+| `writer_compile_pdf` | Writer | Runs Writer's full compile for the selected project and waits for the PDF. |
+| `live_paper_open` | Live Paper | Opens the project's compiled paper in Live Paper (says to compile first when there is no PDF). |
+
+## 3. An app's `scitex.apis` operations (no Hub code per app)
+
+On an app page (`/apps/<package>/?project=owner/slug`) the pane also offers
+that app's **project-scoped operations** - the ones it declares through
+scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
+(`/api/v1/<package>/`) and hosted MCP. Code:
+`apps/infra/llm_app/assistant/app_operations.py`.
+
+| Setting | Meaning |
+|---|---|
+| `SCITEX_HUB_CHAT_PROJECT_API_PACKAGES` | Packages whose operations the pane offers (e.g. `seri`). Default: none. |
+| `SCITEX_HUB_API_ENABLED_OPERATIONS` | Operation ids served at all (the REST/MCP allowlist; default deny). |
+| `SCITEX_HUB_ASSISTANT_CONFIRM_VERBS` | Verbs that run only after the user confirms; empty = delete, remove, purge, clean, archive, revoke, reset, restore, rollback, uninstall. |
+| `SCITEX_HUB_ASSISTANT_MAX_STEPS` | Actions one turn may run (default 8). |
+| `SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS` | Wait for one action (default 120). |
+| `SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS` | Whole turn (default 600). |
+
+* **Tools.** The SDK's MCP tool name, description and input schema
+  (`seri_survey_runs_run`, ...). `project` is not in the schema: the Hub
+  fills in the pane's selected project (the user's own), whatever the model
+  sends.
+* **Authority.** Each call runs the operation's own REST view with the chat
+  request's session: the Hub's caller hook, project authorization, CSRF,
+  scopes, rate limits, idempotency (a key derived from the chat request's) and
+  metering are exactly the REST endpoint's.
+* **Steps in the pane.** `tool_end` carries `status` (ok, failed, timeout,
+  refused, needs_confirmation), `duration_ms` and `url` when the result's
+  `data.url` is a same-site `/apps/` page; the pane marks the step and links
+  the result.
+* **Confirmation.** A confirm verb is not run: the stream sends `confirm`
+  with a token, the pane shows a Confirm button, and the next message carries
+  `confirm_token`. The server runs exactly the stored call, once, for the same
+  user and project, within 10 minutes.
+* **Log.** Every model round (with the provider's token usage) and every
+  action is a `llm_app.AssistantStep` row (`turn_id` groups one message), for
+  time and cost measurement.
+* **Limits.** Past the step or turn limit the model is asked, without tools,
+  to say what was done and what is left. A timed-out action's worker thread
+  is not killed; the pane stops waiting for it.
+* **Provider limits.** A provider's per-minute limit (429; Groq on-demand:
+  8,000 TPM per model, and the reply budget `max_tokens` counts) is waited
+  out for up to 90 s per round (`SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS`):
+  the provider's retry-after when given, else backoff 2, 4, 8 … s (≤ 20 s),
+  with the reply budget shrunk so the request fits. Meanwhile the pane shows
+  「少しお待ちください（混み合っています）…」 (`waiting` events); the error and
+  its Retry button come only when the budget is used up. Tool rounds and the
+  plain streamed answer both do this. The provider's status, code and message
+  go to the server log (organization id removed), never to the browser.
+* **Result size.** An action result goes back to the model as JSON of at most
+  `SCITEX_HUB_ASSISTANT_RESULT_CHARS` (default 2,400) characters: long lists
+  keep their first items plus a count, long strings their start.
+* **Errors.** The pane shows one sentence for the kind of failure
+  (`rate_limited`, `too_large`, `timeout`, `unavailable`, `provider`) in the
+  user's language (ja catalog) and a Retry button that sends the message again.
+* **Welcome cards** (CEO 2026-12-17: the pane is a shared component, no
+  app-written prompts; `ASSISTANT_STARTERS` is no longer read). Derived from
+  the page app's project operations: the summary sentence in the user's
+  language as title (first sentence whose script matches), a request to run it
+  as the prompt, ranked by the project's state — the furthest lifecycle stage
+  reached through the pane (find → register/import → extract/write/build →
+  publish/validate → summary) decides which stage comes first; nothing run yet
+  puts find/register first. Only the page's own app is listed. An
+  operation whose verb is `build` (the app's one-call task, e.g. 「静岡県の
+  経済指標を一括で作る」) leads until it has run for the project; only
+  operations the Hub serves (the allowlist) are offered.
+* **The page's real controls.** At send time the panel reads the visible tab
+  and button labels of the page beside it (same-origin parent,
+  `page-controls.ts`) as `context.page_controls`; the guide lists them as the
+  only tabs and buttons the model may name.
+* **Result links.** A step's link is the result's `url`, else its `pdf` or a
+  `*_url` key (same-site `/apps/` only), so a made PDF opens from the step
+  tag; the guide lets the model give a tool's link as returned.
+* **The app's own steps only.** On an opted-in app page the tools are only
+  that app's operations (they wrap Writer, Live Paper, ...); the prompt lists
+  them by plain title and asks the model not to name components behind them
+  unless the user asks. Rules for every tool turn (`turn.ACTION_RULES`): run
+  only what was asked for or confirmed, look up before saying "missing",
+  verify user-stated numbers, do rather than instruct, name no UI control that
+  is not in the page information, quote returned links. Plain URLs and
+  `/apps/...` paths in answers are linked (`markdown-render.linkifyText`).
+* **Step names.** A step tag shows the operation's short title (its
+  summary up to the first 「。」 or ". "), its status and duration; the full
+  summary is the tag's hover text.
+* **Refreshing the app page.** When a pane step that ran an app operation
+  ends `ok`, the pane dispatches `scitex:assistant-step-done` on `window` and,
+  when same-origin, on the parent window (the page beside the agent panel),
+  with `detail = {package, operation, project, url?}`
+  (`static/shared/ts/components/_global-ai-chat/step-events.ts`):
+
+  ```js
+  window.addEventListener("scitex:assistant-step-done", (e) => {
+    const { package: pkg, operation, project } = e.detail;
+    if (pkg === "seri" && project === currentProject) reloadArticles();
+  });
+  ```
+* **Usage.** `GET /api/v1/hub/assistant-months/{YYYY-MM|current}?project=owner/slug`
+  (hub operation `hub.assistant-months.get`, unbooked; in-process
+  `assistant.usage.assistant_usage()`) totals the pane's model rounds,
+  provider tokens and time and its action runs and time for the user's own
+  project, so an app's monthly measurement can show the pane beside its steps;
+  `by_model` lists `{model, provider, rounds, input_tokens, output_tokens, ms}`
+  per model id, to price the tokens per model.
+
+### The Hub's own project operations (every page)
+
+With a selected project, the pane also offers two `hub` dock operations on
+any page, app pages included (`assistant/project_operations.py`). Both are
+destructive, so the user confirms in the pane before they run:
+
+| Tool | Operation | Offered when |
+|---|---|---|
+| `hub_files_delete` | `DELETE /api/v1/hub/files/{file_id}` | the user can edit the project |
+| `hub_projects_reset` | `POST /api/v1/hub/projects/reset` | `SCITEX_HUB_PROJECT_RESET_ENABLED` is on and the user is the owner (or staff who can edit) |
+
+`hub.projects.reset` (「初期状態に戻す」, a development aid, default off) puts
+the project's files back to its first commit as one new commit
+`Reset to initial state` (history kept), deletes untracked files (app outputs
+under `.scitex/<app>/`; `.scitex/clew/project-id` and the Scholar library link
+are kept), and archives the AI conversations about the project. It needs
+`confirm` naming the project; `dry_run: true` lists what would change, with
+`confirm_text` in the caller's language. Switched off it answers 404.
+Code: `apps/infra/project_app/services/project_reset.py`.
+
+## 4. Where the code is
+
+* `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
+* `apps/infra/llm_app/assistant/transport.py` - the chat-completions client.
+* `apps/infra/llm_app/assistant/actions.py` - the action registry and helpers.
+* `apps/infra/llm_app/assistant/turn.py` - one turn: tools, then text.
+* `templates/chat/partials/assistant_status.html`,
+  `static/shared/ts/components/_global-ai-chat/model-badge.ts` - the switcher.

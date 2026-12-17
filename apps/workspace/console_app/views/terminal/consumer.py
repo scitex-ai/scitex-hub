@@ -131,6 +131,10 @@ class TerminalConsumer(ChannelEventsMixin, AsyncWebsocketConsumer):
         # server-side registry below and again inside the broker; the
         # API key is never taken from the client.
         requested_provider = query_params.get("provider", "")
+        # The user pressed Start on a stopped terminal. Without it the
+        # terminal only attaches to a running environment: a page load or
+        # a reconnect never starts (and bills) one.
+        self.start_requested = query_params.get("start") == "1"
 
         if not project_id:
             await self.accept()
@@ -149,20 +153,24 @@ class TerminalConsumer(ChannelEventsMixin, AsyncWebsocketConsumer):
                     await self.close(code=4001)
                     return
                 self.project = await asyncio.to_thread(
-                    lambda: Project.objects.select_related("owner")
-                    .filter(owner=self.user, is_home=True)
-                    .first()
+                    lambda: (
+                        Project.objects.select_related("owner")
+                        .filter(owner=self.user, is_home=True)
+                        .first()
+                    )
                 )
                 if not self.project:
                     # Fall back to default-project, then oldest owned project
                     self.project = await asyncio.to_thread(
-                        lambda: Project.objects.select_related("owner")
-                        .filter(owner=self.user, slug="default-project")
-                        .first()
-                        or Project.objects.select_related("owner")
-                        .filter(owner=self.user)
-                        .order_by("id")
-                        .first()
+                        lambda: (
+                            Project.objects.select_related("owner")
+                            .filter(owner=self.user, slug="default-project")
+                            .first()
+                            or Project.objects.select_related("owner")
+                            .filter(owner=self.user)
+                            .order_by("id")
+                            .first()
+                        )
                     )
                 if not self.project:
                     await self.accept()
@@ -182,7 +190,9 @@ class TerminalConsumer(ChannelEventsMixin, AsyncWebsocketConsumer):
 
             if access != "owner":
                 await self.accept()
-                await self.send(text_data=f"\x1b[1;31m❌ {ACCESS_MESSAGES[access]}\x1b[0m\r\n")
+                await self.send(
+                    text_data=f"\x1b[1;31m❌ {ACCESS_MESSAGES[access]}\x1b[0m\r\n"
+                )
                 await self.close(code=4001)
                 return
 

@@ -254,9 +254,10 @@ def test_a_paid_plan_spend_page_still_offers_the_cap_editor(client, user, subscr
 
 
 def test_job_submission_at_the_cap_is_refused_with_402_and_the_raise_cap_link(
-    client, user, cap, workload, subscription
+    client, user, cap, workload, subscription, settings
 ):
     # Arrange
+    settings.LEGACY_SLURM_SUBMIT_ENABLED = True
     cap("0.10")
     workload(cpus=2, hours=1.5)
     client.force_login(user)
