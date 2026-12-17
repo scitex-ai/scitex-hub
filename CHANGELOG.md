@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A new project's starter analysis no longer stalls on a busy server. Every
+  `@stx.session` run synced the whole machine's disks when it started
+  (scitex-session before 0.8.1), so the starter run could pass its 180 s
+  limit and the project opened without its sample figure and claims. The Hub
+  now requires scitex-session 0.8.1.
 - A stopped workspace stays stopped. Opening any Hub page after the idle
   stop, Stop or "Delete workspace" restarted the (billed) workspace: the Hub
   shell reconnects its terminal on every page, and a terminal that connected
