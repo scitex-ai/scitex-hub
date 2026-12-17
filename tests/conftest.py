@@ -146,6 +146,82 @@ BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 
 
 @pytest.fixture(scope="session")
+def django_db_setup(
+    request,
+    django_test_environment,
+    django_db_blocker,
+    django_db_use_migrations,
+    django_db_keepdb,
+    django_db_createdb,
+    django_db_modify_db_settings,
+):
+    """pytest-django's ``django_db_setup``, but xdist workers clone a template.
+
+    tests/_test_db_template.py says why: one migration per run instead of one
+    per worker. Outside xdist, or with --reuse-db / --no-migrations, this is
+    pytest-django's own behaviour.
+    """
+    from django.db import connections
+    from django.test.utils import setup_databases, teardown_databases
+    from pytest_django.fixtures import _get_databases_for_setup
+
+    from tests._test_db_template import setup_worker_database
+
+    verbosity = request.config.option.verbose
+    aliases, serialized_aliases = _get_databases_for_setup(request.session.items)
+    on_worker = hasattr(request.config, "workerinput")
+    clone = (
+        on_worker
+        and django_db_use_migrations
+        and not django_db_keepdb
+        and aliases <= {"default"}
+    )
+    with django_db_blocker.unblock():
+        if not aliases:
+            db_cfg = []
+        elif clone:
+            db_cfg = setup_worker_database(
+                connections["default"],
+                serialize="default" in serialized_aliases,
+                verbosity=verbosity,
+            )
+        else:
+            if not django_db_use_migrations:
+                from pytest_django.fixtures import _disable_migrations
+
+                _disable_migrations()
+            kwargs = {}
+            if django_db_keepdb and not django_db_createdb:
+                kwargs["keepdb"] = True
+            db_cfg = setup_databases(
+                verbosity=verbosity,
+                interactive=False,
+                aliases=aliases,
+                serialized_aliases=serialized_aliases,
+                **kwargs,
+            )
+    yield
+    if not django_db_keepdb:
+        with django_db_blocker.unblock():
+            try:
+                teardown_databases(db_cfg, verbosity=verbosity)
+            except Exception as exc:  # noqa: BLE001 - reported as pytest-django does
+                request.node.warn(
+                    pytest.PytestWarning(
+                        f"Error when trying to teardown test databases: {exc!r}"
+                    )
+                )
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """The xdist controller (or a lone process) drops the run's template DB."""
+    if not hasattr(session.config, "workerinput"):
+        from tests._test_db_template import drop_template
+
+        drop_template()
+
+
+@pytest.fixture(scope="session")
 def base_url():
     """Base URL for the application."""
     return BASE_URL
