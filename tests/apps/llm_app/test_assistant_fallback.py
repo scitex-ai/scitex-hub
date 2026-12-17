@@ -33,6 +33,8 @@ class _Endpoint:
         self.keys = []
         #: When set, only this key is accepted (others get 401).
         self.accepted_key = ""
+        #: The next this-many probes answer 503 (a serving-window switch).
+        self.down_probes = 0
 
     def __enter__(self):
         endpoint = self
@@ -45,6 +47,9 @@ class _Endpoint:
                 endpoint.probes += 1
                 endpoint.keys.append(self.headers.get("Authorization", ""))
                 status = endpoint.models_status
+                if endpoint.down_probes > 0:
+                    endpoint.down_probes -= 1
+                    status = 503
                 if (
                     endpoint.accepted_key
                     and self.headers.get("Authorization")

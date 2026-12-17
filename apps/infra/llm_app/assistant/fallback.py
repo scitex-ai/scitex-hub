@@ -10,14 +10,24 @@ timeout, a 5xx, a refused key (401/403) or an empty key counts as down; any
 other answer as up.
 While it is down the fallback serves the turn and the pane says so in one
 neutral line, never as an error.
+
+An entry with ``fallback_after_seconds`` (TSUBAME: its serving windows switch
+with a gap of a few seconds) keeps its own model through a short gap: the
+turn shows one "switching, please wait" line and probes again with backoff;
+only an outage older than that many seconds (counted from its first failed
+probe) moves the turn to the fallback, and later turns of the same outage go
+there at once.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
+import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.cache import cache
@@ -53,11 +63,17 @@ def _probe(entry) -> bool:
         return False
 
 
+def _key(kind: str, entry) -> str:
+    return (
+        f"assistant-{kind}:" + hashlib.sha256(entry.api_base.encode()).hexdigest()[:24]
+    )
+
+
 def is_up(entry) -> bool:
     """Whether *entry*'s endpoint answers, cached for a short while."""
     if not entry.api_base:
         return True
-    name = "assistant-up:" + hashlib.sha256(entry.api_base.encode()).hexdigest()[:24]
+    name = _key("up", entry)
     known = cache.get(name)
     if known is None:
         known = _probe(entry)
@@ -82,18 +98,89 @@ def _fallback_of(entry, user):
     )
 
 
+def _fallback_note(substitute, language: str | None) -> str:
+    with translation.override(language or translation.get_language()):
+        return _("Our own AI is resting, so %(label)s answered.") % {
+            "label": substitute.label
+        }
+
+
 def serving_entry(entry, user, language: str | None = None):
-    """``(entry that serves the turn, note or None)``."""
+    """``(entry that serves the turn, note or None)``, without waiting."""
     if not entry.fallback or is_up(entry):
         return entry, None
     substitute = _fallback_of(entry, user)
     if substitute is None:
         return entry, None
+    return substitute, _fallback_note(substitute, language)
+
+
+@dataclass(frozen=True)
+class Serving:
+    """Who serves the turn, and the note the answer starts with (or None)."""
+
+    entry: object
+    note: str | None = None
+
+
+def _switching_event(language: str | None) -> dict:
     with translation.override(language or translation.get_language()):
-        note = _("Our own AI is resting, so %(label)s answered.") % {
-            "label": substitute.label
-        }
-    return substitute, note
+        return {"type": "waiting", "text": _("Switching over. Please wait a moment…")}
+
+
+def _mark_up(entry) -> None:
+    cache.delete(_key("down-since", entry))
+    cache.set(
+        _key("up", entry),
+        True,
+        _setting("SCITEX_HUB_ASSISTANT_HEALTH_CACHE_SECONDS", 30),
+    )
+
+
+async def serving_events(entry, user, language: str | None = None):
+    """Events while the turn waits for *entry* (``waiting``), then ``Serving``.
+
+    Without ``fallback_after_seconds`` this is :func:`serving_entry`. With it,
+    a short gap is waited out on the same model (probes with backoff); an
+    outage older than the window goes to the fallback with its note.
+    """
+    from asgiref.sync import sync_to_async
+
+    grace = float(getattr(entry, "fallback_after_seconds", 0) or 0)
+    if not entry.fallback or grace <= 0:
+        served, note = await sync_to_async(serving_entry)(entry, user, language)
+        yield Serving(served, note)
+        return
+    if await sync_to_async(is_up)(entry):
+        yield Serving(entry)
+        return
+    since_key = _key("down-since", entry)
+    since = cache.get(since_key)
+    if since is None:
+        since = time.time()
+        cache.set(since_key, since, 3600)
+    deadline = since + grace
+    delay = _setting("SCITEX_HUB_ASSISTANT_RETRY_INITIAL_SECONDS", 1)
+    longest = _setting("SCITEX_HUB_ASSISTANT_RETRY_MAX_SECONDS", 8)
+    announced = False
+    while time.time() < deadline:
+        if not announced:
+            yield _switching_event(language)
+            announced = True
+        await asyncio.sleep(max(0.0, min(delay, deadline - time.time())))
+        if await sync_to_async(_probe)(entry):
+            await sync_to_async(_mark_up)(entry)
+            yield Serving(entry)
+            return
+        delay = min(delay * 2, longest)
+    substitute = await sync_to_async(_fallback_of)(entry, user)
+    if substitute is None:
+        yield Serving(entry)
+        return
+    logger.warning(
+        "assistant destination %s down for over %ss: falling back", entry.label, grace
+    )
+    yield Serving(substitute, _fallback_note(substitute, language))
 
 
 # EOF
