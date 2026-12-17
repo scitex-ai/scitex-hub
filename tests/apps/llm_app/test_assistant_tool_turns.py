@@ -680,11 +680,13 @@ def test_the_new_conversation_note_is_in_the_users_language(compiled_catalogs):
 
     # Assert
     assert (
-        "The AI model or project changed, so a new conversation starts here."
+        "The project changed, so a new conversation starts here." in english,
+        "プロジェクトが変わったため、ここから新しい会話です" in japanese,
+        "Switched the AI model to %(label)s (the conversation continues)."
         in english,
-        "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です" in japanese,
+        "AI モデルを %(label)s に切り替えました（会話は続いています）" in japanese,
         "Earlier chat messages are excluded" in english + japanese,
-    ) == (True, True, False)
+    ) == (True, True, True, True, False)
 
 
 @pytest.mark.django_db(transaction=True)

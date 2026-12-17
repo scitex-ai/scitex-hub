@@ -11886,5 +11886,14 @@ msgid "Run: %(task)s"
 msgstr "実行する：%(task)s"
 
 #: templates/chat/partials/assistant_status.html
-msgid "The AI model or project changed, so a new conversation starts here."
-msgstr "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です"
+msgid "The project changed, so a new conversation starts here."
+msgstr "プロジェクトが変わったため、ここから新しい会話です"
+
+#: templates/chat/partials/assistant_status.html
+#, python-format
+msgid "Switched the AI model to %(label)s (the conversation continues)."
+msgstr "AI モデルを %(label)s に切り替えました（会話は続いています）"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Your login has expired. Reload the page and log in."
+msgstr "ログインが切れました。再読み込みしてログインしてください"
