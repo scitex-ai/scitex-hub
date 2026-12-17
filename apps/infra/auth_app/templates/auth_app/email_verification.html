@@ -101,7 +101,9 @@
         </div>
     </div>
     <script>
-  document.addEventListener("DOMContentLoaded", function () {
+  // The form is already parsed. Bind before autofill or fast typing can
+  // arrive while deferred scripts are still delaying DOMContentLoaded.
+  (function () {
     const form = document.getElementById("verify-form");
     const otpDigits = document.querySelectorAll(".otp-digit");
     const verifyBtn = document.getElementById("verify-btn");
@@ -295,6 +297,6 @@
       verifyBtn.disabled = false;
       verifyBtn.innerHTML = "Verify Email";
     }
-  });
+  })();
     </script>
 {% endblock %}
