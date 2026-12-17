@@ -13,7 +13,7 @@ from apps.infra.llm_app.assistant.actions import (
     toolset_for,
 )
 from apps.infra.llm_app.assistant.availability import model_note, unavailable_event
-from apps.infra.llm_app.assistant.fallback import serving_entry
+from apps.infra.llm_app.assistant.fallback import Serving, serving_events
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
     assistant_events,
@@ -150,12 +150,20 @@ def _confirmed_call(ctx: ActionContext, token: object, actions: list):
 async def _managed_turn(request, data: dict, entry):
     """Messages and events of one managed-assistant turn (actions included).
 
-    While *entry*'s endpoint is down its fallback serves the turn, and the
-    answer starts with one neutral line saying so.
+    While *entry*'s endpoint is down the turn waits for it ("switching" line)
+    or, past its window, its fallback serves the turn and the answer starts
+    with one neutral line saying so.
     """
-    entry, note = await sync_to_async(serving_entry)(
-        entry, request.user, translation.get_language()
-    )
+    return _turn_events(request, data, entry)
+
+
+async def _turn_events(request, data: dict, entry):
+    note = None
+    async for item in serving_events(entry, request.user, translation.get_language()):
+        if isinstance(item, Serving):
+            entry, note = item.entry, item.note
+        else:
+            yield item
     ctx = await sync_to_async(_action_context)(request, request_context(data))
     # Every tool a gate leaves out is reported to the model and the user.
     actions, unavailable = await sync_to_async(toolset_for)(ctx, tools=entry.tools)
@@ -185,7 +193,8 @@ async def _managed_turn(request, data: dict, entry):
     )
     if notice is not None:
         events = _prefixed(notice, events)
-    return events if note is None else _noted(note, events)
+    async for event in events if note is None else _noted(note, events):
+        yield event
 
 
 async def _prefixed(event: dict, events):
