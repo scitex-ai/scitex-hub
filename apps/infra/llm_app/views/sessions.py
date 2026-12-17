@@ -130,7 +130,9 @@ def api_session_add_message(request, session_id):
         return JsonResponse({"error": "Invalid JSON"}, status=400)
 
     role = body.get("role", "").strip()
-    if role not in ("user", "assistant", "error"):
+    # "note": the pane's model/project change line, kept so a reload shows the
+    # same conversation (never sent to the model as history).
+    if role not in ("user", "assistant", "error", "note"):
         return JsonResponse({"error": "Invalid role"}, status=400)
 
     text = body.get("text", "").strip()

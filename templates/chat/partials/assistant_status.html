@@ -24,6 +24,8 @@ conversation itself.
     </div>
     {# Shown in the conversation when earlier messages are not sent (chat-mode.ts). #}
     <span hidden data-ai-context-changed>{% trans "The project changed, so a new conversation starts here." %}</span>
+    {# The chip label of a file attached to the next message (attachments.ts). #}
+    <span hidden data-ai-attached-label>{% trans "Attached" %}</span>
     {# Shown when a chat request finds the user logged out (request-error.ts). #}
     <span hidden data-ai-login-expired data-reload-label="{% trans 'Reload' %}">{% trans "Your login has expired. Reload the page and log in." %}</span>
     {# The copy icon on each answer and its right-click menu (message-actions.ts). #}

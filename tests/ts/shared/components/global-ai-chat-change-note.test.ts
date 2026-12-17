@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { changeNote } from "@/components/_global-ai-chat/change-note";
+import { collectHistory } from "@/components/_global-ai-chat/embed-conversation";
 import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
 
 function answered(box: HTMLElement, destination: string, project: string): void {
@@ -88,5 +89,36 @@ describe("the change line", () => {
       messagesEl.querySelectorAll('.stx-shell-ai-msg.error[data-signed-out="1"]').length,
       bodies.map((b) => b.model_switched),
     ]).toEqual([1, 2, [true, true]]);
+  });
+
+  it("is saved with the conversation and drawn again after a reload, never sent as history", () => {
+    // Arrange
+    const messagesEl = document.createElement("div");
+    const panel = new AIPanelChatMode();
+    panel.init({
+      messagesEl, inputEl: document.createElement("textarea"), modelBadge: null, volBars: [],
+      sendBtn: null, speakBtn: null, micBtn: null, sttModelSelect: null,
+      imagePreviewEl: null, imageFileInput: null, cameraBtn: null, sketchBtn: null,
+    }, {}, false);
+    const scope = JSON.stringify(["groq", "demo/seri"]);
+
+    // Act
+    panel.loadSessionMessages([
+      { id: 1, role: "user", text: "q", history_scope: scope, tools_used: [], media: [] },
+      { id: 2, role: "assistant", text: "a", history_scope: scope, tools_used: [], media: [] },
+      { id: 3, role: "note", text: "AI モデルを Qwen4 · TSUBAME に切り替えました（会話は続いています）", tools_used: [], media: [] },
+    ], 1);
+
+    // Assert
+    const note = messagesEl.querySelector(".stx-shell-ai-msg.note");
+    expect([
+      note?.textContent,
+      note?.getAttribute("role"),
+      collectHistory(messagesEl, JSON.stringify(["tsubame", "demo/seri"])).map((t) => t.text),
+    ]).toEqual([
+      "AI モデルを Qwen4 · TSUBAME に切り替えました（会話は続いています）",
+      "status",
+      ["q", "a"],
+    ]);
   });
 });

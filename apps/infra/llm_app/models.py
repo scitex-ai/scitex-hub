@@ -224,7 +224,7 @@ class ChatMessage(models.Model):
         on_delete=models.CASCADE,
         related_name="messages",
     )
-    role = models.CharField(max_length=10)  # user | assistant | error
+    role = models.CharField(max_length=10)  # user | assistant | error | note
     text = models.TextField()
     history_scope = models.CharField(max_length=512, blank=True, default="")
     tools_used = models.JSONField(default=list, blank=True)

@@ -9,7 +9,7 @@ import {
 } from "./markdown-render";
 import { appendToolTags } from "./tool-tags";
 
-export type StoredRole = "user" | "assistant" | "error";
+export type StoredRole = "user" | "assistant" | "error" | "note";
 export type StoredMedia = Array<{ type: string; path: string; ext: string }>;
 
 export function fillStoredMessage(
@@ -29,6 +29,8 @@ export function fillStoredMessage(
   } else {
     el.appendChild(document.createTextNode(text));
   }
+  // A saved model/project change line: the same neutral status line.
+  if (role === "note") el.setAttribute("role", "status");
   if (tools?.length) appendToolTags(el, tools);
   const slug = readActiveProjectSlug() || "";
   const user =
