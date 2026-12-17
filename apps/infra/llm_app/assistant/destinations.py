@@ -98,17 +98,33 @@ class AssistantDestination:
         return os.getenv(self.api_key_env, "") if self.api_key_env else ""
 
     def history_budget(self) -> int:
-        """Tokens of history to send: the entry's own budget, else its context
-        size less room for the system text, tools and the reply, else the
-        deployment default (small enough for a per-minute token limit)."""
-        if self.history_tokens > 0:
-            return self.history_tokens
-        if self.context_tokens > 0:
-            reserve = int(
-                getattr(settings, "SCITEX_HUB_ASSISTANT_CONTEXT_RESERVE_TOKENS", 32768)
-            )
-            return max(0, self.context_tokens - reserve)
-        return int(getattr(settings, "SCITEX_HUB_ASSISTANT_HISTORY_TOKENS", 3000))
+        """Tokens of history to send (``scitex_genai.conversation.history_budget``):
+        the entry's own budget, else its context size less room for the system
+        text, tools and the reply, else the deployment default."""
+        from scitex_genai.conversation import (
+            DEFAULT_HISTORY_TOKENS,
+            DEFAULT_RESERVE_TOKENS,
+            history_budget,
+        )
+
+        return history_budget(
+            history_tokens=self.history_tokens,
+            context_tokens=self.context_tokens,
+            reserve_tokens=int(
+                getattr(
+                    settings,
+                    "SCITEX_HUB_ASSISTANT_CONTEXT_RESERVE_TOKENS",
+                    DEFAULT_RESERVE_TOKENS,
+                )
+            ),
+            default_tokens=int(
+                getattr(
+                    settings,
+                    "SCITEX_HUB_ASSISTANT_HISTORY_TOKENS",
+                    DEFAULT_HISTORY_TOKENS,
+                )
+            ),
+        )
 
     def result_budget(self) -> int | None:
         """Characters of one tool result: the entry's own, else a share of a
