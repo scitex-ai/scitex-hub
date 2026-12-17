@@ -68,6 +68,9 @@ class AssistantDestination:
     history_tokens: int = 0
     #: The model's context size in tokens (0: unknown).
     context_tokens: int = 0
+    #: Seconds a down endpoint is waited for (same model, "switching" line)
+    #: before the fallback serves; 0 falls back at once.
+    fallback_after_seconds: int = 0
     #: Characters of one tool result this destination reads (0: derived from
     #: ``context_tokens``, else SCITEX_HUB_ASSISTANT_RESULT_CHARS).
     result_chars: int = 0
@@ -204,6 +207,7 @@ def _entry(raw) -> AssistantDestination:
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
         result_chars=_tokens(raw, "result_chars"),
+        fallback_after_seconds=_tokens(raw, "fallback_after_seconds"),
     )
 
 

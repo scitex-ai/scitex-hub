@@ -11865,6 +11865,10 @@ msgstr "少しお待ちください（混み合っています）…"
 msgid "Our own AI is resting, so %(label)s answered."
 msgstr "自前の AI が休止中のため、%(label)s で回答しました。"
 
+#: apps/infra/llm_app/assistant/fallback.py
+msgid "Switching over. Please wait a moment…"
+msgstr "切り替え中です。少しお待ちください…"
+
 #: templates/global_base_partials/global_footer.html
 #, python-format
 msgid "build %(build)s"
@@ -11967,6 +11971,10 @@ msgid ""
 msgstr ""
 "Git の履歴は残ります。初期化は新しいコミット「Reset to initial state」として"
 "保存されるため、以前の作業はいつでも取り戻せます。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Attached"
+msgstr "添付"
 
 #: templates/global_base_partials/site_dock.html
 msgid "Collapse to the right"

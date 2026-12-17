@@ -6,11 +6,13 @@
  * - Ctrl+U / Cmd+U (hub command file:upload) opens a file picker; so do the
  *   attach buttons ([data-ai-attach]). Files go through the pane's existing
  *   upload API (utils/file-upload.ts, /apps/llm/api/upload/, the same as a
- *   drag-and-drop), and their saved paths are added to the message.
+ *   drag-and-drop); they show as chips and their saved paths go with the
+ *   next message to the model (attachments.ts).
  * - The message box grows with its text up to a share of the window.
  */
 
 import { uploadFiles } from "../../utils/file-upload";
+import { addAttachments } from "./attachments";
 import { runHubCommand, setFileUploadHandler } from "../keyboard-shortcuts";
 import {
   EMBED_COLLAPSE_MESSAGE,
@@ -53,16 +55,11 @@ export function growComposer(input: HTMLTextAreaElement): void {
   input.style.height = `${Math.min(input.scrollHeight, cap)}px`;
 }
 
-/** Add saved file paths to a message box, after what is typed there. */
+/** Attach saved files to the next message: chips above the box, never a path
+ * in the box (the path goes to the model with the message, attachments.ts). */
 export function addAttachedPaths(paths: string[], input: HTMLTextAreaElement): void {
-  const label =
-    paths.length === 1
-      ? `Uploaded file: ${paths[0]}`
-      : `Uploaded files:\n${paths.map((p) => `  ${p}`).join("\n")}`;
-  const existing = input.value.trim();
-  input.value = existing ? `${existing}\n${label}` : label;
+  addAttachments(paths, input);
   input.focus();
-  growComposer(input);
 }
 
 function pickerInput(doc: Document): HTMLInputElement {
