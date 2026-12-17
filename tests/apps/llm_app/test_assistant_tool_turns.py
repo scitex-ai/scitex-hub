@@ -795,7 +795,7 @@ def test_each_round_sends_short_tool_descriptions_and_a_small_reply_budget(
     assert (
         {r["max_tokens"] for r in provider.requests},
         max(len(d) for d in descriptions) <= 31,
-    ) == ({800}, True)
+    ) == ({1000}, True)
 
 
 @pytest.mark.parametrize(
