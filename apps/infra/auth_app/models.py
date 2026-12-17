@@ -34,6 +34,12 @@ from apps.infra.auth_app.mail_delivery_record import (  # noqa: F401
     MailDeliveryAttempt,
 )
 
+# Self-registered OAuth clients of remote MCP connectors (oauth_connectors/);
+# same reason.
+from apps.infra.auth_app.oauth_connectors.models import (  # noqa: F401
+    ConnectorClient,
+)
+
 # The ledger of official notices to users (user_notices/); same reason.
 from apps.infra.auth_app.user_notices.models import (  # noqa: F401
     UserNoticeDelivery,

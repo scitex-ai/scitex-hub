@@ -193,6 +193,11 @@ urlpatterns = [
         oauth_userinfo,
         name="oauth-userinfo",
     ),
+    # Remote MCP connectors (auth_app.oauth_connectors): self-registration,
+    # the connector-aware consent screen (the authorize view), and RFC 8414 /
+    # RFC 9728 discovery at the ROOT, where connectors look. Before the
+    # oauth2_provider include so its authorize view is the one served.
+    path("", include("apps.infra.auth_app.oauth_connectors.urls")),
     # django-oauth-toolkit, with /oauth/applications/ staff-only (oauth_urls).
     path(
         "oauth/", include("apps.infra.auth_app.oauth_urls", namespace="oauth2_provider")

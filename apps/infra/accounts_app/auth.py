@@ -71,6 +71,15 @@ def _is_throttled(client_ip: Optional[str]) -> bool:
     return int(cache.get(_failure_cache_key(client_ip), 0)) >= _limit()
 
 
+def is_bearer_throttled(client_ip: Optional[str]) -> bool:
+    """Whether ``client_ip`` presented too many failing bearers to be heard.
+
+    Shared by API keys and OAuth access tokens (``api_caller``), so a client
+    cannot guess one kind of credential while the other is throttled.
+    """
+    return _is_throttled(client_ip)
+
+
 def _record_failure(client_ip: Optional[str], reason: str, prefix: str = "") -> None:
     count = None
     if _countable(client_ip):

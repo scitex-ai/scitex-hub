@@ -242,6 +242,9 @@ OAUTH2_PROVIDER = {
         "email": "Email address",
     },
     "DEFAULT_SCOPES": ["openid", "profile", "email"],
+    # SCOPES plus the /api/v1 scopes a remote MCP connector may ask for at
+    # consent (the API-key page's choices, without full access).
+    "SCOPES_BACKEND_CLASS": "apps.infra.accounts_app.services.api_oauth.ApiScopes",
     # OpenID Connect (id_tokens + discovery documents) is on exactly when a
     # signing key is configured. Without one, django-oauth-toolkit's OIDC
     # views raise ImproperlyConfigured under DEBUG (a 500) and 404 otherwise.
@@ -278,7 +281,50 @@ OAUTH2_PROVIDER = {
     # explicit). An application cannot skip it: skip_authorization is not on
     # the registration form, and only staff can register applications.
     "REQUEST_APPROVAL_PROMPT": "force",
+    # PKCE "plain" is refused (S256 only; RFC 9700 2.1.1). The authorize view
+    # (auth_app.oauth_connectors) also refuses a missing method up front.
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    # A refresh token used twice revokes the whole token family (RFC 9700).
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
 }
+
+#: django-oauth-toolkit's (default) Application model, named so a Hub model can
+#: point at it (auth_app.oauth_connectors.ConnectorClient): Django resolves a
+#: foreign key to a swappable model through this setting.
+OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"
+
+#: Remote MCP connectors that register themselves (auth_app.oauth_connectors).
+OAUTH_CONNECTORS = {
+    "per_ip_per_hour": int(
+        os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_PER_IP_PER_HOUR", "10")
+    ),
+    "global_per_hour": int(
+        os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_GLOBAL_PER_HOUR", "200")
+    ),
+    "unused_days": int(os.getenv("SCITEX_HUB_OAUTH_CONNECTORS_UNUSED_DAYS", "30")),
+}
+
+#: Self-registration of remote MCP connectors (/oauth/connectors/register).
+#: OFF unless the deployment turns it on.
+OAUTH_CONNECTOR_REGISTRATION_ENABLED = os.getenv(
+    "SCITEX_HUB_OAUTH_CONNECTOR_REGISTRATION", ""
+).strip().lower() in ("1", "true", "yes", "on")
+
+#: CIDRs of the tunnel peer (cloudflared) whose CF-Connecting-IP the connector
+#: registration rate limit believes; any other peer is keyed on itself.
+OAUTH_CONNECTOR_PROXY_PEERS = tuple(
+    cidr.strip()
+    for cidr in os.getenv("SCITEX_HUB_OAUTH_CONNECTOR_PROXY_PEERS", "").split(",")
+    if cidr.strip()
+)
+
+#: OAuth client ids staff reviewed: their tokens act on /api/v1 for any user,
+#: and their consent screen carries no "unreviewed" warning.
+OAUTH_API_TRUSTED_CLIENT_IDS = frozenset(
+    client_id.strip()
+    for client_id in os.getenv("SCITEX_HUB_OAUTH_API_TRUSTED_CLIENT_IDS", "").split(",")
+    if client_id.strip()
+)
 
 OAUTH_PKCE_EXEMPT_CLIENT_IDS = frozenset(
     client_id.strip()
