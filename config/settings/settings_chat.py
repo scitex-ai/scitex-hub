@@ -47,6 +47,16 @@ SCITEX_HUB_ASSISTANT_ACTION_MODULES = tuple(
     ).split(",")
     if name.strip()
 )
+# The Hub's own operations (the hub dock, as hosted MCP serves them) the pane
+# offers on every page, as comma-separated operation-id patterns; empty =
+# hub.projects.*, hub.files.* (apps/infra/llm_app/assistant/hub_operations.py).
+SCITEX_HUB_ASSISTANT_HUB_OPERATIONS = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_ASSISTANT_HUB_OPERATIONS", "") or "").split(
+        ","
+    )
+    if name.strip()
+)
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
 # operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists

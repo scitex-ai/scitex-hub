@@ -22,6 +22,7 @@ import {
   guardLinks,
 } from "./markdown-render";
 import { appendReturnedFiles } from "./returned-files";
+import { showUnavailable } from "./unavailable-note";
 import {
   appendConfirmButton,
   appendOpenLink,
@@ -232,6 +233,13 @@ export async function processStream(
           appendOpenLink(msgEl, url, String(event.label ?? "page"));
           pendingOpen = url;
         }
+      } else if (event.type === "unavailable") {
+        // Tools left out of this turn, and why: one line, once per change.
+        showUnavailable(
+          ctx.messagesEl,
+          msgEl,
+          typeof event.text === "string" ? event.text : "",
+        );
       } else if (event.type === "context") {
         contextUser = event.username as string;
         contextSlug = event.slug as string;

@@ -9,9 +9,10 @@ from django.utils import translation
 
 from apps.infra.llm_app.assistant.actions import (
     ActionContext,
-    actions_for,
     resolve_project,
+    toolset_for,
 )
+from apps.infra.llm_app.assistant.availability import model_note, unavailable_event
 from apps.infra.llm_app.assistant.fallback import Serving, serving_events
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
@@ -30,12 +31,13 @@ from apps.infra.llm_app.views.sse_utils import build_multimodal_user_msg
 
 
 async def _chat_messages(
-    data: dict, user, *, can_act: bool, entry=None, actions=()
+    data: dict, user, *, can_act: bool, entry=None, actions=(), unavailable=()
 ) -> list[dict]:
     """System text, the prior turns, then the new message; the size is logged.
 
     On a managed destination (``entry``) the text starts with who the
-    assistant is (that destination) and ends with the app actions it may run.
+    assistant is (that destination) and ends with the app actions it may run,
+    then the ones it may not run now and why (``unavailable``).
     """
     from apps.infra.llm_app.page_context import log_system_text
 
@@ -48,7 +50,10 @@ async def _chat_messages(
         # The answer follows the user's interface language; the app's own
         # steps (the tools) replace the page's declared actions in the guide.
         language=translation.get_language(),
-        tools_listed=entry is not None and any(a.operation for a in actions),
+        # The Hub's own operations sit beside every page's: only the page
+        # app's own steps replace the page's declared actions.
+        tools_listed=entry is not None
+        and any(a.operation and a.package != "hub" for a in actions),
     )
     if can_act:
         system_prompt = await _inject_project_root(
@@ -57,7 +62,12 @@ async def _chat_messages(
     if entry is not None:
         system_prompt = "\n\n".join(
             part
-            for part in (identity_line(entry), system_prompt, actions_prompt(actions))
+            for part in (
+                identity_line(entry),
+                system_prompt,
+                actions_prompt(actions),
+                model_note(list(unavailable)),
+            )
             if part
         )
     log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
@@ -92,8 +102,15 @@ def _action_context(request, context: dict) -> ActionContext:
     ref = context.get("project_slug")
     if not ref and page:
         ref = (parse_qs(urlsplit(page).query).get("project") or [""])[0]
+    ref = ref if isinstance(ref, str) else ""
     project = resolve_project(request.user, ref) if ref else None
-    return ActionContext(request=request, user=request.user, project=project, page=page)
+    return ActionContext(
+        request=request,
+        user=request.user,
+        project=project,
+        page=page,
+        requested_project=ref,
+    )
 
 
 #: How long a destructive call waits for the user's Confirm in the pane.
@@ -148,14 +165,20 @@ async def _turn_events(request, data: dict, entry):
         else:
             yield item
     ctx = await sync_to_async(_action_context)(request, request_context(data))
-    actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
+    # Every tool a gate leaves out is reported to the model and the user.
+    actions, unavailable = await sync_to_async(toolset_for)(ctx, tools=entry.tools)
     confirmed = None
     if actions and data.get("confirm_token"):
         confirmed = await sync_to_async(_confirmed_call)(
             ctx, data.get("confirm_token"), actions
         )
     messages = await _chat_messages(
-        data, request.user, can_act=False, entry=entry, actions=actions
+        data,
+        request.user,
+        can_act=False,
+        entry=entry,
+        actions=actions,
+        unavailable=unavailable,
     )
     events = assistant_events(
         entry,
@@ -165,8 +188,20 @@ async def _turn_events(request, data: dict, entry):
         confirmed=confirmed,
         language=translation.get_language(),
     )
+    notice = await sync_to_async(unavailable_event)(
+        unavailable, model=entry.label, language=translation.get_language()
+    )
+    if notice is not None:
+        events = _prefixed(notice, events)
     async for event in events if note is None else _noted(note, events):
         yield event
+
+
+async def _prefixed(event: dict, events):
+    """*event* (the ``unavailable`` note), then *events*."""
+    yield event
+    async for item in events:
+        yield item
 
 
 async def _noted(note: str, events):
@@ -179,6 +214,7 @@ async def _noted(note: str, events):
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:
     """The non-streamed managed turn: the text, the actions run, pages opened."""
     chunks, tools_used, opened, steps, confirmations = [], [], [], [], []
+    unavailable = None
     async for event in await _managed_turn(request, data, entry):
         if event["type"] == "error":
             body = {k: v for k, v in event.items() if k != "type"}
@@ -194,6 +230,8 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             confirmations.append({k: v for k, v in event.items() if k != "type"})
         elif event["type"] == "open":
             opened.append({"url": event["url"], "label": event["label"]})
+        elif event["type"] == "unavailable":
+            unavailable = {k: v for k, v in event.items() if k != "type"}
     return JsonResponse(
         {
             "success": True,
@@ -202,6 +240,7 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             "steps": steps,
             "confirmations": confirmations,
             "opened": opened,
+            "unavailable": unavailable,
         }
     )
 
