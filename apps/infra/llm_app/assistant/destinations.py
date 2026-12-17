@@ -63,6 +63,11 @@ class AssistantDestination:
     #: Another entry (label, id or ``"default"``) that serves a turn while
     #: this one's endpoint is down (``assistant.fallback``).
     fallback: str = ""
+    #: Tokens of conversation history this destination is sent (0: derived
+    #: from ``context_tokens``, else SCITEX_HUB_ASSISTANT_HISTORY_TOKENS).
+    history_tokens: int = 0
+    #: The model's context size in tokens (0: unknown).
+    context_tokens: int = 0
 
     @property
     def id(self) -> str:
@@ -88,6 +93,19 @@ class AssistantDestination:
                 logger.warning("assistant destination key file is not readable")
                 return ""
         return os.getenv(self.api_key_env, "") if self.api_key_env else ""
+
+    def history_budget(self) -> int:
+        """Tokens of history to send: the entry's own budget, else its context
+        size less room for the system text, tools and the reply, else the
+        deployment default (small enough for a per-minute token limit)."""
+        if self.history_tokens > 0:
+            return self.history_tokens
+        if self.context_tokens > 0:
+            reserve = int(
+                getattr(settings, "SCITEX_HUB_ASSISTANT_CONTEXT_RESERVE_TOKENS", 32768)
+            )
+            return max(0, self.context_tokens - reserve)
+        return int(getattr(settings, "SCITEX_HUB_ASSISTANT_HISTORY_TOKENS", 3000))
 
     def visible_to(self, user) -> bool:
         """Unrestricted entries for everyone; staff-only ones for staff and ``users``."""
@@ -170,7 +188,18 @@ def _entry(raw) -> AssistantDestination:
         users=tuple(str(name) for name in users),
         default_for=tuple(str(name) for name in default_for),
         fallback=str(raw.get("fallback") or "").strip(),
+        history_tokens=_tokens(raw, "history_tokens"),
+        context_tokens=_tokens(raw, "context_tokens"),
     )
+
+
+def _tokens(raw: dict, name: str) -> int:
+    value = raw.get(name)
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"{name} must be a non-negative integer")
+    return value
 
 
 def _configured_extra() -> list:

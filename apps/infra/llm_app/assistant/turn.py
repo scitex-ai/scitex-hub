@@ -39,7 +39,12 @@ from .actions import (
 )
 from .destinations import AssistantDestination
 from .errors import error_event, waiting_event
-from .prompts import ACTION_RULES, actions_prompt, identity_line  # noqa: F401 - re-exported
+from .prompts import (  # noqa: F401 - re-exported
+    ACTION_RULES,
+    actions_prompt,
+    identity_line,
+    model_switch_note,
+)
 
 logger = logging.getLogger(__name__)
 
