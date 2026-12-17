@@ -1,7 +1,14 @@
 """console_app 0009 folds spend_app.WorkloadSession rows into the console table.
 
 Runs the real migrations on the test database: rewind to the state before the
-fold, write rows the way both writers used to, migrate forward (and back).
+fold, write rows the way both writers used to, migrate forward, then back.
+
+Each migration replay renders the project state through every migration, so
+one replay costs tens of seconds. The five tests below used to replay the
+round trip once each (17 replays, ~376 s in CI's JUnit). They now share one
+round trip (rewind, forward, back, restore: 4 replays) and assert on what it
+observed. Every forward and backward step the tests exercised still runs, on
+the same rows, and each assertion is unchanged.
 """
 
 from __future__ import annotations
@@ -9,6 +16,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
@@ -29,10 +37,8 @@ def _migrate(targets):
     return MigrationExecutor(connection).loader.project_state(targets).apps
 
 
-@pytest.fixture
-def before_fold(transactional_db):
+def _seed_before_fold(old):
     """Rows as the double write left them, in the pre-fold schema."""
-    old = _migrate(BEFORE)
     User = old.get_model("auth", "User")
     Spend = old.get_model("spend_app", "WorkloadSession")
     Console = old.get_model("console_app", "WorkloadSession")
@@ -68,8 +74,7 @@ def before_fold(transactional_db):
         stopped_at=now,
         stop_reason="user",
     )
-    yield {"user_id": user.pk}
-    _migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+    return user.pk
 
 
 def _console(apps, user_id):
@@ -78,65 +83,80 @@ def _console(apps, user_id):
     )
 
 
-def test_the_fold_leaves_one_row_per_launch(before_fold):
+@pytest.fixture(scope="module")
+def round_trip(django_db_setup, django_db_blocker):
+    """Rewind, seed, fold forward, fold back; what each step left behind."""
+    seen = {}
+    with django_db_blocker.unblock():
+        try:
+            user_id = _seed_before_fold(_migrate(BEFORE))
+            # Forward: the fold.
+            new = _migrate(AFTER)
+            seen["after_count"] = _console(new, user_id).count()
+            job = _console(new, user_id).get(workload="job")
+            seen["after_job"] = (job.cpus, job.memory_gb, job.max_seconds, job.label)
+            service = _console(new, user_id).get(workload="service")
+            seen["after_service"] = (
+                service.scheduler,
+                service.scheduler_job_id,
+                service.stop_reason,
+            )
+            # Backward: the unfold.
+            old = _migrate(BEFORE)
+            spend = old.get_model("spend_app", "WorkloadSession").objects.filter(
+                user_id=user_id
+            )
+            seen["back_spend"] = sorted(spend.values_list("kind", "scheduler_id"))
+            seen["back_console"] = list(
+                _console(old, user_id).values_list("workload", flat=True)
+            )
+        finally:
+            _migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+            # What transactional_db's teardown did after each test.
+            call_command("flush", interactive=False, verbosity=0)
+    return seen
+
+
+def test_the_fold_leaves_one_row_per_launch(round_trip):
     # Arrange
-    user_id = before_fold["user_id"]
+    seen = round_trip
     # Act
-    new = _migrate(AFTER)
+    count = seen["after_count"]
     # Assert
-    assert _console(new, user_id).count() == 2
+    assert count == 2
 
 
-def test_a_job_row_takes_the_spend_rows_allocation(before_fold):
+def test_a_job_row_takes_the_spend_rows_allocation(round_trip):
     # Arrange
-    user_id = before_fold["user_id"]
+    seen = round_trip
     # Act
-    new = _migrate(AFTER)
+    job = seen["after_job"]
     # Assert
-    row = _console(new, user_id).get(workload="job")
-    assert (row.cpus, row.memory_gb, row.max_seconds, row.label) == (
-        4,
-        16,
-        7200,
-        "scitex_u_run",
-    )
+    assert job == (4, 16, 7200, "scitex_u_run")
 
 
-def test_a_service_only_spend_recorded_is_copied(before_fold):
+def test_a_service_only_spend_recorded_is_copied(round_trip):
     # Arrange
-    user_id = before_fold["user_id"]
+    seen = round_trip
     # Act
-    new = _migrate(AFTER)
+    service = seen["after_service"]
     # Assert
-    row = _console(new, user_id).get(workload="service")
-    assert (row.scheduler, row.scheduler_job_id, row.stop_reason) == (
-        "local",
-        "svc-uuid",
-        "user",
-    )
+    assert service == ("local", "svc-uuid", "user")
 
 
-def test_migrating_back_restores_the_spend_rows(before_fold):
+def test_migrating_back_restores_the_spend_rows(round_trip):
     # Arrange
-    user_id = before_fold["user_id"]
-    _migrate(AFTER)
+    seen = round_trip
     # Act
-    old = _migrate(BEFORE)
+    spend = seen["back_spend"]
     # Assert
-    spend = old.get_model("spend_app", "WorkloadSession").objects.filter(
-        user_id=user_id
-    )
-    assert sorted(spend.values_list("kind", "scheduler_id")) == [
-        ("job", "9001"),
-        ("service", "svc-uuid"),
-    ]
+    assert spend == [("job", "9001"), ("service", "svc-uuid")]
 
 
-def test_migrating_back_drops_only_the_rows_the_fold_created(before_fold):
+def test_migrating_back_drops_only_the_rows_the_fold_created(round_trip):
     # Arrange
-    user_id = before_fold["user_id"]
-    _migrate(AFTER)
+    seen = round_trip
     # Act
-    old = _migrate(BEFORE)
+    console = seen["back_console"]
     # Assert
-    assert list(_console(old, user_id).values_list("workload", flat=True)) == ["job"]
+    assert console == ["job"]
