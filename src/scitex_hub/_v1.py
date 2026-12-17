@@ -51,6 +51,7 @@ OPERATIONS_CALLED: dict[str, tuple[str, ...]] = {
     ),
     "hub.projects.update": ("project_id", "description", "visibility"),
     "hub.projects.delete": ("project_id", "confirm"),
+    "hub.projects.rename": ("project_id", "name", "confirm"),
     "hub.projects.reset": ("project", "confirm", "dry_run"),
 }
 

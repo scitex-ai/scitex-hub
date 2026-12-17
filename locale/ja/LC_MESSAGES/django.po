@@ -2854,6 +2854,42 @@ msgstr "新規フォルダ"
 msgid "Rename"
 msgstr "名前を変更"
 
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_general.html
+msgid "Rename this project to “{name}”?"
+msgstr "このプロジェクトの名前を「{name}」に変更しますか？"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_general.html
+msgid ""
+"Its URL becomes /{owner}/{slug}/, and its Git repository and folder are "
+"renamed too. The old URL /{owner}/{old}/ will redirect to the new one. Clones "
+"made from the old repository address should update their remote."
+msgstr ""
+"URL は /{owner}/{slug}/ になり、Git リポジトリとフォルダの名前も変わります。"
+"以前の URL /{owner}/{old}/ は新しい URL に転送されます。以前のリポジトリの"
+"アドレスから clone した場合は、remote の URL を更新してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_general.html
+#, python-format
+msgid ""
+"Used in URLs: /%(owner)s/%(slug)s/. Renaming changes the URL, the Git "
+"repository and the folder; the old URL redirects."
+msgstr ""
+"URL に使われます：/%(owner)s/%(slug)s/。名前を変更すると URL、Git リポジトリ、"
+"フォルダの名前も変わり、以前の URL は転送されます。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Only the owner or staff may rename a project."
+msgstr "プロジェクトの名前を変更できるのは、オーナーかスタッフだけです。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Confirm the rename to change the project's URL."
+msgstr "プロジェクトの URL を変えるには、名前の変更を確認してください。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "Renamed. The old URL /%(old)s/ now redirects here."
+msgstr "名前を変更しました。以前の URL /%(old)s/ はここに転送されます。"
+
 msgid "Delete"
 msgstr "削除"
 
