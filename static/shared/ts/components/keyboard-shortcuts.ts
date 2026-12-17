@@ -198,7 +198,19 @@ function toggleAIPanel(): void {
   }
 }
 
+/** The chat composer's own picker (composer-keys.ts), when the page has one. */
+let fileUploadHandler: (() => void) | null = null;
+
+/** Route file:upload (Ctrl+U) to the chat composer's picker; null restores the default. */
+export function setFileUploadHandler(handler: (() => void) | null): void {
+  fileUploadHandler = handler;
+}
+
 function triggerFileUpload(): void {
+  if (fileUploadHandler) {
+    fileUploadHandler();
+    return;
+  }
   // Create a temporary file input
   const input = document.createElement("input");
   input.type = "file";

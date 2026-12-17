@@ -4,22 +4,13 @@
  * Handles drag-and-drop of files onto the AI chat panel:
  * - Internal file tree drops: references existing server paths
  * - External OS file drops: uploads to user's downloads directory
+ *
+ * Paths go into the message box the user sees (the welcome box before the
+ * first message), the same as the attach button and Ctrl/Cmd+U.
  */
 
 import { uploadFiles } from "../../utils/file-upload";
-
-function notifyFilesAttached(
-  paths: string[],
-  inputEl: HTMLTextAreaElement,
-): void {
-  const label =
-    paths.length === 1
-      ? `Uploaded file: ${paths[0]}`
-      : `Uploaded files:\n${paths.map((p) => `  ${p}`).join("\n")}`;
-  const existing = inputEl.value.trim();
-  inputEl.value = existing ? `${existing}\n${label}` : label;
-  inputEl.focus();
-}
+import { addAttachedPaths, visibleComposer } from "./composer-keys";
 
 /**
  * Initialize file drop handlers on the given drop zone.
@@ -34,36 +25,38 @@ export function initFileDrop(
   document.addEventListener("dragover", (e) => e.preventDefault());
   document.addEventListener("drop", (e) => e.preventDefault());
 
-  const wrap = inputEl.closest(".stx-shell-ai-input-wrap") ?? inputEl;
+  const target = () => visibleComposer() ?? inputEl;
+  const wrap = () =>
+    target().closest(".stx-shell-ai-input-wrap, .chat-welcome-input-box") ??
+    target();
 
   dropZone.addEventListener("dragover", (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-    wrap.classList.add("drop-target");
+    wrap().classList.add("drop-target");
   });
 
   dropZone.addEventListener("dragleave", (e) => {
     if (!dropZone.contains(e.relatedTarget as Node)) {
-      wrap.classList.remove("drop-target");
+      wrap().classList.remove("drop-target");
     }
   });
 
   dropZone.addEventListener("drop", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    wrap.classList.remove("drop-target");
+    wrap().classList.remove("drop-target");
 
     const dt = e.dataTransfer;
     if (!dt) return;
 
     // External OS file drops (binary upload)
     if (dt.files && dt.files.length > 0) {
-      console.log("[AI Chat] OS files dropped:", dt.files.length);
       void (async () => {
         try {
           const paths = await uploadFiles(dt.files);
-          notifyFilesAttached(paths, inputEl);
+          addAttachedPaths(paths, target());
         } catch (err) {
           console.error("[AI Chat] File upload error:", err);
         }
@@ -74,9 +67,6 @@ export function initFileDrop(
     // Internal file tree drops (paths already on server)
     const raw = dt.getData("text/plain") ?? "";
     const paths = raw.split(";").filter(Boolean);
-    if (paths.length > 0) {
-      console.log("[AI Chat] File tree paths dropped:", paths);
-      notifyFilesAttached(paths, inputEl);
-    }
+    if (paths.length > 0) addAttachedPaths(paths, target());
   });
 }

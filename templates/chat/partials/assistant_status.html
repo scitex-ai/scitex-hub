@@ -26,6 +26,8 @@ conversation itself.
     <span hidden data-ai-context-changed>{% trans "The project changed, so a new conversation starts here." %}</span>
     {# Shown when a chat request finds the user logged out (request-error.ts). #}
     <span hidden data-ai-login-expired data-reload-label="{% trans 'Reload' %}">{% trans "Your login has expired. Reload the page and log in." %}</span>
+    {# The copy icon on each answer and its right-click menu (message-actions.ts). #}
+    <span hidden data-ai-copy-words data-copy="{% trans 'Copy' %}" data-copied="{% trans 'Copied' %}" data-copy-failed="{% trans 'Select the text to copy' %}"></span>
     {# Shown when the user switched the AI model; the conversation continues. #}
     <span hidden data-ai-model-switched>{% blocktrans with label="%(label)s" %}Switched the AI model to {{ label }} (the conversation continues).{% endblocktrans %}</span>
 </div>

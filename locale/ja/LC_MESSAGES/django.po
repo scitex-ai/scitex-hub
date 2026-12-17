@@ -11897,3 +11897,24 @@ msgstr "AI モデルを %(label)s に切り替えました（会話は続いて�
 #: templates/chat/partials/assistant_status.html
 msgid "Your login has expired. Reload the page and log in."
 msgstr "ログインが切れました。再読み込みしてログインしてください"
+
+#: templates/global_base_partials/site_dock.html
+msgid "Collapse to the right"
+msgstr "右側にたたむ"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Select the text to copy"
+msgstr "テキストを選択してコピーしてください"
+
+#: templates/global_base_partials/workspace_ai_pane.html
+msgid "Ask anything"
+msgstr "何でも聞いてください"
+
+#: templates/global_base_partials/workspace_ai_pane.html
+msgid "Alt+A: come back here · Ctrl/⌘+U: attach a file"
+msgstr "Alt+A：ここへ戻る・Ctrl/⌘+U：ファイルを添付"
+
+#: templates/global_base_partials/workspace_ai_pane.html
+#: templates/global_base_partials/workspace_chat_pane.html
+msgid "Attach a file"
+msgstr "ファイルを添付"
