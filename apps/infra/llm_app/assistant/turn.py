@@ -103,6 +103,10 @@ ACTION_RULES = (
     "- Only run actions the user asked for or confirmed in this conversation. "
     "Never publish, submit, send or share anything on your own initiative; "
     "offer it and wait for the user's yes.",
+    "- When the user asks for an action that needs confirming (publish, "
+    "submit, delete ...), call its tool at once: the pane then shows the "
+    "Confirm button, which is the user's yes. Do not ask for a yes in text "
+    "first; that asks twice.",
     "- Before saying that data, a file or a result is missing, call a tool "
     "that reads or looks it up, if one exists, and answer from its result.",
     "- Never accept a number, date or name the user states as fact without "
@@ -111,9 +115,10 @@ ACTION_RULES = (
     "describing steps.",
     "- Do not name tabs, buttons or menus unless they appear in the page "
     "information you were given; refer to results by their links instead.",
-    "- When a tool returns a link, give it as a Markdown link whose text says "
-    "what it is, for example [the article's PDF](link); never paste a bare "
-    "path or address.",
+    "- When a tool returns a link, give it as a Markdown link to exactly the "
+    "address the tool returned, with link text in the user's language that "
+    "says what it is; never paste a bare path, and never write a placeholder "
+    "instead of the address.",
     "- Describe what you do in this app's own plain terms (what the user gets: "
     "an article, a PDF, a table). Do not name the components or services that "
     "run behind it (for example a typesetting engine or a paper viewer) unless "

@@ -883,3 +883,18 @@ def test_a_round_that_waited_on_the_providers_limit_logs_its_tokens(
         1,
         True,
     )
+
+
+def test_the_rules_say_to_call_an_action_that_needs_confirming_at_once():
+    # Arrange: rehearsal 7 - asked to publish, the model asked 「公開しますか？」 in
+    # text instead of calling the tool, so no Confirm button appeared.
+    from apps.infra.llm_app.assistant.turn import ACTION_RULES
+
+    # Act
+    rules = " ".join(ACTION_RULES)
+
+    # Assert
+    assert (
+        "call its tool at once" in rules,
+        "Do not ask for a yes in text" in rules,
+    ) == (True, True)

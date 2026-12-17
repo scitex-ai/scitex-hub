@@ -143,7 +143,7 @@ export function appendConfirmButton(
   button.dataset.confirmToken = token;
   button.textContent = buttonText || `Confirm: ${label}`;
   button.addEventListener("click", () =>
-    resend(button, { prompt: `Confirm: ${label}`, confirmToken: token }),
+    resend(button, { prompt: buttonText || `Confirm: ${label}`, confirmToken: token }),
   );
   box.append(text, button);
   msgEl.appendChild(box);
