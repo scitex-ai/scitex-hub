@@ -16,7 +16,9 @@ with a gap of a few seconds) keeps its own model through a short gap: the
 turn shows one "switching, please wait" line and probes again with backoff;
 only an outage older than that many seconds (counted from its first failed
 probe) moves the turn to the fallback, and later turns of the same outage go
-there at once.
+there at once. Without a fallback (operator, 2026-12-17: nothing goes to an
+external service automatically) the turn then ends with one plain line, "our
+own AI is paused, try again shortly"; no model is called and no error shown.
 """
 
 from __future__ import annotations
@@ -117,10 +119,21 @@ def serving_entry(entry, user, language: str | None = None):
 
 @dataclass(frozen=True)
 class Serving:
-    """Who serves the turn, and the note the answer starts with (or None)."""
+    """Who serves the turn, and the note the answer starts with (or None).
+
+    ``entry`` None: nobody serves it (the endpoint is down past its window and
+    there is no fallback); ``note`` is then the whole answer.
+    """
 
     entry: object
     note: str | None = None
+
+
+def _paused_note(entry, language: str | None) -> str:
+    with translation.override(language or translation.get_language()):
+        return _(
+            "Our own AI (%(name)s) is paused. Please wait a little and try again."
+        ) % {"name": entry.provider or entry.label}
 
 
 def _switching_event(language: str | None) -> dict:
@@ -147,7 +160,7 @@ async def serving_events(entry, user, language: str | None = None):
     from asgiref.sync import sync_to_async
 
     grace = float(getattr(entry, "fallback_after_seconds", 0) or 0)
-    if not entry.fallback or grace <= 0:
+    if grace <= 0:
         served, note = await sync_to_async(serving_entry)(entry, user, language)
         yield Serving(served, note)
         return
@@ -175,7 +188,10 @@ async def serving_events(entry, user, language: str | None = None):
         delay = min(delay * 2, longest)
     substitute = await sync_to_async(_fallback_of)(entry, user)
     if substitute is None:
-        yield Serving(entry)
+        logger.warning(
+            "assistant destination %s down for over %ss: paused", entry.label, grace
+        )
+        yield Serving(None, _paused_note(entry, language))
         return
     logger.warning(
         "assistant destination %s down for over %ss: falling back", entry.label, grace

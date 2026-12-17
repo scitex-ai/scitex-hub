@@ -128,3 +128,65 @@ def test_without_a_window_the_fallback_is_immediate(default_on):  # noqa: F811  
 
     # Assert
     assert (waiting, text.endswith("from groq"), own.chats) == ([], True, 0)
+
+
+def _no_fallback(base, seconds):
+    entry = _own(base, fallback="")
+    entry[0]["fallback_after_seconds"] = seconds
+    return json.dumps(entry)
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(**FAST_RETRY)
+def test_without_a_fallback_a_long_outage_says_paused_and_sends_nothing_out(
+    default_on,  # noqa: F811  (pytest fixture imported above)
+    compiled_catalogs,
+):
+    # Arrange: operator 2026-12-17, nothing goes to an external service.
+    with _Endpoint("from groq") as groq, _Endpoint("from own", 503) as own:
+        default_on(groq.base)
+        with override_settings(
+            SCITEX_HUB_ASSISTANT_DESTINATIONS=_no_fallback(own.base, 1)
+        ):
+            client = Client()
+            client.force_login(User.objects.create_user("fallback-owner"))
+            client.cookies["django_language"] = "ja"
+
+            # Act
+            first = _turn(client, "first")
+            second = _turn(client, "second")
+
+    # Assert
+    paused = "自前の AI（OWN）が休止中です。少し待ってからもう一度お試しください。"
+    assert (first, second, own.chats, groq.chats) == (
+        (["切り替え中です。少しお待ちください…"], paused, []),
+        ([], paused, []),
+        0,
+        0,
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(**FAST_RETRY)
+def test_without_a_fallback_a_short_gap_still_keeps_the_same_model(default_on):  # noqa: F811
+    # Arrange
+    with _Endpoint("from groq") as groq, _Endpoint("from own") as own:
+        default_on(groq.base)
+        own.down_probes = 2
+        with override_settings(
+            SCITEX_HUB_ASSISTANT_DESTINATIONS=_no_fallback(own.base, 120)
+        ):
+            client = Client()
+            client.force_login(User.objects.create_user("fallback-owner"))
+
+            # Act
+            waiting, text, errors = _turn(client)
+
+    # Assert
+    assert (len(waiting), text, errors, own.chats, groq.chats) == (
+        1,
+        "from own",
+        [],
+        1,
+        0,
+    )

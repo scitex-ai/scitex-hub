@@ -11869,6 +11869,11 @@ msgstr "自前の AI が休止中のため、%(label)s で回答しました。"
 msgid "Switching over. Please wait a moment…"
 msgstr "切り替え中です。少しお待ちください…"
 
+#: apps/infra/llm_app/assistant/fallback.py
+#, python-format
+msgid "Our own AI (%(name)s) is paused. Please wait a little and try again."
+msgstr "自前の AI（%(name)s）が休止中です。少し待ってからもう一度お試しください。"
+
 #: templates/global_base_partials/global_footer.html
 #, python-format
 msgid "build %(build)s"
