@@ -233,12 +233,14 @@ def test_a_large_tool_result_is_summarised_as_valid_json_within_budget():
 
     # Assert
     documents = parsed["data"]["documents"]
+    # The newest item stays, with a count of those left out (not dropped silently).
     assert (
         len(text) <= 2400,
         parsed["ok"],
-        documents[-1].endswith("more not shown"),
+        any(isinstance(d, str) and "of 300 items not shown" in d for d in documents),
+        documents[-1]["title"].endswith("第299号"),
         len(documents) < 300,
-    ) == (True, True, True, True)
+    ) == (True, True, True, True, True)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -691,8 +693,7 @@ def test_the_new_conversation_note_is_in_the_users_language(compiled_catalogs):
     assert (
         "The project changed, so a new conversation starts here." in english,
         "プロジェクトが変わったため、ここから新しい会話です" in japanese,
-        "Switched the AI model to %(label)s (the conversation continues)."
-        in english,
+        "Switched the AI model to %(label)s (the conversation continues)." in english,
         "AI モデルを %(label)s に切り替えました（会話は続いています）" in japanese,
         "Earlier chat messages are excluded" in english + japanese,
     ) == (True, True, True, True, False)

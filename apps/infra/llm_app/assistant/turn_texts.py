@@ -1,6 +1,6 @@
-"""The system text of a pane turn: who the assistant is, and its tools' rules.
+"""The texts a pane turn gives the model: who it is, its tools' rules, notes.
 
-Split out of :mod:`.turn` (which re-exports these names).
+Split out of turn.py (size); turn.py re-exports every name here.
 """
 
 from __future__ import annotations
@@ -94,3 +94,53 @@ ACTION_RULES = (
     "run behind it (for example a typesetting engine or a paper viewer) unless "
     "the user asks how it works.",
 )
+
+
+def confirm_texts(action, label: str, language: str | None) -> dict:
+    """The confirm card's question and button, in the user's language."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        if action.destructive:
+            question = _("“%(task)s” deletes or overwrites data. Run it?")
+        else:
+            question = _("“%(task)s” makes the result visible to others. Run it?")
+        return {
+            "question": question % {"task": label},
+            "button": _("Run: %(task)s") % {"task": label},
+        }
+
+
+def confirm_wait_note(language: str | None) -> str:
+    """The last round of a turn that asked the user to confirm (no tools)."""
+    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
+
+    code = (language or "en").split("-")[0].lower()
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"The user was asked to confirm in the pane. In {name}, say in one or "
+        "two sentences what will happen and that the Confirm button below runs "
+        "it; say what the other steps produced, if any. Call no tools."
+    )
+
+
+def results_note(language: str | None) -> str:
+    """Asked of the model after its tools ran: report what they produced.
+
+    Rehearsal 5: after a build, a model answered with the page's other
+    actions (and in English); the user needs what was made, from the result.
+    """
+    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
+
+    code = (language or "en").split("-")[0].lower()
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"Now answer the user in {name}: say what the steps above produced, "
+        "taken from their results: the files, links and numbers they made "
+        "(give links exactly as returned) and anything they could not do. "
+        "Do not list what else this page or app offers unless the user asked."
+    )
+
+
+# EOF

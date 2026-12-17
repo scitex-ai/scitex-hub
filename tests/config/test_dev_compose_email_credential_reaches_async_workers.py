@@ -22,6 +22,11 @@ CREDENTIAL = "SCITEX_HUB_EMAIL_HOST_PASSWORD"
 REQUIRED = {"django", "celery_worker", "celery_beat"}
 SENTINEL = "compose-test-smtp-password-not-a-secret"
 
+pytestmark = pytest.mark.skipif(
+    shutil.which("docker") is None,
+    reason="needs the docker CLI (`docker compose config` renders the file; no daemon)",
+)
+
 
 def _compose_environment(
     tmp_path: pathlib.Path, value: str | None

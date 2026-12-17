@@ -39,11 +39,20 @@ from .actions import (
 )
 from .destinations import AssistantDestination
 from .errors import error_event, waiting_event
-from .prompts import (  # noqa: F401 - re-exported
+from .step_events import (  # noqa: F401  (re-exported)
+    MAX_RETURNED_URLS,
+    _start_event,
+    _step_events,
+    returned_urls,
+)
+from .turn_texts import (  # noqa: F401  (re-exported)
     ACTION_RULES,
     actions_prompt,
+    confirm_texts,
+    confirm_wait_note,
     identity_line,
     model_switch_note,
+    results_note,
 )
 
 logger = logging.getLogger(__name__)
@@ -60,7 +69,6 @@ def _limit(name: str, default: int) -> int:
     except (TypeError, ValueError):
         return default
     return value if value > 0 else default
-
 
 
 #: The reply budget of one pane round. Groq counts it in the per-minute limit
@@ -81,74 +89,6 @@ def reply_budget() -> int:
     except (TypeError, ValueError):
         return DEFAULT_MAX_REPLY_TOKENS
     return value if value > 0 else DEFAULT_MAX_REPLY_TOKENS
-
-
-def confirm_texts(action, label: str, language: str | None) -> dict:
-    """The confirm card's question and button, in the user's language."""
-    from django.utils import translation
-    from django.utils.translation import gettext as _
-
-    with translation.override(language or translation.get_language()):
-        if action.destructive:
-            question = _("“%(task)s” deletes or overwrites data. Run it?")
-        else:
-            question = _("“%(task)s” makes the result visible to others. Run it?")
-        return {
-            "question": question % {"task": label},
-            "button": _("Run: %(task)s") % {"task": label},
-        }
-
-
-#: Most addresses one step's result passes to the pane.
-MAX_RETURNED_URLS = 50
-
-
-def returned_urls(data, found: list | None = None) -> list[str]:
-    """Every http(s) or /apps/ address in a step's result, in order, once."""
-    found = [] if found is None else found
-    if isinstance(data, dict):
-        for value in data.values():
-            returned_urls(value, found)
-    elif isinstance(data, (list, tuple)):
-        for value in data:
-            returned_urls(value, found)
-    elif isinstance(data, str) and (
-        data.startswith(("http://", "https://", "/apps/")) and " " not in data
-    ):
-        if data not in found and len(found) < MAX_RETURNED_URLS:
-            found.append(data)
-    return found
-
-
-def confirm_wait_note(language: str | None) -> str:
-    """The last round of a turn that asked the user to confirm (no tools)."""
-    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
-
-    code = (language or "en").split("-")[0].lower()
-    name = LANGUAGE_NAMES.get(code, code)
-    return (
-        f"The user was asked to confirm in the pane. In {name}, say in one or "
-        "two sentences what will happen and that the Confirm button below runs "
-        "it; say what the other steps produced, if any. Call no tools."
-    )
-
-
-def results_note(language: str | None) -> str:
-    """Asked of the model after its tools ran: report what they produced.
-
-    Rehearsal 5: after a build, a model answered with the page's other
-    actions (and in English); the user needs what was made, from the result.
-    """
-    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
-
-    code = (language or "en").split("-")[0].lower()
-    name = LANGUAGE_NAMES.get(code, code)
-    return (
-        f"Now answer the user in {name}: say what the steps above produced, "
-        "taken from their results: the files, links and numbers they made "
-        "(give links exactly as returned) and anything they could not do. "
-        "Do not list what else this page or app offers unless the user asked."
-    )
 
 
 def _run_in_worker(action, ctx, arguments) -> ActionResult:
@@ -364,46 +304,6 @@ async def _ask_confirmation(action, ctx, entry, arguments) -> str:
     return token
 
 
-def _start_event(label: str, action: AssistantAction | None) -> dict:
-    """``tool_start``: the short title, and the full summary for the tag's hover."""
-    start = {"type": "tool_start", "name": label}
-    if action is not None and action.summary and action.summary != label:
-        start["summary"] = action.summary
-    return start
-
-
-def _step_events(
-    label: str,
-    result: ActionResult,
-    status: str,
-    elapsed: int,
-    action: AssistantAction | None = None,
-    ctx: ActionContext | None = None,
-):
-    """``tool_end`` (plus ``open``). A completed app operation also names its
-    package, operation id and project, so the pane can tell the app page
-    beside it to refresh (``scitex:assistant-step-done``, stream-handler.ts)."""
-    end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
-    if result.link_url and is_safe_open_url(result.link_url):
-        end["url"] = result.link_url
-    # The addresses the step really returned: the only foreign links the
-    # answer may carry (a model once invented "https://your-domain.com/...").
-    found = returned_urls(result.data)
-    if found:
-        end["urls"] = found
-    if status == "ok" and action is not None and action.operation:
-        end["package"] = action.package
-        end["operation"] = action.operation
-        end["project"] = ctx.project_ref if ctx is not None else ""
-    yield end
-    if result.open_url and is_safe_open_url(result.open_url):
-        yield {
-            "type": "open",
-            "url": result.open_url,
-            "label": result.open_label or label,
-        }
-
-
 async def assistant_events(
     entry: AssistantDestination,
     messages: list[dict],
@@ -464,7 +364,7 @@ async def assistant_events(
                 {
                     "role": "tool",
                     "tool_call_id": "confirmed",
-                    "content": result.for_model(),
+                    "content": result.for_model(entry.result_budget()),
                 },
             ]
         rounds = 0
@@ -543,7 +443,7 @@ async def assistant_events(
                     {
                         "role": "tool",
                         "tool_call_id": str(call.get("id") or ""),
-                        "content": result.for_model(),
+                        "content": result.for_model(entry.result_budget()),
                     }
                 )
             if asked:

@@ -4,7 +4,12 @@
  */
 
 import { clearWaiting, showWaiting } from "./waiting-note";
-import { appendToolTags, markToolStatus } from "./tool-tags";
+import {
+  appendToolTags,
+  markToolStatus,
+  appendSubSteps,
+  type SubStep,
+} from "./tool-tags";
 import { dispatchStepDone } from "./step-events";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
@@ -188,6 +193,10 @@ export async function processStream(
             event.status,
             event.duration_ms as number | undefined,
           );
+        }
+        // A composite operation's own sub-steps, under the step's tag.
+        if (Array.isArray(event.steps)) {
+          appendSubSteps(msgEl, String(event.name), event.steps as SubStep[]);
         }
         const resultUrl = event.url;
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {

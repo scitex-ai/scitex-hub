@@ -8,6 +8,11 @@ export const EMBED_NAVIGATION_MESSAGE = "stx-embed-navigate";
 /** postMessage type the embedded chat sends when the user sends a message. */
 export const EMBED_SENT_MESSAGE = "stx-embed-sent";
 
+/** postMessage type the parent sends to put the cursor in the composer. */
+export const EMBED_FOCUS_MESSAGE = "stx-embed-focus";
+/** postMessage type the embedded chat sends to collapse the panel (Alt+A again). */
+export const EMBED_COLLAPSE_MESSAGE = "stx-embed-collapse";
+
 export type EmbedTheme = "light" | "dark";
 
 /** postMessage type the parent sends when its theme changes (theme-switcher.ts listens). */
