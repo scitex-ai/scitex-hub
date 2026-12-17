@@ -88,13 +88,16 @@ def test_assistant_runs_the_apps_operation_for_the_selected_project(
     # Assert
     first, second = provider.requests
     tools = {t["function"]["name"]: t["function"] for t in first["body"]["tools"]}
+    # The Hub's own project/file operations sit beside the app's (ADR-0005).
+    app_tools = sorted(name for name in tools if not name.startswith("hub_"))
     tool_reply = json.loads(
         [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]["content"]
     )
     end = next(e for e in events if e["type"] == "tool_end")
     steps = list(AssistantStep.objects.filter(user=user).values_list("kind", "status"))
     assert (
-        sorted(tools),
+        app_tools,
+        "hub_files_list" in tools,
         "project" in tools[GENERATE]["parameters"]["properties"],
         (root / "figures" / "fig-1.txt").read_text(),
         tool_reply["ok"],
@@ -104,6 +107,7 @@ def test_assistant_runs_the_apps_operation_for_the_selected_project(
         steps,
     ) == (
         [DELETE, GENERATE],
+        True,
         False,
         "Monthly CPI",
         True,
@@ -232,12 +236,20 @@ def test_operations_are_offered_only_for_an_opted_in_app_and_own_project(
         with override_settings(SCITEX_HUB_CHAT_PROJECT_API_PACKAGES=()):
             _send(client, "hi", "ops-scope/survey")
 
-    # Assert: no tools anywhere, so every request streamed plain text.
-    assert [("tools" in r["body"], r["body"]["stream"]) for r in provider.requests] == [
-        (False, True),
-        (False, True),
-        (False, True),
-    ]
+    # Assert: the app's steps nowhere (another app's page, a stranger's
+    # project, an app not opted in); only the Hub's own operations that need
+    # no project (ADR-0005: the project check stays reachable).
+    def app_tools(request):
+        return [
+            t["function"]["name"]
+            for t in request["body"].get("tools", [])
+            if t["function"]["name"].startswith("assistant_demo_")
+        ]
+
+    assert [
+        (app_tools(r), "hub_projects_validate" in str(r["body"].get("tools")))
+        for r in provider.requests
+    ] == [([], True), ([], True), ([], True)]
 
 
 @pytest.mark.django_db(transaction=True)

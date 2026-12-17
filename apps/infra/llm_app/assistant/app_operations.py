@@ -103,44 +103,88 @@ def brief(text: str, limit: int | None = None) -> str:
 
 
 def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
-    """The opted-in current app's project operations, for the selected project."""
-    package = page_package(ctx.page)
-    if (
-        not package
-        or ctx.project is None
-        or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES
-    ):
-        return []
-    from scitex_sdk.app.api_mcp import tool_specs
-    from scitex_sdk.app.api_serve import admitted_plugins, operation_of, operation_view
+    """The opted-in current app's project operations.
 
-    destructive = confirm_verbs()
-    exposing = exposing_verbs()
+    Offered whether or not a project is selected: they need one
+    (``needs_project``), and :func:`.actions.toolset_for` tells the model and
+    the user when that leaves them out, instead of dropping them silently.
+    """
+    package = page_package(ctx.page)
+    if not package or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+        return []
+    from scitex_sdk.app.api_serve import admitted_plugins
+
     actions = []
     for ref, plugin in admitted_plugins():
         if ref.name != package:
             continue
-        routes = {operation_of(plugin, r).operation_id: r for r in plugin.routes}
-        for spec in tool_specs(plugin):
-            op = spec.operation
-            if not op.project_scoped or op.operation_id not in routes:
-                continue
-            view = operation_view(plugin, routes[op.operation_id])
-            actions.append(
-                AssistantAction(
-                    name=spec.name,
-                    app=plugin.title or plugin.id,
-                    title=_first_sentence(spec.title),
-                    description=brief(spec.description),
-                    parameters=_without_project(spec.input_schema),
-                    run=partial(run_operation, op, view),
-                    destructive=op.verb in destructive,
-                    exposing=op.verb in exposing and op.verb not in destructive,
-                    summary=spec.title,
-                    package=op.package,
-                    operation=op.operation_id,
-                )
+        actions += plugin_actions(plugin, lambda op: op.project_scoped)
+    return actions
+
+
+def gated_operation_titles(ctx: ActionContext) -> list[str]:
+    """The page app's project operations this site has not opted in for the pane.
+
+    The app serves them (REST, hosted MCP), but its package is not in
+    ``SCITEX_HUB_CHAT_PROJECT_API_PACKAGES``: the pane says so.
+    """
+    package = page_package(ctx.page)
+    if not package or package in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+        return []
+    from scitex_sdk.app.api_mcp import tool_specs
+    from scitex_sdk.app.api_serve import admitted_plugins
+
+    return [
+        _first_sentence(spec.title)
+        for ref, plugin in admitted_plugins()
+        if ref.name == package
+        for spec in tool_specs(plugin)
+        if spec.operation.project_scoped
+    ]
+
+
+def plugin_actions(
+    plugin, wanted, *, overwrite_verbs: frozenset = frozenset()
+) -> list[AssistantAction]:
+    """Each served operation of ``plugin`` that ``wanted(op)`` accepts, as an action.
+
+    A project-scoped operation runs for the pane's selected project (the
+    model never names it); a writing one needs edit rights on that project.
+    ``overwrite_verbs`` are confirmed like the deleting ones.
+    """
+    from scitex_sdk.app.api_mcp import tool_specs
+    from scitex_sdk.app.api_serve import operation_of, operation_view
+
+    destructive = confirm_verbs() | overwrite_verbs
+    exposing = exposing_verbs()
+    routes = {operation_of(plugin, r).operation_id: r for r in plugin.routes}
+    actions = []
+    for spec in tool_specs(plugin):
+        op = spec.operation
+        if op.operation_id not in routes or not wanted(op):
+            continue
+        view = operation_view(plugin, routes[op.operation_id])
+        actions.append(
+            AssistantAction(
+                name=spec.name,
+                app=plugin.title or plugin.id,
+                title=_first_sentence(spec.title),
+                description=brief(spec.description),
+                parameters=(
+                    _without_project(spec.input_schema)
+                    if op.project_scoped
+                    else spec.input_schema
+                ),
+                run=partial(run_operation, op, view),
+                needs_project=bool(op.project_scoped),
+                needs_edit=bool(op.project_scoped) and op.access == "write",
+                destructive=op.verb in destructive,
+                exposing=op.verb in exposing and op.verb not in destructive,
+                summary=spec.title,
+                package=op.package,
+                operation=op.operation_id,
             )
+        )
     return actions
 
 
@@ -343,7 +387,8 @@ def _idempotency_key(ctx: ActionContext, op, params: dict, identifiers: dict) ->
 def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult:
     """Call the operation's REST view as the asking user; a short result back."""
     params = {k: v for k, v in arguments.items() if k != "project"}
-    params["project"] = ctx.project_ref
+    if op.project_scoped:
+        params["project"] = ctx.project_ref
     identifiers = {}
     path = op.url
     if op.id_param:

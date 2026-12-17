@@ -34,11 +34,19 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
     """The rule that makes the model act instead of instructing the user."""
     if not actions:
         return ""
-    one_app = len({a.app for a in actions}) == 1 and any(a.operation for a in actions)
+    # The Hub's own project operations (project_operations.py) sit beside any
+    # page's actions; they do not make an app page a several-app page.
+    page_own = [a for a in actions if a.package != "hub"]
+    one_app = len({a.app for a in page_own}) == 1 and any(a.operation for a in page_own)
+
+    def line(a: AssistantAction) -> str:
+        # On an app page: the app's own plain step names, not "<App>: ...".
+        plain = one_app and a.package != "hub"
+        return f"- {a.title}" if plain else f"- {a.app}: {a.title}"
+
     lines = [
         "You can do these for the user yourself, with your tools:",
-        # On an app page: the app's own plain step names, not "<App>: ...".
-        *(f"- {a.title}" if one_app else f"- {a.app}: {a.title}" for a in actions),
+        *(line(a) for a in actions),
         "When the user asks for one of them (in any language), call the tool; "
         "do not tell the user to click or do it themselves. For several steps "
         "(for example compile the PDF, then open it in Live Paper) call the "

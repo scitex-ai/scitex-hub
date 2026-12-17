@@ -88,8 +88,16 @@ Rules:
 * **Wrap the app's endpoint; do not reimplement it.** `call_view` runs the
   view as the user who asked, so permissions, quotas, sandboxing and billing
   are the endpoint's own.
-* **Projects are the user's own.** `ctx.project` is resolved from the pane's
-  project, owner-only; an action that needs one is not offered without it.
+* **Projects the user can reach.** `ctx.project` is resolved from the pane's
+  project with the Hub's one rule (`project_scope.find_accessible_project`):
+  owned or shared, named as `owner/slug`, `owner~slug`, `prj_<hex>` or a bare
+  slug. An action that needs a project is not offered without one, and one
+  marked `needs_edit` is not offered to a view-only collaborator.
+* **Never silent.** Every action a gate leaves out (no project, a project the
+  user cannot reach, view-only access, a model that runs no tools, an app not
+  enabled for the pane) is named with its reason to the model (one system
+  line) and to the user (an `unavailable` stream event, shown once per change
+  as a neutral line): `assistant/availability.py`.
 * **Opening a page.** Return `ActionResult(data, open_url="/apps/...",
   open_label="Live Paper")`. The pane shows a link and navigates the page
   beside it there (same-site `/apps/` paths only); the panel stays open.
@@ -125,7 +133,7 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 
 * **Tools.** The SDK's MCP tool name, description and input schema
   (`seri_survey_runs_run`, ...). `project` is not in the schema: the Hub
-  fills in the pane's selected project (the user's own), whatever the model
+  fills in the pane's selected project (owned or shared), whatever the model
   sends.
 * **Authority.** Each call runs the operation's own REST view with the chat
   request's session: the Hub's caller hook, project authorization, CSRF,
@@ -209,11 +217,26 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   `by_model` lists `{model, provider, rounds, input_tokens, output_tokens, ms}`
   per model id, to price the tokens per model.
 
+## 3a. The Hub's own operations, on every page
+
+Hosted MCP serves the Hub dock (`hub.*`) beside the apps; the pane offers it
+too, on every page: `assistant/hub_operations.py`. Which operations is
+`SCITEX_HUB_ASSISTANT_HUB_OPERATIONS` (operation-id patterns, comma-separated;
+default `hub.projects.*,hub.files.*`, so `hub.projects.validate`, the project
+check, is reachable). The dock's tokens, passwords, users and spend caps are
+never offered unless listed. Each call runs the dock's REST view as the user;
+deletes and the dock's `update` (it replaces a file's content or a project's
+visibility) wait for the user's Confirm.
+
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
 * `apps/infra/llm_app/assistant/transport.py` - the chat-completions client.
-* `apps/infra/llm_app/assistant/actions.py` - the action registry and helpers.
+* `apps/infra/llm_app/assistant/actions.py` - the action registry, project
+  resolution and `toolset_for` (what is offered, what is left out and why).
+* `apps/infra/llm_app/assistant/hub_operations.py` - the Hub dock's operations.
+* `apps/infra/llm_app/assistant/availability.py` - the "not available, and
+  why" texts for the model and the user.
 * `apps/infra/llm_app/assistant/turn.py` - one turn: tools, then text.
 * `templates/chat/partials/assistant_status.html`,
   `static/shared/ts/components/_global-ai-chat/model-badge.ts` - the switcher.
