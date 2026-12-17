@@ -204,21 +204,26 @@ def project_delete(ref: str, *, call_fn=None) -> bool:
     return True
 
 
-def project_rename(slug: str, new_name: str) -> dict:
-    """Not available: the v1 API has no rename operation.
+def project_rename(slug: str, new_name: str, *, call_fn=None) -> dict:
+    """Rename a project (``hub.projects.rename``), confirming with its handle.
+
+    The URL name, the Gitea repository and the project directory move
+    together (all or nothing) and the old URL redirects. Owner or staff.
+
+    Returns:
+        The renamed project (``handle``, ``web_url``, ``old_slug`` ...).
 
     Raises:
         ValueError: ``new_name`` is not a valid project name.
-        RuntimeError: always otherwise — rename on the project's Settings page.
     """
     _require_valid_name(new_name)
-    from .._config._url import hub_url
-
-    ref = slug.strip("/").replace("~", "/")
-    handle = ref if "/" in ref else f"<owner>/{ref}"
-    raise RuntimeError(
-        "renaming a project is not available through the API yet; rename it on "
-        f"its Settings page: {hub_url()}/{handle}/settings/"
+    call = _caller(call_fn)
+    project = project_get(slug, call_fn=call_fn)
+    return call(
+        "hub.projects.rename",
+        project_id=project["id"],
+        name=new_name,
+        confirm=project["handle"],
     )
 
 
