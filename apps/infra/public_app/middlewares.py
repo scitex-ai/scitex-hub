@@ -17,23 +17,40 @@ cookie and keeps Japanese across subsequent requests.
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 
 DEFAULT_LANGUAGE = "en"
 LANGUAGE_COOKIE = "django_language"
 
 
+def deployment_language() -> str:
+    """The deployment's default (``SCITEX_HUB_DEFAULT_LANGUAGE``; English)."""
+    return getattr(settings, "SCITEX_HUB_DEFAULT_LANGUAGE", "") or DEFAULT_LANGUAGE
+
+
 class EnglishDefaultLanguageMiddleware:
-    """Pin to English until the user explicitly picks a language."""
+    """Pin to the deployment's default language until the user picks one.
+
+    The default is English unless the deployment sets
+    ``SCITEX_HUB_DEFAULT_LANGUAGE`` (a Japanese deployment: "ja"). The
+    browser's Accept-Language is never used; the footer's explicit choice
+    (the ``django_language`` cookie) always wins.
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         chosen = request.COOKIES.get(LANGUAGE_COOKIE)
-        if not (chosen and chosen != DEFAULT_LANGUAGE):
-            # No explicit non-English choice: strip the browser preference so
-            # LocaleMiddleware falls back to LANGUAGE_CODE (English) instead of
-            # auto-selecting from Accept-Language.
+        if not chosen:
+            # No explicit choice: replace the browser preference with the
+            # deployment default (empty = LANGUAGE_CODE, English).
+            default = deployment_language()
+            request.META["HTTP_ACCEPT_LANGUAGE"] = (
+                "" if default == DEFAULT_LANGUAGE else default
+            )
+        elif chosen == DEFAULT_LANGUAGE:
+            # An explicit English choice: the cookie decides; never the browser.
             request.META["HTTP_ACCEPT_LANGUAGE"] = ""
         return self.get_response(request)

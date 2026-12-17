@@ -162,7 +162,7 @@ def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
         [e.get("text") for e in events if e["type"] == "chunk"],
         (root / "figures" / "fig-1.txt").exists(),
         retried["max_tokens"] < 2048,
-        retried["messages"][-1]["role"],
+        [m["role"] for m in retried["messages"]][-2:],
         "429" in logged and "rate_limit_exceeded" in logged,
         "org_secretish" in logged,
     ) == (
@@ -170,7 +170,7 @@ def test_the_round_after_a_tool_waits_out_the_providers_token_limit(
         ["Figure ready."],
         True,
         True,
-        "tool",
+        ["tool", "system"],
         True,
         False,
     )
@@ -262,16 +262,19 @@ def test_welcome_cards_come_from_the_apps_operations_in_the_users_language(
         japanese = client.get("/chat/", page).content.decode()
 
     # Assert
+    # The title is the summary's first sentence when it is in the user's
+    # language, else the operation's own name: never a later sentence.
     assert (
+        "Sources: find" in english,
         "Find public data for a topic" in english,
         "公開データを探す" in english,
-        "Please do this for the selected project: Find public data" in english,
+        "Please do this for the selected project: Sources: find" in english,
         "公開データを探す" in japanese,
         "選択中のプロジェクトで次を実行してください: 公開データを探す" in japanese,
         "Find public data" in japanese,
         "ここでできること" in japanese,
         "What can I do here?" in japanese,
-    ) == (True, False, True, True, True, False, True, False)
+    ) == (True, False, False, True, True, True, False, True, False)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -469,9 +472,7 @@ def test_the_agent_panel_ranks_by_the_project_it_names(demo_app):
         html = client.get("/chat/", frame).content.decode()
 
     # Assert: a draft exists, so publishing comes before finding.
-    assert html.index("Publish the figures as a report") < html.index(
-        "Find public data for a topic"
-    )
+    assert html.index("Reports: publish") < html.index("Sources: find")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -658,4 +659,227 @@ def test_past_the_wait_budget_the_error_offers_retry(environ):
     assert (events, len(provider.requests)) == (
         [{"type": "error", "category": "rate_limited", "retry_after": None}],
         1,
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_new_conversation_note_is_in_the_users_language(compiled_catalogs):
+    # Arrange: the pane's page carries the translated sentence for chat-mode.ts.
+    from django.contrib.auth.models import User
+    from django.utils import translation
+
+    client = Client()
+    client.force_login(User.objects.create_user("note-reader"))
+    page = {"embed": "1", "ctx_path": "/apps/live-paper/", "ctx_title": "Live Paper"}
+
+    # Act (the language a request activates is put back for later tests)
+    with translation.override("en"):
+        english = client.get("/chat/", page).content.decode()
+        client.cookies["django_language"] = "ja"
+        japanese = client.get("/chat/", page).content.decode()
+
+    # Assert
+    assert (
+        "The AI model or project changed, so a new conversation starts here."
+        in english,
+        "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です" in japanese,
+        "Earlier chat messages are excluded" in english + japanese,
+    ) == (True, True, False)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 5: after a build the 120B model answered in English with "
+    "the page's other actions instead of what was produced"
+)
+def test_after_a_step_the_model_is_asked_for_what_it_produced_in_the_users_language(
+    demo_app, default_destination
+):
+    # Arrange: the agent panel on the app page (Japanese UI); one step, then text.
+    user, _project, _root = _user_project(demo_app, "turn-lang")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "図を作りました。"},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+        destination = client.get(reverse("llm_app:api_current_model")).json()[
+            "destination"
+        ]
+        page = f"/apps/{PACKAGE}/?project=turn-lang/survey"
+
+        # Act
+        _stream(
+            client.post(
+                reverse("llm_app:api_chat_stream"),
+                {
+                    "prompt": "図を作って",
+                    "destination_id": destination["id"],
+                    "context": {
+                        "ctx_path": page,
+                        "ctx_title": "Demo",
+                        "page": page,
+                        "project_slug": "turn-lang/survey",
+                    },
+                },
+                content_type="application/json",
+            )
+        )
+
+    # Assert
+    first_system = provider.requests[0]["messages"][0]["content"]
+    after_step = provider.requests[1]["messages"][-1]
+    assert (
+        "Answer in Japanese" in first_system,
+        "What the user can do on this page:" in first_system,
+        after_step["role"],
+        "Now answer the user in Japanese" in after_step["content"],
+        "files, links and numbers" in after_step["content"],
+    ) == (True, False, "system", True, True)
+
+
+@pytest.mark.parametrize(
+    "text, limit, expected",
+    [
+        ("短い説明。", 400, "短い説明。"),
+        ("一文目。二文目。三文目はとても長い", 10, "一文目。二文目。"),
+        ("First sentence. Second one is long", 20, "First sentence."),
+        ("x" * 50, 20, "x" * 20 + "…"),
+    ],
+)
+def test_a_tools_description_is_cut_to_whole_sentences_within_the_budget(
+    text, limit, expected
+):
+    # Arrange
+    from apps.infra.llm_app.assistant.app_operations import brief
+
+    # Act
+    cut = brief(text, limit)
+
+    # Assert
+    assert cut == expected
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 5: each pane round asked Groq for ~7k tokens (5k in + a "
+    "2048 reply budget), so a 3-round turn waited 60 s on the per-minute limit"
+)
+@override_settings(SCITEX_HUB_ASSISTANT_TOOL_DESCRIPTION_CHARS=30)
+def test_each_round_sends_short_tool_descriptions_and_a_small_reply_budget(
+    demo_app, default_destination
+):
+    # Arrange
+    user, _project, _root = _user_project(demo_app, "turn-budget")
+    replies = [
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Done."},
+    ]
+    with _GroqLike(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        _turn(client, "plot CPI", "turn-budget/survey")
+
+    # Assert
+    first = provider.requests[0]
+    # A tool's text is "<app>: <title>. <description>"; the description is cut.
+    descriptions = [
+        t["function"]["description"].split(". ", 1)[-1] for t in first["tools"]
+    ]
+    assert (
+        {r["max_tokens"] for r in provider.requests},
+        max(len(d) for d in descriptions) <= 31,
+    ) == ({1000}, True)
+
+
+@pytest.mark.parametrize(
+    "summary, language, title",
+    [
+        ("公開統計を探す。Find official pages for a topic.", "ja", "公開統計を探す"),
+        ("公開統計を探す。Find official pages for a topic.", "en", "Sources: find"),
+        (
+            "Article status. Quick and read-only: call it once per question.",
+            "en",
+            "Article status",
+        ),
+        ("Article status. Quick and read-only: call it once.", "ja", "Sources: find"),
+        ("", "en", "Sources: find"),
+    ],
+)
+def test_a_card_is_titled_by_the_first_sentence_or_the_operations_name(
+    summary, language, title
+):
+    # Arrange: the operation behind the card is sources.find.
+    from types import SimpleNamespace
+
+    from apps.infra.llm_app.assistant.app_operations import (
+        localized_title,
+        operation_name,
+    )
+
+    op = SimpleNamespace(resource="sources", verb="find")
+
+    # Act
+    chosen = localized_title(summary, language, fallback=operation_name(op))
+
+    # Assert
+    assert chosen == title
+
+
+def test_the_addresses_a_step_returned_are_listed_once():
+    # Arrange
+    from apps.infra.llm_app.assistant.turn import returned_urls
+
+    data = {
+        "pdf": "/apps/seri/v1/manuscript.pdf?project=a%2Fb",
+        "sources": [
+            {"url": "https://www.e-stat.go.jp/x"},
+            {"url": "https://www.e-stat.go.jp/x"},
+        ],
+        "note": "see https://example.org/ for more",
+        "n": 3,
+    }
+
+    # Act
+    urls = returned_urls(data)
+
+    # Assert
+    assert urls == [
+        "/apps/seri/v1/manuscript.pdf?project=a%2Fb",
+        "https://www.e-stat.go.jp/x",
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_round_that_waited_on_the_providers_limit_logs_its_tokens(
+    demo_app, default_destination, caplog
+):
+    # Arrange: refused once (retry-after), then answered.
+    user, _project, _root = _user_project(demo_app, "turn-waitlog")
+    replies = [
+        _busy(),
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Done."},
+    ]
+    with _GroqLike(replies) as provider, caplog.at_level(logging.INFO):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        _turn(client, "plot CPI", "turn-waitlog/survey")
+
+    # Assert
+    logged = [
+        r.getMessage() for r in caplog.records if "per-minute limit" in r.getMessage()
+    ]
+    assert (len(logged), "tokens in=4100 out=60" in logged[0] if logged else False) == (
+        1,
+        True,
     )

@@ -104,6 +104,10 @@ def _project_store(transactional_db):
 @pytest.fixture(name="recorded_project")
 def _recorded_project(minimal_project, project_store):
     recorded = record_first_project_run(_request(), _project(), minimal_project)
+    # Every test below reads what the run wrote; when it did not finish (the
+    # captured log names why, e.g. a timeout), say so here rather than as a
+    # KeyError on a claim the run never registered.
+    assert recorded is True, "the starter run did not finish; see the captured log"
     return minimal_project, project_store, recorded
 
 

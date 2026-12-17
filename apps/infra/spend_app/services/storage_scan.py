@@ -28,17 +28,36 @@ from pathlib import Path
 from django.conf import settings
 
 
+def _root_for(username) -> str:
+    base = os.path.normpath(os.path.join(settings.BASE_DIR, "data", "users"))
+    if not isinstance(username, str) or not username or "\x00" in username:
+        raise ValueError("username does not name a directory under data/users")
+    root = os.path.normpath(os.path.join(base, username))
+    if os.path.dirname(root) != base or not root.startswith(base + os.sep):
+        raise ValueError("username does not name a directory under data/users")
+    return root
+
+
 def workspace_root(user) -> Path:
     """``data/users/<username>/`` — the tree the user can write.
 
     The username must name exactly one directory under ``data/users``; any
-    other shape (a separator, ``..``) is refused rather than scanned.
+    other shape (empty, a separator, ``..``) is refused rather than scanned —
+    an empty one would otherwise name ``data/users`` itself, every user's tree.
     """
-    base = os.path.normpath(os.path.join(settings.BASE_DIR, "data", "users"))
-    root = os.path.normpath(os.path.join(base, str(user.username)))
-    if os.path.dirname(root) != base or not root.startswith(base + os.sep):
-        raise ValueError("username does not name a directory under data/users")
-    return Path(root)
+    return Path(_root_for(user.username))
+
+
+def username_names_a_workspace(username) -> bool:
+    """True when ``username`` passes :func:`workspace_root`'s shape check.
+
+    For per-user loops that must skip such an account instead of stopping.
+    """
+    try:
+        _root_for(username)
+    except ValueError:
+        return False
+    return True
 
 
 def platform_owned_dirs() -> tuple[str, ...]:
@@ -93,4 +112,10 @@ def user_storage_bytes(user) -> int:
     return tree_bytes(workspace_root(user), skip=platform_owned_dirs())
 
 
-__all__ = ["platform_owned_dirs", "tree_bytes", "user_storage_bytes", "workspace_root"]
+__all__ = [
+    "platform_owned_dirs",
+    "tree_bytes",
+    "user_storage_bytes",
+    "username_names_a_workspace",
+    "workspace_root",
+]

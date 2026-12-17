@@ -264,7 +264,7 @@ def test_assistant_runs_an_action_and_asks_the_pane_to_open_a_page(default_desti
     # Assert
     first, second = provider.requests
     tool_names = [t["function"]["name"] for t in first["body"]["tools"]]
-    tool_reply = second["body"]["messages"][-1]
+    tool_reply = [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]
     assert (
         [(e["type"], e.get("name") or e.get("url") or e.get("text")) for e in events],
         tool_names,
@@ -444,4 +444,44 @@ def test_a_staff_only_destination_is_offered_and_sent_only_to_staff_and_test_use
         ["from tsubame"],
         "Bearer file-key",
         [],
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
+def test_an_entry_can_be_one_users_default_and_no_one_elses(default_destination):
+    # Arrange: a restricted entry that is the default for one named account.
+    default_destination("http://127.0.0.1:9/v1")
+    extra = [
+        {
+            "label": "TSUBAME",
+            "provider": "TSUBAME",
+            "model": "q",
+            "api_base": "http://127.0.0.1:8/v1",
+            "staff_only": True,
+            "users": ["pane-owner"],
+            "default_for": ["pane-owner"],
+        }
+    ]
+    with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps(extra)):
+        owner = Client()
+        owner.force_login(User.objects.create_user("pane-owner"))
+        other = Client()
+        other.force_login(User.objects.create_user("pane-other"))
+
+        # Act
+        mine = owner.get(reverse("llm_app:api_current_model")).json()
+        theirs = other.get(reverse("llm_app:api_current_model")).json()
+
+    # Assert
+    assert (
+        mine["destination"]["id"] == mine["destinations"][0]["id"],
+        [d["label"] for d in mine["destinations"]],
+        theirs["destination"]["id"] == theirs["destinations"][0]["id"],
+        [d["label"] for d in theirs["destinations"]],
+    ) == (
+        True,
+        ["TSUBAME", "Default · default-model"],
+        True,
+        ["Default · default-model"],
     )

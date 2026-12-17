@@ -83,9 +83,13 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
         "do not tell the user to click or do it themselves. For several steps "
         "(for example compile the PDF, then open it in Live Paper) call the "
         "tools in order, passing ids from earlier results. After a tool, say "
-        "briefly what happened. An action that deletes or overwrites data "
-        "answers needs_confirmation: the user confirms it in the pane, so tell "
-        "them that and do not call it again.",
+        "briefly what happened. An action that deletes or overwrites data, or "
+        "makes something visible to others (publish, submit, send), answers "
+        "needs_confirmation: the user confirms it with the button in the pane, "
+        "so tell them that and do not call it again in the same answer. A "
+        "question back (for example 'publish?') is not a yes. When the user asks "
+        "again later for such an action, call the tool again so a new Confirm "
+        "button appears; never refer them to an earlier button.",
         *ACTION_RULES,
     ]
     return "\n".join(lines)
@@ -107,13 +111,89 @@ ACTION_RULES = (
     "describing steps.",
     "- Do not name tabs, buttons or menus unless they appear in the page "
     "information you were given; refer to results by their links instead.",
-    "- When a tool returns a link or a project path, include it as given so "
-    "the user can open it.",
+    "- When a tool returns a link, give it as a Markdown link whose text says "
+    "what it is, for example [the article's PDF](link); never paste a bare "
+    "path or address.",
     "- Describe what you do in this app's own plain terms (what the user gets: "
     "an article, a PDF, a table). Do not name the components or services that "
     "run behind it (for example a typesetting engine or a paper viewer) unless "
     "the user asks how it works.",
 )
+
+
+#: The reply budget of one pane round. Groq counts it in the per-minute limit
+#: before anything is generated, and pane answers are short.
+DEFAULT_MAX_REPLY_TOKENS = 1000
+
+
+def reply_budget() -> int:
+    """``SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS`` (default 1000)."""
+    try:
+        value = int(
+            getattr(
+                settings,
+                "SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS",
+                DEFAULT_MAX_REPLY_TOKENS,
+            )
+        )
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_REPLY_TOKENS
+    return value if value > 0 else DEFAULT_MAX_REPLY_TOKENS
+
+
+def confirm_texts(action, label: str, language: str | None) -> dict:
+    """The confirm card's question and button, in the user's language."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        if action.destructive:
+            question = _("“%(task)s” deletes or overwrites data. Run it?")
+        else:
+            question = _("“%(task)s” makes the result visible to others. Run it?")
+        return {
+            "question": question % {"task": label},
+            "button": _("Run: %(task)s") % {"task": label},
+        }
+
+
+#: Most addresses one step's result passes to the pane.
+MAX_RETURNED_URLS = 50
+
+
+def returned_urls(data, found: list | None = None) -> list[str]:
+    """Every http(s) or /apps/ address in a step's result, in order, once."""
+    found = [] if found is None else found
+    if isinstance(data, dict):
+        for value in data.values():
+            returned_urls(value, found)
+    elif isinstance(data, (list, tuple)):
+        for value in data:
+            returned_urls(value, found)
+    elif isinstance(data, str) and (
+        data.startswith(("http://", "https://", "/apps/")) and " " not in data
+    ):
+        if data not in found and len(found) < MAX_RETURNED_URLS:
+            found.append(data)
+    return found
+
+
+def results_note(language: str | None) -> str:
+    """Asked of the model after its tools ran: report what they produced.
+
+    Rehearsal 5: after a build, a model answered with the page's other
+    actions (and in English); the user needs what was made, from the result.
+    """
+    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
+
+    code = (language or "en").split("-")[0].lower()
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"Now answer the user in {name}: say what the steps above produced, "
+        "taken from their results: the files, links and numbers they made "
+        "(give links exactly as returned) and anything they could not do. "
+        "Do not list what else this page or app offers unless the user asked."
+    )
 
 
 def _run_in_worker(action, ctx, arguments) -> ActionResult:
@@ -160,13 +240,21 @@ async def _complete(
     message: dict = {}
     loop = asyncio.get_running_loop()
 
+    waited = [0.0]
+
     def on_wait(seconds: float) -> None:
+        waited[0] += seconds
         if waits is not None:
             loop.call_soon_threadsafe(waits.put_nowait, seconds)
 
     try:
         message = await asyncio.to_thread(
-            transport.complete, entry, conversation, tools=tools, on_wait=on_wait
+            transport.complete,
+            entry,
+            conversation,
+            tools=tools,
+            on_wait=on_wait,
+            max_tokens=reply_budget(),
         )
         status = "ok"
         return message
@@ -175,6 +263,17 @@ async def _complete(
         status = exc.category
         raise
     finally:
+        if waited[0]:
+            usage = message.get("usage") or {}
+            logger.info(
+                "assistant round waited %.1f s on %s's per-minute limit: "
+                "tokens in=%s out=%s status=%s",
+                waited[0],
+                entry.provider,
+                usage.get("prompt_tokens"),
+                usage.get("completion_tokens"),
+                status,
+            )
         if ctx is not None:
             usage = message.get("usage") or {}
             await sync_to_async(_record)(
@@ -332,6 +431,11 @@ def _step_events(
     end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
+    # The addresses the step really returned: the only foreign links the
+    # answer may carry (a model once invented "https://your-domain.com/...").
+    found = returned_urls(result.data)
+    if found:
+        end["urls"] = found
     if status == "ok" and action is not None and action.operation:
         end["package"] = action.package
         end["operation"] = action.operation
@@ -373,6 +477,7 @@ async def assistant_events(
         "SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", DEFAULT_TURN_TIMEOUT_SECONDS
     )
     steps = 0
+    noted = False  # the results note is asked for once per turn
     try:
         if confirmed is not None:
             action, arguments = confirmed
@@ -439,7 +544,7 @@ async def assistant_events(
                         {"ok": False, "error": "Not run: this turn's step limit."}
                     )
                     status, elapsed = "refused", 0
-                elif action.destructive:
+                elif action.needs_confirmation:
                     token = await _ask_confirmation(action, ctx, entry, arguments)
                     yield {
                         "type": "confirm",
@@ -447,6 +552,7 @@ async def assistant_events(
                         "name": label,
                         "app": action.app,
                         "arguments": arguments if isinstance(arguments, dict) else {},
+                        **confirm_texts(action, label, language),
                     }
                     result = ActionResult(
                         {
@@ -471,6 +577,11 @@ async def assistant_events(
                         "content": result.for_model(),
                     }
                 )
+            if not noted:
+                conversation.append(
+                    {"role": "system", "content": results_note(language)}
+                )
+                noted = True
         conversation.append(
             {
                 "role": "system",

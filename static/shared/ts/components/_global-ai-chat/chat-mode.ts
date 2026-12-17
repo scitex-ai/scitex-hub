@@ -19,7 +19,12 @@ import type { SessionsPanel } from "./sessions-panel";
 import type { ImageInputManager } from "./image-input";
 import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
-import { appendCopyButton, onResend, openForUser } from "./message-actions";
+import {
+  appendConfirmButton,
+  appendCopyButton,
+  onResend,
+  openForUser,
+} from "./message-actions";
 import { copyTranscript, printTranscript } from "./chat-transcript";
 import { postChatTurn, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
@@ -55,6 +60,50 @@ export interface ChatModeRefs {
   imageFileInput: HTMLInputElement | null;
   cameraBtn: HTMLButtonElement | null;
   sketchBtn: HTMLButtonElement | null;
+}
+
+/** The page's translated sentence for a conversation that starts afresh. */
+export function contextChangedText(doc: Document = document): string {
+  const text = doc.querySelector("[data-ai-context-changed]")?.textContent?.trim();
+  return text || "The AI model or project changed, so a new conversation starts here.";
+}
+
+interface PendingConfirmation {
+  token: string;
+  name: string;
+  question?: string;
+  button?: string;
+}
+
+/**
+ * The page's still-pending confirmations (``data-ai-pending-confirmations``),
+ * drawn again under the newest answer (or a new one). Returns that element.
+ */
+export function drawPendingConfirmations(
+  messagesEl: HTMLElement,
+  last: HTMLElement | null,
+  doc: Document = document,
+): HTMLElement | null {
+  let cards: PendingConfirmation[] = [];
+  try {
+    const raw = doc.querySelector("[data-ai-pending-confirmations]")?.textContent;
+    cards = raw ? (JSON.parse(raw) as PendingConfirmation[]) : [];
+  } catch {
+    cards = [];
+  }
+  cards = cards.filter((c) => typeof c?.token === "string" && c.token.length >= 16);
+  if (!cards.length) return null;
+  const host =
+    last ??
+    Object.assign(document.createElement("div"), {
+      className: "stx-shell-ai-msg assistant",
+    });
+  if (!last) messagesEl.appendChild(host);
+  for (const card of cards) {
+    if (host.querySelector(`[data-confirm-token="${card.token}"]`)) continue;
+    appendConfirmButton(host, card.token, card.name, card.question, card.button);
+  }
+  return host;
 }
 
 export class AIPanelChatMode {
@@ -159,6 +208,9 @@ export class AIPanelChatMode {
       );
       if (msg.role === "assistant") last = el;
     }
+    // A call that still waits for Confirm keeps its card across a reload.
+    const pending = drawPendingConfirmations(this.messagesEl, last);
+    if (pending) last = pending;
     // The agent panel reopens on the start of its newest answer.
     if (last && embedPagePath(window.location.search)) {
       this.showAnswerStart(last);
@@ -256,7 +308,7 @@ export class AIPanelChatMode {
     setTimeout(show, 350);
   }
 
-  createMsgEl(role: "user" | "assistant" | "error"): HTMLElement {
+  createMsgEl(role: "user" | "assistant" | "error" | "note"): HTMLElement {
     const el = document.createElement("div");
     el.className = `stx-shell-ai-msg ${role}`;
     this.messagesEl?.appendChild(el);
@@ -326,10 +378,11 @@ export class AIPanelChatMode {
       history.length === 0 &&
       this.messagesEl.querySelector(".stx-shell-ai-msg.user")
     ) {
-      const notice = this.createMsgEl("error");
+      // A neutral line (not an error) in the user's language: why the
+      // earlier messages are not part of this request.
+      const notice = this.createMsgEl("note");
       notice.setAttribute("role", "status");
-      notice.textContent =
-        "Earlier chat messages are excluded from this request.";
+      notice.textContent = contextChangedText();
     }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;

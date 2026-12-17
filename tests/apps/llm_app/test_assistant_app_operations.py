@@ -88,7 +88,9 @@ def test_assistant_runs_the_apps_operation_for_the_selected_project(
     # Assert
     first, second = provider.requests
     tools = {t["function"]["name"]: t["function"] for t in first["body"]["tools"]}
-    tool_reply = json.loads(second["body"]["messages"][-1]["content"])
+    tool_reply = json.loads(
+        [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]["content"]
+    )
     end = next(e for e in events if e["type"] == "tool_end")
     steps = list(AssistantStep.objects.filter(user=user).values_list("kind", "status"))
     assert (
@@ -264,3 +266,109 @@ def test_a_turn_stops_at_its_step_limit(demo_app, default_destination):
         "limit of this turn" in final["messages"][-1]["content"],
         AssistantStep.objects.filter(user=user, kind="action").count(),
     ) == (["ok", "refused"], False, True, 1)
+
+
+PUBLISH = "assistant_demo_reports_publish"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 5: the user asked 「公開？」 (a question) and the pane published"
+)
+def test_a_publish_waits_for_the_confirm_button_and_a_question_does_not_run_it(
+    demo_app, default_destination, compiled_catalogs
+):
+    # Arrange: the model calls publish twice (after the user's question, too).
+    from django.test import override_settings
+    from django.utils import translation
+
+    user, _project, _root = _user_project(demo_app, "ops-publish")
+    replies = [
+        {"content": None, "tool_calls": [_call("p1", PUBLISH, {})]},
+        {"content": "公開するにはボタンで確認してください。"},
+        {"content": None, "tool_calls": [_call("p2", PUBLISH, {})]},
+        {"content": "ボタンで確認してください。"},
+    ]
+    enabled = (f"{PACKAGE}.figures.generate", f"{PACKAGE}.reports.publish")
+    with (
+        _Provider(replies) as provider,
+        override_settings(SCITEX_API_ENABLED_OPERATIONS=enabled),
+        translation.override("en"),
+    ):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+
+        # Act
+        first = _send(client, "レポートを公開して", "ops-publish/survey")
+        question = _send(client, "公開？", "ops-publish/survey")
+
+    # Assert: never run without the button; the card says why, in Japanese.
+    (confirm,) = [e for e in first if e["type"] == "confirm"]
+    runs = AssistantStep.objects.filter(user=user, kind="action", status="ok").count()
+    assert (
+        "ほかの人にも見える" in confirm["question"],
+        confirm["button"].startswith("実行する"),
+        [e["status"] for e in question if e["type"] == "tool_end"],
+        runs,
+    ) == (True, True, ["needs_confirmation"], 0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 6: a reload lost the Confirm card and the model kept "
+    "pointing at the button that was gone"
+)
+def test_a_pending_confirmation_survives_a_reload_and_a_new_request_gets_a_new_card(
+    demo_app, default_destination, compiled_catalogs
+):
+    # Arrange: publish is asked for, then asked for again after a reload.
+    import re
+
+    from django.test import override_settings
+    from django.utils import translation
+
+    user, _project, _root = _user_project(demo_app, "ops-reload")
+    publish = "assistant_demo_reports_publish"
+    replies = [
+        {"content": None, "tool_calls": [_call("p1", publish, {})]},
+        {"content": "ボタンで確認してください。"},
+        {"content": None, "tool_calls": [_call("p2", publish, {})]},
+        {"content": "新しい確認ボタンを出しました。"},
+    ]
+    enabled = (f"{PACKAGE}.figures.generate", f"{PACKAGE}.reports.publish")
+    page = f"/apps/{PACKAGE}/?project=ops-reload/survey"
+    with (
+        _Provider(replies) as provider,
+        override_settings(SCITEX_API_ENABLED_OPERATIONS=enabled),
+        translation.override("en"),
+    ):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+
+        # Act
+        first = _send(client, "レポートを公開して", "ops-reload/survey")
+        reloaded = client.get(
+            "/chat/", {"embed": "1", "ctx_path": page}
+        ).content.decode()
+        again = _send(client, "公開してください", "ops-reload/survey")
+        system = provider.requests[0]["body"]["messages"][0]["content"]
+
+    # Assert: the reloaded page carries the card; asking again makes a new one.
+    found = re.search(
+        r"<script type=\"application/json\" data-ai-pending-confirmations>(.*?)</script>",
+        reloaded,
+        re.S,
+    )
+    cards = json.loads(found.group(1)) if found else []
+    (card_one,) = [e for e in first if e["type"] == "confirm"]
+    (card_two,) = [e for e in again if e["type"] == "confirm"]
+    assert (
+        [c["token"] for c in cards],
+        "ほかの人にも見える" in cards[0]["question"] if cards else False,
+        card_two["token"] != card_one["token"],
+        "call the tool again so a new Confirm" in system,
+    ) == ([card_one["token"]], True, True, True)

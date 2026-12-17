@@ -31,7 +31,13 @@ def _history_messages(raw) -> list[dict]:
 
 
 def _build_system_prompt(
-    context: dict, user, sync_to_async=None, *, can_act: bool = True
+    context: dict,
+    user,
+    sync_to_async=None,
+    *,
+    can_act: bool = True,
+    language: str | None = None,
+    tools_listed: bool = False,
 ) -> str:
     """Build system prompt with skill-aware context injection.
 
@@ -43,7 +49,9 @@ def _build_system_prompt(
     """
     from apps.infra.llm_app.page_context import guide_prompt
 
-    guide = guide_prompt(context, can_act=can_act)
+    guide = guide_prompt(
+        context, can_act=can_act, language=language, tools_listed=tools_listed
+    )
     if guide:
         return guide
 

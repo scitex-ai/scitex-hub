@@ -14,7 +14,9 @@ import {
   renderMarkdown,
   highlightCodeBlocks,
   fixExternalLinks,
+  guardLinks,
 } from "./markdown-render";
+import { appendReturnedFiles } from "./returned-files";
 import {
   appendConfirmButton,
   appendOpenLink,
@@ -112,6 +114,7 @@ export async function processStream(
   let failed = false;
   let completed = false;
   let pendingOpen: string | null = null;
+  const returnedUrls = new Set<string>();
 
   while (true) {
     const { value, done } = await reader.read();
@@ -174,6 +177,9 @@ export async function processStream(
           }
         }
       } else if (event.type === "tool_end") {
+        if (Array.isArray(event.urls)) {
+          for (const url of event.urls) if (typeof url === "string") returnedUrls.add(url);
+        }
         // How the step ended, and a link to its result page when it has one.
         if (typeof event.status === "string") {
           markToolStatus(
@@ -186,7 +192,7 @@ export async function processStream(
         const resultUrl = event.url;
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
           finalizeTextSegment();
-          appendOpenLink(msgEl, resultUrl, `${String(event.name)} result`);
+          appendOpenLink(msgEl, resultUrl, String(event.name));
         }
         // A finished app operation: let the app page beside the pane refresh.
         if (event.status === "ok" && typeof event.operation === "string") {
@@ -201,7 +207,13 @@ export async function processStream(
         // A delete/overwrite the server did not run: the user decides.
         if (typeof event.token === "string") {
           finalizeTextSegment();
-          appendConfirmButton(msgEl, event.token, String(event.name));
+          appendConfirmButton(
+            msgEl,
+            event.token,
+            String(event.name),
+            typeof event.question === "string" ? event.question : undefined,
+            typeof event.button === "string" ? event.button : undefined,
+          );
         }
       } else if (event.type === "open") {
         // The assistant ran an app action that opens a page for the user.
@@ -274,6 +286,11 @@ export async function processStream(
 
   // Flush any remaining text
   finalizeTextSegment();
+  // Links to hosts no step returned are made-up: keep app paths, drop the rest.
+  if (guardLinks(msgEl, returnedUrls)) fixExternalLinks(msgEl);
+  // Files the steps made (a PDF) are linked under the answer when the answer
+  // text itself does not link them (rehearsal 6: 「記事の PDF」 was not a link).
+  appendReturnedFiles(msgEl, returnedUrls);
 
   // Refresh file tree if AI wrote files
   const fileTools = [

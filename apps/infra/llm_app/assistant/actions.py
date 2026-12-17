@@ -135,6 +135,15 @@ class AssistantAction:
     needs_project: bool = True
     #: Deletes or overwrites the user's data: run only after the user confirms.
     destructive: bool = False
+    #: Makes something visible to others or is hard to undo (publish, submit,
+    #: send ...): also run only after the user confirms (rehearsal 5: a
+    #: question 「公開？」 was taken as a yes).
+    exposing: bool = False
+
+    @property
+    def needs_confirmation(self) -> bool:
+        return self.destructive or self.exposing
+
     #: The full summary, shown on hover of the step tag ("" = the title).
     summary: str = ""
     #: The scitex.apis package and operation id an app operation runs ("" otherwise).
