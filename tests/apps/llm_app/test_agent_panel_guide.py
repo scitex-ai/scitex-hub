@@ -303,8 +303,8 @@ def test_the_guide_lists_the_pages_real_controls_as_the_only_nameable_ones():
         "「記事」, 「アンケート」, 「script x /script」, 「7」" in text,
         "the only ones you may name" in text,
         "Tabs and buttons on this page" in without,
-        "give it exactly as returned" in text,
-        "give it exactly as returned" in guide_prompt(WRITER),
+        "give it as a Markdown link" in text,
+        "give it as a Markdown link" in guide_prompt(WRITER),
     ) == (True, True, False, True, False)
 
 
@@ -326,3 +326,13 @@ def test_the_guide_names_the_users_interface_language_and_lists_tools_not_screen
         "Answer in English" in plain,
         "What the user can do on this page:" in plain,
     ) == (True, True, False, True, True, True)
+
+
+def test_an_app_page_with_its_own_steps_does_not_list_other_apps():
+    # Arrange
+    # Act
+    with_tools = guide_prompt(WRITER, can_act=True, tools_listed=True)
+    plain = guide_prompt(WRITER, can_act=True)
+
+    # Assert
+    assert ("Other apps:" in with_tools, "Other apps:" in plain) == (False, True)

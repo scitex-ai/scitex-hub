@@ -52,6 +52,18 @@ DEFAULT_CONFIRM_VERBS = frozenset(
 )
 
 
+#: Verbs whose result others can see, or that are hard to undo: the pane asks
+#: before running them. ``SCITEX_HUB_ASSISTANT_EXPOSING_VERBS`` overrides.
+DEFAULT_EXPOSING_VERBS = frozenset(
+    {"publish", "submit", "send", "share", "deploy", "release"}
+)
+
+
+def exposing_verbs() -> frozenset[str]:
+    configured = getattr(settings, "SCITEX_HUB_ASSISTANT_EXPOSING_VERBS", ())
+    return frozenset(configured) if configured else DEFAULT_EXPOSING_VERBS
+
+
 def confirm_verbs() -> frozenset[str]:
     configured = getattr(settings, "SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", ())
     return frozenset(configured) if configured else DEFAULT_CONFIRM_VERBS
@@ -63,6 +75,31 @@ def page_package(page: str) -> str:
     if len(segments) >= 3 and segments[:2] == ["", "apps"]:
         return segments[2]
     return ""
+
+
+#: Characters of an operation's description sent with its tool (each round
+#: re-sends every tool; Groq's per-minute limit counts them). The parameters
+#: schema is sent whole.
+DEFAULT_TOOL_DESCRIPTION_CHARS = 400
+
+
+def brief(text: str, limit: int | None = None) -> str:
+    """``text`` cut to whole sentences within the tool-description budget."""
+    if limit is None:
+        limit = int(
+            getattr(
+                settings,
+                "SCITEX_HUB_ASSISTANT_TOOL_DESCRIPTION_CHARS",
+                DEFAULT_TOOL_DESCRIPTION_CHARS,
+            )
+        )
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    ends = [head.rfind(mark) for mark in ("。", ". ", ".\n")]
+    cut = max(ends)
+    return (head[: cut + 1] if cut > limit // 3 else head.rstrip() + "…").strip()
 
 
 def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
@@ -78,6 +115,7 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
     from scitex_sdk.app.api_serve import admitted_plugins, operation_of, operation_view
 
     destructive = confirm_verbs()
+    exposing = exposing_verbs()
     actions = []
     for ref, plugin in admitted_plugins():
         if ref.name != package:
@@ -93,10 +131,11 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
                     name=spec.name,
                     app=plugin.title or plugin.id,
                     title=_first_sentence(spec.title),
-                    description=spec.description,
+                    description=brief(spec.description),
                     parameters=_without_project(spec.input_schema),
                     run=partial(run_operation, op, view),
                     destructive=op.verb in destructive,
+                    exposing=op.verb in exposing and op.verb not in destructive,
                     summary=spec.title,
                     package=op.package,
                     operation=op.operation_id,
@@ -168,23 +207,31 @@ def _sentences(text: str) -> list[str]:
     return [s.strip() for s in parts if s.strip()]
 
 
-def localized_title(summary: str, language: str) -> str:
-    """The summary's first sentence in the user's language, else its first sentence.
+def operation_name(op) -> str:
+    """A plain name from the operation itself: "Articles: status"."""
+    resource = str(getattr(op, "resource", "") or "").replace("-", " ").strip()
+    verb = str(getattr(op, "verb", "") or "").replace("-", " ").strip()
+    if not resource:
+        return verb.capitalize()
+    return f"{resource.capitalize()}: {verb}" if verb else resource.capitalize()
 
-    Operation summaries are written by the app (often 「日本語。English ...」);
-    the pane picks, generically, the first sentence whose script matches the
-    language (Japanese: kana/kanji; others: none), shortened to a card title.
+
+def localized_title(summary: str, language: str, fallback: str = "") -> str:
+    """A card title: the summary's FIRST sentence when it is in the user's
+    language, else ``fallback`` (the operation's own name).
+
+    The first sentence is the operation's title by convention
+    (「公開統計を探す。Find ...」); later sentences describe it for the AI
+    ("call it once per question ...") and are never shown as a title
+    (zero-knowledge proof, 2026-12-17).
     """
     sentences = _sentences(summary)
     if not sentences:
-        return ""
+        return fallback
     want_cjk = language == "ja"
-    for sentence in sentences:
-        if bool(_CJK.search(sentence)) == want_cjk:
-            chosen = sentence
-            break
-    else:
-        chosen = sentences[0]
+    chosen = sentences[0]
+    if bool(_CJK.search(chosen)) != want_cjk and fallback:
+        return fallback
     if len(chosen) > 60:
         cut = chosen[:60].rsplit(" ", 1)[0] if " " in chosen[:60] else chosen[:60]
         chosen = cut.rstrip(",;:") + "…"
@@ -251,7 +298,9 @@ def operation_starters(
         for order, op in enumerate(operations(plugin)):
             if not op.project_scoped or op.is_item or op.operation_id not in served:
                 continue
-            title = localized_title(op.summary or op.operation_id, language)
+            title = localized_title(
+                op.summary or "", language, fallback=operation_name(op)
+            )
             stage = STAGE_OF_VERB.get(op.verb, 2)
             lead = 0 if task_first and op.verb in TASK_VERBS else 1
             ranked.append((lead, abs(stage - target), stage < target, order, op, title))

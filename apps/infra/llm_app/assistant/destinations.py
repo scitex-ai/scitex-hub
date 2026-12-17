@@ -58,6 +58,8 @@ class AssistantDestination:
     api_key_file: str = ""
     staff_only: bool = False
     users: tuple = ()
+    #: Usernames for whom this entry is the default (listed first).
+    default_for: tuple = ()
 
     @property
     def id(self) -> str:
@@ -146,6 +148,9 @@ def _entry(raw) -> AssistantDestination:
     users = raw.get("users") or ()
     if not isinstance(users, (list, tuple)):
         raise ValueError("users must be a list of usernames")
+    default_for = raw.get("default_for") or ()
+    if not isinstance(default_for, (list, tuple)):
+        raise ValueError("default_for must be a list of usernames")
     destination = sdk_chat.ChatDestination(
         str(raw.get("provider") or "").strip(),
         str(raw.get("model") or "").strip(),
@@ -159,6 +164,7 @@ def _entry(raw) -> AssistantDestination:
         api_key_file=key_file,
         staff_only=raw.get("staff_only") is True,
         users=tuple(str(name) for name in users),
+        default_for=tuple(str(name) for name in default_for),
     )
 
 
@@ -191,7 +197,11 @@ def catalog(user=None) -> list[AssistantDestination]:
     for entry in entries:
         if entry.visible_to(user):
             unique.setdefault(entry.id, entry)
-    return list(unique.values())
+    listed = list(unique.values())
+    # An entry named as this user's default (``default_for``) comes first.
+    name = getattr(user, "username", None)
+    own = [e for e in listed if name and name in e.default_for]
+    return own[:1] + [e for e in listed if e not in own[:1]]
 
 
 def resolve(destination_id: object, user=None) -> AssistantDestination | None:

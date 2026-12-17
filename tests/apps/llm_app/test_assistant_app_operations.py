@@ -266,3 +266,50 @@ def test_a_turn_stops_at_its_step_limit(demo_app, default_destination):
         "limit of this turn" in final["messages"][-1]["content"],
         AssistantStep.objects.filter(user=user, kind="action").count(),
     ) == (["ok", "refused"], False, True, 1)
+
+
+PUBLISH = "assistant_demo_reports_publish"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 5: the user asked 「公開？」 (a question) and the pane published"
+)
+def test_a_publish_waits_for_the_confirm_button_and_a_question_does_not_run_it(
+    demo_app, default_destination, compiled_catalogs
+):
+    # Arrange: the model calls publish twice (after the user's question, too).
+    from django.test import override_settings
+    from django.utils import translation
+
+    user, _project, _root = _user_project(demo_app, "ops-publish")
+    replies = [
+        {"content": None, "tool_calls": [_call("p1", PUBLISH, {})]},
+        {"content": "公開するにはボタンで確認してください。"},
+        {"content": None, "tool_calls": [_call("p2", PUBLISH, {})]},
+        {"content": "ボタンで確認してください。"},
+    ]
+    enabled = (f"{PACKAGE}.figures.generate", f"{PACKAGE}.reports.publish")
+    with (
+        _Provider(replies) as provider,
+        override_settings(SCITEX_API_ENABLED_OPERATIONS=enabled),
+        translation.override("en"),
+    ):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+
+        # Act
+        first = _send(client, "レポートを公開して", "ops-publish/survey")
+        question = _send(client, "公開？", "ops-publish/survey")
+
+    # Assert: never run without the button; the card says why, in Japanese.
+    (confirm,) = [e for e in first if e["type"] == "confirm"]
+    runs = AssistantStep.objects.filter(user=user, kind="action", status="ok").count()
+    assert (
+        "ほかの人にも見える" in confirm["question"],
+        confirm["button"].startswith("実行する"),
+        [e["status"] for e in question if e["type"] == "tool_end"],
+        runs,
+    ) == (True, True, ["needs_confirmation"], 0)

@@ -11865,6 +11865,21 @@ msgstr "少しお待ちください（混み合っています）…"
 msgid "build %(build)s"
 msgstr "ビルド %(build)s"
 
+#: apps/infra/llm_app/assistant/turn.py
+#, python-format
+msgid "“%(task)s” deletes or overwrites data. Run it?"
+msgstr "「%(task)s」はデータを削除または上書きします。実行しますか？"
+
+#: apps/infra/llm_app/assistant/turn.py
+#, python-format
+msgid "“%(task)s” makes the result visible to others. Run it?"
+msgstr "「%(task)s」を実行すると、結果がほかの人にも見えるようになります。実行しますか？"
+
+#: apps/infra/llm_app/assistant/turn.py
+#, python-format
+msgid "Run: %(task)s"
+msgstr "実行する：%(task)s"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The AI model or project changed, so a new conversation starts here."
 msgstr "AI モデルまたはプロジェクトが変わったため、ここから新しい会話です"
