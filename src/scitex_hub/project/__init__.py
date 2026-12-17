@@ -204,6 +204,24 @@ def project_delete(ref: str, *, call_fn=None) -> bool:
     return True
 
 
+def project_reset(ref: str, *, dry_run: bool = False, call_fn=None) -> dict:
+    """Return a project to its initial state (``hub.projects.reset``).
+
+    Files go back to the first commit as one new commit (history is kept),
+    untracked app outputs are deleted and the AI pane starts a new
+    conversation. Only on deployments with ``SCITEX_HUB_PROJECT_RESET_ENABLED``
+    (404 elsewhere); owner or staff. ``dry_run=True`` changes nothing and
+    returns what a reset would do (``confirm_text`` included).
+    """
+    call = _caller(call_fn)
+    project = project_get(ref, call_fn=call_fn)
+    if dry_run:
+        return call("hub.projects.reset", project=project["handle"], dry_run=True)
+    return call(
+        "hub.projects.reset", project=project["handle"], confirm=project["handle"]
+    )
+
+
 def project_rename(slug: str, new_name: str) -> dict:
     """Not available: the v1 API has no rename operation.
 
@@ -231,6 +249,7 @@ __all__ = [
     "project_id",
     "project_list",
     "project_rename",
+    "project_reset",
     "project_update",
     "suggest_project_name",
     "validate_project_name",

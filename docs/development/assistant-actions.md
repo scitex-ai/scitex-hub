@@ -209,6 +209,26 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   `by_model` lists `{model, provider, rounds, input_tokens, output_tokens, ms}`
   per model id, to price the tokens per model.
 
+### The Hub's own project operations (every page)
+
+With a selected project, the pane also offers two `hub` dock operations on
+any page, app pages included (`assistant/project_operations.py`). Both are
+destructive, so the user confirms in the pane before they run:
+
+| Tool | Operation | Offered when |
+|---|---|---|
+| `hub_files_delete` | `DELETE /api/v1/hub/files/{file_id}` | the user can edit the project |
+| `hub_projects_reset` | `POST /api/v1/hub/projects/reset` | `SCITEX_HUB_PROJECT_RESET_ENABLED` is on and the user is the owner (or staff who can edit) |
+
+`hub.projects.reset` (「初期状態に戻す」, a development aid, default off) puts
+the project's files back to its first commit as one new commit
+`Reset to initial state` (history kept), deletes untracked files (app outputs
+under `.scitex/<app>/`; `.scitex/clew/project-id` and the Scholar library link
+are kept), and archives the AI conversations about the project. It needs
+`confirm` naming the project; `dry_run: true` lists what would change, with
+`confirm_text` in the caller's language. Switched off it answers 404.
+Code: `apps/infra/project_app/services/project_reset.py`.
+
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
