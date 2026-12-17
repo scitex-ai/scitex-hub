@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0b1] - 2026-12-17
+
+First beta-numbered release (production release 14). The production image runs
+Python 3.12 with Django 6.0.11 and pins scitex-writer 2.53.1, scitex-hpc
+0.10.2, scitex-template 0.7.13 and scitex-session 0.8.1. The entries below,
+down to 0.22.0a8, ship in this release.
+
 ### Added
 
 - Writer compiles Japanese manuscripts in both Hub images.
