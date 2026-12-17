@@ -83,24 +83,62 @@ export function writePageSession(
 }
 
 /** The last turns shown in ``messagesEl``, oldest first, bounded in size. */
+/** ``[destinationId, project]`` of a message's history scope, or ``null``. */
+export function parseHistoryScope(
+  scope: string | undefined,
+): [string, string] | null {
+  try {
+    const parsed: unknown = JSON.parse(scope ?? "");
+    if (Array.isArray(parsed) && parsed.length === 2) {
+      return [String(parsed[0] ?? ""), String(parsed[1] ?? "")];
+    }
+  } catch {
+    /* not a scope */
+  }
+  return null;
+}
+
+/**
+ * The turns sent with a new question: those in the same project as
+ * *historyScope*. A change of AI model keeps the conversation (the new model
+ * gets the whole history); a change of project starts a new one.
+ */
 export function collectHistory(
   messagesEl: HTMLElement | null,
   historyScope: string,
 ): HistoryTurn[] {
   if (!messagesEl) return [];
+  const project = parseHistoryScope(historyScope)?.[1];
   const turns: HistoryTurn[] = [];
   messagesEl
     .querySelectorAll<HTMLElement>(
       ".stx-shell-ai-msg.user, .stx-shell-ai-msg.assistant",
     )
     .forEach((el) => {
-      if (el.dataset.historyScope !== historyScope) return;
+      const scope = parseHistoryScope(el.dataset.historyScope);
+      if (!scope || project === undefined || scope[1] !== project) return;
       const text = (el.innerText || el.textContent || "").trim();
       if (!text) return;
       const role = el.classList.contains("user") ? "user" : "assistant";
       turns.push({ role, text: text.slice(0, MAX_HISTORY_CHARS) });
     });
   return turns.slice(-MAX_HISTORY);
+}
+
+/** The AI model of the newest answered turn in *project*, or ``null``. */
+export function lastDestination(
+  messagesEl: HTMLElement | null,
+  project: string,
+): string | null {
+  if (!messagesEl) return null;
+  const scoped = [
+    ...messagesEl.querySelectorAll<HTMLElement>(
+      ".stx-shell-ai-msg.user, .stx-shell-ai-msg.assistant",
+    ),
+  ]
+    .map((el) => parseHistoryScope(el.dataset.historyScope))
+    .filter((scope): scope is [string, string] => scope?.[1] === project);
+  return scoped.length ? scoped[scoped.length - 1][0] : null;
 }
 
 /** Tell the agent panel the user sent a message (it grows to show the answer). */

@@ -23,5 +23,7 @@ conversation itself.
         <span id="stx-shell-ai-model-badge" class="stx-assistant-badge"></span>
     </div>
     {# Shown in the conversation when earlier messages are not sent (chat-mode.ts). #}
-    <span hidden data-ai-context-changed>{% trans "The AI model or project changed, so a new conversation starts here." %}</span>
+    <span hidden data-ai-context-changed>{% trans "The project changed, so a new conversation starts here." %}</span>
+    {# Shown when the user switched the AI model; the conversation continues. #}
+    <span hidden data-ai-model-switched>{% blocktrans with label="%(label)s" %}Switched the AI model to {{ label }} (the conversation continues).{% endblocktrans %}</span>
 </div>

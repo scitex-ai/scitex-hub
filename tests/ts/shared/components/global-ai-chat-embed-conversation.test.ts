@@ -75,7 +75,7 @@ describe("agent panel conversation", () => {
     ]).toEqual([3, 5, null, "first-study"]);
   });
 
-  it("sends the last turns back, oldest first, without errors", () => {
+  it("sends the last turns of the project back, oldest first, across models", () => {
     const box = document.createElement("div");
     const scope = JSON.stringify(["qwen", "demo/seri"]);
     const add = (cls: string, text: string, historyScope = scope) => {
@@ -98,17 +98,19 @@ describe("agent panel conversation", () => {
     );
     add("user", "different project", JSON.stringify(["qwen", "demo/other"]));
     const turns = collectHistory(box, scope);
+    // Another model's answer in the same project stays in the conversation;
+    // another project's message, an error and an unscoped line do not.
     expect(turns.map((t) => `${t.role}:${t.text}`)).toEqual([
-      "user:q2",
       "assistant:a2",
       "user:q3",
       "assistant:a3",
       "user:q4",
       "assistant:a4",
+      "assistant:different provider",
     ]);
   });
 
-  it("sends a new question without earlier turns after the AI destination changes", async () => {
+  it("keeps the conversation when the AI model changes and says so once", async () => {
     const fetch = vi.fn(async (_url: string, _options: RequestInit) =>
       new Response(JSON.stringify({ error: "Fixture stopped" }), { status: 400 }),
     );
@@ -142,13 +144,57 @@ describe("agent panel conversation", () => {
         prompt: "Summarize this synthetic survey",
         destination_id: "new-destination",
         context: { project_slug: "demo/seri" },
-        history: [],
+        history: [{ role: "user", text: "Earlier draft" }],
+        model_switched: true,
       });
-      expect(messagesEl.textContent).toContain("Earlier draft");
-      // A neutral note (not an error) says why the context changed.
+      // A neutral note (not an error): the model changed, the conversation goes on.
       const note = messagesEl.querySelector('[role="status"]');
       expect([note?.textContent, note?.classList.contains("note"), note?.classList.contains("error")])
-        .toEqual(["The AI model or project changed, so a new conversation starts here.", true, false]);
+        .toEqual(["Switched the AI model to new-destination (the conversation continues).", true, false]);
+    } finally {
+      vi.unstubAllGlobals();
+      csrf.remove();
+      window.history.replaceState(null, "", "/");
+      localStorage.clear();
+    }
+  });
+
+  it("starts a new conversation when the project changes", async () => {
+    const fetch = vi.fn(async (_url: string, _options: RequestInit) =>
+      new Response(JSON.stringify({ error: "Fixture stopped" }), { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    window.history.replaceState(null, "", "?project=demo%2Fother");
+    const messagesEl = document.createElement("div");
+    const inputEl = document.createElement("textarea");
+    const modelBadge = document.createElement("span");
+    modelBadge.dataset.destinationId = "same-destination";
+    inputEl.value = "A question about the other project";
+    const csrf = document.createElement("meta");
+    csrf.name = "csrf-token";
+    csrf.content = "fixture-only";
+    document.head.append(csrf);
+    const panel = new AIPanelChatMode();
+    try {
+      panel.init({
+        messagesEl, inputEl, modelBadge, volBars: [],
+        sendBtn: null, speakBtn: null, micBtn: null, sttModelSelect: null,
+        imagePreviewEl: null, imageFileInput: null, cameraBtn: null, sketchBtn: null,
+      }, {}, false);
+      panel.loadSessionMessages([{
+        id: 1, role: "user", text: "About the first project",
+        history_scope: JSON.stringify(["same-destination", "demo/seri"]),
+        tools_used: [], media: [],
+      }], 1);
+      await panel.send();
+
+      const body = JSON.parse(String(fetch.mock.calls[0][1].body));
+      const note = messagesEl.querySelector('[role="status"]');
+      expect([body.history, body.model_switched, note?.textContent]).toEqual([
+        [],
+        undefined,
+        "The project changed, so a new conversation starts here.",
+      ]);
     } finally {
       vi.unstubAllGlobals();
       csrf.remove();

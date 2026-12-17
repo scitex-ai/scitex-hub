@@ -17,6 +17,7 @@ from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
     assistant_events,
     identity_line,
+    model_switch_note,
 )
 from apps.infra.llm_app.views.chat_prompt import (
     _build_system_prompt,
@@ -60,9 +61,17 @@ async def _chat_messages(
             if part
         )
     log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
+    # The user switched the AI model mid-conversation: the history is kept and
+    # the new model is told so once, before the new message.
+    switched = (
+        [{"role": "system", "content": model_switch_note(entry)}]
+        if entry is not None and data.get("model_switched") is True
+        else []
+    )
     return [
         {"role": "system", "content": system_prompt},
         *_history_messages(data.get("history")),
+        *switched,
         build_multimodal_user_msg(
             data.get("prompt", "").strip(), data.get("attachments", [])
         ),

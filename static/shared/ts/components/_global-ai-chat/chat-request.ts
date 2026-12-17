@@ -37,6 +37,8 @@ export interface ChatTurn {
   images: unknown[];
   /** Token of a delete/overwrite step the user confirmed in the pane. */
   confirmToken?: string;
+  /** The user switched the AI model since the last answer (history kept). */
+  modelSwitched?: boolean;
 }
 
 export function postChatTurn(turn: ChatTurn): Promise<Response> {
@@ -53,6 +55,7 @@ export function postChatTurn(turn: ChatTurn): Promise<Response> {
       context: turn.context,
       history: turn.history,
       ...(turn.images.length > 0 && { attachments: turn.images }),
+      ...(turn.modelSwitched && { model_switched: true }),
       ...(turn.confirmToken && { confirm_token: turn.confirmToken }),
     }),
   });

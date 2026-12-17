@@ -28,6 +28,8 @@ class _Endpoint:
         self.models_status = models_status
         self.chats = 0
         self.probes = 0
+        #: The messages of each chat request, in order.
+        self.messages = []
         self.keys = []
         #: When set, only this key is accepted (others get 401).
         self.accepted_key = ""
@@ -54,7 +56,8 @@ class _Endpoint:
                 self.wfile.write(b'{"data": []}')
 
             def do_POST(self):
-                self.rfile.read(int(self.headers["Content-Length"]))
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                endpoint.messages.append(body["messages"])
                 endpoint.chats += 1
                 endpoint.keys.append(self.headers.get("Authorization", ""))
                 self.send_response(200)
@@ -290,6 +293,123 @@ def test_a_key_file_rotated_in_place_is_used_and_a_refused_or_empty_key_falls_ba
         2,
         2,
         ["Bearer window-1", "Bearer window-2"],
+    )
+
+
+def _post(client, destination_id, prompt, history, **extra):
+    return _stream(
+        client.post(
+            reverse("llm_app:api_chat_stream"),
+            {
+                "prompt": prompt,
+                "destination_id": destination_id,
+                "history": history,
+                **extra,
+            },
+            content_type="application/json",
+        )
+    )
+
+
+def _conversation(messages):
+    return [(m["role"], m["content"]) for m in messages if m["role"] != "system"]
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
+def test_a_switched_model_gets_the_history_and_one_note(default_on):
+    # Arrange
+    history = [
+        {"role": "user", "text": "earlier question"},
+        {"role": "assistant", "text": "earlier answer"},
+    ]
+    with _Endpoint("from groq") as groq, _Endpoint("from own") as own:
+        default_on(groq.base)
+        destinations = json.dumps(_own(own.base, fallback=""))
+        with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=destinations):
+            client = Client()
+            client.force_login(User.objects.create_user("fallback-owner"))
+            own_id = client.get(reverse("llm_app:api_current_model")).json()[
+                "destinations"
+            ][0]["id"]
+
+            # Act
+            with translation.override("en"):
+                _post(client, own_id, "and now?", history, model_switched=True)
+                _post(client, own_id, "and then?", history)
+
+    # Assert
+    switched, plain = own.messages
+    note = "The user switched the AI model to Own AI; continue the conversation."
+    assert (
+        _conversation(switched),
+        [m["content"] for m in switched[1:] if m["role"] == "system"],
+        switched[-2]["content"],
+        [m["content"] for m in plain[1:] if m["role"] == "system"],
+    ) == (
+        [
+            ("user", "earlier question"),
+            ("assistant", "earlier answer"),
+            ("user", "and now?"),
+        ],
+        [note],
+        note,
+        [],
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(
+    SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True,
+    SCITEX_HUB_ASSISTANT_HEALTH_CACHE_SECONDS=0,
+)
+def test_the_conversation_continues_across_a_fallback_and_back(default_on):
+    # Arrange
+    turns = [
+        {"role": "user", "text": "first question"},
+        {"role": "assistant", "text": "first answer"},
+    ]
+    with _Endpoint("from groq") as groq, _Endpoint("from own") as own:
+        default_on(groq.base)
+        with override_settings(
+            SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps(_own(own.base))
+        ):
+            client = Client()
+            client.force_login(User.objects.create_user("fallback-owner"))
+            own_id = client.get(reverse("llm_app:api_current_model")).json()[
+                "destinations"
+            ][0]["id"]
+
+            # Act
+            with translation.override("en"):
+                _post(client, own_id, "on own", turns[:0])
+                own.models_status = 503  # the serving window ends
+                _post(client, own_id, "while own is down", turns)
+                own.models_status = 200  # the next window is up
+                _post(client, own_id, "own is back", turns * 2)
+
+    # Assert
+    assert (
+        [_conversation(m) for m in own.messages],
+        [_conversation(m) for m in groq.messages],
+    ) == (
+        [
+            [("user", "on own")],
+            [
+                ("user", "first question"),
+                ("assistant", "first answer"),
+                ("user", "first question"),
+                ("assistant", "first answer"),
+                ("user", "own is back"),
+            ],
+        ],
+        [
+            [
+                ("user", "first question"),
+                ("assistant", "first answer"),
+                ("user", "while own is down"),
+            ]
+        ],
     )
 
 

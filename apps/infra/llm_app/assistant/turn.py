@@ -56,6 +56,13 @@ def _limit(name: str, default: int) -> int:
     return value if value > 0 else default
 
 
+def model_switch_note(entry) -> str:
+    """The one system line a newly selected model gets (history is kept)."""
+    return (
+        f"The user switched the AI model to {entry.label}; continue the conversation."
+    )
+
+
 def identity_line(entry: AssistantDestination) -> str:
     """Who the assistant is, from the destination actually used.
 

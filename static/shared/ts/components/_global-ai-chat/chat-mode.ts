@@ -34,6 +34,7 @@ import {
   embedPageTitle,
   followBottom,
   keepAtBottom,
+  lastDestination,
   notifyParentSent,
   scrollToStart,
 } from "./embed-conversation";
@@ -65,7 +66,22 @@ export interface ChatModeRefs {
 /** The page's translated sentence for a conversation that starts afresh. */
 export function contextChangedText(doc: Document = document): string {
   const text = doc.querySelector("[data-ai-context-changed]")?.textContent?.trim();
-  return text || "The AI model or project changed, so a new conversation starts here.";
+  return text || "The project changed, so a new conversation starts here.";
+}
+
+/** The page's translated sentence for a model switch that keeps the conversation. */
+export function modelSwitchedText(
+  destinationId: string,
+  doc: Document = document,
+): string {
+  const label =
+    [...doc.querySelectorAll<HTMLOptionElement>("[data-ai-destination-select] option")]
+      .find((option) => option.value === destinationId)
+      ?.textContent?.trim() || destinationId;
+  const text =
+    doc.querySelector("[data-ai-model-switched]")?.textContent?.trim() ||
+    "Switched the AI model to %(label)s (the conversation continues).";
+  return text.replace("%(label)s", label);
 }
 
 interface PendingConfirmation {
@@ -374,15 +390,22 @@ export class AIPanelChatMode {
     const project = readActiveProjectSlug();
     const historyScope = JSON.stringify([destinationId, project]);
     const history = collectHistory(this.messagesEl, historyScope);
+    const previous = lastDestination(this.messagesEl, project);
+    const modelSwitched =
+      history.length > 0 && previous !== null && previous !== destinationId;
     if (
-      history.length === 0 &&
-      this.messagesEl.querySelector(".stx-shell-ai-msg.user")
+      modelSwitched ||
+      (history.length === 0 &&
+        this.messagesEl.querySelector(".stx-shell-ai-msg.user"))
     ) {
-      // A neutral line (not an error) in the user's language: why the
-      // earlier messages are not part of this request.
+      // A neutral line (not an error) in the user's language: the model
+      // changed (the conversation continues) or the project did (it starts
+      // afresh; the earlier messages are not sent).
       const notice = this.createMsgEl("note");
       notice.setAttribute("role", "status");
-      notice.textContent = contextChangedText();
+      notice.textContent = modelSwitched
+        ? modelSwitchedText(destinationId)
+        : contextChangedText();
     }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
@@ -431,6 +454,7 @@ export class AIPanelChatMode {
         history,
         images,
         confirmToken,
+        modelSwitched,
       });
 
       if (!resp.ok || !resp.body) {
