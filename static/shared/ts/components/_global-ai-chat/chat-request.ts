@@ -44,6 +44,9 @@ export interface ChatTurn {
 export function postChatTurn(turn: ChatTurn): Promise<Response> {
   return fetch("/apps/llm/api/chat/stream/", {
     method: "POST",
+    // A lost login is a redirect to the login page: keep it visible as such
+    // (request-error.ts), never follow it into an HTML page read as a stream.
+    redirect: "manual",
     headers: {
       "Content-Type": "application/json",
       "X-CSRFToken": getCsrfToken(),

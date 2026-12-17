@@ -70,7 +70,12 @@ async def _chat_messages(
     )
     return [
         {"role": "system", "content": system_prompt},
-        *_history_messages(data.get("history")),
+        # Trimmed (oldest first) to the budget of the destination serving
+        # this turn: a fallback trims, the return sends everything again.
+        *_history_messages(
+            data.get("history"),
+            budget_tokens=entry.history_budget() if entry is not None else None,
+        ),
         *switched,
         build_multimodal_user_msg(
             data.get("prompt", "").strip(), data.get("attachments", [])

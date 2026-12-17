@@ -413,4 +413,65 @@ def test_the_conversation_continues_across_a_fallback_and_back(default_on):
     )
 
 
+@pytest.mark.django_db(transaction=True)
+@override_settings(
+    SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True,
+    SCITEX_HUB_ASSISTANT_DEFAULT_LABEL="GPT-OSS 120B · Groq",
+    SCITEX_HUB_ASSISTANT_HISTORY_TOKENS=3000,
+)
+def test_a_large_model_gets_the_whole_history_a_small_one_its_tail(default_on):
+    # Arrange: 40 turns of about 334 tokens each (about 13 000 in all).
+    history = [
+        {"role": "user" if i % 2 == 0 else "assistant", "text": f"{i:02d}" + "x" * 998}
+        for i in range(40)
+    ]
+    entry = _own("", fallback="")
+    with _Endpoint("from groq") as groq, _Endpoint("from own") as own:
+        default_on(groq.base)
+        entry[0].update(api_base=own.base, context_tokens=131072)
+        with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps(entry)):
+            client = Client()
+            client.force_login(User.objects.create_user("fallback-owner"))
+            listed = client.get(reverse("llm_app:api_current_model")).json()[
+                "destinations"
+            ]
+            ids = {d["label"]: d["id"] for d in listed}
+
+            # Act
+            with translation.override("en"):
+                _post(client, ids["Own AI"], "now", history, model_switched=True)
+                _post(
+                    client,
+                    ids["GPT-OSS 120B · Groq"],
+                    "now",
+                    history,
+                    model_switched=True,
+                )
+
+    # Assert
+    def kept(messages):
+        return [c[:2] for r, c in _conversation(messages) if c != "now"]
+
+    def notes(messages):
+        return [m["content"] for m in messages[1:] if m["role"] == "system"]
+
+    groq_kept = kept(groq.messages[0])
+    assert (
+        kept(own.messages[0]),
+        groq_kept == [f"{i:02d}" for i in range(40 - len(groq_kept), 40)],
+        len(groq_kept),
+        notes(own.messages[0]),
+        notes(groq.messages[0]),
+    ) == (
+        [f"{i:02d}" for i in range(40)],
+        True,
+        8,
+        ["The user switched the AI model to Own AI; continue the conversation."],
+        [
+            "The user switched the AI model to GPT-OSS 120B · Groq; "
+            "continue the conversation."
+        ],
+    )
+
+
 # EOF

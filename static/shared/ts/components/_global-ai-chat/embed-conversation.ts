@@ -16,8 +16,10 @@ export { EMBED_SENT_MESSAGE };
 export const PAGE_SESSION_PREFIX = "stx-agent-conversation:";
 
 /** Prior turns sent back with a new message. */
-export const MAX_HISTORY = 6;
-export const MAX_HISTORY_CHARS = 1500;
+// The whole conversation, bounded; the server trims it to the token budget of
+// the model serving the turn (views/chat_prompt.py _history_messages).
+export const MAX_HISTORY = 200;
+export const MAX_HISTORY_CHARS = 8000;
 
 export interface HistoryTurn {
   role: "user" | "assistant";

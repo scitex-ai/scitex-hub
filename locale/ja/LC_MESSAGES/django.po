@@ -11893,3 +11893,7 @@ msgstr "プロジェクトが変わったため、ここから新しい会話で
 #, python-format
 msgid "Switched the AI model to %(label)s (the conversation continues)."
 msgstr "AI モデルを %(label)s に切り替えました（会話は続いています）"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Your login has expired. Reload the page and log in."
+msgstr "ログインが切れました。再読み込みしてログインしてください"

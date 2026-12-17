@@ -101,6 +101,9 @@ describe("agent panel conversation", () => {
     // Another model's answer in the same project stays in the conversation;
     // another project's message, an error and an unscoped line do not.
     expect(turns.map((t) => `${t.role}:${t.text}`)).toEqual([
+      "user:q1",
+      "assistant:a1",
+      "user:q2",
       "assistant:a2",
       "user:q3",
       "assistant:a3",
