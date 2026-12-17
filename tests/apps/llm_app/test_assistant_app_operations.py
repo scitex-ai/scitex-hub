@@ -313,3 +313,62 @@ def test_a_publish_waits_for_the_confirm_button_and_a_question_does_not_run_it(
         [e["status"] for e in question if e["type"] == "tool_end"],
         runs,
     ) == (True, True, ["needs_confirmation"], 0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 6: a reload lost the Confirm card and the model kept "
+    "pointing at the button that was gone"
+)
+def test_a_pending_confirmation_survives_a_reload_and_a_new_request_gets_a_new_card(
+    demo_app, default_destination, compiled_catalogs
+):
+    # Arrange: publish is asked for, then asked for again after a reload.
+    import re
+
+    from django.test import override_settings
+    from django.utils import translation
+
+    user, _project, _root = _user_project(demo_app, "ops-reload")
+    publish = "assistant_demo_reports_publish"
+    replies = [
+        {"content": None, "tool_calls": [_call("p1", publish, {})]},
+        {"content": "ボタンで確認してください。"},
+        {"content": None, "tool_calls": [_call("p2", publish, {})]},
+        {"content": "新しい確認ボタンを出しました。"},
+    ]
+    enabled = (f"{PACKAGE}.figures.generate", f"{PACKAGE}.reports.publish")
+    page = f"/apps/{PACKAGE}/?project=ops-reload/survey"
+    with (
+        _Provider(replies) as provider,
+        override_settings(SCITEX_API_ENABLED_OPERATIONS=enabled),
+        translation.override("en"),
+    ):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+        client.cookies["django_language"] = "ja"
+
+        # Act
+        first = _send(client, "レポートを公開して", "ops-reload/survey")
+        reloaded = client.get(
+            "/chat/", {"embed": "1", "ctx_path": page}
+        ).content.decode()
+        again = _send(client, "公開してください", "ops-reload/survey")
+        system = provider.requests[0]["body"]["messages"][0]["content"]
+
+    # Assert: the reloaded page carries the card; asking again makes a new one.
+    found = re.search(
+        r"<script type=\"application/json\" data-ai-pending-confirmations>(.*?)</script>",
+        reloaded,
+        re.S,
+    )
+    cards = json.loads(found.group(1)) if found else []
+    (card_one,) = [e for e in first if e["type"] == "confirm"]
+    (card_two,) = [e for e in again if e["type"] == "confirm"]
+    assert (
+        [c["token"] for c in cards],
+        "ほかの人にも見える" in cards[0]["question"] if cards else False,
+        card_two["token"] != card_one["token"],
+        "call the tool again so a new Confirm" in system,
+    ) == ([card_one["token"]], True, True, True)

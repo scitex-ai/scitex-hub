@@ -854,3 +854,32 @@ def test_the_addresses_a_step_returned_are_listed_once():
         "/apps/seri/v1/manuscript.pdf?project=a%2Fb",
         "https://www.e-stat.go.jp/x",
     ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_round_that_waited_on_the_providers_limit_logs_its_tokens(
+    demo_app, default_destination, caplog
+):
+    # Arrange: refused once (retry-after), then answered.
+    user, _project, _root = _user_project(demo_app, "turn-waitlog")
+    replies = [
+        _busy(),
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Done."},
+    ]
+    with _GroqLike(replies) as provider, caplog.at_level(logging.INFO):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        _turn(client, "plot CPI", "turn-waitlog/survey")
+
+    # Assert
+    logged = [
+        r.getMessage() for r in caplog.records if "per-minute limit" in r.getMessage()
+    ]
+    assert (len(logged), "tokens in=4100 out=60" in logged[0] if logged else False) == (
+        1,
+        True,
+    )
