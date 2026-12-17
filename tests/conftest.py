@@ -250,6 +250,22 @@ def _auth_guards_per_test(request):
         yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_active_language():
+    """Each test starts in the default language.
+
+    A request through the test client activates its language in this thread
+    (LocaleMiddleware) and nothing puts it back, so a test that asked for a
+    Japanese page left later tests on the same xdist worker rendering
+    gettext() in Japanese ("$19.00 / 月"), depending on scheduling.
+    """
+    yield
+    if DJANGO_AVAILABLE:
+        from django.utils import translation
+
+        translation.deactivate()
+
+
 @pytest.fixture
 def create_test_user(django_user_model, new_user_data):
     """Create a test user in the database."""
