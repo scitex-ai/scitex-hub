@@ -81,6 +81,81 @@ def capability_context(request) -> dict:
     return {"capability_actions": actions, "capability_apps": apps}
 
 
+def pending_confirmations(request) -> list[dict]:
+    """The user's calls on this page's project that wait for Confirm.
+
+    A reload loses the pane's confirm card; the call itself is stored
+    (``AssistantStep``, ``needs_confirmation``, within the confirm window), so
+    the page carries it and the pane draws the card again (rehearsal 6).
+    """
+    if request is None or not getattr(request.user, "is_authenticated", False):
+        return []
+    from datetime import timedelta
+
+    from django.utils import timezone, translation
+
+    from apps.infra.llm_app.assistant.actions import (
+        ActionContext,
+        actions_for,
+        resolve_project,
+    )
+    from apps.infra.llm_app.assistant.turn import confirm_texts
+    from apps.infra.llm_app.models import AssistantStep
+    from apps.infra.llm_app.views.chat_managed import CONFIRM_WINDOW_SECONDS
+
+    path = str(request.GET.get("ctx_path") or request.path)[:200]
+    ref = _selected_project(request, path)
+    if not ref:
+        return []
+    steps = AssistantStep.objects.filter(
+        user=request.user,
+        project_ref=ref,
+        status="needs_confirmation",
+        created_at__gte=timezone.now() - timedelta(seconds=CONFIRM_WINDOW_SECONDS),
+    ).order_by("created_at")
+    if not steps.exists():
+        return []
+    ctx = ActionContext(
+        request=request,
+        user=request.user,
+        project=resolve_project(request.user, ref),
+        page=path,
+    )
+    by_name = {action.name: action for action in actions_for(ctx)}
+    cards = []
+    for step in steps:
+        action = by_name.get(step.name)
+        if action is None or not step.confirm_token:
+            continue
+        cards.append(
+            {
+                "token": step.confirm_token,
+                "name": action.title,
+                **confirm_texts(action, action.title, translation.get_language()),
+            }
+        )
+    return cards
+
+
+@register.simple_tag(takes_context=True)
+def pending_confirmations_json(context) -> str:
+    """JSON for ``data-ai-pending-confirmations`` (chat-mode.ts redraws the cards)."""
+    import json
+
+    try:
+        cards = pending_confirmations(context.get("request"))
+    except Exception:  # noqa: BLE001 - the pane must render regardless
+        logging.getLogger(__name__).exception("pending confirmations unavailable")
+        cards = []
+    from django.utils.html import _json_script_escapes
+    from django.utils.safestring import mark_safe
+
+    # As json_script: <, > and & escaped, so the text cannot close the tag.
+    return mark_safe(
+        json.dumps(cards, ensure_ascii=False).translate(_json_script_escapes)
+    )
+
+
 @register.inclusion_tag(
     "global_base_partials/page_capabilities.html", takes_context=True
 )

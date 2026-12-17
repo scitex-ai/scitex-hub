@@ -16,6 +16,7 @@ import {
   fixExternalLinks,
   guardLinks,
 } from "./markdown-render";
+import { appendReturnedFiles } from "./returned-files";
 import {
   appendConfirmButton,
   appendOpenLink,
@@ -287,6 +288,9 @@ export async function processStream(
   finalizeTextSegment();
   // Links to hosts no step returned are made-up: keep app paths, drop the rest.
   if (guardLinks(msgEl, returnedUrls)) fixExternalLinks(msgEl);
+  // Files the steps made (a PDF) are linked under the answer when the answer
+  // text itself does not link them (rehearsal 6: 「記事の PDF」 was not a link).
+  appendReturnedFiles(msgEl, returnedUrls);
 
   // Refresh file tree if AI wrote files
   const fileTools = [

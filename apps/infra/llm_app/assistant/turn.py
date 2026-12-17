@@ -86,8 +86,10 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
         "briefly what happened. An action that deletes or overwrites data, or "
         "makes something visible to others (publish, submit, send), answers "
         "needs_confirmation: the user confirms it with the button in the pane, "
-        "so tell them that and do not call it again. A question back (for "
-        "example 'publish?') is not a yes.",
+        "so tell them that and do not call it again in the same answer. A "
+        "question back (for example 'publish?') is not a yes. When the user asks "
+        "again later for such an action, call the tool again so a new Confirm "
+        "button appears; never refer them to an earlier button.",
         *ACTION_RULES,
     ]
     return "\n".join(lines)
@@ -238,7 +240,10 @@ async def _complete(
     message: dict = {}
     loop = asyncio.get_running_loop()
 
+    waited = [0.0]
+
     def on_wait(seconds: float) -> None:
+        waited[0] += seconds
         if waits is not None:
             loop.call_soon_threadsafe(waits.put_nowait, seconds)
 
@@ -258,6 +263,17 @@ async def _complete(
         status = exc.category
         raise
     finally:
+        if waited[0]:
+            usage = message.get("usage") or {}
+            logger.info(
+                "assistant round waited %.1f s on %s's per-minute limit: "
+                "tokens in=%s out=%s status=%s",
+                waited[0],
+                entry.provider,
+                usage.get("prompt_tokens"),
+                usage.get("completion_tokens"),
+                status,
+            )
         if ctx is not None:
             usage = message.get("usage") or {}
             await sync_to_async(_record)(
