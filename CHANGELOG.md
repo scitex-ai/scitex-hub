@@ -36,6 +36,22 @@ down to 0.22.0a8, ship in this release.
 
 ### Fixed
 
+- Clearing the cache no longer signs every user out. Sessions lived only in
+  the default Redis cache, and Django's `cache.clear()` empties the whole
+  Redis database, so one `cache.clear()` in a script signed everyone out (it
+  happened on dev). Sessions now persist in the database
+  (`SESSION_ENGINE = cached_db`); Redis only speeds up reads, under its own
+  `sessions` cache alias on Redis database 3 (override with
+  `SCITEX_HUB_REDIS_SESSIONS_URL`). Without Redis the hub keeps the plain
+  database engine. Expired session rows are deleted daily at 03:00 JST by
+  the `clear-expired-sessions` beat task (`manage.py clearsessions`). A test
+  now fails when application code calls `clear()` on the default cache.
+
+  **Deploy note:** the switch signs every user out once, because existing
+  sessions exist only in the old cache and are not read by the new engine.
+  Announce it with the release. No migration is needed (`django_session`
+  already exists; `django.contrib.sessions` was always installed).
+
 - A new project's starter analysis no longer stalls on a busy server. Every
   `@stx.session` run synced the whole machine's disks when it started
   (scitex-session before 0.8.1), so the starter run could pass its 180 s

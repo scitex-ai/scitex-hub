@@ -145,6 +145,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 86400.0,
         "options": {"expire_seconds": 3600},
     },
+    # Sessions persist in django_session (cached_db engine); delete expired
+    # rows daily at 18:00 UTC = 03:00 JST (manage.py clearsessions).
+    "clear-expired-sessions": {
+        "task": "apps.infra.auth_app.tasks.clear_expired_sessions",
+        "schedule": crontab(hour=18, minute=0),
+        "options": {"expire_seconds": 3_300},
+    },
     "expire-guest-access": {
         "task": "apps.infra.project_app.tasks.expire_guest_access",
         "schedule": 3600.0,
