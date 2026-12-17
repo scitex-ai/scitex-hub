@@ -265,3 +265,41 @@
 .ws-worktree-actions .ws-share-btn:focus-visible {
   background: var(--stx-accent-tint, rgba(212, 168, 122, 0.12));
 }
+
+/* ── A row's own write buttons (_TreeRenderer.renderRowActions) ───────── */
+/* New file / new folder / rename / delete sit at the end of the row and
+   appear on hover, keyboard focus, or selection (touch has no hover). */
+
+.wft-row-actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding-right: 4px;
+}
+
+.wft-item:hover > .wft-row-actions,
+.wft-item:focus-within > .wft-row-actions,
+.wft-item.selected > .wft-row-actions {
+  display: inline-flex;
+}
+
+.wft-row-actions .wft-action-btn {
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.wft-row-actions .wft-action-btn:hover,
+.wft-row-actions .wft-action-btn:focus-visible {
+  opacity: 1;
+}
+
+.wft-row-actions .wft-action-btn[data-action="delete"]:hover {
+  color: var(--color-danger-fg, #f85149);
+}

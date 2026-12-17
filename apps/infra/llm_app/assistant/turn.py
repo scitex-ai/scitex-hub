@@ -39,6 +39,7 @@ from .actions import (
 )
 from .destinations import AssistantDestination
 from .errors import error_event, waiting_event
+from .prompts import ACTION_RULES, actions_prompt, identity_line  # noqa: F401 - re-exported
 
 logger = logging.getLogger(__name__)
 
@@ -55,75 +56,6 @@ def _limit(name: str, default: int) -> int:
         return default
     return value if value > 0 else default
 
-
-def identity_line(entry: AssistantDestination) -> str:
-    """Who the assistant is, from the destination actually used.
-
-    Without it an open-weights model introduces itself as whatever its
-    training says ("an AI created by OpenAI"), which is wrong in the pane.
-    """
-    return (
-        f"You are the SciTeX assistant. This conversation runs on {entry.label} "
-        f"(model {entry.model}, provided by {entry.provider}). If asked who or "
-        "which AI you are, say exactly that; never claim to be made by another "
-        "company or to be another model."
-    )
-
-
-def actions_prompt(actions: list[AssistantAction]) -> str:
-    """The rule that makes the model act instead of instructing the user."""
-    if not actions:
-        return ""
-    one_app = len({a.app for a in actions}) == 1 and any(a.operation for a in actions)
-    lines = [
-        "You can do these for the user yourself, with your tools:",
-        # On an app page: the app's own plain step names, not "<App>: ...".
-        *(f"- {a.title}" if one_app else f"- {a.app}: {a.title}" for a in actions),
-        "When the user asks for one of them (in any language), call the tool; "
-        "do not tell the user to click or do it themselves. For several steps "
-        "(for example compile the PDF, then open it in Live Paper) call the "
-        "tools in order, passing ids from earlier results. After a tool, say "
-        "briefly what happened. An action that deletes or overwrites data, or "
-        "makes something visible to others (publish, submit, send), answers "
-        "needs_confirmation: the user confirms it with the button in the pane, "
-        "so tell them that and do not call it again in the same answer. A "
-        "question back (for example 'publish?') is not a yes. When the user asks "
-        "again later for such an action, call the tool again so a new Confirm "
-        "button appears; never refer them to an earlier button.",
-        *ACTION_RULES,
-    ]
-    return "\n".join(lines)
-
-
-#: App-agnostic rules for every pane turn that has tools (rehearsal 2,
-#: 2026-12-17): no invented UI, look before saying "missing", verify numbers,
-#: do rather than instruct, and never act beyond what was asked.
-ACTION_RULES = (
-    "Rules:",
-    "- Only run actions the user asked for or confirmed in this conversation. "
-    "Never publish, submit, send or share anything on your own initiative; "
-    "offer it and wait for the user's yes.",
-    "- When the user asks for an action that needs confirming (publish, "
-    "submit, delete ...), call its tool at once: the pane then shows the "
-    "Confirm button, which is the user's yes. Do not ask for a yes in text "
-    "first; that asks twice.",
-    "- Before saying that data, a file or a result is missing, call a tool "
-    "that reads or looks it up, if one exists, and answer from its result.",
-    "- Never accept a number, date or name the user states as fact without "
-    "checking it with a tool when one can; say what the tool found.",
-    "- Prefer doing over instructing: if a tool can do it, do it instead of "
-    "describing steps.",
-    "- Do not name tabs, buttons or menus unless they appear in the page "
-    "information you were given; refer to results by their links instead.",
-    "- When a tool returns a link, give it as a Markdown link to exactly the "
-    "address the tool returned, with link text in the user's language that "
-    "says what it is; never paste a bare path, and never write a placeholder "
-    "instead of the address.",
-    "- Describe what you do in this app's own plain terms (what the user gets: "
-    "an article, a PDF, a table). Do not name the components or services that "
-    "run behind it (for example a typesetting engine or a paper viewer) unless "
-    "the user asks how it works.",
-)
 
 
 #: The reply budget of one pane round. Groq counts it in the per-minute limit

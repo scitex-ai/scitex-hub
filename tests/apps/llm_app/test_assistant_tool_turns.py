@@ -443,7 +443,16 @@ def test_an_app_page_offers_only_that_apps_own_steps(demo_app):
         "Assistant Demo:" in prompt,
         "Only run actions the user asked for or confirmed" in prompt,
         "unless the user asks how it works" in prompt,
-    ) == ([GENERATE, DELETE], True, True, False, True, True)
+    ) == (
+        # The app's own steps, plus the Hub's project file delete (it belongs
+        # to the project, not to an app: project_operations.py).
+        [GENERATE, DELETE, "hub_files_delete"],
+        True,
+        True,
+        False,
+        True,
+        True,
+    )
 
 
 @pytest.mark.django_db(transaction=True)
