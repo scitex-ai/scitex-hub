@@ -6,7 +6,6 @@ that is down.
 """
 
 import json
-import os
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -89,6 +88,7 @@ def default_on(monkeypatch):
         monkeypatch.setenv("SCITEX_APP_LLM_MODEL", "gpt-oss-120b")
         monkeypatch.setenv("SCITEX_APP_LLM_API_BASE", base)
         monkeypatch.setenv("SCITEX_APP_LLM_API_KEY", "default-key")
+        monkeypatch.setenv("SCITEX_HUB_OWN_API_KEY", "own-key")
 
     cache.clear()
     yield configure
@@ -148,7 +148,6 @@ def test_a_down_endpoint_is_probed_once_and_its_fallback_answers_with_a_note(
     # Arrange
     with _Endpoint("from groq") as groq, _Endpoint("from own", 503) as own:
         default_on(groq.base)
-        os.environ["SCITEX_HUB_OWN_API_KEY"] = "own-key"
         with override_settings(
             SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps(_own(own.base))
         ):
@@ -158,7 +157,6 @@ def test_a_down_endpoint_is_probed_once_and_its_fallback_answers_with_a_note(
             # Act
             with translation.override("en"):
                 label, answers = _turns(client, ["first", "second"])
-        os.environ.pop("SCITEX_HUB_OWN_API_KEY")
 
     # Assert
     note = "*Our own AI is resting, so GPT-OSS 120B · Groq answered.*\n\n"
@@ -187,9 +185,10 @@ def test_an_unreachable_endpoint_falls_back_with_the_note_in_japanese(
             client = Client()
             client.force_login(User.objects.create_user("fallback-owner"))
 
+            client.cookies["django_language"] = "ja"
+
             # Act
-            with translation.override("ja"):
-                _, answers = _turns(client, ["こんにちは"])
+            _, answers = _turns(client, ["こんにちは"])
 
     # Assert
     assert answers == [
