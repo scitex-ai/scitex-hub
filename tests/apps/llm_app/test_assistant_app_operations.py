@@ -372,3 +372,54 @@ def test_a_pending_confirmation_survives_a_reload_and_a_new_request_gets_a_new_c
         card_two["token"] != card_one["token"],
         "call the tool again so a new Confirm" in system,
     ) == ([card_one["token"]], True, True, True)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.guards(
+    defect="rehearsal 7: one request made the model call publish six times, "
+    "leaving six Confirm cards"
+)
+def test_one_turn_asks_for_one_confirmation_then_answers_without_tools(
+    demo_app, default_destination
+):
+    # Arrange: the model calls publish three times at once.
+    import re
+
+    from django.test import override_settings
+
+    user, _project, _root = _user_project(demo_app, "ops-once")
+    publish = "assistant_demo_reports_publish"
+    replies = [
+        {
+            "content": None,
+            "tool_calls": [_call(f"p{i}", publish, {}) for i in range(3)],
+        },
+        {"content": "Press Confirm below to publish."},
+    ]
+    enabled = (f"{PACKAGE}.figures.generate", f"{PACKAGE}.reports.publish")
+    page = f"/apps/{PACKAGE}/?project=ops-once/survey"
+    with (
+        _Provider(replies) as provider,
+        override_settings(SCITEX_API_ENABLED_OPERATIONS=enabled),
+    ):
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        events = _send(client, "publish the report", "ops-once/survey")
+        reloaded = client.get(
+            "/chat/", {"embed": "1", "ctx_path": page}
+        ).content.decode()
+
+    # Assert: one card and one pending call; the last round offers no tools.
+    found = re.search(r"data-ai-pending-confirmations>(.*?)</script>", reloaded, re.S)
+    final = provider.requests[-1]["body"]
+    assert (
+        len([e for e in events if e["type"] == "confirm"]),
+        AssistantStep.objects.filter(user=user, status="needs_confirmation").count(),
+        len(json.loads(found.group(1))) if found else -1,
+        "tools" in final,
+        "Call no tools" in final["messages"][-1]["content"],
+        len(provider.requests),
+    ) == (1, 1, 1, False, True, 2)
