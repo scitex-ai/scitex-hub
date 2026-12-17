@@ -163,12 +163,16 @@ def django_db_setup(
     """
     from django.db import connections
     from django.test.utils import setup_databases, teardown_databases
-    from pytest_django.fixtures import _get_databases_for_setup
+    # Guarded: this fixture only exists for runs with pytest-django, which
+    # every fixture it requests comes from (PS-210).
+    pd_fixtures = pytest.importorskip("pytest_django.fixtures")
 
     from tests._test_db_template import setup_worker_database
 
     verbosity = request.config.option.verbose
-    aliases, serialized_aliases = _get_databases_for_setup(request.session.items)
+    aliases, serialized_aliases = pd_fixtures._get_databases_for_setup(
+        request.session.items
+    )
     on_worker = hasattr(request.config, "workerinput")
     clone = (
         on_worker
@@ -187,9 +191,7 @@ def django_db_setup(
             )
         else:
             if not django_db_use_migrations:
-                from pytest_django.fixtures import _disable_migrations
-
-                _disable_migrations()
+                pd_fixtures._disable_migrations()
             kwargs = {}
             if django_db_keepdb and not django_db_createdb:
                 kwargs["keepdb"] = True
