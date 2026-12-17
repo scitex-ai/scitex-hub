@@ -11860,6 +11860,11 @@ msgstr "数値を選ぶと、元になったデータとコードを確かめら
 msgid "Please wait a moment (the AI service is busy)…"
 msgstr "少しお待ちください（混み合っています）…"
 
+#: apps/infra/llm_app/assistant/fallback.py
+#, python-format
+msgid "Our own AI is resting, so %(label)s answered."
+msgstr "自前の AI が休止中のため、%(label)s で回答しました。"
+
 #: templates/global_base_partials/global_footer.html
 #, python-format
 msgid "build %(build)s"

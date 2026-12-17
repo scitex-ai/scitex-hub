@@ -12,6 +12,7 @@ from apps.infra.llm_app.assistant.actions import (
     actions_for,
     resolve_project,
 )
+from apps.infra.llm_app.assistant.fallback import serving_entry
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
     assistant_events,
@@ -116,7 +117,14 @@ def _confirmed_call(ctx: ActionContext, token: object, actions: list):
 
 
 async def _managed_turn(request, data: dict, entry):
-    """Messages and events of one managed-assistant turn (actions included)."""
+    """Messages and events of one managed-assistant turn (actions included).
+
+    While *entry*'s endpoint is down its fallback serves the turn, and the
+    answer starts with one neutral line saying so.
+    """
+    entry, note = await sync_to_async(serving_entry)(
+        entry, request.user, translation.get_language()
+    )
     ctx = await sync_to_async(_action_context)(request, request_context(data))
     actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
     confirmed = None
@@ -127,9 +135,7 @@ async def _managed_turn(request, data: dict, entry):
     messages = await _chat_messages(
         data, request.user, can_act=False, entry=entry, actions=actions
     )
-    from django.utils import translation
-
-    return assistant_events(
+    events = assistant_events(
         entry,
         messages,
         ctx=ctx,
@@ -137,6 +143,14 @@ async def _managed_turn(request, data: dict, entry):
         confirmed=confirmed,
         language=translation.get_language(),
     )
+    return events if note is None else _noted(note, events)
+
+
+async def _noted(note: str, events):
+    """*events* after one neutral line (the fallback served this turn)."""
+    yield {"type": "chunk", "text": f"*{note}*\n\n"}
+    async for event in events:
+        yield event
 
 
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:
