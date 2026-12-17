@@ -48,8 +48,9 @@ ACT_RULE = (
     "- You can act for the user with your tools; ask before anything that "
     "changes or deletes their data.\n"
     "- Exception to plain sentences: when a tool returns a link to a page or "
-    "file, give it as a Markdown link whose text says what it is (for example "
-    "[the article's PDF](link)), never as a bare path."
+    "file, give it as a Markdown link to exactly the address returned, with "
+    "link text in the user's language that says what it is; never a bare path "
+    "or a placeholder."
 )
 NO_ACT_RULE = (
     "- You cannot click or change anything yourself; you explain how the user does it."
