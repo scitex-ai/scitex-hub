@@ -11,7 +11,7 @@ import { describeChatMic, toggleChatMic } from "./mic-toggle";
 import { speakText } from "./speech";
 import { clearMessages, loadMessages, saveMessage } from "./storage";
 import { processStream } from "./stream-handler";
-import { execBashCommand } from "./bash-exec";
+import { runBashInto } from "./bash-exec";
 import { loadHistory, pushHistory } from "./history";
 import { getCsrfToken } from "../../utils/csrf";
 import type { SessionMessage } from "./session-types";
@@ -19,12 +19,7 @@ import type { SessionsPanel } from "./sessions-panel";
 import type { ImageInputManager } from "./image-input";
 import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
-import {
-  appendConfirmButton,
-  appendCopyButton,
-  onResend,
-  openForUser,
-} from "./message-actions";
+import { appendCopyButton, onResend, openForUser } from "./message-actions";
 import { copyTranscript, printTranscript } from "./chat-transcript";
 import { postChatTurn, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
@@ -34,93 +29,18 @@ import {
   embedPageTitle,
   followBottom,
   keepAtBottom,
-  lastDestination,
   notifyParentSent,
   scrollToStart,
 } from "./embed-conversation";
+import { changeNote } from "./change-note";
+import { drawPendingConfirmations } from "./pending-confirmations";
 
-interface AiContext {
-  page?: string;
-  currentFile?: string;
-  project?: string;
-  project_slug?: string;
-  page_hints?: string[];
-  [key: string]: string | string[] | undefined;
-}
+import type { AiContext, ChatModeRefs } from "./chat-mode-types";
 
-export interface ChatModeRefs {
-  messagesEl: HTMLElement | null;
-  inputEl: HTMLTextAreaElement | null;
-  sendBtn: HTMLButtonElement | null;
-  speakBtn: HTMLButtonElement | null;
-  micBtn: HTMLButtonElement | null;
-  sttModelSelect: HTMLSelectElement | null;
-  modelBadge: HTMLElement | null;
-  volBars: HTMLElement[];
-  imagePreviewEl: HTMLElement | null;
-  imageFileInput: HTMLInputElement | null;
-  cameraBtn: HTMLButtonElement | null;
-  sketchBtn: HTMLButtonElement | null;
-}
-
-/** The page's translated sentence for a conversation that starts afresh. */
-export function contextChangedText(doc: Document = document): string {
-  const text = doc.querySelector("[data-ai-context-changed]")?.textContent?.trim();
-  return text || "The project changed, so a new conversation starts here.";
-}
-
-/** The page's translated sentence for a model switch that keeps the conversation. */
-export function modelSwitchedText(
-  destinationId: string,
-  doc: Document = document,
-): string {
-  const label =
-    [...doc.querySelectorAll<HTMLOptionElement>("[data-ai-destination-select] option")]
-      .find((option) => option.value === destinationId)
-      ?.textContent?.trim() || destinationId;
-  const text =
-    doc.querySelector("[data-ai-model-switched]")?.textContent?.trim() ||
-    "Switched the AI model to %(label)s (the conversation continues).";
-  return text.replace("%(label)s", label);
-}
-
-interface PendingConfirmation {
-  token: string;
-  name: string;
-  question?: string;
-  button?: string;
-}
-
-/**
- * The page's still-pending confirmations (``data-ai-pending-confirmations``),
- * drawn again under the newest answer (or a new one). Returns that element.
- */
-export function drawPendingConfirmations(
-  messagesEl: HTMLElement,
-  last: HTMLElement | null,
-  doc: Document = document,
-): HTMLElement | null {
-  let cards: PendingConfirmation[] = [];
-  try {
-    const raw = doc.querySelector("[data-ai-pending-confirmations]")?.textContent;
-    cards = raw ? (JSON.parse(raw) as PendingConfirmation[]) : [];
-  } catch {
-    cards = [];
-  }
-  cards = cards.filter((c) => typeof c?.token === "string" && c.token.length >= 16);
-  if (!cards.length) return null;
-  const host =
-    last ??
-    Object.assign(document.createElement("div"), {
-      className: "stx-shell-ai-msg assistant",
-    });
-  if (!last) messagesEl.appendChild(host);
-  for (const card of cards) {
-    if (host.querySelector(`[data-confirm-token="${card.token}"]`)) continue;
-    appendConfirmButton(host, card.token, card.name, card.question, card.button);
-  }
-  return host;
-}
+// Re-exported: callers and tests import these from chat-mode.
+export type { ChatModeRefs } from "./chat-mode-types";
+export { contextChangedText, modelSwitchedText } from "./change-note";
+export { drawPendingConfirmations } from "./pending-confirmations";
 
 export class AIPanelChatMode {
   private messagesEl: HTMLElement | null = null;
@@ -132,6 +52,8 @@ export class AIPanelChatMode {
   private modelBadge: HTMLElement | null = null;
 
   private busy = false;
+  /** The model/project scope a change note was last shown for. */
+  private notedScope: string | null = null;
   /** Sent once with the next message: the user confirmed that step. */
   private pendingConfirmToken: string | null = null;
   private autoSpeak = false;
@@ -390,22 +312,19 @@ export class AIPanelChatMode {
     const project = readActiveProjectSlug();
     const historyScope = JSON.stringify([destinationId, project]);
     const history = collectHistory(this.messagesEl, historyScope);
-    const previous = lastDestination(this.messagesEl, project);
-    const modelSwitched =
-      history.length > 0 && previous !== null && previous !== destinationId;
-    if (
-      modelSwitched ||
-      (history.length === 0 &&
-        this.messagesEl.querySelector(".stx-shell-ai-msg.user"))
-    ) {
-      // A neutral line (not an error) in the user's language: the model
-      // changed (the conversation continues) or the project did (it starts
-      // afresh; the earlier messages are not sent).
+    const { modelSwitched, text: noteText } = changeNote(
+      this.messagesEl,
+      destinationId,
+      project,
+      history.length,
+      this.notedScope,
+    );
+    if (noteText) {
+      // A neutral line (not an error) in the user's language, once per change.
       const notice = this.createMsgEl("note");
       notice.setAttribute("role", "status");
-      notice.textContent = modelSwitched
-        ? modelSwitchedText(destinationId)
-        : contextChangedText();
+      notice.textContent = noteText;
+      this.notedScope = historyScope;
     }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
@@ -534,16 +453,13 @@ export class AIPanelChatMode {
     this.busy = true;
     if (this.sendBtn) this.sendBtn.disabled = true;
     try {
-      const { text } = await execBashCommand(
+      const text = await runBashInto(
         command,
         readActiveProjectSlug(),
         getCsrfToken(),
+        (role) => this.createMsgEl(role),
       );
-      const outEl = this.createMsgEl("assistant");
-      outEl.innerHTML = `<pre style="margin:0;white-space:pre-wrap;font-family:monospace">${text}</pre>`;
-      saveMessage({ role: "assistant", text });
-    } catch (err) {
-      this.createMsgEl("error").textContent = `Bash error: ${err}`;
+      if (text !== null) saveMessage({ role: "assistant", text });
     } finally {
       this.busy = false;
       if (this.sendBtn) this.sendBtn.disabled = false;

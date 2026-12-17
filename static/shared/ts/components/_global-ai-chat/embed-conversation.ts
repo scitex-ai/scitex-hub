@@ -127,11 +127,8 @@ export function collectHistory(
   return turns.slice(-MAX_HISTORY);
 }
 
-/** The AI model of the newest answered turn in *project*, or ``null``. */
-export function lastDestination(
-  messagesEl: HTMLElement | null,
-  project: string,
-): string | null {
+/** ``[destinationId, project]`` of the newest answered turn, or ``null``. */
+export function lastScope(messagesEl: HTMLElement | null): [string, string] | null {
   if (!messagesEl) return null;
   const scoped = [
     ...messagesEl.querySelectorAll<HTMLElement>(
@@ -139,8 +136,8 @@ export function lastDestination(
     ),
   ]
     .map((el) => parseHistoryScope(el.dataset.historyScope))
-    .filter((scope): scope is [string, string] => scope?.[1] === project);
-  return scoped.length ? scoped[scoped.length - 1][0] : null;
+    .filter((scope): scope is [string, string] => scope !== null);
+  return scoped.length ? scoped[scoped.length - 1] : null;
 }
 
 /** Tell the agent panel the user sent a message (it grows to show the answer). */
