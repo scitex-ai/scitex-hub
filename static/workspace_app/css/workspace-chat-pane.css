@@ -147,7 +147,8 @@
   color: var(--text-primary, #f0f6fc) !important;
 }
 
-/* Assistant messages: no bubble, flowing text, avatar above */
+/* Assistant messages: no bubble, flowing text. No avatar row: the answer
+   starts at once, and its copy icon sits in its corner (assistant-status.css). */
 #pane-chat .stx-shell-ai-msg.assistant {
   max-width: 100%;
   background: transparent !important;
@@ -158,28 +159,9 @@
   color: var(--text-primary, #f0f6fc) !important;
 }
 
-/* SciTeX agent avatar — below the message text (like Claude.ai) */
+#pane-chat .stx-shell-ai-msg.assistant::before,
 #pane-chat .stx-shell-ai-msg.assistant::after {
-  content: "";
-  display: block;
-  width: 28px;
-  height: 28px;
-  margin-top: 12px;
-  background:
-    url("/static/shared/images/scitex_logos/scitex-icons/scitex-icon-snake-only.svg")
-      center / 20px 20px no-repeat,
-    linear-gradient(135deg, #2d333b, #1c2128);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-
-#pane-chat .stx-shell-ai-msg.assistant::before {
   display: none;
-}
-
-/* Streaming: avatar grows and pulses during processing */
-#pane-chat.ai-streaming .stx-shell-ai-msg.assistant:last-of-type::after {
-  animation: avatar-breathe 2s ease-in-out infinite;
 }
 
 @keyframes avatar-breathe {
@@ -354,9 +336,10 @@
   border-color: var(--text-link, #58a6ff) !important;
 }
 
-/* Textarea: two rows, no resize handle, full hit area */
+/* Textarea: four rows to start, grows with the text (composer-keys.ts),
+   no resize handle, full hit area */
 #pane-chat .stx-shell-ai-input {
-  min-height: 52px !important;
+  min-height: 6em !important;
   font-size: 15px !important;
   resize: none !important;
   flex: 1;

@@ -8,6 +8,8 @@ import { AIPanelChatMode } from "./components/_global-ai-chat/chat-mode";
 import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
 import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
 import { initFileDrop } from "./components/_global-ai-chat/file-drop";
+import { initComposerKeys } from "./components/_global-ai-chat/composer-keys";
+import { bindAnswerContextMenu } from "./components/_global-ai-chat/message-context-menu";
 import type { AIPanelJobsMode } from "./components/_global-ai-chat/jobs-mode";
 import {
   startConsoleMode,
@@ -132,6 +134,9 @@ class GlobalAIChat {
     // File drop support — attach to entire chat view for a bigger drop target
     const chatView = document.getElementById("stx-shell-ai-chat-view");
     if (chatView && this.inputEl) initFileDrop(chatView, this.inputEl);
+    // The welcome screen covers the chat view until the first message.
+    const welcome = document.getElementById("ws-chat-pane");
+    if (welcome && this.inputEl) initFileDrop(welcome, this.inputEl);
 
     // Initialise chat mode (encapsulates messaging logic)
     this.chatMode = new AIPanelChatMode();
@@ -199,12 +204,9 @@ class GlobalAIChat {
       }
     });
 
-    this.inputEl?.addEventListener("input", () => {
-      if (!this.inputEl) return;
-      this.inputEl.style.height = "auto";
-      this.inputEl.style.height =
-        Math.min(this.inputEl.scrollHeight, 192) + "px";
-    });
+    // Alt+A focus, Ctrl/Cmd+U attach, auto-grow; right-click "Copy" on answers.
+    initComposerKeys();
+    bindAnswerContextMenu(this.messagesEl);
 
     // Sessions panel
     const sessionsListEl = document.getElementById(

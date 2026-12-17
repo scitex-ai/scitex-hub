@@ -214,18 +214,24 @@ describe("assistant answers in the page language", () => {
     ]);
   });
 
-  it("labels the Copy button in Japanese on a Japanese page", () => {
-    // Arrange
-    document.documentElement.lang = "ja";
+  it("labels the copy icon from the page's catalogue (Japanese page)", () => {
+    // Arrange: the words Django rendered from the ja catalogue.
+    document.body.innerHTML =
+      '<span hidden data-ai-copy-words data-copy="コピー" data-copied="コピーしました"></span>';
     const msg = document.createElement("div");
 
     // Act
     appendCopyButton(msg, "回答");
     const button = msg.querySelector<HTMLButtonElement>(".stx-shell-ai-msg-copy");
-    document.documentElement.lang = "en";
+    document.body.innerHTML = "";
 
     // Assert
-    expect([button?.textContent, button?.title]).toEqual(["コピー", "この回答をコピー"]);
+    expect([
+      button?.textContent,
+      button?.title,
+      button?.getAttribute("aria-label"),
+      button?.querySelector("i")?.className,
+    ]).toEqual(["", "コピー", "コピー", "fas fa-copy"]);
   });
 });
 

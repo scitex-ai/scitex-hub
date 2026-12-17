@@ -39,12 +39,15 @@
                     <textarea id="chat-welcome-input"
                               class="chat-welcome-input"
                               rows="4"
-                              placeholder="{% trans 'Ask about this page or your project' %}&#10;{{ bullet }}{% trans 'How do I use this page?' %}&#10;{{ bullet }}{% trans 'Summarise project A' %}&#10;{{ bullet }}{% trans 'Where was that data?' %}"
+                              aria-keyshortcuts="Alt+A"
+                              placeholder="{% trans 'Ask about this page or your project' %} (Alt+A)&#10;{{ bullet }}{% trans 'How do I use this page?' %}&#10;{{ bullet }}{% trans 'Summarise project A' %}&#10;{{ bullet }}{% trans 'Where was that data?' %}"
                               {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
                               autocomplete="off">{{ request.GET.prompt|default:""|truncatechars:500 }}</textarea>
                     <div class="chat-welcome-input-actions">
-                        <button class="chat-welcome-attach" title="Attach file">
-                            <i class="fas fa-plus"></i>
+                        <button class="chat-welcome-attach" data-ai-attach
+                                aria-keyshortcuts="Control+U Meta+U"
+                                title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
+                            <i class="fas fa-paperclip"></i>
                         </button>
                         <button class="chat-welcome-btn" id="chat-welcome-camera" title="Attach image">
                             <i class="fas fa-camera"></i>
@@ -87,7 +90,7 @@
                           placeholder="Ask anything"
                           autocomplete="off"></textarea>
                 <div class="chat-input-actions">
-                    <button class="chat-attach-btn" title="Attach file">
+                    <button class="chat-attach-btn" data-ai-attach title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
                         <i class="fas fa-plus"></i>
                     </button>
                     <button class="chat-send-btn" id="chat-send" title="Send">

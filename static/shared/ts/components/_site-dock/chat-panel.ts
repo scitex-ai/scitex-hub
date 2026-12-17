@@ -17,8 +17,8 @@ import {
   type PanelState,
   type SheetHeight,
   clampWidth,
-  pageName,
   panelMode,
+  projectLabel,
   parseState,
   sheetAfterDrag,
   sheetHeight,
@@ -31,6 +31,7 @@ import {
   embedUrl,
 } from "./chat-float";
 import { isAppPagePath, trustedParentNavigationPath } from "./embed-navigation";
+import { bindFocusShortcut } from "./agent-panel-keys";
 
 const SIDE_CLASS = "stx-agent-side";
 const SHEET_CLASS = "stx-agent-sheet";
@@ -99,6 +100,7 @@ export function initChatPanel(
   const head = panel.querySelector<HTMLElement>("[data-dock-chat-head]");
   const resizer = panel.querySelector<HTMLElement>("[data-dock-chat-resize]");
   const maxBtn = panel.querySelector<HTMLElement>("[data-dock-chat-maximize]");
+  const minBtn = panel.querySelector<HTMLElement>("[data-dock-chat-minimize]");
 
   const state = readState();
   let mode: PanelMode = panelMode(window.innerWidth);
@@ -189,6 +191,15 @@ export function initChatPanel(
     } else {
       root.style.removeProperty(HEIGHT_VAR);
     }
+    if (minBtn) {
+      const label =
+        (mode === "side" ? minBtn.dataset.labelSide : minBtn.dataset.labelSheet) ??
+        "";
+      if (label) {
+        minBtn.setAttribute("aria-label", label);
+        minBtn.setAttribute("title", label);
+      }
+    }
     if (maxBtn) {
       const tall = state.sheet === "tall";
       const label =
@@ -202,10 +213,10 @@ export function initChatPanel(
   const setOpen = (open: boolean) => {
     if (open) {
       if (title) {
-        title.textContent = pageName(
-          document.title,
-          title.dataset.fallback ?? "",
-        );
+        // The project, not the page's name: that page is open beside the panel.
+        const project = activeProject() ?? "";
+        title.textContent = projectLabel(project);
+        title.title = project;
       }
       if (frameIsStale()) {
         showLoading(true);
@@ -272,9 +283,7 @@ export function initChatPanel(
     setOpen(panel.hidden);
   });
   launcher?.addEventListener("click", () => setOpen(true));
-  panel
-    .querySelector("[data-dock-chat-minimize]")
-    ?.addEventListener("click", () => setOpen(false));
+  minBtn?.addEventListener("click", () => setOpen(false));
   maxBtn?.addEventListener("click", () =>
     setSheet(state.sheet === "tall" ? "peek" : "tall"),
   );
@@ -283,6 +292,12 @@ export function initChatPanel(
     ?.addEventListener("click", close);
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setOpen(false);
+  });
+  bindFocusShortcut({
+    frame,
+    isOpen: () => state.open,
+    open: () => setOpen(true),
+    collapse: () => setOpen(false),
   });
 
   /* ── Side panel: drag the left edge ─────────────────────── */

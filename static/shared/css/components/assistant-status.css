@@ -80,24 +80,47 @@
   max-width: 14rem;
 }
 
-/* Copy one answer (stream-handler.ts). */
+/* Copy one answer (message-actions.ts): an icon in the answer's top-right
+   corner, shown on hover or keyboard focus — it takes no row of its own. */
+.stx-shell-ai-msg.assistant {
+  position: relative;
+}
+
 .stx-shell-ai-msg-copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  margin-top: 0.375rem;
-  padding: 0.125rem 0.5rem;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 1px solid var(--border-default, rgba(128, 128, 128, 0.45));
   border-radius: 6px;
-  background: transparent;
+  background: var(--bg-primary, Canvas);
   color: var(--text-secondary, inherit);
-  font: inherit;
-  font-size: 0.75rem;
+  font-size: 13px;
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.stx-shell-ai-msg.assistant:hover > .stx-shell-ai-msg-copy,
+.stx-shell-ai-msg-copy:focus-visible {
+  opacity: 1;
 }
 
 .stx-shell-ai-msg-copy:hover {
   color: var(--text-primary, inherit);
+}
+
+/* Touch screens have no hover: the icon stays in view, faint. */
+@media (hover: none) {
+  .stx-shell-ai-msg-copy {
+    opacity: 0.6;
+  }
 }
 
 /* A page the assistant opened for the user (stream-handler.ts). */

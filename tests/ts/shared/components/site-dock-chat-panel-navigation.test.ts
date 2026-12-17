@@ -123,9 +123,10 @@ describe("agent panel on a wide screen", () => {
       .toEqual([false, src, 0]);
   });
 
-  it("names the page in its header instead of Chat", () => {
+  it("names the project in its header, not the page open beside it", () => {
     // Arrange
-    document.title = "first-study · SciTeX";
+    document.title = "SERI Demo App · SciTeX";
+    window.history.replaceState(null, "", "/apps/seri/?project=owner/first-study");
     const ui = mountPanel();
     initChatPanel(ui.dock, { navigate: vi.fn() });
     // Act

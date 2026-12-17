@@ -137,6 +137,10 @@ body.stx-embed .chat-welcome-input-area > .page-capabilities {
 
 /* In the peeking sheet, reserve room for the composer when metadata wraps. */
 @media (max-height: 300px) {
+  body.stx-embed #pane-chat .stx-shell-ai-input {
+    min-height: 2.8em !important;
+  }
+
   body.stx-embed .chat-welcome {
     padding: 4px 12px;
     overflow-y: auto;
