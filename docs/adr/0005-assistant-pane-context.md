@@ -16,7 +16,35 @@ keeps no copies of them: `scitex_genai.conversation` for history and token
 accounting, and scitex-sdk manifests and `ApiOperation`s for capabilities.
 The Hub wires them together and renders the result.
 
-Every decision below traces back to these two rules:
+**Primitives first** (operator). Each leaf package already ships client
+commands, MCP tools and skills, and its APIs are defined in the SDK
+(`ApiOperation`). The pane **hands those primitives to the agent**. It does not
+use hand-written glue per app, which would neither scale nor stay stable. That
+is Rule 2 applied to capabilities.
+
+**Four ingredients** (operator). With all four, the agent understands what the
+open app can do:
+
+1. **Which apps it uses.** Tell the agent which apps the current app depends
+   on (e.g. SERI uses Writer, Live Paper and Clew). This is the manifest's
+   `uses` list (D1).
+2. **Their data.** Give the agent access to those apps' data through their own
+   operations (D1).
+3. **The project login.** Always carry it: every call runs as the user, on the
+   selected project (D2).
+4. **Permissions.** Enforce them: offer only what the user may do, with REST
+   as the authority and destructive actions confirmed (D2).
+
+**Shortest path.** The agent does not replay the UI click by click. It calls
+the operation that gets the user's work done in the fewest steps, for example
+one `build` call rather than five clicks. Parity is about *capability*, not
+about imitating the UI.
+
+**Cache-friendly prompts.** Switching pages changes the tool and context set.
+Without care, this breaks the provider's prompt cache on every navigation. The
+request is ordered so that the **prefix stays stable** (D4a).
+
+Every decision below traces back to these rules:
 
 | Decision | Rule 1: parity | Rule 2: no copies |
 |---|---|---|
@@ -25,6 +53,7 @@ Every decision below traces back to these two rules:
 | D3 context preferences / D5 picker | Decides what the agent **sees** of that surface. It can only narrow it, never go past what the user may do | Item ids are the manifest's ids |
 | D4 accounting / D5 meter | Shows the user what the agent is given | `scitex_genai.conversation` owns history and accounting; the Hub's copies are deleted |
 | D6 SAC | Decides **where** the agent runs; the surface and permissions stay the same | The same resolver output, delivered as a scoped hosted-MCP token |
+| D4a cache-friendly order | Lets the agent keep the whole surface without slowing down on navigation | The order is one function, shared by in-process and SAC |
 
 ## Context
 
@@ -177,6 +206,7 @@ hands to the AI is declared by the app, in its scitex-sdk app manifest
 
 ```json
 "assistant": {
+  "uses": ["writer", "live-paper", "clew"],
   "operations": ["seri.survey-runs.*", "clew.claims.validate", "hub.projects.get"],
   "skills": ["seri/01_workflow"],
   "context": [
@@ -187,6 +217,11 @@ hands to the AI is declared by the app, in its scitex-sdk app manifest
 }
 ```
 
+- `uses` names the apps this app is built on (ingredient 1). The resolver
+  adds each one's manifest-declared read operations and skills, and tells the
+  model in one line that "this app uses Writer, Live Paper, Clew". The model
+  then reaches their data through their own primitives (ingredient 2), with
+  no glue code.
 - `operations` are operation-id patterns (the `ApiOperation` stays the SSOT
   for name, schema, verb, scope, `project_scoped`); MCP tool names are derived
   (`op.mcp_name`), never written twice.
@@ -303,6 +338,28 @@ provider rate-limit headers (`x-ratelimit-remaining-tokens` / `-requests`,
 captured in `transport.py`), the user's `LLMConnection` daily limits, and the
 funded-chat allowance (`chat_allowance.py`); otherwise `null` — never guessed.
 
+### D4a — Cache-friendly request order (performance)
+
+Changing the tool or context set on every page switch invalidates the
+provider's prompt cache. Each request is therefore built in a fixed order,
+from most stable to least stable:
+
+1. **Stable prefix**: the identity line, `ACTION_RULES`, and the always-on
+   primitives (the Hub baseline tools), in a deterministic order (sorted by
+   operation id) with byte-identical text.
+2. **Per-chat**: the user's selected context (D3). It changes only when the
+   user changes the selection.
+3. **Per-page tail**: the page's app, its `uses` apps, their tools and page
+   hints, then the history and the new message.
+
+On navigation only the tail changes. Tool schemas are emitted in the same
+order every time, so the shared prefix stays cacheable (for providers that
+cache by prefix: Anthropic `cache_control` breakpoints after (1) and (2),
+OpenAI-compatible automatic prefix caching). D4's `ContextReport` also carries
+`cached_prompt_tokens` when the provider reports it, and `AssistantStep`
+stores it, so the **cache hit rate** can be measured per page switch (target:
+the prefix hits on ≥80% of rounds after the first).
+
 ### D5 — UI (req. 2, 3)
 
 - **Meter** in the pane header beside `model-badge.ts`: a thin bar + "34% of
@@ -361,6 +418,16 @@ capacity measured in the pilot.
 - **Tool-count growth** (baseline + manifest) costs tokens on every round and
   hits per-minute provider limits (Groq). Mitigation: tools are counted in D4,
   manifests stay small, user selection narrows, descriptions stay `brief()`ed.
+- **Prompt-cache misses on navigation.** Page switches change the toolset,
+  which breaks the cache and costs latency and tokens on every round.
+  Mitigation: D4a ordering (stable prefix first, page tail last, deterministic
+  tool order) and a measured cache hit rate (`cached_prompt_tokens` on
+  `AssistantStep`). A regression test asserts that the prefix is
+  byte-identical across two pages.
+- **Step-by-step imitation of the UI** wastes rounds and steps. Mitigation:
+  the system rules tell the model to take the shortest path (the one-call
+  operation when it exists), and `operation_starters` already put the task
+  verb first.
 - **Pre-filter drift** from the REST view's real checks. Mitigation: REST
   remains authoritative; a test asserts every offered operation is callable by
   that user, and every hidden one 403s.
@@ -390,12 +457,12 @@ capacity measured in the pilot.
 3. **scitex-hub — Toolset resolver over the manifest, with permission
    pre-filter.** `assistant/toolset.py`; scope/tier/project checks; retire
    `services/project_api_tools.py`; `hub.assistant-toolsets.get`. Tests:
-   offered ⇒ callable, hidden ⇒ 403; hosted-MCP parity.
+   offered ⇒ callable, hidden ⇒ 403; hosted-MCP parity; `uses` apps offered; stable-prefix order (D4a: prompt prefix byte-identical across two pages).
 4. **scitex-genai — `conversation.account()` context report.** Per-part
    counts, window %, dropped turns, measured override. Tests in
    `tests/scitex_genai/conversation/test__account.py`.
 5. **scitex-hub — Context meter and trim notice.** Depend on scitex-genai;
-   delete duplicated budget code; `context` SSE event; quota from rate-limit
+   delete duplicated budget code; `context` SSE event; `cached_prompt_tokens` on `AssistantStep` (cache hit rate); quota from rate-limit
    headers / daily limits; `context-meter.ts`. Tests: Python event tests,
    `tests/ts/shared/components/global-ai-chat-context-meter.test.ts`,
    Playwright screenshot.
