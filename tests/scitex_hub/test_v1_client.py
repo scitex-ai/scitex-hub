@@ -168,6 +168,39 @@ def test_rename_posts_the_new_name_and_confirms_with_the_handle(stub_hub_with_ke
     )
 
 
+def test_reset_names_the_project_and_confirms_with_its_handle(stub_hub_with_key):
+    # Arrange
+    from scitex_hub.project import project_reset
+
+    # Act
+    plan = project_reset("p1", dry_run=True)
+    project_reset("p1")
+
+    # Assert
+    dry, real = [
+        r
+        for r in stub_hub_with_key.requests
+        if r["path"] == "/api/v1/hub/projects/reset"
+    ]
+    assert (
+        plan,
+        (dry["method"], dry["path"], dry["body"]),
+        (real["method"], real["path"], real["body"]),
+    ) == (
+        {"dry_run": True},
+        (
+            "POST",
+            "/api/v1/hub/projects/reset",
+            {"project": "alice/p1", "dry_run": True},
+        ),
+        (
+            "POST",
+            "/api/v1/hub/projects/reset",
+            {"project": "alice/p1", "confirm": "alice/p1"},
+        ),
+    )
+
+
 def test_a_bare_slug_is_resolved_with_the_callers_username(stub_hub_with_key):
     # Arrange
     from scitex_hub.project import project_get

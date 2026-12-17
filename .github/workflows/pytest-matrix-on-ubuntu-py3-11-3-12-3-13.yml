@@ -296,9 +296,12 @@ jobs:
           PYTHONUNBUFFERED: "1"
           # tests/conftest.py: a pytest process (xdist worker or controller)
           # still alive after this many seconds prints its threads, children
-          # and stacks, then exits 70. ~2x an honest pytest run on a loaded
-          # runner (~15 min), below timeout-minutes.
-          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "1800"
+          # and stacks, then exits 70. Below timeout-minutes (45) with the
+          # controller's 120 s grace. 2026-12-17: the full suite took 1837 s
+          # on a loaded scitex-docker-03 (13467 passed) and the 1800 s limit
+          # killed a worker mid-test, reading as an unexplained stall; the
+          # --durations report below names what grew.
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "2400"
           SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
@@ -316,7 +319,9 @@ jobs:
           # under loadgroup: on 2026-12-05 every leg that replaced a crashed
           # worker stalled with all workers idle until the job timeout, and
           # one raised INTERNALERROR KeyError in the scheduler.
-          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --cov=src/scitex_hub --cov-report=xml --cov-report=term
+          # --durations=25: the slowest tests in every run, so a suite that
+          # creeps towards the watchdog shows where the time went.
+          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --durations=25 --cov=src/scitex_hub --cov-report=xml --cov-report=term
       - name: Print hang watchdog dumps
         # Written by tests/hang_watchdog.py before it exits a hung pytest
         # process. Printed from a fresh step because the hung process may have

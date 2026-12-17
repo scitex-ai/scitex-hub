@@ -33,6 +33,7 @@ import {
   scrollToStart,
 } from "./embed-conversation";
 import { changeNote } from "./change-note";
+import { clearAttachments, composeMessage } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 
 import type { AiContext, ChatModeRefs } from "./chat-mode-types";
@@ -278,7 +279,7 @@ export class AIPanelChatMode {
 
   async send(): Promise<void> {
     if (this.busy || !this.inputEl || !this.messagesEl) return;
-    const prompt = this.inputEl.value.trim();
+    const { prompt, modelPrompt } = composeMessage(this.inputEl.value.trim());
     if (!prompt) return;
 
     this.history = pushHistory(this.history, prompt);
@@ -325,6 +326,8 @@ export class AIPanelChatMode {
       notice.setAttribute("role", "status");
       notice.textContent = noteText;
       this.notedScope = historyScope;
+      saveMessage({ role: "note", text: noteText });
+      void this.sessionsPanel?.saveMessage("note", noteText);
     }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
@@ -366,8 +369,9 @@ export class AIPanelChatMode {
     const confirmToken = this.pendingConfirmToken ?? undefined;
     this.pendingConfirmToken = null;
     try {
+      clearAttachments();
       const resp = await postChatTurn({
-        prompt,
+        prompt: modelPrompt,
         destinationId,
         context: this.context,
         history,

@@ -11901,6 +11901,10 @@ msgstr "少しお待ちください（混み合っています）…"
 msgid "Our own AI is resting, so %(label)s answered."
 msgstr "自前の AI が休止中のため、%(label)s で回答しました。"
 
+#: apps/infra/llm_app/assistant/fallback.py
+msgid "Switching over. Please wait a moment…"
+msgstr "切り替え中です。少しお待ちください…"
+
 #: templates/global_base_partials/global_footer.html
 #, python-format
 msgid "build %(build)s"
@@ -11933,6 +11937,80 @@ msgstr "AI モデルを %(label)s に切り替えました（会話は続いて�
 #: templates/chat/partials/assistant_status.html
 msgid "Your login has expired. Reload the page and log in."
 msgstr "ログインが切れました。再読み込みしてログインしてください"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Reset to initial state"
+msgstr "初期状態に戻す"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Reset failed:"
+msgstr "初期状態に戻せませんでした："
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Delete “{name}”?"
+msgstr "「{name}」を削除しますか？"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Delete {count} items?"
+msgstr "{count} 個の項目を削除しますか？"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Committed files can be restored from the project's Git history."
+msgstr "コミット済みのファイルは、プロジェクトの Git 履歴から復元できます。"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid "Reset this project to its initial state?"
+msgstr "このプロジェクトを初期状態に戻しますか？"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid "This will:"
+msgstr "次のことを行います："
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "remove %(count)d file added since the first commit"
+msgid_plural "remove %(count)d files added since the first commit"
+msgstr[0] "最初のコミット以降に追加されたファイル %(count)d 件を削除"
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "restore %(count)d changed or deleted file"
+msgid_plural "restore %(count)d changed or deleted files"
+msgstr[0] "変更・削除されたファイル %(count)d 件を元に戻す"
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "delete %(count)d untracked item (app outputs such as .scitex/)"
+msgid_plural "delete %(count)d untracked items (app outputs such as .scitex/)"
+msgstr[0] "Git で管理されていない項目 %(count)d 件（.scitex/ などのアプリの出力）を削除"
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "archive %(count)d AI conversation about this project and start a new one"
+msgid_plural ""
+"archive %(count)d AI conversations about this project and start a new one"
+msgstr[0] "このプロジェクトの AI 会話 %(count)d 件をアーカイブし、新しい会話を始める"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid "Removed:"
+msgstr "削除されるもの："
+
+#: apps/infra/project_app/services/project_reset.py
+#, python-format
+msgid "… and %(count)d more"
+msgstr "…ほか %(count)d 件"
+
+#: apps/infra/project_app/services/project_reset.py
+msgid ""
+"Git history is kept: the reset is saved as a new commit “Reset to initial "
+"state”, so earlier work can be recovered."
+msgstr ""
+"Git の履歴は残ります。初期化は新しいコミット「Reset to initial state」として"
+"保存されるため、以前の作業はいつでも取り戻せます。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Attached"
+msgstr "添付"
 
 #: templates/global_base_partials/site_dock.html
 msgid "Collapse to the right"

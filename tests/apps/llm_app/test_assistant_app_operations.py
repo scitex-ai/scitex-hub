@@ -103,7 +103,9 @@ def test_assistant_runs_the_apps_operation_for_the_selected_project(
         [e["text"] for e in events if e["type"] == "chunk"],
         steps,
     ) == (
-        [DELETE, GENERATE],
+        # The app's own operations, plus the Hub's project file delete
+        # (project_operations.py: offered on every page with a project).
+        [DELETE, GENERATE, "hub_files_delete"],
         False,
         "Monthly CPI",
         True,
@@ -232,12 +234,13 @@ def test_operations_are_offered_only_for_an_opted_in_app_and_own_project(
         with override_settings(SCITEX_HUB_CHAT_PROJECT_API_PACKAGES=()):
             _send(client, "hi", "ops-scope/survey")
 
-    # Assert: no tools anywhere, so every request streamed plain text.
-    assert [("tools" in r["body"], r["body"]["stream"]) for r in provider.requests] == [
-        (False, True),
-        (False, True),
-        (False, True),
+    # Assert: no app operation anywhere. Only the Hub's own file delete is
+    # offered, and only for the user's own project (project_operations.py).
+    offered = [
+        sorted(t["function"]["name"] for t in r["body"].get("tools", []))
+        for r in provider.requests
     ]
+    assert offered == [["hub_files_delete"], [], ["hub_files_delete"]]
 
 
 @pytest.mark.django_db(transaction=True)

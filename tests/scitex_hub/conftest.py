@@ -127,6 +127,9 @@ class StubHub:
         if path.startswith("/api/v1/hub/projects/") and path.endswith("/rename"):
             body = self.requests[-1]["body"] or {}
             return h._answer(200, {"data": {"handle": f"alice/{body['name']}"}})
+        if path == "/api/v1/hub/projects/reset" and h.command == "POST":
+            body = self.requests[-1]["body"] or {}
+            return h._answer(200, {"data": {"dry_run": bool(body.get("dry_run"))}})
         if path.startswith("/api/v1/hub/projects/"):
             pid = path.rsplit("/", 1)[1]
             match = [p for p in self.projects if pid in (p["id"], p["uid"])]

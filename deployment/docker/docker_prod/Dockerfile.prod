@@ -740,7 +740,10 @@ RUN uv pip install --system --no-cache \
     # 2.52.9 (2026-12-16, release 10, scitex-writer PR #715): figure and
     # table thumbnails load under /apps/writer/ (the list returned the
     # mounted path, which the client prefixed again -> 404).
-    "scitex-writer==2.52.9" \
+    # 2.53.1 (2026-12-17, release 14): Japanese compile path and the magazine
+    # layout profile (writer #718/#719); the wheel carries the article
+    # example's data and figure that 2.53.0's wheel lacked.
+    "scitex-writer==2.53.1" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
@@ -767,10 +770,18 @@ RUN uv pip install --system --no-cache \
     # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
     # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
     # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
-    "scitex-template==0.7.8" \
+    # 0.7.13 (2026-12-17, release 14): a timed-out starter run keeps the tail
+    # of its output, so a stalled first-project run shows where it stopped.
+    "scitex-template==0.7.13" \
+    # 0.8.1 (2026-12-17, release 14): a session start no longer calls
+    # os.sync() (pyproject floor >=0.8.1, hub #1630). Exact here so the
+    # starter run's session code is the version the release was checked on.
+    "scitex-session==0.8.1" \
     # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
     # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
-    "scitex-hpc[all]==0.10.1" \
+    # 0.10.2 (2026-12-17, release 14): Grid Engine reports a qdel'd job as
+    # cancelled, not failed.
+    "scitex-hpc[all]==0.10.2" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.

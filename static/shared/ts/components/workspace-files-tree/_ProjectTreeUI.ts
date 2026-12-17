@@ -14,11 +14,53 @@
  */
 
 import type { WorkspaceFilesTree } from "./WorkspaceFilesTree";
+import type { TreeMessages } from "./types";
 import { FileUpload } from "./_handlers/FileUpload";
 import { getCsrfToken } from "../../utils/csrf";
 
 export function isReadOnlyMount(pane: HTMLElement): boolean {
   return pane.dataset.readOnly === "true";
+}
+
+/** The tree's translated texts, from the mount's data-msg-* attributes. */
+export function readTreeMessages(pane: HTMLElement): TreeMessages {
+  const d = pane.dataset;
+  const messages: TreeMessages = {
+    confirmDeleteOne: d.msgConfirmDeleteOne,
+    confirmDeleteMany: d.msgConfirmDeleteMany,
+    confirmDeleteNote: d.msgConfirmDeleteNote,
+    newFile: d.msgNewFile,
+    newFolder: d.msgNewFolder,
+    rename: d.msgRename,
+    delete: d.msgDelete,
+  };
+  return Object.fromEntries(
+    Object.entries(messages).filter(([, v]) => v),
+  ) as TreeMessages;
+}
+
+/**
+ * The pane header's New file / New folder buttons ([data-tree-header-action]):
+ * create inside the selected folder (or the selected file's folder), else at
+ * the project root, with the tree's inline name input.
+ */
+export function wireHeaderActions(
+  root: ParentNode,
+  getTree: () => WorkspaceFilesTree | undefined,
+): void {
+  root
+    .querySelectorAll<HTMLElement>("[data-tree-header-action]")
+    .forEach((btn) => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", () => {
+        const tree = getTree();
+        const action = btn.dataset.treeHeaderAction;
+        if (!tree || !action) return;
+        const selected = tree.getSelectedPaths()[0] ?? "";
+        void tree.runAction(action, selected);
+      });
+    });
 }
 
 /**

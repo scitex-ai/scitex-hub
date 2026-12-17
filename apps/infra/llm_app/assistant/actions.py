@@ -199,17 +199,24 @@ def actions_for(ctx: ActionContext) -> list[AssistantAction]:
     :mod:`.app_operations`): they already wrap whatever runs behind them
     (Writer, Live Paper), and users should meet the app's own steps, not its
     components (CEO, 2026-12-17). Elsewhere, the listed modules' actions.
+    On every page, the Hub's own project operations (delete a file, reset the
+    project; :mod:`.project_operations`): they belong to the project, not to
+    an app, and both ask the user first.
     """
     from .app_operations import operation_actions
+    from .project_operations import project_actions
 
+    hub_own = project_actions(ctx) if ctx.project is not None else []
     own = operation_actions(ctx)
     if own:
-        return own
+        return [*own, *hub_own]
     found = {
         a.name: a
         for a in registered_actions()
         if ctx.project is not None or not a.needs_project
     }
+    for action in hub_own:
+        found.setdefault(action.name, action)
     return list(found.values())
 
 

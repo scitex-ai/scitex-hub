@@ -6,6 +6,11 @@
  * collapse button that says where the panel goes.
  */
 
+import {
+  clearAttachments,
+  composeMessage,
+  pendingAttachments,
+} from "@/components/_global-ai-chat/attachments";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -224,19 +229,44 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
     expect(picker?.id).toBe("stx-shell-ai-attach-file");
   });
 
-  it("adds the uploaded file's saved path to the box the user sees", async () => {
+  it("shows the uploaded file as a name chip; only the model gets the path", async () => {
     // Arrange
+    clearAttachments();
+    document.body.insertAdjacentHTML("beforeend", "<span hidden data-ai-attached-label>添付</span>");
     const upload = vi.fn().mockResolvedValue(["/home/u/downloads/data.csv"]);
     const files = {} as FileList;
 
     // Act
     await attachFiles(files, upload);
+    const message = composeMessage("集計して");
 
     // Assert
-    expect([upload.mock.calls.length, visibleComposer()?.value]).toEqual([
+    const chip = document.querySelector(".stx-shell-ai-attach-chip");
+    expect([
+      upload.mock.calls.length,
+      visibleComposer()?.value,
+      chip?.firstChild?.textContent,
+      document.body.textContent?.includes("/home/u/downloads"),
+      message.prompt,
+      message.modelPrompt.includes("- /home/u/downloads/data.csv"),
+    ]).toEqual([1, "", "添付: data.csv", false, "集計して\n添付: data.csv", true]);
+    clearAttachments();
+  });
+
+  it("removes a chip with its button and sends nothing for it", async () => {
+    // Arrange
+    clearAttachments();
+    await attachFiles({} as FileList, vi.fn().mockResolvedValue(["/x/a.txt", "/x/b.txt"]));
+
+    // Act
+    document.querySelector<HTMLButtonElement>(".stx-shell-ai-attach-remove")!.click();
+
+    // Assert
+    expect([pendingAttachments(), document.querySelectorAll(".stx-shell-ai-attach-chip").length]).toEqual([
+      ["/x/b.txt"],
       1,
-      "Uploaded file: /home/u/downloads/data.csv",
     ]);
+    clearAttachments();
   });
 });
 
