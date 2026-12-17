@@ -153,7 +153,7 @@ def test_a_compute_uid_inside_a_subuid_range_is_refused(host):
 
 
 @pytest.fixture
-def ready(host):
+def ready(host, uid_is_a_group):
     host.add_passwd(f"scitex-u{ME}:x:{ME}:{ME}::/nonexistent:/usr/sbin/nologin")
     (host.etc / "locked").write_text(f"scitex-u{ME}\n")
     host.make_project("alice", "eeg")

@@ -15,7 +15,7 @@ PID = 7
 
 
 @pytest.fixture
-def ready(host):
+def ready(host, uid_is_a_group):
     """A host where uid ME is a compliant compute account and project 7 is recorded."""
     host.add_passwd(f"scitex-u{ME}:x:{ME}:{ME}::/nonexistent:/usr/sbin/nologin")
     (host.etc / "locked").write_text(f"scitex-u{ME}\n")
