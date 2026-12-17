@@ -90,6 +90,7 @@ def pending_confirmations(request) -> list[dict]:
     """
     if request is None or not getattr(request.user, "is_authenticated", False):
         return []
+    import json
     from datetime import timedelta
 
     from django.utils import timezone, translation
@@ -122,6 +123,11 @@ def pending_confirmations(request) -> list[dict]:
         page=path,
     )
     by_name = {action.name: action for action in actions_for(ctx)}
+    # The newest pending call per action and arguments (one card, not a pile).
+    newest = {}
+    for step in steps:
+        newest[(step.name, json.dumps(step.arguments, sort_keys=True))] = step
+    steps = sorted(newest.values(), key=lambda step: step.created_at)
     cards = []
     for step in steps:
         action = by_name.get(step.name)

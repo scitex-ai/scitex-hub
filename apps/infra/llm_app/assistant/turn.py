@@ -183,6 +183,19 @@ def returned_urls(data, found: list | None = None) -> list[str]:
     return found
 
 
+def confirm_wait_note(language: str | None) -> str:
+    """The last round of a turn that asked the user to confirm (no tools)."""
+    from apps.infra.llm_app.page_context import LANGUAGE_NAMES
+
+    code = (language or "en").split("-")[0].lower()
+    name = LANGUAGE_NAMES.get(code, code)
+    return (
+        f"The user was asked to confirm in the pane. In {name}, say in one or "
+        "two sentences what will happen and that the Confirm button below runs "
+        "it; say what the other steps produced, if any. Call no tools."
+    )
+
+
 def results_note(language: str | None) -> str:
     """Asked of the model after its tools ran: report what they produced.
 
@@ -483,6 +496,9 @@ async def assistant_events(
     )
     steps = 0
     noted = False  # the results note is asked for once per turn
+    # One Confirm card per turn: once the user is asked, the turn ends with text
+    # (rehearsal 7: a model called publish six times in one turn).
+    asked = False
     try:
         if confirmed is not None:
             action, arguments = confirmed
@@ -549,7 +565,18 @@ async def assistant_events(
                         {"ok": False, "error": "Not run: this turn's step limit."}
                     )
                     status, elapsed = "refused", 0
+                elif action.needs_confirmation and asked:
+                    result = ActionResult(
+                        {
+                            "ok": False,
+                            "needs_confirmation": True,
+                            "error": "Already waiting for the user's Confirm in "
+                            "the pane; not asked again.",
+                        }
+                    )
+                    status, elapsed = "needs_confirmation", 0
                 elif action.needs_confirmation:
+                    asked = True
                     token = await _ask_confirmation(action, ctx, entry, arguments)
                     yield {
                         "type": "confirm",
@@ -582,6 +609,8 @@ async def assistant_events(
                         "content": result.for_model(),
                     }
                 )
+            if asked:
+                break
             if not noted:
                 conversation.append(
                     {"role": "system", "content": results_note(language)}
@@ -590,7 +619,9 @@ async def assistant_events(
         conversation.append(
             {
                 "role": "system",
-                "content": "The step or time limit of this turn is reached: "
+                "content": confirm_wait_note(language)
+                if asked
+                else "The step or time limit of this turn is reached: "
                 "say what was done and what is left for the next message.",
             }
         )
