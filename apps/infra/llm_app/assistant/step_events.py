@@ -34,10 +34,29 @@ MAX_SUBSTEP_LABEL = 80
 SUBSTEP_STATUSES = ("ok", "failed", "skipped", "timeout", "running")
 
 
+#: Where an operation's own body sits in a step result: an app operation's
+#: result is ``{"ok", "status", "data": <body>}`` (app_operations.py).
+_BODY_KEYS = ("data", "result", "job")
+
+
+def _raw_steps(data):
+    """The ``steps`` list of a result, at its top level or in its body."""
+    if not isinstance(data, dict):
+        return None
+    if isinstance(data.get("steps"), list):
+        return data["steps"]
+    for key in _BODY_KEYS:
+        body = data.get(key)
+        if isinstance(body, dict) and isinstance(body.get("steps"), list):
+            return body["steps"]
+    return None
+
+
 def substeps(data) -> list[dict]:
     """The ordered ``steps`` a composite operation reported (find, register,
-    read, figures, write ...): ``[{label, seconds, status}]``, cleaned."""
-    raw = data.get("steps") if isinstance(data, dict) else None
+    read, figures, write ...): ``[{label, seconds, status}]``, cleaned. They
+    may sit at the result's top level or in its body (``data``)."""
+    raw = _raw_steps(data)
     if not isinstance(raw, list):
         return []
     steps = []

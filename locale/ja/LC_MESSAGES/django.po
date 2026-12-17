@@ -11902,6 +11902,10 @@ msgstr "AI モデルを %(label)s に切り替えました（会話は続いて�
 msgid "Your login has expired. Reload the page and log in."
 msgstr "ログインが切れました。再読み込みしてログインしてください"
 
+#: templates/chat/partials/assistant_status.html
+msgid "Attached"
+msgstr "添付"
+
 #: templates/global_base_partials/site_dock.html
 msgid "Collapse to the right"
 msgstr "右側にたたむ"

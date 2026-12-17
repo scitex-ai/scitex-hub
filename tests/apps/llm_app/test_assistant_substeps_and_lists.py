@@ -55,6 +55,33 @@ def test_the_tool_end_event_carries_the_cleaned_sub_steps():
     ]
 
 
+def test_the_steps_of_an_app_operation_body_reach_the_tool_end_event():
+    # Arrange: the shape app_operations gives a REST operation's result
+    # (SERI's rebuild on dev, 2026-12-17: its steps sat under "data").
+    result = ActionResult(
+        {
+            "ok": True,
+            "status": 200,
+            "data": {
+                "article": "a-1",
+                "steps": [
+                    {"label": "公開統計を探す", "seconds": 2.6, "status": "ok"},
+                    {"label": "図を作る", "seconds": 5.1, "status": "ok"},
+                ],
+            },
+        }
+    )
+
+    # Act
+    events = list(_step_events("記事を最新の数値で作り直す", result, "ok", 16400))
+
+    # Assert
+    assert events[0]["steps"] == [
+        {"label": "公開統計を探す", "seconds": 2.6, "status": "ok"},
+        {"label": "図を作る", "seconds": 5.1, "status": "ok"},
+    ]
+
+
 def test_a_result_without_steps_has_none():
     assert (substeps({"ok": True}), substeps({"steps": "x"}), substeps(None)) == (
         [],
