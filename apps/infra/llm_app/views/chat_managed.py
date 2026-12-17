@@ -147,6 +147,10 @@ async def _turn_events(request, data: dict, entry):
             entry, note = item.entry, item.note
         else:
             yield item
+    if entry is None:
+        # Down past its window, no fallback: one plain line, nothing sent out.
+        yield {"type": "chunk", "text": note}
+        return
     ctx = await sync_to_async(_action_context)(request, request_context(data))
     actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
     confirmed = None
