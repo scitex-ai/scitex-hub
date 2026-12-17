@@ -60,6 +60,9 @@ class AssistantDestination:
     users: tuple = ()
     #: Usernames for whom this entry is the default (listed first).
     default_for: tuple = ()
+    #: Another entry (label, id or ``"default"``) that serves a turn while
+    #: this one's endpoint is down (``assistant.fallback``).
+    fallback: str = ""
 
     @property
     def id(self) -> str:
@@ -108,7 +111,8 @@ def _label(value, provider: str, model: str) -> str:
     return text or f"{provider} · {model}"
 
 
-def _configured_default() -> AssistantDestination | None:
+def configured_default() -> AssistantDestination | None:
+    """The deployment's default destination (``SCITEX_APP_LLM_*``), if any."""
     try:
         destination = sdk_chat.configured_destination()
     except ValueError:
@@ -165,6 +169,7 @@ def _entry(raw) -> AssistantDestination:
         staff_only=raw.get("staff_only") is True,
         users=tuple(str(name) for name in users),
         default_for=tuple(str(name) for name in default_for),
+        fallback=str(raw.get("fallback") or "").strip(),
     )
 
 
@@ -185,7 +190,7 @@ def catalog(user=None) -> list[AssistantDestination]:
     Without a user only unrestricted entries are listed.
     """
     entries = []
-    default = _configured_default()
+    default = configured_default()
     if default is not None:
         entries.append(default)
     for position, raw in enumerate(_configured_extra()):
