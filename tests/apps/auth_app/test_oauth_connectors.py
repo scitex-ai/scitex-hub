@@ -837,3 +837,54 @@ def test_registration_with_proxy_peers_does_not_warn():
     warnings = connector_proxy_peers_check()
     # Assert
     assert warnings == []
+
+
+class NameLengthCapTest(TestCase):
+    """client_name is capped before any normalisation or vendor check."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_a_name_over_1000_characters_is_refused(self):
+        # Arrange
+        name = "a" * 1001
+        # Act
+        response = _register(
+            client_name=name, redirect_uris=["https://agent.example/cb"]
+        )
+        # Assert
+        assert (response.status_code, response.json()["error"]) == (
+            400,
+            "invalid_client_metadata",
+        )
+
+    def test_a_name_of_1000_characters_is_accepted(self):
+        # Arrange
+        name = "a" * 1000
+        # Act
+        response = _register(
+            client_name=name, redirect_uris=["https://agent.example/cb"]
+        )
+        # Assert
+        assert response.status_code == 201
+
+    def test_the_cap_applies_before_folding(self):
+        # Arrange: a long name that would otherwise only be checked after NFKC.
+        from apps.infra.auth_app.oauth_connectors import service
+
+        calls = []
+        original = service.unicodedata.normalize
+
+        def counting(form, text):
+            calls.append(form)
+            return original(form, text)
+
+        service.unicodedata.normalize = counting
+        # Act
+        try:
+            with pytest.raises(Refused):
+                service.clean_client_name("x" * 1001, ["https://agent.example/cb"])
+        finally:
+            service.unicodedata.normalize = original
+        # Assert
+        assert calls == []
