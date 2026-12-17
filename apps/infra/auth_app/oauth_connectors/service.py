@@ -45,6 +45,9 @@ DEFAULTS = {"per_ip_per_hour": 10, "global_per_hour": 200, "unused_days": 30}
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MAX_REDIRECT_URIS = 5
 MAX_NAME = 100
+#: The longest client_name accepted at all; checked before any folding, so
+#: the name checks never run over an arbitrarily long string.
+MAX_NAME_INPUT = 1000
 NEUTRAL_LOCAL_NAME = "AI app on this computer"
 
 #: Names a connector may carry only when it sends the person back to that
@@ -302,6 +305,11 @@ def clean_client_name(raw, uris) -> str:
         raw = "MCP connector"
     if not isinstance(raw, str):
         raise Refused("invalid_client_metadata", "client_name must be a string")
+    if len(raw) > MAX_NAME_INPUT:
+        raise Refused(
+            "invalid_client_metadata",
+            f"client_name must be at most {MAX_NAME_INPUT} characters",
+        )
     text = unicodedata.normalize("NFKC", raw)
     text = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
     full = " ".join(text.split()) or "MCP connector"
