@@ -10,48 +10,29 @@ MAX_HISTORY_MESSAGES = 6
 MAX_HISTORY_CHARS_EACH = 1500
 
 
-#: Upper bounds on what a managed destination's history may hold before its
-#: token budget is applied (the browser sends at most this much).
-MAX_BUDGETED_MESSAGES = 200
-MAX_BUDGETED_CHARS_EACH = 8000
-
-
-def estimate_tokens(text: str) -> int:
-    """A conservative token count: about one per Japanese character, one per
-    three bytes of ASCII (no tokenizer for every provider's model)."""
-    return -(-len(text.encode("utf-8")) // 3)
-
-
-def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
+def _history_messages(raw, *, budget_tokens=None) -> list[dict]:
     """The user/assistant turns the browser sent, as chat messages.
 
-    Only plain text of the two conversational roles is kept. Without a budget,
-    the last few turns, each cut to a bounded length. With *budget_tokens* (a
-    managed destination's history budget), the newest turns that fit in it:
-    a large-context model gets the whole conversation, a small one its tail.
+    Without a budget, the last few turns, each cut to a bounded length. With
+    *budget_tokens* (a managed destination's history budget), the newest turns
+    that fit it (``scitex_genai.conversation.fit_history``): a large-context
+    model gets the whole conversation, a small one its tail.
     """
+    if budget_tokens is not None:
+        from scitex_genai.conversation import fit_history
+
+        return fit_history(raw, budget_tokens)
     if not isinstance(raw, list):
         return []
-    budgeted = budget_tokens is not None
-    count = MAX_BUDGETED_MESSAGES if budgeted else MAX_HISTORY_MESSAGES
-    each = MAX_BUDGETED_CHARS_EACH if budgeted else MAX_HISTORY_CHARS_EACH
     turns = []
-    for item in raw[-count:]:
+    for item in raw[-MAX_HISTORY_MESSAGES:]:
         if not isinstance(item, dict):
             continue
         role = item.get("role")
-        text = str(item.get("text") or "").strip()[:each]
+        text = str(item.get("text") or "").strip()[:MAX_HISTORY_CHARS_EACH]
         if role in ("user", "assistant") and text:
             turns.append({"role": role, "content": text})
-    if not budgeted:
-        return turns
-    kept, used = [], 0
-    for turn in reversed(turns):
-        used += estimate_tokens(turn["content"])
-        if used > budget_tokens:
-            break
-        kept.append(turn)
-    return kept[::-1]
+    return turns
 
 
 def _build_system_prompt(
