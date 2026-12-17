@@ -5,6 +5,27 @@
 - **Driver:** Operator requirements of 2026-12-17 for the right-hand AI pane
   (the "assistant pane", `_global-ai-chat`).
 
+## Core rules
+
+**Rule 1 — parity.** *Whatever a user can do on a page, the agent can do
+too, through a defined per-page API / MCP surface: the same permissions as the
+user, and destructive actions still confirmed.*
+
+**Rule 2 — no duplicated logic.** The pane uses the leaf packages and the Hub
+keeps no copies of them: `scitex_genai.conversation` for history and token
+accounting, and scitex-sdk manifests and `ApiOperation`s for capabilities.
+The Hub wires them together and renders the result.
+
+Every decision below traces back to these two rules:
+
+| Decision | Rule 1: parity | Rule 2: no copies |
+|---|---|---|
+| D1 capability manifest + one resolver | The manifest **is** the per-page surface: what the user can do on the page, exposed as operations / MCP tools | Capabilities are declared once, in the SDK manifest and `ApiOperation`. The pane and hosted MCP share one source, and `project_api_tools.py` is retired |
+| D2 login and permission checks | Same permissions as the user (the REST view as that user, collaborator projects included); destructive and exposing verbs confirmed | Uses the Hub's one project resolver (`find_accessible_project`), not a pane copy |
+| D3 context preferences / D5 picker | Decides what the agent **sees** of that surface. It can only narrow it, never go past what the user may do | Item ids are the manifest's ids |
+| D4 accounting / D5 meter | Shows the user what the agent is given | `scitex_genai.conversation` owns history and accounting; the Hub's copies are deleted |
+| D6 SAC | Decides **where** the agent runs; the surface and permissions stay the same | The same resolver output, delivered as a scoped hosted-MCP token |
+
 ## Context
 
 ### The four requirements
@@ -129,7 +150,7 @@ these removes a project operation from the pane:
 
 ## Decision
 
-### D1 — One toolset resolver, fed by a per-app capability manifest (req. 1)
+### D1 — One toolset resolver, fed by a per-app capability manifest (req. 1; Rules 1, 2)
 
 **One resolver.** New `apps/infra/llm_app/assistant/toolset.py::resolve_toolset(ctx)`
 replaces `actions_for`'s selection logic and `services/project_api_tools.py`.
@@ -178,7 +199,7 @@ hands to the AI is declared by the app, in its scitex-sdk app manifest
 - `SCITEX_HUB_CHAT_PROJECT_API_PACKAGES` remains as a deployment kill-switch
   until every pane-enabled app ships a manifest block, then is deprecated.
 
-### D2 — Login and permission checks (req. 1)
+### D2 — Login and permission checks (req. 1; Rule 1)
 
 - **Login required for tools.** Anonymous users get no tools (unchanged); a
   lost login is shown (`request-error.ts`, #1635).
@@ -205,7 +226,7 @@ hands to the AI is declared by the app, in its scitex-sdk app manifest
   `exposing_verbs`, `turn.py`) is unchanged and applies to every newly
   reachable operation, Hub dock included.
 
-### D3 — Context preferences: data model and precedence (req. 2)
+### D3 — Context preferences: data model and precedence (req. 2; Rule 1: what the agent sees)
 
 Two tables in `llm_app`:
 
@@ -246,7 +267,7 @@ API (session auth + CSRF): `GET/PUT /api/assistant/context/<app>/` (global) and
 `GET/PUT/DELETE /api/assistant/sessions/<id>/context/<app>/` (per chat;
 `DELETE` = "use my defaults").
 
-### D4 — Context accounting lives in `scitex_genai.conversation` (req. 3)
+### D4 — Context accounting lives in `scitex_genai.conversation` (req. 3; Rule 2)
 
 `scitex_genai.conversation` owns token accounting; the Hub only displays it.
 Add to scitex-genai:
@@ -299,7 +320,7 @@ funded-chat allowance (`chat_allowance.py`); otherwise `null` — never guessed.
   with the D2 reason.
 - All strings through Django i18n / the existing `locale/ja` catalogue.
 
-### D6 — Running the agent in SAC (req. 4)
+### D6 — Running the agent in SAC (req. 4; Rule 1: where it runs)
 
 | | **A. In-process loop (today)** | **B. SAC-backed agent** |
 |---|---|---|
