@@ -121,11 +121,11 @@ ACTION_RULES = (
 
 #: The reply budget of one pane round. Groq counts it in the per-minute limit
 #: before anything is generated, and pane answers are short.
-DEFAULT_MAX_REPLY_TOKENS = 800
+DEFAULT_MAX_REPLY_TOKENS = 1000
 
 
 def reply_budget() -> int:
-    """``SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS`` (default 800)."""
+    """``SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS`` (default 1000)."""
     try:
         value = int(
             getattr(
