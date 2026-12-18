@@ -1,5 +1,6 @@
 /** Header command palette: grouped jump-to results from /api/search/. */
 
+import { isFocusChord } from "./_site-dock/agent-panel-keys";
 import {
   isOpenPaletteShortcut,
   nextActiveIndex,
@@ -188,6 +189,11 @@ function initializeHeaderSearch(): void {
     document.body.classList.remove("search-modal-open");
     showMessage(hintText);
     openerElement?.focus();
+    // A breakpoint change can hide the original header button.
+    if (openerElement?.matches("[data-search-open]") && document.activeElement !== openerElement) {
+      const triggers = document.querySelectorAll<HTMLElement>("[data-search-open]");
+      Array.from(triggers).find((button) => button.getClientRects().length)?.focus();
+    }
   }
 
   document
@@ -253,6 +259,12 @@ function initializeHeaderSearch(): void {
   window.addEventListener(
     "keydown",
     (event: KeyboardEvent) => {
+      // Keep the underlying chat shortcut out of the search dialog.
+      // Preserve native text entry, including Option+A on macOS.
+      if (!modal.hidden && isFocusChord(event)) {
+        event.stopPropagation();
+        return;
+      }
       if (
         event.key !== "/" ||
         !isOpenPaletteShortcut(event, isEditableTarget(event.target))

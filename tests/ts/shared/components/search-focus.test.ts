@@ -31,6 +31,15 @@ it("keeps Tab inside search as controls appear and results refresh", async () =>
     );
   }
 
+  const chatShortcut = vi.fn();
+  document.addEventListener("keydown", chatShortcut, true);
+  onTestFinished(() => document.removeEventListener("keydown", chatShortcut, true));
+  const altA = () => new KeyboardEvent("keydown", {
+    key: "a", code: "KeyA", altKey: true, bubbles: true, cancelable: true,
+  });
+  expect(input.dispatchEvent(altA())).toBe(true);
+  expect(chatShortcut).not.toHaveBeenCalled();
+
   // Desktop hides Cancel. With no results the input is the only tab stop.
   expect(tab()).toBe(false);
   expect(tab(true)).toBe(false);
@@ -55,4 +64,17 @@ it("keeps Tab inside search as controls appear and results refresh", async () =>
   expect(document.activeElement).toBe(document.querySelector("a"));
   await vi.advanceTimersByTimeAsync(200);
   expect(document.activeElement).toBe(input);
+
+  // Resizing swaps the header buttons while the dialog remains open.
+  const original = document.querySelector("button")!;
+  original.disabled = true;
+  const replacement = document.createElement("button");
+  replacement.dataset.searchOpen = "";
+  replacement.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+  document.body.append(replacement);
+  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  expect(document.activeElement).toBe(replacement);
+  chatShortcut.mockClear();
+  replacement.dispatchEvent(altA());
+  expect(chatShortcut).toHaveBeenCalledOnce();
 });
