@@ -190,12 +190,128 @@ async function renderGraphvizBlock(block: HTMLElement): Promise<void> {
   }
 }
 
-/** Make external links open in new tab */
+/** A web URL or a same-site app path in plain text (an answer quoting a tool result). */
+const LINKABLE = /(https?:\/\/[^\s<>"'）」』、。]+|\/apps\/[^\s<>"'）」』、。]+)/g;
+
+/**
+ * Turn URLs and `/apps/...` paths written as plain text (or as inline code)
+ * into links, so a result a tool returned (a PDF, a run page) can be opened
+ * from the answer. Text already inside a link is left alone.
+ */
+/**
+ * What a bare link shows: a file by its name ("manuscript.pdf"), a page by
+ * its address. The full address stays in the link and its title.
+ */
+function lastSegment(href: string): string {
+  return href.split(/[?#]/)[0].split("/").filter(Boolean).pop() ?? "";
+}
+
+/** A link to a file (it ends in an extension: .pdf, .csv, ...). */
+export function isFileLink(href: string): boolean {
+  return /\.[A-Za-z0-9]{2,5}$/.test(lastSegment(href));
+}
+
+/** True inside the agent panel's iframe (/chat/?embed=1). */
+export function inEmbeddedFrame(win: Window = window): boolean {
+  try {
+    return win.self !== win.top;
+  } catch {
+    return true; // a cross-origin parent: still a frame
+  }
+}
+
+/**
+ * Where a same-site link opens. Inside the panel's frame a page link moves
+ * the page beside the panel (``_top``) and a file opens in a new tab; a link
+ * that opened inside the frame left the page where it was (rehearsal 5).
+ */
+export function sameSiteTarget(href: string, embedded: boolean): string {
+  if (isFileLink(href)) return "_blank";
+  return embedded ? "_top" : "";
+}
+
+export function linkLabel(href: string): string {
+  const last = lastSegment(href);
+  if (isFileLink(href)) {
+    try {
+      return decodeURIComponent(last);
+    } catch {
+      return last;
+    }
+  }
+  return href;
+}
+
+export function linkifyText(container: HTMLElement): number {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = n as Text;
+    if (!text.parentElement?.closest("a, pre") && LINKABLE.test(text.data)) {
+      nodes.push(text);
+    }
+    LINKABLE.lastIndex = 0;
+  }
+  let made = 0;
+  for (const text of nodes) {
+    const parts = text.data.split(LINKABLE);
+    const fragment = document.createDocumentFragment();
+    parts.forEach((part, i) => {
+      if (i % 2 === 0) {
+        if (part) fragment.append(part);
+        return;
+      }
+      const trailing = part.match(/[.,;:!?)\]]+$/)?.[0] ?? "";
+      const href = trailing ? part.slice(0, -trailing.length) : part;
+      const a = document.createElement("a");
+      a.href = href;
+      a.textContent = linkLabel(href);
+      a.title = href;
+      a.className = "stx-shell-ai-autolink";
+      fragment.append(a);
+      if (trailing) fragment.append(trailing);
+      made += 1;
+    });
+    text.replaceWith(fragment);
+  }
+  return made;
+}
+
+/**
+ * Links the model wrote that no step returned, on another host: an app path
+ * keeps its path on this site (the host was made up), anything else becomes
+ * plain text. ``returned`` holds the addresses the steps' results carried.
+ */
+export function guardLinks(container: HTMLElement, returned: Set<string>): number {
+  let changed = 0;
+  container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+    const href = a.getAttribute("href") ?? "";
+    if (a.hostname === window.location.hostname || returned.has(href)) return;
+    changed += 1;
+    if (a.pathname.startsWith("/apps/")) {
+      a.setAttribute("href", `${a.pathname}${a.search}${a.hash}`);
+      a.removeAttribute("target");
+      return;
+    }
+    a.replaceWith(document.createTextNode(a.textContent ?? ""));
+  });
+  return changed;
+}
+
+/** Link plain URLs/app paths, then make external links open in a new tab. */
 export function fixExternalLinks(container: HTMLElement): void {
+  linkifyText(container);
+  const embedded = inEmbeddedFrame();
   container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
     if (a.hostname !== window.location.hostname) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";
+      return;
+    }
+    const target = sameSiteTarget(a.getAttribute("href") ?? "", embedded);
+    if (target) {
+      a.target = target;
+      a.rel = "noopener";
     }
   });
 }

@@ -105,7 +105,9 @@ def response_cost(config: FundedChatConfig, response) -> Decimal:
     provider, so that is whose price applies.
     """
 
-    import litellm
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
 
     return _actual_money(
         litellm.completion_cost(
@@ -133,7 +135,9 @@ def litellm_provider_call(
     the service will preserve the reservation for reconciliation.
     """
 
-    import litellm
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
 
     messages = _validated_messages(config, request_body)
     try:

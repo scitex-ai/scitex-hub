@@ -49,8 +49,9 @@
                 <span class="header-hub-version"
                       data-package="{{ hub_package.name }}"
                       data-package-version="{{ hub_package.version }}"
+                      data-public-version="{{ hub_package.public_version }}"
                       data-package-description="{{ hub_package.description }}"
-                      title="{{ hub_package.name }} v{{ hub_package.version }}{% if hub_package.description %}: {{ hub_package.description }}{% endif %}"><span class="header-hub-product">SciTeX® Cloud </span>v{{ hub_package.version }}</span>
+                      title="{{ hub_package.name }} v{{ hub_package.version }}{% if hub_package.description %}: {{ hub_package.description }}{% endif %}"><span class="header-hub-product">SciTeX® Cloud </span>v{{ hub_package.public_version }}</span>
                 <time id="header-local-clock" class="header-local-clock" aria-label="Local time"></time>
                 {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
                 {% if release_stage.header_line %}

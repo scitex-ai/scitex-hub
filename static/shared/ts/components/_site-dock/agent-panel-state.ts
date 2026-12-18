@@ -96,6 +96,18 @@ const ENVIRONMENT_TAG = /\s*\((dev|staging|local)\)\s*$/i;
 export const MAX_PAGE_NAME = 32;
 
 /**
+ * The panel header: the project the assistant works in ("owner/first-study"
+ * reads "first-study"), or nothing. The page's own name is not repeated —
+ * that page is already open beside the panel.
+ */
+export function projectLabel(project: string | null | undefined): string {
+  const name = (project ?? "").trim().split("/").filter(Boolean).pop() ?? "";
+  return name.length > MAX_PAGE_NAME
+    ? `${name.slice(0, MAX_PAGE_NAME - 1).trimEnd()}…`
+    : name;
+}
+
+/**
  * The page's own name from its document title: its first two parts, without
  * the site name ("first-study · Live Paper · SciTeX" reads
  * "first-study · Live Paper").

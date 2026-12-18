@@ -21,3 +21,28 @@ def probe_mail_delivery() -> dict:
 
     probe = probe_and_record()
     return {"ok": probe.ok, "stage": probe.stage, "detail": probe.detail}
+
+
+@shared_task(name="apps.infra.auth_app.tasks.expire_unused_connector_clients")
+def expire_unused_connector_clients() -> int:
+    """Delete self-registered MCP connector clients unused for 30 days."""
+    from apps.infra.auth_app.oauth_connectors.service import expire_unused
+
+    return expire_unused()
+
+
+@shared_task(name="apps.infra.auth_app.tasks.clear_expired_sessions")
+def clear_expired_sessions() -> int:
+    """Delete expired rows from ``django_session``; how many were deleted.
+
+    Sessions persist in the database (``cached_db``, see
+    config/settings/_session_store.py), and Django never deletes an expired
+    row on its own -- this is ``manage.py clearsessions``, run daily by beat.
+    """
+    from django.contrib.sessions.models import Session
+    from django.core.management import call_command
+    from django.utils import timezone
+
+    expired = Session.objects.filter(expire_date__lt=timezone.now()).count()
+    call_command("clearsessions")
+    return expired

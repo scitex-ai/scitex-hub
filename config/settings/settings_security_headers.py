@@ -150,6 +150,23 @@ SECURITY_TXT_EXPIRES = _dt.datetime(2027, 11, 27, tzinfo=_dt.timezone.utc)
 SECURITY_TXT_PREFERRED_LANGUAGES = "en, ja"
 SECURITY_TXT_CANONICAL = "https://scitex.ai/.well-known/security.txt"
 
+# ── In-process scitex bridge (/platform/api/scitex/<module>/<function>/) ──
+# Runs scitex functions inside the web process as the service account, with
+# no sandbox and no spend gate. Off by default: every caller gets 404. User
+# code goes through compute.jobs.create (POST /api/v1/compute/jobs) instead.
+PLATFORM_SCITEX_BRIDGE_ENABLED = (
+    _getenv_alias("SCITEX_HUB_PLATFORM_SCITEX_BRIDGE_ENABLED", "false").lower()
+    == "true"
+)
+
+# ── Legacy batch submit (POST /apps/console/api/jobs/submit/) ──────────────
+# Submits through sbatch without the per-user identity path. Off by default:
+# it answers 410 with a pointer to compute.jobs.create.
+LEGACY_SLURM_SUBMIT_ENABLED = (
+    _getenv_alias("SCITEX_HUB_LEGACY_SLURM_SUBMIT_ENABLED", "false").lower()
+    == "true"
+)
+
 # ── /sitemap.xml ────────────────────────────────────────────────────────
 # Public, indexable pages only (URL names). robots.txt points here.
 SITEMAP_URL_NAMES = [

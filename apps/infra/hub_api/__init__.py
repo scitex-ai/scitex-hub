@@ -20,6 +20,7 @@ from scitex_sdk.app.api_plugin import ApiPluginRef
 from . import (
     _academic_eligibility,
     _artifact_openers,
+    _assistant_usage,
     _capabilities,
     _changes,
     _credits,
@@ -29,6 +30,8 @@ from . import (
     _files,
     _password_rules,
     _passwords,
+    _project_rename,
+    _project_reset,
     _projects,
     _reviews,
     _spend_caps,
@@ -45,6 +48,8 @@ OPERATIONS = (
     *_academic_eligibility.OPERATIONS,
     *_spend_caps.OPERATIONS,
     *_projects.OPERATIONS,
+    *_project_rename.OPERATIONS,
+    *_project_reset.OPERATIONS,
     *_files.OPERATIONS,
     *_artifact_openers.OPERATIONS,
     *_uploads.OPERATIONS,
@@ -57,6 +62,7 @@ OPERATIONS = (
     *_capabilities.OPERATIONS,
     *_submissions.OPERATIONS,
     *_reviews.OPERATIONS,
+    *_assistant_usage.OPERATIONS,
 )
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)

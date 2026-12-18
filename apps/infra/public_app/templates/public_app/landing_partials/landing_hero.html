@@ -15,18 +15,12 @@
                 <li>{% trans "A graphical workspace for researchers" %}</li>
                 <li>{% trans "Flexible interfaces: Python API, CLI, MCP, skills, and web API" %}</li>
             </ul>
-            {# One obvious action (beta review 2026-12-15: 202 landing sessions, #}
-            {# 7 reached signup). The guided demo stays one quiet text link.     #}
+            {# Exactly two buttons: start free, log in. Pricing has its own   #}
+            {# header tab; the guided demo is linked from the modules below. #}
             <div class="landing-v2-actions">
-                <a href="{% url 'auth_app:signup' %}" id="cta-start-free" class="hero-cta-button">{% trans "Start free" %}<span aria-hidden="true">→</span></a>
+                <a href="{% url 'auth_app:signup' %}" id="cta-start-free" class="hero-cta-button">{% trans "Start free (no card required)" %}</a>
+                <a href="{% url 'auth_app:signin' %}" id="cta-log-in" class="landing-v2-button landing-v2-button-quiet">{% trans "Log in" %}</a>
             </div>
-            <p class="landing-v2-cta-note">{% trans "Free to start. No card needed." %}</p>
-            <p class="landing-v2-signin">
-                {% trans "Already have an account?" %}
-                <a href="{% url 'auth_app:signin' %}">{% trans "Sign in" %}</a>
-                · <a href="#pricing">{% trans "See pricing" %}</a>
-                · <a href="{% url 'public_app:demo' %}">{% trans "See a finished paper verify itself" %}</a>
-            </p>
             {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
             {% hub_release_stage as release_stage %}
             {% if release_stage.banner_title %}

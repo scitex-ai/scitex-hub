@@ -116,7 +116,7 @@ def test_the_guide_asks_for_a_short_answer_in_the_users_language():
         for phrase in (
             "language the user writes in",
             "never translate them",
-            "do not name an icon, button, sidebar or menu",
+            "Do not name any tab, button, icon, sidebar or menu",
             "at most 60 words",
             "at most three things",
             "at most three short numbered steps",
@@ -265,6 +265,9 @@ def test_the_panel_request_sends_the_guide_then_the_turns_and_logs_its_size(capl
         ],
     }
     # Act
+    from django.utils import translation
+
+    language = translation.get_language()
     with caplog.at_level("INFO", logger="apps.infra.llm_app.page_context"):
         messages = asyncio.run(_chat_messages(body, None, can_act=False))
     logged = [
@@ -273,10 +276,63 @@ def test_the_panel_request_sends_the_guide_then_the_turns_and_logs_its_size(capl
     # Assert
     assert (
         [m["role"] for m in messages],
-        messages[0]["content"] == guide_prompt(WRITER),
+        messages[0]["content"] == guide_prompt(WRITER, language=language),
         len(logged),
-        f"{len(guide_prompt(WRITER))} chars, mode=guide" in logged[0],
+        f"{len(guide_prompt(WRITER, language=language))} chars, mode=guide"
+        in logged[0],
     ) == (["system", "user", "assistant", "user"], True, 1, True)
 
 
 # EOF
+
+
+def test_the_guide_lists_the_pages_real_controls_as_the_only_nameable_ones():
+    # Arrange: the labels the panel read from the page, one hostile.
+    context = {
+        **WRITER,
+        "page_controls": ["記事", "アンケート", "記事", "<script>x</script>", 7],
+    }
+
+    # Act
+    text = guide_prompt(context, can_act=True)
+    without = guide_prompt(WRITER, can_act=True)
+
+    # Assert: listed once each, cleaned; the rule points at that list; a tool's
+    # link may be given as returned.
+    assert (
+        "「記事」, 「アンケート」, 「script x /script」, 「7」" in text,
+        "the only ones you may name" in text,
+        "Tabs and buttons on this page" in without,
+        "give it as a Markdown link" in text,
+        "give it as a Markdown link" in guide_prompt(WRITER),
+    ) == (True, True, False, True, False)
+
+
+def test_the_guide_names_the_users_interface_language_and_lists_tools_not_screens():
+    # Arrange
+    from apps.infra.llm_app.page_context import language_line
+
+    # Act
+    with_tools = guide_prompt(WRITER, can_act=True, language="ja", tools_listed=True)
+    plain = guide_prompt(WRITER, can_act=True, language="en-us")
+
+    # Assert: the language is said; an app whose steps are tools does not get
+    # its declared (manual) actions listed as what the user can do.
+    assert (
+        language_line("ja") in with_tools,
+        "Answer in Japanese" in with_tools,
+        "What the user can do on this page:" in with_tools,
+        "the list of things you can do with your tools" in with_tools,
+        "Answer in English" in plain,
+        "What the user can do on this page:" in plain,
+    ) == (True, True, False, True, True, True)
+
+
+def test_an_app_page_with_its_own_steps_does_not_list_other_apps():
+    # Arrange
+    # Act
+    with_tools = guide_prompt(WRITER, can_act=True, tools_listed=True)
+    plain = guide_prompt(WRITER, can_act=True)
+
+    # Assert
+    assert ("Other apps:" in with_tools, "Other apps:" in plain) == (False, True)

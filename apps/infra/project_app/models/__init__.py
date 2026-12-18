@@ -25,6 +25,7 @@ from .issues import (
 
 # Pull Request models
 from .project_copy import ProjectCopy
+from .slug_history import ProjectSlugHistory
 
 # Collaboration models (Watch, Star, Fork, Invitation)
 from .projects import (
@@ -87,6 +88,7 @@ __all__ = [
     "ProjectStar",
     "ProjectFork",
     "ProjectCopy",
+    "ProjectSlugHistory",
     "ProjectInvitation",
     "GuestInvite",
     "GuestAccessEvent",

@@ -3,7 +3,14 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
-import { appendToolTags } from "./tool-tags";
+import { clearWaiting, showWaiting } from "./waiting-note";
+import {
+  appendToolTags,
+  markToolStatus,
+  appendSubSteps,
+  type SubStep,
+} from "./tool-tags";
+import { dispatchStepDone } from "./step-events";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
 import { renderMedia, MediaRef } from "./media-renderer";
@@ -12,7 +19,14 @@ import {
   renderMarkdown,
   highlightCodeBlocks,
   fixExternalLinks,
+  guardLinks,
 } from "./markdown-render";
+import { appendReturnedFiles } from "./returned-files";
+import {
+  appendConfirmButton,
+  appendOpenLink,
+  appendRetryButton,
+} from "./message-actions";
 
 export interface StreamContext {
   messagesEl: HTMLElement;
@@ -21,6 +35,8 @@ export interface StreamContext {
   speak: (text: string) => void;
   autoSpeak: boolean;
   scrollIfNeeded?: () => void;
+  /** The message this answer is for, sent again by a Retry button. */
+  prompt?: string;
 }
 
 const RENDER_DEBOUNCE_MS = 150;
@@ -47,7 +63,7 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<{ answer: string; succeeded: boolean }> {
+): Promise<{ answer: string; succeeded: boolean; openUrl: string | null }> {
   const toolsUsed: string[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
@@ -102,6 +118,8 @@ export async function processStream(
   let fullText = "";
   let failed = false;
   let completed = false;
+  let pendingOpen: string | null = null;
+  const returnedUrls = new Set<string>();
 
   while (true) {
     const { value, done } = await reader.read();
@@ -124,6 +142,13 @@ export async function processStream(
         continue;
       }
 
+      // A wait on the provider's per-minute limit shows one line until the
+      // next event (rehearsal 4: no Retry button while it is waited out).
+      if (event.type === "waiting") {
+        showWaiting(msgEl, typeof event.text === "string" ? event.text : "");
+        continue;
+      }
+      clearWaiting(msgEl);
       if (event.type === "chunk") {
         const chunk = event.text as string;
         textBuf += chunk;
@@ -133,7 +158,11 @@ export async function processStream(
         // Flush text before tool tag
         finalizeTextSegment();
         toolsUsed.push(event.name as string);
-        appendToolTags(msgEl, [event.name as string]);
+        appendToolTags(
+          msgEl,
+          [event.name as string],
+          typeof event.summary === "string" ? event.summary : undefined,
+        );
         if (event.name === "audio_speak" && event.args) {
           try {
             const a = JSON.parse(event.args as string) as Record<
@@ -151,6 +180,57 @@ export async function processStream(
           } catch {
             /**/
           }
+        }
+      } else if (event.type === "tool_end") {
+        if (Array.isArray(event.urls)) {
+          for (const url of event.urls) if (typeof url === "string") returnedUrls.add(url);
+        }
+        // How the step ended, and a link to its result page when it has one.
+        if (typeof event.status === "string") {
+          markToolStatus(
+            msgEl,
+            String(event.name),
+            event.status,
+            event.duration_ms as number | undefined,
+          );
+        }
+        // A composite operation's own sub-steps, under the step's tag.
+        if (Array.isArray(event.steps)) {
+          appendSubSteps(msgEl, String(event.name), event.steps as SubStep[]);
+        }
+        const resultUrl = event.url;
+        if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
+          finalizeTextSegment();
+          appendOpenLink(msgEl, resultUrl, String(event.name));
+        }
+        // A finished app operation: let the app page beside the pane refresh.
+        if (event.status === "ok" && typeof event.operation === "string") {
+          dispatchStepDone({
+            package: String(event.package ?? ""),
+            operation: event.operation,
+            project: String(event.project ?? ""),
+            ...(typeof resultUrl === "string" && { url: resultUrl }),
+          });
+        }
+      } else if (event.type === "confirm") {
+        // A delete/overwrite the server did not run: the user decides.
+        if (typeof event.token === "string") {
+          finalizeTextSegment();
+          appendConfirmButton(
+            msgEl,
+            event.token,
+            String(event.name),
+            typeof event.question === "string" ? event.question : undefined,
+            typeof event.button === "string" ? event.button : undefined,
+          );
+        }
+      } else if (event.type === "open") {
+        // The assistant ran an app action that opens a page for the user.
+        const url = event.url as string;
+        if (typeof url === "string" && url.startsWith("/apps/")) {
+          finalizeTextSegment();
+          appendOpenLink(msgEl, url, String(event.label ?? "page"));
+          pendingOpen = url;
         }
       } else if (event.type === "context") {
         contextUser = event.username as string;
@@ -205,12 +285,21 @@ export async function processStream(
           `AI request failed: ${event.error as string}`,
         );
         saveMessage({ role: "error", text: errEl.textContent ?? "" });
+        // The server's sentence is in the user's language; so is the label.
+        if (event.retry && ctx.prompt && typeof event.retry_label === "string") {
+          appendRetryButton(errEl, ctx.prompt, event.retry_label);
+        }
       }
     }
   }
 
   // Flush any remaining text
   finalizeTextSegment();
+  // Links to hosts no step returned are made-up: keep app paths, drop the rest.
+  if (guardLinks(msgEl, returnedUrls)) fixExternalLinks(msgEl);
+  // Files the steps made (a PDF) are linked under the answer when the answer
+  // text itself does not link them (rehearsal 6: 「記事の PDF」 was not a link).
+  appendReturnedFiles(msgEl, returnedUrls);
 
   // Refresh file tree if AI wrote files
   const fileTools = [
@@ -247,5 +336,9 @@ export async function processStream(
   }
   // The answer as written (markdown), so a reopened conversation renders it
   // the same; the bubble's text content would lose its line breaks.
-  return { answer: fullText, succeeded: completed && !failed };
+  return {
+    answer: fullText,
+    succeeded: completed && !failed,
+    openUrl: pendingOpen,
+  };
 }

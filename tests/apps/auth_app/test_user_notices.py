@@ -22,6 +22,8 @@ example.com addresses only.
 
 from __future__ import annotations
 
+import email
+import email.policy
 import smtplib
 from io import StringIO
 
@@ -110,7 +112,7 @@ def _recipients() -> list[str]:
 
 
 @pytest.mark.parametrize("part", ["html", "text"])
-@pytest.mark.parametrize("date_text", ["2026年12月30日", "December 30, 2026"])
+@pytest.mark.parametrize("date_text", ["December 30, 2026"])
 def test_notice_states_the_effective_date(part: str, date_text: str) -> None:
     # Arrange
     rendered = render_notice(NOTICE)
@@ -132,12 +134,7 @@ def test_effective_date_is_the_announced_one() -> None:
 @pytest.mark.parametrize("part", ["html", "text"])
 @pytest.mark.parametrize(
     "path",
-    [
-        "/terms/upcoming/?lang=ja",
-        "/terms/upcoming/?lang=en",
-        "/privacy/upcoming/?lang=ja",
-        "/privacy/upcoming/?lang=en",
-    ],
+    ["/terms/upcoming/", "/privacy/upcoming/"],
 )
 def test_notice_links_to_the_advance_copies_absolutely(part: str, path: str) -> None:
     # Arrange
@@ -151,12 +148,7 @@ def test_notice_links_to_the_advance_copies_absolutely(part: str, path: str) -> 
 @pytest.mark.parametrize("part", ["html", "text"])
 @pytest.mark.parametrize(
     "phrase",
-    [
-        "早期アクセス（アルファ／ベータ）",
-        "これまでに料金をお支払いいただいた方はいません",
-        "early access (alpha/beta)",
-        "No one has paid for it yet",
-    ],
+    ["early access (alpha/beta)", "No one has paid for it yet"],
 )
 def test_notice_carries_the_early_access_note(part: str, phrase: str) -> None:
     # Arrange
@@ -197,6 +189,45 @@ def test_sent_notice_carries_the_brand_mark_inline() -> None:
     ]
     # Assert
     assert parts == [("<scitex-mark@scitex.ai>", "image/png")]
+
+
+def _tree(part) -> object:
+    """The MIME layout as nested (content type, [children]) tuples."""
+    if part.is_multipart():
+        return (part.get_content_type(), [_tree(child) for child in part.get_payload()])
+    return part.get_content_type()
+
+
+def test_sent_notice_wire_format_nests_the_brand_mark_with_the_html() -> None:
+    # Arrange -- parse the bytes an SMTP backend would put on the wire, the
+    # path that raised TypeError on Django 5.2 when built with the 6.x API.
+    _send(NOTICE, "--to", REVIEWER)
+    wire = mail.outbox[0].message().as_bytes()
+    # Act
+    parsed = email.message_from_bytes(wire, policy=email.policy.default)
+    # Assert
+    assert _tree(parsed) == (
+        "multipart/alternative",
+        [
+            "text/plain",
+            ("multipart/related", ["text/html", "image/png"]),
+        ],
+    )
+
+
+def test_sent_notice_brand_mark_is_an_inline_png_with_its_content_id() -> None:
+    # Arrange
+    _send(NOTICE, "--to", REVIEWER)
+    wire = mail.outbox[0].message().as_bytes()
+    # Act
+    parsed = email.message_from_bytes(wire, policy=email.policy.default)
+    image = next(p for p in parsed.walk() if p.get_content_type() == "image/png")
+    # Assert
+    assert (
+        image["Content-ID"],
+        image.get_content_disposition(),
+        image.get_content()[:8],
+    ) == ("<scitex-mark@scitex.ai>", "inline", b"\x89PNG\r\n\x1a\n")
 
 
 def test_render_to_preview_embeds_the_brand_mark(tmp_path) -> None:

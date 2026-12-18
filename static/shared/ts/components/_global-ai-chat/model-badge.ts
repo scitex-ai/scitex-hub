@@ -1,14 +1,107 @@
-/** Display the verified destination and keep its identity on the same badge. */
+/**
+ * The AI destination line of the chat, and the switcher between destinations.
+ *
+ * The server lists the destinations this deployment allows (GET
+ * /apps/llm/api/model/ -> `destinations`); the user picks one at any time in
+ * any `[data-ai-destination-select]` (all stay in sync) and the choice is
+ * remembered per browser. The badge carries the chosen destination's id: a
+ * request names it, and the server refuses an id it does not list.
+ */
 
 import { API_URLS } from "../../utils/api-urls";
 import { renderErrorBody } from "./request-error";
+
+export const DESTINATION_CHOICE_KEY = "stx-assistant-destination";
+
+export interface ChatDestinationRow {
+  id: string;
+  provider: string;
+  model: string;
+  api_base: string;
+  label?: string;
+  tools?: boolean;
+}
 
 export function setChatRequestState(
   badge: HTMLElement | null,
   state: "blocked" | "sending" | "succeeded" | "failed",
 ): void {
   const status = badge?.closest<HTMLElement>("[data-ai-status]");
-  if (status) status.dataset.requestState = state;
+  if (!status) return;
+  status.dataset.requestState = state;
+  // An answer that arrived proves the route: never keep saying otherwise.
+  if (state === "succeeded" && badge?.dataset.destinationId) {
+    status.dataset.routeState = "configured";
+    delete status.dataset.healthState;
+  }
+}
+
+function readChoice(): string | null {
+  try {
+    return window.localStorage.getItem(DESTINATION_CHOICE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeChoice(id: string): void {
+  try {
+    window.localStorage.setItem(DESTINATION_CHOICE_KEY, id);
+  } catch {
+    /* storage unavailable: the default is used next time */
+  }
+}
+
+/** The remembered destination when still listed, else the server's default. */
+export function chooseDestination(
+  rows: ChatDestinationRow[],
+  remembered: string | null,
+): ChatDestinationRow | null {
+  return rows.find((row) => row.id === remembered) ?? rows[0] ?? null;
+}
+
+function rowLabel(row: ChatDestinationRow): string {
+  return row.label || `${row.provider} · ${row.model}`;
+}
+
+function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
+  badge.textContent = `${row.provider} · ${row.model}`;
+  badge.title = row.api_base;
+  badge.dataset.destinationId = row.id;
+}
+
+/** The rows and handler the switchers use now (refreshed on every check). */
+let switcher: {
+  rows: ChatDestinationRow[];
+  onChange: (row: ChatDestinationRow) => void;
+} = { rows: [], onChange: () => undefined };
+
+function fillSelects(
+  rows: ChatDestinationRow[],
+  chosen: ChatDestinationRow,
+): void {
+  const selects = document.querySelectorAll<HTMLSelectElement>(
+    "[data-ai-destination-select]",
+  );
+  for (const select of selects) {
+    select.replaceChildren(
+      ...rows.map((row) => {
+        const option = document.createElement("option");
+        option.value = row.id;
+        option.textContent = rowLabel(row);
+        option.title = `${row.provider} · ${row.model} · ${row.api_base}`;
+        return option;
+      }),
+    );
+    select.value = chosen.id;
+    select.disabled = rows.length < 2;
+    if (select.dataset.bound === "1") continue;
+    select.dataset.bound = "1";
+    select.addEventListener("change", () => {
+      const row = switcher.rows.find((candidate) => candidate.id === select.value);
+      if (row) switcher.onChange(row);
+    });
+  }
 }
 
 export async function refreshChatDestination(
@@ -16,39 +109,47 @@ export async function refreshChatDestination(
 ): Promise<boolean> {
   if (!badge) return false;
   const status = badge.closest<HTMLElement>("[data-ai-status]");
-  const plan = status?.querySelector<HTMLElement>("[data-ai-plan]");
-  const planName = plan?.querySelector<HTMLElement>("[data-ai-plan-name]");
   if (status) {
     status.dataset.routeState = "checking";
     delete status.dataset.healthState;
   }
-  if (plan) plan.hidden = true;
   delete badge.dataset.destinationId;
   badge.textContent = status ? "" : "Checking AI destination…";
   badge.style.overflowWrap = "anywhere";
   badge.title = "";
-  const unavailable = "AI destination unavailable";
+  const unavailable = "The AI is unavailable right now.";
   try {
     const response = await fetch(API_URLS.llm.model, { cache: "no-store" });
     const data = await response.json();
     const { destination } = data;
-    if (plan && planName && typeof data.planned_destination === "string") {
-      planName.textContent = data.planned_destination;
-      plan.hidden = !data.planned_destination;
-    }
     if (response.ok && destination?.id) {
-      badge.textContent = `${destination.provider} · ${destination.model} · ${destination.api_base}`;
-      badge.title = destination.api_base;
-      badge.dataset.destinationId = destination.id;
+      const rows: ChatDestinationRow[] = Array.isArray(data.destinations)
+        ? data.destinations.filter((row: ChatDestinationRow) => row?.id)
+        : [destination];
+      const chosen = chooseDestination(rows, readChoice()) ?? destination;
+      showDestination(badge, chosen);
+      switcher = {
+        rows,
+        onChange: (row) => {
+          writeChoice(row.id);
+          showDestination(badge, row);
+          fillSelects(rows, row);
+        },
+      };
+      fillSelects(rows, chosen);
       if (status) {
         status.dataset.routeState = "configured";
-        if (typeof data.health === "string") status.dataset.healthState = data.health;
+        status.dataset.destinationCount = String(rows.length);
       }
       return true;
     }
-    renderErrorBody(badge, data, unavailable);
+    if (status) {
+      badge.textContent = "";
+    } else {
+      renderErrorBody(badge, data, unavailable);
+    }
   } catch {
-    badge.textContent = unavailable;
+    badge.textContent = status ? "" : unavailable;
   }
   if (status) status.dataset.routeState = "unavailable";
   return false;

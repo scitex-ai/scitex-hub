@@ -182,9 +182,32 @@ export class FileActions {
     }
   }
 
-  async deleteFile(path: string): Promise<void> {
+  /**
+   * Ask once before deleting ``paths`` (in the page's language, from
+   * config.messages). Every delete in the tree passes here: the context menu,
+   * the Delete key and the row's delete button.
+   */
+  confirmDelete(paths: string[]): boolean {
+    if (paths.length === 0) return false;
+    const m = this.config.messages ?? {};
+    const name = paths[0].split("/").pop() || paths[0];
+    const question =
+      paths.length === 1
+        ? (m.confirmDeleteOne ?? "Delete “{name}”?").replace("{name}", name)
+        : (m.confirmDeleteMany ?? "Delete {count} items?").replace(
+            "{count}",
+            String(paths.length),
+          );
+    const note =
+      m.confirmDeleteNote ??
+      "Committed files can be restored from the project's Git history.";
+    return window.confirm(`${question}\n\n${note}`);
+  }
+
+  /** Delete one item; asks first unless the caller already confirmed. */
+  async deleteFile(path: string, confirmed = false): Promise<void> {
     if (this.config.readOnly) return;
-    // No confirmation - delete directly (files can be recovered via git)
+    if (!confirmed && !this.confirmDelete([path])) return;
     try {
       const response = await fetch(
         `/${this.config.ownerUsername}/${this.config.projectSlug}/api/files/delete/`,

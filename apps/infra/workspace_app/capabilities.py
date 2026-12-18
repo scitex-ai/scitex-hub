@@ -48,6 +48,7 @@ import re
 
 from django.conf import settings
 from django.urls import Resolver404, resolve
+from django.utils.translation import gettext
 
 from . import capability_guard, capability_packages
 from .registry import ModuleConfig, get_all_modules, get_module
@@ -217,6 +218,11 @@ def measured(row: dict) -> dict:
     return {**body, "size_chars": chars, "size_tokens": -(-chars // CHARS_PER_TOKEN)}
 
 
+def _localized(text) -> str:
+    """A manifest string in the active language, when the catalog has it."""
+    return gettext(text) if isinstance(text, str) and text else (text or "")
+
+
 def action_rows(
     module: ModuleConfig, level: int = 0, *, on_this_page=False, withheld=None
 ) -> list:
@@ -240,8 +246,12 @@ def action_rows(
                 id=cap_id,
                 kind="action",
                 app=module.name,
-                title=_clean(declared.get("title"), MAX_TITLE),
-                description=_clean(declared.get("description"), MAX_DESCRIPTION),
+                # In the user's language when the catalog has the app's text
+                # (manifest strings are marked in the app's i18n_strings.py).
+                title=_clean(_localized(declared.get("title")), MAX_TITLE),
+                description=_clean(
+                    _localized(declared.get("description")), MAX_DESCRIPTION
+                ),
                 page_url=module.get_url(),
                 on_this_page=on_this_page,
                 changes_data=changes,

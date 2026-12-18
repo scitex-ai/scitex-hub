@@ -128,6 +128,24 @@ _WRITER_TEMPLATE_LOCATIONS = [
 # unit test clones over the network.
 SCITEX_WRITER_TEMPLATE_URL = os.getenv("SCITEX_WRITER_TEMPLATE_URL") or None
 
+# With no SCITEX_WRITER_TEMPLATE_URL, new workspaces are cloned from a local
+# copy of the template the Hub fetches in the background, so creating a
+# project never waits on GitHub (project_app.services.writer_template_mirror).
+# Test runs leave it off: they configure a local template or the default.
+SCITEX_WRITER_TEMPLATE_MIRROR = os.getenv("SCITEX_WRITER_TEMPLATE_MIRROR") or str(
+    BASE_DIR / "data" / "cache" / "writer-template.git"
+)
+SCITEX_WRITER_TEMPLATE_MIRROR_ENABLED = os.getenv(
+    "SCITEX_WRITER_TEMPLATE_MIRROR_ENABLED",
+    "0" if os.getenv("SCITEX_HUB_TEST_MODE") else "1",
+).lower() in ("1", "true", "yes")
+SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS = int(
+    os.getenv("SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS", "3600")
+)
+SCITEX_WRITER_TEMPLATE_MIRROR_MAX_AGE_SECONDS = int(
+    os.getenv("SCITEX_WRITER_TEMPLATE_MIRROR_MAX_AGE_SECONDS", str(7 * 86400))
+)
+
 SCITEX_WRITER_TEMPLATE_PATH = None
 for location in _WRITER_TEMPLATE_LOCATIONS:
     if location and location.exists():

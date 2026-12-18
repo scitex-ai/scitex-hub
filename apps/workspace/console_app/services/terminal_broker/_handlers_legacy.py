@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 
 from ._handler_utils import respawn_pty, send_state
+from ._start_intent import legacy_session_live, start_requested, stopped_answer
 from .session import MAX_RESPAWNS, SessionState, TerminalSession
 
 logger = logging.getLogger(__name__)
@@ -93,6 +94,10 @@ def handle_spawn_legacy(broker, msg: dict, client: socket.socket) -> dict:
         )
         return {"status": "error", "error": str(exc)}
 
+    # A tab that connects attaches to a running terminal; a new srun (a new
+    # billed job) needs the user's explicit start or another live terminal.
+    may_start = start_requested(msg) or legacy_session_live(broker, username)
+
     with broker.lock:
         existing_id = broker.session_index.get(key)
         existing = broker.sessions.get(existing_id) if existing_id else None
@@ -139,6 +144,8 @@ def handle_spawn_legacy(broker, msg: dict, client: socket.socket) -> dict:
 
                 return {"status": "ok", "session_id": existing_id}
 
+            elif not may_start:
+                return stopped_answer()
             elif existing.state in (SessionState.EXITED, SessionState.DEAD):
                 existing.spawn_count = 0
                 existing.client_socket = client
@@ -151,7 +158,9 @@ def handle_spawn_legacy(broker, msg: dict, client: socket.socket) -> dict:
                     broker.sessions.pop(existing_id, None)
                     broker.session_index.pop(key, None)
 
-    # No existing session — spawn new one
+    # No existing session — spawn new one (only on an explicit start)
+    if not may_start:
+        return stopped_answer()
     session_id = str(uuid.uuid4())
     try:
         session = TerminalSession(

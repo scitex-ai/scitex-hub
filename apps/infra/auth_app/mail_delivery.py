@@ -35,10 +35,13 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+from apps.infra.auth_app.internal_accounts import is_internal_email
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
     "DeliveryResult",
+    "SUPPRESSED_INTERNAL",
     "classify_send_error",
     "deliver",
     "probe_and_record",
@@ -51,6 +54,8 @@ __all__ = [
 DEFAULT_RETRIES = 1
 #: Seconds to wait before retry n (n = 1, 2, ...) is ``backoff * n``.
 DEFAULT_BACKOFF_SECONDS = 1.0
+#: ``DeliveryResult.reason`` when the recipient is on an internal domain.
+SUPPRESSED_INTERNAL = "not sent: internal domain"
 
 
 @dataclass(frozen=True)
@@ -137,6 +142,12 @@ def deliver(
             _setting("SCITEX_HUB_MAIL_SEND_BACKOFF_SECONDS", DEFAULT_BACKOFF_SECONDS)
         )
     domain = (recipient or "").rpartition("@")[2].lower()
+    if is_internal_email(recipient):
+        # Visitor-pool and QA mailboxes do not exist (QA uses an RFC 2606
+        # ``.invalid`` name): handing the message to SMTP could only bounce.
+        # Nothing is sent and nothing is recorded as a send.
+        logger.info("Mail for %s to internal domain %s not sent", purpose, domain)
+        return DeliveryResult(True, SUPPRESSED_INTERNAL, None, 0)
     reason, code = "backend accepted 0 messages", None
     tries = 0
     for tries in range(1, max(retries, 0) + 2):

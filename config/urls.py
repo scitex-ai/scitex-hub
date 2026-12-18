@@ -20,10 +20,10 @@ from apps.infra.auth_app.oauth_views import userinfo as oauth_userinfo  # noqa: 
 from apps.infra.hub_api import _export as hub_export
 from apps.infra.hub_api import _transfer as hub_transfer
 from apps.infra.platform_app.views.media import serve_media
-from apps.infra.project_app.views import guest_views
 from apps.infra.project_app.views import (
     accept_invitation,
     decline_invitation,
+    guest_views,
     project_create,
 )
 from apps.infra.public_app.views import healthz
@@ -193,7 +193,15 @@ urlpatterns = [
         oauth_userinfo,
         name="oauth-userinfo",
     ),
-    path("oauth/", include("oauth2_provider.urls", namespace="oauth2_provider")),
+    # Remote MCP connectors (auth_app.oauth_connectors): self-registration,
+    # the connector-aware consent screen (the authorize view), and RFC 8414 /
+    # RFC 9728 discovery at the ROOT, where connectors look. Before the
+    # oauth2_provider include so its authorize view is the one served.
+    path("", include("apps.infra.auth_app.oauth_connectors.urls")),
+    # django-oauth-toolkit, with /oauth/applications/ staff-only (oauth_urls).
+    path(
+        "oauth/", include("apps.infra.auth_app.oauth_urls", namespace="oauth2_provider")
+    ),
     # --- My Projects ---
     path(
         "apps/my-projects/api/",
@@ -359,9 +367,7 @@ urlpatterns = [
     path("new/", project_create, name="project_create"),
     # --- Guest access (one project, expiring; see project_app guest_access) ---
     path("invitations/guest/", guest_views.guest_home, name="guest_home"),
-    path(
-        "invitations/guest/upgrade/", guest_views.guest_upgrade, name="guest_upgrade"
-    ),
+    path("invitations/guest/upgrade/", guest_views.guest_upgrade, name="guest_upgrade"),
     path(
         "invitations/guest/<str:token>/", guest_views.guest_invite, name="guest_invite"
     ),

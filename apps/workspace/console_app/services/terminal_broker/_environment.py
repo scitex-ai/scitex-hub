@@ -101,6 +101,9 @@ def _close_legacy_sessions(broker, username: str) -> int:
         broker.session_index = {
             k: v for k, v in broker.session_index.items() if k[0] != username
         }
+    from ._start_intent import tell_stopped
+
+    tell_stopped(broker, mine)
     for s in mine:
         try:
             s.close()
@@ -161,7 +164,7 @@ def _cancel_lost_jobs(username: str) -> int:
 
     cancelled = 0
     for job_id in find_existing_jobs(username):
-        _retiring.cancel(username, job_id)  # a later start waits it out
+        _retiring.cancel_soon(username, job_id)  # a later start waits it out
         cancelled += 1
     return cancelled
 

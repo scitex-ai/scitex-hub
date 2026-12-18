@@ -138,6 +138,20 @@ CELERY_BEAT_SCHEDULE = {
     # JupyterLab: re-cancel sessions whose cancel the host helper could not
     # confirm (rows left "stopping"; review M1) and stop idle sessions.
     # Guest access: sweep expired time-boxed project memberships.
+    # Remote MCP connectors: delete self-registered OAuth clients unused for
+    # OAUTH_CONNECTORS["unused_days"] (auth_app.oauth_connectors).
+    "expire-unused-connector-clients": {
+        "task": "apps.infra.auth_app.tasks.expire_unused_connector_clients",
+        "schedule": 86400.0,
+        "options": {"expire_seconds": 3600},
+    },
+    # Sessions persist in django_session (cached_db engine); delete expired
+    # rows daily at 18:00 UTC = 03:00 JST (manage.py clearsessions).
+    "clear-expired-sessions": {
+        "task": "apps.infra.auth_app.tasks.clear_expired_sessions",
+        "schedule": crontab(hour=18, minute=0),
+        "options": {"expire_seconds": 3_300},
+    },
     "expire-guest-access": {
         "task": "apps.infra.project_app.tasks.expire_guest_access",
         "schedule": 3600.0,
