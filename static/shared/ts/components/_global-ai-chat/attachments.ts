@@ -74,11 +74,14 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
       const chip = doc.createElement("span");
       chip.className = "stx-shell-ai-attach-chip";
       chip.title = fileName(path);
-      chip.textContent = `${attachedLabel(doc)}: ${fileName(path)}`;
+      const text = doc.createElement("span");
+      text.textContent = `${attachedLabel(doc)}: ${chip.title}`;
+      chip.append(text);
       const remove = doc.createElement("button");
       remove.type = "button";
       remove.className = "stx-shell-ai-attach-remove";
-      remove.setAttribute("aria-label", "×");
+      remove.setAttribute("aria-label", doc.documentElement.lang.startsWith("ja")
+        ? `${chip.title} の添付を解除` : `Remove attachment ${chip.title}`);
       remove.textContent = "×";
       remove.addEventListener("click", () => {
         pending = pending.filter((p) => p !== path);
@@ -104,8 +107,6 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
     const item = `#${upload.order} ${count}${names}`;
     chip.title = item;
     text.textContent = `#${upload.order} ${count}${label} · ${names}`;
-    text.style.overflow = "hidden";
-    text.style.textOverflow = "ellipsis";
     chip.append(text);
     const remove = doc.createElement("button");
     remove.type = "button";

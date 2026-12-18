@@ -121,3 +121,20 @@ it("labels the whole selection and blocks a partial upload response", () => {
   remove.click();
   expect(hasUnresolvedUploads()).toBe(false);
 });
+
+it("keeps the remove control separate from long filenames and identifies its file", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const names = Array.from({ length: 12 }, (_, i) => i + "-dataset".repeat(8) + ".csv");
+  const paths = names.map((name) => "/mock/" + name);
+  addAttachments(paths, input);
+  for (const index of [11, 0, 5]) {
+    const chip = document.querySelector(`[title="${names[index]}"]`)!;
+    expect(chip.querySelector("span")?.textContent).toContain(names[index]);
+    const remove = chip.querySelector("button")!;
+    expect(remove.getAttribute("aria-label")).toContain(names[index]);
+    expect(remove.getAttribute("aria-label")).not.toContain("/mock/");
+    remove.click();
+  }
+  expect(pendingAttachments()).toEqual(paths.filter((_, i) => ![11, 0, 5].includes(i)));
+});
