@@ -1,0 +1,91 @@
+{% extends "global_base.html" %}
+
+{% load static %}
+
+{% comment %}
+The rewritten Terms of Use / Privacy Policy (legal_v2.py). The body is the
+Markdown document for {{ lang }}, rendered with every figure from the SSOT.
+Served while settings.LEGAL_PAGES_V2_ENABLED is on, to staff with
+?preview=v2, and to everyone as the advance copy at /terms/upcoming/ and
+/privacy/upcoming/ (``upcoming``), which states the effective date.
+{% endcomment %}
+{% block title %}{{ page_title }} - SciTeX{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'shared/css/components/minimal-hero.css' %}" />
+    <style>
+        .policy-section { padding: var(--spacing-xxl) 0; }
+        .policy-container { max-width: 800px; margin: 0 auto; }
+        .policy-content {
+            background-color: var(--bg-surface);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-xl);
+            box-shadow: var(--box-shadow-sm);
+            color: var(--text-primary);
+            overflow-wrap: anywhere;
+        }
+        .policy-content h1 { display: none; }
+        .policy-content h2 {
+            color: var(--text-primary);
+            margin-top: var(--spacing-xl);
+            margin-bottom: var(--spacing-md);
+            padding-bottom: var(--spacing-xs);
+            border-bottom: 1px solid var(--border-muted);
+        }
+        .policy-content h3 { color: var(--text-primary); margin-top: var(--spacing-lg); }
+        .policy-content p,
+        .policy-content li { color: var(--text-secondary); }
+        .policy-content ul,
+        .policy-content ol { padding-left: 2rem; margin-bottom: var(--spacing-md); }
+        .policy-content table { width: 100%; border-collapse: collapse; margin-bottom: var(--spacing-md); font-size: 0.92rem; }
+        .policy-content th,
+        .policy-content td { border: 1px solid var(--border-muted); padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; }
+        .policy-content a { color: #3498db; text-decoration: none; }
+        .policy-content a:hover { text-decoration: underline; }
+        .legal-lang-switch { text-align: center; margin-top: 0.5rem; font-size: 0.9rem; }
+        .legal-lang-switch a[aria-current="page"] { font-weight: 700; color: inherit; text-decoration: none; }
+        .legal-preview-note {
+            margin: 0.75rem auto 0;
+            max-width: 800px;
+            padding: 0.55rem 0.9rem;
+            font-size: 0.85rem;
+            border-left: 3px solid var(--border-muted, #d0d4d9);
+            background: var(--bg-muted, #f4f5f7);
+        }
+        @media (max-width: 640px) {
+            .policy-content { padding: var(--spacing-md); }
+            .policy-content table { display: block; overflow-x: auto; }
+        }
+    </style>
+{% endblock %}
+{% block content %}
+    <div class="container pt-4">
+        <header class="minimal-hero">
+            <h1 class="minimal-hero-title" lang="{{ lang }}">{{ page_title }}</h1>
+            <nav class="legal-lang-switch" aria-label="Language">
+                {% comment %}English (governing, the default) first; Japanese reference translation second.{% endcomment %}
+                <a href="?lang=en{% if preview %}&amp;preview=v2{% endif %}" hreflang="en" lang="en"{% if lang == "en" %} aria-current="page"{% endif %} data-legal-lang="en">English (official)</a>
+                ·
+                <a href="?lang=ja{% if preview %}&amp;preview=v2{% endif %}" hreflang="ja" lang="ja"{% if lang == "ja" %} aria-current="page"{% endif %} data-legal-lang="ja">日本語（参考訳）</a>
+            </nav>
+            {% if preview %}
+                <p class="legal-preview-note" data-legal-preview>Staff preview of the draft text. Visitors still see the current page.</p>
+            {% endif %}
+            {% if upcoming %}
+                <p class="legal-preview-note" data-legal-upcoming="{{ effective_iso }}" lang="{{ lang }}">
+                    {% if lang == "ja" %}
+                        この改定版は {{ effective_ja }} から適用されます。それまでは<a href="{% if document == 'terms' %}{% url 'public_app:terms' %}{% else %}{% url 'public_app:privacy' %}{% endif %}">現行版</a>が適用されます。
+                    {% else %}
+                        This revised text takes effect on {{ effective_en }}. Until then, the <a href="{% if document == 'terms' %}{% url 'public_app:terms' %}{% else %}{% url 'public_app:privacy' %}{% endif %}">current version</a> applies.
+                    {% endif %}
+                </p>
+            {% endif %}
+        </header>
+    </div>
+    <section class="policy-section">
+        <div class="container policy-container">
+            <article class="policy-content" lang="{{ lang }}" data-legal-v2="{{ document }}">
+                {{ body }}
+            </article>
+        </div>
+    </section>
+{% endblock %}

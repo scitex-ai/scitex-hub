@@ -23,6 +23,8 @@
  * by construction.
  */
 
+import { addAttachments } from "./_global-ai-chat/attachments";
+
 /** Stable command IDs — mirrors scitex-ui `keymap_defaults()` keys. */
 export const HUB_COMMAND_IDS = [
   "ai-panel:toggle",
@@ -198,7 +200,19 @@ function toggleAIPanel(): void {
   }
 }
 
+/** The chat composer's own picker (composer-keys.ts), when the page has one. */
+let fileUploadHandler: (() => void) | null = null;
+
+/** Route file:upload (Ctrl+U) to the chat composer's picker; null restores the default. */
+export function setFileUploadHandler(handler: (() => void) | null): void {
+  fileUploadHandler = handler;
+}
+
 function triggerFileUpload(): void {
+  if (fileUploadHandler) {
+    fileUploadHandler();
+    return;
+  }
   // Create a temporary file input
   const input = document.createElement("input");
   input.type = "file";
@@ -227,17 +241,12 @@ function triggerFileUpload(): void {
       if (!resp.ok) throw new Error(`Upload failed: ${resp.status}`);
       const data = (await resp.json()) as { paths: string[] };
 
-      // Insert paths into chat input
+      // Attach to the next chat message: chips, never a path in the box.
       const chatInput = document.getElementById(
         "stx-shell-ai-input",
       ) as HTMLTextAreaElement | null;
       if (chatInput && data.paths.length > 0) {
-        const label =
-          data.paths.length === 1
-            ? `Uploaded file: ${data.paths[0]}`
-            : `Uploaded files:\n${data.paths.map((p) => `  ${p}`).join("\n")}`;
-        const existing = chatInput.value.trim();
-        chatInput.value = existing ? `${existing}\n${label}` : label;
+        addAttachments(data.paths, chatInput);
         chatInput.focus();
       }
     } catch (err) {

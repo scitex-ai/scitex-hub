@@ -24,7 +24,10 @@ import "/static/workspace_app/css/workspace-chat-pane-mobile.css";
  * hub-chat-free-daily-message-allowance-20260917). Its own file because
  * workspace-chat-pane.css is already at 467/512 lines. */
 import "/static/shared/css/components/chat-allowance.css";
+import "/static/shared/css/components/page-capabilities.css";
 import "/static/shared/css/components/workspace-chat-embed.css";
+/* The AI line and its switcher (hub template chat/partials/assistant_status.html). */
+import "/static/shared/css/components/assistant-status.css";
 import "/static/workspace_app/css/workspace-console-pane.css";
 import "/static/shared/css/components/ai-setup-hub.css";
 import "/static/shared/css/components/footer-collapse.css";
@@ -32,3 +35,5 @@ import "/static/shared/css/components/repo-monitor.css";
 import "/static/shared/css/components/media-viewer.css";
 import "/static/shared/css/components/context-zoom-indicator.css";
 import "/static/shared/css/components/notification-center.css";
+/* The immersive contract: an app asks for the whole screen (data-stx-immersive). */
+import "/static/shared/css/components/host-immersive.css";

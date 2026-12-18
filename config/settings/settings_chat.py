@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# File: config/settings/settings_chat.py
+"""Campaign chat and SciTeX-funded chat settings.
+
+Split out of settings_shared, which star-imports it at the same point, so the
+override order of every environment module is unchanged.
+"""
+
+import json
+
+from config._env import getenv_with_legacy_alias as _getenv_alias
+
+# Provider API bases approved by this deployment. The browser displays them
+# before a prompt or its context can be sent.
+SCITEX_HUB_AI_CHAT_ENDPOINTS = json.loads(
+    _getenv_alias("SCITEX_HUB_AI_CHAT_ENDPOINTS", "{}") or "{}"
+)
+
+# Use the SDK's SCITEX_APP_LLM_* destination for all Workspace assistant requests.
+SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
+    _getenv_alias("SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
+# More AI destinations the user may switch to in the assistant pane (JSON
+# list; see apps/infra/llm_app/assistant/destinations.py). Keys are named by
+# environment variable (api_key_env), never written here.
+SCITEX_HUB_ASSISTANT_DESTINATIONS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_DESTINATIONS", "[]") or "[]"
+)
+# The name the pane shows for the SDK's configured destination ("" = provider
+# · model), and whether that endpoint accepts tool calls (app actions).
+SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(
+    "SCITEX_HUB_ASSISTANT_DEFAULT_LABEL", ""
+)
+SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+# Modules contributing assistant actions (each exposes ACTIONS); see
+# docs/development/assistant-actions.md. Comma-separated; empty = the built-in list.
+SCITEX_HUB_ASSISTANT_ACTION_MODULES = tuple(
+    name.strip()
+    for name in (
+        _getenv_alias("SCITEX_HUB_ASSISTANT_ACTION_MODULES", "")
+        or "apps.workspace.writer_app.assistant_actions,"
+        "apps.workspace.live_paper_app.assistant_actions"
+    ).split(",")
+    if name.strip()
+)
+# Limits of one assistant turn that runs app actions: actions per turn, the
+# wait for one action, and the whole turn (seconds). An app page's scitex.apis
+# operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists
+# the package; verbs in CONFIRM_VERBS (comma-separated; empty = delete, remove,
+# purge, clean, archive, revoke, reset, restore, rollback, uninstall) run only
+# after the user confirms in the pane.
+SCITEX_HUB_ASSISTANT_MAX_STEPS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_MAX_STEPS", "8") or "8"
+)
+SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS", "120") or "120"
+)
+SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", "600") or "600"
+)
+SCITEX_HUB_ASSISTANT_CONFIRM_VERBS = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", "") or "").split(
+        ","
+    )
+    if name.strip()
+)
+
+# Campaign Chat Mode
+SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY = _getenv_alias(
+    "SCITEX_HUB_CAMPAIGN_ANTHROPIC_API_KEY", ""
+)
+SCITEX_HUB_CAMPAIGN_MODEL = _getenv_alias(
+    "SCITEX_HUB_CAMPAIGN_MODEL", "claude-haiku-4-5-20251001"
+)
+SCITEX_HUB_CAMPAIGN_DAILY_LIMIT = _getenv_alias("SCITEX_HUB_CAMPAIGN_DAILY_LIMIT", "10")
+
+# SciTeX-funded Chat. Enabled is the operator kill switch: when false, the
+# funded path cannot reserve quota or contact a provider. Provider/model/caps
+# intentionally have no useful defaults; enabling an incomplete configuration
+# fails closed in funded_chat.config rather than silently selecting a model.
+SCITEX_FUNDED_CHAT_ENABLED = (
+    _getenv_alias("SCITEX_FUNDED_CHAT_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+SCITEX_FUNDED_CHAT_PROVIDER = _getenv_alias("SCITEX_FUNDED_CHAT_PROVIDER", "")
+SCITEX_FUNDED_CHAT_MODEL = _getenv_alias("SCITEX_FUNDED_CHAT_MODEL", "")
+SCITEX_FUNDED_CHAT_API_KEY = _getenv_alias("SCITEX_FUNDED_CHAT_API_KEY", "")
+SCITEX_FUNDED_CHAT_GLOBAL_DAILY_CAP_USD = _getenv_alias(
+    "SCITEX_FUNDED_CHAT_GLOBAL_DAILY_CAP_USD", "0"
+)
+SCITEX_FUNDED_CHAT_PROVIDER_DAILY_CAP_USD = _getenv_alias(
+    "SCITEX_FUNDED_CHAT_PROVIDER_DAILY_CAP_USD", "0"
+)
+SCITEX_FUNDED_CHAT_MAX_REQUEST_COST_USD = _getenv_alias(
+    "SCITEX_FUNDED_CHAT_MAX_REQUEST_COST_USD", "0"
+)
+SCITEX_FUNDED_CHAT_REQUESTS_PER_MINUTE = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_REQUESTS_PER_MINUTE", "3") or "3"
+)
+SCITEX_FUNDED_CHAT_DAILY_LIMIT = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_DAILY_LIMIT", "10") or "10"
+)
+SCITEX_FUNDED_CHAT_MAX_TOKENS = int(
+    _getenv_alias(
+        "SCITEX_FUNDED_CHAT_MAX_TOKENS", "2048"
+    )  # pragma: allowlist secret -- output-token count, not a credential
+    or "2048"
+)
+SCITEX_FUNDED_CHAT_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_TIMEOUT_SECONDS", "30") or "30"
+)
+SCITEX_FUNDED_CHAT_RESERVATION_LEASE_SECONDS = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_RESERVATION_LEASE_SECONDS", "120") or "120"
+)
+SCITEX_FUNDED_CHAT_MAX_REQUEST_BYTES = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_MAX_REQUEST_BYTES", "65536") or "65536"
+)
+SCITEX_FUNDED_CHAT_MAX_MESSAGES = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_MAX_MESSAGES", "64") or "64"
+)
+SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS = int(
+    _getenv_alias("SCITEX_FUNDED_CHAT_MAX_MESSAGE_CHARS", "32768") or "32768"
+)
+
+
+# Site guide: what GET /api/v1/hub/capabilities serves (the same rows feed the
+# chat's "What can I do here?"). The budget is the most characters one answer
+# holds when the request names none; a request may ask for less or more
+# (?budget=). Every installed package is listed with one line; PACKAGES names
+# the ones whose usage and full skill text (level 1 and 2) are served too
+# (comma-separated skill names). Empty serves that text for none.
+# DENIED_HOSTS replaces the host-name patterns (comma-separated regular
+# expressions) of apps.infra.workspace_app.capability_guard; empty keeps its
+# default list.
+SCITEX_HUB_CAPABILITIES_BUDGET_CHARS = int(
+    _getenv_alias("SCITEX_HUB_CAPABILITIES_BUDGET_CHARS", "24000") or "24000"
+)
+SCITEX_HUB_CAPABILITIES_PACKAGES = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_PACKAGES", "") or "").split(",")
+    if name.strip()
+)
+SCITEX_HUB_CAPABILITIES_DENIED_HOSTS = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_CAPABILITIES_DENIED_HOSTS", "") or "").split(
+        ","
+    )
+    if name.strip()
+)
+
+
+# EOF

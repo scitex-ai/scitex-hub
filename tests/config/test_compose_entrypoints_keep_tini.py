@@ -65,19 +65,19 @@ _TINI = "/usr/bin/tini"
 
 
 def _overrides(rel_path):
-    """(service, entrypoint) for every service overriding entrypoint."""
+    """(service, entrypoint, init) for every service overriding entrypoint."""
     doc = yaml.safe_load((_REPO_ROOT / rel_path).read_text())
     found = []
     for name, svc in (doc.get("services") or {}).items():
         if isinstance(svc, dict) and svc.get("entrypoint") is not None:
-            found.append((name, svc["entrypoint"]))
+            found.append((name, svc["entrypoint"], svc.get("init") is True))
     return found
 
 
 _ALL = [
-    (path, service, entrypoint)
+    (path, service, entrypoint, init)
     for path in _LIVE_COMPOSE_FILES
-    for service, entrypoint in _overrides(path)
+    for service, entrypoint, init in _overrides(path)
 ]
 
 
@@ -109,28 +109,33 @@ def test_every_live_compose_file_contributes_at_least_one_case():
     # another drop out of the sweep unnoticed: the same vacuity, one level down.
     expected = set(_LIVE_COMPOSE_FILES)
     # Act
-    covered = {path for path, _, _ in _ALL}
+    covered = {path for path, _, _, _ in _ALL}
     # Assert
     assert covered == expected
 
 
 @pytest.mark.parametrize(
-    "path,service,entrypoint",
+    "path,service,entrypoint,init",
     _ALL,
-    ids=[f"{Path(p).name}::{s}" for p, s, _ in _ALL],
+    ids=[f"{Path(p).name}::{s}" for p, s, _, _ in _ALL],
 )
-def test_entrypoint_override_keeps_tini_as_pid1(path, service, entrypoint):
+def test_entrypoint_override_keeps_tini_as_pid1(path, service, entrypoint, init):
     # Arrange
     # compose accepts a string or a list; normalise to tokens.
     tokens = entrypoint.split() if isinstance(entrypoint, str) else list(entrypoint)
     # Act
     # tini must be the FIRST token: anywhere else it is not PID 1, and PID 1
-    # is the only position from which it can reap.
-    first = tokens[:1]
+    # is the only position from which it can reap. `init: true` is the other
+    # way to get a reaper at PID 1: Docker runs its bundled tini
+    # (docker-init) IN FRONT of whatever entrypoint the service names. It is
+    # the form for images that do not ship tini themselves (the writer
+    # compile-worker image).
+    first = [_TINI] if init else tokens[:1]
     # Assert
     assert first == [_TINI], (
         f"{path} service '{service}' overrides entrypoint without tini first "
         f"({tokens!r}). The override replaces the image ENTRYPOINT wholesale, "
         f"so this container will run with no reaper and accumulate zombies "
-        f"(issue #148). Use: [\"{_TINI}\", \"--\", ...existing...]."
+        f"(issue #148). Use: [\"{_TINI}\", \"--\", ...existing...], or "
+        f"`init: true` when the image has no tini."
     )

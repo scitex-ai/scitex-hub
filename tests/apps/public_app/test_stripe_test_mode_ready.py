@@ -26,6 +26,15 @@ from apps.infra.public_app.management.commands.stripe_bootstrap_test import (
 from apps.infra.public_app.services.billing_provider import post_signup_redirect_url
 from apps.infra.public_app.services.stripe_provider import StripeBillingProvider
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 FAKE_TEST_KEY = "sk_test_fake-for-unit-tests"
 FAKE_LIVE_KEY = "sk_live_fake-for-unit-tests"
 FAKE_WEBHOOK_SECRET = "whsec_fake-for-unit-tests"
@@ -175,15 +184,18 @@ def test_verified_signup_with_stripe_key_goes_to_add_card(settings, django_user_
 
 
 @pytest.mark.django_db
-def test_billing_page_without_stripe_keys_says_card_registration_opens_soon(client, settings, django_user_model):
-    # Arrange
+def test_billing_page_without_stripe_keys_offers_no_paid_plan(client, settings, django_user_model):
+    # Arrange: no key means no paid plan is open; the page says plans are coming soon
     settings.STRIPE_SECRET_KEY = ""
     user = django_user_model.objects.create_user(username="billing-nokeys", password="x")
     client.force_login(user)
     # Act
-    response = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en")
+    html = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en").content.decode()
     # Assert
-    assert "Card registration opens soon" in response.content.decode()
+    assert ('data-payment-state="coming-soon"' in html, "data-plan-upgrade=" in html) == (
+        True,
+        False,
+    )
 
 
 @pytest.mark.django_db
@@ -197,6 +209,24 @@ def test_billing_page_with_test_key_and_card_offers_configured_plan(client, sett
     # Assert
     assert 'value="subscription-general"' in response.content.decode()
 
+
+
+@pytest.mark.django_db
+def test_billing_page_for_an_account_without_a_plan_quotes_no_trial_date(
+    client, settings, user_with_card
+):
+    # Arrange: a card but no provider-confirmed subscription
+    settings.STRIPE_SECRET_KEY = FAKE_TEST_KEY
+    settings.STRIPE_PRICE_IDS = {"subscription-general": "price_general"}
+    client.force_login(user_with_card)
+    # Act
+    html = client.get(reverse("accounts_app:billing"), HTTP_ACCEPT_LANGUAGE="en").content.decode()
+    # Assert: never a trial or renewal date that no provider confirmed
+    assert (
+        "data-billing-trial=" in html,
+        "data-billing-renewal=" in html,
+        'data-plan-upgrade="subscription-general"' in html,
+    ) == (False, False, True)
 
 # ---------------------------------------------------------------------------
 # Bootstrap command

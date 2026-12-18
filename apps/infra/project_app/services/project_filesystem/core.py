@@ -92,19 +92,6 @@ class ProjectFilesystemManager:
             # Create user workspace info file
             self._create_workspace_info()
 
-            # Enforce OS-level ownership on the data root so this user's UID
-            # owns the directory exclusively (chmod 700).
-            try:
-                from apps.infra.accounts_app.services.unix_user import (
-                    enforce_data_dir_ownership,
-                )
-
-                enforce_data_dir_ownership(self.user)
-            except Exception as exc:
-                print(
-                    f"Warning: could not enforce data dir ownership for {self.user.username}: {exc}"
-                )
-
             return True
         except Exception as e:
             print(f"Error initializing user workspace: {e}")

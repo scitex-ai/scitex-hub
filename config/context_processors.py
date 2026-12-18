@@ -96,8 +96,14 @@ def debug_mode(request):
     """
     Always expose DEBUG setting to templates.
     Unlike django.template.context_processors.debug, this doesn't check INTERNAL_IPS.
+
+    Also exposes DEV_TOOLS_ENABLED: templates may link to or advertise /dev/
+    routes only when that toolbox is mounted (config.urls._dev_tools_patterns).
     """
-    return {"DEBUG": settings.DEBUG}
+    return {
+        "DEBUG": settings.DEBUG,
+        "DEV_TOOLS_ENABLED": bool(getattr(settings, "DEV_TOOLS_ENABLED", False)),
+    }
 
 
 def scitex_version(request):
@@ -107,6 +113,7 @@ def scitex_version(request):
     package = get_hub_package_metadata()
     return {
         "SCITEX_HUB_VERSION": package["version"],
+        "SCITEX_HUB_PUBLIC_VERSION": package["public_version"],
         "SCITEX_HUB_DESCRIPTION": package["description"],
     }
 
@@ -241,8 +248,7 @@ def writer_api_base(request):
     ``{{ api_base|default:'/' }}`` always fell back to ``"/"``. That default
     is only correct for scitex-writer's OWN standalone deployment (mounted
     at the domain root by ``_standalone_urls.py``). Hub mounts the same
-    views under ``/apps/writer/{editor,viewer}-v2/`` and
-    ``/<username>/<slug>/live/`` (scitex-hub#146), so with no context
+    views under ``/apps/writer/{editor,viewer}-v2/``, so with no context
     processor supplying ``api_base``, every one of
     ``writer_app/frontend/src/api.ts``'s ``fetch(API_BASE + endpoint)``
     calls silently targeted the wrong absolute path (e.g. ``/api/claims``
@@ -273,11 +279,6 @@ def writer_api_base(request):
         # leaf root, whose API lives at the same root ("/" would point the
         # SPA at hub's site root, where no writer handlers exist).
         return {"api_base": "/apps/writer/"}
-    if path.endswith("/live/"):
-        # "v2/" (not "api/"): HANDLERS keys already carry their own "api/"
-        # prefix (e.g. "api/claims") — see
-        # apps/infra/project_app/urls.py's "<slug:slug>/live/v2/<endpoint>".
-        return {"api_base": path + "v2/"}
     return {}
 
 
@@ -405,4 +406,3 @@ def header_logo(request):
     if path.startswith("/landing"):
         return {"header_logo_href": "/", "header_logo_title": "Go to Apps Home"}
     return {"header_logo_href": "/landing/", "header_logo_title": "Go to Landing Page"}
-

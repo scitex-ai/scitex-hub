@@ -1,0 +1,184 @@
+"""What a chat request sends to the model: system text, prior turns, the message.
+
+The agent panel (a ``ctx_path`` in the request context) gets the short page
+guide of ``page_context.guide_prompt``; the SERI page gets ``seri_prompt``;
+every other chat the full prompt with skills and tool groups. The views in
+``chat.py`` / ``chat_managed.py`` assemble the list.
+"""
+
+#: Prior turns of the conversation sent back with a new message (agent panel).
+MAX_HISTORY_MESSAGES = 6
+MAX_HISTORY_CHARS_EACH = 1500
+
+
+#: Upper bounds on what a managed destination's history may hold before its
+#: token budget is applied (the browser sends at most this much).
+MAX_BUDGETED_MESSAGES = 200
+MAX_BUDGETED_CHARS_EACH = 8000
+
+
+def estimate_tokens(text: str) -> int:
+    """A conservative token count: about one per Japanese character, one per
+    three bytes of ASCII (no tokenizer for every provider's model)."""
+    return -(-len(text.encode("utf-8")) // 3)
+
+
+def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
+    """The user/assistant turns the browser sent, as chat messages.
+
+    Only plain text of the two conversational roles is kept. Without a budget,
+    the last few turns, each cut to a bounded length. With *budget_tokens* (a
+    managed destination's history budget), the newest turns that fit in it:
+    a large-context model gets the whole conversation, a small one its tail.
+    """
+    if not isinstance(raw, list):
+        return []
+    budgeted = budget_tokens is not None
+    count = MAX_BUDGETED_MESSAGES if budgeted else MAX_HISTORY_MESSAGES
+    each = MAX_BUDGETED_CHARS_EACH if budgeted else MAX_HISTORY_CHARS_EACH
+    turns = []
+    for item in raw[-count:]:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        text = str(item.get("text") or "").strip()[:each]
+        if role in ("user", "assistant") and text:
+            turns.append({"role": role, "content": text})
+    if not budgeted:
+        return turns
+    kept, used = [], 0
+    for turn in reversed(turns):
+        used += estimate_tokens(turn["content"])
+        if used > budget_tokens:
+            break
+        kept.append(turn)
+    return kept[::-1]
+
+
+def _build_system_prompt(
+    context: dict,
+    user,
+    sync_to_async=None,
+    *,
+    can_act: bool = True,
+    language: str | None = None,
+    tools_listed: bool = False,
+) -> str:
+    """Build system prompt with skill-aware context injection.
+
+    The agent panel gets the page guide and nothing else: no skill text, no
+    tool names, no paths. Every other chat uses the rich base prompt from
+    export_chat_prompt() which includes web app structure, all skills, key
+    patterns, and MCP tool groups — matching the depth that terminal agents
+    receive via SKILL.md.
+    """
+    from apps.infra.llm_app.page_context import guide_prompt
+    from apps.infra.llm_app.views.seri_prompt import seri_prompt
+
+    # The SERI page: its skill text and the project's verified numbers
+    # instead of the generic guide (sync: reads the DB and project files).
+    seri = seri_prompt(context, user)
+    if seri:
+        return seri
+
+    guide = guide_prompt(
+        context, can_act=can_act, language=language, tools_listed=tools_listed
+    )
+    if guide:
+        return guide
+
+    from apps.infra.llm_app.skills import build_system_prompt, get_skill_for_page
+    from apps.infra.llm_app.skills.export import export_chat_prompt
+
+    base_prompt = export_chat_prompt()
+
+    # Append project file guidance — tool list is auto-discovered from MCP
+    base_prompt += (
+        "When working with project files use the project_* tools. "
+        "Always pass the exact root_path shown in this prompt.\n"
+    )
+
+    if context.get("project"):
+        base_prompt += f"\nCurrent project: {context['project']}"
+    if context.get("current_file"):
+        base_prompt += f"\nUser is viewing: {context['current_file']}"
+
+    # Skill-aware enhancement (active skill for current page)
+    page = context.get("page", "")
+    skill = get_skill_for_page(page) if page else None
+    page_hints = context.get("page_hints", [])
+
+    return build_system_prompt(skill, base_prompt, page_hints or None)
+
+
+def _owned_project_slug(project_ref: object, username: str) -> str:
+    """Accept a bare slug or the signed-in user's owner/slug link."""
+    if not isinstance(project_ref, str):
+        return ""
+    owner, separator, slug = project_ref.partition("/")
+    if not separator:
+        return owner
+    if owner != username or "/" in slug:
+        return ""
+    return slug
+
+
+async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
+    """Resolve project root path server-side and append to system prompt."""
+    from asgiref.sync import sync_to_async
+
+    project_slug = _owned_project_slug(project_ref, user.username)
+    if not project_slug:
+        return prompt
+    try:
+        from apps.infra.project_app.models import Project
+        from apps.infra.project_app.services.filesystem.paths import (
+            get_project_root_path,
+        )
+
+        project = await sync_to_async(
+            lambda: Project.objects.filter(owner=user, slug=project_slug).first()
+        )()
+        if project:
+            root = await sync_to_async(get_project_root_path)(user, project)
+            if root:
+                prompt += (
+                    f"\nProject root path: {root}"
+                    "\nUse this exact root_path when calling project_* file tools."
+                )
+    except Exception:
+        pass  # project context is optional
+    return prompt
+
+
+def _derive_app_name(context: dict) -> str:
+    """Derive app_name from page context for accurate usage tracking."""
+    from django.conf import settings
+
+    from apps.infra.llm_app.skills import get_skill_for_page
+
+    page = context.get("page", "") or context.get("ctx_path", "")
+    if isinstance(page, str) and page:
+        segments = page.partition("?")[0].split("/", 3)
+        if len(segments) >= 3 and segments[:2] == ["", "apps"]:
+            if segments[2] in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+                return segments[2]
+        skill = get_skill_for_page(page)
+        if skill:
+            return f"{skill.app_name}_app"
+    return "llm_app"
+
+
+def request_context(data: dict) -> dict:
+    """The request's page context; anything that is not a mapping is none."""
+    context = data.get("context", {})
+    return context if isinstance(context, dict) else {}
+
+
+def is_guide(context: dict) -> bool:
+    """True for the agent panel, whose system text is the short page guide."""
+    path = context.get("ctx_path")
+    return isinstance(path, str) and path.startswith("/")
+
+
+# EOF

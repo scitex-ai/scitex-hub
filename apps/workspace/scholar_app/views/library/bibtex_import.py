@@ -17,6 +17,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ...services.library_cache import LibraryCacheService
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ def _paper_obj_to_lib_dict(paper) -> dict:
 
 @login_required
 @require_http_methods(["POST"])
+@storage_write
 def api_import_bibtex(request):
     """Import papers from an uploaded BibTeX file into user library.
 

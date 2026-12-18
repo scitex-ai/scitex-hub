@@ -44,18 +44,6 @@ SCITEX_HUB_INTERNAL_APPS_RELEASED = (
 # ---------------------------------------
 # Functions
 # ---------------------------------------
-def test_redis_connection():
-    """Test if Redis is available"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(1)
-        result = sock.connect_ex(("127.0.0.1", 6379))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-
 # ---------------------------------------
 # Env
 # ---------------------------------------
@@ -85,7 +73,9 @@ DEBUG = os.getenv("SCITEX_HUB_DJANGO_DEBUG", "True").lower() in [
 # in settings_shared stays `scitex` for production, and an explicit
 # SCITEX_HUB_APP_UNIX_OWNER still wins here. verify_app_can_write() keeps
 # comparing real st_uid values, so the final gate can still fail in dev.
-APP_UNIX_OWNER = os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
+APP_UNIX_OWNER = (
+    os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
+)
 
 # ---------------------------------------
 # SciTeX Settings
@@ -219,6 +209,8 @@ SCITEX_HUB_FRONTEND_MODE = os.environ.get("SCITEX_HUB_FRONTEND_MODE", "build")
 SCITEX_HUB_BROWSER_RELOAD_ENABLED = os.getenv(
     "SCITEX_HUB_BROWSER_RELOAD_ENABLED", "True"
 ).lower() in ("true", "1", "yes")
+
+
 # Note: Templates, CSS, and JS files are watched to trigger browser reload
 # Visitor pool initialization is now optimized with fast-path check
 def _get_extra_watch_files():
@@ -363,20 +355,14 @@ SCITEX_HUB_GITEA_URL = os.environ.get(
 SCITEX_HUB_GIT_DOMAIN = os.environ.get("SCITEX_HUB_GIT_DOMAIN", "127.0.0.1")
 SCITEX_HUB_GITEA_SSH_PORT = require_env("SCITEX_HUB_GITEA_SSH_PORT_DEV")
 
-# Development Cache Configuration - fallback to dummy cache if Redis not available
-# Override cache configuration for development if Redis is not available
-if not test_redis_connection():
+# Development cache: the shared Redis cache whenever settings_shared reached
+# SCITEX_HUB_REDIS_URL; a local-memory cache only when Redis is unreachable.
+from ._dev_cache import dev_caches  # noqa: E402
+
+CACHES, _dev_session_engine = dev_caches(CACHES)
+if _dev_session_engine is not None:
     print("⚠️  Redis not available in development, using local memory cache")
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": "scitex-hub-dev",
-            "TIMEOUT": 3600,
-            "OPTIONS": {"MAX_ENTRIES": 1000},
-        }
-    }
-    # Use database sessions if Redis is not available
-    SESSION_ENGINE = "django.contrib.sessions.backends.db"
+    SESSION_ENGINE = _dev_session_engine
 
 # ---------------------------------------
 # Logging
@@ -423,7 +409,7 @@ LOGGING = merge_logging(
             # Loggers redefined for development. Every logger NOT named here
             # keeps the base's handlers.
             "django": {
-                "handlers": ["console", "django_file"],
+                "handlers": ["console", "django_file", "error_store"],
                 "level": "INFO",
                 "propagate": True,
             },
@@ -438,7 +424,7 @@ LOGGING = merge_logging(
             # also means a developer debugging with DEBUG=False sees the real
             # production behaviour rather than a quieter imitation of it.
             "django.request": {
-                "handlers": ["file_requests", "mail_admins"],
+                "handlers": ["file_requests", "error_store"],
                 "level": "ERROR",  # Only log errors, not 404s for __reload__
                 "propagate": True,
             },
@@ -455,7 +441,7 @@ LOGGING = merge_logging(
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["console_debug", "file_app"],
+                "handlers": ["console_debug", "file_app", "error_store"],
                 "level": "DEBUG",
                 "propagate": True,
             },

@@ -31,6 +31,17 @@ def get_org_base_path(org) -> Path:
     return Path(settings.BASE_DIR) / "data" / "organizations" / org.slug / "proj"
 
 
+def get_project_base_path(project: Project) -> Path:
+    """The directory that holds ``project``'s working tree as a direct child.
+
+    Org-owned projects live under the organization, every other project under
+    its owner (never under whoever is asking).
+    """
+    if project.is_org_owned:
+        return get_org_base_path(project.org_owner)
+    return get_user_base_path(project.owner)
+
+
 def get_project_root_path(user: User, project: Project) -> Optional[Path]:
     """Get the root directory path for a project.
 

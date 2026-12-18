@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # File: src/scitex_hub/project/__init__.py
-"""SciTeX Hub project management.
+"""SciTeX Hub project management over the Hub's v1 API.
 
-Project CRUD (Python API):
+Project CRUD (Python API), one call per ``hub.projects.*`` operation
+(``/api/v1/hub/projects``)::
+
     from scitex_hub.project import project_list, project_create
 
     projects = project_list()
     new = project_create("my-project", description="My research")
+    project_get("me/my-project")          # owner/slug, a bare slug, or prj_<uid>
+    project_update("my-project", visibility="public")
+    project_delete("my-project")          # confirms with the project's handle
 
     # Create as an app project (the agent-programmatic publish flow).
     app = project_create("my-tool", category="app")
     # -> name becomes "my-tool_app" (auto-suffix), is_app=True.
+
+Errors are :class:`scitex_hub._v1.HubApiError` (a ``RuntimeError``) carrying
+the server's problem+json ``status``/``code``/``detail``.
 
 Sandboxed file-operation handlers (async, used by MCP tools) live in
 :mod:`scitex_hub.project._mcp.handlers`.
@@ -19,7 +27,18 @@ Sandboxed file-operation handlers (async, used by MCP tools) live in
 
 from __future__ import annotations
 
-from .._mcp_tools.api import _make_request
+from typing import Callable, Optional
+
+from .. import _v1
+from ._naming import suggest_project_name, validate_project_name
+
+
+def _require_valid_name(name: str) -> None:
+    """Refuse an invalid name before the server call, with the same message."""
+    valid, error = validate_project_name(name)
+    if not valid:
+        raise ValueError(error)
+
 
 #: Top-level project categories. Currently only ``"app"`` adds non-default
 #: semantics (sets ``is_app=True`` server-side + auto-suffixes the name with
@@ -45,63 +64,92 @@ def _apply_app_suffix(name: str) -> str:
     return f"{name}{APP_NAME_SUFFIX}"
 
 
-def project_list() -> list[dict]:
-    """List all projects owned by the authenticated user.
+def _caller(call_fn: Optional[Callable]) -> Callable:
+    """The v1 call function (``_v1.call_data``) unless a test injects one."""
+    return call_fn if call_fn is not None else _v1.call_data
 
-    Returns:
-        List of project dicts with id, name, description, created_at, updated_at.
+
+def project_id(ref: str, *, call_fn: Optional[Callable] = None) -> str:
+    """The v1 ``project_id`` for ``ref``.
+
+    ``ref`` is ``owner/slug``, ``owner~slug``, ``prj_<uid>`` or a bare slug of
+    one of the caller's own projects (the owner is looked up with
+    ``hub.users.get me``).
     """
-    result = _make_request("GET", "/api/v1/projects/")
-    if result.get("success"):
-        return result.get("projects", [])
-    raise RuntimeError(result.get("error", "Failed to list projects"))
+    ref = ref.strip().strip("/")
+    if ref.startswith("prj_") or "~" in ref:
+        return ref
+    if "/" in ref:
+        return ref.replace("/", "~", 1)
+    me = _caller(call_fn)("hub.users.get", user_id="me")
+    return f"{me['username']}~{ref}"
+
+
+def project_list(
+    *, q: Optional[str] = None, limit: Optional[int] = None, call_fn=None
+) -> list[dict]:
+    """Projects the caller owns or collaborates on (every page, newest first).
+
+    Args:
+        q: Optional name fragment.
+        limit: Maximum number of projects (``None`` = all).
+        call_fn: Test seam, ``(operation_id, **params) -> list``.
+    """
+    if call_fn is not None:
+        return call_fn("hub.projects.list", q=q, limit=limit)
+    return _v1.call_all("hub.projects.list", q=q, limit=limit)
+
+
+def project_get(ref: str, *, call_fn=None) -> dict:
+    """One project by ``owner/slug``, bare slug or ``prj_<uid>``."""
+    call = _caller(call_fn)
+    return call("hub.projects.get", project_id=project_id(ref, call_fn=call_fn))
 
 
 def project_create(
     name: str,
     description: str = "",
-    template: str = "scitex_minimal",
+    template: Optional[str] = None,
     *,
+    visibility: str = "private",
     category: str = "project",
     app_category: str | None = None,
-    request_fn=None,
+    call_fn=None,
 ) -> dict:
-    """Create a new SciTeX Hub project.
+    """Create a new SciTeX Hub project (``hub.projects.create``).
 
     Args:
         name: Project name. When ``category="app"`` and the name does not
             already end with ``_app``, the suffix is appended automatically
-            (operator-12845 convention) before the server call.
+            before the server call.
         description: Optional description.
-        template: Template ID (default: scitex_minimal).
-        category: Top-level project category. One of
-            :data:`PROJECT_CATEGORIES`. ``"app"`` marks the new project as
-            an app plugin (sets ``is_app=True`` server-side) — does NOT
-            submit it to the registry; that's a separate
-            :mod:`scitex_hub.appmaker` ``publish`` call.
-        app_category: Optional app sub-category (writing, visualization,
-            data, analysis, reference, utility, other). Only used when
-            ``category="app"``; ignored otherwise. The sub-category can
-            also be left blank at create time and filled in at
-            ``app submit`` time.
-        request_fn: Optional dependency-injection seam for the HTTP
-            transport. Defaults to the module-level
-            :func:`_make_request`. Tests inject a hand-rolled fake to
-            avoid talking to a live server; production callers leave
-            this argument unset.
+        template: Not supported by the API: a project created here starts
+            empty. Passing a template raises ``ValueError`` (choose one on the
+            web page instead) rather than silently ignoring it.
+        visibility: ``"private"`` (default) or ``"public"``.
+        category: One of :data:`PROJECT_CATEGORIES`. ``"app"`` marks the new
+            project as an app plugin (``is_app=True``) — it does NOT submit it
+            to the registry; that is :mod:`scitex_hub.appmaker` ``publish``.
+        app_category: Optional app sub-category; only with ``category="app"``.
+        call_fn: Test seam, ``(operation_id, **params) -> dict``.
 
     Returns:
-        Dict with success, project_id, slug, url, is_app, app_category.
+        The created project (``id``, ``handle``, ``uid``, ``name``,
+        ``web_url``, ...).
 
     Raises:
-        ValueError: ``category`` not in :data:`PROJECT_CATEGORIES`.
-        RuntimeError: Server-side rejection (name conflict, validation, etc.).
+        ValueError: invalid ``category``/``app_category``/name or a template.
+        HubApiError: the server refused (name taken, quota, auth...).
     """
     if category not in PROJECT_CATEGORIES:
         raise ValueError(
             f"category must be one of {PROJECT_CATEGORIES!r}, got {category!r}"
         )
-
+    if template:
+        raise ValueError(
+            "templates are not available through the API; the project is "
+            "created empty (choose a template on the web page instead)"
+        )
     is_app = category == "app"
     if is_app:
         name = _apply_app_suffix(name)
@@ -111,56 +159,105 @@ def project_create(
         raise ValueError(
             f"app_category is only valid when category='app'; got category={category!r}"
         )
+    _require_valid_name(name)
 
-    payload: dict[str, object] = {
+    params: dict[str, object] = {
         "name": name,
         "description": description,
-        "template": template,
-        "is_app": is_app,
+        "visibility": visibility,
     }
-    if is_app and app_category:
-        payload["app_category"] = app_category
-
-    do_request = request_fn if request_fn is not None else _make_request
-    result = do_request("POST", "/api/v1/projects/create/", data=payload)
-    if result.get("success"):
-        return result
-    raise RuntimeError(result.get("error", "Failed to create project"))
+    if is_app:
+        params["is_app"] = True
+        if app_category:
+            params["app_category"] = app_category
+    return _caller(call_fn)("hub.projects.create", **params)
 
 
-def project_delete(slug: str) -> bool:
-    """Delete a project by slug.
+def project_update(
+    ref: str,
+    *,
+    description: Optional[str] = None,
+    visibility: Optional[str] = None,
+    call_fn=None,
+) -> dict:
+    """Change a project's description and/or visibility (``hub.projects.update``)."""
+    params = {
+        k: v
+        for k, v in (("description", description), ("visibility", visibility))
+        if v is not None
+    }
+    if not params:
+        raise ValueError("nothing to update: pass description and/or visibility")
+    pid = project_id(ref, call_fn=call_fn)
+    return _caller(call_fn)("hub.projects.update", project_id=pid, **params)
 
-    Args:
-        slug: Project slug (URL-safe name).
 
-    Returns:
-        True if deleted successfully.
-    """
-    result = _make_request("DELETE", f"/api/v1/projects/{slug}/")
-    if result.get("success"):
-        return True
-    raise RuntimeError(result.get("error", "Failed to delete project"))
-
-
-def project_rename(slug: str, new_name: str) -> dict:
-    """Rename a project.
-
-    Args:
-        slug: Current project slug.
-        new_name: New project name.
+def project_delete(ref: str, *, call_fn=None) -> bool:
+    """Delete a project (owner only), confirming with its ``owner/slug`` handle.
 
     Returns:
-        Dict with updated project info.
+        True once the server has deleted it.
     """
-    result = _make_request(
-        "POST",
-        f"/api/v1/projects/{slug}/rename/",
-        data={"name": new_name},
+    call = _caller(call_fn)
+    project = project_get(ref, call_fn=call_fn)
+    call("hub.projects.delete", project_id=project["id"], confirm=project["handle"])
+    return True
+
+
+def project_reset(ref: str, *, dry_run: bool = False, call_fn=None) -> dict:
+    """Return a project to its initial state (``hub.projects.reset``).
+
+    Files go back to the first commit as one new commit (history is kept),
+    untracked app outputs are deleted and the AI pane starts a new
+    conversation. Only on deployments with ``SCITEX_HUB_PROJECT_RESET_ENABLED``
+    (404 elsewhere); owner or staff. ``dry_run=True`` changes nothing and
+    returns what a reset would do (``confirm_text`` included).
+    """
+    call = _caller(call_fn)
+    project = project_get(ref, call_fn=call_fn)
+    if dry_run:
+        return call("hub.projects.reset", project=project["handle"], dry_run=True)
+    return call(
+        "hub.projects.reset", project=project["handle"], confirm=project["handle"]
     )
-    if result.get("success"):
-        return result
-    raise RuntimeError(result.get("error", "Failed to rename project"))
 
+
+def project_rename(slug: str, new_name: str, *, call_fn=None) -> dict:
+    """Rename a project (``hub.projects.rename``), confirming with its handle.
+
+    The URL name, the Gitea repository and the project directory move
+    together (all or nothing) and the old URL redirects. Owner or staff.
+
+    Returns:
+        The renamed project (``handle``, ``web_url``, ``old_slug`` ...).
+
+    Raises:
+        ValueError: ``new_name`` is not a valid project name.
+    """
+    _require_valid_name(new_name)
+    call = _caller(call_fn)
+    project = project_get(slug, call_fn=call_fn)
+    return call(
+        "hub.projects.rename",
+        project_id=project["id"],
+        name=new_name,
+        confirm=project["handle"],
+    )
+
+
+__all__ = [
+    "APP_NAME_SUFFIX",
+    "PROJECT_CATEGORIES",
+    "project_create",
+    "project_delete",
+    "project_get",
+    "project_id",
+    "project_list",
+    "project_rename",
+    "project_reset",
+    "project_update",
+    "suggest_project_name",
+    "validate_project_name",
+]
 
 # EOF
