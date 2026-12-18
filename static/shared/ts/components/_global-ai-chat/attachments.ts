@@ -69,6 +69,19 @@ function chipsHost(input: HTMLElement): HTMLElement {
 export function renderAttachmentChips(input: HTMLElement): HTMLElement {
   const doc = input.ownerDocument;
   const host = chipsHost(input);
+
+  function refreshAfterRemoval(event: MouseEvent): void {
+    // Preserve keyboard position across replaceChildren. A pointer tap
+    // should not open the on-screen keyboard after the last removal.
+    const index = event.detail === 0 && event.currentTarget === doc.activeElement
+      ? Array.from(host.querySelectorAll("button")).indexOf(doc.activeElement as HTMLButtonElement)
+      : -1;
+    renderAttachmentChips(input);
+    if (index < 0) return;
+    const buttons = host.querySelectorAll("button");
+    (buttons[Math.min(index, buttons.length - 1)] ?? input).focus();
+  }
+
   host.replaceChildren(
     ...pending.map((path) => {
       const chip = doc.createElement("span");
@@ -83,9 +96,9 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
       remove.setAttribute("aria-label", doc.documentElement.lang.startsWith("ja")
         ? `${chip.title} の添付を解除` : `Remove attachment ${chip.title}`);
       remove.textContent = "×";
-      remove.addEventListener("click", () => {
+      remove.addEventListener("click", (event) => {
         pending = pending.filter((p) => p !== path);
-        renderAttachmentChips(input);
+        refreshAfterRemoval(event);
       });
       chip.appendChild(remove);
       return chip;
@@ -113,9 +126,9 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
     remove.className = "stx-shell-ai-attach-remove";
     remove.setAttribute("aria-label", ja ? `${item} の添付を解除` : `Remove attachment ${item}`);
     remove.textContent = "×";
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", (event) => {
       uploads.delete(upload);
-      renderAttachmentChips(input);
+      refreshAfterRemoval(event);
     });
     chip.append(remove);
     host.append(chip);

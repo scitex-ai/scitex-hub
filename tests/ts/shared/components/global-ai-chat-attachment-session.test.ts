@@ -138,3 +138,36 @@ it("keeps the remove control separate from long filenames and identifies its fil
   }
   expect(pendingAttachments()).toEqual(paths.filter((_, i) => ![11, 0, 5].includes(i)));
 });
+
+it("keeps keyboard removal on the next file, previous file, then draft", () => {
+  const input = document.createElement("textarea");
+  input.value = "draft";
+  document.body.append(input);
+  addAttachments(["/mock/a.csv", "/mock/b.csv", "/mock/c.csv"], input);
+  const button = (name: string) =>
+    document.querySelector<HTMLButtonElement>(`[title="${name}.csv"] button`)!;
+  button("b").focus();
+  button("b").click();
+  expect(document.activeElement).toBe(button("c"));
+  button("c").click();
+  expect(document.activeElement).toBe(button("a"));
+  button("a").click();
+  expect(document.activeElement).toBe(input);
+  expect(input.value).toBe("draft");
+});
+
+it("returns from failed and in-flight removals without focusing on pointer taps", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const finish = beginUpload(input, ["a.csv"]);
+  beginUpload(input, ["b.csv"]);
+  finish([]);
+  const failed = document.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+  failed.focus();
+  failed.click();
+  const uploading = document.querySelector<HTMLButtonElement>('[role="status"] button')!;
+  expect(document.activeElement).toBe(uploading);
+  uploading.dispatchEvent(new MouseEvent("click", { detail: 1, bubbles: true }));
+  expect(document.activeElement).not.toBe(input);
+  expect(hasUnresolvedUploads()).toBe(false);
+});
