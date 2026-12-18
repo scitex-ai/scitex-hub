@@ -18,7 +18,14 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
      {% if current_project %} data-project-id="{{ current_project.id }}" data-project-slug="{{ current_project.slug }}" data-username="{{ current_project.owner.username }}" {% endif %}
      {% if project_tree_ui %} data-read-only="{% if project_tree_can_write %}false{% else %}true{% endif %}" {% endif %}
      {% if tree_focus_path %} data-focus-path="{{ tree_focus_path }}" {% endif %}
-     {% if tree_open_file %} data-open-file="{{ tree_open_file }}" {% endif %}>
+     {% if tree_open_file %} data-open-file="{{ tree_open_file }}" {% endif %}
+     data-msg-confirm-delete-one="{% trans 'Delete “{name}”?' %}"
+     data-msg-confirm-delete-many="{% trans 'Delete {count} items?' %}"
+     data-msg-confirm-delete-note="{% trans "Committed files can be restored from the project's Git history." %}"
+     data-msg-new-file="{% trans 'New file' %}"
+     data-msg-new-folder="{% trans 'New folder' %}"
+     data-msg-rename="{% trans 'Rename' %}"
+     data-msg-delete="{% trans 'Delete' %}">
 </div>
 {% if project_tree_ui and current_project and project_tree_is_empty %}
     <div class="ws-tree-empty" data-tree-empty>

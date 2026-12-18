@@ -39,6 +39,10 @@
             <h2>
                 <i class="fas fa-flag-checkered"></i> {% trans "Start here" %}
             </h2>
+            <p>
+                {% trans "The whole path, from sign-up to your first API call:" %}
+                <a href="{% url 'docs_app:index' %}#golden-path">{% trans "Golden path" %}</a>
+            </p>
             <ol>
                 <li>
                     <a href="{% url 'project_create' %}">{% trans "Create a project" %}</a>

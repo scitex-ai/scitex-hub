@@ -87,10 +87,7 @@ def user_volumes(request) -> list[dict]:
     ]
 
     from apps.workspace.console_app.models import ComputeIdentity
-    from apps.workspace.console_app.services.compute_user import (
-        COMPUTE_NODES,
-        compute_home,
-    )
+    from apps.workspace.console_app.services.compute_user import compute_home
 
     identity = ComputeIdentity.objects.filter(user=user).first()
     if identity is not None:
@@ -98,10 +95,12 @@ def user_volumes(request) -> list[dict]:
             {
                 "key": "compute-home",
                 "label": _("Compute home"),
-                "path": str(compute_home(identity.username)),
-                "machine": ", ".join(COMPUTE_NODES),
+                "path": str(compute_home(identity.uid)),
+                # Named by tier, never by device or node: whatever a leaf
+                # shows from here is user-facing.
+                "machine": _("SciTeX compute"),
                 "tier": "cool",
-                "connection": _("NAS share mounted at /storage/cool on every compute node"),
+                "connection": _("Cool-tier storage, available on every compute node"),
             }
         )
     return volumes

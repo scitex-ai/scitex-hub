@@ -235,6 +235,48 @@ pytest tests/ui/ -n 8         # 8 browser instances
 npm run test:run
 ```
 
+### Database (one throwaway PostgreSQL per run)
+
+Nothing to set up and nothing to start. The suite's plugin
+([`_test_postgres.py`](_test_postgres.py), loaded by `-p tests._test_postgres`
+in pyproject's `addopts`) gives every run its own database:
+
+- **Server.** The first test process (the xdist controller, or the only
+  process) starts a private PostgreSQL: `initdb` + `pg_ctl` in a temporary
+  directory, on a free `127.0.0.1` port with trust authentication and no
+  fsync. Without PostgreSQL binaries it starts a `postgres:16` container on a
+  random loopback port instead. xdist workers reuse it through the
+  environment. It is stopped and deleted when the run ends; a server left by
+  a killed run is reaped by the next run on the same host.
+- **Names.** The Django test database is `test_scitex_hub_<run id>`, plus
+  pytest-django's `_gw<N>` on each xdist worker, so runs, workers and agents
+  never share one. `SCITEX_STORE_DSN` points at the same server, so store
+  tests create their schemas there.
+- **Never a shared database.** The suite overrides `SCITEX_HUB_DB_*_DEV`
+  and `SCITEX_STORE_DSN` from your shell or `SECRET/.env.dev`; it cannot
+  reach the dev, production or fleet databases. If no server can be
+  started, database tests fail with "connection refused" (and a warning
+  says why); they never fall back to another database.
+- **Other settings.** The variables settings_dev requires and CI sets
+  (`SCITEX_HUB_DJANGO_SECRET_KEY`, random per run; `SCITEX_HUB_GITEA_SSH_PORT_DEV`;
+  `SCITEX_HUB_GITEA_TOKEN_DEV`; `SCITEX_HUB_TEST_MODE`) get the same values
+  when unset. A value you export wins.
+- **CI.** Workflows set `SCITEX_HUB_TEST_POSTGRES=external`, which uses the
+  job's own service container named by `SCITEX_HUB_DB_*_DEV`, with the same
+  per-run, per-worker names. Use `external` only for a server that exists
+  for that run alone.
+- **Credentials.** None are needed: the throwaway server trusts loopback,
+  and CI's service-container password exists only inside the job. A test
+  that ever needs a real external database takes its credential from the
+  keeper (scitex-security), never from code, config files or logs.
+
+Two runs in parallel (another worktree, another agent) do not interact:
+
+```bash
+/abs/path/.venv/bin/python -m pytest tests/apps/auth_app/ -n 4 &
+/abs/path/.venv/bin/python -m pytest tests/apps/llm_app/ -n 4 &
+```
+
 ---
 
 ## Writing Tests
@@ -670,10 +712,12 @@ npm run build
 ```
 
 ### Database tests failing
-```bash
-# Ensure migrations are applied
-make ENV=dev migrate
-```
+Database tests run against the run's own throwaway PostgreSQL (see
+[Database](#database-one-throwaway-postgresql-per-run)); pytest-django applies
+the migrations to it. "connection refused" means no server could be started,
+and the warning at the top of the run names the reason. Install the
+PostgreSQL server binaries (`initdb`, `pg_ctl`; e.g. `apt install
+postgresql`) or Docker. Do not point the suite at another database.
 
 ### UI tests timing out
 ```bash

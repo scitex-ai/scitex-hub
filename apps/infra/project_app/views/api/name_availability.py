@@ -37,22 +37,15 @@ def api_check_name_availability(request):
     Enforces strict 1:1 mapping: Local ↔ Django ↔ Gitea
     A name is only available if it's free in BOTH Django AND Gitea.
     """
-    name = request.GET.get("name", "").strip()
+    name = request.GET.get("name", "")
     project_type = request.GET.get("project_type", "local").strip()
 
     if not name:
         return JsonResponse({"available": False, "message": "Project name is required"})
 
-    # Validate name using scitex.project validator
-    try:
-        from scitex.project import validate_name
-
-        is_valid, error = validate_name(name)
-        if not is_valid:
-            return JsonResponse({"available": False, "message": error})
-    except ImportError:
-        # Fallback to basic validation if scitex.project not available
-        pass
+    valid, error = Project.validate_repository_name(name)
+    if not valid:
+        return JsonResponse({"available": False, "message": error})
 
     # Check 1: Django database (name must be unique per user)
     exists_in_django = Project.objects.filter(name=name, owner=request.user).exists()
@@ -88,7 +81,7 @@ def api_check_name_availability(request):
                         }
                     )
             except GiteaAPIError as e:
-                if "404" in str(e) or "not found" in str(e).lower():
+                if e.status_code == 404 or "404" in str(e):
                     pass  # Continue, name is available
                 else:
                     logger.warning(f"Gitea check failed for {name}: {e}")
@@ -96,6 +89,24 @@ def api_check_name_availability(request):
         except Exception as e:
             logger.warning(f"Gitea availability check failed: {e}")
             pass  # Continue, assume available
+
+        # Check 3: the working tree. A folder no project owns -- what a failed
+        # creation used to leave -- does not block the name: creating moves it
+        # aside first (project_creation.find_leftover / move_leftover_aside).
+        # Say so, rather than call the name simply free (hub#1274).
+        from ...services.project_creation import find_leftover
+
+        if find_leftover(request.user, slug) is not None:
+            return JsonResponse(
+                {
+                    "available": True,
+                    "leftover": True,
+                    "message": (
+                        f'"{name}" is available. Files left by an earlier '
+                        "unfinished attempt will be moved aside when you create it."
+                    ),
+                }
+            )
 
     return JsonResponse({"available": True, "message": f'"{name}" is available'})
 

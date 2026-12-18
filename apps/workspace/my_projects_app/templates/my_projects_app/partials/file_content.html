@@ -4,7 +4,7 @@ Displays file content within the Hub pane without navigating away.
 {% endcomment %}
 {% if breadcrumbs %}
     <nav class="hub-breadcrumb" aria-label="File path">
-        <a href="#" class="hub-breadcrumb-link" data-hub-path="">{{ project.slug }}</a>
+        {% include 'my_projects_app/partials/project_breadcrumb_root.html' %}
         {% for crumb in breadcrumbs %}
             <span class="hub-breadcrumb-sep">/</span>
             {% if crumb.is_last %}
@@ -33,7 +33,7 @@ Displays file content within the Hub pane without navigating away.
                         class="hub-file-pdf"></iframe>
             </div>
         {% elif render_type == "markdown" and file_html %}
-            <div class="markdown-body hub-file-markdown">{{ file_html|safe }}</div>
+            <div class="markdown-body hub-file-markdown">{{ file_html }}</div>
         {% elif render_type == "code" or render_type == "text" %}
             <div class="hub-file-code-wrap">
                 <pre><code {% if language %}class="language-{{ language }}"{% endif %}>{{ file_content }}</code></pre>

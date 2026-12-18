@@ -6,6 +6,13 @@
     <div class="api-highlight-box">
         <strong>No authentication required!</strong> This API is rate-limited but freely accessible for programmatic literature search.
     </div>
+    <div class="api-highlight-box">
+        <strong>Deprecated.</strong> Use <code>GET /api/v1/scholar/papers?q=...</code> (MCP tool
+        <code>scholar_papers_list</code>): the same search in the versioned <code>data</code> envelope with
+        cursor pages, also open without a key. BibTeX enrichment is
+        <code>POST /api/v1/scholar/bibtex-entries/enrich</code> (MCP tool <code>scholar_bibtex_entries_enrich</code>).
+        This endpoint answers until its announced sunset.
+    </div>
     <p>
         Search across multiple academic databases (PubMed, arXiv, Semantic Scholar, CrossRef, OpenAlex) with a single request.
     </p>

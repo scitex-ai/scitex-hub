@@ -102,7 +102,7 @@ class AnonymousPortProxySSRFTests(TestCase):
         )
         self.project = Project.objects.create(
             owner=self.owner,
-            name="Public Project",
+            name="public-project",
             slug="public-project",
             visibility="public",
         )

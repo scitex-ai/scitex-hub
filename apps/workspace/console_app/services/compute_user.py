@@ -13,7 +13,16 @@ import re
 import shlex
 from pathlib import Path
 
-COMPUTE_UID_BASE = int(os.environ.get("SCITEX_HUB_COMPUTE_UID_BASE", "20000"))
+# Dedicated range for compute uids (gid == uid). The host helper's
+# uid_min/uid_max must cover it, and nothing else on the host may live in it.
+COMPUTE_UID_MIN = int(
+    os.environ.get("SCITEX_HUB_COMPUTE_UID_MIN")
+    or os.environ.get("SCITEX_HUB_COMPUTE_UID_BASE")
+    or "20000"
+)
+COMPUTE_UID_MAX = int(os.environ.get("SCITEX_HUB_COMPUTE_UID_MAX") or "59999")
+#: Deprecated name of COMPUTE_UID_MIN.
+COMPUTE_UID_BASE = COMPUTE_UID_MIN
 COMPUTE_HOME_ROOT = Path(
     os.environ.get("SCITEX_HUB_COMPUTE_HOME_ROOT", "/storage/cool/users")
 )
@@ -50,8 +59,13 @@ def broker_is_root() -> bool:
     return os.geteuid() == 0
 
 
-def compute_home(username: str) -> Path:
-    return COMPUTE_HOME_ROOT / validate_posix_username(username)
+def compute_home(uid: int) -> Path:
+    """The private home of compute uid ``uid``, keyed by the account, never by a
+    hub username (a username can be signed up again after deletion; a uid is
+    never issued twice)."""
+    if isinstance(uid, bool) or not isinstance(uid, int) or uid < COMPUTE_UID_MIN:
+        raise ValueError(f"{uid!r} is not a hub compute uid")
+    return COMPUTE_HOME_ROOT / f"scitex-u{uid}"
 
 
 def job_scratch_dir(username: str, allocation_id: str) -> Path:
@@ -70,17 +84,26 @@ def with_sbatch_identity(
     return [cmd[0], f"--uid={uid}", f"--gid={gid}", *cmd[1:]]
 
 
-def as_compute_user(cmd: list[str], uid: int | None, gid: int | None) -> list[str]:
-    """Drop to the user's uid/gid right before ``apptainer`` inside an srun step.
+def as_compute_user(
+    cmd: list[str], uid: int | None, gid: int | None, home: Path | None = None
+) -> list[str]:
+    """Run an ``srun --overlap`` attach to the user's job AS the job's owner.
 
-    ``srun --overlap`` from root runs the step as root, and apptainer
-    instances are per-uid, so the shell must run as the job's owner.
+    The privilege drop happens before ``srun``: SLURM refuses a step that root
+    creates in another user's job, and the step (and apptainer, whose
+    instances are per uid) must run as the owner anyway. ``HOME`` is the
+    private compute home the job started the instance with; the step starts
+    there instead of in the broker's directory.
     """
     if uid is None or gid is None or "apptainer" not in cmd:
         return list(cmd)
-    i = cmd.index("apptainer")
     drop = ["setpriv", f"--reuid={uid}", f"--regid={gid}", "--clear-groups"]
-    return [*cmd[:i], *drop, *cmd[i:]]
+    if home is None:
+        return [*drop, *cmd]
+    cmd = list(cmd)
+    if cmd and cmd[0] == "srun":
+        cmd = [cmd[0], f"--chdir={home}", *cmd[1:]]
+    return [*drop, "env", f"HOME={home}", *cmd]
 
 
 def instance_bind_sources(script: str) -> list[str]:
@@ -104,9 +127,9 @@ def is_within(path: str, root: Path) -> bool:
         return False
 
 
-def foreign_user_data_binds(script: str, username: str) -> list[str]:
-    """Bind sources under the shared users root that are not this user's home."""
-    home = compute_home(username)
+def foreign_user_data_binds(script: str, uid: int) -> list[str]:
+    """Bind sources under the shared users root that are not this uid's home."""
+    home = compute_home(uid)
     return [
         src
         for src in instance_bind_sources(script)
@@ -125,22 +148,52 @@ def wrap_script_with_scratch(script: str, scratch_dir: Path) -> str:
     return script.replace("set -e\n", "set -e\n" + setup, 1)
 
 
+def wrap_script_with_dirs(script: str, dirs: list[Path], home: Path | None = None) -> str:
+    """Point HOME at the private compute home and create the user's own bind
+    sources (as the job's uid) before the instance starts.
+
+    The compute account has no home of its own (``/nonexistent``), and
+    apptainer keeps its instance state under ``$HOME``; it also refuses a bind
+    whose source is missing. Only paths inside the private home are created.
+    """
+    lines = f"export HOME={shlex.quote(str(home))}\n" if home is not None else ""
+    lines += "".join(f"mkdir -p -m 700 -- {shlex.quote(str(d))}\n" for d in dirs)
+    return script.replace("set -e\n", "set -e\n" + lines, 1) if lines else script
+
+
 def provision_commands(
     username: str, uid: int, gid: int, nodes: list[str] | None = None
 ) -> list[list[str]]:
-    """argv lists that create the account on every node plus its SLURM association."""
+    """argv lists that create the compute account on every node, plus its home.
+
+    Least privilege, the same account the host helper creates: ``scitex-u<uid>``,
+    no login shell, locked password, no home but the private compute home, no
+    supplementary group, the hub user recorded in the comment. A uid or gid
+    already held by anything else stops the script (fail closed); it never
+    adopts an existing account. No SLURM association is created: the hosts do
+    not enforce associations, and none is needed to run a job.
+    """
     validate_posix_username(username)
-    home = str(compute_home(username))
+    if uid != gid:
+        raise ValueError("a compute account's gid must equal its uid")
+    name = f"scitex-u{uid}"
+    home = shlex.quote(str(compute_home(uid)))
+    comment = f"scitex-hub compute uid ({username})"
+    expected = shlex.quote(f"{name}:{comment}")
     node_script = (
-        f"getent group {username} >/dev/null || sudo groupadd -g {gid} {username}; "
-        f"getent passwd {username} >/dev/null || sudo useradd -u {uid} -g {gid} "
-        f"-d {shlex.quote(home)} -M -s /bin/bash {username}"
+        "set -e; "
+        f"u=$(getent passwd {uid} | cut -d: -f1,5); "
+        f"if [ -n \"$u\" ] && [ \"$u\" != {expected} ]; "
+        f"then echo \"uid {uid} is taken: $u\" >&2; exit 3; fi; "
+        f"g=$(getent group {gid} | cut -d: -f1); "
+        f"if [ -n \"$g\" ] && [ \"$g\" != {name} ]; "
+        f"then echo \"gid {gid} is taken: $g\" >&2; exit 3; fi; "
+        f"[ -n \"$g\" ] || sudo groupadd --system -g {gid} {name}; "
+        f"[ -n \"$u\" ] || sudo useradd --system -u {uid} -g {gid} -M "
+        f"-d /nonexistent -s /usr/sbin/nologin -c {shlex.quote(comment)} {name}; "
+        f"sudo passwd -l {name} >/dev/null"
     )
     cmds = [["ssh", node, node_script] for node in (nodes or COMPUTE_NODES)]
-    home_script = (
-        f"sudo install -d -m 700 -o {uid} -g {gid} {shlex.quote(home)}; "
-        f"sudo sacctmgr -i add user {username} DefaultAccount={COMPUTE_SLURM_ACCOUNT}"
-    )
     controller = (nodes or COMPUTE_NODES)[0]
-    cmds.append(["ssh", controller, home_script])
+    cmds.append(["ssh", controller, f"sudo install -d -m 700 -o {uid} -g {gid} {home}"])
     return cmds

@@ -26,10 +26,19 @@ API_DOC_SECTIONS = {
         "title": "Interfaces and providers",
         "template": "public_app/pages/api-docs-partials/interfaces.html",
         "visibility": "public",
+        "verified": True,
         "subsections": [
-            {"id": "interface-architecture", "title": "Shared architecture", "emoji": "🧩"},
+            {
+                "id": "interface-architecture",
+                "title": "Shared architecture",
+                "emoji": "🧩",
+            },
             {"id": "interface-discovery", "title": "Discovery", "emoji": "🔎"},
-            {"id": "installed-providers", "title": "Installed providers", "emoji": "📦"},
+            {
+                "id": "installed-providers",
+                "title": "Installed providers",
+                "emoji": "📦",
+            },
         ],
     },
     "getting-started": {
@@ -38,12 +47,15 @@ API_DOC_SECTIONS = {
         "title": "🚀 Getting Started",
         "template": "public_app/pages/api-docs-partials/getting-started.html",
         "visibility": "public",
+        # Every curl example on this page is executed by
+        # tests/apps/public_app/test_web_api_getting_started.py.
+        "verified": True,
         "subsections": [
-            {"id": "introduction", "title": "Introduction", "emoji": "📖"},
-            {"id": "authentication", "title": "Authentication", "emoji": "🔐"},
-            {"id": "quickstart", "title": "Quick Start", "emoji": "⚡"},
-            {"id": "errors", "title": "Error Handling", "emoji": "⚠️"},
-            {"id": "rate-limits", "title": "Rate Limits", "emoji": "🚦"},
+            {"id": "create-key", "title": "1. Create an API key", "emoji": "🔑"},
+            {"id": "first-call", "title": "2. Check the key", "emoji": "👤"},
+            {"id": "domain-call", "title": "3. Search papers", "emoji": "🔍"},
+            {"id": "mcp", "title": "4. Connect over MCP", "emoji": "🤖"},
+            {"id": "errors", "title": "Errors", "emoji": "⚠️"},
         ],
     },
     "scholar-api": {
@@ -149,8 +161,8 @@ API_DOC_SECTIONS = {
 
 # Order of sections in navigation
 API_DOC_SECTION_ORDER = [
-    "interfaces",
     "getting-started",
+    "interfaces",
     "scholar-api",
     "plot-api",
     "stats-api",
@@ -160,8 +172,9 @@ API_DOC_SECTION_ORDER = [
     "resources",
 ]
 
-# Default section (landing page)
-API_DOC_DEFAULT_SECTION = "interfaces"
+# Default section (landing page): what an API customer needs first. The
+# provider reference (``interfaces``) is rendered below it on the landing.
+API_DOC_DEFAULT_SECTION = "getting-started"
 
 
 def get_section(section_key: str) -> dict | None:

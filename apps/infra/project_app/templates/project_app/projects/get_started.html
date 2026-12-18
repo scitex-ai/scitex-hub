@@ -1,0 +1,34 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{% comment %}
+Where a freshly created project lands (UX audit M2): the project's name and
+its next steps. The panel is the shared onboarding partial, so it matches the
+home "Continue with <project>" card. While the creation's last step still runs
+(project_setup_background) the page says so and reloads itself.
+{% endcomment %}
+{% block head_extra %}
+    {% if preparing %}<meta http-equiv="refresh" content="{{ reload_after_seconds }}" />{% endif %}
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'shared/css/components/first-login-welcome.css' %}?v={{ build_id }}" />
+    {% if preparing %}
+        <link rel="stylesheet" href="{% static 'project_app/css/create_progress.css' %}?v={{ build_id }}" />
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% include "onboarding/project_next_steps.html" with surface="get-started" %}
+    {% if preparing %}
+        <div class="container">
+            <div class="create-progress"
+                 data-project-preparing="{{ project.slug }}"
+                 role="status"
+                 aria-live="polite">
+                <span class="create-progress-spinner" aria-hidden="true"></span>
+                <div>
+                    <strong>{% trans "Almost ready…" %}</strong>
+                    <p>{% trans "Adding the example analysis. This page updates by itself." %}</p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

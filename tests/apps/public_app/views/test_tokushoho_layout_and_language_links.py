@@ -54,7 +54,7 @@ def test_english_page_links_to_the_authoritative_japanese_version(client):
 @pytest.mark.django_db
 @pytest.mark.parametrize("url_name", PAGES)
 def test_notes_are_a_full_width_detail_row_not_a_narrow_column(client, url_name):
-    """Six figure columns in the header; every detail cell spans all six."""
+    """Five figure columns in the header (USD only, no yen estimate, uid 443); every detail cell spans all five."""
     # Arrange
     table = _price_table(_html(client, url_name))
     header = re.search(r"<thead>.*?</thead>", table, re.S)
@@ -64,7 +64,7 @@ def test_notes_are_a_full_width_detail_row_not_a_narrow_column(client, url_name)
         re.findall(r'<td class="tokushoho-detail-cell" colspan="(\d+)"', table)
     )
     # Assert
-    assert (header_columns, detail_spans) == (6, {"6"})
+    assert (header_columns, detail_spans) == (5, {"5"})
 
 
 @pytest.mark.django_db

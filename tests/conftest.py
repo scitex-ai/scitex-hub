@@ -14,6 +14,7 @@ Provides:
 """
 
 import os
+import signal
 import subprocess
 import sys
 import sysconfig
@@ -78,10 +79,27 @@ Path(_log_dir).mkdir(parents=True, exist_ok=True)
 # Django settings
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.settings_dev")
 os.environ["DJANGO_LOG_LEVEL"] = "ERROR"
+# The hub error store (apps/infra/errors_app) stays OFF for the suite: tests
+# log expected errors, and its asynchronous writer would commit them outside
+# each test's rolled-back transaction, leaking rows between tests. The
+# error-store tests build their own handler with enabled=True.
+os.environ["SCITEX_HUB_ERRORS_STORE_ENABLED"] = "0"
 
 ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():
     load_dotenv(ENV_FILE)
+
+# The run's own PostgreSQL (tests/_test_postgres.py): a throwaway server and
+# per-run, per-worker database names. Normally already provided by the
+# `-p tests._test_postgres` plugin before Django read its settings; called
+# again (idempotent) for runs that clear addopts, and after load_dotenv so a
+# developer's .env.dev can never point the suite at a shared database.
+from tests._test_postgres import (  # noqa: E402
+    apply_to_django_settings,
+    provide_test_environment,
+)
+
+provide_test_environment()
 
 
 # Setup Django (handle missing dependencies gracefully)
@@ -89,6 +107,11 @@ try:
     import django
     from django.conf import settings
 
+    # Also set on the settings object: pytest-django may have loaded settings
+    # before the environment line above ran.
+    settings.ERRORS_STORE_ENABLED = False
+    # pytest-django may have read DATABASES before the variables were set.
+    apply_to_django_settings(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -204,6 +227,45 @@ def django_user_model():
     return get_user_model()
 
 
+@pytest.fixture(autouse=True)
+def _auth_guards_per_test(request):
+    """Failed sign-in counters get a namespace per test.
+
+    Failures in one test never lock out a sign-in in another; the throttle
+    itself stays active in every test.
+    """
+    if not DJANGO_AVAILABLE:
+        yield
+        return
+    from django.conf import settings
+    from django.test import override_settings
+
+    overrides = {
+        "LOGIN_THROTTLE": {
+            **getattr(settings, "LOGIN_THROTTLE", {}),
+            "namespace": request.node.nodeid,
+        }
+    }
+    with override_settings(**overrides):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_active_language():
+    """Each test starts in the default language.
+
+    A request through the test client activates its language in this thread
+    (LocaleMiddleware) and nothing puts it back, so a test that asked for a
+    Japanese page left later tests on the same xdist worker rendering
+    gettext() in Japanese ("$19.00 / 月"), depending on scheduling.
+    """
+    yield
+    if DJANGO_AVAILABLE:
+        from django.utils import translation
+
+        translation.deactivate()
+
+
 @pytest.fixture
 def create_test_user(django_user_model, new_user_data):
     """Create a test user in the database."""
@@ -304,6 +366,64 @@ def _assign_xdist_groups(items):
         path = str(getattr(item, "fspath", ""))
         serial = next((d for d in _SERIAL_DIRS if d in path), None)
         item.add_marker(pytest.mark.xdist_group(serial or path))
+
+
+# =============================================================================
+# Signal dispositions are per-process: never let one test change them for the
+# rest of its xdist worker
+# =============================================================================
+#
+# A test that left SIGPIPE at SIG_DFL (by building a terminal child env
+# in-process) made a later, unrelated socket write kill the whole worker, and
+# xdist's replacement of it stalled the job to its timeout (card
+# hub-ci-audit-test-70min-timeout-20261206). Restore after every test.
+
+_RESTORED_SIGNALS = tuple(
+    getattr(signal, name)
+    for name in ("SIGPIPE", "SIGCHLD", "SIGWINCH", "SIGTERM", "SIGINT", "SIGHUP")
+    if hasattr(signal, name)
+)
+
+
+@pytest.fixture(autouse=True)
+def _restore_signal_dispositions():
+    saved = {sig: signal.getsignal(sig) for sig in _RESTORED_SIGNALS}
+    yield
+    for sig, handler in saved.items():
+        if handler is not None and signal.getsignal(sig) != handler:
+            signal.signal(sig, handler)
+
+
+# =============================================================================
+# Hang watchdog (opt-in; tests/hang_watchdog.py says why)
+# =============================================================================
+
+
+def _import_litellm_once():
+    """Import LiteLLM at session start so a broken import fails the run.
+
+    A first ``import litellm`` that raises part-way leaves ``litellm._logging``
+    behind; later tests then fail with an unrelated-looking AttributeError
+    from LiteLLM's log filter, and the real error is never shown
+    (apps/infra/llm_app/litellm_import.py). Importing here, once per process
+    (xdist workers run this hook too), surfaces the real exception with its
+    traceback before any test runs. Environments without LiteLLM installed
+    (jobs that install only the dev extra) are left alone.
+    """
+    import importlib.util
+
+    if importlib.util.find_spec("litellm") is None:
+        return
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    import_litellm()
+
+
+def pytest_configure(config):
+    from tests.hang_watchdog import start_hang_watchdog
+
+    start_hang_watchdog()
+    _import_litellm_once()
 
 
 @pytest.hookimpl(tryfirst=True)

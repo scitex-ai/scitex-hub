@@ -53,7 +53,7 @@ RUN apk add --no-cache ca-certificates curl \
 # daemon version exactly, otherwise munge authentication fails.
 # This stage almost never changes (only on cluster SLURM upgrades).
 
-FROM python:3.11-slim-bookworm AS slurm-builder
+FROM python:3.12-slim-bookworm AS slurm-builder
 
 # Controller is slurmctld 23.11.4 on compute-01; a client newer than the
 # controller is unsupported. Override with --build-arg SLURM_VERSION=...
@@ -85,7 +85,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Used for container job submission on the NAS/HPC cluster.
 # Pre-built .deb — fast to install, rarely changes.
 
-FROM python:3.11-slim-bookworm AS apptainer-builder
+FROM python:3.12-slim-bookworm AS apptainer-builder
 
 ARG APPTAINER_VERSION=1.3.4
 
@@ -129,7 +129,7 @@ RUN chmod 755 /usr/local/bin/yq
 # cmake and a toolchain and the runtime stage deliberately carries neither.
 # Only /opt/whisper is copied forward.
 
-FROM python:3.11-slim-bookworm AS whisper-builder
+FROM python:3.12-slim-bookworm AS whisper-builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         cmake build-essential git wget ca-certificates \
@@ -194,7 +194,7 @@ RUN npm install -g @mermaid-js/mermaid-cli
 # Why uv instead of pip?
 #   10-50x faster resolution and install. Critical for Layer A/B rebuilds.
 
-FROM python:3.11-slim-bookworm AS python-builder
+FROM python:3.12-slim-bookworm AS python-builder
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -346,7 +346,12 @@ RUN --mount=type=cache,target=/root/.cache/ms-playwright \
 # ============================================
 # Cherry-picks from all builder stages. Only runtime deps, no compilers.
 
-FROM python:3.11-slim-bookworm AS runtime
+# Python 3.12 (2026-12-16): the series CI's pull-request suite runs on. On 3.11
+# the same pyproject resolved Django 5.2 while CI tested Django 6, and a notice
+# broadcast written against the Django 6 mail API failed for every production
+# recipient. Django itself is pinned exactly in Layer C0 below. Every builder
+# stage uses the same base so compiled site-packages match this interpreter.
+FROM python:3.12-slim-bookworm AS runtime
 COPY --from=storage-tools-builder /out/fclones /usr/local/bin/fclones
 
 LABEL maintainer="ywatanabe@scitex.ai"
@@ -370,6 +375,9 @@ WORKDIR /app
 # These are runtime-only (no -dev packages, no compilers).
 # Grouped by purpose for readability. This layer is large (~1GB with texlive)
 # but changes rarely — only when adding/removing system dependencies.
+# Writer's compile toolchain comes from the APT list the dev image installs too
+# (deployment/docker/writer-compile-tools.apt): one list, no dev/prod drift.
+COPY --chmod=644 deployment/docker/writer-compile-tools.apt /opt/scitex-image-contract/writer-compile-tools.apt
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # --- Process management ---
     tini \
@@ -379,7 +387,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     jq \
     git \
     gosu \
-    parallel \
     # Fast file finder (Storage page scan needs fd or fdfind on PATH)
     fd-find \
     rsync \
@@ -393,21 +400,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # --- PostgreSQL client library (runtime only, not libpq-dev) ---
     libpq5 \
     # --- LaTeX toolchain ---
-    # Full scientific LaTeX: base + extras + fonts + bibtex + science packages
-    texlive-latex-base \
-    texlive-latex-extra \
-    texlive-latex-recommended \
-    texlive-fonts-recommended \
-    texlive-fonts-extra \
-    texlive-bibtex-extra \
-    texlive-science \
-    texlive-pictures \
-    texlive-plain-generic \
-    texlive-publishers \
-    latexdiff \
-    latexmk \
-    ghostscript \
-    poppler-utils \
+    # Full scientific LaTeX (texlive-*, texcount, csv2latex, latexdiff,
+    # latexmk, parallel, ghostscript, poppler) is the shared
+    # writer-compile-tools.apt list, appended at the end of this install.
+    # Without texcount/csv2latex every editor compile on prod stopped at
+    # "Missing required tools" (2026-12-04). The smoke test below and
+    # tests/config/test_image_writer_tools.py keep the list in step with
+    # writer's own check_dependancy_commands.sh.
     # --- Image processing ---
     imagemagick \
     # --- OCR (scanned PDFs / figure text) ---
@@ -449,6 +448,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 \
     libpango-1.0-0 \
     libasound2 \
+    # --- Writer's compile toolchain, shared with docker_dev/Dockerfile ---
+    $(sed -e 's/#.*//' /opt/scitex-image-contract/writer-compile-tools.apt) \
     && rm -rf /var/lib/apt/lists/*
 
 # Microsoft core fonts (Arial, Times New Roman) for publication-quality figures
@@ -469,7 +470,7 @@ RUN sed -i 's/main/main contrib/g' /etc/apt/sources.list.d/debian.sources 2>/dev
 # Production image-only services must not let the application user replace the
 # dependency graph verified below. Keep packages root-owned; root-init grants
 # write access only when an explicit editable/development mode is selected.
-COPY --from=python-builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=python-builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=python-builder /usr/local/bin /usr/local/bin
 COPY --from=python-builder /root/.cache/ms-playwright* /root/.cache/
 
@@ -540,8 +541,11 @@ RUN useradd -m -u 1000 scitex && \
 # --- Pinned Python extras (rarely change, cache-friendly) ---
 # These are fixed-version PyPI packages with no dependency on app source code.
 # Placed before COPY . . so they stay cached across deploys.
+# daphne 4.2.3 (2026-12-16): the version releases 12 and 13 actually shipped.
+# The old ==4.1.2 here was below the pyproject floor (daphne>=4.2.2), so the
+# ".[all]" layer replaced it on every build and the pin described nothing.
 COPY --from=python-builder /usr/local/bin/uv /usr/local/bin/uv
-RUN uv pip install --system --no-cache daphne==4.1.2 psycopg2-binary
+RUN uv pip install --system --no-cache daphne==4.2.3 psycopg2-binary
 
 # Local file: npm dependencies require the release-matched sibling sources.
 # Install the complete frontend graph only after source and final Python wheels.
@@ -643,6 +647,10 @@ RUN python -c "from importlib.resources import files; p = files('scitex_hub').jo
 #   18 png + 56 csv + 1 npz), stackplot_ys.csv among them, and no member name
 #   containing a glob star, in the artifact this line installs.
 RUN uv pip install --system --no-cache \
+    # Django 6.0.11 (2026-12-16): the version CI's Python 3.12 suite resolves
+    # from the pyproject floor (Django>=5.2.11). Exact here so a release night
+    # cannot pick up a Django published minutes earlier. Bump deliberately.
+    "Django==6.0.11" \
     # 0.36.0 (2026-10-09): FigRecipe leaf-move pilot
     # (card hub-figrecipe-leaf-move-20261009). First release carrying the
     # leaf-owned SDK Django surface the hub adapter prefers:
@@ -651,8 +659,13 @@ RUN uv pip install --system --no-cache \
     # ==0.34.8 pin predates that surface, so any image built on it can only
     # ever serve the hub fallback. Pin stays exact per this file's convention.
     # 0.44.1 publishes the explicit native SDK project-jail capabilities.
-    "figrecipe==0.44.1" \
-    "scitex-io==0.2.3" \
+    # 0.49.1 requires scitex-sdk>=0.5.14 in its published wheel.
+    # 0.53.2 (2026-12-16, release 10): exact pin; figrecipe is no longer in
+    # the C1 blanket upgrade below, so this is the version the image ships.
+    "figrecipe==0.53.2" \
+    # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
+    # so the old ==0.2.3 anchor made this RUN unresolvable.
+    "scitex-io==0.7.2" \
     "scitex-stats==0.2.6" \
     "scitex-plt==0.24.0" \
     # scitex-writer 2.42.0 requires scitex-ui>=0.8.0. The C0 pin below was
@@ -688,14 +701,87 @@ RUN uv pip install --system --no-cache \
     # ensure_workspace + manuscript compile produced a 5-page PDF.
     # 2.43.6 (2026-09-17): PDF provenance names the code that ran and both
     # stamp writers share one template.
-    # 2.43.19 is the current qualified public plugin/section implementation.
-    "scitex-writer==2.43.19" \
+    # 2.43.19 was the qualified public plugin/section implementation.
+    # 2.45.2 (2026-11-27): mounted by the GENERIC plugin mount (hub-side
+    # writer wrapper retired); manifest declares mount_policy.requires_project.
+    # 2.49.7 (2026-12-04): editor compile renders claims from the project's own
+    # store (claims_store=); needs scitex-clew>=0.42.2 (pyproject floor).
+    # 2.49.8: its engine subprocesses get the same store via their own env.
+    # 2.49.9: public claims_store_scope() (Hub MCP tools on the caller's store).
+    # 2.49.10: compile refusals/failures are worded in the editor; annotations
+    # answer 200 [] instead of 500 when their store is unavailable.
+    # 2.49.12 (2026-12-05, scitex-writer PR #589): the flattener never pastes a
+    # file inside a brace group and collapses the legacy IfFileExists claims
+    # wrapper, so projects from older templates compile with registered claims.
+    # 2.49.13 (2026-12-05, scitex-writer PR #591): every compile entry point
+    # runs TeX through one confined runner (private working directory, paranoid
+    # file access, no shell escape, allow-listed environment).
+    # 2.49.14 (2026-12-06, scitex-writer PR #598): first compile without a
+    # claim store builds the PDF; "Link to source" registers a claim from the editor.
+    # 2.49.15 (scitex-writer PR #600): workspaces carry only the manuscript
+    # tree, not the writer repository; no absolute template links.
+    # 2.49.16 (scitex-writer PR #602): section previews load the claim macros
+    # (no "exit code 12" on a new project); Compile fits a narrow container and
+    # shows on phones.
+    # 2.49.17 (scitex-writer PR #604): page refusals are HTML pages; the
+    # preview cache follows the claim values; readable phone PDF.
+    # 2.49.18 (scitex-writer PR #607): JSON refusals kept for JSON clients.
+    # 2.49.19 (scitex-writer PR #610): an empty compilation log is one line,
+    # not 45% of the window (#608).
+    # 2.51.4 (2026-12-07): figure claims for any recorded figure; needs
+    # scitex-clew>=0.46.0 (pyproject floor).
+    # 2.51.19 (2026-12-13, release 9): stamps the correct version into PDFs on
+    # every compile path; its [all] extra asks for scitex-clew>=0.54.1.
+    # 2.51.20 (2026-12-13): section preview and Compile work for projects
+    # whose LaTeX styles lack the \noclaim macro (no "Undefined control
+    # sequence \noclaim").
+    # 2.52.8 (2026-12-16, release 10): its [all] extra asks for
+    # scitex-clew>=0.59.0 and scitex-scholar>=1.30.0 (citation check).
+    # 2.52.9 (2026-12-16, release 10, scitex-writer PR #715): figure and
+    # table thumbnails load under /apps/writer/ (the list returned the
+    # mounted path, which the client prefixed again -> 404).
+    # 2.53.1 (2026-12-17, release 14): Japanese compile path and the magazine
+    # layout profile (writer #718/#719); the wheel carries the article
+    # example's data and figure that 2.53.0's wheel lacked.
+    "scitex-writer==2.53.1" \
+    # Exact pins for the leaves the ".[all]" layer above resolves from a
+    # ">=" floor: without them an image built on a release night picks up
+    # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
+    # were being released while release 8 was built). Bump deliberately.
+    # Release 9 (2026-12-13): live-paper 0.5.36 and clew 0.55.0, the
+    # versions the dev hub's reader and the paper pipeline run.
+    # Release 10 (2026-12-16): live-paper 0.5.56, sdk 0.5.26, clew 0.63.1 (hosted tenants get every Clew store: citations, stamps, environments)
+    # (source-free claims follow their supports), scholar 1.31.1 (pyproject floor;
+    # writer 2.52.8 needs >=1.30.0).
+    "scitex-live-paper==0.5.57" \
+    # 0.5.25 (2026-12-16): URL-grammar checks and the catalogue grammar section.
+    # 0.5.26 (2026-12-16): the API client uses each operation's declared method.
+    "scitex-sdk==0.5.26" \
+    "scitex-clew[gui,graph]==0.63.1" \
+    "scitex-scholar==1.31.1" \
+    # django-allauth[mfa] (#1469 staff TOTP) pulls these; pinned to the versions verified on dev 2026-12-16.
+    "qrcode==8.2" \
+    "fido2==2.3.0" \
     # 0.7.1 (2026-09-03): clone_scitex_minimal returns CloneOutcome.failed(reason=...)
     # instead of a bare False, so a failed visitor reset records WHY it failed
     # (prod 2026-08-31: "the template reported NO reason"). Verified against the
     # published wheel: clone_template / clone_scitex_minimal /
     # clone_template_result / CloneOutcome all exported.
-    "scitex-template==0.7.1" \
+    # 0.7.4 (2026-12-04): the pyproject floor already asks for >=0.7.4; the
+    # stale ==0.7.1 pin failed test_dockerfile_pins_satisfy_declared_floors.
+    # 0.7.8 (2026-12-06): starter pipeline run at Minimal project creation.
+    # 0.7.13 (2026-12-17, release 14): a timed-out starter run keeps the tail
+    # of its output, so a stalled first-project run shows where it stopped.
+    "scitex-template==0.7.13" \
+    # 0.8.1 (2026-12-17, release 14): a session start no longer calls
+    # os.sync() (pyproject floor >=0.8.1, hub #1630). Exact here so the
+    # starter run's session code is the version the release was checked on.
+    "scitex-session==0.8.1" \
+    # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
+    # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
+    # 0.10.2 (2026-12-17, release 14): Grid Engine reports a qdel'd job as
+    # cancelled, not failed.
+    "scitex-hpc[all]==0.10.2" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
@@ -721,9 +807,10 @@ RUN uv pip install --system --no-cache \
 # bump the C0 pin deliberately per release, and the smoke test below
 # will fail the build if the wheel is broken again. scitex-template is
 # likewise excluded — it stays on the deliberate C0 pin (==0.6.8).
+# figrecipe is excluded too (release 10, 2026-12-16): its C0 pin is the
+# version the release is checked against, so it must not float here.
 #
 RUN uv pip install --system --no-cache --upgrade \
-    "figrecipe" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \
@@ -748,6 +835,13 @@ RUN python scripts/deploy/installed_runtime_roots.py \
     python scripts/deploy/installed_runtime_roots.py --verify-closure \
         /opt/scitex-image-contract/runtime-roots.manifest.json && \
     uv pip check --system
+
+# Resolve leaf system dependencies only after the final Python graph exists.
+ARG SCITEX_HUB_SYSTEM_DEPS_MODE=check
+COPY --chmod=644 deployment/docker/leaf-system-deps.apt scripts/deploy/install_image_system_deps.sh /opt/scitex-image-contract/
+RUN /bin/sh /opt/scitex-image-contract/install_image_system_deps.sh \
+    "$SCITEX_HUB_SYSTEM_DEPS_MODE" /opt/scitex-image-contract/leaf-system-deps.apt \
+    && rm -rf /var/lib/apt/lists/*
 
 # Bake the complete frontend closure after the final normal Python graph.
 # Source releases match installed versions; only verified wheel-owned SDK/LP
@@ -775,11 +869,21 @@ RUN find /opt/scitex-image-contract -type d -exec chmod 755 {} +
 # --------------------------------------------
 USER scitex
 RUN pdflatex --version && \
+    xelatex --version && \
     bibtex --version && \
     latexmk --version && \
     convert --version && \
     yq --version && \
     python --version && \
+    # scitex-writer's REQUIRED compile tools (check_dependancy_commands.sh):
+    # a missing one fails every editor compile, so it must fail the build.
+    # tests/config/test_image_writer_tools.py checks this list against the
+    # installed writer's own dependency check and the dev image's smoke test.
+    texcount --version && \
+    latexdiff --version && \
+    parallel --version && \
+    command -v xlsx2csv && \
+    command -v csv2latex && \
     # Tools/extract-pdf: poppler pulls the text layer and the embedded
     # figures; tesseract is what makes a SCANNED page readable at all.
     pdftotext -v && \
@@ -794,6 +898,31 @@ RUN pdflatex --version && \
     test -s "$WHISPER_MODELS_DIR/ggml-base.bin" && \
     ffmpeg -version > /dev/null && \
     echo "✅ Production image verified"
+
+# Japanese manuscripts (operator decision, 2026-12-17): compile a tiny Japanese
+# document with each engine Writer offers, or fail the build. The packages are
+# in writer-compile-tools.apt; this block is identical in docker_dev/Dockerfile.
+RUN ja="$(mktemp -d)" && cd "$ja" && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{CJKutf8}' \
+        '\begin{document}' '\begin{CJK}{UTF8}{min}日本語のテスト\end{CJK}' \
+        '\end{document}' > ja-pdflatex.tex && \
+    { pdflatex -interaction=nonstopmode -halt-on-error ja-pdflatex.tex > /dev/null \
+        || { tail -40 ja-pdflatex.log; exit 1; }; } && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{xeCJK}' \
+        '\setCJKmainfont{IPAexMincho}' '\begin{document}' '日本語のテスト' \
+        '\end{document}' > ja-xelatex.tex && \
+    { xelatex -interaction=nonstopmode -halt-on-error ja-xelatex.tex > /dev/null \
+        || { tail -40 ja-xelatex.log; exit 1; }; } && \
+    printf '%s\n' '\documentclass{article}' '\usepackage{fontspec}' \
+        '\setmainfont{Noto Serif CJK JP}' '\setsansfont{Noto Sans CJK JP}' \
+        '\XeTeXlinebreaklocale "ja"' '\begin{document}' \
+        '日本語のテスト。{\bfseries 太字}と{\sffamily\bfseries 見出し}。' \
+        '\end{document}' > ja-noto.tex && \
+    { xelatex -interaction=nonstopmode -halt-on-error ja-noto.tex > /dev/null \
+        || { tail -40 ja-noto.log; exit 1; }; } && \
+    test -s ja-pdflatex.pdf && test -s ja-xelatex.pdf && test -s ja-noto.pdf && \
+    cd / && rm -rf "$ja" && \
+    echo "✅ Japanese TeX verified (pdflatex + CJKutf8, xelatex + xeCJK, xelatex + Noto CJK JP)"
 
 # Writer/template import smoke test (2026-07-08 visitor-pool outage):
 # `import scitex_writer.writer` exercises the exact import chain the
@@ -853,6 +982,7 @@ RUN uv pip check --system && \
 # entire bootstrap chain so /app/data/users never creates an inaccessible parent.
 # These are image defaults only: runtime473 never repairs mounted user/config data.
 USER root
+RUN --network=none python -I -S scripts/deploy/materialize_image_vocabulary.py
 RUN install -d -m 700 -o scitex -g scitex \
         /app/data /app/data/users /app/data/slurm /app/logs /app/run \
         /app/.scitex /app/.scitex/logs /app/.scitex/hub \

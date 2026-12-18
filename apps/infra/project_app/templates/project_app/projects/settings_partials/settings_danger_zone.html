@@ -4,6 +4,15 @@
         <h2 class="settings-title">Danger Zone</h2>
         <p class="settings-description">Irreversible, destructive actions</p>
     </div>
+    {% if project.owner_id == request.user.pk and not project.is_org_owned %}
+        <div class="danger-action-box">
+            <div>
+                <div class="danger-action-title">Copy this project</div>
+                <div class="danger-action-description">Give an account (or yourself) a private copy with every file, the data and the full history. This project stays as it is.</div>
+            </div>
+            <a class="btn-secondary" href="{% url 'project_app:copy' username=project.owner.username slug=project.slug %}" data-project-copy>Copy to…</a>
+        </div>
+    {% endif %}
     <div class="danger-action-box">
         <div>
             <div class="danger-action-title">Delete this repository</div>

@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n project_reset_tags %}
 
 {% comment %}
 project_tree_public_read: an anonymous visitor on a PUBLIC project gets the same
@@ -19,7 +19,9 @@ projects; no write is offered (data-read-only="true").
                 <span class="stx-shell-sidebar__title-full">
                     {% if project_tree_ui %}
                         <i class="fas fa-folder-tree"></i>
-                        {% if project_tree_public_read %}
+                        {% if project_tree_shared %}
+                            <span data-project-tree-label="shared">{% trans "Shared with you" context "app name" %}</span>
+                        {% elif project_tree_public_read %}
                             {% trans "Public Projects" context "app name" %}
                         {% else %}
                             {% trans "My Projects" context "app name" %}
@@ -34,6 +36,39 @@ projects; no write is offered (data-read-only="true").
                     {% endif %}
                 </span>
                 <div class="stx-shell-sidebar__header-actions ws-worktree-actions">
+                    {% if current_project and user.is_authenticated %}
+                        {% if not project_tree_ui or project_tree_can_write %}
+                            {# Create in the selected folder (else the root); rename / delete are on each row. #}
+                            <button type="button" class="stx-shell-ai-action-btn"
+                                    data-tree-header-action="new-file"
+                                    title="{% trans 'New file' %}" aria-label="{% trans 'New file' %}">
+                                <i class="fas fa-file-circle-plus" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="stx-shell-ai-action-btn"
+                                    data-tree-header-action="new-folder"
+                                    title="{% trans 'New folder' %}" aria-label="{% trans 'New folder' %}">
+                                <i class="fas fa-folder-plus" aria-hidden="true"></i>
+                            </button>
+                        {% endif %}
+                        {% if current_project|may_reset:user %}
+                            {# Development aid (SCITEX_HUB_PROJECT_RESET_ENABLED); owner/staff. _ProjectReset.ts #}
+                            <button type="button" class="stx-shell-ai-action-btn ws-reset-btn"
+                                    data-project-reset="{{ current_project.owner.username }}/{{ current_project.slug }}"
+                                    data-msg-failed="{% trans 'Reset failed:' %}"
+                                    title="{% trans 'Reset to initial state' %}" aria-label="{% trans 'Reset to initial state' %}">
+                                <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                    {% if current_project and user.is_authenticated and current_project.owner_id == user.id %}
+                        {# Share: owner only; opens Settings > Guests (invite link / guest). #}
+                        <a class="stx-shell-ai-action-btn ws-share-btn"
+                           data-project-share href="{% url 'project_app:settings' username=current_project.owner.username slug=current_project.slug %}#guests"
+                           title="{% trans 'Share this project' %}">
+                            <i class="fas fa-user-plus" aria-hidden="true"></i>
+                            <span>{% trans "Share" %}</span>
+                        </a>
+                    {% endif %}
                     {% if current_project %}
                         {# Secondary route to the GitHub-style repository screen, #}
                         {# which is no longer the default Project UI (TODO 189). #}
@@ -76,7 +111,7 @@ projects; no write is offered (data-read-only="true").
                 {# signed-in workspace feature, so the monitor never connects.      #}
                 <div class="ws-repo-monitor-area collapsed"
                      id="ws-repo-monitor"
-                     {% if current_project and user.is_authenticated %}data-project-id="{{ current_project.id }}"{% endif %}>
+                     {% if current_project and user.is_authenticated and not request.is_guest_account %}data-project-id="{{ current_project.id }}"{% endif %}>
                     <div class="repo-monitor-header" id="repo-monitor-header">
                         <i class="fas fa-clock-rotate-left"></i>
                         <span>Recent</span>

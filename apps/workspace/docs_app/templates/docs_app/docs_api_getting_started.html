@@ -1,1 +1,12 @@
 {% extends "docs_app/docs_interface_reference.html" %}
+{% load i18n %}
+{% block content %}
+<div class="container pt-3">
+<p>
+{% trans "New to the API? Start with the" %}
+<a href="{% url 'docs_app:index' %}#golden-path">{% trans "Golden path" %}</a>
+{% trans "(sign-up to first API call)." %}
+</p>
+</div>
+{{ block.super }}
+{% endblock %}

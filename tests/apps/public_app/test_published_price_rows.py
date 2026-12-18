@@ -25,6 +25,16 @@ from apps.infra.public_app.pricing import (
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
+@pytest.fixture(autouse=True)
+def paid_cloud_rows_published(settings):
+    """These tests pin the catalogue's paid Cloud rows and the four-column
+    table, which publish only while subscriptions are sold (pricing._offered,
+    kept behind SUBSCRIPTIONS_ENABLED). The default free-plan pages are pinned
+    in test_plan_story_ssot.py."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+    return settings
+
+
 def _section_row(rows: list, group_prefixes: str | tuple, label: str) -> list:
     """Cells of `label` inside the section whose group starts with prefix.
 
@@ -38,9 +48,7 @@ def _section_row(rows: list, group_prefixes: str | tuple, label: str) -> list:
     for r in rows:
         if "group" in r:
             current_group = r["group"]
-        elif r.get("label") == label and str(current_group).startswith(
-            group_prefixes
-        ):
+        elif r.get("label") == label and str(current_group).startswith(group_prefixes):
             return r["cells"]
     raise AssertionError(f"no {label!r} row under {group_prefixes!r}")
 
@@ -69,8 +77,10 @@ def compiled_catalogs():
     """
     script = PROJECT_ROOT / "scripts" / "i18n" / "compile_catalogs.py"
     result = subprocess.run(
-        [sys.executable, str(script)], cwd=PROJECT_ROOT,
-        capture_output=True, text=True,
+        [sys.executable, str(script)],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
     )
     assert result.returncode == 0, (
         f"catalog compilation failed ({result.returncode}):\n"
@@ -90,6 +100,7 @@ def pricing_language():
     with translation.override("en"):
         yield
 
+
 # The SSoT is now ENGLISH-sourced (2026-09-11: landing/pricing English by
 # default, JA only after selection). The exact rendered strings below are the
 # JAPANESE catalog translations, so pin them under translation.override("ja")
@@ -106,7 +117,8 @@ def test_a_future_dated_row_is_hidden_and_then_shown_from_its_month() -> None:
     # A withheld row never publishes, so it cannot serve as the control for a
     # gate that must be seen OPEN as well as closed.
     gated = [
-        r for r in _catalogue()
+        r
+        for r in _catalogue()
         if r.get("available_from") and not str(r.get("withheld", "")).strip()
     ]
     assert gated, (
@@ -150,10 +162,18 @@ def test_a_row_with_no_date_is_not_published() -> None:
     from unittest import mock
     from apps.infra.public_app import pricing
 
-    fake = {"published_prices": [
-        {"id": "dated", "label": "A", "amount": 100, "unit": "month", "available_from": "2000-01"},
-        {"id": "undated", "label": "B", "amount": 100, "unit": "month"},
-    ]}
+    fake = {
+        "published_prices": [
+            {
+                "id": "dated",
+                "label": "A",
+                "amount": 100,
+                "unit": "month",
+                "available_from": "2000-01",
+            },
+            {"id": "undated", "label": "B", "amount": 100, "unit": "month"},
+        ]
+    }
     with mock.patch.object(pricing, "load_pricing", return_value=fake):
         ids = {r["id"] for r in pricing.published_price_rows(today=date(2026, 9, 2))}
     assert ids == {"dated"}, ids
@@ -164,12 +184,18 @@ def test_every_catalogue_unit_is_one_the_formatter_renders() -> None:
     never ships without its 月額 / 1件 / 1時間 prefix. The date gate skips
     future rows before formatting, so this walks the catalogue directly."""
     for row in _catalogue():
-        rendered = format_amount(row["amount"], row.get("unit", "once"))
+        # A quote has no numeric amount. Probe its unit with a nonzero sample;
+        # the quote schema and displayed value have separate regression tests.
+        amount = 1 if row.get("price_status") == "on-request" else row["amount"]
+        rendered = format_amount(amount, row.get("unit", "once"))
         # A bare number must never ship: the rendered string carries more than
         # the raw figure (a unit prefix in EN, or the currency suffix in JA).
-        assert rendered.strip() != f"{row['amount']:,}", (row["id"], rendered)
-        # A free row (the AGPL / Academic self-hosted licenses) renders "Free".
-        assert row["amount"] == 0 or any(ch.isdigit() for ch in rendered), (row["id"], rendered)
+        assert rendered.strip() != f"{amount:,}", (row["id"], rendered)
+        # A free row (the AGPL self-hosted license) renders "Free".
+        assert amount == 0 or any(ch.isdigit() for ch in rendered), (
+            row["id"],
+            rendered,
+        )
 
 
 def test_a_withheld_row_is_not_published_whatever_its_date_says() -> None:
@@ -177,13 +203,33 @@ def test_a_withheld_row_is_not_published_whatever_its_date_says() -> None:
     from unittest import mock
     from apps.infra.public_app import pricing
 
-    fake = {"published_prices": [
-        {"id": "held", "label": "A", "amount": 100, "unit": "month", "available_from": "2000-01",
-         "withheld": "list price under an active discount; presentation undecided"},
-        {"id": "blank", "label": "B", "amount": 100, "unit": "month", "available_from": "2000-01",
-         "withheld": "   "},
-        {"id": "open", "label": "C", "amount": 100, "unit": "month", "available_from": "2000-01"},
-    ]}
+    fake = {
+        "published_prices": [
+            {
+                "id": "held",
+                "label": "A",
+                "amount": 100,
+                "unit": "month",
+                "available_from": "2000-01",
+                "withheld": "list price under an active discount; presentation undecided",
+            },
+            {
+                "id": "blank",
+                "label": "B",
+                "amount": 100,
+                "unit": "month",
+                "available_from": "2000-01",
+                "withheld": "   ",
+            },
+            {
+                "id": "open",
+                "label": "C",
+                "amount": 100,
+                "unit": "month",
+                "available_from": "2000-01",
+            },
+        ]
+    }
     with mock.patch.object(pricing, "load_pricing", return_value=fake):
         ids = {r["id"] for r in pricing.published_price_rows(today=date(2026, 9, 2))}
     assert ids == {"blank", "open"}, ids
@@ -207,7 +253,11 @@ def test_the_subscription_rows_show_flat_usd() -> None:
     days = (date(2026, 9, 2), date(2027, 8, 1), date(2029, 8, 1))
     # Act
     prices = [
-        tuple(r["price"] for r in published_price_rows(today=d) if r["category"] == "subscription")
+        tuple(
+            r["price"]
+            for r in published_price_rows(today=d)
+            if r["category"] == "subscription"
+        )
         for d in days
     ]
     # Assert
@@ -223,20 +273,20 @@ def test_the_academic_cloud_label_translates_to_japanese() -> None:
     # Act
     label = translate_dynamic(by_id["subscription-student"]["label"])
     # Assert
-    assert label == "SciTeX Cloud Pro - Academic（学術）"
+    assert label == "SciTeX Cloud Pro 学術プラン"
 
 
 def test_every_catalogue_attribute_renders_as_one_phrase() -> None:
     """The 特商法 page states サービスの内容 from each row's attributes. An
     attribute name or value the renderer does not know raises here — at CI,
     when the catalogue is committed — rather than on the legal page."""
-    from apps.infra.public_app.pricing import included_items
+    from apps.infra.public_app.pricing import displayed_attributes, included_items
 
     seen = 0
     for row in _catalogue():
         attributes = row.get("attributes", {})
         items = included_items(attributes)
-        assert len(items) == len(attributes), (row["id"], items)
+        assert len(items) == len(displayed_attributes(attributes)), (row["id"], items)
         assert all(item.strip() for item in items), (row["id"], items)
         seen += len(items)
     assert seen, "Control: no row carries attributes, so nothing was rendered."
@@ -250,7 +300,7 @@ def test_the_subscription_rows_state_what_they_include() -> None:
     needles = (
         "30日間の無料トライアル",
         "Cool ストレージ 32 GB 込み",
-        "計算クレジット $10 / 請求サイクル（近日提供）",
+        "計算クレジット $10 / 請求サイクル",
         "インターネットへの送信 100 GB",
         "含まれる量を超えたストレージと送信は従量課金",
         "月間の利用上限を利用者が設定（近日提供）",
@@ -272,8 +322,11 @@ def test_the_subscription_rows_state_what_they_include() -> None:
     )
     # Assert
     assert missing == []
-    assert "クレジットカードの登録は不要" in free_included
-    assert "Cool ストレージ 2 GB 込み" in free_included
+    from apps.infra.public_app.plan_facts import free_storage_gb
+
+    assert "カードは不要" in free_included
+    # Storage is the enforced quota (plan_facts), not a catalog figure.
+    assert f"Cool ストレージ {free_storage_gb()} GB 込み" in free_included
 
 
 @translation.override("ja")
@@ -281,7 +334,9 @@ def test_only_the_academic_cloud_row_states_an_eligibility_rule() -> None:
     # Arrange
     rows = published_price_rows(today=date(2026, 9, 2))
     # Act
-    eligible = [r["id"] for r in rows if any(i.startswith("対象: ") for i in r["included"])]
+    eligible = [
+        r["id"] for r in rows if any(i.startswith("対象: ") for i in r["included"])
+    ]
     # Assert
     assert eligible == ["subscription-student"]
 
@@ -299,11 +354,9 @@ def test_percent_notes_render_japanese_not_english_fallback() -> None:
     from django.template import Context, Template
 
     cases = {
-        "Academic users get Pro at 50% off with a university email address.":
-            "50%オフ",
+        "Academic users get Pro at 50% off with a university email address.": "50%オフ",
         "Pay-as-you-go (PAYG) usage beyond your plan is billed at provider "
-        "cost plus a 20% service fee.":
-            "20%のサービス料",
+        "cost plus a 20% service fee.": "20%のサービス料",
     }
     for literal, ja_needle in cases.items():
         rendered = Template('{% load i18n %}{% trans "' + literal + '" %}').render(
@@ -362,9 +415,7 @@ def test_metered_rates_and_api_rows_come_from_the_ssot() -> None:
     # The included-GPU row is separate from the metered per-class rows.
     assert by_label["GPU"][0] == "No GPU"
     # Only short price rows opt into mobile nowrap; sentence cells wrap.
-    nowrap = {
-        r["label"]: r.get("nowrap", False) for r in rows if "label" in r
-    }
+    nowrap = {r["label"]: r.get("nowrap", False) for r in rows if "label" in r}
     assert compute_rows["CPU"].get("nowrap", False) is True
     assert nowrap["RTX 4090 class"] is True
     assert nowrap["API keys"] is True
@@ -389,20 +440,18 @@ def test_metered_rates_and_api_rows_come_from_the_ssot() -> None:
     # one, so Commercial use / Support / SLA scan as license terms.
     assert "Self-hosted license" in groups
     license_idx = groups.index("Self-hosted license")
-    storage_idx = next(
-        i for i, g in enumerate(groups) if g.startswith("Storage")
-    )
+    storage_idx = next(i for i, g in enumerate(groups) if g.startswith("Storage"))
     assert storage_idx < license_idx
     # Self-hosted columns collapse repetition: one spanned cell per run,
     # never a wall of identical lines (see the STORAGE screenshot).
     storage_rows = _section_rows(rows, ("Storage",))
-    hosted_spans = [
-        (r.get("rs2"), r.get("rs3")) for r in storage_rows
-    ]
+    hosted_spans = [(r.get("rs2"), r.get("rs3")) for r in storage_rows]
     assert hosted_spans[0] == (4, 4)
     assert all(r.get("skip2") and r.get("skip3") for r in storage_rows[1:])
     agents = by_label["Agents"]
-    assert "model API × 110%" in agents[0]
+    # The factor is data (SSOT v1.0 -> pricing.json), never a literal here.
+    factor = 100 + load_pricing()["rate_card"]["api"]["agents_fee_percent"]
+    assert f"model API × {factor}%" in agents[0]
     assert agents[2] == "—"
     model_api = by_label["Model API"]
     assert "metered compute rates" in model_api[0]
@@ -416,7 +465,11 @@ def test_license_and_notes_render_japanese() -> None:
     comp = plan_comparison()
     rows = comp["rows"]
     by_label = {r["label"]: r["cells"] for r in rows if "label" in r}
-    comm_use = next(r["cells"] for r in rows if "cells" in r and r["cells"][2:] == ["ソース開示が必要", "制限なし"])
+    comm_use = next(
+        r["cells"]
+        for r in rows
+        if "cells" in r and r["cells"][2:] == ["ソース開示が必要", "制限なし"]
+    )
     assert comm_use[:2] == ["—", "—"]
     resources_cpu = _section_row(rows, ("Resources", "リソース"), "CPU")
     assert resources_cpu[2] == "ご自身のハードウェア"
@@ -438,16 +491,17 @@ def test_metered_and_api_rows_render_japanese() -> None:
     assert "従量コンピュート料金に準じる" in text
 
 
-def test_table_notes_come_from_the_ssot() -> None:
+def test_table_notes_come_from_the_ssot(settings) -> None:
     """Footnotes stay minimal: credit value, VRAM bundling, speed honesty.
 
     Tier meanings and speeds live under the tier names in the row labels,
-    the academic discount lives in the Pro price cell — the bottom of the
+    both monthly prices live in the paid column's price cell — the bottom of the
     table keeps only what fits no cell. Self-hosted resource cells stay a
     short line, not a repeated paragraph.
     """
     from apps.infra.public_app.pricing import plan_comparison
 
+    settings.SUBSCRIPTIONS_ENABLED = False
     comp = plan_comparison()
     notes = comp["notes"]
     assert any("$1" in n and "Compute Credit" in n for n in notes)
@@ -475,38 +529,28 @@ def test_table_notes_come_from_the_ssot() -> None:
     assert by_label[cool_key][2] == "Your own hardware"
     assert not any(
         "Runs on your own hardware" in c
-        for r in rows if "cells" in r for c in r["cells"]
+        for r in rows
+        if "cells" in r
+        for c in r["cells"]
     )
     price_row = next(r for r in rows if r.get("label") == "Price")
-    assert "academic (50% off)" in price_row["cells"][1]
+    assert "$39/mo SciTeX Cloud Pro General" in price_row["cells"][1]
+    assert "$19/mo SciTeX Cloud Pro Academic" in price_row["cells"][1]
     assert price_row["code"] == "price"
-    coupon_row = next(r for r in rows if r.get("label") == "Coupons")
-    assert coupon_row["cells"] == [
-        "—",
-        "Coupon codes accepted (Coming soon)",
-        "—",
-        "On request",
-    ]
-    # The input + Apply render inside this column's cell (1=Pro) — the row
-    # carries the marker so the template never matches translated labels.
-    assert coupon_row["code"] == "coupons"
-    assert coupon_row["coupon_input_col"] == 1
+    assert not any(r.get("label") == "Coupons" for r in rows)
     hot_key = next(k for k in by_label if k.startswith("Hot"))
     assert "tier-speed" in hot_key and "tier-sub" in hot_key
     cols = comp["columns"]
     assert [c["label"] for c in cols] == [
-        "SciTeX® Cloud Free",
-        "SciTeX® Cloud Pro",
+        "SciTeX Cloud Free",
+        "SciTeX Cloud monthly plans",
         "SciTeX® Self-Hosted (AGPL)",
         "SciTeX® Self-Hosted (Enterprise)",
     ]
-    assert [c["recommended"] for c in cols] == [False, True, False, False]
-    assert all(c["cta_label"] and c["cta_url"] for c in cols)
+    # Subscriptions are off by default: Free is the recommended column and the
+    # monthly column says "Coming soon" with no action.
+    assert [c["recommended"] for c in cols] == [True, False, False, False]
+    assert [bool(c["cta_url"]) for c in cols] == [True, False, True, True]
+    assert cols[1]["cta_label"] == "Coming soon"
     assert cols[2]["cta_external"] is True
-    assert comp["coupon_codes"] == [
-        {
-            "code": "ACADEMIC50",
-            "description": "Academic — 50% off Pro",
-            "price": "$19/mo",
-        }
-    ]
+    assert "coupon_codes" not in comp

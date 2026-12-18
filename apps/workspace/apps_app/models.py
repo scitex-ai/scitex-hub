@@ -41,6 +41,8 @@ VISIBILITY_CHOICES = [
     # = staff/operators only (WIP apps before dogfood is stable). The launcher
     # already gates on it; the store listing must too.
     ("internal", "Internal (staff only)"),
+    # Restricted to an audience (AppAudience): hidden from everyone else.
+    ("restricted", "Restricted"),
 ]
 
 # Launcher-tile availability (card hub-launcher-tile-availability-states).
@@ -439,6 +441,12 @@ class FirstRunProgress(models.Model):
     )
     # {step_key: ISO-8601 timestamp of the moment the step was completed}
     completed_steps = models.JSONField(default=dict, blank=True)
+    # {step_key: ISO-8601 timestamp of the "First ... done" acknowledgement}:
+    # each completed step is acknowledged once per user, never twice.
+    # db_default: code that does not know this column (the previous release,
+    # e.g. after a rollback) still inserts rows; without it every new user's
+    # first page failed with a NOT NULL error.
+    acknowledged_steps = models.JSONField(default=dict, db_default={}, blank=True)
     dismissed_at = models.DateTimeField(null=True, blank=True)
     # "Don't show again": the card is not rendered at all until Settings brings it back.
     hidden_at = models.DateTimeField(null=True, blank=True)
@@ -481,5 +489,7 @@ class PlannedAppInterest(models.Model):
     def __str__(self):
         return f"{self.user.username} → {self.app_id} ({self.kind})"
 
+
+from .audience_models import AppAudience  # noqa: E402,F401  (model discovery)
 
 # EOF

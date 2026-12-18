@@ -1,0 +1,26 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{% comment %}
+An app page opened while its project is still being created
+(middleware_preparing). Reloads itself; once the creation has finished the
+same URL opens the app.
+{% endcomment %}
+{% block head_extra %}
+    <meta http-equiv="refresh" content="{{ reload_after_seconds }}" />
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'project_app/css/create_progress.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <main class="container" data-project-preparing="{{ project.slug }}">
+        <div class="create-progress" role="status" aria-live="polite">
+            <span class="create-progress-spinner" aria-hidden="true"></span>
+            <div>
+                <strong>{% trans "Preparing your project…" %}</strong>
+                <p>
+                    {% blocktrans with name=project.name %}{{ name }} is still being set up. This page continues by itself when it is ready.{% endblocktrans %}
+                </p>
+            </div>
+        </div>
+    </main>
+{% endblock %}

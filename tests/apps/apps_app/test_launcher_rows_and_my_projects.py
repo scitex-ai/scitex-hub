@@ -40,6 +40,7 @@ from apps.workspace.apps_app.views.launcher_order import (
     DEFAULT_LAUNCHER_ORDER,
     default_order_value,
 )
+from tests.mfa_session import force_login_with_mfa
 from tests.tracked_source import tracked_source_files
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -55,6 +56,9 @@ EXPECTED_TILE_ORDER = [
     "Stats",
     "FigRecipe",
     "Writer",
+    # The Dataset leaf's tile comes from its plugin manifest, not a tracked
+    # hub manifest, so this list names it by its launcher id.
+    "dataset",
     "Chat",
     "Clew",
     "SDK",
@@ -84,6 +88,7 @@ _PLUGIN_LABEL_PINS = {
     "agent-container": "Agent Container",  # scitex-agent-container manifest
     "scitex-cards": "Cards",  # scitex-cards manifest
     "storage": "Storage",  # scitex-storage manifest
+    "clew": "Clew",  # scitex-clew manifest (leaf owns clew_app since #1211)
 }
 
 
@@ -151,7 +156,7 @@ class GridLauncherTest(TestCase):
 
     def test_mobile_dock_offers_my_projects(self):
         # Arrange
-        self.client.force_login(self.staff)
+        force_login_with_mfa(self.client, self.staff)
         # Act
         response = self.client.get("/apps/my-projects/")
         # Assert
@@ -159,7 +164,7 @@ class GridLauncherTest(TestCase):
 
     def test_mobile_menu_does_not_duplicate_my_projects(self):
         # Arrange
-        self.client.force_login(self.staff)
+        force_login_with_mfa(self.client, self.staff)
         # Act
         response = self.client.get("/apps/my-projects/")
         # Assert

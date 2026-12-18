@@ -233,8 +233,8 @@ def _create_app_repo(app_name: str, description: str = "", private: bool = True)
     except GiteaAPIError:
         pass  # 404 — doesn't exist, create it
 
-    # Create repo in org with same privacy as source project
-    repo_data = client.create_org_repository(
+    client.ensure_organization(APPS_ORG, visibility="public")  # absent on a fresh Gitea
+    repo_data = client.create_org_repository(  # same privacy as the source project
         org=APPS_ORG,
         name=app_name,
         description=description or f"SciTeX app: {app_name}",

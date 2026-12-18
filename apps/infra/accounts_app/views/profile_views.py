@@ -1,7 +1,6 @@
 """Profile management views."""
 
-import os
-from pathlib import Path
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -11,33 +10,14 @@ from apps.infra.accounts_app.models import UserProfile
 
 
 def calculate_storage_usage(user):
-    """Calculate storage usage for user's local projects."""
-    from apps.infra.project_app.models import Project
+    """The bytes the storage quota counts for ``user`` (one measurement:
+    ``spend_app.services.storage_scan``), so the profile shows what is enforced."""
+    from apps.infra.spend_app.services.storage_scan import user_storage_bytes
 
-    total_storage_bytes = 0
     try:
-        # Project's FK to the user is `owner` (there is no `user` field); the
-        # old `user=user` filter raised FieldError, which the except below
-        # swallowed, so storage always read 0 B.
-        for project in Project.objects.filter(owner=user, project_type="local"):
-            project_path = (
-                Path(project.git_clone_path)
-                if hasattr(project, "git_clone_path") and project.git_clone_path
-                else None
-            )
-            if project_path and project_path.exists():
-                for root, dirs, files in os.walk(project_path):
-                    for file in files:
-                        try:
-                            file_path = os.path.join(root, file)
-                            if os.path.exists(file_path):
-                                total_storage_bytes += os.path.getsize(file_path)
-                        except (OSError, FileNotFoundError):
-                            pass
-    except Exception:
-        pass
-
-    return total_storage_bytes
+        return user_storage_bytes(user)
+    except OSError:
+        return 0
 
 
 def human_readable_size(bytes_size):
@@ -131,7 +111,13 @@ def profile_edit(request):
 
         if action == "change_email":
             if handle_change_email(request):
-                return redirect("/auth/verify-email/?type=email_change")
+                # The code page reads the address from the query; without it the
+                # page sent the reader to signup instead of the code boxes.
+                pending = request.session["pending_email_change"]["new_email"]
+                return redirect(
+                    "/auth/verify-email/?"
+                    + urlencode({"type": "email_change", "email": pending})
+                )
         elif action == "change_password":
             handle_change_password(request)
         else:
@@ -157,9 +143,13 @@ def profile_edit(request):
 
         return redirect("accounts_app:profile_edit")
 
+    from apps.infra.auth_app.email_status import has_verified_email
+
     context = {
         "profile": profile,
         "user": request.user,
+        # Unproven address: the email section offers to send a code to it.
+        "email_unverified": not has_verified_email(request.user),
     }
     return render(request, "accounts_app/profile_edit.html", context)
 

@@ -7,6 +7,40 @@
   "tax_note": "All displayed prices include tax.",
   "updated": "2026-09-14",
   "ssot_version": "Provisional v1.0",
+  "_billing_policy": "Operator decisions 2026-11-27 (a-h) and the same-day API-billing decision, mirrored from the scitex-affairs catalog's billing_policy; the affairs repo's scripts/pricing/check_drift.py compares it key by key. a: a lab/organisation may pay for its members' usage (payers). b: backup copies never count toward the user's storage. c: SciTeX pays the egress of anonymous downloads of public projects (promotion cost) up to a cap; the cap is NOT decided (null) and nothing is sponsored until it is. d: ingress is free. f: one flat markup on every external service; payg_margin_pct, compute.external_fee_percent and api.agents_fee_percent must equal it. g: prices are displayed tax-inclusive for Japan; no qualified-invoice registration. h: USD is the currency of record and overseas customers are accepted from launch. API calls are not billed; usage draws credits from the plan grant and prepaid top-ups. spend_app.services.catalog.billing_policy() is the one reader and raises on a missing or inconsistent key.",
+  "billing_policy": {
+    "decided": "2026-11-27",
+    "currency_of_record": "USD",
+    "overseas_customers_accepted": true,
+    "markets": {
+      "JP": {
+        "display_currency": "JPY",
+        "tax_inclusive_display": true
+      },
+      "overseas": {
+        "display_currency": "USD"
+      }
+    },
+    "qualified_invoice_issuer": false,
+    "payers": [
+      "individual",
+      "organization"
+    ],
+    "storage_counts_backups": false,
+    "ingress": "free",
+    "public_anonymous_download_egress": {
+      "paid_by": "scitex",
+      "purpose": "promotion",
+      "monthly_cap_gb": null
+    },
+    "api_calls_billed": false,
+    "credit_sources": [
+      "plan_grant",
+      "prepaid_topup"
+    ],
+    "external_services_markup_percent": 20,
+    "coupons": "planned"
+  },
   "_published_prices_are_the_tokushoho_list": "The price list the 特定商取引法 page publishes. A row is published iff `available_from` (YYYY-MM) is SET and <= the current month; a future month keeps the row in the catalogue and off the page. `withheld` (a stated reason) holds a row back whatever its date says.",
   "published_prices": [
     {
@@ -25,7 +59,7 @@
           "gpu": false
         },
         "included_storage": {
-          "amount": 2,
+          "amount": 16,
           "tier": "Cool"
         },
         "included_compute_credit": {
@@ -37,24 +71,29 @@
         "idle_reclaim": {
           "pause_after_days": 7,
           "delete_after_days": 30
+        },
+        "spend_cap": {
+          "default_usd": 0,
+          "max_usd": 0,
+          "unit": "USD/billing-cycle",
+          "scope": "usage beyond the plan fee"
         }
       },
-      "description": "For trying SciTeX. No credit card required; limited workspace."
+      "description": "The free SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
     },
     {
       "id": "subscription-student",
-      "label": "SciTeX Cloud Pro - Academic",
       "amount": 19,
       "unit": "month",
       "basis": "per_user",
       "available_from": "2026-09",
       "category": "subscription",
       "attributes": {
+        "card_required": true,
         "free_trial": {
-          "days": 30,
-          "storage_gb": 10,
-          "compute_credit": 3
+          "days": 30
         },
+        "cancel_anytime": true,
         "workspace_limits": {
           "cpu": 2,
           "memory_gb": 8
@@ -64,32 +103,36 @@
           "tier": "Cool"
         },
         "included_compute_credit": {
-          "amount": 10,
-          "coming_soon": true
+          "amount": 10
         },
         "included_egress": {
           "amount": 100
         },
         "overage": "metered",
         "monthly_limit_set_by": "user",
+        "spend_cap": {
+          "default_usd": 10,
+          "max_usd": 200,
+          "unit": "USD/billing-cycle",
+          "scope": "usage beyond the plan fee"
+        },
         "eligibility": "University or research-institution email address (students, graduate students, faculty, researchers)"
       },
-      "description": "For eligible academic and research users."
+      "description": "For academic and research users. Card required; first month free; cancel anytime."
     },
     {
       "id": "subscription-general",
-      "label": "SciTeX Cloud Pro - Non-Academic",
       "amount": 39,
       "unit": "month",
       "basis": "per_user",
       "available_from": "2026-09",
       "category": "subscription",
       "attributes": {
+        "card_required": true,
         "free_trial": {
-          "days": 30,
-          "storage_gb": 10,
-          "compute_credit": 3
+          "days": 30
         },
+        "cancel_anytime": true,
         "workspace_limits": {
           "cpu": 2,
           "memory_gb": 8
@@ -99,16 +142,21 @@
           "tier": "Cool"
         },
         "included_compute_credit": {
-          "amount": 10,
-          "coming_soon": true
+          "amount": 10
         },
         "included_egress": {
           "amount": 100
         },
         "overage": "metered",
-        "monthly_limit_set_by": "user"
+        "monthly_limit_set_by": "user",
+        "spend_cap": {
+          "default_usd": 10,
+          "max_usd": 200,
+          "unit": "USD/billing-cycle",
+          "scope": "usage beyond the plan fee"
+        }
       },
-      "description": "For general and commercial users. Hosted at scitex.ai."
+      "description": "For everyone else, including commercial use. Card required; first month free; cancel anytime."
     },
     {
       "id": "selfhosted-agpl",
@@ -128,23 +176,13 @@
       }
     },
     {
-      "id": "selfhosted-academic",
-      "label": "SciTeX Self-Hosted — Academic License",
-      "amount": 0,
-      "unit": "once",
-      "available_from": "2026-09",
-      "category": "license",
-      "description": "For universities and public research institutions. Internal non-commercial research and education; private modifications allowed. Support is not included."
-    },
-    {
       "id": "selfhosted-commercial",
       "label": "SciTeX Self-Hosted — Enterprise License",
-      "amount": 2400,
+      "amount": null,
       "unit": "year",
-      "from_price": true,
       "available_from": "2026-09",
       "category": "license",
-      "description": "For companies and proprietary use. Internal proprietary use; OEM or resale requires a separate agreement. Includes support and SLA.",
+      "description": "Enterprise and custom licensing terms and prices are agreed by consultation.",
       "attributes": {
         "self_hosted": true,
         "license_terms": {
@@ -152,7 +190,8 @@
           "support": "included",
           "sla": "included"
         }
-      }
+      },
+      "price_status": "on-request"
     },
     {
       "id": "onprem-setup",
@@ -215,10 +254,11 @@
       "name": "SciTeX Cloud",
       "audience": "Hosted at scitex.ai",
       "rows": [
+        "subscription-free",
         "subscription-student",
         "subscription-general"
       ],
-      "description": "Cloud Academic and Cloud Standard have the same product features; Academic pricing is eligibility-based."
+      "description": "A free plan and two monthly plans with included usage credit. Usage beyond an included allowance is metered."
     },
     {
       "id": "selfhosted",
@@ -226,10 +266,9 @@
       "audience": "Run SciTeX in your own environment",
       "rows": [
         "selfhosted-agpl",
-        "selfhosted-academic",
         "selfhosted-commercial"
       ],
-      "description": "Keep data in-house. OEM, resale or a SciTeX-based third-party commercial service requires a Commercial License or separate written permission. Support is not included in the license."
+      "description": "Keep data in-house. Choose AGPL-3.0 or discuss an Enterprise license with SciTeX."
     },
     {
       "id": "services",
@@ -268,7 +307,7 @@
         "name": "Cool",
         "meaning": "Default user storage",
         "amount": 0.03,
-        "note": "32 GB included with paid Cloud plans",
+        "note": "The SciTeX Cloud free storage allowance is on this tier",
         "reference_speed": "Cool (read ~550 MB/s, write ~200 MB/s; network-storage reference, varies by workload, network and case)"
       },
       {
@@ -333,26 +372,18 @@
         "self_hosted": "not-applicable",
         "_note": "Rate-limit queue priority: Pro requests jump ahead of Free when the system is busy. No fake per-minute numbers — priority only."
       },
-      "agents_fee_percent": 10,
-      "_agents": "Agent runs meter their compute like everything else, plus the model API cost passed through at 100 + agents_fee_percent percent.",
+      "agents_fee_percent": 20,
+      "_agents": "Agent runs meter their compute like everything else, plus the model API cost passed through at 100 + agents_fee_percent percent. SSOT v1.0 §3: provider cost + 20% (operator 2026-11-16, raised from 10% considering risks; alpha, no charges yet).",
       "_per_service_api": "Model API usage follows the metered compute rates; no per-service fee schedule is published."
     }
   },
-  "_policies": "SSOT sections 1 (Academic License boundary), 2 (notes), 6 (additional rules), 7 (SLA) and 8 (price maintenance), as customer copy.",
-  "academic_license_boundary": [
-    "Eligible institution: university, public research institute, or equivalent nonprofit academic institution.",
-    "Internal research and education: allowed.",
-    "Institution-specific private modifications: allowed.",
-    "Industry-sponsored research remains eligible when SciTeX is used internally by the academic institution.",
-    "Direct access or use by a commercial partner, resale, OEM, or providing a SciTeX-based third-party commercial service requires a Commercial License or separate written permission.",
-    "Support is not included in the license."
-  ],
+  "_policies": "SSOT sections 1 (self-hosted licensing), 2 (notes), 6 (additional rules), 7 (SLA) and 8 (price maintenance), as customer copy.",
   "beta_policies": [
     "No contractual uptime SLA for SciTeX Cloud during beta. Internal operational target: 99.0% monthly availability.",
     "No contractual durability SLA during beta. Hot storage is temporary; move data to persistent storage if you need to keep it.",
     "Cloud support: best effort, target first response within 2 business days.",
     "Paid Self-Hosted Maintenance: target first response within 1 business day.",
-    "Unused compute credit does not roll over.",
+    "Included monthly compute credit does not roll over to the next month. Purchased credit does not expire.",
     "Public rates are reviewed once per month and stay fixed until the next rate-card update. A running job never changes price.",
     "During beta, unusually high traffic may be rate-limited or quoted separately if it threatens service quality."
   ],
@@ -360,33 +391,32 @@
     "state": "announced",
     "note": "PRICES ARE PUBLISHED; BILLING IS NOT OPEN. Three places must agree and this key is the contract between them: (1) published_prices above; (2) BILLING_PLANS (settings_commerce.py) stays [] — so /pricing/ lists no checkout button and billing_checkout refuses; (3) /特商法/ states the prices AND that card payment begins after Stripe's corporate review. Do not move ONE of the three without the other two.",
     "lab_tier_retired_2026_09_03": "SciTeX Lab 月額 100,000円 was published 2026-08-28 and RETIRED 2026-09-03. It must not return.",
-    "ssot_v1_0_2026_09_14": "Plans replaced by SSOT Provisional v1.0 (USD): Cloud Academic $19/mo, Cloud Standard $39/mo, Self-Hosted AGPL / Academic License free, Self-Hosted Commercial License from $2,400/year, plus the four professional services."
+    "ssot_v1_0_2026_09_14": "Plans replaced by SSOT Provisional v1.0 (USD): Cloud Academic $19/mo, Cloud Standard $39/mo, Self-Hosted AGPL / Academic License free, Self-Hosted Commercial License from $2,400/year, plus the four professional services.",
+    "beta_decision_2026_12_15": "Operator decision for the beta: two monthly plans, Academic (subscription-student, eligibility by university or research email) and General (subscription-general), with the same terms: card required, first month free, cancel anytime, included storage and compute credit, metered overage up to a user-set cap. Both show as coming soon until SUBSCRIPTIONS_ENABLED. Free: no card, keyless API limited per IP address (settings SCITEX_API_RATE_BUCKETS['public'], the rate limiter's own setting), and one global monthly budget for all free usage (settings CREDITS['free_usage_cap_usd'], the value the API admission gate enforces)."
   },
   "_pending_operator_decision": {
     "note": "Two items removed from /landing/ are COMMITMENTS, not indicative bands, and are parked here rather than deleted so they are not lost: a reader could have relied on either. Restore or retire them explicitly. (SSOT v1.0 does not mention either.)",
     "mext_partnership": "50% off all plans — a standing discount to government-funded institutions",
     "pilot_program": "Free (6 months) — Professional-tier features for up to 10 researchers"
   },
+  "_plan_names": "Rows a SciTeX Cloud plan cites (settings.CLOUD_PLAN catalog_id: subscription-student, subscription-general) carry NO label here: the plan's name is set once in CLOUD_PLAN and pricing._apply_plan_facts writes it onto the row, so pages, Stripe product names, receipts and the API cannot disagree (operator 2026-12-16).",
   "_withheld_is_a_gate": "A row with a non-empty `withheld` is in the catalogue and NOT published, whatever its available_from says. It is a stated reason, not a flag — an empty string is not a hold. No row is withheld now, and a test pins that.",
   "coupons": {
     "coming_soon": true,
-    "_note": "Coupon codes are the flexible-offer mechanism (e.g. academic 50% off Pro). Redemption is not wired yet, so the row is coming-soon.",
+    "_note": "Coupon codes are the flexible-offer mechanism. Redemption is not wired yet. No public code is offered: the academic price is its own plan (subscription-student), not a coupon (beta decision 2026-12-15).",
     "free": "none",
     "pro": "accepted",
     "self_hosted_agpl": "none",
     "self_hosted_enterprise": "on-request",
-    "codes": [
-      {
-        "code": "ACADEMIC50",
-        "description": "Academic — 50% off Pro",
-        "monthly_price": 19,
-        "unit": "month"
-      }
-    ],
-    "_codes_note": "Public offer codes the landing table accepts. The table JS reads them from data attributes rendered here — never typed in the template."
+    "codes": []
   },
   "links": {
     "self_hosted_source": "https://github.com/scitex-ai/scitex-hub",
     "_note": "Outbound URLs the pricing table may link to. Code reads them; never type them in Python or templates."
-  }
+  },
+  "self_hosted_license_policy": [
+    "AGPL-3.0 is available to anyone under its terms.",
+    "Enterprise and custom licensing terms and prices are agreed by consultation.",
+    "The academic monthly plan of SciTeX Cloud is a hosted pricing plan, not a separate self-hosted license."
+  ]
 }

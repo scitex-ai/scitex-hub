@@ -1,6 +1,7 @@
-{% load static i18n %}
+{% load static i18n page_capabilities chat_allowance %}
 
 {% if user.is_authenticated %}
+    {% chat_allowance as chat_allowance %}
     <div class="ws-chat-pane" id="ws-chat-pane">
         <!-- Welcome screen (shown when no conversation active) -->
         <div class="chat-welcome" id="chat-welcome">
@@ -12,10 +13,14 @@
                 </div>
             </div>
             <div class="chat-welcome-input-area">
+                {# The page's registered actions; needs no language model. #}
+                {% page_capabilities %}
+                {# Calls that still wait for the user's Confirm (a reload loses the card). #}
+                <script type="application/json" data-ai-pending-confirmations>{% pending_confirmations_json %}</script>
                 {# Free-message allowance, before the user sends (card             #}
-                {# hub-chat-free-daily-message-allowance-20260917). Renders the    #}
-                {# explicit unknown state until the backend supplies              #}
-                {# `chat_allowance`; it never invents a count.                    #}
+                {# hub-chat-free-daily-message-allowance-20260917). Read while the #}
+                {# page renders; an unknown allowance shows nothing and never      #}
+                {# invents a count.                                               #}
                 {% include "chat/partials/chat_allowance.html" with allowance=chat_allowance %}
                 {% if request.GET.project %}
                 {# Project scope chip: when the chat is deep-linked with ?project= #}
@@ -34,11 +39,15 @@
                     <textarea id="chat-welcome-input"
                               class="chat-welcome-input"
                               rows="4"
-                              placeholder="{% trans 'Ask about this page or your project' %}&#10;{{ bullet }}{% trans 'How do I use this page?' %}&#10;{{ bullet }}{% trans 'Summarise project A' %}&#10;{{ bullet }}{% trans 'Where was that data?' %}"
+                              aria-keyshortcuts="Alt+A"
+                              placeholder="{% trans 'Ask about this page or your project' %} (Alt+A)&#10;{{ bullet }}{% trans 'How do I use this page?' %}&#10;{{ bullet }}{% trans 'Summarise project A' %}&#10;{{ bullet }}{% trans 'Where was that data?' %}"
+                              {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
                               autocomplete="off">{{ request.GET.prompt|default:""|truncatechars:500 }}</textarea>
                     <div class="chat-welcome-input-actions">
-                        <button class="chat-welcome-attach" title="Attach file">
-                            <i class="fas fa-plus"></i>
+                        <button class="chat-welcome-attach" data-ai-attach
+                                aria-keyshortcuts="Control+U Meta+U"
+                                title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
+                            <i class="fas fa-paperclip"></i>
                         </button>
                         <button class="chat-welcome-btn" id="chat-welcome-camera" title="Attach image">
                             <i class="fas fa-camera"></i>
@@ -54,6 +63,11 @@
                             hub-chat-free-daily-message-allowance-20260917).
                             {% endcomment %}
                             <span id="chat-welcome-model-name">{{ chat_allowance.model|default:'' }}</span>
+                            {# Switch the AI before the first message too (filled by model-badge.ts). #}
+                            <select class="chat-welcome-model-select"
+                                    data-ai-destination-select
+                                    aria-label="{% trans 'AI model for this chat' %}"
+                                    title="{% trans 'Switch the AI model at any time' %}"></select>
                         </span>
                         <button class="chat-welcome-btn" id="chat-welcome-mic" title="Voice input">
                             <i class="fas fa-microphone"></i>
@@ -76,7 +90,7 @@
                           placeholder="Ask anything"
                           autocomplete="off"></textarea>
                 <div class="chat-input-actions">
-                    <button class="chat-attach-btn" title="Attach file">
+                    <button class="chat-attach-btn" data-ai-attach title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
                         <i class="fas fa-plus"></i>
                     </button>
                     <button class="chat-send-btn" id="chat-send" title="Send">

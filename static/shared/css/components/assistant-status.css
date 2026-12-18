@@ -1,0 +1,257 @@
+/* The AI line above the composer and its switcher
+   (templates/chat/partials/assistant_status.html, model-badge.ts).
+   One line: "AI [model ▾] provider · model". The SDK stylesheet hides every
+   [data-route-label] but the current one; this file only lays them out. */
+
+.stx-assistant-status {
+  padding: 0.25rem 0;
+}
+
+.stx-assistant-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text-secondary, currentColor);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.stx-assistant-status[data-route-state="configured"] .stx-assistant-switch {
+  display: inline-flex;
+}
+
+.stx-assistant-switch {
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+}
+
+.stx-assistant-switch-select,
+.chat-welcome-model-select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.125rem 1.25rem 0.125rem 0.375rem;
+  border: 1px solid var(--border-default, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--bg-secondary, transparent);
+  color: var(--text-primary, inherit);
+  font: inherit;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.stx-assistant-switch-select:disabled,
+.chat-welcome-model-select:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.stx-assistant-switch-select:focus-visible,
+.chat-welcome-model-select:focus-visible {
+  outline: 2px solid var(--stx-accent, #b8956a);
+  outline-offset: 1px;
+}
+
+/* The endpoint under the choice: disclosed, quiet. */
+.stx-assistant-badge {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  opacity: 0.75;
+}
+
+.stx-assistant-status:not([data-route-state="configured"]) .stx-assistant-badge {
+  display: none;
+}
+
+/* The welcome composer's switcher shows once it is filled. */
+.chat-welcome-model-select:empty {
+  display: none;
+}
+
+.chat-welcome-model-select {
+  font-size: 12px;
+  max-width: 14rem;
+}
+
+/* Copy one answer (message-actions.ts): an icon in the answer's top-right
+   corner, shown on hover or keyboard focus — it takes no row of its own. */
+.stx-shell-ai-msg.assistant {
+  position: relative;
+}
+
+.stx-shell-ai-msg-copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-default, rgba(128, 128, 128, 0.45));
+  border-radius: 6px;
+  background: var(--bg-primary, Canvas);
+  color: var(--text-secondary, inherit);
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.stx-shell-ai-msg.assistant:hover > .stx-shell-ai-msg-copy,
+.stx-shell-ai-msg-copy:focus-visible {
+  opacity: 1;
+}
+
+.stx-shell-ai-msg-copy:hover {
+  color: var(--text-primary, inherit);
+}
+
+/* Touch screens have no hover: the icon stays in view, faint. */
+@media (hover: none) {
+  .stx-shell-ai-msg-copy {
+    opacity: 0.6;
+  }
+}
+
+/* A page the assistant opened for the user (stream-handler.ts). */
+.stx-shell-ai-msg-open {
+  display: inline-block;
+  margin-top: 0.375rem;
+  font-weight: 600;
+}
+
+.stx-shell-ai-msg-open + .stx-shell-ai-msg-open {
+  margin-left: 0.75rem;
+}
+
+/* How each app step ended (tool-tags.ts). */
+.stx-shell-ai-tool-tag[data-status="failed"],
+.stx-shell-ai-tool-tag[data-status="timeout"],
+.stx-shell-ai-tool-tag[data-status="refused"] {
+  color: var(--status-error, #b42318);
+}
+
+.stx-shell-ai-tool-tag[data-status="needs_confirmation"] {
+  color: var(--status-warning, #b54708);
+}
+
+/* A delete/overwrite step waiting for the user (message-actions.ts). */
+.stx-shell-ai-msg-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--status-warning, #b54708);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+
+.stx-shell-ai-msg-confirm button {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--status-warning, #b54708);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Retry a failed answer (message-actions.ts). */
+.stx-shell-ai-error-retry {
+  margin-left: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stx-shell-ai-error-retry:disabled,
+.stx-shell-ai-msg-confirm button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Answers stay selectable wherever the panel sits. */
+.stx-shell-ai-msg,
+.stx-shell-ai-msg * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.stx-shell-ai-msg .stx-shell-ai-msg-copy {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* A neutral note in the conversation (why earlier messages are not sent). */
+.stx-shell-ai-msg.note {
+  align-self: center;
+  max-width: 90%;
+  margin: 4px auto;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--text-muted, #8a8f98);
+  background: transparent;
+  border: none;
+  text-align: center;
+}
+
+/* A composite step's own sub-steps under its tag (tool-tags.ts appendSubSteps). */
+.stx-shell-ai-substeps {
+  margin: 2px 0 4px 1.2em;
+  padding: 0;
+  font-size: 0.85em;
+  color: var(--text-secondary, #666);
+}
+
+.stx-shell-ai-substeps li[data-status="failed"],
+.stx-shell-ai-substeps li[data-status="timeout"] {
+  color: var(--status-error, #b42318);
+}
+
+/* Files attached to the next message (attachments.ts): name chips, no paths. */
+.stx-shell-ai-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 4px;
+}
+
+.stx-shell-ai-attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 0.85em;
+  background: var(--bg-tertiary, rgba(127, 127, 127, 0.15));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stx-shell-ai-attach-remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+}

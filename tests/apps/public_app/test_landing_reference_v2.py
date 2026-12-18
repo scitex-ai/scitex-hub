@@ -103,9 +103,10 @@ def test_hero_keeps_real_entry_contracts_without_stock_photography():
         for marker in (
             "{% url 'auth_app:signup' %}",
             "{% url 'auth_app:signin' %}",
-            "#pricing",
         )
     )
+    # Pricing has its own header tab; the hero does not repeat it.
+    assert "#pricing" not in source
     # Keep provenance in the asset record without covering the hero photograph
     # with attribution or promotional text.
     assert "research-collaboration-" not in source
@@ -144,7 +145,9 @@ def test_v2_uses_real_product_captures_and_clew_dag_with_provenance():
             "Backward",
             "Source data → inputs–executable–outputs steps",
             "Claims → outputs–executable–inputs steps → source data",
-            "https://scitex.ai/ywatanabe/paper-scitex-clew/",
+            # The provenance section opens the guided demo of the public
+            # showcase (operator 2026-11-29), not the unpublished paper project.
+            "{% url 'public_app:demo' %}",
         )
     )
     assert all(
@@ -286,8 +289,8 @@ def test_carousel_keeps_manual_controls_and_respects_motion_preferences():
         ),
         (
             "public_app/landing_partials/landing_app_gallery.html",
-            "11枚中11枚目",
-            "11 of 11: Agentic Journal",
+            "10枚中10枚目",
+            "10 of 10: Agentic Journal",
         ),
         (
             "public_app/landing_partials/landing_app_gallery.html",
@@ -308,11 +311,11 @@ def test_v2_copy_switches_cleanly_between_english_and_japanese(
     assert en_needle in en_html and ja_needle not in en_html
 
 
-def test_carousel_has_eleven_current_application_slides():
-    assert (_text(MODULES) + _text(GALLERY)).count("data-carousel-slide") == 11
+def test_carousel_has_ten_current_application_slides():
+    assert (_text(MODULES) + _text(GALLERY)).count("data-carousel-slide") == 10
 
 
-def test_carousel_has_eleven_dots_ending_in_agentic_journal():
+def test_carousel_has_ten_dots_ending_in_agentic_journal():
     from apps.infra.public_app.templatetags.landing_capture_tabs import (
         capture_tab_groups,
     )
@@ -331,17 +334,16 @@ def test_carousel_has_eleven_dots_ending_in_agentic_journal():
         "7",
         "8",
         "9",
-        "10",
     ]
 
 
-def test_carousel_status_starts_at_one_of_eleven():
-    assert ">1 / 11<" in (_text(MODULES) + _text(GALLERY))
+def test_carousel_status_starts_at_one_of_ten():
+    assert ">1 / 10<" in (_text(MODULES) + _text(GALLERY))
 
 
 def test_stats_and_live_paper_have_distinct_sample_and_mnist_captures():
-    assert "7 of 11: Stats" in (_text(MODULES) + _text(GALLERY))
-    assert "10 of 11: Live Paper" in (_text(MODULES) + _text(GALLERY))
+    assert "6 of 10: Stats" in (_text(MODULES) + _text(GALLERY))
+    assert "9 of 10: Live Paper" in (_text(MODULES) + _text(GALLERY))
     assert "not research findings" in (_text(MODULES) + _text(GALLERY))
 
 

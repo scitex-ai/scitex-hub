@@ -28,6 +28,7 @@ from apps.workspace.console_app.services.compute_user import (
     with_sbatch_identity,
     wrap_script_with_scratch,
 )
+from apps.workspace.console_app.services.slurm.tags import SlurmTags, with_slurm_tags
 
 from .config import (
     DEV_REPOS,
@@ -35,6 +36,7 @@ from .config import (
     HOST_TEXLIVE_PREFIX,
     SLURM_CPUS,
     SLURM_MEMORY_GB,
+    SLURM_NODELIST,
     SLURM_PARTITION,
     SLURM_TIME_LIMIT,
 )
@@ -79,9 +81,14 @@ def build_srun_cmd(
     host_project_dir: Path,
     project_slug: str,
     screen_session: str = "scitex-0",
+    *,
+    tags: SlurmTags,
 ) -> list[str]:
-    """Build ``srun`` + ``apptainer`` command, injecting Django config automatically."""
-    return build_srun_command(
+    """Build ``srun`` + ``apptainer`` command, injecting Django config automatically.
+
+    ``srun --pty`` creates its own job, so it carries the attribution ``tags``.
+    """
+    cmd = build_srun_command(
         container_path=container_path,
         username=username,
         host_user_dir=host_user_dir,
@@ -96,6 +103,7 @@ def build_srun_cmd(
         slurm_memory_gb=SLURM_MEMORY_GB,
         screen_session=screen_session,
     )
+    return with_slurm_tags(cmd, tags)
 
 
 def build_instance_start_script_cmd(
@@ -163,10 +171,13 @@ def build_sbatch_cmd(
     uid: int | None = None,
     gid: int | None = None,
     as_root: bool | None = None,
+    *,
+    tags: SlurmTags,
 ) -> list[str]:
     """Build ``sbatch`` command, injecting Django SLURM config automatically.
 
     With ``uid``/``gid`` and a root broker, the job is submitted as that user.
+    ``tags`` puts the project and workload session on the job.
     """
     cmd = build_sbatch_command(
         instance_name=instance_name,
@@ -178,7 +189,49 @@ def build_sbatch_cmd(
         username=username,
         project_slug=project_slug,
     )
-    return with_sbatch_identity(cmd, uid, gid, as_root=as_root)
+    cmd = with_nodelist(cmd, SLURM_NODELIST)
+    cmd = with_terminal_job_name(cmd, username)
+    return with_sbatch_identity(with_slurm_tags(cmd, tags), uid, gid, as_root=as_root)
+
+
+def with_terminal_job_name(cmd: list[str], username: str) -> list[str]:
+    """Name the job exactly as ``find_existing_jobs`` looks for it.
+
+    One shared allocation per user; the broker's attach, stop, delete and
+    account-deletion paths find it by this name, so any other name leaves
+    the job invisible to them.
+    """
+    if not username:
+        return list(cmd)
+    from apps.workspace.console_app.services.terminal_broker.slurm_health import (
+        terminal_job_name,
+    )
+
+    name = f"--job-name={terminal_job_name(username)}"
+    out, i, replaced = [], 0, False
+    while i < len(cmd):
+        arg = cmd[i]
+        if arg == "--job-name" or arg == "-J":
+            out.append(name)
+            i += 2
+            replaced = True
+            continue
+        if arg.startswith("--job-name="):
+            out.append(name)
+            replaced = True
+        else:
+            out.append(arg)
+        i += 1
+    if not replaced:
+        out.insert(1, name)
+    return out
+
+
+def with_nodelist(cmd: list[str], nodelist: str) -> list[str]:
+    """Insert ``--nodelist`` after ``sbatch`` when the deployment pins nodes."""
+    if not nodelist.strip():
+        return list(cmd)
+    return [cmd[0], f"--nodelist={nodelist.strip()}", *cmd[1:]]
 
 
 def build_shell_in_allocation_cmd(
@@ -188,6 +241,7 @@ def build_shell_in_allocation_cmd(
     project_slug: str = "",
     uid: int | None = None,
     gid: int | None = None,
+    home: Path | None = None,
 ) -> list[str]:
     """Build ``srun --overlap`` command to attach shell inside existing allocation."""
     import inspect
@@ -196,7 +250,7 @@ def build_shell_in_allocation_cmd(
     kwargs = dict(job_id=job_id, instance_name=instance_name, username=username)
     if "project_slug" in sig.parameters:
         kwargs["project_slug"] = project_slug
-    return as_compute_user(build_shell_in_allocation_command(**kwargs), uid, gid)
+    return as_compute_user(build_shell_in_allocation_command(**kwargs), uid, gid, home)
 
 
 # EOF

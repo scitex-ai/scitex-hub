@@ -24,6 +24,41 @@ logger = logging.getLogger(__name__)
 
 MAX_RESPAWNS = 15
 
+# Dispositions the forked child must not inherit from the broker (which
+# ignores SIGPIPE, as every Python process does, and may install its own
+# SIGCHLD/SIGWINCH handlers): the user's shell expects the defaults.
+CHILD_DEFAULT_SIGNALS = (signal.SIGCHLD, signal.SIGWINCH, signal.SIGPIPE)
+
+
+def reset_child_signals() -> None:
+    """Restore default dispositions. Call ONLY in the forked child, pre-exec.
+
+    It changes process-wide state. Run in the parent, it makes a broken pipe
+    kill the parent outright instead of raising EPIPE (card
+    hub-ci-audit-test-70min-timeout-20261206: tests that built a child env
+    in-process left their pytest worker with SIGPIPE at SIG_DFL, and a later
+    socket write in the same worker killed it).
+    """
+    for sig in CHILD_DEFAULT_SIGNALS:
+        try:
+            signal.signal(sig, signal.SIG_DFL)
+        except (ValueError, OSError):
+            pass
+
+
+def session_base_env(server_env, username: str) -> dict:
+    """Environment a user's terminal starts from.
+
+    Never the broker's own environment: an allowlist of runtime variables
+    plus this user's derived on-site key (``user_process_env``). Callers add
+    the session's own variables (HOME, USER, project, provider) on top.
+    """
+    from apps.workspace.console_app.services.user_process_env import (
+        user_process_env,
+    )
+
+    return user_process_env(server_env, username=username)
+
 
 class SessionState(enum.Enum):
     SPAWNING = "spawning"
@@ -69,6 +104,10 @@ class BasePTY:
         self.reader_thread: Optional[threading.Thread] = None
         self._reader_generation: int = 0
         self._scrollback: collections.deque = collections.deque(maxlen=256)
+        #: Last keystroke in or byte out (epoch seconds). The idle reaper stops
+        #: interactive sessions with neither for SPEND_CONTROLS idle_stop_minutes,
+        #: so a process that is still printing counts as busy.
+        self.last_activity: float = time.time()
 
     @property
     def running(self) -> bool:
@@ -86,6 +125,7 @@ class BasePTY:
         try:
             self.pid, self.fd = pty.fork()
             if self.pid == 0:
+                reset_child_signals()
                 self._exec_in_child()
                 os._exit(1)
 
@@ -151,13 +191,13 @@ class BasePTY:
         raise NotImplementedError
 
     def _prepare_child_env(self) -> dict:
-        """Reset signals and build environment for child process."""
-        for sig in (signal.SIGCHLD, signal.SIGWINCH, signal.SIGPIPE):
-            try:
-                signal.signal(sig, signal.SIG_DFL)
-            except (ValueError, OSError):
-                pass
-        env = os.environ.copy()
+        """Build the environment for the child process.
+
+        No process-wide side effects on signals: the child resets those in
+        ``spawn`` (``reset_child_signals``), so building an env -- in the
+        child, or in a test -- never changes the caller's dispositions.
+        """
+        env = session_base_env(os.environ, self.username)
         env["HOME"] = f"/home/{self.username}"
         env["USER"] = self.username
         env["LOGNAME"] = self.username
@@ -217,6 +257,7 @@ class BasePTY:
                         if r:
                             data = os.read(self.fd, 4096)
                             if data:
+                                self.last_activity = time.time()
                                 self._scrollback.append(data)
                                 output_callback(self.pty_id, data)
                             else:
@@ -265,6 +306,7 @@ class BasePTY:
     def write(self, data: bytes):
         """Write data to PTY."""
         if self.fd is not None:
+            self.last_activity = time.time()
             try:
                 os.write(self.fd, data)
             except OSError as e:
@@ -313,6 +355,51 @@ class TerminalSession(BasePTY):
         self.container_path = container_path
         self.project_slug = project_slug
         self.client_socket: Optional[socket.socket] = None
+        # Each spawn is a new ``srun --pty`` job: a new WorkloadSession row
+        # and tags. The job id is never seen here; collectors join on the
+        # session id in the job's --comment.
+        self.slurm_tags = None
+        self.workload_session_id: Optional[str] = None
+
+    def spawn(self) -> bool:
+        """Record the srun job's WorkloadSession, then fork it."""
+        from apps.workspace.console_app.services.workload_sessions import (
+            begin_terminal_workload,
+        )
+
+        try:
+            row, self.slurm_tags = begin_terminal_workload(
+                self.username,
+                self.project_slug,
+                extra_tags={"scitex.terminal_mode": "srun-pty"},
+            )
+        except Exception as e:
+            logger.exception(f"PTY {self.pty_id[:8]}: workload not recorded")
+            self.last_error = f"Could not record terminal session: {e}"
+            self.state = SessionState.DEAD
+            return False
+        self.workload_session_id = str(row.session_id)
+        ok = super().spawn()
+        if not ok:
+            self._record_ended()
+        return ok
+
+    def cleanup_fd(self):
+        """Reap the srun child and mark its job ended."""
+        had_child = bool(self.pid and self.pid > 0)
+        super().cleanup_fd()
+        if had_child:
+            self._record_ended()
+
+    def _record_ended(self):
+        from apps.workspace.console_app.services.workload_sessions import (
+            mark_stopped_by_session,
+        )
+
+        try:
+            mark_stopped_by_session(self.workload_session_id)
+        except Exception:
+            logger.exception(f"PTY {self.pty_id[:8]}: could not record job end")
 
     def _exec_in_child(self):
         """Execute srun command in child process."""
@@ -335,6 +422,7 @@ class TerminalSession(BasePTY):
                 host_user_dir=host_user_dir,
                 host_project_dir=host_project_dir,
                 project_slug=self.project_slug,
+                tags=self.slurm_tags,
             )
             os.execvpe("srun", cmd, env)
         except Exception as e:
