@@ -13346,3 +13346,9 @@ msgstr "名前を確認できませんでした。作成時にもう一度確認
 
 msgid "App names must end with _app or -app."
 msgstr "アプリ名の末尾に _app または -app を付けてください。"
+
+msgid "Remove spaces or use hyphens instead."
+msgstr "空白を削除するか、ハイフンに置き換えてください。"
+
+msgid "Use a name like sleep-study or study_1."
+msgstr "sleep-study や study_1 のような名前を入力してください。"

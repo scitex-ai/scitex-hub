@@ -227,7 +227,7 @@
   });
 
   nameInput?.addEventListener("input", function (this: HTMLInputElement) {
-    const name = this.value.trim();
+    const name = this.value;
 
     // Clearing the debounce timer cannot cancel an already running check.
     // Invalidate even when clearing the field or switching templates.
@@ -242,23 +242,30 @@
       return;
     }
 
-    // Check _app suffix for app projects before API call
+    // Check the exact value that the browser will submit, before looking
+    // up availability. Trimming here would validate a different name.
     const tplTypeEl = document.getElementById(
       "hidden-template-type",
     ) as HTMLInputElement | null;
-    if (
-      tplTypeEl &&
-      tplTypeEl.value === "app" &&
+    let warning = "";
+    if (this.validity.patternMismatch) {
+      warning = /\s/.test(name)
+        ? availabilityMessage?.dataset.spaces || "Remove spaces or use hyphens instead."
+        : availabilityMessage?.dataset.format || "Use a name like sleep-study or study_1.";
+    } else if (
+      tplTypeEl?.value === "app" &&
       !(name.endsWith("_app") || name.endsWith("-app"))
     ) {
+      warning = availabilityMessage?.dataset.suffix || "App names must end with _app or -app.";
+    }
+    if (warning) {
       if (availabilityDiv) availabilityDiv.hidden = false;
       this.setAttribute("aria-invalid", "true");
       const warnIcon =
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path fill="#d29922" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>';
       if (availabilityIcon) availabilityIcon.innerHTML = warnIcon;
       if (availabilityMessage) {
-        availabilityMessage.textContent =
-          availabilityMessage.dataset.suffix || "App names must end with _app or -app.";
+        availabilityMessage.textContent = warning;
         availabilityMessage.dataset.state = "warning";
       }
       return;
@@ -385,6 +392,7 @@
         nameInput.matches(":-webkit-autofill")
       ) {
         nameInput.value = "";
+        nameInput.dispatchEvent(new Event("input"));
       }
     };
 

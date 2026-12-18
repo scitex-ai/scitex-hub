@@ -150,6 +150,33 @@ describe("project name feedback", () => {
     expect(submit(form).defaultPrevented).toBe(true);
   });
 
+  it.each([" trial", "trial ", "   ", "_trial", "trial_", "trial.", "trial-"])(
+    "skips availability until the form accepts %j",
+    async (value) => {
+      const input = document.querySelector<HTMLInputElement>("#name")!;
+      input.pattern = String.raw`[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?`;
+      const fetch = vi.fn().mockResolvedValue(
+        Response.json({ available: true, message: "Available" }),
+      );
+      vi.stubGlobal("fetch", fetch);
+      await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+      input.removeAttribute("readonly");
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+      await vi.advanceTimersByTimeAsync(510);
+      expect(input.validity.patternMismatch).toBe(true);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(document.querySelector("button")!.disabled).toBe(true);
+      input.value = "trial_1.0";
+      input.dispatchEvent(new Event("input"));
+      await vi.advanceTimersByTimeAsync(510);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(input.hasAttribute("aria-invalid")).toBe(false);
+      expect(document.querySelector("button")!.disabled).toBe(false);
+    },
+  );
+
   it.each(["offline", "server", "partial"])("shows a warning for %s checks", async (mode) => {
     const message = document.querySelector<HTMLElement>("#availability-message")!;
     message.dataset.unchecked = "未確認";

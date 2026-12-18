@@ -135,7 +135,17 @@ def test_project_actions_clear_open_agent_sheet(
             name.get_attribute("aria-describedby")
             == "project-name-help availability-message"
         )
+        for invalid, guidance in [
+            (" first-paper", "Remove spaces"),
+            ("first-paper.", "sleep-study"),
+        ]:
+            name.fill(invalid)
+            assert name.evaluate("e => e.validity.patternMismatch")
+            assert name.get_attribute("aria-invalid") == "true"
+            assert page.locator("#create-submit-btn").is_disabled()
+            assert guidance in page.locator("#availability-message").inner_text()
         name.fill("first-paper")
+        assert name.get_attribute("aria-invalid") is None
         page.locator("#name-availability").get_by_text("Available").wait_for(
             timeout=5000
         )
