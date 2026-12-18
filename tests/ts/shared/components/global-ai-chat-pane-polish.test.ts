@@ -238,7 +238,7 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
     let finish!: (paths: string[]) => void;
     const upload = new Promise<string[]>((resolve) => { finish = resolve; });
 
-    const pending = attachFiles({} as FileList, () => upload);
+    const pending = attachFiles([new File([], "sample.csv")] as unknown as FileList, () => upload);
     expect(document.activeElement).toBe(chat);
     search.focus();
     finish(["/mock/sample.csv"]);
@@ -255,7 +255,7 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
     clearAttachments();
     document.body.insertAdjacentHTML("beforeend", "<span hidden data-ai-attached-label>添付</span>");
     const upload = vi.fn().mockResolvedValue(["/home/u/downloads/data.csv"]);
-    const files = {} as FileList;
+    const files = [new File([], "data.csv")] as unknown as FileList;
 
     // Act
     await attachFiles(files, upload);
@@ -277,7 +277,7 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
   it("removes a chip with its button and sends nothing for it", async () => {
     // Arrange
     clearAttachments();
-    await attachFiles({} as FileList, vi.fn().mockResolvedValue(["/x/a.txt", "/x/b.txt"]));
+    await attachFiles([new File([], "a.txt"), new File([], "b.txt")] as unknown as FileList, vi.fn().mockResolvedValue(["/x/a.txt", "/x/b.txt"]));
 
     // Act
     document.querySelector<HTMLButtonElement>(".stx-shell-ai-attach-remove")!.click();

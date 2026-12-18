@@ -29,7 +29,7 @@ it.each(["new", "saved"])("isolates attachments when opening a %s conversation",
     imagePreviewEl: null, imageFileInput: null, cameraBtn: null, sketchBtn: null,
   }, {}, false);
   addAttachments(["/mock/previous.csv"], inputEl);
-  const late = attachFiles({} as FileList, async () => ["/mock/late.csv"]);
+  const late = attachFiles([new File([], "late.csv")] as unknown as FileList, async () => ["/mock/late.csv"]);
   if (kind === "new") panel.clearConversation();
   else panel.loadSessionMessages([], 2);
   expect(document.querySelector(".stx-shell-ai-attach-chip")).toBeNull();
@@ -62,8 +62,8 @@ it("ignores a thumbnail read completed after the draft was cleared", () => {
 it("waits for every upload and requires removal of a failed attachment", () => {
   const input = document.createElement("textarea");
   document.body.append(input);
-  const first = beginUpload(input, "first.csv");
-  const second = beginUpload(input, "second.csv");
+  const first = beginUpload(input, ["first.csv"]);
+  const second = beginUpload(input, ["second.csv"]);
   first(["/mock/first.csv"]);
   expect(hasUnresolvedUploads()).toBe(true);
   second([]);
@@ -78,7 +78,7 @@ it("waits for every upload and requires removal of a failed attachment", () => {
 it("ignores late completion after removing an in-flight attachment", () => {
   const input = document.createElement("textarea");
   document.body.append(input);
-  const finish = beginUpload(input, "removed.csv");
+  const finish = beginUpload(input, ["removed.csv"]);
   document.querySelector<HTMLButtonElement>('[role="status"] button')!.click();
   expect(finish(["/mock/removed.csv"])).toEqual([]);
   expect(hasUnresolvedUploads()).toBe(false);
@@ -88,8 +88,8 @@ it("ignores late completion after removing an in-flight attachment", () => {
 it("keeps identically named uploads distinct when they finish out of order", () => {
   const input = document.createElement("textarea");
   document.body.append(input);
-  const first = beginUpload(input, "sample.csv");
-  const second = beginUpload(input, "sample.csv");
+  const first = beginUpload(input, ["sample.csv"]);
+  const second = beginUpload(input, ["sample.csv"]);
   const labels = () => Array.from(
     document.querySelectorAll('[role="status"] button'),
     (button) => button.getAttribute("aria-label"),
@@ -103,5 +103,21 @@ it("keeps identically named uploads distinct when they finish out of order", () 
   document.querySelector<HTMLButtonElement>('[role="status"] button')!.click();
   expect(first(["/mock/sample_1.csv"])).toEqual([]);
   expect(pendingAttachments()).toEqual(["/mock/sample.csv"]);
+  expect(hasUnresolvedUploads()).toBe(false);
+});
+
+it("labels the whole selection and blocks a partial upload response", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const finish = beginUpload(input, ["alpha.csv", "beta.csv"]);
+  const status = document.querySelector('[role="status"]')!;
+  expect(status.textContent).toContain("2 files");
+  expect(status.getAttribute("title")).toContain("alpha.csv, beta.csv");
+  expect(finish(["/mock/alpha.csv"])).toEqual([]);
+  expect(pendingAttachments()).toEqual([]);
+  expect(hasUnresolvedUploads()).toBe(true);
+  const remove = document.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+  expect(remove.getAttribute("aria-label")).toContain("2 files alpha.csv, beta.csv");
+  remove.click();
   expect(hasUnresolvedUploads()).toBe(false);
 });

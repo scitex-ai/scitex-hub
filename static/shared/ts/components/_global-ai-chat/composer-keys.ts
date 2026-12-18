@@ -81,7 +81,9 @@ export async function attachFiles(
   const input = target();
   if (!input) return [];
   input.focus();
-  const finish = beginUpload(input, files[0]?.name ?? "");
+  // The picker resets immediately after change, so snapshot the whole selection.
+  const names = Array.from(files, (file) => file.name);
+  const finish = beginUpload(input, names);
   try {
     const paths = await upload(files);
     return finish(paths, target() ?? input);

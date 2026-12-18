@@ -6,7 +6,7 @@
 
 let pending: string[] = [];
 interface Upload {
-  name: string;
+  names: string[];
   order: number;
   failed: boolean;
 }
@@ -19,14 +19,19 @@ export function hasUnresolvedUploads(): boolean {
 }
 
 /** Each upload belongs to one draft. Removed or cleared uploads cannot reattach. */
-export function beginUpload(input: HTMLElement, name: string) {
-  const upload = { name, order: ++uploadOrder, failed: false };
+export function beginUpload(input: HTMLElement, names: string[]) {
+  const upload = { names, order: ++uploadOrder, failed: false };
   uploads.add(upload);
   renderAttachmentChips(input);
   return (paths: string[], target: HTMLElement = input): string[] => {
     if (!uploads.has(upload)) return [];
-    if (paths.length) uploads.delete(upload);
-    else upload.failed = true;
+    if (!paths.length || paths.length !== names.length ||
+        paths.some((path) => typeof path !== "string" || !path.trim())) {
+      upload.failed = true;
+      renderAttachmentChips(target);
+      return [];
+    }
+    uploads.delete(upload);
     addAttachments(paths, target);
     return paths;
   };
@@ -93,9 +98,12 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
       : (ja ? "添付中です。完了後に送信してください" : "Uploading, wait to send");
     const text = doc.createElement("span");
     // Keep selection order stable even when another upload finishes first.
-    const item = `#${upload.order} ${upload.name}`.trim();
+    const n = upload.names.length;
+    const count = n > 1 ? (ja ? `${n}件 ` : `${n} files `) : "";
+    const names = upload.names.join(ja ? "、" : ", ");
+    const item = `#${upload.order} ${count}${names}`;
     chip.title = item;
-    text.textContent = `#${upload.order} ${label} · ${upload.name}`;
+    text.textContent = `#${upload.order} ${count}${label} · ${names}`;
     text.style.overflow = "hidden";
     text.style.textOverflow = "ellipsis";
     chip.append(text);
