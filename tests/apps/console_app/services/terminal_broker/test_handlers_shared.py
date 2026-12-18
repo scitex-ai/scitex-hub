@@ -102,6 +102,7 @@ class TestAllocationKeyPerUser:
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/proj-a",
             "screen_session": "scitex-0",
+            "start": True,  # the user's start: only that creates an allocation
         }
 
         result1 = handle_spawn_shared(broker, msg1, client)
@@ -209,6 +210,7 @@ class TestHandleStopAllocation:
 
         mock_alloc = MagicMock()
         mock_alloc.allocation_id = "alloc-1"
+        mock_alloc.job_id = None
         broker.allocations["alloc-1"] = mock_alloc
         broker.alloc_index[("alice",)] = "alloc-1"
 
@@ -222,6 +224,11 @@ class TestHandleStopAllocation:
         )
         assert result["status"] == "ok"
         mock_shell.close.assert_called_once()
+        # The job is cancelled in the background (a slow scancel must not
+        # hold up the page's Stop/Delete request).
+        deadline = time.time() + 5
+        while not mock_alloc.stop.called and time.time() < deadline:
+            time.sleep(0.05)
         mock_alloc.stop.assert_called_once()
         assert "shell-1" not in broker.shells
         assert "alloc-1" not in broker.allocations
@@ -288,6 +295,7 @@ class TestAllocationCooldown:
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/myproj",
             "screen_session": "scitex-0",
+            "start": True,  # the user's start reaches the cooldown
         }
 
         result = handle_spawn_shared(broker, msg, client)

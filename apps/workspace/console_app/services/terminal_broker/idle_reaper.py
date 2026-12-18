@@ -52,6 +52,7 @@ class IdleReaper:
         self._idle_warned: set[str] = set()
         self._spend_warned: set[str] = set()
         self._last_spend_check: dict[str, float] = {}
+        self._last_live: dict[str, float] = {}
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -118,6 +119,11 @@ class IdleReaper:
             has_alloc = (username,) in self.broker.alloc_index
         if has_alloc:
             handle_stop_allocation(self.broker, {"username": username})
+        from ._start_intent import tell_stopped
+
+        with self.broker.lock:  # shared shells were told by the stop above
+            legacy = [p for p in ptys if p.pty_id in self.broker.sessions]
+        tell_stopped(self.broker, legacy)
         for pty in ptys:  # legacy per-tab sessions (and any shell left over)
             with self.broker.lock:
                 self.broker.sessions.pop(pty.pty_id, None)
@@ -162,8 +168,8 @@ class IdleReaper:
                 self._say(
                     ptys,
                     f"Session stopped after {cfg['idle_stop_minutes']} minutes without "
-                    "activity, so it stops billing. Your files are saved; open the "
-                    "terminal again to start a new session.",
+                    "activity, so it stops billing. Your files are saved; press "
+                    "Start to begin a new session.",
                 )
                 self._stop_user(username, ptys, reason="idle")
                 continue
@@ -211,7 +217,35 @@ class IdleReaper:
                     "Save your work. Raise your cap in Settings > Spend controls.",
                 )
 
+        self._stop_idle_shellless(set(live), now, idle_limit, cfg)
         self._close_orphans(set(live))
+
+    def _stop_idle_shellless(self, live_users, now, idle_limit, cfg) -> None:
+        """Stop allocations with no shell attached once they are idle.
+
+        The Workspace page starts an allocation without opening a terminal,
+        and a user may close every terminal tab. Such an allocation has no
+        PTY to measure, so its idle clock runs from the later of its start
+        and the last time this reaper saw a shell of the user."""
+        for username in live_users:
+            self._last_live[username] = now
+        if idle_limit <= 0:
+            return
+        with self.broker.lock:
+            allocs = [
+                (key[0], self.broker.allocations.get(alloc_id))
+                for key, alloc_id in self.broker.alloc_index.items()
+            ]
+        for username, alloc in allocs:
+            if username in live_users or alloc is None:
+                continue
+            started = getattr(alloc, "started_at", None)
+            if not started:
+                continue  # still starting
+            idle = now - max(started, self._last_live.get(username, 0.0))
+            if idle >= idle_limit:
+                self._stop_user(username, [], reason="idle")
+                self._last_live.pop(username, None)
 
     def _close_orphans(self, live_users: set) -> None:
         """Close open terminal rows this broker no longer runs anything for.

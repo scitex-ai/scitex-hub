@@ -141,3 +141,22 @@ export function showTerminalReconnectPrompt(
     ),
   ]);
 }
+
+/** Show Start over a terminal whose workspace is stopped. Starting the
+ * workspace is billed, so it happens only when the user presses this. */
+export function showTerminalStartPrompt(
+  containerEl: HTMLElement,
+  onStart: () => void,
+): void {
+  buildOverlay(
+    containerEl,
+    "fas fa-pause-circle",
+    "Your workspace is stopped. Your files are saved.",
+    [
+      overlayButton("terminal-start-btn", "fas fa-play", "Start workspace", () => {
+        hideTerminalOverlay(containerEl);
+        onStart();
+      }),
+    ],
+  );
+}

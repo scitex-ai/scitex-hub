@@ -16,11 +16,11 @@ from .pricing_attributes import (
     _LICENSE_TERM_LABELS,
     _credit_text,
 )
-from .pricing_format import coming_soon, format_amount, format_usd
+from .pricing_format import coming_soon, format_usd
 from .pricing_metered import _catalog, _metered_and_api_rows, _priority_cells
 
 
-def _merge_repeated_cells(spec: list[dict]) -> None:
+def _merge_repeated_cells(spec: list[dict], mergeable=(2, 3)) -> None:
     """Collapse vertical runs of identical cells with rowspan, in place.
 
     The self-hosted columns repeat one line ("Your own hardware", or "—"
@@ -35,7 +35,7 @@ def _merge_repeated_cells(spec: list[dict]) -> None:
     of dict lookups). ``cells`` stay plain strings (tests read them);
     the template consults the annotations.
     """
-    MERGEABLE_COLS = (2, 3)  # the two self-hosted plan columns
+    MERGEABLE_COLS = tuple(mergeable)  # the two self-hosted plan columns
     run_value: dict[int, str | None] = dict.fromkeys(MERGEABLE_COLS)
     run_start: dict[int, int] = {}
     labeled = [e for e in spec if "cells" in e]
@@ -72,9 +72,8 @@ def _merge_repeated_cells(spec: list[dict]) -> None:
 def table_notes() -> list[str]:
     """Footnotes under the comparison table, kept minimal on purpose.
 
-    Everything a visitor needs to decide is in the cells: the academic
-    discount sits in the Pro price cell, tier speeds sit under the tier
-    names. What remains here are the two facts that fit no cell (what a
+    Everything a visitor needs to decide is in the cells: tier speeds sit
+    under the tier names. What remains here are the two facts that fit no cell (what a
     Compute Credit buys, VRAM bundled in GPU-hours) plus the one-line
     honesty note behind the speed figures. Tier wording still comes from
     rate_card.storage_tiers so the table can never drift from the
@@ -108,9 +107,9 @@ def table_notes() -> list[str]:
 def plan_comparison(today=None):
     """Plan comparison table for the landing page, one page, SSOT-rendered.
 
-    Three tiers in one table: SciTeX Cloud Free, SciTeX Cloud Pro, SciTeX
-    Self-Hosted. Academic is not a fourth column: it is Pro at 50% off, said
-    once in a footnote under the table. Self-Hosted spans both license rows
+    Three tiers in one table: SciTeX Cloud Free, the one SciTeX Cloud monthly
+    plan (beta decision 2026-12-15; "Coming soon" until subscriptions are
+    sold), and SciTeX Self-Hosted. Self-Hosted spans both license rows
     (AGPL free, Commercial priced): hosted resources are yours, so every
     resource cell renders the SSOT self-hosted line instead of a dash.
 
@@ -133,27 +132,34 @@ def plan_comparison(today=None):
         if r["id"]
         in (
             "subscription-free",
-            "subscription-general",
             "subscription-student",
+            "subscription-general",
             "selfhosted-agpl",
             "selfhosted-commercial",
         )
     }
     need = (
         "subscription-free",
-        "subscription-general",
         "subscription-student",
+        "subscription-general",
         "selfhosted-agpl",
         "selfhosted-commercial",
     )
     if any(k not in rows for k in need):
         raise ValueError(
-            "plan_comparison needs Free, Pro, Academic, AGPL and Commercial rows published; "
+            "plan_comparison needs Free, Academic, General, AGPL and Commercial rows "
+            "published; "
             f"found {sorted(rows)}"
         )
+    # Beta decision 2026-12-15: two monthly plans, Academic and General, that
+    # differ only in price and eligibility, so they share ONE column (both
+    # prices in its price cell). The column is always shown; while
+    # subscriptions are not sold (pricing._coming_soon) it says "Coming soon"
+    # and offers no action.
     free = rows["subscription-free"]
-    pro = rows["subscription-general"]
     academic = rows["subscription-student"]
+    pro = rows["subscription-general"]
+    paid = not pro["coming_soon"]
     agpl = rows["selfhosted-agpl"]
     commercial = rows["selfhosted-commercial"]
 
@@ -269,54 +275,29 @@ def plan_comparison(today=None):
             ],
         },
     ]
+    from .plan_facts import plan_facts
+
+    facts = plan_facts()
+    monthly_price = _(
+        "%(general)s %(general_name)s\n%(academic)s %(academic_name)s "
+        "(university or research email)\nFirst month free. Card required."
+    ) % {
+        "general": pro["price"],
+        "general_name": _(pro["label"]),
+        "academic": academic["price"],
+        "academic_name": _(academic["label"]),
+    }
+    if not paid:
+        monthly_price = coming_soon(monthly_price)
     price_cells = [
-        free["price"],
-        # Academic is Pro at half price, said in the cell — not a fourth
-        # column, not a footnote.
-        _("%(pro)s\n%(acad_price)s academic (50%% off)")
-        % {"pro": pro["price"], "acad_price": academic["price"]},
+        _("%(price)s\nNo card needed.") % {"price": free["price"]},
+        monthly_price,
         agpl["price"],
         commercial["price"],
-    ]
-    coupons = _catalog().load_pricing().get("coupons") or {}
-    coupon_display = {
-        "none": _("—"),
-        "accepted": _("Coupon codes accepted"),
-        "on-request": _("On request"),
-    }
-    coupon_cells = []
-    for key in ("free", "pro", "self_hosted_agpl", "self_hosted_enterprise"):
-        value = coupons.get(key, "none")
-        if value not in coupon_display:
-            raise ValueError(
-                f"coupons[{key!r}] is {value!r} in pricing.json; "
-                "extend coupon_display deliberately."
-            )
-        coupon_cells.append(coupon_display[value])
-    if coupons.get("coming_soon"):
-        coupon_cells[:2] = [
-            coming_soon(c) if c != _("—") else c for c in coupon_cells[:2]
-        ]
-    coupon_codes = [
-        {
-            "code": c["code"],
-            "description": c.get("description", ""),
-            "price": format_amount(c["monthly_price"], c.get("unit", "month")),
-        }
-        for c in coupons.get("codes", [])
-        if c.get("code") and c.get("monthly_price") is not None
     ]
     spec = (
         [
             {"label": _("Price"), "cells": price_cells, "code": "price"},
-            {
-                "label": _("Coupons"),
-                "cells": coupon_cells,
-                "code": "coupons",
-                # The coupon input + Apply live directly in this column's cell
-                # (0=Free, 1=Pro, 2=AGPL, 3=Enterprise) — no detached form.
-                "coupon_input_col": 1,
-            },
             {
                 "label": _("Queue priority"),
                 "cells": _priority_cells(),
@@ -395,47 +376,66 @@ def plan_comparison(today=None):
         + license_rows
         + _metered_and_api_rows()
     )
-    _merge_repeated_cells(spec)
     from django.urls import reverse
 
+    columns = [
+        {
+            "label": facts.free.name,
+            "recommended": not paid,
+            "cta_label": _("Start free"),
+            "cta_url": reverse("auth_app:signup"),
+            "cta_primary": True,
+        },
+        {
+            "label": _("SciTeX Cloud monthly plans"),
+            "recommended": paid,
+            # Not sold yet: the column states the plan but offers no action.
+            "cta_label": _("Start free") if paid else _("Coming soon"),
+            "cta_url": reverse("auth_app:signup") if paid else "",
+            "cta_primary": False,
+        },
+        {
+            "label": _("SciTeX® Self-Hosted (AGPL)"),
+            "recommended": False,
+            "cta_label": _("Get the source"),
+            "cta_url": _catalog().load_pricing()["links"]["self_hosted_source"],
+            "cta_primary": False,
+            "cta_external": True,
+        },
+        {
+            "label": _("SciTeX® Self-Hosted (Enterprise)"),
+            "recommended": False,
+            "cta_label": _("Contact us"),
+            "cta_url": reverse("public_app:contact"),
+            "cta_primary": False,
+        },
+    ]
+    _merge_repeated_cells(spec, (2, 3))
+    for entry in spec:
+        if "cells" in entry:
+            entry["layout"] = _cell_layout(entry, columns)
     return {
-        "columns": [
-            {
-                "label": _("SciTeX® Cloud Free"),
-                "recommended": False,
-                "cta_label": _("Create a free account"),
-                "cta_url": reverse("auth_app:signup"),
-                "cta_primary": False,
-            },
-            {
-                "label": _("SciTeX® Cloud Pro"),
-                "recommended": True,
-                "cta_label": _("Start with Pro"),
-                "cta_url": reverse("auth_app:signup"),
-                "cta_primary": True,
-            },
-            {
-                "label": _("SciTeX® Self-Hosted (AGPL)"),
-                "recommended": False,
-                "cta_label": _("Get the source"),
-                "cta_url": _catalog().load_pricing()["links"]["self_hosted_source"],
-                "cta_primary": False,
-                "cta_external": True,
-            },
-            {
-                "label": _("SciTeX® Self-Hosted (Enterprise)"),
-                "recommended": False,
-                "cta_label": _("Contact us"),
-                "cta_url": reverse("public_app:contact"),
-                "cta_primary": False,
-            },
-        ],
+        "columns": columns,
         "rows": [
             ({"group": entry["group"]} if "group" in entry else entry) for entry in spec
         ],
         "notes": table_notes(),
-        "coupon_codes": coupon_codes,
+        "paid_plans": paid,
     }
+
+
+def _cell_layout(entry: dict, columns: list[dict]) -> list[dict]:
+    """Per-cell render data, so the template needs no column arithmetic."""
+    return [
+        {
+            "index": i,
+            "text": cell,
+            "rowspan": entry.get(f"rs{i}"),
+            "skip": bool(entry.get(f"skip{i}")),
+            "recommended": bool(columns[i].get("recommended")),
+        }
+        for i, cell in enumerate(entry["cells"])
+    ]
 
 
 cloud_plan_comparison = plan_comparison

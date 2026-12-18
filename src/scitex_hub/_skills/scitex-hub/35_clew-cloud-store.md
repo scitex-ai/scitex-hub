@@ -27,7 +27,9 @@ Credentials and owner identity never come from request parameters.
 
 Projects not mapped there get a Hub-provisioned store (scitex-hub#1231). Set
 `SCITEX_HUB_STORE_PROVISIONER_DSN` to a separate administration connection (CREATEROLE,
-CREATE on the store database, member of the owner role). The first authorized Clew
+CREATE and CONNECT WITH GRANT OPTION on the store database, NOINHERIT member of the
+owner role). In production that is the dedicated `clew_store` service and its
+idempotent `clew-store/bootstrap.sh`; see `docs/deployment/clew-project-store.md`. The first authorized Clew
 request for a project without a store then creates, under a per-owner advisory lock:
 one unprivileged tenant LOGIN per owner (random UUID and password; its DSN is stored
 encrypted in `ProjectStoreTenant` with the field-encryption keys), the stores Clew

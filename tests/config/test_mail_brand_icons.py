@@ -38,6 +38,8 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # Modules that build HTML mail bodies by hand.
 MAIL_BUILDERS = (
     REPO_ROOT / "apps/infra/project_app/services/email_service.py",
+    REPO_ROOT / "apps/infra/project_app/services/email_app_review.py",
+    REPO_ROOT / "apps/infra/project_app/services/email_common.py",
     REPO_ROOT / "apps/infra/auth_app/views/password_reset.py",
 )
 
@@ -143,7 +145,11 @@ def test_mail_bodies_use_the_brand_icon(module: Path) -> None:
     # Arrange
     source = module.read_text()
     # Act
-    uses_icon = "branding.EMAIL_HEADER_ICON" in source
+    # Either the brand setting itself, or the shared URL built from it once in
+    # email_common.py (the project mail builders import that).
+    uses_icon = (
+        "branding.EMAIL_HEADER_ICON" in source or "EMAIL_HEADER_ICON_URL" in source
+    )
     # Assert
     assert uses_icon
 

@@ -16,8 +16,9 @@ SLURM launchers follow the same order so that no job runs unrecorded:
    reason wherever the Hub learns the workload ended (cancel, allocation
    stop, shell exit, idle or spend-cap stop).
 
-Project services are host processes, not SLURM jobs: ``begin_service_workload``
-records one after it started, keyed by its ``service_id``.
+Project JupyterLab is a SLURM job and follows the order above
+(``services/jupyter_lab``). ``begin_service_workload`` records a host-process
+service keyed by its ``service_id`` (the pre-SLURM launcher's rows).
 """
 
 from __future__ import annotations

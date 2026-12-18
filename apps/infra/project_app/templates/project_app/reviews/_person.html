@@ -1,0 +1,9 @@
+<span class="rv-person">
+    <a href="/{{ person.username }}/">{{ person.username }}</a>
+    {% if person.kind == 'agent' %}
+        <span class="rv-who rv-who-agent"
+              title="Posted with an API key{% if person.key %}: {{ person.key }}{% endif %}">Agent{% if person.key %} · {{ person.key }}{% endif %}</span>
+    {% else %}
+        <span class="rv-who rv-who-human" title="Posted from the website">Human</span>
+    {% endif %}
+</span>

@@ -24,21 +24,40 @@
    Auth Container Layout
    ========================= */
 
+/* The width is set through --container-max-width because the shared
+ * `.container` rule is `max-width: var(--container-max-width) !important`:
+ * a plain max-width here loses, which left the signup inputs ~1150px wide
+ * at 1920 (beta review 2026-12-15). */
 .auth-container {
-  max-width: 500px;
+  --container-max-width: 480px;
   margin: 0 auto;
   padding-bottom: 4rem;
 }
 
+/* Phones: the auth container sits inside auth_base's own .container, so the
+ * gutters doubled and the card shrank to ~260px at 390. Keep one 16px gutter
+ * (the outer container's) and a tighter card padding. */
+@media (max-width: 480px) {
+  .container.auth-container {
+    width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .auth-container .auth-form {
+    padding: 1.25rem;
+  }
+}
+
 /* Wider layout for signup page with benefits sidebar */
 .auth-container.wide {
-  max-width: 900px;
+  --container-max-width: 900px;
 }
 
 /* Remove max-width constraint on larger screens */
 @media (min-width: 992px) {
   .auth-container.wide {
-    max-width: 1000px;
+    --container-max-width: 1000px;
   }
 }
 
@@ -72,6 +91,30 @@
   padding: 2rem;
   margin-bottom: 2rem;
   /* background-color, border-radius, box-shadow, border - use central CSS card component */
+}
+
+/* Signup plan note: one line, the plan story one tap away (keeps the form
+   above the fold at 390 px). */
+.signup-plan-note {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.signup-plan-note > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.signup-plan-note > summary::-webkit-details-marker {
+  display: none;
+}
+
+.signup-plan-note[open] > summary .text-link {
+  display: none;
+}
+
+.signup-plan-note .signup-card-policy {
+  margin: 0.5rem 0 0;
 }
 
 /* =========================
@@ -249,6 +292,17 @@
   color: var(--color-text-primary);
 }
 
+/* Each provider button is a POST form (allauth refuses login-on-GET); the
+   form must not become a layout box of its own. */
+.social-login-buttons > form {
+  display: contents;
+}
+
+button.btn-social {
+  font: inherit;
+  cursor: pointer;
+}
+
 .btn-social:hover {
   background-color: var(--color-canvas-subtle);
   border-color: var(--color-border-emphasis);
@@ -366,4 +420,37 @@
   background-color: var(--color-primary-active, #c49868);
   border-color: var(--color-primary-active, #c49868);
   color: var(--color-on-primary, #1a2a40);
+}
+
+/* ---------------------------------------------------------------------------
+ * Email-verification code boxes (auth_app/email_verification.html).
+ *
+ * Six columns that SHRINK to the card instead of a fixed 6 x 50 px row plus
+ * 5 x 10 px gaps (350 px). On a 390 px phone the card body is narrower than
+ * that, so the last two boxes were clipped and the form read as a 4-digit
+ * code (UX audit 2026-12-04, M13). minmax(0, 50px) caps a box at its old
+ * desktop size and lets it give up width down to 320 px viewports.
+ * ------------------------------------------------------------------------- */
+.otp-input-container {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 50px));
+  justify-content: center;
+  gap: clamp(4px, 2vw, 10px);
+}
+
+.otp-input-container .otp-digit {
+  width: 100%;
+  min-width: 0;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-size: clamp(1.25rem, 6vw, 2rem);
+  font-weight: bold;
+  border: 2px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.otp-input-container .otp-digit:focus {
+  border-color: var(--color-accent-fg);
 }

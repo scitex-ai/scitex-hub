@@ -9,3 +9,6 @@ class AccountsAppConfig(AppConfig):
     def ready(self):
         """Import signals when app is ready"""
         import apps.infra.accounts_app.signals  # noqa
+        from apps.infra.accounts_app import funnel_receivers
+
+        funnel_receivers.connect()

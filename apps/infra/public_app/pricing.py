@@ -107,7 +107,59 @@ def load_pricing() -> dict[str, Any]:
             "entries, so /services/ and /tokushoho/ would both render an empty price "
             "list. Fix the data file; do not let a page claim there is nothing to buy."
         )
+    return _apply_plan_facts(data)
+
+
+#: The catalog row of the one SciTeX Cloud plan (free plan + prepaid credits).
+FREE_PLAN_ROW_ID = "subscription-free"
+
+
+def _apply_plan_facts(data: dict[str, Any]) -> dict[str, Any]:
+    """Make the Free row state the allowances the Hub ENFORCES (plan_facts).
+
+    The catalog said 2 GB while the upload gate enforced the quota in
+    config/settings/quotas.py and the welcome said a third number (UX audit
+    2026-12-04, M1). Storage is one number everywhere: the enforced quota.
+    The free monthly credit follows CREDITS when the operator configured it
+    (unset = the catalog's own figure, which the ledger already grants).
+    """
+    from django.conf import settings
+
+    from .plan_facts import catalog_plan_names, current_plan_name, free_storage_gb
+
+    # A plan's NAME is set once, in settings.CLOUD_PLAN: every row a plan
+    # cites is labelled from there (pages, Stripe product names, receipts).
+    names = catalog_plan_names()
+    for row in data["published_prices"]:
+        if row.get("id") in names:
+            row["label"] = names[row["id"]]
+        if row.get("id") != FREE_PLAN_ROW_ID:
+            continue
+        row["label"] = current_plan_name()
+        attrs = row.setdefault("attributes", {})
+        storage = dict(attrs.get("included_storage") or {"tier": "Cool"})
+        storage["amount"] = free_storage_gb()
+        attrs["included_storage"] = storage
+        grant = (getattr(settings, "CREDITS", {}) or {}).get("free_monthly_grant_usd")
+        if grant not in (None, ""):
+            credit = dict(attrs.get("included_compute_credit") or {})
+            credit["amount"] = float(grant)
+            attrs["included_compute_credit"] = credit
     return data
+
+
+def _coming_soon(item: dict[str, Any]) -> bool:
+    """A paid subscription row is shown as "coming soon" until it is sold.
+
+    Beta decision 2026-12-15: the one monthly plan is published with its
+    price, and labelled coming soon while SUBSCRIPTIONS_ENABLED is off (card
+    payment not live). The flag decides it, never the copy.
+    """
+    if item.get("category") != "subscription" or item.get("id") == FREE_PLAN_ROW_ID:
+        return False
+    from .services.billing_provider import subscriptions_enabled
+
+    return not subscriptions_enabled()
 
 
 def _published_price(item: dict[str, Any]) -> str:
@@ -182,6 +234,7 @@ def published_price_rows(today: date | None = None) -> list[dict[str, Any]]:
                 "basis": basis,
                 "attributes": attrs,
                 "price_is_floor": bool(item.get("price_is_floor", False)),
+                "coming_soon": _coming_soon(item),
             }
         )
     return rows

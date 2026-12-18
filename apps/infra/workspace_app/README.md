@@ -1,158 +1,35 @@
 # Workspace App
 
-User computational workspace management for SciTeX Hub.
+The workspace shell (SPA modules) and the **Workspace page** (`/apps/workspace/dashboard/`), where a signed-in user
+manages their own computing environment.
 
-## Overview
+## The computing environment
 
-This app manages Docker containers that provide isolated computational environments for users. Each user gets their own container with:
+A user's environment is the allocation their project terminal runs in: one SLURM job per user, running the SciTeX
+Apptainer image under the user's own compute uid, with their projects mounted. The terminal broker
+(`console_app/services/terminal_broker`) owns it. There is no Docker container per user and the web process never
+runs user code.
 
-- Python 3.11 + scientific packages (numpy, pandas, matplotlib, etc.)
-- Their project data mounted at `/home/user`
-- Resource limits (CPU, memory)
-- Network access to other SciTeX services
+| Step | Page control / route | What happens |
+|---|---|---|
+| Start | `POST start/` (project picker) | broker `env_start`: the allocation boots in the background; the page polls `api/status/` |
+| Run | the project terminal; programs: `compute.jobs.create` (`POST /api/v1/compute/jobs`) | terminal shells attach to the allocation; a compute job is a separate isolated batch job, metered per job |
+| Idle pause | automatic | the broker's IdleReaper stops it after `SCITEX_HUB_INTERACTIVE_IDLE_STOP_MINUTES` (default 30) without activity, also when no terminal is open |
+| Resume | `POST start/` | a fresh allocation; files are kept |
+| Stop | `POST stop/` | broker `env_stop`: the job is cancelled, including a job the broker lost track of |
+| Delete | `POST delete/` | stop, release every job of the user, and drop the `UserWorkspace` record; project files are kept |
 
-## Components
+`POST api/exec/` answers **410** with a pointer to `compute.jobs.create`. Why that and not a new "run in my
+workspace" endpoint: running a command from a program is already a leaf-defined operation (scitex-hpc declares
+`compute.jobs.*`), opted in per server through `SCITEX_API_ENABLED_OPERATIONS` (default deny), isolated per user
+(own uid, no network, read-only code, caps) and debited per job to the calling key. A second path into the
+interactive allocation would duplicate that without the metering or the batch caps.
 
-### Models (`models.py`)
-- `UserWorkspace`: Tracks container state for each user
+Every action takes the user from the request (`services/environment.py`); a failure shows fixed wording and the
+broker's detail is logged only.
 
-### Services (`services/container_manager.py`)
-- `UserContainerManager`: Core service for container lifecycle management
-  - `get_or_create_container(user)`: Spawn or attach to user's container
-  - `stop_container(user)`: Stop container
-  - `exec_command(user, command)`: Execute command in container
-  - `cleanup_idle_containers()`: Stop idle containers
+## Models
 
-### Management Commands
-- `python manage.py cleanup_idle_containers`: Stop idle containers (run via cron)
-
-## Usage
-
-### Programmatic Access
-
-```python
-from apps.workspace_app.services import UserContainerManager
-from django.contrib.auth.models import User
-
-# Get manager
-manager = UserContainerManager()
-
-# Get or create user's container
-user = User.objects.get(username='ywatanabe')
-container = manager.get_or_create_container(user)
-
-# Execute command
-exit_code, output = manager.exec_command(user, ["python", "-c", "print('Hello')"])
-
-# Stop container
-manager.stop_container(user)
-```
-
-### Management Commands
-
-```bash
-# Stop idle containers (30 min default)
-python manage.py cleanup_idle_containers
-
-# Custom idle timeout
-python manage.py cleanup_idle_containers --idle-minutes 60
-
-# Dry run (just list idle containers)
-python manage.py cleanup_idle_containers --dry-run
-```
-
-## Container Image
-
-The user workspace image must be built before use:
-
-```bash
-# Build image
-./scripts/deployment/build_user_workspace_image.sh
-
-# Or manually
-docker build -t scitex-hub-shared-v0.1.0:latest \
-  -f deployment/docker/Dockerfile.user-workspace .
-```
-
-## Resource Limits
-
-Default limits per container:
-- CPU: 2 cores (200,000 quota)
-- Memory: 8 GB
-- Idle timeout: 30 minutes
-
-These can be adjusted in `services/container_manager.py`.
-
-## Data Persistence
-
-User data is stored in `/app/data/users/{username}/` on the host and mounted to `/home/user` in the container. Data persists even when containers are stopped or removed.
-
-## Monitoring
-
-Check container status:
-
-```python
-manager = UserContainerManager()
-status = manager.get_container_status(user)
-print(status)  # {'id': '...', 'status': 'running', ...}
-```
-
-List idle containers:
-
-```python
-idle = manager.list_idle_containers(idle_minutes=30)
-for user, container in idle:
-    print(f"{user.username}: idle")
-```
-
-## Integration Points
-
-This app is designed to be used by:
-
-1. **SSH Gateway** (future): Users SSH in, container spawns
-2. **Codespace** (future): Web-based VS Code in container
-3. **JupyterLab** (future): Jupyter notebook server in container
-
-## Future Enhancements
-
-- [ ] SSH gateway integration
-- [ ] Web UI for container management
-- [ ] VS Code server (Codespace)
-- [ ] JupyterLab integration
-- [ ] Resource usage monitoring dashboard
-- [ ] Per-user disk quotas
-- [ ] Auto-scaling with container pool
-
-## Architecture
-
-See documentation:
-- `docs/SSH_ARCHITECTURE.md`: Overall SSH architecture
-- `docs/USER_SSH_FEASIBILITY_ANALYSIS.md`: Feasibility analysis
-- `docs/USER_SSH_CONTAINER_IMAGE.md`: Container image details
-- `docs/USER_SSH_IMPLEMENTATION_ROADMAP.md`: Implementation plan
-
-## Testing
-
-```python
-# Django shell
-python manage.py shell
-
-from apps.workspace_app.services import UserContainerManager
-from django.contrib.auth.models import User
-
-user = User.objects.get(username='test-user')
-manager = UserContainerManager()
-
-# Test container creation
-container = manager.get_or_create_container(user)
-print(f"Created: {container.name}")
-
-# Test command execution
-exit_code, output = manager.exec_command(user, ["python", "--version"])
-print(output)
-
-# Test cleanup
-manager.stop_container(user)
-```
+- `UserWorkspace`: when the user last started/stopped their environment (`delete/` removes it).
 
 <!-- EOF -->

@@ -1,0 +1,210 @@
+{
+ "generated_at": "2026-12-04T13:36:52+00:00",
+ "source": "representative workloads on one host (scratch benchmark): scitex-compute-02, 32 CPUs, python 3.12.13. writer.compiles.create: latexmk -pdf (2 passes) of a 19-page lipsum article in texlive.sif; stats.tests.run: scitex_stats.test_ttest_ind on 2x200 normals; figrecipe.figures.render: one line plot saved at 300 dpi. Single-process timings, no HTTP/queue overhead.",
+ "operations": {
+  "writer.compiles.create": [
+   {
+    "cpu_seconds": 1.0432,
+    "wall_seconds": 2.0711,
+    "memory_gib_seconds": 0.086463,
+    "egress_bytes": 115775
+   },
+   {
+    "cpu_seconds": 0.9788,
+    "wall_seconds": 1.2405,
+    "memory_gib_seconds": 0.052396,
+    "egress_bytes": 115775
+   },
+   {
+    "cpu_seconds": 0.9858,
+    "wall_seconds": 1.3997,
+    "memory_gib_seconds": 0.059117,
+    "egress_bytes": 115775
+   },
+   {
+    "cpu_seconds": 0.9649,
+    "wall_seconds": 1.4841,
+    "memory_gib_seconds": 0.062681,
+    "egress_bytes": 115775
+   },
+   {
+    "cpu_seconds": 0.9552,
+    "wall_seconds": 1.2496,
+    "memory_gib_seconds": 0.052777,
+    "egress_bytes": 115775
+   }
+  ],
+  "stats.tests.run": [
+   {
+    "cpu_seconds": 3.489952,
+    "wall_seconds": 2.166236,
+    "memory_gib_seconds": 0.435639,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000878,
+    "wall_seconds": 0.000882,
+    "memory_gib_seconds": 0.000178,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000877,
+    "wall_seconds": 0.00088,
+    "memory_gib_seconds": 0.000178,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000816,
+    "wall_seconds": 0.00082,
+    "memory_gib_seconds": 0.000166,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000846,
+    "wall_seconds": 0.00085,
+    "memory_gib_seconds": 0.000172,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000791,
+    "wall_seconds": 0.000794,
+    "memory_gib_seconds": 0.00016,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000784,
+    "wall_seconds": 0.000787,
+    "memory_gib_seconds": 0.000159,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000777,
+    "wall_seconds": 0.00078,
+    "memory_gib_seconds": 0.000158,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000778,
+    "wall_seconds": 0.000781,
+    "memory_gib_seconds": 0.000158,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000796,
+    "wall_seconds": 0.000799,
+    "memory_gib_seconds": 0.000161,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000764,
+    "wall_seconds": 0.000767,
+    "memory_gib_seconds": 0.000155,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000779,
+    "wall_seconds": 0.000782,
+    "memory_gib_seconds": 0.000158,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000802,
+    "wall_seconds": 0.000805,
+    "memory_gib_seconds": 0.000163,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000797,
+    "wall_seconds": 0.0008,
+    "memory_gib_seconds": 0.000162,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000787,
+    "wall_seconds": 0.000791,
+    "memory_gib_seconds": 0.00016,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000767,
+    "wall_seconds": 0.00077,
+    "memory_gib_seconds": 0.000156,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000784,
+    "wall_seconds": 0.000788,
+    "memory_gib_seconds": 0.000159,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.0008,
+    "wall_seconds": 0.000804,
+    "memory_gib_seconds": 0.000162,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000785,
+    "wall_seconds": 0.000788,
+    "memory_gib_seconds": 0.000159,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000774,
+    "wall_seconds": 0.000779,
+    "memory_gib_seconds": 0.000157,
+    "egress_bytes": 582
+   },
+   {
+    "cpu_seconds": 0.000769,
+    "wall_seconds": 0.000772,
+    "memory_gib_seconds": 0.000156,
+    "egress_bytes": 582
+   }
+  ],
+  "figrecipe.figures.render": [
+   {
+    "cpu_seconds": 0.680964,
+    "wall_seconds": 1.038731,
+    "memory_gib_seconds": 0.2391,
+    "egress_bytes": 33204
+   },
+   {
+    "cpu_seconds": 0.491696,
+    "wall_seconds": 1.008771,
+    "memory_gib_seconds": 0.234932,
+    "egress_bytes": 33204
+   },
+   {
+    "cpu_seconds": 0.481402,
+    "wall_seconds": 0.780262,
+    "memory_gib_seconds": 0.18265,
+    "egress_bytes": 33204
+   },
+   {
+    "cpu_seconds": 0.472087,
+    "wall_seconds": 0.832633,
+    "memory_gib_seconds": 0.195859,
+    "egress_bytes": 33204
+   },
+   {
+    "cpu_seconds": 0.537471,
+    "wall_seconds": 1.278275,
+    "memory_gib_seconds": 0.301924,
+    "egress_bytes": 33204
+   },
+   {
+    "cpu_seconds": 0.487297,
+    "wall_seconds": 0.742589,
+    "memory_gib_seconds": 0.176299,
+    "egress_bytes": 33204
+   },
+   {
+    "cpu_seconds": 0.487836,
+    "wall_seconds": 0.740645,
+    "memory_gib_seconds": 0.176756,
+    "egress_bytes": 33204
+   }
+  ]
+ }
+}

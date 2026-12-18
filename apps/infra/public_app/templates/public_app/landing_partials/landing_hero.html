@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n branding_tags %}
 
 <section class="landing-v2-hero" id="overview" aria-labelledby="landing-v2-title">
     <span id="home" class="landing-section-alias" aria-hidden="true"></span>
@@ -15,21 +15,25 @@
                 <li>{% trans "A graphical workspace for researchers" %}</li>
                 <li>{% trans "Flexible interfaces: Python API, CLI, MCP, skills, and web API" %}</li>
             </ul>
+            {# Exactly two buttons: start free, log in. Pricing has its own   #}
+            {# header tab; the guided demo is linked from the modules below. #}
             <div class="landing-v2-actions">
-                <a href="{% url 'auth_app:signup' %}" class="hero-cta-button">{% trans "Try SciTeX® Cloud with 30-day Free Trial" %}<span aria-hidden="true">→</span></a>
-                <a href="#pricing" class="landing-v2-button landing-v2-button-quiet">{% trans "See pricing" %}</a>
+                <a href="{% url 'auth_app:signup' %}" id="cta-start-free" class="hero-cta-button">{% trans "Start free (no card required)" %}</a>
+                <a href="{% url 'auth_app:signin' %}" id="cta-log-in" class="landing-v2-button landing-v2-button-quiet">{% trans "Log in" %}</a>
             </div>
-            <p class="landing-v2-signin">
-                {% trans "Already have an account?" %}
-                <a href="{% url 'auth_app:signin' %}">{% trans "Sign in" %}</a>
-            </p>
-            <p class="landing-v2-alpha cloud-alpha-banner" role="note">
-                <strong>{% trans "SciTeX® Cloud is in alpha." %}</strong>
-                {% trans "Features and APIs may change, and interruptions or data loss are possible. Keep separate backups of important work." %}
-                <a href="https://github.com/scitex-ai" target="_blank" rel="noopener noreferrer">{% trans "The backend packages are more stable." %}</a>
-                {% trans "Feedback and contributions are welcome:" %}
-                <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>
-            </p>
+            {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
+            {% hub_release_stage as release_stage %}
+            {% if release_stage.banner_title %}
+                <p class="landing-v2-stage cloud-stage-banner"
+                   role="note"
+                   data-release-stage="{{ release_stage.stage }}">
+                    <strong>{{ release_stage.banner_title }}</strong>
+                    {% trans "Features and APIs may change, and interruptions or data loss are possible. Keep separate backups of important work." %}
+                    <a href="https://github.com/scitex-ai" target="_blank" rel="noopener noreferrer">{% trans "The backend packages are more stable." %}</a>
+                    {% trans "Feedback and contributions are welcome:" %}
+                    <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>
+                </p>
+            {% endif %}
         </div>
         <div class="landing-v2-hero-gallery">
             <span id="apps" class="landing-section-alias" aria-hidden="true"></span>

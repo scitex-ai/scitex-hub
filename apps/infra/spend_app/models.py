@@ -89,6 +89,22 @@ class SpendAlert(models.Model):
     def __str__(self):
         return f"{self.user.username} {self.period} {self.threshold}%"
 
+    @property
+    def email_state(self) -> str:
+        """``sent`` / ``covered`` / ``failed`` / ``""``, for the Spend page.
+
+        The raw ``email_error`` (an SMTP message, say) is for logs and admins,
+        never for the account holder (card
+        hub-journey-spend-alert-raw-mail-error-20261206).
+        """
+        from .services.notify import COVERED_BY_HIGHER_ALERT
+
+        if self.emailed_at:
+            return "sent"
+        if self.email_error == COVERED_BY_HIGHER_ALERT:
+            return "covered"
+        return "failed" if self.email_error else ""
+
 
 class BillingAccountState(models.Model):
     class State(models.TextChoices):
@@ -141,3 +157,12 @@ class BillingAccountEvent(models.Model):
 
     def __str__(self):
         return f"{self.user.username} {self.kind} {self.from_state}->{self.to_state}"
+
+
+# The prepaid-credit ledger lives in its own module; imported so Django sees it.
+from .credit_models import (  # noqa: E402,F401
+    CreditAccount,
+    CreditEntry,
+    OverageCharge,
+    PromotionAlert,
+)

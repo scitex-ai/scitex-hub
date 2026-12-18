@@ -48,7 +48,13 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@main
     permissions: {}
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
+      # Light, public, secret-free work: request the org variable
+      # CI_LIGHT_RUNS_ON (['ubuntu-latest']) first, the way central
+      # quality-audit.yml does. A hosted request comes back with
+      # native_authorized=false, so runs-on below picks ubuntu-latest. With
+      # the variable unset the request is the org CPU pool, as before.
+      # REVERT: delete the org variable.
+      runs_on: ${{ vars.CI_LIGHT_RUNS_ON || '["self-hosted","Linux","X64","scitex-org-cpu"]' }}
 
   cli-import-smoke:
     name: cli-import-smoke-on-ubuntu-latest

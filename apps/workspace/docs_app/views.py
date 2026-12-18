@@ -30,6 +30,13 @@ DOCS_PAGES = [
         "template": "docs_app/docs_overview.html",
         "badges": ["user"],
     },
+    {
+        "slug": "golden-path",
+        "label": _("Golden path: first paper to first API call"),
+        "icon": "fas fa-route",
+        "template": "docs_app/docs_golden_path.html",
+        "badges": ["user"],
+    },
     # ── How-to guides ───────────────────────────────────────────────
     {
         "slug": "howto-projects",
@@ -270,6 +277,7 @@ DOCS_SECTIONS = [
 
 _PAGE_SECTIONS = {
     "overview": "getting-started",
+    "golden-path": "getting-started",
     "howto-projects": "howto",
     "howto-scholar": "howto",
     "howto-writer": "howto",

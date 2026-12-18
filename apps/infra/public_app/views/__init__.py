@@ -19,23 +19,30 @@ Exports all view functions for URL routing.
 from .api import (
     api_docs,
     api_docs_catalog,
-    api_docs_skill,
     api_docs_download,
     api_docs_section,
+    api_docs_skill,
     releases_view,
     scitex_api_keys,
 )
-from .landing import index, premium_subscription
 
 # Billing (Stripe scaffold)
 from .billing import (
     billing_checkout,
     cancel_subscription,
     open_billing_portal,
+    request_academic_review,
     start_card_setup,
     start_subscription,
+    start_subscription_checkout,
     stripe_webhook,
 )
+
+# Staff-only internal demo library (card hub-internal-demo-video-library-20260917):
+# the index is staff-gated inside the view, and the media route serves the same
+# directory so internal recordings never need a public static URL.
+from .internal_demos import internal_demo_media, internal_demos
+from .landing import index, premium_subscription
 
 # Legal pages
 from .legal import (
@@ -43,15 +50,12 @@ from .legal import (
     cookie_policy,
     donate,
     privacy_policy,
+    privacy_upcoming,
     terms_of_use,
+    terms_upcoming,
     tokushoho,
     tokushoho_en,
 )
-
-# Staff-only internal demo library (card hub-internal-demo-video-library-20260917):
-# the index is staff-gated inside the view, and the media route serves the same
-# directory so internal recordings never need a public static URL.
-from .internal_demos import internal_demo_media, internal_demos
 
 # Information pages
 from .pages import (
@@ -88,8 +92,6 @@ from .status import (
     status_api,
     versions_api,
 )
-
-# Utility views
 from .utils import demo
 
 __all__ = [
@@ -117,7 +119,9 @@ __all__ = [
     "contact",
     "donate",
     "privacy_policy",
+    "privacy_upcoming",
     "terms_of_use",
+    "terms_upcoming",
     "cookie_policy",
     "tokushoho",
     "tokushoho_en",
@@ -126,8 +130,10 @@ __all__ = [
     "start_card_setup",
     "stripe_webhook",
     "start_subscription",
+    "start_subscription_checkout",
     "cancel_subscription",
     "open_billing_portal",
+    "request_academic_review",
     # Status
     "public_status_view",
     "public_status_api",

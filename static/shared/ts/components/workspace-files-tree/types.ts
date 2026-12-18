@@ -62,6 +62,27 @@ export interface TreeConfig {
   className?: string;
   /** API endpoint for file tree (default: /{username}/{slug}/api/file-tree/) */
   apiEndpoint?: string;
+  /** Translated texts from the page (the mount's data-msg-* attributes) */
+  messages?: TreeMessages;
+}
+
+/**
+ * Texts the tree shows, translated by the server (Django i18n) and handed
+ * over on the mount element; English when a page does not provide them.
+ * ``{name}`` and ``{count}`` are filled in.
+ */
+export interface TreeMessages {
+  /** Confirm deleting one item: "Delete “{name}”?" */
+  confirmDeleteOne?: string;
+  /** Confirm deleting several items: "Delete {count} items?" */
+  confirmDeleteMany?: string;
+  /** Second line of either confirm (how to get the item back) */
+  confirmDeleteNote?: string;
+  /** Labels of a row's buttons */
+  newFile?: string;
+  newFolder?: string;
+  rename?: string;
+  delete?: string;
 }
 
 export interface TreeState {

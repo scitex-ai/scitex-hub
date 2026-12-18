@@ -1,0 +1,41 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{% comment %}
+  /docs/skills/<dist>/: one provider's installed skills, beside its API
+  section (/docs/api/<dist>/). Read from the installed package
+  (services.installed_skill_docs); nothing is restated.
+{% endcomment %}
+{% block title %}{{ current_distribution }} - {% trans "Skills" %} - SciTeX{% endblock %}
+{% block meta_description %}{% blocktrans with name=current_distribution %}Installed skills of {{ name }}.{% endblocktrans %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'public_app/css/api-docs.css' %}" />
+{% endblock %}
+{% block content %}
+    <div class="container py-2">
+        <nav class="api-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+            <a href="{% url 'public_app:api_docs' %}">{% trans "Web API" %}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{% trans "Skills" %}: <code>{{ current_distribution }}</code></span>
+        </nav>
+        <main class="api-main">
+            <header class="api-ref-head">
+                <h1 class="api-section-title">{{ current_distribution }}</h1>
+                <p class="api-ref-meta">
+                    {% trans "Skills" %}{% if api_path %} · <a href="{{ api_path }}">{% trans "Web API operations" %}</a>{% endif %}
+                </p>
+            </header>
+            {% if guides %}
+                <ul class="skills-list">
+                    {% for guide in guides %}
+                        <li>
+                            <a href="{{ guide.url }}"><code>{{ guide.namespace }}/{{ guide.name }}</code></a>
+                            {% if guide.summary %}<span class="skills-list-summary">{{ guide.summary }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>{% trans "This package has no installed skills." %}</p>
+            {% endif %}
+        </main>
+    </div>
+{% endblock %}

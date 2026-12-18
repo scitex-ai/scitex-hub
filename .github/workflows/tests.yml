@@ -43,7 +43,13 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/runner-admission.yml@main
     permissions: {}
     with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
+      # Light, public, secret-free work: request the org variable
+      # CI_LIGHT_RUNS_ON (['ubuntu-latest']) first, the way central
+      # quality-audit.yml does. A hosted request comes back with
+      # native_authorized=false, so runs-on below picks ubuntu-latest. With
+      # the variable unset the request is the org CPU pool, as before.
+      # REVERT: delete the org variable.
+      runs_on: ${{ vars.CI_LIGHT_RUNS_ON || '["self-hosted","Linux","X64","scitex-org-cpu"]' }}
 
   typescript-check:
     timeout-minutes: 20
@@ -53,7 +59,7 @@ jobs:
     # on this pool independently — vitest (node) and the pytest matrix
     # (python) are green — so it can move.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # runs hosted while CI_LIGHT_RUNS_ON asks for it, else on the org CPU pool.
     needs: runner-admission
     runs-on: >-
       ${{ needs.runner-admission.outputs.native_authorized == 'true'
@@ -108,7 +114,7 @@ jobs:
           # a constraint CI did not state. A second, lower floor that is only
           # ever right by accident is the kind of disagreement that surfaces
           # the day someone pins for an unrelated reason.
-          uv pip install --python .venv/bin/python "scitex-ui>=0.21.0" "scitex-sdk[gui]>=0.3.20"
+          uv pip install --python .venv/bin/python "scitex-ui>=0.21.0" "scitex-sdk[gui]>=0.5.2"
           # install_apps.sh shells `pip`/`python` itself, so put the venv
           # ahead of anything the shared runner has on PATH.
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
@@ -129,8 +135,17 @@ jobs:
         with:
           node-version: '20'
 
+      # npm ci installs exactly package-lock.json and fails if package.json
+      # disagrees with it, so a new upstream release cannot enter CI unseen
+      # (wasm-graphviz 1.32.0 did, through plain `npm install`). The lock is
+      # npm 11's; the node 20 runner's bundled npm 10 is upgraded first.
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Build with Vite
         run: npm run build
@@ -155,7 +170,7 @@ jobs:
     # uses the hosted image's preinstalled versions, which is the case the
     # canary existed to establish for the self-hosted pool.
     # Shared admission keeps fork and unknown-author work hosted; trusted work
-    # targets the registered organization CPU pool.
+    # runs hosted while CI_LIGHT_RUNS_ON asks for it, else on the org CPU pool.
     needs: runner-admission
     runs-on: >-
       ${{ needs.runner-admission.outputs.native_authorized == 'true'
@@ -203,8 +218,16 @@ jobs:
         with:
           node-version: '20'
 
+      # No sibling checkouts here: npm ci links @scitex/ui and figrecipe-editor
+      # to the absent ../ paths exactly as `npm install` did, and the tests
+      # resolve the SDK through SCITEX_SDK_ROOT above.
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Run tests
         run: npm run test:run
@@ -246,14 +269,20 @@ jobs:
     # security-regression below.
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432
+        # Throwaway database: PGDATA on tmpfs, and the run step turns fsync
+        # off (.github/ci/postgres_nondurable.py; reasons there).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -320,9 +349,13 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
+          python .github/ci/postgres_nondurable.py
           python -m pytest \
             tests/apps/console_app/views/terminal/ \
             tests/apps/console_app/services/terminal_broker/ \
@@ -364,14 +397,20 @@ jobs:
     # different engine than production uses.
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432
+        # Throwaway database: PGDATA on tmpfs, and the run step turns fsync
+        # off (.github/ci/postgres_nondurable.py; reasons there).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -437,9 +476,13 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
+          python .github/ci/postgres_nondurable.py
           python -m pytest \
             tests/security/ \
             -v --tb=short -p no:playwright -o "addopts=" \
@@ -455,6 +498,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
@@ -496,6 +542,10 @@ jobs:
     # 2026-09-15: hosted is now the SLOW pool (Free plan: 20 concurrent hosted
     # jobs org-wide, 50+ runs queued), so this uses organization CPU admission. It
     # checks out nothing, so a fork PR runs no foreign code here.
+    #
+    # 2026-12: the org is on the Team plan (~60 hosted jobs) and the 11 org CPU
+    # slots are the bottleneck, so the shared admission above requests
+    # CI_LIGHT_RUNS_ON and this job runs hosted with the other light jobs here.
     runs-on: >-
       ${{ needs.runner-admission.outputs.native_authorized == 'true'
           && fromJSON('{"group":"Organization","labels":["self-hosted","Linux","X64","scitex-org-cpu"]}')

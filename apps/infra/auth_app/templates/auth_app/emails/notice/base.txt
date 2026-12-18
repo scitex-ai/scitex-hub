@@ -1,0 +1,12 @@
+{% autoescape off %}SciTeX
+========================================
+
+{% block content %}{% endblock %}
+
+----------------------------------------
+{{ company_name_en }}
+Contact: {{ contact_email }}
+{{ site_url }}/
+
+This is an official notice to everyone with a SciTeX account.
+{% endautoescape %}

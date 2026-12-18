@@ -222,7 +222,6 @@ apps/workspace/api/status/	internal	24
 auth/api/check-email/	internal	-
 auth/api/check-username/	internal	-
 auth/api/get-theme/	internal	-
-auth/api/login/	internal	-
 auth/api/resend-otp/	internal	-
 auth/api/save-theme/	internal	-
 auth/api/verify-email/	internal	-

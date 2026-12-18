@@ -11,9 +11,22 @@ class McpApiConfig(AppConfig):
     verbose_name = "MCP REST API"
 
     def ready(self):
-        """Build URL patterns from discovered MCP tools at startup."""
-        from . import urls as urls_module
+        """Deny store-bound tools, then build URL patterns from discovered tools.
 
+        The denial goes on the shared umbrella server BEFORE discovery, so
+        neither the REST bridge nor ``/mcp`` (config/asgi.py, same server
+        object) exposes a tool that would open the process environment's store
+        (see ``store_bound``).
+        """
+        from . import urls as urls_module
+        from .store_bound import install
+
+        try:
+            from scitex.mcp_server import mcp as umbrella
+        except ImportError:
+            umbrella = None
+        if umbrella is not None:
+            install(umbrella)
         urls_module._build_urlpatterns()
 
 

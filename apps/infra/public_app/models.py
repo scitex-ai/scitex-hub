@@ -14,6 +14,7 @@ from .billing_models import (  # noqa: F401
     PaymentMethod,
     PlanSubscription,
 )
+from .eligibility_models import AcademicReviewRequest  # noqa: F401
 from .inquiry_models import ServiceInquiry  # noqa: F401
 
 # EmailVerification model definition moved to apps.infra.auth_app.models

@@ -10,7 +10,8 @@
 <!-- Template cleanup (removes stray Django template text from linter reformatting) -->
 {% vite_script 'shared/utils/template-cleanup' %}
 <!-- Bootstrap 5 JavaScript Bundle (includes Popper) -->
-<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader -->
+<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader.
+     Served from our static files (static/vendor/bootstrap/README.md). -->
 {% vite_script 'shared/utils/bootstrap-loader' %}
 <!-- Global Autocomplete Disabler -->
 {% vite_script 'shared/utils/autocomplete-disabler' %}
@@ -26,7 +27,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlightjs-line-numbers.js/2.8.0/highlightjs-line-numbers.min.js" integrity="sha384-+ch8x/dgaV//v6Sa8m4v5+7KScnpCuxHqilN8njQ013CEKg3Fbd8Q3oN9tfpouLh" crossorigin="anonymous"></script>
 <!-- Markdown rendering (marked.js) + HTML sanitization (DOMPurify) for AI chat -->
 <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js" integrity="sha384-zbcZAIxlvJtNE3Dp5nxLXdXtXyxwOdnILY1TDPVmKFhl4r4nSUG1r8bcFXGVa4Te" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.17/dist/purify.min.js" integrity="sha384-P0JNneQf81HOl9VwNXK76cQ9VMD6Nfsnepxb0cCOg8+UzEdzgPHAPV4wVQrvYQSx" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js" integrity="sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc" crossorigin="anonymous"></script>
 <!-- Global utility scripts (Vite) -->
 {% vite_script 'shared/utils/tooltip-auto-position' %}
 {% vite_script 'shared/utils/main' %}
@@ -66,11 +67,15 @@
 {% if not minimal_shell %}{% vite_script 'shared/workspace-panel-resizer' %}{% endif %}
 <!-- Unified resizer system (horizontal + vertical data-attribute resizers) -->
 {% vite_script 'shared/resizer' %}
-{% vite_script 'shared/global-ai-chat' %}
+{% comment %}global-ai-chat also carries the shared shell CSS (sidebar, viewer,
+   file tree, mobile layout: static/shared/ts/shell-css-imports.ts). A guest gets
+   no AI chat, so it gets that CSS entry on its own; without it the shared-project
+   page rendered half-styled (flat tree, raw buttons, oversized icons).{% endcomment %}
+{% if request.is_guest_account %}{% vite_script 'shared/shell-css-imports' %}{% else %}{% vite_script 'shared/global-ai-chat' %}{% endif %}
 <!-- Workspace Sidebar — pane switching, expand/collapse, mobile drawer -->
 {% if not minimal_shell %}{% vite_script 'shared/workspace-sidebar' %}{% endif %}
 <!-- Chat Welcome — bridges welcome input to AI chat backend -->
-{% vite_script 'shared/components/chat-welcome' %}
+{% if not request.is_guest_account %}{% vite_script 'shared/components/chat-welcome' %}{% endif %}
 <!-- Context-aware zoom: Ctrl+Wheel / Ctrl++/-/0 per pane (self-initializing) -->
 {% vite_script 'shared/components/context-zoom-init' %}
 <!-- App Navigation History (unified back/forward via browser history API) -->

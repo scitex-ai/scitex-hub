@@ -17,6 +17,7 @@ from config._env import (
 from config._env import (
     require_env_with_legacy_alias as _require_env_alias,
 )
+from config.release_stage import normalize_stage as _normalize_release_stage
 
 from ._optional_apps import (
     _with_host_plugin_apps,
@@ -98,62 +99,8 @@ SCITEX_ENV = branding.normalize_env(os.environ.get("SCITEX_HUB_ENV", "developmen
 # so its tab reads "Writer — SciTeX (standalone)" instead of "Writer — SciTeX".
 SCITEX_APP_MODE = branding.MODE_HUB
 
-# A plugin leaf asks the hub which directories belong to the requester.
-SCITEX_STORAGE_VOLUMES_PROVIDER = (
-    "apps.workspace.apps_app.services.plugin_volumes.user_volumes"
-)
-SCITEX_USER_HOME_PROVIDER = "apps.workspace.apps_app.services.plugin_volumes.user_home"
-
-# Usernames admitted to restricted-audience plugin mounts (staff and
-# superusers always pass). Deployment DATA, not app logic. Defaults to the
-# fleet-operator allowlist the Agents mount historically admitted, so the
-# operator's account keeps working without Django staff; set
-# SCITEX_HUB_PLUGIN_OPERATORS explicitly to take over.
-SCITEX_HUB_PLUGIN_OPERATORS = [
-    value.strip()
-    for value in os.environ.get(
-        "SCITEX_HUB_PLUGIN_OPERATORS",
-        os.environ.get("SCITEX_AGENT_CONTAINER_LIFECYCLE_OPERATORS", ""),
-    ).split(",")
-    if value.strip()
-]
-
-# Project-scope apps (scitex-stats project-default mode, scitex-ui picker) ask the
-# hub where an AUTHORIZED project's files live and whether this request may write.
-# Request-aware: the class resolves the project through the same access-scoped lookup
-# the picker lists from, and answers per request, not per process. It is NOT the
-# picker itself — a provider entry carries display metadata, never a path.
-SCITEX_PROJECT_STORAGE = (
-    "apps.infra.project_app.services.project_scope.HubProjectStorage"
-)
-SCITEX_PROJECT_STORE = "apps.infra.project_app.services.project_store.HubProjectStore"
-SCITEX_API_AUTHENTICATOR = "apps.infra.project_app.services.project_store.api_key_user"
-# Leaf REST APIs at /api/v1/<package>/ (scitex_sdk.app.api_serve). The hub
-# mounts every scitex.apis plugin from a SciTeX distribution GENERICALLY — no
-# leaf-specific code here — and answers the SDK's host hooks: who is calling
-# (API key scopes or the session), and where idempotency keys live. Rate
-# limiting and metering hooks (SCITEX_API_RATE_LIMITER / SCITEX_API_METER)
-# plug in here when the usage ledger (#1232) lands.
-SCITEX_API_CALLER = "apps.infra.accounts_app.services.api_caller.api_caller"
-SCITEX_API_TRUSTED_DISTRIBUTIONS = ("scitex-*", "figrecipe")
-SCITEX_API_IDEMPOTENCY_STORE = "scitex_sdk.app.api_serve.CacheIdempotencyStore"
-# Legacy public API families and their v1 successors (API-H003). Sunset is the
-# beta launch date + 6 months (scholar search: 12), operator decision 3. The
-# beta launch date is NOT decided yet: while it is unset no Sunset header is
-# sent (a guessed removal date would be a promise nobody made).
-from config.api_surface import LEGACY_DEPRECATIONS as SCITEX_API_DEPRECATIONS  # noqa: E402
-
-SCITEX_API_BETA_LAUNCH_DATE = os.environ.get("SCITEX_API_BETA_LAUNCH_DATE") or None
-# Operator-only credentials. An absent mapping leaves private stores unavailable;
-# no managed-store fallback or schema/data migration is performed here.
-SCITEX_STORE_TENANT_SECRETS = os.environ.get("SCITEX_HUB_STORE_TENANT_SECRETS", "")
-SCITEX_STORE_OWNER = os.environ.get("SCITEX_HUB_STORE_OWNER_ROLE", "scitex_cloud_owner")
-# Administration connection that provisions each project owner's tenant and
-# each project's Clew scope on first use (scitex-hub#1231). Needs CREATEROLE
-# and CREATE on the store database plus membership in the owner role; it is
-# used only by services.project_store_provisioning. SECRET in the name makes
-# Django's error reporter redact it. Unset: only hand-configured tenants work.
-SCITEX_STORE_PROVISIONER_SECRET = os.environ.get("SCITEX_HUB_STORE_PROVISIONER_DSN", "")
+# Host services for plugin leaves (providers, API wiring, store tenancy).
+from .settings_host_services import *  # noqa: F401,F403,E402
 
 # ---------------------------------------
 # Paths
@@ -190,6 +137,12 @@ LOGOUT_REDIRECT_URL = "/"
 # Metadata
 # ---------------------------------------
 SCITEX_HUB_VERSION = _get_version()
+# Release stage shown in the header, landing banner and About page: alpha,
+# beta or stable (stable shows no stage notice). ONE setting; every stage label
+# reads it through config.release_stage. Unknown values fail at startup.
+SCITEX_HUB_RELEASE_STAGE = _normalize_release_stage(
+    os.environ.get("SCITEX_HUB_RELEASE_STAGE")
+)
 UMAMI_WEBSITE_ID = _getenv_alias("SCITEX_HUB_UMAMI_WEBSITE_ID", "")
 UMAMI_SCRIPT_URL = _getenv_alias(
     "SCITEX_HUB_UMAMI_SCRIPT_URL", "https://cloud.umami.is/script.js"
@@ -240,6 +193,9 @@ THIRD_PARTY_APPS = [
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
+    # TOTP + recovery codes; REQUIRED for staff (config/settings/settings_auth.py
+    # MFA_* and apps/infra/auth_app/mfa_policy.py).
+    "allauth.mfa",
     "allauth.socialaccount.providers.google",
     "allauth.socialaccount.providers.orcid",
     "oauth2_provider",
@@ -339,10 +295,7 @@ from .settings_middleware import MIDDLEWARE  # noqa: E402, F401
 # HTTPS redirect, CSP, Permissions-Policy, admin access, security.txt.
 from .settings_security_headers import *  # noqa: E402, F401, F403
 
-AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
-    "allauth.account.auth_backends.AuthenticationBackend",
-]
+# AUTHENTICATION_BACKENDS lives in settings_auth (imported below).
 
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
@@ -445,26 +398,27 @@ try:
     # under WSL2 where a closed port may hang rather than refuse.
     _r = _redis.from_url(REDIS_URL, socket_connect_timeout=0.5, socket_timeout=0.5)
     _r.ping()
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": REDIS_URL,
-            "KEY_PREFIX": "scitex_hub",
-            "TIMEOUT": 3600,
-        }
-    }
-    SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-    SESSION_CACHE_ALIAS = "default"
+    _redis_ok = True
 except (ImportError, Exception):
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-            "LOCATION": "cache_table",
-        }
-    }
-    SESSION_ENGINE = "django.contrib.sessions.backends.db"
+    _redis_ok = False
+
+# Sessions persist in the database (cached_db); the Redis accelerator has its
+# own database, so a default-cache clear() signs nobody out (_session_store).
+from ._session_store import SESSIONS_CACHE_ALIAS, cache_and_session_settings  # noqa: E402
+
+_sessions_url = _getenv_alias("SCITEX_HUB_REDIS_SESSIONS_URL", "")
+CACHES, SESSION_ENGINE = cache_and_session_settings(
+    REDIS_URL,
+    _redis_ok,
+    authenticated_redis_url(_sessions_url) if _sessions_url else "",
+)
+SESSION_CACHE_ALIAS = SESSIONS_CACHE_ALIAS
 
 SESSION_COOKIE_AGE = 86400
+#: A sign-in with "Remember me" ticked lasts this long (14 days), instead of
+#: SESSION_COOKIE_AGE: with only one day, a remembered sign-in still asked for
+#: the password every day. Unticked, the session ends with the browser.
+REMEMBER_ME_SESSION_AGE = 14 * 24 * 60 * 60
 
 # ---------------------------------------
 # Channel Layers
@@ -513,6 +467,14 @@ LANGUAGES = [
     ("en", "English"),
     ("ja", "日本語"),
 ]
+# The language a visitor gets until they pick one in the footer (a Japanese
+# deployment sets "ja"); the browser's Accept-Language is never used, and an
+# explicit choice (the django_language cookie) always wins.
+SCITEX_HUB_DEFAULT_LANGUAGE = (
+    _getenv_alias("SCITEX_HUB_DEFAULT_LANGUAGE", "en") or "en"
+).split("-")[0]
+if SCITEX_HUB_DEFAULT_LANGUAGE not in dict(LANGUAGES):
+    SCITEX_HUB_DEFAULT_LANGUAGE = "en"
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -530,8 +492,10 @@ from .settings_auth import *  # noqa: E402, F401, F403
 from .settings_celery import *  # noqa: E402, F401, F403
 from .settings_chat import *  # noqa: E402, F401, F403
 from .settings_commerce import *  # noqa: E402, F401, F403
+from .settings_errors import *  # noqa: E402, F401, F403
 from .settings_integrations import *  # noqa: E402, F401, F403
 from .settings_logging import *  # noqa: E402, F401, F403
+from .settings_projects import *  # noqa: E402, F401, F403
 
 # SIMPLE_JWT requires SECRET_KEY defined above
 SIMPLE_JWT = get_simple_jwt_settings(SECRET_KEY)  # noqa: F405

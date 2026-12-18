@@ -15,8 +15,12 @@ import { initSortToggle } from "./_SortToggle";
 import {
   applyDeepLink,
   isReadOnlyMount,
+  readTreeMessages,
+  watchFileOpens,
   wireEmptyState,
+  wireHeaderActions,
 } from "./_ProjectTreeUI";
+import { wireProjectReset } from "./_ProjectReset";
 import {
   initMonitorToggle,
   initRepoMonitor,
@@ -140,12 +144,17 @@ export async function autoInitWorktreePanes(): Promise<void> {
 
     // Initialize repository monitor toggle (always — collapse/expand + localStorage)
     initMonitorToggle();
+    // Pane header: New file / New folder, and Reset to initial state.
+    const header = pane.closest(".ws-worktree-pane") ?? document;
+    wireHeaderActions(header, () => window.workspaceFilesTree);
+    wireProjectReset(header);
 
     let currentMonitorClient: RepoMonitorClient | null = null;
 
     // Initialize tree if project is already selected
     if (slug && username) {
       const onFileSelect = window.scitexOnFileSelect || (() => {});
+      const readerOpenedAFile = watchFileOpens();
 
       const readOnly = isReadOnlyMount(pane);
       const tree = new WorkspaceFilesTree({
@@ -156,6 +165,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         showFolderActions: !readOnly,
         showGitStatus: true,
         readOnly,
+        messages: readTreeMessages(pane),
         onFileSelect,
       });
 
@@ -165,7 +175,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         ownerUsername: username,
         projectSlug: slug,
       });
-      void applyDeepLink(pane, tree);
+      void applyDeepLink(pane, tree, readerOpenedAFile);
 
       initHiddenFilesToggle(tree);
       initGitStatusToggle(tree);
@@ -250,6 +260,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         projectSlug: newProjectSlug,
         showFolderActions: true,
         showGitStatus: true,
+        messages: readTreeMessages(pane),
         onFileSelect: window.scitexOnFileSelect || (() => {}),
       });
 

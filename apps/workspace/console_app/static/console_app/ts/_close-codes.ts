@@ -10,6 +10,9 @@ export interface CloseClassification {
   reconnect: boolean;
 }
 
+/** The workspace is stopped; the terminal offers Start (never reconnects). */
+export const WORKSPACE_STOPPED_CLOSE_CODE = 4409;
+
 export function classifyCloseCode(event: CloseEvent): CloseClassification {
   switch (event.code) {
     case 1000:
@@ -54,6 +57,8 @@ export function classifyCloseCode(event: CloseEvent): CloseClassification {
         message: "Account restricted: new compute is paused",
         reconnect: false,
       };
+    case WORKSPACE_STOPPED_CLOSE_CODE:
+      return { message: "Workspace stopped", reconnect: false };
     case 4010:
       return {
         message: "Computing resources temporarily busy",

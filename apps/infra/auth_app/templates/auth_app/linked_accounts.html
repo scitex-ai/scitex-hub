@@ -1,0 +1,63 @@
+{% extends "global_base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Linked accounts" %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'auth_app/css/linked-accounts.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <main class="linked-accounts">
+        <h1>{% trans "Linked accounts" %}</h1>
+        <p class="linked-accounts-lede">
+            {% blocktrans with name=user.username %}Switch between your accounts from the menu at the top right. You are signed in as @{{ name }}.{% endblocktrans %}
+        </p>
+        {% if messages %}
+            <ul class="linked-accounts-messages" role="status">
+                {% for message in messages %}<li class="is-{{ message.tags }}">{{ message }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% if linked %}
+            <ul class="linked-accounts-list">
+                {% for other in linked %}
+                    <li>
+                        <span class="linked-accounts-name"><i class="fas fa-user-circle" aria-hidden="true"></i> @{{ other.username }}</span>
+                        <form method="post" action="{% url 'auth_app:switch_account' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="account" value="{{ other.pk }}" />
+                            <button type="submit" class="linked-accounts-primary">{% trans "Switch" %}</button>
+                        </form>
+                        <form method="post" action="{% url 'auth_app:unlink_account' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="account" value="{{ other.pk }}" />
+                            <button type="submit" class="linked-accounts-quiet">{% trans "Unlink" %}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if linked|length < max_links %}
+            <form method="post" action="{% url 'auth_app:link_account' %}" class="linked-accounts-form" autocomplete="off">
+                {% csrf_token %}
+                <h2>{% trans "Link another account" %}</h2>
+                <p>{% trans "Sign in to the other account once. Both passwords are needed, because a link works in both directions. Changing either password removes the link." %}</p>
+                <label>{% trans "Username" %}
+                    <input name="username" value="{{ username|default:'' }}" required autocapitalize="none" spellcheck="false" />
+                </label>
+                <label>{% trans "Its password" %}
+                    <input name="password" type="password" required autocomplete="off" />
+                </label>
+                <label>{% trans "Its 2FA code (if it has two-factor authentication)" %}
+                    <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" />
+                </label>
+                <label>{% blocktrans with name=user.username %}Your password (@{{ name }}){% endblocktrans %}
+                    <input name="current_password" type="password" required autocomplete="current-password" />
+                </label>
+                {% if current_needs_code %}
+                    <label>{% trans "Your 2FA code" %}
+                        <input name="current_code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required />
+                    </label>
+                {% endif %}
+                <button type="submit" class="linked-accounts-primary">{% trans "Link account" %}</button>
+            </form>
+        {% endif %}
+    </main>
+{% endblock %}

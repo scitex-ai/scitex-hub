@@ -22,9 +22,12 @@ from django.test import Client, override_settings
 
 from config.api_surface import (
     ALLOWLIST,
+    GRAMMAR_WARNINGS,
     LEGACY_DEPRECATIONS,
+    admitted_operations,
     api_routes,
     read_allowlist,
+    read_grammar_warnings,
 )
 
 
@@ -74,6 +77,47 @@ def test_every_admitted_plugin_passes_the_sdk_contract():
     ]
     # Assert
     assert found == []
+
+
+def test_url_grammar_warnings_are_only_the_listed_ones():
+    # Arrange
+    import warnings
+
+    from scitex_sdk.app.api_rules import grammar_warnings
+
+    listed = read_grammar_warnings()
+    # Act
+    found = {
+        (rule, oid): message
+        for rule, oid, message in grammar_warnings(admitted_operations())
+    }
+    for (rule, oid), message in sorted(found.items()):
+        # Reported in the CI summary; listed ones never fail or unmount.
+        warnings.warn(f"[{rule}] {oid}: {message}", stacklevel=1)
+    unlisted = sorted(
+        f"[{r}] {o}: {found[(r, o)]}" for r, o in set(found) - set(listed)
+    )
+    # Assert
+    assert unlisted == [], (
+        "new URL-grammar warnings (scitex-sdk api_rules, layer W); rename the "
+        f"operation or list it with a plan in {GRAMMAR_WARNINGS.name}: "
+        + "; ".join(unlisted)
+    )
+
+
+def test_no_admitted_operation_breaks_a_url_grammar_error_rule():
+    # Arrange
+    from scitex_sdk.app.api_rules import operation_violations
+
+    ops = admitted_operations()
+    # Act
+    found = [
+        f"[{r}] {op.operation_id}: {m}"
+        for op in ops
+        for r, m in operation_violations(op)
+    ]
+    # Assert
+    assert (len(ops) > 0, found) == (True, [])
 
 
 def test_a_public_legacy_route_carries_deprecation_headers():

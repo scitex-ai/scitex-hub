@@ -45,4 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
   (window as any).loadDemoData = () => {
     plotViewerInstance?.loadDemoData();
   };
+  // Handlers attached: the load-error banner stops treating a press here as a dead click.
+  document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 });

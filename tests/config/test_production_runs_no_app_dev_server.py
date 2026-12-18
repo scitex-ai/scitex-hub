@@ -85,6 +85,6 @@ def test_production_dev_app_entry_fails_loud(production_dev_app_tag):
     # Arrange
     html = production_dev_app_tag
     # Act
-    loud = "console.error" in html and "someones_dev_app/main" in html
+    loud = 'data-stx-load-error="missing-entry"' in html and "someones_dev_app/main" in html
     # Assert
     assert loud is True

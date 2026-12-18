@@ -1,6 +1,6 @@
 /**
  * Voice input for chat textareas via the browser's SpeechRecognition.
- * Falls back to a toast pointing at keyboard dictation — never silent.
+ * Starts recognition only when the browser can require on-device processing.
  */
 
 import { showToast } from "../utils/ui";
@@ -14,6 +14,7 @@ export interface RecognitionLike {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  processLocally?: boolean;
   onresult: ((e: { results: RecognitionResultList }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -30,8 +31,12 @@ export interface VoiceInputEnv {
 
 const MESSAGES = {
   unsupported: {
-    en: "Voice input isn't available in this browser — use the keyboard's dictation (🎤) instead",
-    ja: "このブラウザでは音声入力が使えません。キーボードの音声入力（🎤）をご利用ください",
+    en: "On-device voice input is unavailable in this browser.",
+    ja: "このブラウザでは端末内の音声入力を利用できません。",
+  },
+  serviceUnavailable: {
+    en: "Local speech recognition on this Hub server is unavailable.",
+    ja: "このHubサーバー内の音声認識を利用できません。",
   },
   denied: {
     en: "Microphone permission was denied. Allow microphone access in your browser settings to use voice input.",
@@ -87,6 +92,20 @@ export function toggleVoiceInput(
   }
 
   const rec = new env.Recognition();
+  if (!("processLocally" in rec)) {
+    env.toast(voiceInputMessage("unsupported", env.lang));
+    return null;
+  }
+  try {
+    rec.processLocally = true;
+  } catch {
+    env.toast(voiceInputMessage("unsupported", env.lang));
+    return null;
+  }
+  if (rec.processLocally !== true) {
+    env.toast(voiceInputMessage("unsupported", env.lang));
+    return null;
+  }
   rec.lang = env.lang;
   rec.interimResults = true;
   rec.continuous = true;
@@ -107,6 +126,8 @@ export function toggleVoiceInput(
   rec.onerror = (e) => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       env.toast(voiceInputMessage("denied", env.lang));
+    } else if (e.error === "language-not-supported") {
+      env.toast(voiceInputMessage("unsupported", env.lang));
     } else if (e.error !== "aborted" && e.error !== "no-speech") {
       env.toast(voiceInputMessage("failed", env.lang));
     }

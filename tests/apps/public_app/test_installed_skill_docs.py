@@ -2,7 +2,7 @@
 
 from importlib import metadata
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 import hashlib
 import json
 
@@ -13,6 +13,42 @@ from apps.infra.public_app.services.installed_skill_docs import (
     installed_skill_guides,
     read_installed_skill,
 )
+
+
+#: Installed leaves that may ship skills; the tests below need one that the
+#: Hub serves NO Web operations for. Which one that is changes as leaves gain
+#: APIs (Scholar 1.31, Clew 0.62), so it is chosen at run time.
+_SKILL_PROVIDER_CANDIDATES = (
+    "scitex-clew",
+    "scitex-dev",
+    "scitex-io",
+    "scitex-config",
+    "scitex-session",
+    "scitex-stats",
+    "scitex-writer",
+    "scitex-scholar",
+)
+
+
+def _skills_only_distribution():
+    """An installed distribution with skills and no Web API operations."""
+    from scitex_dev.ecosystem import list_skills
+
+    from apps.infra.public_app.services import api_catalog
+
+    served = api_catalog.served_distributions()
+    for dist in _SKILL_PROVIDER_CANDIDATES:
+        if dist in served:
+            continue
+        try:
+            owned = list_skills(package=dist)
+        except Exception:  # not installed here
+            continue
+        if any(
+            row["name"] != "SKILL" for rows in (owned or {}).values() for row in rows
+        ):
+            return dist
+    raise AssertionError("no installed leaf has skills and no Web operations")
 
 
 @pytest.fixture
@@ -73,11 +109,10 @@ def test_exact_listed_resource_is_read_through_public_dev_reader(guide_provider)
     _, marker, content = guide_provider
     listing = installed_skill_guides("demo-guide")
     link = next(r["url"] for r in listing["entries"] if r["name"] == "api")
-    query = parse_qs(urlsplit(link).query)
+    # /docs/skills/<package>/<namespace>/<name>/ (the skills URL shape)
+    _, _docs, _skills, package, namespace, name, _ = urlsplit(link).path.split("/")
     # Act
-    result = read_installed_skill(
-        query["package"][0], query["namespace"][0], query["name"][0]
-    )
+    result = read_installed_skill(package, namespace, name)
     # Assert
     assert (
         result["content"],
@@ -157,19 +192,25 @@ def test_http_selected_package_lists_real_installed_leaf_guidance(client):
     from urllib.parse import unquote
     from scitex_dev.ecosystem import list_skills
 
-    owned = list_skills(package="scitex-scholar")
-    namespace, entries = next(iter(owned.items()))
+    dist = _skills_only_distribution()
+    owned = list_skills(package=dist)
+    namespace, entries = next(
+        (ns, rows)
+        for ns, rows in owned.items()
+        if any(row["name"] != "SKILL" for row in rows)
+    )
     name = next(row["name"] for row in entries if row["name"] != "SKILL")
-    # Act
-    response = client.get("/docs/web-api/", {"package": "SciTex_Scholar"})
+    # Act: the old address moves to the provider's skills (it serves no Web
+    # operations), even when the package name is spelled loosely.
+    loose = dist.replace("-", "_").title()
+    response = client.get("/docs/web-api/", {"package": loose}, follow=True)
     html = unquote(response.content.decode())
     # Assert
     assert (
         response.status_code,
-        "Installed leaf guidance" in html,
-        f"namespace={namespace}&amp;name={name}" in html,
-        "No canonical Web API provider registered" in html,
-    ) == (200, True, True, True)
+        response.redirect_chain[-1],
+        f'href="/docs/skills/{dist}/{namespace}/{name}/"' in html,
+    ) == (200, (f"/docs/skills/{dist}/", 301), True)
 
 
 @pytest.mark.django_db
@@ -184,6 +225,7 @@ def test_http_leaf_resource_is_actual_installed_documentation(client):
     response = client.get(
         "/docs/web-api/skill/",
         {"package": "scitex-scholar", "namespace": namespace, "name": name},
+        follow=True,
     )
     # Assert
     assert (
@@ -213,6 +255,7 @@ def test_http_skill_reader_refuses_unlisted_paths(client, name):
     response = client.get(
         "/docs/web-api/skill/",
         {"package": "scitex-scholar", "namespace": "scitex-scholar", "name": name},
+        follow=True,
     )
     # Assert
     assert response.status_code == 404
@@ -221,15 +264,18 @@ def test_http_skill_reader_refuses_unlisted_paths(client, name):
 @pytest.mark.django_db
 def test_http_legacy_docs_alias_uses_the_same_provider_projection(client):
     # Arrange
-    # The former page had unsupported universal API examples.
+    # The former page had unsupported universal API examples. The alias now
+    # lands where the dispatcher sends the package: one that provides no Web
+    # operations goes to its skills.
+    dist = _skills_only_distribution()
     # Act
-    response = client.get("/apps/docs/api/", {"package": "scitex-scholar"})
+    response = client.get("/apps/docs/api/", {"package": dist}, follow=True)
     # Assert
     assert (
         response.status_code,
-        b"Installed leaf guidance" in response.content,
-        b"No canonical Web API provider registered" in response.content,
-    ) == (200, True, True)
+        response.redirect_chain[-1][0],
+        f'href="/docs/skills/{dist}/'.encode() in response.content,
+    ) == (200, f"/docs/skills/{dist}/", True)
 
 
 def test_old_reader_capability_does_not_advertise_unsafe_ownerless_links(
@@ -316,6 +362,7 @@ def test_http_namespace_collision_keeps_the_selected_owner(
     response = client.get(
         "/docs/web-api/skill/",
         {"package": owner, "namespace": "shared-guide", "name": "api"},
+        follow=True,
     )
     # Assert
     assert (
@@ -364,6 +411,7 @@ def test_http_sdk_alias_guidance_ignores_an_archived_namespace_owner(
             "namespace": "scitex-app",
             "name": "24_web-api-contract",
         },
+        follow=True,
     )
     # Assert
     assert (

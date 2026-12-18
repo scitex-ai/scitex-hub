@@ -100,6 +100,10 @@
                         {% include 'project_app/projects/settings_partials/settings_collaborators.html' %}
                     </div>
                 </form>
+                <!-- Guests (own forms: outside the settings form) -->
+                <div class="settings-section-wrapper" id="section-guests" style="display: none">
+                    {% include 'project_app/projects/settings_partials/settings_guests.html' %}
+                </div>
                 <!-- Danger Zone -->
                 <div class="settings-section-wrapper" id="section-danger" style="display: none">
                     {% include 'project_app/projects/settings_partials/settings_danger_zone.html' %}

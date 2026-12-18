@@ -151,7 +151,7 @@ def test_operator_allowlist_defaults_to_the_fleet_operator_env():
     # Act
     text = (
         Path(__file__).resolve().parents[2]
-        / "config/settings/settings_shared.py"
+        / "config/settings/settings_host_services.py"
     ).read_text()
 
     # Assert

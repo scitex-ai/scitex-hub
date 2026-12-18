@@ -61,10 +61,9 @@
                     padding: 2rem;
                     margin-bottom: 2rem">
             <h2 style="color: var(--color-fg-default); margin-bottom: 1rem">Usage</h2>
-            <pre style=" background: var(--color-canvas-default); padding: 1rem; border-radius: 6px; border: 1px solid var(--color-border-default); overflow-x: auto; "><code style="color: var(--color-fg-default); font-family: monospace;">curl -X POST https://scitex.ai/scholar/api/bibtex/enrich/ \
-  -H "Authorization: Bearer YOUR_KEY" \
-  -F "bibtex_file=@input.bib" \
-  -o enriched.bib</code></pre>
+            <pre style=" background: var(--color-canvas-default); padding: 1rem; border-radius: 6px; border: 1px solid var(--color-border-default); overflow-x: auto; "><code style="color: var(--color-fg-default); font-family: monospace;">curl {{ request.scheme }}://{{ request.get_host }}/api/v1/hub/users/me \
+  -H "Authorization: Bearer YOUR_KEY"</code></pre>
+            <p style="margin-top: 1rem"><a href="{% url 'public_app:api_docs' %}#getting-started" class="btn btn-outline-primary btn-sm">Getting Started: your first API call</a></p>
         </div>
         <!-- Keys List -->
         <div style="background: var(--color-canvas-default);
