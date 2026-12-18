@@ -84,3 +84,24 @@ it("ignores late completion after removing an in-flight attachment", () => {
   expect(hasUnresolvedUploads()).toBe(false);
   expect(pendingAttachments()).toEqual([]);
 });
+
+it("keeps identically named uploads distinct when they finish out of order", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const first = beginUpload(input, "sample.csv");
+  const second = beginUpload(input, "sample.csv");
+  const labels = () => Array.from(
+    document.querySelectorAll('[role="status"] button'),
+    (button) => button.getAttribute("aria-label"),
+  );
+  expect(labels()).toEqual([
+    expect.stringContaining("#1 sample.csv"),
+    expect.stringContaining("#2 sample.csv"),
+  ]);
+  second(["/mock/sample.csv"]);
+  expect(labels()).toEqual([expect.stringContaining("#1 sample.csv")]);
+  document.querySelector<HTMLButtonElement>('[role="status"] button')!.click();
+  expect(first(["/mock/sample_1.csv"])).toEqual([]);
+  expect(pendingAttachments()).toEqual(["/mock/sample.csv"]);
+  expect(hasUnresolvedUploads()).toBe(false);
+});

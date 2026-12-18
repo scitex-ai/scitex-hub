@@ -46,17 +46,19 @@ def api_upload_files(request):
     saved_paths = []
 
     for f in files:
-        dest = downloads_dir / f.name
-        # Avoid overwriting: append suffix if file exists
-        if dest.exists():
-            stem = dest.stem
-            suffix = dest.suffix
-            counter = 1
-            while dest.exists():
-                dest = downloads_dir / f"{stem}_{counter}{suffix}"
+        original = downloads_dir / f.name
+        dest = original
+        counter = 0
+        # Reserve the name in the same operation that creates the file.
+        while True:
+            try:
+                output = open(dest, "xb")
+                break
+            except FileExistsError:
                 counter += 1
+                dest = downloads_dir / f"{original.stem}_{counter}{original.suffix}"
 
-        with open(dest, "wb") as out:
+        with output as out:
             for chunk in f.chunks():
                 out.write(chunk)
         saved_paths.append(str(dest))

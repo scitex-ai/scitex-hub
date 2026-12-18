@@ -7,10 +7,12 @@
 let pending: string[] = [];
 interface Upload {
   name: string;
+  order: number;
   failed: boolean;
 }
 
 const uploads = new Set<Upload>();
+let uploadOrder = 0;
 
 export function hasUnresolvedUploads(): boolean {
   return uploads.size > 0;
@@ -18,7 +20,7 @@ export function hasUnresolvedUploads(): boolean {
 
 /** Each upload belongs to one draft. Removed or cleared uploads cannot reattach. */
 export function beginUpload(input: HTMLElement, name: string) {
-  const upload = { name, failed: false };
+  const upload = { name, order: ++uploadOrder, failed: false };
   uploads.add(upload);
   renderAttachmentChips(input);
   return (paths: string[], target: HTMLElement = input): string[] => {
@@ -90,14 +92,17 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
       ? (ja ? "添付失敗・×で解除" : "Upload failed, remove to continue")
       : (ja ? "添付中です。完了後に送信してください" : "Uploading, wait to send");
     const text = doc.createElement("span");
-    text.textContent = upload.name ? `${label}: ${upload.name}` : label;
+    // Keep selection order stable even when another upload finishes first.
+    const item = `#${upload.order} ${upload.name}`.trim();
+    chip.title = item;
+    text.textContent = `#${upload.order} ${label} · ${upload.name}`;
     text.style.overflow = "hidden";
     text.style.textOverflow = "ellipsis";
     chip.append(text);
     const remove = doc.createElement("button");
     remove.type = "button";
     remove.className = "stx-shell-ai-attach-remove";
-    remove.setAttribute("aria-label", ja ? "添付を解除" : "Remove attachment");
+    remove.setAttribute("aria-label", ja ? `${item} の添付を解除` : `Remove attachment ${item}`);
     remove.textContent = "×";
     remove.addEventListener("click", () => {
       uploads.delete(upload);
@@ -119,6 +124,7 @@ export function addAttachments(paths: string[], input: HTMLElement): void {
 /** Forget the pending files (after the message carrying them was sent). */
 export function clearAttachments(doc: Document = document): void {
   uploads.clear();
+  uploadOrder = 0;
   pending = [];
   doc.querySelectorAll<HTMLElement>(`.${CHIPS_CLASS}`).forEach((host) => {
     host.replaceChildren();
