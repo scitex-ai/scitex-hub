@@ -17,7 +17,11 @@ from scitex_sdk.ui.project_scope import LocalProjectProvider
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_compiled_pdf_path,
 )
-from apps.workspace.live_paper_app.built_bundle import BUILT_BUNDLE_RELPATH
+from apps.workspace.live_paper_app.built_bundle import (
+    AUTHOR_BUNDLE_RELPATH,
+    BUILT_BUNDLE_RELPATH,
+    WRITER_BUNDLE_RELPATH,
+)
 from apps.workspace.live_paper_app.mount import hub_resolver
 
 PROJECT_ID = "first-study"
@@ -207,6 +211,33 @@ def test_author_bundle_wins_over_the_compiled_manuscript(project):
     bundle = hub_resolver(_request()).source.load()
     # Assert
     assert bundle.root == author
+
+
+def test_writer_bundle_wins_over_author_bundle_and_compiled_manuscript(project):
+    # Arrange: SERI and other Writer flows publish under .scitex/writer.
+    _compile(project)
+    for relpath in (WRITER_BUNDLE_RELPATH, AUTHOR_BUNDLE_RELPATH):
+        bundle = project / relpath
+        bundle.mkdir(parents=True)
+        (bundle / "manuscript.tex").write_text("\\documentclass{article}")
+        (bundle / "claims.json").write_text("[]")
+    # Act
+    bundle = hub_resolver(_request()).source.load()
+    # Assert
+    assert bundle.root == project / WRITER_BUNDLE_RELPATH
+
+
+def test_writer_bundle_is_not_rebuilt_from_the_compiled_manuscript(project):
+    # Arrange
+    _compile(project)
+    writer = project / WRITER_BUNDLE_RELPATH
+    writer.mkdir(parents=True)
+    (writer / "manuscript.tex").write_text("\\documentclass{article}")
+    (writer / "claims.json").write_text("[]")
+    # Act
+    hub_resolver(_request())
+    # Assert
+    assert not (project / BUILT_BUNDLE_RELPATH).exists()
 
 
 def test_symlinked_compiled_pdf_counts_as_not_compiled(project, owner, tmp_path):

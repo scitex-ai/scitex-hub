@@ -217,6 +217,26 @@ def test_authored_bundle_evidence_link_opens_the_nested_project_file():
     )
 
 
+@pytest.mark.parametrize(
+    ("relpath", "expected"),
+    [
+        (".scitex/writer/live-paper/bundle", Path(".scitex/writer/live-paper/bundle")),
+        ("data/live_paper/bundle", Path("data/live_paper/bundle")),
+        (".scitex/live_paper/bundle", Path()),
+        (".", Path()),
+    ],
+)
+def test_authored_bundle_prefix_names_the_bundle_folder(tmp_path, relpath, expected):
+    # Arrange
+    from apps.workspace.live_paper_app.mount import authored_bundle_prefix
+
+    resolved = (tmp_path / relpath).resolve()
+    # Act
+    prefix = authored_bundle_prefix(resolved, tmp_path)
+    # Assert
+    assert prefix == expected
+
+
 def test_shared_project_uses_only_its_authorized_storage_root(tmp_path, monkeypatch):
     from scitex_sdk import host
 
