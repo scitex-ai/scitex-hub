@@ -55,13 +55,6 @@ export function growComposer(input: HTMLTextAreaElement): void {
   input.style.height = `${Math.min(input.scrollHeight, cap)}px`;
 }
 
-/** Attach saved files to the next message: chips above the box, never a path
- * in the box (the path goes to the model with the message, attachments.ts). */
-export function addAttachedPaths(paths: string[], input: HTMLTextAreaElement): void {
-  addAttachments(paths, input);
-  input.focus();
-}
-
 function pickerInput(doc: Document): HTMLInputElement {
   const existing = doc.getElementById("stx-shell-ai-attach-file");
   if (existing instanceof HTMLInputElement) return existing;
@@ -85,9 +78,11 @@ export async function attachFiles(
   upload: (files: FileList) => Promise<string[]> = uploadFiles,
 ): Promise<string[]> {
   try {
+    // Focus on selection. A later response must not pull typing back from search.
+    visibleComposer()?.focus();
     const paths = await upload(files);
     const input = visibleComposer();
-    if (input && paths.length > 0) addAttachedPaths(paths, input);
+    if (input && paths.length > 0) addAttachments(paths, input);
     return paths;
   } catch (err) {
     console.error("[AI Chat] File upload error:", err);

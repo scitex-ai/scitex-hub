@@ -10,7 +10,8 @@
  */
 
 import { uploadFiles } from "../../utils/file-upload";
-import { addAttachedPaths, visibleComposer } from "./composer-keys";
+import { addAttachments } from "./attachments";
+import { visibleComposer } from "./composer-keys";
 
 /**
  * Initialize file drop handlers on the given drop zone.
@@ -53,10 +54,11 @@ export function initFileDrop(
 
     // External OS file drops (binary upload)
     if (dt.files && dt.files.length > 0) {
+      target().focus();
       void (async () => {
         try {
           const paths = await uploadFiles(dt.files);
-          addAttachedPaths(paths, target());
+          addAttachments(paths, target());
         } catch (err) {
           console.error("[AI Chat] File upload error:", err);
         }
@@ -67,6 +69,10 @@ export function initFileDrop(
     // Internal file tree drops (paths already on server)
     const raw = dt.getData("text/plain") ?? "";
     const paths = raw.split(";").filter(Boolean);
-    if (paths.length > 0) addAttachedPaths(paths, target());
+    if (paths.length > 0) {
+      const input = target();
+      addAttachments(paths, input);
+      input.focus();
+    }
   });
 }

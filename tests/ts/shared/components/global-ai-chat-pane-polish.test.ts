@@ -229,6 +229,27 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
     expect(picker?.id).toBe("stx-shell-ai-attach-file");
   });
 
+  it("keeps typing in search when an attachment finishes uploading", async () => {
+    clearAttachments();
+    const search = document.createElement("input");
+    document.body.append(search);
+    const chat = visibleComposer()!;
+    chat.value = "下書き";
+    let finish!: (paths: string[]) => void;
+    const upload = new Promise<string[]>((resolve) => { finish = resolve; });
+
+    const pending = attachFiles({} as FileList, () => upload);
+    expect(document.activeElement).toBe(chat);
+    search.focus();
+    finish(["/mock/sample.csv"]);
+    await pending;
+
+    expect(document.activeElement).toBe(search);
+    expect(chat.value).toBe("下書き");
+    expect(pendingAttachments()).toEqual(["/mock/sample.csv"]);
+    clearAttachments();
+  });
+
   it("shows the uploaded file as a name chip; only the model gets the path", async () => {
     // Arrange
     clearAttachments();
