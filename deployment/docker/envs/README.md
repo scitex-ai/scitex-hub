@@ -42,6 +42,28 @@ DEBUG and strict manifest validation remain enabled in that profile. Normal
 interactive development keeps reload enabled; production settings do not add
 the development reload middleware.
 
+### Prod cloudflared token file (host step, once per host)
+
+The prod `cloudflared` service reads its tunnel token from a compose file
+secret, not from `.env.prod`. Without that file the connector has no token
+and cannot register, so create it on the prod host before the first release
+that recreates `cloudflared` from this service definition:
+
+```bash
+install -d -m 0700 deployment/docker/envs/secrets
+# write the token (one line, no trailing newline) without echoing it, then:
+sudo chown 65532:65532 deployment/docker/envs/secrets/cloudflared-tunnel-token
+sudo chmod 0400 deployment/docker/envs/secrets/cloudflared-tunnel-token
+sudo test -s deployment/docker/envs/secrets/cloudflared-tunnel-token && echo TOKEN-FILE-OK
+```
+
+Owner 65532 is the distroless nonroot user cloudflared runs as; a compose
+file secret is a plain bind mount (no uid or mode remapping outside swarm).
+`SCITEX_HUB_CLOUDFLARED_TOKEN_FILE` overrides the path. Do not keep
+`TUNNEL_TOKEN` for this service anywhere: `--token` takes precedence over
+`--token-file`. Rotating the token means replacing this file, then
+`scripts/deploy/compose.sh prod up -d --no-deps --no-build --force-recreate cloudflared`.
+
 ## Creating New Environment
 
 1. Copy `.env.example` to `.env.<environment>`
