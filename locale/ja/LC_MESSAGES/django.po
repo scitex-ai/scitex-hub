@@ -13352,3 +13352,7 @@ msgstr "空白を削除するか、ハイフンに置き換えてください。
 
 msgid "Use a name like sleep-study or study_1."
 msgstr "sleep-study や study_1 のような名前を入力してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Writing a paper? Name your project here. SciTeX Minimal includes Writer, where you can set the paper title. No existing repository is needed."
+msgstr "論文を書くには、ここでプロジェクト名を決めます。論文のタイトルは SciTeX Minimal に含まれる Writer で設定できます。リポジトリを事前に用意する必要はありません。"

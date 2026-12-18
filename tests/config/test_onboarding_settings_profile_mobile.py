@@ -489,3 +489,11 @@ def test_japanese_particles_do_not_turn_product_names_into_untranslated_prose():
 
 def test_product_names_do_not_hide_untranslated_billing_prose():
     assert _english_words("SciTeX Cloud Academic pricing") == ["pricing"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("lang,phrase", [("en", "Writing a paper?"), ("ja", "論文を書くには")])
+def test_minimal_explains_writer_before_project_name(signed_in_client, lang, phrase):
+    html = _get(signed_in_client, reverse("project_create"), lang)
+    guide = html.index('data-for-tab="minimal" id="minimal-writer-guide"')
+    assert guide < html.index(phrase) < html.index('id="name"')
