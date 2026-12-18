@@ -86,3 +86,77 @@ def test_free_browser_creates_private_project(
         )
     finally:
         project.delete()
+
+
+@pytest.mark.parametrize(("width", "height"), [(320, 640), (390, 850)])
+@pytest.mark.django_db(transaction=True)
+def test_project_actions_clear_open_agent_sheet(
+    live_server, client, django_user_model, settings, width, height
+):
+    """A fresh account can review visibility and reach Create without closing chat."""
+    from allauth.account.models import EmailAddress
+
+    from apps.infra.accounts_app.models import UserProfile
+
+    # Avoid provisioning a real account or repository.
+    (user,) = django_user_model.objects.bulk_create(
+        [django_user_model(username="paper-reader", email="paper@example.invalid")]
+    )
+    UserProfile.objects.get_or_create(user=user)
+    EmailAddress.objects.bulk_create(
+        [EmailAddress(user=user, email=user.email, primary=True, verified=True)]
+    )
+    client.force_login(user)
+    with local_signup_page(
+        live_server, viewport={"width": width, "height": height}, has_touch=True
+    ) as page:
+        page.context.add_cookies(
+            [
+                {
+                    "name": settings.SESSION_COOKIE_NAME,
+                    "value": client.cookies[settings.SESSION_COOKIE_NAME].value,
+                    "url": live_server.url,
+                }
+            ]
+        )
+        page.route(
+            live_server.url + "/api/project/check-name/**",
+            lambda route: route.fulfill(
+                json={"available": True, "message": "Available"}
+            ),
+        )
+        page.context.new_cdp_session(page).send(
+            "Emulation.setSafeAreaInsetsOverride", {"insets": {"bottom": 34}}
+        )
+        page.goto(live_server.url + "/new/", wait_until="domcontentloaded")
+        page.locator("html.stx-agent-sheet:not(.stx-agent-sheet-tall)").wait_for()
+        name = page.get_by_role("textbox", name="Project name")
+        assert (
+            name.get_attribute("aria-describedby")
+            == "project-name-help availability-message"
+        )
+        name.fill("first-paper")
+        page.locator("#name-availability").get_by_text("Available").wait_for(
+            timeout=5000
+        )
+        assert page.get_by_role("status").filter(has_text="Available").is_visible()
+        page.keyboard.press("Tab")
+        description = page.locator("#description")
+        assert description.evaluate("e => e === document.activeElement")
+        assert description.evaluate(
+            """e => {
+                const rect = e.getBoundingClientRect();
+                return document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 4) === e;
+            }"""
+        )
+        private = page.locator('input[name="visibility"][value="private"]')
+        assert private.is_checked()
+        for value in ("public", "private"):
+            option = page.locator(f'input[name="visibility"][value="{value}"]')
+            option.locator("..").tap()
+            assert option.is_checked()
+        submit = page.locator("#create-submit-btn")
+        submit.evaluate("e => e.scrollIntoView({block:'end', behavior:'instant'})")
+        submit.tap(trial=True, timeout=3000)
+        assert page.locator("#name").input_value() == "first-paper"
+        assert page.locator("[data-dock-chat-panel]").is_visible()

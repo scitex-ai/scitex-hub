@@ -716,6 +716,7 @@
             templateTypeEl.value = config.templateType;
             submitBtn.textContent = config.label;
             submitBtn.disabled = name === "remote" && !hasCreds;
+            form.dataset.missingCredentials = String(submitBtn.disabled);
 
             // Update name placeholder per tab
             var nameEl = document.getElementById("name");
@@ -726,6 +727,7 @@
                     remote: "remote-project"
                 };
                 nameEl.placeholder = placeholders[name] || "my-research-project";
+                nameEl.dispatchEvent(new Event("input"));
             }
 
             history.replaceState(null, "", "?type=" + name);

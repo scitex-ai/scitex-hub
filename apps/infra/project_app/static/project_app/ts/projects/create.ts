@@ -68,6 +68,7 @@
   // =============================================================================
 
   let nameCheckTimeout: number | undefined;
+  let nameRevision = 0;
   let isNameAvailable = false; // Track availability state
   const nameInput = document.getElementById("name") as HTMLInputElement | null;
   const availabilityDiv = document.getElementById(
@@ -86,11 +87,11 @@
     "create-submit-btn",
   ) as HTMLButtonElement | null;
 
-  // Disable submit button on load until name is validated
-  if (submitButton && nameInput && !nameInput.value.trim()) {
-    submitButton.disabled = true;
-    submitButton.style.opacity = "0.5";
-    submitButton.style.cursor = "not-allowed";
+  function setNameAvailable(available: boolean): void {
+    isNameAvailable = available;
+    if (!submitButton || isSubmitting) return;
+    const enabled = available && form?.dataset.missingCredentials !== "true";
+    submitButton.disabled = !enabled;
   }
 
   // Prevent form submission if name is not available
@@ -120,6 +121,10 @@
       alert(
         'App project names must end with "_app" or "-app" suffix (e.g. my_awesome_app or my-awesome-app)',
       );
+      return;
+    }
+    if (form?.dataset.missingCredentials === "true") {
+      e.preventDefault();
       return;
     }
     if (!isNameAvailable) {
@@ -215,27 +220,17 @@
   nameInput?.addEventListener("input", function (this: HTMLInputElement) {
     const name = this.value.trim();
 
-    // Clear previous timeout
+    // Clearing the debounce timer cannot cancel an already running check.
+    // Invalidate even when clearing the field or switching templates.
+    const revision = ++nameRevision;
     clearTimeout(nameCheckTimeout);
-
-    // Hide availability if empty
+    setNameAvailable(false);
+    this.removeAttribute("aria-invalid");
     if (!name) {
-      if (availabilityDiv) availabilityDiv.style.display = "none";
-      isNameAvailable = false;
-      if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.style.opacity = "0.5";
-        submitButton.style.cursor = "not-allowed";
-      }
+      if (availabilityDiv) availabilityDiv.hidden = true;
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      if (availabilityIcon) availabilityIcon.textContent = "";
       return;
-    }
-
-    // While typing, disable submit button
-    isNameAvailable = false;
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.style.opacity = "0.5";
-      submitButton.style.cursor = "not-allowed";
     }
 
     // Check _app suffix for app projects before API call
@@ -247,24 +242,25 @@
       tplTypeEl.value === "app" &&
       !(name.endsWith("_app") || name.endsWith("-app"))
     ) {
-      if (availabilityDiv) availabilityDiv.style.display = "block";
+      if (availabilityDiv) availabilityDiv.hidden = false;
+      this.setAttribute("aria-invalid", "true");
       const warnIcon =
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" style="vertical-align: text-bottom;"><path fill="#d29922" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>';
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path fill="#d29922" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>';
       if (availabilityIcon) availabilityIcon.innerHTML = warnIcon;
       if (availabilityMessage) {
         availabilityMessage.textContent =
           ' App names must end with "_app" or "-app" (e.g. my_awesome_app or my-awesome-app)';
-        availabilityMessage.style.color = "#d29922";
+        availabilityMessage.dataset.state = "warning";
       }
       return;
     }
 
     // Show checking state
-    if (availabilityDiv) availabilityDiv.style.display = "block";
+    if (availabilityDiv) availabilityDiv.hidden = false;
     if (availabilityIcon) availabilityIcon.textContent = "⏳";
     if (availabilityMessage) {
       availabilityMessage.textContent = " Checking availability...";
-      availabilityMessage.style.color = "#666";
+      availabilityMessage.dataset.state = "checking";
     }
 
     // Debounce: wait 500ms after user stops typing
@@ -278,56 +274,42 @@
           `/api/project/check-name/?name=${encodeURIComponent(name)}&project_type=${encodeURIComponent(projectType)}`,
         );
         const data = await response.json();
+        if (revision !== nameRevision || isSubmitting) return;
 
-        if (data.available) {
-          isNameAvailable = true;
+        setNameAvailable(data.available === true);
+        if (isNameAvailable) {
           const checkIcon =
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16" style="vertical-align: text-bottom;"><path fill="#28a745" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16"><path fill="#28a745" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
           if (availabilityIcon) availabilityIcon.innerHTML = checkIcon;
           if (availabilityMessage) {
             availabilityMessage.textContent = " " + data.message;
-            availabilityMessage.style.color = "#28a745";
-          }
-          // Re-enable submit button
-          if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.style.opacity = "1";
-            submitButton.style.cursor = "pointer";
+            availabilityMessage.dataset.state = "available";
           }
         } else {
-          isNameAvailable = false;
+          this.setAttribute("aria-invalid", "true");
           const xIcon =
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16" style="vertical-align: text-bottom;"><path fill="#dc3545" d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg>';
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16"><path fill="#dc3545" d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg>';
           if (availabilityIcon) availabilityIcon.innerHTML = xIcon;
           if (availabilityMessage) {
             availabilityMessage.textContent = " " + data.message;
-            availabilityMessage.style.color = "#dc3545";
-          }
-          // Disable submit button
-          if (submitButton) {
-            submitButton.disabled = true;
-            submitButton.style.opacity = "0.5";
-            submitButton.style.cursor = "not-allowed";
+            availabilityMessage.dataset.state = "taken";
           }
         }
       } catch (error) {
+        if (revision !== nameRevision || isSubmitting) return;
         console.error("Error checking name availability:", error);
-        if (availabilityDiv) availabilityDiv.style.display = "none";
+        if (availabilityDiv) availabilityDiv.hidden = true;
         // Graceful degradation: allow submission when API is unreachable
         // Server-side validation will catch issues on POST
-        isNameAvailable = true;
-        if (submitButton) {
-          submitButton.disabled = false;
-          submitButton.style.opacity = "1";
-          submitButton.style.cursor = "pointer";
-        }
+        if (availabilityMessage) availabilityMessage.textContent = "";
+        setNameAvailable(true);
       }
     }, 500);
   });
 
   // A form the server sent back (a failed creation keeps the user's input)
   // arrives with a name already typed: check it, so the button reflects it.
-  if (nameInput && nameInput.value.trim()) {
+  if (nameInput) {
     nameInput.dispatchEvent(new Event("input"));
   }
 

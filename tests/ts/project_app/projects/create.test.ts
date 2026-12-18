@@ -124,3 +124,57 @@ describe("create project submit feedback", () => {
     ).toBe(true);
   });
 });
+
+describe("project name feedback", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    renderForm();
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  it("keeps remote creation disabled when the name passes but credentials are missing", async () => {
+    const form = document.querySelector("form")!;
+    form.dataset.missingCredentials = "true";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      Response.json({ available: true, message: "Available" }),
+    ));
+    await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+    await vi.advanceTimersByTimeAsync(510);
+    expect(document.querySelector("button")!.disabled).toBe(true);
+    expect(submit(form).defaultPrevented).toBe(true);
+  });
+
+  it.each(["available", "offline"])("ignores an older %s result after a rejection", async (result) => {
+    let finish!: (value: Response) => void;
+    let fail!: (error: Error) => void;
+    const first = new Promise<Response>((resolve, reject) => {
+      finish = resolve;
+      fail = reject;
+    });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(first)
+      .mockResolvedValueOnce(Response.json({ available: false, message: "Taken" })));
+    await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+    await vi.advanceTimersByTimeAsync(510);
+    const input = document.querySelector<HTMLInputElement>("#name")!;
+    const button = document.querySelector<HTMLButtonElement>("#create-submit-btn")!;
+    input.value = "second-study";
+    input.dispatchEvent(new Event("input"));
+    await vi.advanceTimersByTimeAsync(510);
+    if (result === "offline") fail(new Error("offline"));
+    else finish(Response.json({ available: true, message: "Available" }));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(button.disabled).toBe(true);
+    expect(document.querySelector("#availability-message")!.textContent?.trim()).toBe("Taken");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    input.value = "";
+    input.dispatchEvent(new Event("input"));
+    expect(input.hasAttribute("aria-invalid")).toBe(false);
+    expect(document.querySelector("#availability-message")!.textContent).toBe("");
+  });
+});

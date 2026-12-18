@@ -15,10 +15,12 @@
            spellcheck="false"
            data-form-type="other"
            data-lpignore="true"
-           role="presentation" />
-    <div id="name-availability" style="margin-top: 0.5rem; display: none">
-        <span id="availability-icon"></span>
-        <span id="availability-message"></span>
+           aria-describedby="project-name-help availability-message" />
+    <div role="status" aria-atomic="true">
+        <div id="name-availability" hidden>
+            <span id="availability-icon" aria-hidden="true"></span>
+            <span id="availability-message"></span>
+        </div>
     </div>
-    <div class="help-text">{% trans "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number." %}</div>
+    <div id="project-name-help" class="help-text">{% trans "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number." %}</div>
 </div>
