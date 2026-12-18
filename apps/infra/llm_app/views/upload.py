@@ -7,8 +7,9 @@ Returns the server-side paths so the AI agent can reference them.
 import json
 import logging
 import shutil
+from os import link
 from pathlib import Path
-from typing import BinaryIO
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -30,13 +31,15 @@ def _get_downloads_dir(user) -> Path:
     return downloads
 
 
-def _open_download(original: Path) -> BinaryIO:
-    """Reserve a unique name atomically across uploads and project copies."""
+def _publish_download(staged: Path, original: Path) -> str:
+    """Expose only complete files, without replacing a concurrent download."""
+    # The temporary directory is inside downloads, on the same filesystem.
     dest = original
     counter = 0
     while True:
         try:
-            return open(dest, "xb")
+            link(staged, dest)
+            return str(dest)
         except FileExistsError:
             counter += 1
             dest = original.with_name(f"{original.stem}_{counter}{original.suffix}")
@@ -60,10 +63,12 @@ def api_upload_files(request):
     saved_paths = []
 
     for f in files:
-        with _open_download(downloads_dir / f.name) as out:
-            for chunk in f.chunks():
-                out.write(chunk)
-        saved_paths.append(out.name)
+        with TemporaryDirectory(dir=downloads_dir, prefix=".upload-") as staging:
+            staged = Path(staging) / "content"
+            with staged.open("xb") as out:
+                for chunk in f.chunks():
+                    out.write(chunk)
+            saved_paths.append(_publish_download(staged, downloads_dir / f.name))
 
     return JsonResponse({"paths": saved_paths})
 
@@ -118,10 +123,12 @@ def api_copy_project_files(request):
         if not src.is_file():
             continue
 
-        with src.open("rb") as source, _open_download(downloads_dir / src.name) as out:
-            shutil.copyfileobj(source, out)
-        shutil.copystat(src, out.name)
-        saved_paths.append(out.name)
+        with TemporaryDirectory(dir=downloads_dir, prefix=".copy-") as staging:
+            staged = Path(staging) / "content"
+            with src.open("rb") as source, staged.open("xb") as out:
+                shutil.copyfileobj(source, out)
+            shutil.copystat(src, staged)
+            saved_paths.append(_publish_download(staged, downloads_dir / src.name))
 
     if not saved_paths:
         return JsonResponse({"error": "No valid files found"}, status=400)
