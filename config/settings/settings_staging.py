@@ -257,34 +257,34 @@ LOGGING = merge_logging(
         "loggers": {
             # Loggers redefined for staging. Every logger NOT named here --
             # django.security, scitex.errors and the four app loggers -- keeps
-            # the base's handlers, mail_admins included.
+            # the base's handlers, error_store included.
             "django": {
-                "handlers": ["django_file", "console_staging"],
+                "handlers": ["django_file", "console_staging", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
-            # mail_admins is re-listed because redefining a logger replaces its
+            # error_store is re-listed because redefining a logger replaces its
             # handler list. NOTE: staging pins the console email backend in
             # deployment/docker/envs/.env.staging, so this rail composes
             # correctly but prints instead of sending -- that is staging's
             # deliberate choice, and it is why the wiring must be gated by
             # composition rather than by watching for mail to arrive.
             "django.request": {
-                "handlers": ["file_error", "console_staging", "mail_admins"],
+                "handlers": ["file_error", "console_staging", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["file_app", "file_error", "console_staging"],
+                "handlers": ["file_app", "file_error", "console_staging", "error_store"],
                 "level": "DEBUG",
                 "propagate": False,
             },
         },
-        # Root logger. Deliberately NOT on the operator rail -- same reason as
-        # production: an unbounded catch-all message set makes the mailbox
-        # unreadable, which is the same outcome as sending nothing.
+        # Root logger. On the operator rail -- same reason as production: the
+        # rail groups errors and mails only new groups, so an unbounded
+        # catch-all no longer floods a mailbox.
         "root": {
-            "handlers": ["file_error", "console_staging"],
+            "handlers": ["file_error", "console_staging", "error_store"],
             "level": "INFO",
         },
     },

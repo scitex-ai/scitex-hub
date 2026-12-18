@@ -54,11 +54,12 @@ def api_project_create(request):
     """API endpoint for project creation"""
     try:
         data = json.loads(request.body)
-        name = data.get("name", "").strip()
+        name = data.get("name", "")
         description = data.get("description", "").strip()
 
-        if not name:
-            return JsonResponse({"success": False, "error": "Project name is required"})
+        valid, error = Project.validate_repository_name(name)
+        if not valid:
+            return JsonResponse({"success": False, "error": error}, status=400)
 
         # Ensure unique name
         unique_name = Project.generate_unique_name(name, request.user)
@@ -203,16 +204,21 @@ def api_project_create_jwt(request):
             {"success": False, "error": "This API key lacks the project write scope."},
             status=403,
         )
-    name = request.data.get("name", "").strip()
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.require_new_project(request.user)
+    except gate.Refused as exc:
+        return Response(gate.refusal_payload(exc), status=exc.http_status)
+    name = request.data.get("name", "")
     description = request.data.get("description", "").strip()
     visibility = request.data.get("visibility", "private")
     is_app = bool(request.data.get("is_app", False))
     app_category = (request.data.get("app_category") or "").strip()
 
-    if not name:
-        return Response(
-            {"success": False, "error": "Project name is required"}, status=400
-        )
+    valid, error = Project.validate_repository_name(name)
+    if not valid:
+        return Response({"success": False, "error": error}, status=400)
 
     # Validate visibility value
     valid_visibilities = ("public", "private")

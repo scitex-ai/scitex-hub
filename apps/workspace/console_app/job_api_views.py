@@ -66,7 +66,21 @@ def api_submit_job(request):
             "partition": "compute",
             "message": "Job 42 submitted successfully"
         }
+
+    Off unless ``settings.LEGACY_SLURM_SUBMIT_ENABLED``: this path submits
+    without the per-user identity, so it answers 410 with a pointer to
+    ``compute.jobs.create`` (``POST /api/v1/compute/jobs``).
     """
+    if not getattr(settings, "LEGACY_SLURM_SUBMIT_ENABLED", False):
+        return JsonResponse(
+            {
+                "success": False,
+                "message": "This endpoint is retired. Submit jobs with "
+                "compute.jobs.create (POST /api/v1/compute/jobs).",
+                "operation": "compute.jobs.create",
+            },
+            status=410,
+        )
     try:
         data = json.loads(request.body)
 

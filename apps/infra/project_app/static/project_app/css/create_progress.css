@@ -1,4 +1,4 @@
-/* Creation progress on /new/: shown while the POST runs (20-40 s for a
+/* Creation progress on /new/: shown while the POST runs (seconds for a
  * template project), so the wait is never a silent, frozen page (hub#1273).
  * The panel lives in create.html; create.ts shows it and counts seconds. */
 .create-progress {
@@ -42,6 +42,31 @@
 
 @media (prefers-reduced-motion: reduce) {
   .create-progress-spinner {
+    animation: none;
+  }
+}
+
+/* The submit button while the POST runs: a small spinner before its
+ * "Creating your project…" label (create.ts swaps it in on submit). */
+.create-submit-spinner {
+  display: inline-block;
+  width: 0.875em;
+  height: 0.875em;
+  margin-right: 0.5em;
+  vertical-align: -0.125em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: create-progress-spin 0.9s linear infinite;
+}
+
+#create-submit-btn[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-submit-spinner {
     animation: none;
   }
 }

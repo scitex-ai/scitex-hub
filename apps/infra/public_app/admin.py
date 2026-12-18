@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    AcademicReviewRequest,
     APIKey,
     CloudResource,
     Contributor,
@@ -176,7 +177,9 @@ class InquiryStatusFilter(admin.SimpleListFilter):
         for value, label in self.lookup_choices:
             yield {
                 "selected": (self.value() or "open") == value,
-                "query_string": changelist.get_query_string({self.parameter_name: value}),
+                "query_string": changelist.get_query_string(
+                    {self.parameter_name: value}
+                ),
                 "display": label,
             }
 
@@ -291,3 +294,31 @@ class PublicationAdmin(admin.ModelAdmin):
     @admin.display(description="Title")
     def title_short(self, obj):
         return obj.title[:60] + "..." if len(obj.title) > 60 else obj.title
+
+
+@admin.register(AcademicReviewRequest)
+class AcademicReviewRequestAdmin(admin.ModelAdmin):
+    """Manual reviews of Academic-plan eligibility. A decision applies to the
+    whole domain at once (public_app.academic_eligibility)."""
+
+    list_display = ["domain", "email", "user", "status", "created_at", "reviewed_at"]
+    list_filter = ["status"]
+    search_fields = ["domain", "email", "user__username"]
+    readonly_fields = ["user", "email", "domain", "note", "created_at"]
+    actions = ["approve", "reject"]
+
+    def _decide(self, request, queryset, status):
+        from django.utils import timezone
+
+        count = queryset.update(
+            status=status, reviewed_at=timezone.now(), reviewed_by=request.user
+        )
+        self.message_user(request, f"{count} request(s) marked {status}.")
+
+    @admin.action(description="Approve: the domain qualifies for Academic")
+    def approve(self, request, queryset):
+        self._decide(request, queryset, AcademicReviewRequest.Status.APPROVED)
+
+    @admin.action(description="Reject: the domain does not qualify")
+    def reject(self, request, queryset):
+        self._decide(request, queryset, AcademicReviewRequest.Status.REJECTED)

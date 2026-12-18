@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import wraps
 from typing import Callable
@@ -27,12 +28,46 @@ RATE_LIMIT_USER = 100  # requests per minute (per-user key)
 RATE_LIMIT_WINDOW = 60  # seconds
 
 
+#: Query parameter that used to carry a key. A key in a URL ends up in access
+#: logs, proxy logs and browser history, so it is refused, never read.
+URL_KEY_PARAM = "api_key"
+
+URL_KEY_REFUSAL = (
+    "Send the API key in the X-SciTeX-API-Key header (or as "
+    "'Authorization: Bearer <key>'), not in the URL. Keys in URLs are "
+    "refused because URLs are logged."
+)
+
+
+def problem(status: int, code: str, detail: str, **extra) -> JsonResponse:
+    """An RFC 9457 problem+json error, the API contract's error shape.
+
+    ``error`` repeats ``detail`` for clients written against the older
+    ``{"error": ...}`` body of this endpoint.
+    """
+    from scitex_sdk.app.api_exec import ApiProblem
+
+    request_id = uuid.uuid4().hex
+    body = ApiProblem(status, code, detail, extra={"error": detail, **extra}).body(
+        request_id
+    )
+    response = JsonResponse(
+        body, status=status, content_type="application/problem+json"
+    )
+    response["X-Request-Id"] = request_id
+    return response
+
+
 def get_api_key(request: HttpRequest) -> str | None:
-    """Extract API key from request (header or query param)."""
+    """Extract the API key from a request header, never from the URL."""
     api_key = request.META.get("HTTP_X_SCITEX_API_KEY")
     if api_key:
         return api_key
-    return request.GET.get("api_key")
+    auth = request.META.get("HTTP_AUTHORIZATION", "")
+    # Only a Hub key; a Bearer JWT belongs to the session middleware.
+    if auth.startswith("Bearer scitex_"):
+        return auth[7:].strip()
+    return None
 
 
 def validate_api_key(api_key: str, client_ip: str | None = None) -> tuple[bool, str]:
@@ -65,13 +100,15 @@ def rate_limit(func: Callable) -> Callable:
 
     @wraps(func)
     def wrapper(request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        if URL_KEY_PARAM in request.GET:
+            return problem(400, "scholar.key_in_url", URL_KEY_REFUSAL)
         api_key = get_api_key(request)
         key_type = "anonymous"
 
         if api_key:
             is_valid, key_type = validate_api_key(api_key, get_client_ip(request))
             if not is_valid:
-                return JsonResponse({"error": "Invalid API key"}, status=401)
+                return problem(401, "auth.invalid_key", "Invalid API key")
 
         if key_type == "user":
             limit = RATE_LIMIT_USER
@@ -88,19 +125,18 @@ def rate_limit(func: Callable) -> Callable:
         current = cache.get(cache_key, 0)
 
         if current >= limit:
-            return JsonResponse(
-                {
-                    "error": "Rate limit exceeded",
-                    "limit": limit,
-                    "window": f"{RATE_LIMIT_WINDOW} seconds",
-                    "key_type": key_type,
-                    "hint": (
-                        "Register for an API key for higher limits"
-                        if key_type != "user"
-                        else None
-                    ),
-                },
-                status=429,
+            return problem(
+                429,
+                "rate_limited",
+                "Rate limit exceeded",
+                limit=limit,
+                window=f"{RATE_LIMIT_WINDOW} seconds",
+                key_type=key_type,
+                hint=(
+                    "Register for an API key for higher limits"
+                    if key_type != "user"
+                    else None
+                ),
             )
 
         cache.set(cache_key, current + 1, RATE_LIMIT_WINDOW)

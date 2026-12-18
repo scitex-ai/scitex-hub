@@ -27,6 +27,10 @@ from ...services.project_creation import (
     move_leftover_aside,
     user_project_path,
 )
+from ...services.project_readiness import is_preparing
+from ...services.project_setup_background import finish_setup
+from ...services.project_utils import set_current_project
+from ...services.writer_template_mirror import prepare_writer_template
 from .create_handlers import (
     handle_app_template_creation,
     handle_empty_creation,
@@ -41,6 +45,7 @@ from .create_helpers import (
     SCAFFOLD_TEMPLATES,
     generate_unique_slug,
     get_template_map,
+    report_creation_failure,
     validate_project_name,
     verify_gitea_availability,
 )
@@ -59,6 +64,14 @@ def _tab_for(init_type, template_type):
         if fields == (init_type, template_type if init_type == "template" else ""):
             return tab
     return {"github": "import", "git": "import"}.get(init_type, "minimal")
+
+
+def _project_being_made(user, name):
+    """The user's project of this name whose creation is still running."""
+    if not name:
+        return None
+    project = Project.objects.filter(owner=user, name=name, preparing=True).first()
+    return project if is_preparing(project) else None
 
 
 def _render_form(request, values):
@@ -89,6 +102,9 @@ def _create_local_project(request, manager, fields):
         owner=request.user,
         # Set at create time: the post_save Gitea signal reads it.
         visibility=fields["visibility"],
+        # Visible to other requests from this save on; apps opened before
+        # the last step below show "Preparing your project" (project_readiness).
+        preparing=True,
     )
     # Gitea creates and clones the repository; for a scaffold template its
     # generic Writer seed must leave that clone to the template step.
@@ -125,8 +141,7 @@ def _create_local_project(request, manager, fields):
         else:
             ok = handle_empty_creation(request, project, manager)
     except Exception as exc:
-        logger.exception("Creating project %s/%s failed", request.user, project.slug)
-        messages.error(request, f"Project creation failed: {exc}")
+        report_creation_failure(request, "Project creation failed.", exc)
         ok = False
     return project, ok
 
@@ -142,12 +157,11 @@ def project_create(request):
         from apps.infra.spend_app.services import gate
 
         try:
-            gate.check_project_quota(request.user)
-            gate.require(request.user, gate.Action.WRITE_STORAGE)
+            gate.require_new_project(request.user)
         except gate.Refused as exc:
             return refusal_response(request, exc)
 
-        name = request.POST.get("name", "").strip()
+        name = request.POST.get("name", "")
         description = request.POST.get("description", "").strip()
         init_type = request.POST.get("init_type", "empty")
         template_type = request.POST.get("template_type", "research")
@@ -197,6 +211,17 @@ def project_create(request):
             "visibility": visibility,
             "git_url": git_url,
         }
+
+        # The same form sent again (double click, a resent POST) while its
+        # project is still being made lands on that project, not on an
+        # "already exists" error that hides the creation in progress.
+        in_progress = _project_being_made(request.user, name)
+        if in_progress is not None:
+            return redirect(
+                "project_app:get_started",
+                username=request.user.username,
+                slug=in_progress.slug,
+            )
 
         # Validate project name
         is_valid, error_msg = validate_project_name(request, name)
@@ -262,9 +287,27 @@ def project_create(request):
         if init_scitex:
             handle_scitex_initialization(request, project, manager)
 
-        return redirect(f"/{request.user.username}/{project.slug}/")
+        # The project may be opened in any app once its last step has run.
+        # A slow last step a handler left (the Minimal starter run) finishes
+        # after the redirect; until then the project shows "Preparing".
+        finish_setup(
+            project,
+            getattr(project, "_finish_setup", None),
+            project_dir=user_project_path(request.user, unique_slug),
+        )
+
+        # Creating a project is choosing it: it becomes the active project
+        # (the same stores the home "Active project" picker writes), and the
+        # user lands on its next steps instead of a bare README (UX audit M2).
+        set_current_project(request, project)
+        return redirect(
+            "project_app:get_started", username=request.user.username, slug=project.slug
+        )
 
     # GET request - unified tabbed page (type= param selects initial tab via JS)
+    # The user is about to create a project: have the local Writer template
+    # ready (a background fetch at most; the page never waits for it).
+    prepare_writer_template()
     template_map = get_template_map()
     remote_credentials = RemoteCredential.objects.filter(
         user=request.user, is_active=True

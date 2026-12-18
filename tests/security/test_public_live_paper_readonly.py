@@ -146,7 +146,7 @@ class PublicLivePaperTest(TestCase):
         _write_bundle(cls.unflagged_root, claim_id="unflagged_only")
         cls.unflagged = Project.objects.create(
             owner=cls.owner,
-            name="Public but not showcase",
+            name="public-not-showcase",
             slug="unflagged",
             visibility="public",
             local_path=str(cls.unflagged_root),
@@ -168,9 +168,20 @@ class PublicLivePaperTest(TestCase):
         # Arrange
         client = self._as()
         # Act
-        response = client.get(f"/{OWNER}/showcase/live/")
+        response = client.get(f"/apps/live-paper/?project={OWNER}/showcase")
         # Assert
         assert response.status_code == 200
+
+    def test_old_live_url_moves_permanently_to_the_app(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/?embed=1")
+        # Assert
+        assert (response.status_code, response["Location"]) == (
+            301,
+            f"/apps/live-paper/?project={OWNER}/showcase&embed=1",
+        )
 
     def test_signed_out_visitor_reads_public_claims_with_hashes(self):
         # Arrange
@@ -188,6 +199,14 @@ class PublicLivePaperTest(TestCase):
         # Assert
         assert "svc_accuracy" in response.json()["mermaid"]
 
+    def test_signed_out_visitor_reads_public_claim_supports(self):
+        # Arrange: what each sentence claim rests on (scitex-live-paper 0.5.40+).
+        client = self._as()
+        # Act
+        response = client.get(f"/{OWNER}/showcase/live/api/claim-supports")
+        # Assert
+        assert (response.status_code, "supports" in response.json()) == (200, True)
+
     def test_signed_in_stranger_reads_public_claims(self):
         # Arrange
         client = self._as(self.stranger)
@@ -196,25 +215,75 @@ class PublicLivePaperTest(TestCase):
         # Assert
         assert response.status_code == 200
 
-    def test_viewer_points_its_api_at_the_public_route(self):
+    def test_viewer_points_its_api_at_the_app(self):
         # Arrange
         client = self._as()
         # Act
-        response = client.get(f"/{OWNER}/showcase/live/")
+        response = client.get(f"/apps/live-paper/?project={OWNER}/showcase")
         # Assert
-        assert (
-            f'data-api-base="/{OWNER}/showcase/live/api/"' in response.content.decode()
-        )
+        assert 'data-api-base="/apps/live-paper/api/"' in response.content.decode()
 
     # ---- private project: 404 to non-members, like a missing project -----
 
-    def test_signed_out_visitor_gets_404_for_private_live_paper(self):
+    def test_signed_out_visitor_is_sent_to_sign_in_for_private_live_paper(self):
         # Arrange
         client = self._as()
         # Act
-        response = client.get(f"/{OWNER}/secret/live/")
+        response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
+        # Assert: sign in, then back to this very page.
+        assert (response.status_code, response["Location"]) == (
+            302,
+            f"/auth/login/?next=/apps/live-paper/%3Fproject%3D{OWNER}/secret",
+        )
+
+    def test_signed_out_visitor_is_sent_to_sign_in_for_a_missing_project(self):
+        # Arrange: the same answer as for a private project, so it reveals
+        # nothing about which projects exist.
+        client = self._as()
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/no-such")
         # Assert
-        assert response.status_code == 404
+        assert (response.status_code, response["Location"]) == (
+            302,
+            f"/auth/login/?next=/apps/live-paper/%3Fproject%3D{OWNER}/no-such",
+        )
+
+    def test_signed_in_stranger_reads_a_plain_message_for_private_live_paper(self):
+        # Arrange
+        client = self._as(self.stranger)
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
+        # Assert: a 404 page with the message and a way home, not an error dump.
+        body = response.content.decode()
+        assert (
+            response.status_code,
+            "your account can&#x27;t open it" in body,
+            'href="/"' in body,
+            "Project not found" in body,
+        ) == (404, True, True, False)
+
+    def test_signed_in_stranger_reads_the_same_page_for_a_missing_project(self):
+        # Arrange
+        private = self._as(self.stranger).get(
+            f"/apps/live-paper/?project={OWNER}/secret"
+        )
+        # Act
+        missing = self._as(self.stranger).get(
+            f"/apps/live-paper/?project={OWNER}/no-such"
+        )
+        # Assert: identical but for the asked-for slug, echoed in the URL
+        # (``?project=<owner>/<slug>``, e.g. the sign-in "next" field).
+        assert _normalized_404(private.content, "secret").replace(
+            b"secret", b"<slug>"
+        ) == _normalized_404(missing.content, "no-such").replace(b"no-such", b"<slug>")
+
+    def test_owner_opens_private_live_paper(self):
+        # Arrange
+        client = self._as(self.owner)
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
+        # Assert
+        assert response.status_code == 200
 
     def test_signed_out_visitor_gets_404_for_private_claims(self):
         # Arrange
@@ -228,7 +297,7 @@ class PublicLivePaperTest(TestCase):
         # Arrange
         client = self._as(self.stranger)
         # Act
-        response = client.get(f"/{OWNER}/secret/live/")
+        response = client.get(f"/apps/live-paper/?project={OWNER}/secret")
         # Assert
         assert response.status_code == 404
 
@@ -275,7 +344,7 @@ class PublicLivePaperTest(TestCase):
         # Arrange
         client = self._as(self.stranger)
         # Act
-        response = client.get(f"/{OWNER}/unflagged/live/")
+        response = client.get(f"/apps/live-paper/?project={OWNER}/unflagged")
         # Assert
         assert response.status_code == 404
 
@@ -393,13 +462,13 @@ class PublicLivePaperTest(TestCase):
             "manuscript.tex",
         ]
 
-    def test_comments_listing_is_not_served(self):
+    def test_comments_listing_is_empty_and_read_only(self):
         # Arrange
         client = self._as()
         # Act
         response = client.get(f"/{OWNER}/showcase/live/api/comments")
         # Assert
-        assert response.status_code == 404
+        assert (response.status_code, response.json()["comments"]) == (200, [])
 
     def test_reverify_is_not_served(self):
         # Arrange
@@ -461,7 +530,7 @@ class PublicLivePaperTest(TestCase):
         (bundle / "figz/fig1.png").symlink_to(outside)
         Project.objects.create(
             owner=self.owner,
-            name="Linked figure",
+            name="linked-figure",
             slug="linked-figure",
             visibility="public",
             local_path=str(root),
@@ -506,6 +575,94 @@ class PublicLivePaperTest(TestCase):
         response = self._as(self.owner).get(f"/{OWNER}/linked/live/api/claims")
         # Assert
         assert response.status_code == 403
+
+    # ---- one URL: /apps/live-paper/?project=<owner>/<slug> -----------------
+
+    def test_signed_out_visitor_reads_showcase_claims_in_the_app(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(
+            "/apps/live-paper/api/claims", {"project": f"{OWNER}/showcase"}
+        )
+        # Assert
+        assert response.json()["claims"][0]["source_hash"] == "sha256:abc123"
+
+    def test_app_comments_are_an_empty_read_only_list_for_visitors(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(
+            "/apps/live-paper/api/comments", {"project": f"{OWNER}/showcase"}
+        )
+        # Assert
+        assert (response.status_code, response.json()["count"]) == (200, 0)
+
+    def test_app_refuses_a_visitor_comment(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.post(
+            f"/apps/live-paper/api/comments?project={OWNER}/showcase",
+            data=json.dumps({"comment": {"body": "x"}}),
+            content_type="application/json",
+        )
+        # Assert
+        assert response.status_code == 405
+
+    def test_app_without_a_project_still_asks_visitors_to_sign_in(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get("/apps/live-paper/")
+        # Assert
+        assert (response.status_code, "/login" in response["Location"]) == (302, True)
+
+    def test_member_is_sent_to_the_full_app(self):
+        # Arrange
+        from django.test import RequestFactory
+
+        from apps.workspace.live_paper_app.public import read_only_target
+
+        request = RequestFactory().get(
+            "/apps/live-paper/api/claims", {"project": f"{OWNER}/secret"}
+        )
+        request.user = self.member
+        # Act
+        target = read_only_target(request)
+        # Assert
+        assert target is None
+
+    def test_stranger_is_sent_to_the_read_only_gate(self):
+        # Arrange
+        from django.test import RequestFactory
+
+        from apps.workspace.live_paper_app.public import read_only_target
+
+        request = RequestFactory().get(
+            "/apps/live-paper/api/claims", {"project": f"{OWNER}/secret"}
+        )
+        request.user = self.stranger
+        # Act
+        target = read_only_target(request)
+        # Assert
+        assert target == (OWNER, "secret")
+
+    def test_app_names_the_viewed_project_in_the_picker(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/showcase")
+        # Assert
+        assert f'data-view-project="{OWNER}/showcase"' in response.content.decode()
+
+    def test_app_title_names_the_viewed_project(self):
+        # Arrange
+        client = self._as()
+        # Act
+        response = client.get(f"/apps/live-paper/?project={OWNER}/showcase")
+        # Assert
+        assert re.search(r"<title>\s*Showcase\b", response.content.decode()) is not None
 
 
 if __name__ == "__main__":

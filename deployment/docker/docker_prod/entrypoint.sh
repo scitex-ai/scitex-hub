@@ -57,6 +57,7 @@ fi
 # ============================================
 wait_for_database
 run_migrations
+run_tenant_store_migrations
 collect_static_files
 
 # ============================================

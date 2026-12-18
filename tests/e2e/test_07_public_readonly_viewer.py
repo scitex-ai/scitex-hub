@@ -85,7 +85,7 @@ class TestSignedOutVisitor:
         # Act
         body = session.get(f"{base_url}/demo/").text
         # Assert
-        assert f'src="/{SHOWCASE}/live/?embed=1"' in body
+        assert f'src="/apps/live-paper/?project={SHOWCASE}&amp;embed=1"' in body
 
     def test_showcase_live_paper_renders(self, base_url):
         # Arrange
@@ -192,7 +192,7 @@ class TestSignedInNonMember:
         # Act
         body = session.get(_live(base_url, SHOWCASE)).text
         # Assert
-        assert f'data-api-base="/{SHOWCASE}/live/api/"' in body
+        assert 'data-api-base="/apps/live-paper/api/"' in body
 
     def test_private_live_paper_is_404(
         self, base_url, authenticated_session, test_credentials

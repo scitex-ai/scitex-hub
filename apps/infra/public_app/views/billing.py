@@ -285,8 +285,8 @@ def _subscriptions_only(view):
             messages.info(
                 request,
                 _(
-                    "SciTeX Cloud has no subscriptions: it is free, and metered "
-                    "work is paid from credit. Nothing was charged."
+                    "Subscribing to the monthly plan is coming soon; every account "
+                    "is on the free plan for now. Nothing was charged."
                 ),
             )
             return redirect("accounts_app:billing")
@@ -341,7 +341,6 @@ def start_card_setup(request):
     return redirect(hosted_url)
 
 
-
 @login_required
 @require_POST
 @_subscriptions_only
@@ -358,6 +357,76 @@ def start_subscription(request):
         return redirect("accounts_app:billing")
     messages.success(request, _("Your plan is active. Thank you for subscribing."))
     return redirect("accounts_app:billing")
+
+
+@login_required
+@require_POST
+@_subscriptions_only
+def start_subscription_checkout(request):
+    """Send the user to Stripe Checkout for a monthly plan (card, first month free).
+
+    The plan must be on the deployment's allowlist (a pricing.json row with a
+    configured TEST price); nothing is charged here, and the plan becomes the
+    account's only when Stripe confirms the subscription.
+    """
+    from apps.client_ip import get_client_ip
+    from apps.infra.spend_app.credits.views import _stripe_client
+
+    from ..services import plan_checkout
+
+    base = _billing_settings_url(request)
+    try:
+        url = plan_checkout.start_checkout(
+            request.user,
+            (request.POST.get("pricing_id") or "").strip(),
+            stripe_client=_stripe_client(),
+            # Stripe substitutes the session id; braces must stay unescaped.
+            success_url=f"{base}?subscribe=complete&session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{base}?subscribe=cancelled",
+            client_ip=get_client_ip(request),
+        )
+    except BillingOperationRefused as exc:
+        messages.error(request, str(exc))
+        return redirect("accounts_app:billing")
+    except Exception as exc:  # noqa: BLE001 - Stripe refused; say so, charge nothing
+        logger.exception("plan checkout failed for %s", request.user.pk)
+        messages.error(
+            request,
+            _("Stripe could not open the payment page (%(err)s). Nothing was charged.")
+            % {"err": type(exc).__name__},
+        )
+        return redirect("accounts_app:billing")
+    return redirect(url)
+
+
+@login_required
+@require_POST
+def request_academic_review(request):
+    """Ask staff to decide whether the account email's domain qualifies for Academic.
+
+    Only for the account's OWN email, and only when the domain rules answer
+    "unknown". Recorded as an ``AcademicReviewRequest`` for staff (admin);
+    asking again while one is open changes nothing.
+    """
+    from .. import academic_eligibility
+
+    try:
+        _request, created = academic_eligibility.request_review(
+            request.user, note=request.POST.get("note", "")
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        if created:
+            messages.success(
+                request,
+                _(
+                    "Review requested. We will check your email domain and reply by email."
+                ),
+            )
+        else:
+            messages.info(request, _("Your review request is already with our staff."))
+    return redirect(reverse("accounts_app:billing") + "#academic-eligibility")
 
 
 @login_required

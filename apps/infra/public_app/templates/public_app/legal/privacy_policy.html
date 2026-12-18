@@ -105,9 +105,12 @@
         <header class="minimal-hero">
             <h1 class="minimal-hero-title">{% trans "Privacy Policy" %}</h1>
             <p class="minimal-hero-subtitle">{% trans "Learn how we collect, use, and protect your information" %}</p>
-            <p class="lang-ref-note">
-                {% trans "This is the Japanese reference version of the Privacy Policy. The English version is the governing document." %}
-            </p>
+            {% include "public_app/legal/_lang_switch.html" %}
+            {% if legal_lang == "ja" %}
+                <p class="lang-ref-note" data-legal-ref-note>
+                    {% trans "This is the Japanese reference version of the Privacy Policy. The English version is the governing document." %}
+                </p>
+            {% endif %}
         </header>
     </div>
     <section class="policy-section">

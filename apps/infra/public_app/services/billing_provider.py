@@ -119,8 +119,15 @@ def subscriptions_enabled() -> bool:
     no plan is chargeable, card registration is closed, and the signup funnel
     places every account on the Free plan; Stripe keys on a deployment then
     serve only one-time credit-pack payments (spend_app.credits.purchase).
+
+    Beta decision 2026-12-15: Academic and General are sold through Stripe
+    Checkout. Like credit packs, they open only on a Stripe TEST key: a live
+    key keeps every paid plan closed until a separate, reviewed live switch
+    exists (card hub-credits-live-mode-switch-20261215).
     """
-    return bool(getattr(settings, "SUBSCRIPTIONS_ENABLED", False))
+    if not getattr(settings, "SUBSCRIPTIONS_ENABLED", False):
+        return False
+    return key_environment(getattr(settings, "STRIPE_SECRET_KEY", "")) == "test"
 
 
 def configured_price_ids(price_ids=None) -> dict:
@@ -267,6 +274,16 @@ def pricing_row_price_text(row: dict) -> str:
     return format_amount(
         row["amount"], row.get("unit", "once"), row.get("from_price", False)
     )
+
+
+def trial_days_for(pricing_id: str) -> int:
+    """The free first period of one plan, from its pricing.json row (0 = none)."""
+    row = next(
+        (r for r in subscription_pricing_rows() if r.get("id") == pricing_id), None
+    )
+    if row is None:
+        return 0
+    return int(row.get("attributes", {}).get("free_trial", {}).get("days", 0) or 0)
 
 
 def trial_days() -> int:

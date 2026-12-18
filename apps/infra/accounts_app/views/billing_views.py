@@ -7,13 +7,9 @@ registration opens soon, never an error.
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
-from django.utils import timezone
 
 from apps.infra.public_app.services.billing_provider import (
     card_registration_is_open,
-    confirmed_trial_window,
-    get_billing_provider,
-    subscription_pricing_rows,
     trial_window,
 )
 
@@ -22,45 +18,16 @@ from ..funnel import first_product_url
 
 @login_required
 def billing_settings(request):
-    from apps.infra.public_app.services.billing_provider import subscriptions_enabled
+    """THE Billing page: plan, balance, cap, renewal, cancel, receipts, packs.
 
-    if not subscriptions_enabled():
-        # The Free plan + prepaid credits (operator direction 2026-11-29):
-        # balance, usage per key, history, and credit packs when enabled.
-        from apps.infra.spend_app.credits.views import credits_billing
+    One page for every account (beta decision 2026-12-15): the Free plan with
+    its monthly credit, the upgrade to Academic / General when monthly plans
+    are open, the current plan with its renewal or end date once Stripe has
+    confirmed it, and credit packs. Card details stay on Stripe's pages.
+    """
+    from apps.infra.spend_app.credits.views import credits_billing
 
-        return credits_billing(request)
-    if not card_registration_is_open():
-        return render(request, "accounts_app/billing_settings.html", {"state": "soon"})
-
-    user = request.user
-    cards = list(user.payment_methods.order_by("-created_at"))
-    default_card = next((c for c in cards if c.is_default and c.is_usable), None)
-    current_subscription = next(
-        (s for s in user.plan_subscriptions.all() if s.is_current), None
-    )
-    _, trial_end = trial_window(user)
-    labels = {row["id"]: row["label"] for row in subscription_pricing_rows()}
-    # A trial is RUNNING only when the provider says so (blocker 2). The previous
-    # page said "trial active" whenever now < date_joined + 30 days, i.e. for
-    # anyone who had ever signed up — including accounts that had never entered a
-    # card and had no subscription at all.
-    confirmed = confirmed_trial_window(user)
-    context = {
-        "state": "saved" if default_card else "add",
-        "default_card": default_card,
-        "cards": cards,
-        "trial_end": trial_end if confirmed is not None else None,
-        "trial_active": confirmed is not None and timezone.now() < trial_end,
-        "plans": get_billing_provider().subscribable_plans(),
-        "current_subscription": current_subscription,
-        "current_plan_label": labels.get(
-            getattr(current_subscription, "pricing_id", ""), ""
-        ),
-        "welcome": request.GET.get("welcome") == "1",
-        "setup_result": request.GET.get("setup", ""),
-    }
-    return render(request, "accounts_app/billing_settings.html", context)
+    return credits_billing(request)
 
 
 @login_required

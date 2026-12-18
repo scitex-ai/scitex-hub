@@ -25,14 +25,20 @@ class SignupForm(forms.Form):
     )
     email = forms.EmailField(
         widget=forms.EmailInput(
-            attrs={"class": "form-control", "autocomplete": "email",
-                "placeholder": "your.email@example.com"}
+            attrs={
+                "class": "form-control",
+                "autocomplete": "email",
+                "placeholder": "your.email@example.com",
+            }
         )
     )
     password = forms.CharField(
         widget=forms.PasswordInput(
-            attrs={"class": "form-control", "autocomplete": "new-password",
-                "placeholder": _("Create a strong password")}
+            attrs={
+                "class": "form-control",
+                "autocomplete": "new-password",
+                "placeholder": _("Create a strong password"),
+            }
         )
     )
     agree_terms = forms.BooleanField(
@@ -118,6 +124,36 @@ class SignupForm(forms.Form):
         and for why the answer must not reveal whether an address is known.
         """
         return self.cleaned_data["email"].strip().lower()
+
+    def clean_password(self):
+        """Enforce the password rules the signup page lists, on the SERVER.
+
+        These were checked only in the page's submit handler, and that handler
+        threw before reaching them (UX audit 2026-12-04, m1), so any password,
+        "short" included, was accepted. A browser check is a convenience; the
+        rule has to hold here.
+        """
+        password = self.cleaned_data["password"]
+        missing = [
+            label
+            for label, ok in (
+                (_("at least 8 characters"), len(password) >= 8),
+                (_("at least one lowercase letter"), re.search(r"[a-z]", password)),
+                (_("at least one uppercase letter"), re.search(r"[A-Z]", password)),
+                (_("at least one number"), re.search(r"\d", password)),
+                (
+                    _("at least one special character"),
+                    re.search(r"[^A-Za-z0-9]", password),
+                ),
+            )
+            if not ok
+        ]
+        if missing:
+            raise forms.ValidationError(
+                _("Password must contain %(rules)s.")
+                % {"rules": ", ".join(str(m) for m in missing)}
+            )
+        return password
 
 
 class LoginForm(forms.Form):

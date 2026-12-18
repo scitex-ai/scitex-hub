@@ -19,6 +19,8 @@ import re
 from pathlib import Path
 
 ALLOWLIST = Path(__file__).with_name("api_legacy_allowlist.tsv")
+#: Live operations that trip a URL-grammar warning rule, with their plan.
+GRAMMAR_WARNINGS = Path(__file__).with_name("api_grammar_warnings.tsv")
 CATEGORIES = ("public", "internal", "standard")
 #: A route is API-shaped when one of its segments is ``api`` or it is MCP.
 _API_SHAPED = re.compile(r"(^|/)(api|mcp)(/|$)")
@@ -111,6 +113,13 @@ def api_routes(urlconf=None) -> dict:
             # Dev-only parity references, never mounted in production and
             # deleted once parity closes (config/urls.py, CCT 2806).
             continue
+        if route.startswith("docs/") or (
+            route.startswith("apps/docs/") and route.endswith("catalog.json")
+        ):
+            # Documentation pages that describe the API (/docs/api/<dist>/...,
+            # generated from the SDK catalogue, and that same catalogue under
+            # the docs app's /apps/docs/api/), not endpoints of it.
+            continue
         owner = _owner(item.callback)
         if not (owner.startswith("apps.") or owner.startswith("config.")):
             continue
@@ -131,6 +140,35 @@ def _family(route: str, owner: str) -> str:
         if owner.startswith(module) and route.startswith(prefix) and route != prefix:
             return family
     return route
+
+
+def read_grammar_warnings(path: Path = GRAMMAR_WARNINGS) -> dict:
+    """``{(rule, operation_id): plan}`` from the grammar-warnings list."""
+    entries = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 3:
+            raise ValueError(
+                f"{path.name}:{number}: expected 'rule<TAB>operation_id<TAB>plan'"
+            )
+        entries[(parts[0], parts[1])] = parts[2]
+    return entries
+
+
+def admitted_operations() -> list:
+    """Every operation this Hub serves: its own dock plus the admitted leaves."""
+    from scitex_sdk.app.api_ops import operations
+    from scitex_sdk.app.api_serve import admitted_plugins
+
+    from apps.infra.hub_api import HUB_REF
+
+    return [
+        op
+        for _ref, plugin in admitted_plugins([HUB_REF]) + admitted_plugins()
+        for op in operations(plugin)
+    ]
 
 
 def read_allowlist(path: Path = ALLOWLIST) -> dict:

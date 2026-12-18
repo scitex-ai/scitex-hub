@@ -178,8 +178,14 @@ class WriterService(
                 # Template repository from settings. Passed only when configured,
                 # so an image pinned to a scitex-writer older than 2.47.0 (no
                 # template_url parameter) keeps working with the default source.
+                # The configured source, else the Hub's local copy of the
+                # template (no network on the request path), else Writer's own.
+                from apps.infra.project_app.services.writer_template_mirror import (
+                    writer_template_url,
+                )
+
                 template_source = {}
-                template_url = getattr(settings, "SCITEX_WRITER_TEMPLATE_URL", None)
+                template_url = writer_template_url()
                 if template_url:
                     template_source["template_url"] = template_url
                 self._writer = WriterClass(

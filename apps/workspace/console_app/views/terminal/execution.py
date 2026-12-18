@@ -70,18 +70,85 @@ def is_slurm_available() -> bool:
     return available
 
 
+#: What a visitor sees when this server has no terminal image. It names no
+#: host path: the paths are operator detail and stay in the server log.
+TERMINAL_UNAVAILABLE_MESSAGE = "Terminal is not available on this server yet."
+
+
 class ContainerNotFoundError(Exception):
-    """Raised when no valid Apptainer SIF container is found"""
+    """Raised when no valid Apptainer SIF container is found.
 
-    pass
+    This is a known deployment state (the server has no terminal image yet),
+    not a fault: callers log it at WARNING and show ``user_message``. The
+    exception text keeps the checked path for the operator log.
+    """
+
+    user_message = TERMINAL_UNAVAILABLE_MESSAGE
 
 
-def select_container(user_data_dir: Path, project_dir: Path) -> str:
+def require_base_container(
+    *,
+    base_container_path: str | None = None,
+    slurm_container_path: str | None = None,
+) -> str:
+    """Return the host path of the base image, or raise ContainerNotFoundError.
+
+    This is the availability check for every session that RUNS the base image
+    (the broker path always does). It looks at the base image only: a file a
+    user places in their own workspace says nothing about whether this server
+    has a terminal image, and must not turn the terminal on.
+
+    SLURM_CONTAINER_PATH is the host path (for SLURM jobs on compute nodes).
+    BASE_CONTAINER_PATH is the Docker-internal path (/app/singularity/...).
+    We validate via either path visible from here, and return the host path
+    for SLURM execution.
+    """
+    from .config import BASE_CONTAINER_PATH
+
+    docker_path = base_container_path or BASE_CONTAINER_PATH
+    host_path = slurm_container_path or SLURM_CONTAINER_PATH
+    docker_sif = Path(docker_path)
+    host_sif = Path(host_path)
+
+    docker_exists = docker_sif.is_file() or docker_sif.is_dir()
+    host_exists = host_sif.is_file() or host_sif.is_dir()
+    if not docker_exists and not host_exists:
+        # WARNING, not ERROR: a server without a terminal image is a
+        # configuration state, and ERROR records are mailed to the admins on
+        # every connection attempt.
+        logger.warning(
+            f"Base container NOT FOUND: checked {docker_path} (Docker) "
+            f"and {host_path} (host) — "
+            f"build SIF with: sudo apptainer build deployment/singularity/scitex-final.def "
+            f"or sandbox with: sudo apptainer build --sandbox deployment/singularity/scitex-final.def"
+        )
+        raise ContainerNotFoundError(
+            f"Apptainer container (SIF or sandbox) not found at {host_path}. "
+            f"Terminal cannot start without container isolation."
+        )
+
+    logger.debug(f"Using base container: {host_path}")
+    return host_path
+
+
+def select_container(
+    user_data_dir: Path,
+    project_dir: Path,
+    *,
+    base_container_path: str | None = None,
+    slurm_container_path: str | None = None,
+) -> str:
     """
     Select container with priority:
     1. Project-specific: ~/proj/{project}/.singularity/custom.sif
     2. User default: ~/.singularity/default.sif
     3. Base image: (from SLURM_CONTAINER_PATH config)
+
+    ``base_container_path`` / ``slurm_container_path`` default to the
+    configured Docker-internal and host paths.
+
+    Only for a caller that runs the path this returns. A caller that runs the
+    base image regardless must check ``require_base_container`` instead.
 
     Raises ContainerNotFoundError if no valid SIF exists.
     SECURITY: Never returns a path to a non-existent container.
@@ -98,32 +165,10 @@ def select_container(user_data_dir: Path, project_dir: Path) -> str:
         logger.debug(f"Using user container: {user_sif}")
         return str(user_sif)
 
-    # Base container — validate it exists
-    # SLURM_CONTAINER_PATH is the host path (for SLURM jobs on compute nodes).
-    # BASE_CONTAINER_PATH is the Docker-internal path (/app/singularity/...).
-    # We validate via the Docker path (accessible from here), but return the
-    # host path for SLURM execution.
-    from .config import BASE_CONTAINER_PATH
-
-    docker_sif = Path(BASE_CONTAINER_PATH)
-    host_sif = Path(SLURM_CONTAINER_PATH)
-
-    docker_exists = docker_sif.is_file() or docker_sif.is_dir()
-    host_exists = host_sif.is_file() or host_sif.is_dir()
-    if not docker_exists and not host_exists:
-        logger.error(
-            f"Base container NOT FOUND: checked {BASE_CONTAINER_PATH} (Docker) "
-            f"and {SLURM_CONTAINER_PATH} (host) — "
-            f"build SIF with: sudo apptainer build deployment/singularity/scitex-final.def "
-            f"or sandbox with: sudo apptainer build --sandbox deployment/singularity/scitex-final.def"
-        )
-        raise ContainerNotFoundError(
-            f"Apptainer container (SIF or sandbox) not found at {SLURM_CONTAINER_PATH}. "
-            f"Terminal cannot start without container isolation."
-        )
-
-    logger.debug(f"Using base container: {SLURM_CONTAINER_PATH}")
-    return SLURM_CONTAINER_PATH
+    return require_base_container(
+        base_container_path=base_container_path,
+        slurm_container_path=slurm_container_path,
+    )
 
 
 def exec_slurm_shell(

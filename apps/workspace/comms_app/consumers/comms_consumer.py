@@ -288,10 +288,17 @@ class CommsConsumer(AsyncWebsocketConsumer):
     # ----------------------------------------------------------------- auth helpers
 
     async def _resolve_participant(self):
-        """Resolve Participant from token query param or Django session user."""
-        # Try agent token auth first (?token=<api_key>)
+        """Resolve Participant from the agent's key header or the session user.
+
+        An agent sends ``Authorization: Bearer scitex_…`` in the WebSocket
+        handshake. A key in the URL (``?token=``) is refused outright: URLs
+        are written to access logs.
+        """
         query_string = self.scope.get("query_string", b"").decode("utf-8")
-        token = self._extract_query_param(query_string, "token")
+        if self._extract_query_param(query_string, "token") is not None:
+            return None
+
+        token = self._bearer_key(self.scope)
         if token:
             return await self._resolve_agent_participant(
                 token, get_scope_client_ip(self.scope)
@@ -328,6 +335,16 @@ class CommsConsumer(AsyncWebsocketConsumer):
             )
         except Participant.DoesNotExist:
             return None
+
+    @staticmethod
+    def _bearer_key(scope):
+        """The ``scitex_…`` key from the handshake's Authorization header."""
+        for name, value in scope.get("headers", ()):
+            if name.lower() == b"authorization":
+                text = value.decode("latin-1")
+                if text.startswith("Bearer scitex_"):
+                    return text[7:].strip()
+        return None
 
     @staticmethod
     def _extract_query_param(query_string, key):

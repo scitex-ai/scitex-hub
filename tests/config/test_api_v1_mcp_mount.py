@@ -58,8 +58,13 @@ class HostedMcpUserKeyTest(TestCase):
         _, cls.hub_key = APIKey.create_key(
             user=cls.user, name="platform", scopes=["hub:*:read"]
         )
+        # A legacy scope that grants nothing on /api/v1/ (api_scopes._LEGACY).
         _, cls.legacy_key = APIKey.create_key(
-            user=cls.user, name="legacy", scopes=["publish"]
+            user=cls.user, name="legacy", scopes=["scholar:write"]
+        )
+        # ``publish`` derives live-paper:papers:write (API-A005).
+        _, cls.publish_key = APIKey.create_key(
+            user=cls.user, name="publish", scopes=["publish"]
         )
 
     def _post(self, body, key=None, **headers):
@@ -96,7 +101,9 @@ class HostedMcpUserKeyTest(TestCase):
         names = self._tools(key)
         # Assert
         assert [
-            n for n in names if not n.startswith("dataset_") and n not in _public_tools()
+            n
+            for n in names
+            if not n.startswith("dataset_") and n not in _public_tools()
         ] == []
 
     def test_the_hub_dock_is_served_as_tools_too(self):
@@ -114,6 +121,18 @@ class HostedMcpUserKeyTest(TestCase):
         names = self._tools(key)
         # Assert
         assert set(names) == _public_tools()
+
+    def test_a_publish_key_reaches_the_live_paper_papers_its_scope_derives(self):
+        # Arrange
+        from config.urls import _mcp_endpoint as endpoint
+
+        key = self.publish_key
+        papers = {"live_paper_papers_list", "live_paper_papers_download"}
+        expected = _public_tools() | (papers & set(endpoint.specs))
+        # Act
+        names = self._tools(key)
+        # Assert
+        assert set(names) == expected
 
     def test_initialize_negotiates_the_current_protocol(self):
         # Arrange
@@ -137,16 +156,23 @@ class HostedMcpUserKeyTest(TestCase):
             "api.insufficient_scope",
         )
 
-    def test_no_key_is_a_401_bearer_challenge(self):
-        # Arrange
-        body = _rpc("tools/list")
-        # Act
-        response = self._post(body)
-        # Assert
-        assert (response.status_code, response["WWW-Authenticate"][:6]) == (
-            401,
-            "Bearer",
+    def test_no_key_lists_only_the_anonymous_public_tier(self):
+        # Arrange: SCITEX_API_MCP_ANONYMOUS is on (settings_api_tier), so a
+        # credential-less session sees exactly what the public tier opens to
+        # anonymous callers (contract section 12), and nothing that needs a key.
+        from scitex_sdk.app.api_tier import anonymous_allowed
+
+        from config.urls import _mcp_endpoint as endpoint
+
+        expected = sorted(
+            name
+            for name, spec in endpoint.specs.items()
+            if anonymous_allowed(spec.operation)[0]
         )
+        # Act
+        names = sorted(self._tools(None))
+        # Assert
+        assert names == expected
 
     def test_an_invalid_key_is_a_401(self):
         # Arrange
@@ -156,8 +182,9 @@ class HostedMcpUserKeyTest(TestCase):
         # Assert
         assert response.status_code == 401
 
-    def test_a_browser_session_cannot_drive_tools(self):
-        # Arrange
+    def test_a_browser_session_gets_no_more_than_an_anonymous_caller(self):
+        # Arrange: a session cookie is not an MCP credential; the session is
+        # served as an anonymous caller, never with the user's own rights.
         client = Client()
         client.force_login(self.user)
         # Act
@@ -165,4 +192,6 @@ class HostedMcpUserKeyTest(TestCase):
             MCP, _rpc("tools/list"), content_type="application/json", HTTP_ACCEPT=ACCEPT
         )
         # Assert
-        assert response.status_code == 401
+        assert sorted(t["name"] for t in response.json()["result"]["tools"]) == sorted(
+            self._tools(None)
+        )

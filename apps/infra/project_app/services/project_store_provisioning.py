@@ -43,6 +43,9 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "ProvisioningUnavailable",
+    "deprovision_tenant",
+    "list_tenant_principals",
+    "migrate_tenant_stores",
     "provision_project_store",
     "provisioning_configured",
 ]
@@ -139,6 +142,100 @@ def _ensure_login(connection, tenant: ProjectStoreTenant, admin_dsn: str) -> str
     return dsn
 
 
+@sensitive_variables("admin_dsn")
+def deprovision_tenant(tenant_id) -> bool:
+    """Remove a tenant's Clew stores and its LOGIN; idempotent.
+
+    The reverse of :func:`provision_project_store` for account deletion:
+    drops the tenant namespace (every Clew store of every project of that
+    owner) and the tenant login. Returns True when anything was removed,
+    False when neither existed. Raises :class:`ProvisioningUnavailable`
+    (credential-free) when the deployment has no administration connection
+    or the store refused, so a caller can record the failure and retry.
+    """
+    admin_dsn = _provisioner_dsn()
+    if not admin_dsn:
+        raise ProvisioningUnavailable("Store provisioning is not configured")
+
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from scitex_dev.store import TenantScope
+
+    scope = TenantScope(uuid.UUID(str(tenant_id)))
+    try:
+        with psycopg.connect(admin_dsn, autocommit=True) as connection:
+            has_schema = connection.execute(
+                "SELECT pg_get_userbyid(nspowner) <> current_user AS foreign, "
+                "pg_get_userbyid(nspowner) AS owner "
+                "FROM pg_namespace WHERE nspname=%s",
+                (scope.namespace,),
+            ).fetchone()
+            has_role = connection.execute(
+                "SELECT 1 FROM pg_roles WHERE rolname=%s", (scope.principal,)
+            ).fetchone()
+            if has_schema:
+                # A provisioned namespace belongs to the owner role, and the
+                # provisioner is only a NOINHERIT member of it (least
+                # privilege, as in clew-store/bootstrap.sh): dropping it as the
+                # provisioner is refused with InsufficientPrivilege. Drop it AS
+                # its owner, the way provisioning creates its contents, then
+                # fall back to the provisioner (the transaction ends the SET
+                # LOCAL) for the login, which it created and holds ADMIN on.
+                with connection.transaction():
+                    if has_schema[0]:
+                        connection.execute(
+                            sql.SQL("SET LOCAL ROLE {}").format(
+                                sql.Identifier(has_schema[1])
+                            )
+                        )
+                    connection.execute(
+                        sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
+                            sql.Identifier(scope.namespace)
+                        )
+                    )
+            if has_role:
+                # The login holds CONNECT on the store database (_grant_connect).
+                connection.execute(
+                    sql.SQL("REVOKE ALL ON DATABASE {} FROM {}").format(
+                        sql.Identifier(connection.info.dbname),
+                        sql.Identifier(scope.principal),
+                    )
+                )
+                connection.execute(
+                    sql.SQL("DROP ROLE IF EXISTS {}").format(
+                        sql.Identifier(scope.principal)
+                    )
+                )
+    except Exception as exc:  # noqa: BLE001 - sanitized at this boundary
+        logger.error(
+            "Clew store deprovisioning failed for tenant %s: %s",
+            scope.tenant_id,
+            type(exc).__name__,
+        )
+        raise ProvisioningUnavailable("Store deprovisioning failed") from None
+    return bool(has_schema or has_role)
+
+
+def list_tenant_principals() -> set[str]:
+    """Every tenant LOGIN in the store cluster (orphan detection, read-only)."""
+    admin_dsn = _provisioner_dsn()
+    if not admin_dsn:
+        raise ProvisioningUnavailable("Store provisioning is not configured")
+    import psycopg
+
+    try:
+        with psycopg.connect(admin_dsn, autocommit=True) as connection:
+            rows = connection.execute(
+                "SELECT rolname FROM pg_roles WHERE rolname LIKE 'scitex\\_t\\_%%'"
+            ).fetchall()
+    except Exception as exc:  # noqa: BLE001 - sanitized at this boundary
+        logger.error("Clew store role listing failed: %s", type(exc).__name__)
+        raise ProvisioningUnavailable("Store role listing failed") from None
+    return {row[0] for row in rows}
+
+
 @sensitive_variables("admin_dsn", "dsn")
 def provision_project_store(project: Project) -> ProjectStoreScope:
     """Provision ``project``'s owner tenant, its Clew stores and its scope.
@@ -197,3 +294,44 @@ def provision_project_store(project: Project) -> ProjectStoreScope:
         tenant.tenant_id,
     )
     return stored
+
+
+@sensitive_variables("admin_dsn")
+def migrate_tenant_stores(*, dry_run: bool = False) -> list:
+    """Add newly declared Clew fields to every tenant's stores, as their owner.
+
+    Equivalent to ``scitex-dev store migrate --dsn <provisioner> --schema
+    scitex_clew.tenant:tenant_schemas --owner-role <owner> --all-namespaces``.
+    Runtime opens never run DDL on a tenant store (scitex-dev >= 0.72 raises
+    ``StoreSchemaOutdatedError`` instead), so a deploy runs this once before
+    serving. A store that is already current is left untouched.
+
+    Returns scitex-dev's per-store ``StoreMigrationResult`` list; a store that
+    failed carries ``error`` and the others still ran, so the caller decides
+    what a failure means. Raises :class:`ProvisioningUnavailable` when the
+    deployment has no administration connection or the store database could
+    not be reached; the driver error is logged by type only, because driver
+    messages can quote a DSN.
+    """
+    admin_dsn = _provisioner_dsn()
+    if not admin_dsn:
+        raise ProvisioningUnavailable("Store provisioning is not configured")
+
+    from scitex_clew.tenant import tenant_schemas
+    from scitex_dev.store import StoreError, StoreTarget, migrate_stores
+
+    try:
+        return migrate_stores(
+            StoreTarget.postgres(admin_dsn, pkg="scitex_dev", name="migration"),
+            tenant_schemas(),
+            all_namespaces=True,
+            owner_role=_owner_role(),
+            dry_run=dry_run,
+        )
+    except StoreError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - sanitized at this boundary
+        logger.error("Clew store migration failed: %s", type(exc).__name__)
+        raise ProvisioningUnavailable(
+            f"Store migration failed ({type(exc).__name__})"
+        ) from None

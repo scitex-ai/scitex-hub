@@ -36,7 +36,7 @@
 
 .landing-v2-hero .landing-v2-lead,
 .landing-v2-hero .landing-v2-context-line,
-.landing-v2-hero .cloud-alpha-banner {
+.landing-v2-hero .cloud-stage-banner {
   max-width: 850px;
 }
 
@@ -115,11 +115,13 @@
   background: var(--color-primary-hover);
 }
 
-/* "2 min, no sign-up" beside the primary (guided demo) button label. */
-.landing-v2-hero .hero-cta-note {
-  font-size: 0.85em;
-  font-weight: 500;
-  opacity: 0.85;
+/* Exactly two hero buttons: "Start free" (primary) and "Log in" (quiet). */
+.landing-v2-hero #cta-start-free {
+  min-width: 14rem;
+}
+
+.landing-v2-hero #cta-log-in {
+  min-width: 8rem;
 }
 
 

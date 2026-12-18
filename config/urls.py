@@ -23,6 +23,7 @@ from apps.infra.platform_app.views.media import serve_media
 from apps.infra.project_app.views import (
     accept_invitation,
     decline_invitation,
+    guest_views,
     project_create,
 )
 from apps.infra.public_app.views import healthz
@@ -108,6 +109,9 @@ urlpatterns = [
     # --- Signed byte transfer for /api/v1/hub/files, /uploads and projects export
     # (outside /api/: the URL is the credential; see hub_api/_transfer.py) ---
     path("signed/files/<str:token>", hub_transfer.download_view, name="signed-file"),
+    path(
+        "signed/archives/<str:token>", hub_transfer.archive_view, name="signed-archive"
+    ),
     path("signed/uploads/<str:token>", hub_transfer.upload_view, name="signed-upload"),
     path("signed/exports/<str:token>", hub_export.export_view, name="signed-export"),
     path("", include("apps.infra.public_app.urls")),
@@ -170,6 +174,9 @@ urlpatterns = [
     # Path is configurable (ADMIN_URL_PATH); access is staff-only, enforced
     # by config.security_headers.AdminAccessMiddleware (404 for anyone else).
     path(settings.ADMIN_URL_PATH, admin.site.urls),
+    # --- Staff: grouped error store (apps/infra/errors_app). 404 for anyone
+    # without is_staff + the errors_app permission. ---
+    path("staff/errors/", include(("apps.infra.errors_app.urls", "errors_app"))),
     # --- AI Setup (AI agent configuration hub) ---
     path("ai-setup/", include("apps.infra.accounts_app.urls_ai_setup")),
     # --- Auth ---
@@ -186,7 +193,15 @@ urlpatterns = [
         oauth_userinfo,
         name="oauth-userinfo",
     ),
-    path("oauth/", include("oauth2_provider.urls", namespace="oauth2_provider")),
+    # Remote MCP connectors (auth_app.oauth_connectors): self-registration,
+    # the connector-aware consent screen (the authorize view), and RFC 8414 /
+    # RFC 9728 discovery at the ROOT, where connectors look. Before the
+    # oauth2_provider include so its authorize view is the one served.
+    path("", include("apps.infra.auth_app.oauth_connectors.urls")),
+    # django-oauth-toolkit, with /oauth/applications/ staff-only (oauth_urls).
+    path(
+        "oauth/", include("apps.infra.auth_app.oauth_urls", namespace="oauth2_provider")
+    ),
     # --- My Projects ---
     path(
         "apps/my-projects/api/",
@@ -350,6 +365,17 @@ urlpatterns = [
     ),
     # --- GitHub-like operations ---
     path("new/", project_create, name="project_create"),
+    # --- Guest access (one project, expiring; see project_app guest_access) ---
+    path("invitations/guest/", guest_views.guest_home, name="guest_home"),
+    path("invitations/guest/upgrade/", guest_views.guest_upgrade, name="guest_upgrade"),
+    path(
+        "invitations/guest/<str:token>/", guest_views.guest_invite, name="guest_invite"
+    ),
+    path(
+        "invitations/guest/<str:token>/signup/",
+        guest_views.guest_signup,
+        name="guest_signup",
+    ),
     path(
         "invitations/<str:token>/accept/", accept_invitation, name="accept_invitation"
     ),
@@ -372,41 +398,17 @@ from apps.workspace.apps_app.services.plugin_apps import plugin_urlpatterns  # n
 
 urlpatterns[:0] = plugin_urlpatterns(urlpatterns)
 
-# --- Leaf REST APIs (scitex.apis entry point) at /api/v1/<package>/ ---
-# Generic: scitex-sdk admits every trusted plugin and serves its declared
-# operations (scopes, problem+json, pagination, idempotency) through the host
-# hooks in settings. First, so no hub route shadows a leaf operation; the
-# problem+json 404 for other api/v1 paths goes just before the username
-# catch-all, after the hub's own legacy api/v1 routes in config.urls_api.
-# Hosted MCP for ordinary user keys at /api/v1/mcp: the same admitted
-# operations as MCP tools, filtered by the caller's scopes and tier (API
-# contract v1 section 11), authenticated by SCITEX_API_CALLER. The
-# operator-only /mcp in config/asgi.py stays until it is retired.
-from scitex_sdk.app.api_mcp_http import HostedMcp, mcp_urlpattern  # noqa: E402
-from scitex_sdk.app.api_serve import (  # noqa: E402
-    admitted_plugins,
-    api_not_found_pattern,
-    api_urlpatterns,
-)
+# --- /api/v1 operations (config.urls_v1) ---
+# First, so no hub route shadows a leaf operation; the problem+json 404 for
+# other api/v1 paths goes just before the username catch-all, after the hub's
+# own legacy api/v1 routes in config.urls_api. Which leaf operations are served
+# is the allowlist SCITEX_API_ENABLED_OPERATIONS (default deny).
+from scitex_sdk.app.api_serve import api_not_found_pattern  # noqa: E402
 
-from apps.infra.hub_api import HUB_REF  # noqa: E402
+from config.urls_v1 import mcp_endpoint, v1_urlpatterns  # noqa: E402
 
-# The Hub's own platform resources (/api/v1/hub/) are the `hub` dock: the same
-# SDK machinery, admitted by an explicit ref because it lives in Hub source.
-# Hosted MCP serves exactly the admitted docks (API-M001): the hub dock plus
-# every trusted leaf, with the SCITEX_API_MCP_* settings.
-_mcp_endpoint = HostedMcp(
-    [plugin for _ref, plugin in admitted_plugins([HUB_REF]) + admitted_plugins()],
-    tool_tiers=getattr(settings, "SCITEX_API_MCP_TOOL_TIERS", None),
-    anonymous=bool(getattr(settings, "SCITEX_API_MCP_ANONYMOUS", False)),
-    resource_metadata_url=getattr(settings, "SCITEX_API_MCP_RESOURCE_METADATA_URL", None),
-    allowed_origins=tuple(getattr(settings, "SCITEX_API_MCP_ALLOWED_ORIGINS", ()) or ()),
-)
-urlpatterns[:0] = (
-    [mcp_urlpattern(endpoint=_mcp_endpoint)]
-    + api_urlpatterns(refs=[HUB_REF], catch_all=False)
-    + api_urlpatterns(catch_all=False)
-)
+_mcp_endpoint = mcp_endpoint()
+urlpatterns[:0] = v1_urlpatterns(_mcp_endpoint)
 urlpatterns.insert(len(urlpatterns) - 1, api_not_found_pattern())
 
 # --- Debug-only ---

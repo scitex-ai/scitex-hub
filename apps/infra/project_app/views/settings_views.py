@@ -3,14 +3,57 @@ Settings Views
 Handles project settings and configuration.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.contrib.auth.models import User
-from apps.infra.project_app.models import Project, ProjectMembership, ProjectInvitation
 import logging
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+
+from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
+
 logger = logging.getLogger(__name__)
+
+
+def _collaborator_cap_message(project) -> str:
+    """The refusal text when inviting would pass the collaborator cap, else ''."""
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.check_collaborator_quota(project, pending_invites=True)
+    except gate.Refused as exc:
+        return exc.message
+    return ""
+
+
+def _rename(request, project, new_name):
+    """Rename from the General form; a redirect to answer with, or None."""
+    from apps.infra.project_app.services import project_rename
+
+    here = ("project_app:settings", project.owner.username, project.slug)
+    if not project_rename.may_rename(request.user, project):
+        messages.error(request, _("Only the owner or staff may rename a project."))
+        return redirect(here[0], username=here[1], slug=here[2])
+    moves = project_rename.slug_for(new_name) != project.slug
+    if moves and request.POST.get("rename_confirmed") != "1":
+        messages.error(request, _("Confirm the rename to change the project's URL."))
+        return redirect(here[0], username=here[1], slug=here[2])
+    try:
+        result = project_rename.rename_project(project, new_name, request.user)
+    except (project_rename.RenameRefused, project_rename.RenameFailed) as exc:
+        messages.error(request, str(exc))
+        return redirect(here[0], username=here[1], slug=here[2])
+    if result["old_slug"] != result["slug"]:
+        messages.success(
+            request,
+            _("Renamed. The old URL /%(old)s/ now redirects here.")
+            % {"old": f"{project.owner.username}/{result['old_slug']}"},
+        )
+        return redirect(
+            "project_app:settings", username=project.owner.username, slug=project.slug
+        )
+    return None
 
 
 @login_required
@@ -30,7 +73,7 @@ def project_settings(request, username, slug):
 
     if request.method == "POST":
         action = request.POST.get("action")
-        logger.info(f"[Settings POST] ===== POST RECEIVED =====")
+        logger.info("[Settings POST] ===== POST RECEIVED =====")
         logger.info(f"[Settings POST] Action: '{action}'")
         logger.info(f"[Settings POST] User: {request.user.username}")
         logger.info(f"[Settings POST] Project: {project.slug}")
@@ -50,16 +93,20 @@ def project_settings(request, username, slug):
             # escape their jail (path traversal / cross-tenant). The create
             # paths call Project.validate_repository_name(); the rename path
             # historically did not. See sec-nonclass-pathinjection-triage.
-            new_name = request.POST.get("name", "").strip()
+            new_name = request.POST.get("name", "")
             is_valid, error_message = Project.validate_repository_name(new_name)
             if not is_valid:
                 messages.error(request, error_message)
-                return redirect(
-                    "project_app:settings", username=username, slug=slug
-                )
-            project.name = new_name
+                return redirect("project_app:settings", username=username, slug=slug)
             project.description = request.POST.get("description", "").strip()
-            project.save()
+            project.save(update_fields=["description", "updated_at"])
+            if new_name != project.name:
+                # A real rename: URL, Gitea repository and directory move
+                # together (services/project_rename.py). A changed URL is
+                # confirmed in the page first (settings.ts), and checked here.
+                renamed = _rename(request, project, new_name)
+                if renamed is not None:
+                    return renamed
             messages.success(request, "General settings updated successfully")
 
         elif action == "update_visibility":
@@ -114,6 +161,8 @@ def project_settings(request, username, slug):
                             request,
                             f"Invitation already sent to {collaborator_username}",
                         )
+                    elif _collaborator_cap_message(project):
+                        messages.error(request, _collaborator_cap_message(project))
                     else:
                         # Create invitation
                         try:
@@ -139,7 +188,7 @@ def project_settings(request, username, slug):
                                         f"/invitations/{invitation.token}/decline/"
                                     )
 
-                                    email_service.send_email(
+                                    sent, detail = email_service.send_email(
                                         to_email=collaborator.email,
                                         subject=f"{request.user.username} invited you to collaborate on {project.name}",
                                         html_content=f"""
@@ -152,6 +201,8 @@ def project_settings(request, username, slug):
                                         """,
                                         plain_content=f"{request.user.username} invited you to collaborate on {project.name}. Visit {accept_url} to accept.",
                                     )
+                                    if not sent:
+                                        raise RuntimeError(detail)
                                     logger.info(
                                         f"Sent invitation email to {collaborator.email}"
                                     )
@@ -197,8 +248,45 @@ def project_settings(request, username, slug):
 
         return redirect("project_app:settings", username=username, slug=slug)
 
+    from apps.infra.project_app.models.projects.guest import (
+        DEFAULT_ACCESS_DAYS,
+        MAX_ACCESS_DAYS,
+        MIN_ACCESS_DAYS,
+    )
+
+    guest_invites = list(
+        project.guest_invites.select_related("accepted_by").order_by("-created_at")[:50]
+    )
+    for invite in guest_invites:
+        invite.shown_status = invite.display_status()
+    guest_groups = [
+        {
+            "key": "access",
+            "title": _("People with access"),
+            "invites": [i for i in guest_invites if i.shown_status == "accepted"],
+        },
+        {
+            "key": "pending",
+            "title": _("Pending invites"),
+            "invites": [i for i in guest_invites if i.shown_status == "pending"],
+        },
+        {
+            "key": "ended",
+            "title": _("Ended"),
+            "invites": [
+                i for i in guest_invites if i.shown_status in ("expired", "revoked")
+            ][:10],
+        },
+    ]
     context = {
         "project": project,
+        "guest_invites": guest_invites,
+        "guest_groups": guest_groups,
+        # The raw invite link exists only here, once, right after creation.
+        "guest_new_link": request.session.pop("guest_new_link", None),
+        "guest_days_default": DEFAULT_ACCESS_DAYS,
+        "guest_days_min": MIN_ACCESS_DAYS,
+        "guest_days_max": MAX_ACCESS_DAYS,
     }
     return render(request, "project_app/projects/settings.html", context)
 

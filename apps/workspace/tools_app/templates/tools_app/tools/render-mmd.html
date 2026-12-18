@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load i18n %}
 
 {% load static vite %}
 
@@ -8,18 +9,12 @@
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'public_app/css/tools/render-mmd.css' %}" />
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <h1 class="tool-title">Render MMD</h1>
-                <p class="tool-subtitle">Create diagrams from text syntax</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "Mermaid Renderer" as stx_title %}{% trans "Draw diagrams from text." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="editor-container">
             <div class="editor-panel">
                 <div class="panel-header">

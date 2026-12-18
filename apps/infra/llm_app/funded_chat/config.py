@@ -10,6 +10,9 @@ MONEY_QUANTUM = Decimal("0.000001")
 MAX_DATABASE_MONEY = Decimal("999999.999999")
 RESERVED_GLOBAL_SCOPE = "__global__"
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+#: The name users see for the SciTeX-funded model. The provider/model id is an
+#: operator setting; it is shown only where a user configures their own key.
+PUBLIC_LABEL = "SciTeX AI"
 
 
 class FundedChatConfigurationError(RuntimeError):
@@ -108,8 +111,12 @@ def _validate_provider_model(provider: str, model: str) -> None:
             "funded model collides with a reserved namespace"
         )
     if "/" in model:
+        # "<provider>/<model>", or "<provider>/<vendor>/<model>" for a provider
+        # that hosts other vendors' models under their namespace. The provider
+        # prefix stays mandatory, so a bare "other/model" is still refused.
         prefix, suffix = model.split("/", 1)
-        if prefix != provider or not suffix or "/" in suffix:
+        segments = suffix.split("/")
+        if prefix != provider or len(segments) > 2 or not all(segments):
             raise FundedChatConfigurationError(
                 "funded model is outside the provider allowlist"
             )

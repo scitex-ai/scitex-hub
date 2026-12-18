@@ -10,7 +10,7 @@ from django.test import RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("no_included_credit")]
 
 
 # ---------------------------------------------------------------- catalog
@@ -254,9 +254,10 @@ def test_a_paid_plan_spend_page_still_offers_the_cap_editor(client, user, subscr
 
 
 def test_job_submission_at_the_cap_is_refused_with_402_and_the_raise_cap_link(
-    client, user, cap, workload, subscription
+    client, user, cap, workload, subscription, settings
 ):
     # Arrange
+    settings.LEGACY_SLURM_SUBMIT_ENABLED = True
     cap("0.10")
     workload(cpus=2, hours=1.5)
     client.force_login(user)
@@ -438,8 +439,13 @@ def test_the_spend_app_migration_reverses_and_reapplies_cleanly():
     from django.core.management import call_command
     from django.db import connection
 
-    call_command("migrate", "spend_app", "zero", verbosity=0)
-    # Act
-    call_command("migrate", "spend_app", verbosity=0)
-    # Assert
-    assert "spend_app_spendcontrol" in connection.introspection.table_names()
+    try:
+        call_command("migrate", "spend_app", "zero", verbosity=0)
+        # Act
+        call_command("migrate", "spend_app", verbosity=0)
+        # Assert
+        assert "spend_app_spendcontrol" in connection.introspection.table_names()
+    finally:
+        # Rolling back spend also unwinds dependent console migrations.
+        # Restore every app before this worker runs another test.
+        call_command("migrate", verbosity=0)

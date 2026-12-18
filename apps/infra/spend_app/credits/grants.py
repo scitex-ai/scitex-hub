@@ -6,7 +6,8 @@ Once per account per UTC month, idempotent by key ``grant:<user>:<YYYY-MM>``:
    credit does not roll over, as the catalog's beta policy says);
 2. the new grant is added to the grant bucket.
 
-Only an email-verified, active account receives a grant. Purchased credit is
+Only an email-verified, active account on the Free plan receives a grant
+(a monthly plan's included credit is granted per invoice: ``plan_grants``). Purchased credit is
 never touched.
 """
 
@@ -46,6 +47,12 @@ def is_email_verified(user) -> bool:
 def ensure_monthly_grant(user, *, period: str | None = None):
     """Grant this month's free credit if it has not been granted. Returns the entry or None."""
     if not is_email_verified(user):
+        return None
+    from .plan_grants import on_paid_plan
+
+    if on_paid_plan(user):
+        # A monthly plan includes its own credit, granted per billing period
+        # (plan_grants.grant_for_invoice); the free grant would expire it.
         return None
     period = period or ledger.current_period()
     key = f"grant:{user.pk}:{period}"

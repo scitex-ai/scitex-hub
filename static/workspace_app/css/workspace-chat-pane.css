@@ -147,7 +147,8 @@
   color: var(--text-primary, #f0f6fc) !important;
 }
 
-/* Assistant messages: no bubble, flowing text, avatar above */
+/* Assistant messages: no bubble, flowing text. No avatar row: the answer
+   starts at once, and its copy icon sits in its corner (assistant-status.css). */
 #pane-chat .stx-shell-ai-msg.assistant {
   max-width: 100%;
   background: transparent !important;
@@ -158,28 +159,9 @@
   color: var(--text-primary, #f0f6fc) !important;
 }
 
-/* SciTeX agent avatar — below the message text (like Claude.ai) */
+#pane-chat .stx-shell-ai-msg.assistant::before,
 #pane-chat .stx-shell-ai-msg.assistant::after {
-  content: "";
-  display: block;
-  width: 28px;
-  height: 28px;
-  margin-top: 12px;
-  background:
-    url("/static/shared/images/scitex_logos/scitex-icons/scitex-icon-snake-only.svg")
-      center / 20px 20px no-repeat,
-    linear-gradient(135deg, #2d333b, #1c2128);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-
-#pane-chat .stx-shell-ai-msg.assistant::before {
   display: none;
-}
-
-/* Streaming: avatar grows and pulses during processing */
-#pane-chat.ai-streaming .stx-shell-ai-msg.assistant:last-of-type::after {
-  animation: avatar-breathe 2s ease-in-out infinite;
 }
 
 @keyframes avatar-breathe {
@@ -247,10 +229,8 @@
   padding: 0 !important;
 }
 
-/* Kill all BR-based spacing and streaming preview gaps */
-#pane-chat .stx-shell-ai-msg br + br {
-  display: none;
-}
+/* Runs of breaks are collapsed by markdown-render.ts (collapseBreaks); a
+   "br + br" rule here hid every break after the first in a paragraph. */
 
 /* Streaming preview + segments: compact paragraphs */
 #pane-chat .ai-md-streaming p,
@@ -356,9 +336,10 @@
   border-color: var(--text-link, #58a6ff) !important;
 }
 
-/* Textarea: two rows, no resize handle, full hit area */
+/* Textarea: four rows to start, grows with the text (composer-keys.ts),
+   no resize handle, full hit area */
 #pane-chat .stx-shell-ai-input {
-  min-height: 52px !important;
+  min-height: 6em !important;
   font-size: 15px !important;
   resize: none !important;
   flex: 1;
@@ -393,46 +374,6 @@
 #pane-chat .stx-shell-ai-model-badge:hover {
   background: rgba(177, 186, 196, 0.08);
   border-color: var(--text-secondary, #c9d1d9);
-}
-
-/* Model dropdown: absolute-positioned menu spawned by badge click */
-.ai-model-dropdown {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  min-width: 200px;
-  max-height: 280px;
-  overflow-y: auto;
-  background: var(--bg-secondary, #161b22);
-  border: 1px solid var(--border-default, #30363d);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  z-index: 1000;
-  padding: 4px 0;
-  margin-bottom: 4px;
-}
-
-.ai-model-dropdown-item {
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--text-primary, #f0f6fc);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ai-model-dropdown-item:hover {
-  background: rgba(56, 139, 253, 0.1);
-}
-
-.ai-model-dropdown-item.selected {
-  color: var(--color-accent-fg, #58a6ff);
-  font-weight: 600;
-}
-
-.ai-model-dropdown-item.selected::before {
-  content: "\2713 ";
 }
 
 /* Image previews container */

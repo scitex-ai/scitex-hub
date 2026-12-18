@@ -1,6 +1,8 @@
 """Failed-payment handling, driven by the signed Stripe webhook.
 
-``invoice.payment_failed``   good -> past_due, grace starts (reminder #1 at once)
+``invoice.payment_failed``   good -> past_due, grace starts (reminder #1 at once);
+                             a metered plan's usage beyond its included credit
+                             is paused (``api_admission``) until paid
 ``invoice.paid`` /
 ``invoice.payment_succeeded`` past_due|restricted -> good
 sweep (Celery beat)          sends the remaining reminders; at the end of the
@@ -32,6 +34,13 @@ def _field(obj, name, default=None):
     if isinstance(obj, dict):
         return obj.get(name, default)
     return getattr(obj, name, default)
+
+
+def _invoice_metadata(invoice) -> dict:
+    """The subscription metadata an invoice carries, in either API shape."""
+    from ..credits.plan_grants import invoice_subscription
+
+    return invoice_subscription(invoice)[1]
 
 
 def user_for_customer(customer_id: str, *, metadata=None):
@@ -116,7 +125,8 @@ def _reminder_body(row, *, final: bool = False) -> tuple[str, str]:
     return (
         "SciTeX: your payment did not go through",
         "We could not collect your latest SciTeX Cloud payment. Your account "
-        f"keeps working normally until {until}.\n\n"
+        f"keeps working on its remaining credit until {until}; usage beyond "
+        "the included credit is paused until the payment goes through.\n\n"
         "If the payment is still outstanding then, the account becomes read-only "
         "(no new compute or uploads). Nothing is ever deleted.\n\n"
         f"Update your payment method: {_billing_link()}\n",
@@ -128,8 +138,7 @@ def on_payment_failed(event) -> None:
 
     invoice = _field(_field(event, "data"), "object") or {}
     user = user_for_customer(
-        _field(invoice, "customer") or "",
-        metadata=_field(_field(invoice, "subscription_details") or {}, "metadata"),
+        _field(invoice, "customer") or "", metadata=_invoice_metadata(invoice)
     )
     if user is None:
         logger.warning("payment_failed %s: no mappable account", _field(event, "id"))
@@ -166,8 +175,7 @@ def on_payment_succeeded(event) -> None:
 
     invoice = _field(_field(event, "data"), "object") or {}
     user = user_for_customer(
-        _field(invoice, "customer") or "",
-        metadata=_field(_field(invoice, "subscription_details") or {}, "metadata"),
+        _field(invoice, "customer") or "", metadata=_invoice_metadata(invoice)
     )
     if user is None:
         return
@@ -245,16 +253,20 @@ def sweep_account(user, *, now=None) -> str:
     return state
 
 
-def sweep_all(now=None) -> int:
+def sweep_all(now=None):
+    """Reminders for every past-due account; one failure skips only that
+    account (counted in the returned :class:`per_user.Tally`)."""
     from ..models import BillingAccountState
+    from .per_user import run_per_user
 
-    n = 0
-    for row in BillingAccountState.objects.filter(
+    rows = BillingAccountState.objects.filter(
         state=BillingAccountState.State.PAST_DUE
-    ):
-        sweep_account(row.user, now=now)
-        n += 1
-    return n
+    ).select_related("user")
+    return run_per_user(
+        (row.user for row in rows),
+        lambda user: sweep_account(user, now=now),
+        loop="dunning",
+    )
 
 
 __all__ = [

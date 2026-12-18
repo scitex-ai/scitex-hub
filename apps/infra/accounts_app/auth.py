@@ -13,6 +13,8 @@ from django.core.cache import cache
 from django.utils import timezone
 from scitex_logging import getLogger
 
+from config.settings.quotas import ABUSE_LIMITS as _ABUSE_LIMITS
+
 from .models.api_key import APIKey
 
 #: Credential-fact reasons a presented API key can fail with. These are
@@ -29,8 +31,8 @@ KEY_THROTTLED = "throttled"
 #: every further key from it is refused without a lookup. Generous enough for
 #: a script with a stale key retrying, far too small to search a 256-bit key
 #: space. Both are overridable in settings.
-FAILED_KEY_LIMIT = 30
-FAILED_KEY_WINDOW_SECONDS = 15 * 60
+FAILED_KEY_LIMIT = int(_ABUSE_LIMITS["failed_key_limit"])
+FAILED_KEY_WINDOW_SECONDS = int(_ABUSE_LIMITS["failed_key_window_seconds"])
 
 #: Structured log for key failures. It carries the reason, the client
 #: address and, for a key that exists, its display prefix — never the
@@ -67,6 +69,15 @@ def _is_throttled(client_ip: Optional[str]) -> bool:
     if not _countable(client_ip):
         return False
     return int(cache.get(_failure_cache_key(client_ip), 0)) >= _limit()
+
+
+def is_bearer_throttled(client_ip: Optional[str]) -> bool:
+    """Whether ``client_ip`` presented too many failing bearers to be heard.
+
+    Shared by API keys and OAuth access tokens (``api_caller``), so a client
+    cannot guess one kind of credential while the other is throttled.
+    """
+    return _is_throttled(client_ip)
 
 
 def _record_failure(client_ip: Optional[str], reason: str, prefix: str = "") -> None:

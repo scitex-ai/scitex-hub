@@ -36,12 +36,18 @@ is a fake that could agree with a wrong answer.
 
 Every expected path is COMPUTED from ``scitex_writer.workspace_layout``.
 Re-typing the segments to check the segments would pass forever.
+
+Since scitex-writer 2.49 the compile engine is the INSTALLED package and a
+workspace carries no scripts, so the sandbox runs its own scitex-writer's
+script against the bound workspace. The engine-resolution argv is executed
+here with real bash, on all three branches.
 """
 
+import subprocess
 from pathlib import Path
 
 import pytest
-from scitex_writer.workspace_layout import compile_script, workspace_dir
+from scitex_writer.workspace_layout import compile_script_relpath, workspace_dir
 
 from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
     CONTAINER_PROJECT_ROOT,
@@ -51,8 +57,6 @@ from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
     locate_compiled_pdf,
     resolve_compile_script,
 )
-
-DOC_TYPES = ["manuscript", "supplementary", "revision"]
 
 # The literal argv the sandbox received in production, from the log above.
 BROKEN_PROD_ARGV = "/workspace/scripts/shell/compile_manuscript.sh"
@@ -85,13 +89,37 @@ PROD_TEX_FAILURE = {
 }
 
 
-def _real_workspace(project_root: Path, doc_types=DOC_TYPES) -> Path:
-    """Lay out the compile scripts where the leaf package says they live."""
-    for doc_type in doc_types:
-        script = compile_script(project_root, doc_type)
-        script.parent.mkdir(parents=True, exist_ok=True)
-        script.write_text("#!/bin/bash\necho compiled\n", encoding="utf-8")
+def _real_workspace(project_root: Path) -> Path:
+    """A Writer workspace as scitex-writer 2.49+ creates it: no engine inside."""
+    workspace_dir(project_root).mkdir(parents=True, exist_ok=True)
     return project_root
+
+
+def _vendored_script(project_root: Path, doc_type: str, body: str) -> Path:
+    """The engine copy a workspace created before 2.49 still carries."""
+    script = workspace_dir(project_root) / compile_script_relpath(doc_type)
+    script.parent.mkdir(parents=True, exist_ok=True)
+    script.write_text("#!/bin/bash\n" + body + "\n", encoding="utf-8")
+    return script
+
+
+def _fake_python(tmp_path: Path, prints: str) -> Path:
+    """A stand-in interpreter that answers the engine_root() probe."""
+    exe = tmp_path / "bin" / "python-stub"
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    exe.write_text(f"#!/bin/sh\necho '{prints}'\n", encoding="utf-8")
+    exe.chmod(0o755)
+    return exe
+
+
+def _run_on_host(
+    argv: list, project_root: Path, python: Path
+) -> subprocess.CompletedProcess:
+    """Execute the sandbox argv with ``/workspace`` mapped to the real root."""
+    argv = list(argv)
+    argv[5] = argv[5].replace(CONTAINER_PROJECT_ROOT, str(project_root), 1)
+    env = {"PATH": "/usr/bin:/bin", "SCITEX_WRITER_PYTHON": str(python)}
+    return subprocess.run(argv, capture_output=True, text=True, env=env, timeout=30)
 
 
 @pytest.fixture
@@ -99,79 +127,111 @@ def project_root(tmp_path: Path) -> Path:
     return _real_workspace(tmp_path / "proj")
 
 
-class TestTheScriptPathReachesTheWorkspace:
-    """The argv, which is what bash actually resolved."""
+class TestTheSandboxRunsTheInstalledEngine:
+    """scitex-writer 2.49+: the engine is the installed package, not the project."""
 
-    def test_the_command_targets_the_path_the_library_names(
+    def test_the_command_names_the_engine_script_the_library_names(
         self, project_root: Path
     ):
         # Arrange: expectation derived from the leaf package, not re-typed.
-        relpath = compile_script(project_root, "manuscript").relative_to(project_root)
+        expected = compile_script_relpath("manuscript").as_posix()
+        # Act
+        argv = build_inner_cmd(project_root, "manuscript", {})
+        # Assert
+        assert argv[4] == expected
+
+    def test_the_command_points_the_engine_at_the_bound_workspace(
+        self, project_root: Path
+    ):
+        # Arrange
+        relpath = workspace_dir(project_root).relative_to(project_root)
         expected = f"{CONTAINER_PROJECT_ROOT}/{relpath.as_posix()}"
         # Act
         argv = build_inner_cmd(project_root, "manuscript", {})
         # Assert
-        assert argv[1] == expected, (
-            f"full compile execs {argv[1]!r}; scitex_writer says the script "
-            f"is at {expected!r} inside the bound project root."
-        )
+        assert argv[5] == expected
 
-    def test_the_command_is_not_the_path_that_returned_127(
-        self, project_root: Path
-    ):
-        # Arrange: the exact string prod's bash could not find. This is the
-        # positive control for the test above — it fails if someone reverts
-        # to assembling the path at the project root, which asserting only
-        # "starts with /workspace/" would not catch.
+    def test_the_command_is_not_the_path_that_returned_127(self, project_root: Path):
+        # Arrange: the exact string prod's bash could not find.
         forbidden = BROKEN_PROD_ARGV
         # Act
         argv = build_inner_cmd(project_root, "manuscript", {})
         # Assert
-        assert argv[1] != forbidden, (
-            "the pre-fix path is back; this is the argv that produced "
-            "returncode 127 for every user on scitex.ai."
-        )
-
-    def test_bash_is_still_the_interpreter(self, project_root: Path):
-        # Arrange
-        expected = "bash"
-        # Act
-        argv = build_inner_cmd(project_root, "manuscript", {})
-        # Assert
-        assert argv[0] == expected
-
-    @pytest.mark.parametrize("doc_type", DOC_TYPES)
-    def test_every_doc_type_resolves_inside_the_workspace(
-        self, project_root: Path, doc_type: str
-    ):
-        # Arrange: the workspace segment as the sandbox sees it, computed.
-        relpath = workspace_dir(project_root).relative_to(project_root)
-        prefix = f"{CONTAINER_PROJECT_ROOT}/{relpath.as_posix()}/"
-        # Act
-        argv = build_inner_cmd(project_root, doc_type, {})
-        # Assert
-        assert argv[1].startswith(prefix)
+        assert forbidden not in argv
 
     def test_the_flags_still_follow_the_script(self, project_root: Path):
-        # Arrange: the path fix must not disturb the option plumbing.
+        # Arrange
         options = {"no_figs": True, "color_mode": "dark"}
         # Act
         argv = build_inner_cmd(project_root, "manuscript", options)
         # Assert
-        assert argv[2:] == ["--no-figs", "--color-mode", "dark"]
+        assert argv[6:] == ["--no-figs", "--color-mode", "dark"]
 
-
-class TestAMissingScriptFailsLoudly:
-    """``compile_script()`` does not existence-check. Hub executes it.
-
-    ``bash: ...: No such file or directory`` names the symptom and hides
-    which project root the caller held — the reason this took so long to
-    diagnose. Hub must not hand that message to the user again.
-    """
-
-    def test_a_missing_script_raises_instead_of_being_exec_d(
-        self, tmp_path: Path
+    def test_the_installed_engine_runs_when_the_sandbox_has_one(
+        self, project_root: Path, tmp_path: Path
     ):
+        # Arrange: an engine root holding the script, as engine_root() reports.
+        engine = tmp_path / "site-packages" / "scitex_writer"
+        script = engine / compile_script_relpath("manuscript")
+        script.parent.mkdir(parents=True)
+        script.write_text(
+            '#!/bin/bash\necho "engine for $SCITEX_WRITER_PROJECT_ROOT $*"\n'
+        )
+        argv = build_inner_cmd(project_root, "manuscript", {"no_figs": True})
+        # Act
+        proc = _run_on_host(argv, project_root, _fake_python(tmp_path, str(engine)))
+        # Assert
+        assert proc.stdout.strip() == (
+            f"engine for {workspace_dir(project_root)} --no-figs --color-mode light"
+        )
+
+    def test_the_installed_engine_wins_over_a_vendored_copy(
+        self, project_root: Path, tmp_path: Path
+    ):
+        # Arrange
+        engine = tmp_path / "site-packages" / "scitex_writer"
+        script = engine / compile_script_relpath("manuscript")
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/bin/bash\necho installed\n")
+        _vendored_script(project_root, "manuscript", "echo vendored")
+        argv = build_inner_cmd(project_root, "manuscript", {})
+        # Act
+        proc = _run_on_host(argv, project_root, _fake_python(tmp_path, str(engine)))
+        # Assert
+        assert proc.stdout.strip() == "installed"
+
+    def test_a_pre_2_49_sandbox_runs_the_workspace_copy_and_says_so(
+        self, project_root: Path, tmp_path: Path
+    ):
+        # Arrange: the probe prints nothing (no engine_root before 2.49).
+        _vendored_script(project_root, "manuscript", "echo vendored")
+        argv = build_inner_cmd(project_root, "manuscript", {})
+        # Act
+        proc = _run_on_host(argv, project_root, _fake_python(tmp_path, ""))
+        # Assert
+        assert (proc.stdout.strip(), "predates 2.49" in proc.stderr) == (
+            "vendored",
+            True,
+        )
+
+    def test_no_engine_anywhere_fails_with_the_fix(
+        self, project_root: Path, tmp_path: Path
+    ):
+        # Arrange
+        argv = build_inner_cmd(project_root, "manuscript", {})
+        # Act
+        proc = _run_on_host(argv, project_root, _fake_python(tmp_path, ""))
+        # Assert
+        assert (proc.returncode, "pip install -U scitex-writer" in proc.stderr) == (
+            127,
+            True,
+        )
+
+
+class TestAMissingWorkspaceFailsLoudly:
+    """Hub must not hand ``bash: ...: No such file or directory`` to a user."""
+
+    def test_a_missing_workspace_raises_instead_of_being_exec_d(self, tmp_path: Path):
         # Arrange: a project root with no Writer workspace at all.
         bare = tmp_path / "never-initialised"
         bare.mkdir()
@@ -180,11 +240,11 @@ class TestAMissingScriptFailsLoudly:
         with refusal:
             build_inner_cmd(bare, "manuscript", {})
 
-    def test_the_error_names_the_resolved_script_path(self, tmp_path: Path):
+    def test_the_error_names_the_expected_workspace(self, tmp_path: Path):
         # Arrange
         bare = tmp_path / "never-initialised"
         bare.mkdir()
-        expected = str(compile_script(bare, "manuscript"))
+        expected = str(workspace_dir(bare))
         message = ""
         # Act
         try:
@@ -192,15 +252,10 @@ class TestAMissingScriptFailsLoudly:
         except CompileScriptMissing as exc:
             message = str(exc)
         # Assert
-        assert expected in message, (
-            "the report must name the path that was about to be executed; "
-            f"got {message!r}"
-        )
+        assert expected in message
 
-    def test_the_error_names_the_project_root_it_came_from(
-        self, tmp_path: Path
-    ):
-        # Arrange: the half `bash` never told anyone.
+    def test_the_error_names_the_project_root_it_came_from(self, tmp_path: Path):
+        # Arrange
         bare = tmp_path / "never-initialised"
         bare.mkdir()
         message = ""
@@ -210,23 +265,14 @@ class TestAMissingScriptFailsLoudly:
         except CompileScriptMissing as exc:
             message = str(exc)
         # Assert
-        assert str(bare) in message, (
-            "the report must name the ROOT the path was derived from — "
-            "without it the reader cannot tell which of the two roots the "
-            f"caller held. Got {message!r}"
-        )
+        assert f"project root={bare}" in message
 
-    def test_an_unknown_doc_type_is_refused_by_the_leaf(
-        self, project_root: Path
-    ):
-        # Arrange: no silent fall-back to manuscript, which would compile
-        # the wrong document and report success.
+    def test_an_unknown_doc_type_is_refused_by_the_leaf(self, project_root: Path):
+        # Arrange
         refusal = pytest.raises(ValueError)
         # Act / Assert
         with refusal:
             build_inner_cmd(project_root, "not-a-real-doc-type", {})
-
-
 class TestAFailureStatesItsReason:
     """The dict the poller returns, which is what the panel renders."""
 

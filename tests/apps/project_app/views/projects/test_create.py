@@ -136,21 +136,102 @@ def test_creating_from_each_tab_opens_the_project(client, new_user, tab):
         (root / SCAFFOLD_MARKERS[tab]).exists() if root else None,
         _git(root, "status", "--porcelain") if root else None,
         (
-            _git(root, "rev-parse", "HEAD")
-            == _gitea_branch_sha(new_user.username, project.slug)
-        )
-        if root
-        else None,
-        client.get(f"/{new_user.username}/{project.slug}/").status_code
-        if project
-        else None,
+            (
+                _git(root, "rev-parse", "HEAD")
+                == _gitea_branch_sha(new_user.username, project.slug)
+            )
+            if root
+            else None
+        ),
+        (
+            client.get(f"/{new_user.username}/{project.slug}/").status_code
+            if project
+            else None
+        ),
     ) == (
         302,
-        f"/{new_user.username}/{project.slug if project else '?'}/",
+        f"/{new_user.username}/{project.slug if project else '?'}/get-started/",
         True,
         "",
         True,
         200,
+    )
+
+
+@pytest.mark.guards(
+    defect="FigRecipe said 'No figures yet' in a Recommended project that ships one"
+)
+def test_recommended_project_sample_figure_is_listed_by_figrecipe(client, new_user):
+    # Arrange: the Recommended tab seeds figures/sample_plot.yaml.
+    client.post("/new/", _form_for("minimal", "figure-project"))
+    project = Project.objects.filter(owner=new_user, name="figure-project").first()
+    scope = f"{new_user.username}/{project.slug}" if project else "?"
+
+    # Act: what the FigRecipe editor reads to offer the project's figures.
+    response = client.get("/apps/figrecipe/api/files", {"project": scope})
+
+    # Assert
+    files = response.json().get("files", []) if response.status_code == 200 else []
+    assert (
+        response.status_code,
+        "figures/sample_plot.yaml" in [f["path"] for f in files],
+    ) == (200, True)
+
+
+def test_recommended_project_is_shared_by_writer_figrecipe_and_live_paper(
+    client, new_user
+):
+    # Arrange: use the same local onboarding flow as a signed-in user.
+    from matplotlib.figure import Figure
+
+    from apps.infra.project_app.services.writer_workspace_layout import (
+        get_compiled_pdf_path,
+    )
+
+    creation = client.post("/new/", _form_for("minimal", "shared-editor-project"))
+    project = Project.objects.get(owner=new_user, slug="shared-editor-project")
+    root = _project_dir(new_user, project.slug)
+    scope = f"{new_user.username}/{project.slug}"
+    pdf = get_compiled_pdf_path(root)
+    # This test checks project routing. Supply a PDF at Writer's output path
+    # so the project-creation workflow can run without a TeX installation.
+    figure = Figure(figsize=(3, 2))
+    figure.text(0.1, 0.5, "Synthetic shared project")
+    figure.savefig(pdf)
+
+    # Act
+    writer = client.get(
+        "/apps/writer/v2/api/file",
+        {"project": scope, "path": "01_manuscript/manuscript.tex"},
+    )
+    figrecipe = client.get(
+        "/apps/figrecipe/api/file-content/figures/sample_plot.yaml", {"project": scope}
+    )
+    viewer = client.get("/apps/live-paper/", {"project": scope})
+    live_paper = client.get("/apps/live-paper/api/pdf", {"project": scope})
+
+    # Assert: the remote commit matches the local project and the three apps
+    # serve the relevant file from that project's own working tree.
+    assert (
+        creation.status_code,
+        _git(root, "rev-parse", "HEAD"),
+        writer.status_code,
+        writer.json().get("content") if writer.status_code == 200 else None,
+        figrecipe.status_code,
+        figrecipe.json().get("content") if figrecipe.status_code == 200 else None,
+        viewer.status_code,
+        live_paper.status_code,
+        b"".join(live_paper.streaming_content) if live_paper.streaming else None,
+    ) == (
+        302,
+        _gitea_branch_sha(new_user.username, project.slug),
+        200,
+        pdf.with_suffix(".tex").read_text(encoding="utf-8"),
+        200,
+        (root / "figures" / "sample_plot.yaml").read_text(encoding="utf-8"),
+        200,
+        200,
+        pdf.read_bytes(),
     )
 
 

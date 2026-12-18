@@ -35,6 +35,7 @@ from apps.infra.organizations_app import views as org_views
 from .. import views
 from ..api_views_module import api_views
 from ..views import pr as pr_views
+from ..views import reviews as review_views
 from ..views import security as security_views
 
 app_name = "project_app"
@@ -64,6 +65,28 @@ def _public_live_paper_patterns():
                 namespace=public_live_paper.NAMESPACE,
             ),
         )
+    ]
+
+
+def _project_jupyter_patterns():
+    """``<slug>/jupyter/`` proxy to the project's JupyterLab (SLURM job).
+
+    Owner/member only; see apps/workspace/console_app/services/jupyter_lab.
+    [] when the console app is not installed.
+    """
+    try:
+        from apps.workspace.console_app.services.jupyter_lab._proxy_http import (
+            jupyter_proxy,
+        )
+    except ImportError:
+        return []
+    return [
+        path("<slug:slug>/jupyter/", jupyter_proxy, name="project_jupyter"),
+        path(
+            "<slug:slug>/jupyter/<path:rest>",
+            jupyter_proxy,
+            name="project_jupyter_path",
+        ),
     ]
 
 
@@ -133,6 +156,8 @@ urlpatterns = [
     # private one unless the caller is a member). Before the "<slug>/"
     # includes: their directory catch-all would read "live/" as a folder.
     *_public_live_paper_patterns(),
+    # Before the "<slug>/" includes for the same reason (directory catch-all).
+    *_project_jupyter_patterns(),
     # Pull Requests feature - /pulls/ prefix
     path("<slug:slug>/pulls/", include("apps.infra.project_app.urls.pull_requests")),
     # Pull Request compare (separate from /pulls/ - GitHub pattern)
@@ -157,6 +182,13 @@ urlpatterns = [
     ),
     # Issues feature
     path("<slug:slug>/issues/", include("apps.infra.project_app.urls.issues")),
+    # Review tickets on the Live Paper (Agentic Journal)
+    path("<slug:slug>/review/", review_views.review_list, name="review_list"),
+    path(
+        "<slug:slug>/review/<int:number>/",
+        review_views.review_detail,
+        name="review_detail",
+    ),
     # Security feature
     path("<slug:slug>/security/", include("apps.infra.project_app.urls.security")),
     # Workflows feature (placeholder for now)

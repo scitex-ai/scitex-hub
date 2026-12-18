@@ -93,7 +93,7 @@ class GuidedDemoTest(TestCase):
         # Act
         body = self._demo(project).content.decode()
         # Assert
-        assert f'src="/{OWNER}/showcase/live/?embed=1"' in body
+        assert f'src="/apps/live-paper/?project={OWNER}/showcase&amp;embed=1"' in body
 
     def test_guided_demo_links_the_data_folder(self):
         # Arrange
@@ -160,8 +160,8 @@ class GuidedDemoTest(TestCase):
         client = Client()
         # Act
         body = client.get("/landing/").content.decode()
-        # Assert: the hero button and the provenance section's button
-        assert body.count('href="/demo/"') >= 2
+        # Assert: the provenance section's button
+        assert 'href="/demo/"' in body
 
     def test_landing_no_longer_links_the_unpublished_paper_project(self):
         # Arrange
@@ -171,14 +171,15 @@ class GuidedDemoTest(TestCase):
         # Assert
         assert "paper-scitex-clew" not in body
 
-    def test_landing_primary_button_opens_the_guided_demo(self):
-        # Arrange
+    def test_landing_hero_leaves_the_guided_demo_to_the_modules(self):
+        # Arrange: operator 2026-12-17 -- the hero holds only "Start free" and
+        # "Log in"; the demo stays reachable from the provenance section.
         client = Client()
         # Act
         body = client.get("/landing/").content.decode()
+        hero = body.split('class="landing-v2-hero"', 1)[-1].split("</section>", 1)[0]
         # Assert
-        assert 'href="/demo/" class="hero-cta-button"' in body
-
+        assert 'href="/demo/"' not in hero
 
 if __name__ == "__main__":
     import os

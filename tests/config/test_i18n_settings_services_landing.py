@@ -138,7 +138,7 @@ def _get(client, path, language):
 
 
 def _main_content(html):
-    match = re.search(r'<main class="settings-content">(.*?)</main>', html, re.S)
+    match = re.search(r'<main class="settings-content"[^>]*>(.*?)</main>', html, re.S)
     return match.group(1) if match else ""
 
 
@@ -210,12 +210,17 @@ def test_billing_unavailable_under_english_points_users_to_contact(signed_in_cli
 @pytest.mark.django_db
 @override_settings(STRIPE_SECRET_KEY="", SUBSCRIPTIONS_ENABLED=True)
 def test_billing_unavailable_under_japanese_has_no_english_sentences(signed_in_client):
-    # Arrange — brand names are the same in both languages.
-    brands = re.compile(r"\b(Stripe|SciTeX)\b")
+    # Arrange — product names, units and acronyms read the same in both
+    # languages (the same rule as the Billing page's own Japanese test).
+    brands = re.compile(r"\b(Stripe|SciTeX|Cloud|Hub|API|PDF|GB|USD)\b")
+    # The account's own email domain (the eligibility check) is data, not copy.
+    domains = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b")
     # Act
     text = _visible_text(_main_content(_get(signed_in_client, reverse("accounts_app:billing"), "ja")))
     # Assert
-    assert _JAPANESE.search(text) and not _LATIN_WORD.search(brands.sub("", text)), text
+    assert _JAPANESE.search(text) and not re.search(
+        r"[A-Za-z]{4,}", brands.sub("", domains.sub("", text))
+    ), text
 
 
 @pytest.mark.django_db

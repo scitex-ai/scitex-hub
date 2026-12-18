@@ -28,15 +28,24 @@ Response (JSON)
     "error":   "<message>",
     "code":    "<ERROR_CODE>"
 }
+
+Availability
+------------
+Off unless ``settings.PLATFORM_SCITEX_BRIDGE_ENABLED`` is true (env
+``SCITEX_HUB_PLATFORM_SCITEX_BRIDGE_ENABLED``, default false). While off,
+every caller -- anonymous, session or Bearer -- gets 404. While on, the
+bridge still runs only the pairs in ``bridge.ALLOWED_FUNCTIONS``.
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_POST
 
 from apps.infra.platform_app.services.scitex_bridge import ScitexBridge
@@ -48,6 +57,19 @@ from apps.infra.platform_app.services.scitex_bridge.bridge import (
 logger = logging.getLogger(__name__)
 
 
+def _require_bridge_enabled(view):
+    """404 for everyone unless the bridge is explicitly switched on."""
+
+    @functools.wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not getattr(settings, "PLATFORM_SCITEX_BRIDGE_ENABLED", False):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+@_require_bridge_enabled
 @login_required
 @require_POST
 def scitex_call(request, module: str, function: str) -> JsonResponse:
@@ -74,10 +96,7 @@ def scitex_call(request, module: str, function: str) -> JsonResponse:
     # --- Guard: module allowlist (fast path before bridge init) -------------
     if module not in ALLOWED_MODULES:
         return _error(
-            f"Module '{module}' is not allowed. "
-            f"Allowed modules: {sorted(ALLOWED_MODULES)}",
-            "MODULE_NOT_ALLOWED",
-            403,
+            f"Module '{module}' is not allowed.", "MODULE_NOT_ALLOWED", 403
         )
 
     # --- Guard: no private functions ----------------------------------------

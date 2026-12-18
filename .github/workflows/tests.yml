@@ -135,8 +135,17 @@ jobs:
         with:
           node-version: '20'
 
+      # npm ci installs exactly package-lock.json and fails if package.json
+      # disagrees with it, so a new upstream release cannot enter CI unseen
+      # (wasm-graphviz 1.32.0 did, through plain `npm install`). The lock is
+      # npm 11's; the node 20 runner's bundled npm 10 is upgraded first.
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Build with Vite
         run: npm run build
@@ -209,8 +218,16 @@ jobs:
         with:
           node-version: '20'
 
+      # No sibling checkouts here: npm ci links @scitex/ui and figrecipe-editor
+      # to the absent ../ paths exactly as `npm install` did, and the tests
+      # resolve the SDK through SCITEX_SDK_ROOT above.
+      - name: Upgrade npm (the lock is written by npm 11)
+        run: |
+          npm install -g --prefix "$HOME/.npm-global" npm@11
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Run tests
         run: npm run test:run
@@ -252,14 +269,20 @@ jobs:
     # security-regression below.
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432
+        # Throwaway database: PGDATA on tmpfs, and the run step turns fsync
+        # off (.github/ci/postgres_nondurable.py; reasons there).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -326,9 +349,13 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
+          python .github/ci/postgres_nondurable.py
           python -m pytest \
             tests/apps/console_app/views/terminal/ \
             tests/apps/console_app/services/terminal_broker/ \
@@ -370,14 +397,20 @@ jobs:
     # different engine than production uses.
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432
+        # Throwaway database: PGDATA on tmpfs, and the run step turns fsync
+        # off (.github/ci/postgres_nondurable.py; reasons there).
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -443,9 +476,13 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |
+          python .github/ci/postgres_nondurable.py
           python -m pytest \
             tests/security/ \
             -v --tb=short -p no:playwright -o "addopts=" \
@@ -461,6 +498,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           SCITEX_HUB_TEST_MODE: "1"
         run: |

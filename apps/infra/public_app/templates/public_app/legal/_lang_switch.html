@@ -1,0 +1,16 @@
+{% comment %}
+Language switch for the current (pre-v2) Terms of Use and Privacy Policy pages.
+English is the governing text and the default for everyone; Japanese is a
+reference translation served on request (?lang=ja). English first, Japanese
+second; the language shown is marked. Same behaviour as legal/v2/page.html.
+Context: legal_lang ("en" or "ja").
+{% endcomment %}
+<style>
+    .legal-lang-switch { text-align: center; margin-top: 0.5rem; font-size: 0.9rem; }
+    .legal-lang-switch a[aria-current="page"] { font-weight: 700; color: inherit; text-decoration: none; }
+</style>
+<nav class="legal-lang-switch" aria-label="Language">
+    <a href="?lang=en" hreflang="en" lang="en"{% if legal_lang == "en" %} aria-current="page"{% endif %} data-legal-lang="en">English (official)</a>
+    ·
+    <a href="?lang=ja" hreflang="ja" lang="ja"{% if legal_lang == "ja" %} aria-current="page"{% endif %} data-legal-lang="ja">日本語（参考訳）</a>
+</nav>

@@ -105,6 +105,74 @@ class PromotionAlert(models.Model):
         return f"promotion {self.usage_kind} {self.period} {self.threshold}%"
 
 
+class OverageCharge(models.Model):
+    """One billing period's metered overage, as charged to the plan holder's card.
+
+    A monthly plan (Academic / General) keeps running past its included
+    credit, up to the holder's monthly cap; the usage the balance could not
+    cover is the overage (``ledger.overage_usd``). At each period end it is
+    added to the renewal invoice as one line (``credits.overage_billing``).
+
+    ``period_key`` is the idempotency key: ``invoice:<renewal invoice>`` for a
+    period closed by a renewal, ``final:<subscription>`` for the last period of
+    a plan that ended. Windows are contiguous per account (each starts where
+    the previous one ended), so no usage is billed twice or skipped.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Being added to the invoice")
+        NOTHING = "nothing", _("No usage beyond the included credit")
+        INVOICED = "invoiced", _("On the invoice")
+        PAID = "paid", _("Paid")
+        FAILED = "failed", _("Payment failed")
+        HELD = "held", _("Not charged (live payments are off)")
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="overage_charges"
+    )
+    period_key = models.CharField(max_length=255, unique=True)
+    subscription_id = models.CharField(max_length=255)
+    customer_id = models.CharField(max_length=255, blank=True, default="")
+    pricing_id = models.CharField(max_length=64, blank=True, default="")
+    window_start = models.DateTimeField()
+    window_end = models.DateTimeField()
+    #: Usage the balance could not cover in the window (before the cap).
+    metered_usd = models.DecimalField(**AMOUNT)
+    #: The holder's monthly cap when the period was closed.
+    cap_usd = models.DecimalField(**AMOUNT)
+    #: What is charged: ``min(metered, cap)``, never more than the cap.
+    billed_usd = models.DecimalField(**AMOUNT)
+    amount_cents = models.PositiveIntegerField(default=0)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
+    #: The invoice the overage line is on, and the line itself.
+    invoice_id = models.CharField(max_length=255, blank=True, default="")
+    invoice_item_id = models.CharField(max_length=255, blank=True, default="")
+    hosted_invoice_url = models.URLField(max_length=1000, blank=True, default="")
+    error = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-window_end", "-pk"]
+        verbose_name = "Overage charge"
+        indexes = [models.Index(fields=["user", "-window_end"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(billed_usd__lte=models.F("cap_usd")),
+                name="overage_charge_never_above_cap",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(billed_usd__lte=models.F("metered_usd")),
+                name="overage_charge_never_above_usage",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} overage ${self.billed_usd} ({self.period_key})"
+
+
 class CreditEntry(models.Model):
     """Append-only. Application code never updates or deletes a row."""
 

@@ -6,12 +6,13 @@ Project Create from Template View
 Create template structure for an existing empty project.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 
 from ...models import Project
+from .create_helpers import report_creation_failure
 
 
 @login_required
@@ -44,7 +45,9 @@ def project_create_from_template(request, username, slug):
             else:
                 messages.error(request, "Failed to create template structure.")
         except Exception as e:
-            messages.error(request, f"Failed to create template structure: {str(e)}")
+            report_creation_failure(
+                request, "Failed to create the template structure.", e
+            )
 
         return redirect("project_app:detail", username=username, slug=slug)
 

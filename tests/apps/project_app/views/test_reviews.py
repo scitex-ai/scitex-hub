@@ -1,0 +1,112 @@
+"""Review tab pages: submit, open a ticket, reply, and the Human badge."""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+from pathlib import Path
+
+from django.contrib.auth.models import User
+from django.test import Client, TestCase
+
+from apps.infra.project_app.models import Project, ProjectMembership
+from tests.apps.project_app.services.test_review_tickets import make_paper
+
+PASSWORD = "TestPass123!"  # pragma: allowlist secret
+
+
+class ReviewPagesTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = User.objects.create_user(username="pg-owner", password=PASSWORD)
+        cls.member = User.objects.create_user(username="pg-member", password=PASSWORD)
+        cls.stranger = User.objects.create_user(
+            username="pg-stranger", password=PASSWORD
+        )
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="rv-page-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        make_paper(self.dir)
+        self.project = Project.objects.create(
+            name="paper",
+            slug="paper",
+            owner=self.owner,
+            visibility="private",
+            local_path=str(self.dir),
+        )
+        ProjectMembership.objects.create(
+            project=self.project, user=self.member, permission_level="read"
+        )
+        self.url = "/pg-owner/paper/review/"
+
+    def _as(self, user):
+        client = Client()
+        client.force_login(user)
+        return client
+
+    def test_owner_submits_then_member_opens_a_claim_ticket(self):
+        # Arrange
+        self._as(self.owner).post(
+            self.url, {"action": "submit", "note": "Please check"}
+        )
+        member = self._as(self.member)
+        # Act
+        opened = member.post(
+            self.url,
+            {
+                "action": "open",
+                "type": "concern",
+                "claim": "memory",
+                "title": "Memory peak looks low",
+                "body": "Was swap counted?",
+            },
+        )
+        page = member.get(opened["Location"])
+        # Assert
+        assert (
+            opened.status_code,
+            opened["Location"],
+            b"Claim memory" in page.content,
+            b"Human" in page.content,
+        ) == (302, "/pg-owner/paper/review/2/", True, True)
+
+    def test_the_list_shows_the_new_ticket_form_only_when_open(self):
+        # Arrange
+        member = self._as(self.member)
+        before = member.get(self.url)
+        self._as(self.owner).post(self.url, {"action": "submit"})
+        # Act
+        after = member.get(self.url)
+        # Assert
+        assert (
+            b"not open for review yet" in before.content,
+            b"New ticket" in after.content,
+            b"Whole paper" in after.content,
+        ) == (True, True, True)
+
+    def test_a_stranger_gets_404_on_a_private_paper(self):
+        # Arrange
+        stranger = self._as(self.stranger)
+        # Act
+        response = stranger.get(self.url)
+        # Assert
+        assert response.status_code == 404
+
+    def test_a_reply_appears_in_the_thread(self):
+        # Arrange
+        self._as(self.owner).post(self.url, {"action": "submit"})
+        member = self._as(self.member)
+        member.post(
+            self.url,
+            {"action": "open", "type": "question", "title": "Why?", "body": "Details"},
+        )
+        detail = "/pg-owner/paper/review/2/"
+        # Act
+        self._as(self.owner).post(detail, {"body": "Because of the seed."})
+        page = member.get(detail)
+        # Assert
+        assert b"Because of the seed." in page.content
+
+
+# EOF

@@ -15,21 +15,35 @@ path segment (decision 2); every answer also carries the immutable ``uid``
 
 from __future__ import annotations
 
-import uuid
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.db.models import Q
-from scitex_sdk.app.api_exec import ApiPage, ApiProblem
+from scitex_sdk.app.api_exec import ApiPage, ApiProblem, unknown_project
 from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.models import Project, ProjectMembership
+from apps.infra.project_app.services.project_scope import (
+    project_identifiers,
+    project_lookup,
+)
 
-from ._common import is_internal_host, not_found, rfc3339, user_of
+from ._common import is_internal_host, rfc3339, user_of
 
 _H = __name__
 VISIBILITIES = ("public", "private")
+#: Mirrors ``apps.workspace.apps_app.models.CATEGORY_CHOICES`` (a test checks).
+APP_CATEGORIES = (
+    "writing",
+    "visualization",
+    "data",
+    "analysis",
+    "reference",
+    "utility",
+    "social",
+    "other",
+)
 
 OPERATIONS = (
     ApiOperation(
@@ -60,10 +74,21 @@ OPERATIONS = (
             ApiField("name", "string", True, "Project name"),
             ApiField("description", "string", False),
             ApiField("visibility", "string", False, "Default private", VISIBILITIES),
+            ApiField("is_app", "boolean", False, "Mark it as an app project"),
+            ApiField(
+                "app_category",
+                "string",
+                False,
+                "App sub-category (with is_app)",
+                APP_CATEGORIES,
+            ),
         ),
         errors=(
             ApiError("hub.invalid_name", 400, "The name is not a valid project name"),
             ApiError("hub.project_exists", 409, "The caller already has this name"),
+            ApiError(
+                "hub.app_category_needs_app", 400, "app_category needs is_app=true"
+            ),
         ),
     ),
     ApiOperation(
@@ -83,13 +108,20 @@ OPERATIONS = (
         "projects",
         "delete",
         f"{_H}:delete_project",
-        summary="Delete a project and its files (owner; confirm with its handle)",
+        summary="Delete a project and its files (owner; confirm by naming it)",
         params=(
-            ApiField("confirm", "string", True, "The handle owner/slug, typed out"),
+            ApiField(
+                "confirm",
+                "string",
+                True,
+                "The project's id (owner~slug), uid or handle (owner/slug), typed out",
+            ),
         ),
         errors=(
             ApiError("hub.owner_only", 403, "Only the owner may do this"),
-            ApiError("hub.confirmation_mismatch", 400, "confirm is not the handle"),
+            ApiError(
+                "hub.confirmation_mismatch", 400, "confirm does not name this project"
+            ),
             ApiError("hub.project_protected", 422, "This project cannot be deleted"),
         ),
     ),
@@ -148,6 +180,7 @@ def serialize(project, user) -> dict:
         "name": project.name,
         "description": project.description or "",
         "visibility": project.visibility,
+        "is_app": bool(project.is_app),
         "owner": project.owner.username,
         "role": role(project, user),
         "created_at": rfc3339(project.created_at),
@@ -157,40 +190,32 @@ def serialize(project, user) -> dict:
     }
 
 
-def find(project_id: str, user) -> Project:
-    """The project ``project_id`` names, if ``user`` may see it; else 404."""
-    rows = Project.objects.select_related("owner")
-    if project_id.startswith("prj_"):
-        try:
-            project = rows.filter(uid=uuid.UUID(project_id[4:])).first()
-        except ValueError:
-            project = None
-    else:
-        owner, sep, slug = project_id.replace("~", "/").partition("/")
-        project = rows.filter(owner__username=owner, slug=slug).first() if sep else None
+def find(project_id: str, user, parameter: str = "project_id") -> Project:
+    """The project any identifier names, if ``user`` may see it; else 404.
+
+    The id, uid and handle are parsed by the one project-identifier parser
+    (``project_scope.project_lookup``) that every project-taking operation
+    uses. Absent and not-visible are the same ``api.unknown_project``.
+    """
+    lookup = project_lookup(user, project_id)
+    project = (
+        Project.objects.select_related("owner").filter(**lookup).first()
+        if lookup is not None
+        else None
+    )
     if project is None or not project.can_view(user):
-        raise not_found()
+        raise unknown_project(project_id, parameter)
     return project
 
 
 def availability(name: str, owner) -> tuple[str | None, str]:
     """``(reason, message)`` for a candidate name; ``reason`` None = available.
 
-    The same checks as the project-creation page: the scitex.project name
-    rule, uniqueness among the owner's projects, and an existing Git
-    repository under the slug the name would get.
+    The same name rule and uniqueness checks as the project-creation page.
     """
-    name = name.strip()
-    if not name:
-        return "invalid", "a project name is required"
-    try:
-        from scitex.project import validate_name
-    except ImportError:
-        validate_name = None
-    if validate_name is not None:
-        ok, error = validate_name(name)
-        if not ok:
-            return "invalid", str(error)
+    valid, error = Project.validate_repository_name(name)
+    if not valid:
+        return "invalid", error
     if Project.objects.filter(owner=owner, name=name).exists():
         return "exists", f'you already have a project named "{name}"'
     from django.utils.text import slugify
@@ -228,20 +253,44 @@ def get_project(call) -> dict:
     return serialize(find(call.id, user_of(call)), user_of(call))
 
 
+def _creation_gate(user) -> None:
+    """The web page's checks for a new project (``gate.require_new_project``),
+    as the SDK's storage problem (``host.<code>`` with ``link``)."""
+    from scitex_sdk.host import StorageRefused
+
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.require_new_project(user)
+    except gate.Refused as exc:
+        raise StorageRefused(
+            exc.message, exc.http_status, code=exc.code, link=exc.link or None
+        ) from None
+
+
 def create_project(call) -> dict:
     user = user_of(call)
-    name = call.params["name"].strip()
+    name = call.params["name"]
     reason, message = availability(name, user)
     if reason == "invalid":
         raise ApiProblem(400, "hub.invalid_name", message)
     if reason is not None:
         raise ApiProblem(409, "hub.project_exists", message)
+    is_app = bool(call.params.get("is_app", False))
+    app_category = call.params.get("app_category") or ""
+    if app_category and not is_app:
+        raise ApiProblem(
+            400, "hub.app_category_needs_app", "app_category is only valid with is_app"
+        )
+    _creation_gate(user)
     project = Project.objects.create(
         name=name,
         slug=Project.generate_unique_slug(name, owner=user),
         description=call.params.get("description", "").strip(),
         owner=user,
         visibility=call.params.get("visibility", "private"),
+        is_app=is_app,
+        app_category=app_category,
     )
     return serialize(project, user)
 
@@ -274,9 +323,12 @@ def delete_project(call) -> None:
     project = find(call.id, user)
     if project.owner_id != user.pk:
         raise ApiProblem(403, "hub.owner_only", "only the owner may delete a project")
-    if call.params["confirm"].strip() != handle(project):
+    names = project_identifiers(project)
+    if call.params["confirm"].strip() not in names:
         raise ApiProblem(
-            400, "hub.confirmation_mismatch", f"confirm must be {handle(project)!r}"
+            400,
+            "hub.confirmation_mismatch",
+            "confirm must name this project: " + ", ".join(map(repr, names)),
         )
     if project.is_home:
         raise ApiProblem(
@@ -289,7 +341,7 @@ def delete_project(call) -> None:
 def validate_project(call) -> dict:
     from django.utils.text import slugify
 
-    name = call.params["name"].strip()
+    name = call.params["name"]
     reason, message = availability(name, user_of(call))
     return {
         "name": name,

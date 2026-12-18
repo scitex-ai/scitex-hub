@@ -134,4 +134,16 @@ class ModuleSubmissionAdmin(admin.ModelAdmin):
         )
 
 
+from .models import AppAudience  # noqa: E402
+
+
+@admin.register(AppAudience)
+class AppAudienceAdmin(admin.ModelAdmin):
+    """A row restricts the app; its users, organisations and projects see it."""
+
+    list_display = ("app_name", "note", "updated_at")
+    search_fields = ("app_name", "note")
+    filter_horizontal = ("users", "organizations", "projects")
+
+
 # EOF

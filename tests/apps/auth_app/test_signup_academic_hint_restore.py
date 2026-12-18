@@ -118,7 +118,7 @@ class TestLiveAcademicCheckRestored:
 class TestKeptWorkSurvives:
     @pytest.mark.django_db
     def test_card_policy_notice_still_rendered(self, signup_html):
-        assert "no card needed" in signup_html
+        assert "no card is needed to sign up" in signup_html
         assert "Billing terms" in signup_html
 
     @pytest.mark.django_db

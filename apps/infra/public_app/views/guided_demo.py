@@ -7,7 +7,8 @@ executes (there is no visitor or guest execution identity); the page only
 links into the project's public, read-only pages:
 
 * ``/<owner>/<slug>/`` file pages for data, scripts and figures;
-* ``/<owner>/<slug>/live/`` for the Live Paper (embedded).
+* ``/apps/live-paper/?project=<owner>/<slug>`` for the Live Paper (embedded,
+  read-only for visitors).
 
 Which project is shown is the deployment setting
 ``SCITEX_HUB_SHOWCASE_PROJECT`` (``owner/slug``), and only while that project
@@ -153,10 +154,9 @@ def guided_demo(request):
     if showcase is None:
         return redirect("public_app:demos")
     project, owner, slug, root, bundle = showcase
-    live_url = reverse(
-        "project_app:public_live_paper:viewer_page",
-        kwargs={"username": owner, "slug": slug},
-    )
+    from apps.workspace.live_paper_app.public import canonical_url
+
+    live_url = canonical_url(owner, slug)
     return render(
         request,
         "public_app/demo.html",
@@ -167,6 +167,7 @@ def guided_demo(request):
                 "project_app:detail", kwargs={"username": owner, "slug": slug}
             ),
             "live_url": live_url,
+            "live_embed_url": canonical_url(owner, slug, {"embed": "1"}),
             "steps": _steps(owner, slug, root, bundle),
         },
     )

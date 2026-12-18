@@ -50,59 +50,40 @@
   color: var(--text-primary, #e6edf3);
 }
 
-.first-login-lead {
-  margin: 0 0 var(--spacing-md, 16px);
-  max-width: 62ch;
-  color: var(--text-secondary, #8b949e);
-}
-
-.first-login-facts {
-  display: grid;
-  gap: var(--spacing-sm, 8px);
+/* Three short points on one calm row (wraps on phones). */
+.first-login-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs, 4px) var(--spacing-lg, 24px);
   margin: 0 0 var(--spacing-md, 16px);
   padding: 0;
   list-style: none;
-}
-
-.first-login-fact {
-  display: flex;
-  gap: var(--spacing-sm, 8px);
-  align-items: flex-start;
-  padding: var(--spacing-sm, 8px) var(--spacing-md, 16px);
-  border-radius: 10px;
-  background: var(--bg-page, #0d1117);
   color: var(--text-secondary, #8b949e);
+  font-size: 0.9rem;
 }
 
-.first-login-fact i {
-  margin-top: 2px;
-  width: 18px;
+.first-login-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm, 8px);
+}
+
+.first-login-points i {
+  width: 16px;
   text-align: center;
-  color: var(--stx-navy-900, #1a2a40);
+  color: var(--stx-navy-500, #4d6a8f);
 }
 
-/* Dark surfaces need the light-on-navy icon to stay legible. */
-[data-theme="dark"] .first-login-fact i {
+/* Dark surfaces need the accent to keep the icons legible. */
+[data-theme="dark"] .first-login-points i {
   color: var(--stx-accent, #b8956a);
-}
-
-.first-login-fact strong {
-  color: var(--text-primary, #e6edf3);
-}
-
-.first-login-code {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--bg-secondary, #161b22);
-  color: var(--text-primary, #e6edf3);
-  font-size: 0.9em;
 }
 
 .first-login-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-sm, 8px);
-  margin-bottom: var(--spacing-sm, 8px);
+  align-items: center;
+  gap: var(--spacing-sm, 8px) var(--spacing-md, 16px);
 }
 
 /* 44px minimum target — the same floor the launcher dock and the shared
@@ -139,10 +120,34 @@
   color: var(--stx-navy-900, #1a2a40);
 }
 
-.first-login-hint {
-  margin: 0;
+/* The secondary choice is a quiet text link, not a second button. */
+.first-login-link {
   color: var(--text-secondary, #8b949e);
-  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.first-login-link:hover,
+.first-login-link:focus-visible {
+  color: var(--text-primary, #e6edf3);
+}
+
+/* The checklist sits inside the welcome: one surface, no second card. */
+.first-login-checklist {
+  margin-top: var(--spacing-md, 16px);
+  padding-top: var(--spacing-md, 16px);
+  border-top: 1px solid var(--border-default, #30363d);
+}
+
+.first-login-checklist .first-run-shell {
+  margin: 0;
+}
+
+.first-login-checklist .first-run {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 @media (max-width: 480px) {
@@ -163,8 +168,16 @@
     flex-direction: column;
   }
 
+  .first-login-actions {
+    align-items: stretch;
+  }
+
   .first-login-action {
     width: 100%;
     text-align: center;
+  }
+
+  .first-login-link {
+    align-self: center;
   }
 }

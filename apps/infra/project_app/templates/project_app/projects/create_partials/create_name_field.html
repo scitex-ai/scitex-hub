@@ -5,7 +5,7 @@
     <input type="text"
            class="form-control"
            id="name"
-           name="name"
+           name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?"
            required
            placeholder="my-research-project"
            value="{{ name|default:'' }}"
@@ -20,5 +20,5 @@
         <span id="availability-icon"></span>
         <span id="availability-message"></span>
     </div>
-    <div class="help-text">{% trans "Choose a clear name (lowercase, hyphens for spaces)." %}</div>
+    <div class="help-text">{% trans "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number." %}</div>
 </div>

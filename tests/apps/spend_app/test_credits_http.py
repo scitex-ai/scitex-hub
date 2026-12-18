@@ -89,7 +89,7 @@ def test_add_card_on_a_free_account_lands_on_billing_with_an_explanation(
     assert (
         response.status_code,
         response.headers["Location"].endswith(BILLING),
-        "SciTeX Cloud has no subscriptions" in page.text,
+        "Subscribing to the monthly plan is coming soon" in page.text,
     ) == (302, True, True)
 
 
@@ -233,11 +233,13 @@ def test_pricing_tells_the_free_plus_credits_story(real_http_server, credits_on)
     # Act
     html = anonymous.get("/pricing/").text
     # Assert
+    # The free plan needs no card; the paid plans (card required) are
+    # "coming soon" and offer no trial button (beta decision 2026-12-15).
     assert (
-        "Card required" in html,
+        "No card needed" in html,
         "Start your 30-day trial" in html,
         "Start free" in html,
-    ) == (False, False, True)
+    ) == (True, False, True)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -257,6 +259,8 @@ def test_billing_under_japanese_has_no_english_sentences(
     main = main.split(">", 1)[1].split("</main>", 1)[0]
     main = re.sub(r"<(script|style)\b.*?</\1>", " ", main, flags=re.S | re.I)
     text = re.sub(r"<[^>]+>", " ", main)
+    # The account's own email domain (the eligibility check) is data, not copy.
+    text = re.sub(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", " ", text)
     leftovers = re.findall(r"\b(?!SciTeX|Stripe|Cloud|Hub|API|PDF)[A-Za-z]{4,}\b", text)
     # Assert
     assert leftovers == []

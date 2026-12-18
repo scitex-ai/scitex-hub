@@ -105,6 +105,40 @@ def test_raw_scitex_writer_urlconf_is_mounted_only_at_the_apps_route():
     assert mounted == (["apps/writer/"] if _WRITER_INSTALLED else [])
 
 
+@pytest.mark.skipif(not _WRITER_INSTALLED, reason="scitex-writer not installed")
+def test_figure_thumbnail_url_resolves_once_under_the_hub_mount(tmp_path):
+    # Arrange: a manuscript figure with media, listed through the hub's
+    # /apps/writer/ mount. The browser joins the page's api_base with the
+    # thumbnail_url the list returns. A url that already carries the mount
+    # becomes /apps/writer//apps/writer/api/thumbnail, which the leaf's
+    # catch-all accepts and then answers 404 (beta review 2026-12-15).
+    import json
+    from types import SimpleNamespace
+    from urllib.parse import urlsplit
+
+    from django.test import RequestFactory
+    from django.urls import resolve
+    from scitex_writer._django.handlers.media import handle_figures
+
+    from config.context_processors import writer_api_base
+
+    media = tmp_path / "01_manuscript" / "contents" / "figures" / "caption_and_media"
+    media.mkdir(parents=True)
+    (media / "01_demo.tex").write_text("\\label{fig:demo}\n", encoding="utf-8")
+    (media / "01_demo.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    page = RequestFactory().get("/apps/writer/")
+    listing = RequestFactory().get("/apps/writer/api/figures")
+    api_base = writer_api_base(page)["api_base"]
+
+    # Act
+    response = handle_figures(listing, SimpleNamespace(project_dir=tmp_path))
+    thumbnail_url = json.loads(response.content)["figures"][0]["thumbnail_url"]
+    match = resolve(urlsplit(api_base + thumbnail_url).path)
+
+    # Assert
+    assert match.kwargs.get("endpoint") == "api/thumbnail"
+
+
 @pytest.mark.django_db
 class TestLegacyWriterPrefixRedirects:
     """What the removed nginx ``location /writer/ { return 403; }`` blocked.
@@ -138,8 +172,6 @@ class TestLegacyWriterPrefixRedirects:
         # rather than the outcome, and a redirect is not an answer.
         http = Client()
         # Act
-        response = http.get(
-            "/writer/api/files", {"working_dir": "/tmp"}, follow=True
-        )
+        response = http.get("/writer/api/files", {"working_dir": "/tmp"}, follow=True)
         # Assert — no handler answers under the legacy prefix any more
         assert response.status_code == 404

@@ -17,6 +17,8 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import messages
 
+from .create_helpers import report_creation_failure
+
 logger = logging.getLogger(__name__)
 
 TEMPLATE_LABELS = {"minimal": "SciTeX Minimal", "research": "SciTeX Full"}
@@ -100,8 +102,7 @@ def handle_gitea_creation(request, project):
                 f'Repository "{project.name}" already exists in Gitea. Please choose a different name.',
             )
         else:
-            messages.error(request, f"Failed to create repository: {error_msg}")
-        logger.error(f"Gitea creation failed for {project.slug}: {e}")
+            report_creation_failure(request, "The repository could not be created.", e)
         return False
 
 
@@ -126,7 +127,7 @@ def handle_github_import(request, project, manager, git_url):
             return False
 
     except Exception as e:
-        messages.error(request, f"Failed to import from Git: {str(e)}")
+        report_creation_failure(request, "Importing from Git failed.", e)
         return False
 
 
@@ -148,23 +149,57 @@ def handle_template_creation(request, project, manager, template_type):
         )
         return False
 
+    seeded_root = None
     if template_type == "minimal":
         from apps.infra.project_app.services.first_project_samples import (
             try_seed_first_project_samples,
         )
 
-        try_seed_first_project_samples(manager.get_project_root_path(project) or path)
+        root = manager.get_project_root_path(project) or path
+        if try_seed_first_project_samples(root):
+            seeded_root = root
 
     if getattr(project, "_template_scaffold_pending", False) and not _publish(
         request, path, f"Initialize {label} template", label
     ):
         return False
 
+    if seeded_root is not None:
+        # The sample claim gets real lineage: the starter script runs once,
+        # recorded in the project's own store. It takes ~10 s and never fails
+        # a creation, so the view finishes it after the redirect
+        # (project_setup_background) and publishes what it made.
+        project._finish_setup = _starter_run_then_publish(
+            request, project, seeded_root, path
+        )
+
     messages.success(
         request,
         f'Project "{project.name}" created with the {label} template',
     )
     return True
+
+
+def _starter_run_then_publish(request, project, root, project_dir):
+    """The deferred starter run, then its figure and claims pushed to the repository."""
+    from apps.infra.project_app.services.first_project_samples import (
+        first_project_run_step,
+    )
+    from apps.infra.project_app.services.git_service import git_commit_and_push
+
+    run = first_project_run_step(request, project, root)
+
+    def step():
+        run()
+        if not (Path(project_dir) / ".git").is_dir():
+            return
+        published, detail = git_commit_and_push(
+            project_dir, "Add the example analysis results", branch="HEAD"
+        )
+        if not published:
+            logger.error("Publishing the starter run failed: %s", detail)
+
+    return step
 
 
 def handle_git_clone(request, project, manager, git_url):
@@ -249,8 +284,7 @@ def handle_app_template_creation(request, project, manager):
         )
         logger.info("Scaffolded %d files for app %s", len(created), app_name)
     except Exception as e:
-        logger.exception("App scaffold failed for %s", app_name)
-        messages.error(request, f"Could not create the app scaffold: {e}")
+        report_creation_failure(request, "Could not create the app scaffold.", e)
         return False
 
     if not _publish(request, project_dir, "Initialize SciTeX app scaffold", "app"):

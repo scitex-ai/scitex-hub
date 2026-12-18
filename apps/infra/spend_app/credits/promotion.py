@@ -55,6 +55,21 @@ def promotion_budget_usd() -> Decimal:
     return config.promotion_budget_usd()
 
 
+def budget_for(kind: str) -> Decimal:
+    """The monthly budget of one usage kind.
+
+    The anonymous compile pool has its own ceiling (a hard stop, see
+    ``spend_app.services.anon_compile``), so the "no signup" demo can never
+    eat the light public tier's budget; every other kind shares the
+    promotion budget.
+    """
+    from apps.infra.spend_app.services import anon_compile
+
+    if kind == anon_compile.USAGE_KIND:
+        return anon_compile.monthly_ceiling_usd()
+    return promotion_budget_usd()
+
+
 def promotion_enforced() -> bool:
     return config.promotion_mode() == "enforce"
 
@@ -70,7 +85,7 @@ def promotion_budget_exhausted(
     key = _cache_key(kind, period)
     cached = cache.get(key)
     if cached is None:
-        budget = promotion_budget_usd()
+        budget = budget_for(kind)
         cached = budget <= 0 or promotion_spend_usd(kind, period) >= budget
         cache.set(key, cached, EXHAUSTED_CACHE_SECONDS)
     return bool(cached)
@@ -136,7 +151,7 @@ def record_promotion_usage(
         detail={**(detail or {}), **({"user_id": user_id} if user_id else {})},
     )
     if created:
-        budget = promotion_budget_usd()
+        budget = budget_for(usage_kind)
         after = before + entry.rated_usd
         crossed = [
             t
@@ -152,6 +167,7 @@ def record_promotion_usage(
 
 __all__ = [
     "EXHAUSTED_CACHE_SECONDS",
+    "budget_for",
     "promotion_budget_exhausted",
     "promotion_budget_usd",
     "promotion_enforced",

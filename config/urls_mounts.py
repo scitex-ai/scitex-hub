@@ -31,7 +31,7 @@ def _sdk_creator_patterns():
 
 
 def _live_paper_patterns():
-    """URL patterns for the Live Paper viewer leaf, login-gated.
+    """URL patterns for the Live Paper viewer leaf (sign-in or read-only gate).
 
     Thin-hub mount (scholar pattern): the leaf owns views through
     ``scitex_live_paper.mount(resolver=...)`` (per-request BundleContext);
@@ -44,11 +44,44 @@ def _live_paper_patterns():
     except ImportError:
         return []
     from apps.workspace.apps_app.services.plugin_apps import _wrap_login
-
-    return (
-        [_wrap_login(p) for p in live_paper_mount.urlpatterns],
-        live_paper_mount.app_namespace,
+    from apps.workspace.apps_app.services.plugin_guards import (
+        register_read_only_gate,
     )
+    from apps.workspace.live_paper_app.public import (
+        canonical_patterns,
+        read_only_target,
+    )
+
+    # The mount guard's sign-in boundary steps aside only for the requests
+    # the read-only gate serves (it applies its own visibility rule).
+    register_read_only_gate(
+        "/apps/live-paper/", lambda request: read_only_target(request) is not None
+    )
+
+    from django.urls import path
+
+    from apps.infra.accounts_app.funnel_events import LIVE_PAPER_OPENED
+    from apps.infra.accounts_app.umami_events import track_page_view
+
+    # One URL for every reader: members get the full app, everyone else the
+    # read-only gate (the flagged showcase, or a missing-project 404).
+    patterns = canonical_patterns(
+        [_wrap_login(p) for p in live_paper_mount.urlpatterns]
+    )
+    # Funnel analytics, hub side (the viewer is an external package): a
+    # served viewer page (GET 200) is one live_paper_opened event.
+    patterns = [
+        path(
+            str(p.pattern),
+            track_page_view(LIVE_PAPER_OPENED)(p.callback),
+            p.default_args,
+            name=p.name,
+        )
+        if p.name == "viewer_page"
+        else p
+        for p in patterns
+    ]
+    return patterns, live_paper_mount.app_namespace
 
 
 def _scholar_old_direct_patterns():

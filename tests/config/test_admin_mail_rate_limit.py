@@ -149,13 +149,28 @@ class TestOneSubjectPerWindowAcrossWorkers:
         # Assert
         assert len(shared_cache_mail.outbox) == 1
 
-    @staticmethod
-    def _storm_then_next_window():
-        first, second = _worker_handler(window_seconds=1), _worker_handler(1)
+    # The storm must land inside the first window on a loaded CI runner. With a
+    # 1-second window, a worker that stalled for over a second after the first
+    # mail saw the window expire before the storm and sent a second copy
+    # (pytest-matrix py3.12, 2026-12-16: 3 mails, not 2). The window is 5 s and
+    # the storm is checked to have finished inside it, so a stall fails loudly
+    # as a timing problem instead of as a throttle bug.
+    WINDOW_SECONDS = 5
+
+    @classmethod
+    def _storm_then_next_window(cls):
+        first = _worker_handler(window_seconds=cls.WINDOW_SECONDS)
+        second = _worker_handler(window_seconds=cls.WINDOW_SECONDS)
+        opened = time.monotonic()
         first.handle(_record("boom"))
         for _ in range(3):
             second.handle(_record("boom"))
-        time.sleep(1.1)
+        storm_seconds = time.monotonic() - opened
+        assert storm_seconds < cls.WINDOW_SECONDS - 1, (
+            f"the storm took {storm_seconds:.1f} s, too close to the "
+            f"{cls.WINDOW_SECONDS} s window to test the throttle"
+        )
+        time.sleep(max(0.0, cls.WINDOW_SECONDS + 0.2 - storm_seconds))
         first.handle(_record("boom"))
 
     def test_the_window_reopens_for_every_worker(self, shared_cache_mail):
@@ -210,7 +225,7 @@ class TestTheConfiguredWindow:
 
     def test_logging_shares_the_window_through_the_default_cache(self):
         # Arrange
-        config = LOGGING["filters"]["suppress_repeated_errors"]
+        config = LOGGING["handlers"]["error_store"]
         # Act
         alias = config.get("cache_alias")
         # Assert
@@ -223,8 +238,8 @@ class TestTheConfiguredWindow:
         # Arrange
         logging_module = _load("settings_logging.py")
         # Act
-        window = logging_module.LOGGING["filters"]["suppress_repeated_errors"][
-            "window_seconds"
+        window = logging_module.LOGGING["handlers"]["error_store"][
+            "degraded_mail_window_seconds"
         ]
         # Assert
         assert window == 3600

@@ -38,6 +38,7 @@ def job_api(tmp_path, settings, fake_slurm):
     from apps.workspace.console_app.services import SlurmManager
 
     settings.USER_WORKSPACE_BASE = str(tmp_path / "workspaces")
+    settings.LEGACY_SLURM_SUBMIT_ENABLED = True
     saved = job_api_views._slurm_manager
     job_api_views._slurm_manager = SlurmManager(tmp_path / "scripts")
     fake_slurm.set(FAKE_SLURM_JOB_ID="7001")
