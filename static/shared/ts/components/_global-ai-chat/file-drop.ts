@@ -11,7 +11,7 @@
 
 import { uploadFiles } from "../../utils/file-upload";
 import { addAttachments } from "./attachments";
-import { visibleComposer } from "./composer-keys";
+import { attachFiles, visibleComposer } from "./composer-keys";
 
 /**
  * Initialize file drop handlers on the given drop zone.
@@ -54,15 +54,7 @@ export function initFileDrop(
 
     // External OS file drops (binary upload)
     if (dt.files && dt.files.length > 0) {
-      target().focus();
-      void (async () => {
-        try {
-          const paths = await uploadFiles(dt.files);
-          addAttachments(paths, target());
-        } catch (err) {
-          console.error("[AI Chat] File upload error:", err);
-        }
-      })();
+      void attachFiles(dt.files, uploadFiles, target);
       return;
     }
 

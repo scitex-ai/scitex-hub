@@ -5,6 +5,12 @@
  */
 
 let pending: string[] = [];
+let generation = 0;
+
+/** Uploads may finish after the draft was sent or the conversation changed. */
+export function attachmentGeneration(): number {
+  return generation;
+}
 
 const CHIPS_CLASS = "stx-shell-ai-attachments";
 
@@ -69,6 +75,7 @@ export function addAttachments(paths: string[], input: HTMLElement): void {
 
 /** Forget the pending files (after the message carrying them was sent). */
 export function clearAttachments(doc: Document = document): void {
+  generation++;
   pending = [];
   doc.querySelectorAll<HTMLElement>(`.${CHIPS_CLASS}`).forEach((host) => {
     host.replaceChildren();

@@ -12,7 +12,7 @@
  */
 
 import { uploadFiles } from "../../utils/file-upload";
-import { addAttachments } from "./attachments";
+import { addAttachments, attachmentGeneration } from "./attachments";
 import { runHubCommand, setFileUploadHandler } from "../keyboard-shortcuts";
 import {
   EMBED_COLLAPSE_MESSAGE,
@@ -76,12 +76,15 @@ function pickerInput(doc: Document): HTMLInputElement {
 export async function attachFiles(
   files: FileList,
   upload: (files: FileList) => Promise<string[]> = uploadFiles,
+  target: () => HTMLTextAreaElement | null = visibleComposer,
 ): Promise<string[]> {
   try {
     // Focus on selection. A later response must not pull typing back from search.
-    visibleComposer()?.focus();
+    const generation = attachmentGeneration();
+    target()?.focus();
     const paths = await upload(files);
-    const input = visibleComposer();
+    if (generation !== attachmentGeneration()) return [];
+    const input = target();
     if (input && paths.length > 0) addAttachments(paths, input);
     return paths;
   } catch (err) {
