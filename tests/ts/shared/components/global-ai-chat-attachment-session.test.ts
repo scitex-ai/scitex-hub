@@ -171,3 +171,30 @@ it("returns from failed and in-flight removals without focusing on pointer taps"
   expect(document.activeElement).not.toBe(input);
   expect(hasUnresolvedUploads()).toBe(false);
 });
+
+it("keeps the same removal target when identical filenames finish out of order", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const first = beginUpload(input, ["sample.csv"]);
+  const second = beginUpload(input, ["sample.csv"]);
+  const button = (title: string) =>
+    document.querySelector<HTMLButtonElement>(`[title="${title}"] button`)!;
+  button("#1 sample.csv").focus();
+  second(["/mock/sample.csv"]);
+  expect(document.activeElement).toBe(button("#1 sample.csv"));
+  first(["/mock/sample_1.csv"]);
+  expect(document.activeElement).toBe(button("sample_1.csv"));
+  button("sample_1.csv").click();
+  expect(pendingAttachments()).toEqual(["/mock/sample.csv"]);
+});
+
+it("keeps focus on a saved file when a later batch fails", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  addAttachments(["/mock/saved.csv"], input);
+  const finish = beginUpload(input, ["other.csv"]);
+  const saved = () => document.querySelector<HTMLButtonElement>('[title="saved.csv"] button')!;
+  saved().focus();
+  finish([]);
+  expect(document.activeElement).toBe(saved());
+});

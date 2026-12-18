@@ -12,6 +12,8 @@ interface Upload {
 }
 
 const uploads = new Set<Upload>();
+// Names can repeat and completion order can change. Keep paths out of the DOM.
+const removalTargets = new WeakMap<Element, Upload | string>();
 let uploadOrder = 0;
 
 export function hasUnresolvedUploads(): boolean {
@@ -32,6 +34,10 @@ export function beginUpload(input: HTMLElement, names: string[]) {
       return [];
     }
     uploads.delete(upload);
+    const active = target.ownerDocument.activeElement;
+    if (active && removalTargets.get(active) === upload) {
+      removalTargets.set(active, paths[0]);
+    }
     addAttachments(paths, target);
     return paths;
   };
@@ -69,6 +75,12 @@ function chipsHost(input: HTMLElement): HTMLElement {
 export function renderAttachmentChips(input: HTMLElement): HTMLElement {
   const doc = input.ownerDocument;
   const host = chipsHost(input);
+  const active = doc.activeElement;
+  // An embedded document can still report a focused button while the user
+  // types in the parent page. Never move focus back from another document.
+  const focused = active && host.contains(active) && doc.hasFocus()
+    ? removalTargets.get(active)
+    : undefined;
 
   function refreshAfterRemoval(event: MouseEvent): void {
     // Preserve keyboard position across replaceChildren. A pointer tap
@@ -91,6 +103,7 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
       text.textContent = `${attachedLabel(doc)}: ${chip.title}`;
       chip.append(text);
       const remove = doc.createElement("button");
+      removalTargets.set(remove, path);
       remove.type = "button";
       remove.className = "stx-shell-ai-attach-remove";
       remove.setAttribute("aria-label", doc.documentElement.lang.startsWith("ja")
@@ -122,6 +135,7 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
     text.textContent = `#${upload.order} ${count}${label} · ${names}`;
     chip.append(text);
     const remove = doc.createElement("button");
+    removalTargets.set(remove, upload);
     remove.type = "button";
     remove.className = "stx-shell-ai-attach-remove";
     remove.setAttribute("aria-label", ja ? `${item} の添付を解除` : `Remove attachment ${item}`);
@@ -134,6 +148,10 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
     host.append(chip);
   }
   host.hidden = pending.length === 0 && !hasUnresolvedUploads();
+  if (focused !== undefined) {
+    const buttons = Array.from(host.querySelectorAll("button"));
+    buttons.find((button) => removalTargets.get(button) === focused)?.focus();
+  }
   return host;
 }
 
