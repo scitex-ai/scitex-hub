@@ -94,7 +94,7 @@
                         {% endcomment %}
                         {% include "chat/partials/chat_allowance.html" with allowance=chat_allowance %}
                         <div class="stx-shell-ai-input-area" style="position:relative">
-                            <span id="stx-shell-ai-model-badge" class="stx-shell-ai-model-badge">{{ chat_allowance.model|default:'' }}</span>
+                            {% include "chat/partials/assistant_status.html" %}
                             <div id="stx-shell-ai-image-previews" class="stx-shell-ai-image-previews"></div>
                             <div class="stx-shell-ai-input-wrap">
                                 <textarea id="stx-shell-ai-input"
@@ -138,12 +138,11 @@
                                  style="display:none">
                                 <div class="ai-settings-row">
                                     <label class="stx-shell-ai-settings-label">
-                                        <i class="fas fa-brain"></i> LLM Model
-                                        <span id="stx-shell-ai-config-model-badge" class="stx-shell-ai-model-badge"></span>
+                                        <i class="fas fa-brain"></i> AI model
                                     </label>
-                                    <select id="stx-shell-ai-llm-model"
+                                    <select id="stx-shell-ai-llm-model" data-ai-destination-select
                                             class="ai-settings-select"
-                                            title="LLM model for chat"></select>
+                                            title="Switch the AI model at any time"></select>
                                 </div>
                                 <div class="ai-settings-row">
                                     <label class="stx-shell-ai-settings-label">

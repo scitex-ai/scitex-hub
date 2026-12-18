@@ -20,7 +20,7 @@
                        color: var(--text-primary)">Page Not Found</h2>
             <p style="font-size: 16px;
                       color: var(--text-secondary);
-                      margin-bottom: 32px">The page you're looking for doesn't exist or has been removed.</p>
+                      margin-bottom: 32px">{{ message|default:"The page you're looking for doesn't exist or has been removed." }}</p>
         </div>
         <div style="display: flex; gap: 12px; justify-content: center">
             <a href="/" class="btn btn-primary">Go Home</a>

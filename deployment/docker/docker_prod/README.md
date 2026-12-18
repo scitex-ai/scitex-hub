@@ -11,6 +11,28 @@ build context. A fresh worktree does not contain that ignored file. Use the
 runbook's **Prepare the production build context** instructions before building.
 Building an image and qualifying a running service are separate steps.
 
+## Leaf system dependencies
+
+The production and development application images run Dev's
+`system-deps validate-superset` after installing the Python packages. The
+[baseline](../leaf-system-deps.apt) covers existing APT packages declared by
+the supported Writer release. A missing declaration fails the build and names
+the package. Writer's compile toolchain (texlive, texcount, csv2latex,
+latexdiff, parallel) is installed by both images from one list,
+[writer-compile-tools.apt](../writer-compile-tools.apt), which both
+Dockerfiles feed to their main `apt-get install`;
+`tests/config/test_image_writer_tools.py` keeps it, the baseline and both
+smoke tests in step. Image bootstrap, browser libraries, and other image-owned
+packages are installed by their existing Dockerfile layers.
+
+To qualify the aggregate installer in an isolated candidate image, add
+`--build-arg SCITEX_HUB_SYSTEM_DEPS_MODE=install` to its build command. This
+runs `scitex-dev ecosystem system-deps install --yes` after the coverage
+check and verifies that every declared APT package is installed. The default
+`check` mode preserves the current APT install set.
+Compare the candidate's installed packages and run the image smoke tests
+before replacing any explicit package installation.
+
 ## Inspect the current stack
 
 From the selected repository root:

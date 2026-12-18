@@ -14,6 +14,7 @@
  */
 
 import type { WorkspaceFilesTree } from "./WorkspaceFilesTree";
+import type { TreeMessages } from "./types";
 import { FileUpload } from "./_handlers/FileUpload";
 import { getCsrfToken } from "../../utils/csrf";
 
@@ -21,19 +22,74 @@ export function isReadOnlyMount(pane: HTMLElement): boolean {
   return pane.dataset.readOnly === "true";
 }
 
+/** The tree's translated texts, from the mount's data-msg-* attributes. */
+export function readTreeMessages(pane: HTMLElement): TreeMessages {
+  const d = pane.dataset;
+  const messages: TreeMessages = {
+    confirmDeleteOne: d.msgConfirmDeleteOne,
+    confirmDeleteMany: d.msgConfirmDeleteMany,
+    confirmDeleteNote: d.msgConfirmDeleteNote,
+    newFile: d.msgNewFile,
+    newFolder: d.msgNewFolder,
+    rename: d.msgRename,
+    delete: d.msgDelete,
+  };
+  return Object.fromEntries(
+    Object.entries(messages).filter(([, v]) => v),
+  ) as TreeMessages;
+}
+
+/**
+ * The pane header's New file / New folder buttons ([data-tree-header-action]):
+ * create inside the selected folder (or the selected file's folder), else at
+ * the project root, with the tree's inline name input.
+ */
+export function wireHeaderActions(
+  root: ParentNode,
+  getTree: () => WorkspaceFilesTree | undefined,
+): void {
+  root
+    .querySelectorAll<HTMLElement>("[data-tree-header-action]")
+    .forEach((btn) => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", () => {
+        const tree = getTree();
+        const action = btn.dataset.treeHeaderAction;
+        if (!tree || !action) return;
+        const selected = tree.getSelectedPaths()[0] ?? "";
+        void tree.runAction(action, selected);
+      });
+    });
+}
+
+/**
+ * Start noting whether the reader opens a file. Call it before the tree is
+ * built: the page's own file (a /blob/ link, or the README by default) opens
+ * only once the tree has loaded, and it replaced a file the reader had
+ * already tapped (iPhone report 2026-12-13).
+ */
+export function watchFileOpens(): () => boolean {
+  let opened = false;
+  document.addEventListener("file-open", () => (opened = true), { once: true });
+  return () => opened;
+}
+
 /** Expand a /tree/ folder, or reveal and open a /blob/ file. */
 export async function applyDeepLink(
   pane: HTMLElement,
   tree: WorkspaceFilesTree,
+  readerOpenedAFile: () => boolean = () => false,
 ): Promise<void> {
   const folder = pane.dataset.focusPath;
   const file = pane.dataset.openFile;
   if (folder) await tree.focusDirectory(folder, false);
-  if (!file) return;
+  if (!file || readerOpenedAFile()) return;
   await tree.expandPath(file);
   // Let every DOMContentLoaded handler finish first: the viewer registers
   // its file-open listener in its own handler (workspace-viewer/init.ts).
   window.setTimeout(() => {
+    if (readerOpenedAFile()) return;
     document.dispatchEvent(
       new CustomEvent("file-open", { detail: { path: file } }),
     );

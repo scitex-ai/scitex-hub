@@ -59,12 +59,37 @@ def _import_workspace(stub_dotfiles=None):
     # Inject the stub dotfiles module
     sys.modules[_DOTFILES_PATH] = stub_dotfiles
 
+    for pkg in [
+        "apps.infra",
+        "apps.infra.accounts_app",
+        "apps.infra.accounts_app.services",
+    ]:
+        if pkg not in sys.modules:
+            sys.modules[pkg] = types.ModuleType(pkg)
+
     # Force fresh load of workspace each time
     if _MODULE_PATH in sys.modules:
         del sys.modules[_MODULE_PATH]
 
     module = importlib.import_module(_MODULE_PATH)
     return module, stub_dotfiles
+
+
+@pytest.fixture(autouse=True)
+def _home_guard_stub(monkeypatch):
+    """Stand in for the home guard for each test, then put the real one back.
+
+    The guard needs the database (user/deletion lookups); this harness runs
+    without Django, and the guard is covered in
+    tests/apps/accounts_app/services/test_home_guard.py. ``monkeypatch``
+    restores ``sys.modules`` afterwards: a stub left there made every later
+    test in the same worker that imports the real guard fail with
+    ``ImportError ... (unknown location)``.
+    """
+    guard_path = "apps.infra.accounts_app.services.home_guard"
+    guard_stub = types.ModuleType(guard_path)
+    guard_stub.assert_home_provisionable = lambda username: None
+    monkeypatch.setitem(sys.modules, guard_path, guard_stub)
 
 
 # ===========================================================================

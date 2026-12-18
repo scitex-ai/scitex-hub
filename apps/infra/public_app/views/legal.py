@@ -20,9 +20,11 @@ Handles contact, privacy policy, terms of use, cookie policy, and the
 """
 
 from django.conf import settings
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import translation
 
+from .. import legal_v2
 from ..pricing import annotate_jpy_reference, get_usd_jpy_rate, published_price_rows
 from ..pricing_pages import rate_card
 
@@ -36,8 +38,8 @@ def contact(request):
     """Contact page — three channels + a direct inquiry form.
 
     The form persists to the SAME ServiceInquiry model /services/ uses
-    (the cash-runway inquiry path) and, when SERVICES_INQUIRY_EMAIL is set,
-    emails it. A 'type' field distinguishes support / sales / general so one
+    (the cash-runway inquiry path) and notifies the operator through
+    scitex-notification (scitex-hub#1235). A 'type' field distinguishes support / sales / general so one
     backend can serve all three cards.
     """
     submitted = False
@@ -64,7 +66,11 @@ def contact(request):
                 request=f"[{form['type']}] {form['request']}",
                 budget=form["type"][:120],
             )
-            _notify_contact_inquiry(inquiry, form)
+            from ..services.inquiry_notification import (
+                dispatch_inquiry_notification,
+            )
+
+            dispatch_inquiry_notification(inquiry, source="contact")
             submitted = True
             form = {"name": "", "email": "", "type": "support", "request": ""}
 
@@ -75,50 +81,86 @@ def contact(request):
     )
 
 
-def _notify_contact_inquiry(inquiry, form):
-    """Best-effort email of a contact-form inquiry. DB is the record of truth."""
-    from django.conf import settings
+_V2_TITLES = {
+    ("terms", "ja"): "利用規約",
+    ("terms", "en"): "Terms of Use",
+    ("privacy", "ja"): "プライバシーポリシー",
+    ("privacy", "en"): "Privacy Policy",
+}
 
-    to_addr = (getattr(settings, "SERVICES_INQUIRY_EMAIL", "") or "").strip()
-    if not to_addr:
-        return
-    from django.core.mail import send_mail
 
-    subject = f"[SciTeX contact] {form.get('type', 'general')}: {inquiry.name}"
-    body = (
-        f"お名前: {inquiry.name}\n"
-        f"ご連絡先: {form.get('email') or '-'}\n"
-        f"種別: {form.get('type')}\n"
-        f"受付日時: {inquiry.created_at:%Y-%m-%d %H:%M}\n\n"
-        f"ご相談内容:\n{inquiry.request}\n"
+def _render_legal_v2(request, document: str, *, upcoming: bool = False):
+    """The rewritten document (legal_v2), English governing, Japanese reference.
+
+    ``upcoming`` is the public advance copy linked from the change notice: it
+    says when the text takes effect instead of carrying the staff-preview note.
+    """
+    lang = legal_v2.choose_language(request)
+    enabled = getattr(settings, "LEGAL_PAGES_V2_ENABLED", False)
+    return render(
+        request,
+        "public_app/legal/v2/page.html",
+        {
+            "document": document,
+            "lang": lang,
+            "page_title": _V2_TITLES[(document, lang)],
+            "body": legal_v2.render_document(document, lang),
+            "preview": not enabled and not upcoming,
+            "upcoming": upcoming,
+            "effective_ja": legal_v2.date_ja(legal_v2.EFFECTIVE_DATE),
+            "effective_en": legal_v2.date_en(legal_v2.EFFECTIVE_DATE),
+            "effective_iso": legal_v2.EFFECTIVE_DATE.isoformat(),
+        },
     )
-    try:
-        send_mail(
-            subject,
-            body,
-            settings.DEFAULT_FROM_EMAIL,
-            [to_addr],
-            fail_silently=False,
-        )
-    except Exception:  # noqa: BLE001
-        import logging
 
-        logging.getLogger(__name__).warning(
-            "ContactInquiry %s stored but email to %s failed",
-            inquiry.pk,
-            to_addr,
-            exc_info=True,
-        )
+
+def _upcoming(request, document: str, current_url_name: str):
+    """The new text for everyone, before it takes effect (linked from the notice).
+
+    Once LEGAL_PAGES_V2_ENABLED is on the new text IS the current page, so the
+    advance copy redirects there and old notice links keep working.
+    """
+    if getattr(settings, "LEGAL_PAGES_V2_ENABLED", False):
+        query = request.META.get("QUERY_STRING", "")
+        target = reverse(f"public_app:{current_url_name}")
+        return redirect(f"{target}?{query}" if query else target)
+    return _render_legal_v2(request, document, upcoming=True)
+
+
+def terms_upcoming(request):
+    """The new Terms of Use, readable before they take effect."""
+    return _upcoming(request, "terms", "terms")
+
+
+def privacy_upcoming(request):
+    """The new Privacy Policy, readable before it takes effect."""
+    return _upcoming(request, "privacy", "privacy")
+
+
+def _current_legal_page(request, template: str):
+    """The current (pre-v2) Terms/Privacy page, English first.
+
+    English is the governing text, so the page opens in English whatever the
+    browser or Hub language is; the Japanese reference translation is served
+    only on request (``?lang=ja``), from the language switch on the page.
+    """
+    lang = "ja" if (request.GET.get("lang") or "").lower() == "ja" else "en"
+    with translation.override(lang):
+        return render(request, template, {"legal_lang": lang})
 
 
 def privacy_policy(request):
-    """Privacy policy page."""
-    return render(request, "public_app/legal/privacy_policy.html")
+    """Privacy policy page (the rewritten text when LEGAL_PAGES_V2_ENABLED)."""
+    if legal_v2.v2_requested(request):
+        return _render_legal_v2(request, "privacy")
+    return _current_legal_page(request, "public_app/legal/privacy_policy.html")
 
 
 def terms_of_use(request):
-    """Terms of use page."""
-    return render(request, "public_app/legal/terms_of_use.html")
+    """Terms of use page (the rewritten text when LEGAL_PAGES_V2_ENABLED)."""
+    if legal_v2.v2_requested(request):
+        return _render_legal_v2(request, "terms")
+    return _current_legal_page(request, "public_app/legal/terms_of_use.html")
 
 
 def cookie_policy(request):
@@ -167,9 +209,9 @@ def _tokushoho_context(as_of_format: str) -> dict:
 
     Prices come from data/pricing.json, never from literals in the
     template — test_pricing_ssot.py scans this app's templates and views for
-    hard-coded amounts. BILLING_PLANS stays empty on purpose (checkout is
-    shut); these are DISPLAY prices only, and published_price_rows() already
-    hides anything not yet for sale.
+    hard-coded amounts. These are DISPLAY prices only, always in USD (the
+    legacy BILLING_PLANS yen list is not rendered), and published_price_rows()
+    already hides anything not yet for sale.
 
     ``as_of_format`` is a strftime pattern for the FX rate's as-of date —
     the JA page renders it JST-style (%Y年%m月%d日), the EN page in a
@@ -184,7 +226,6 @@ def _tokushoho_context(as_of_format: str) -> dict:
         "company_address": settings.COMPANY_ADDRESS,
         "company_phone": settings.COMPANY_PHONE,
         "company_contact_email": settings.COMPANY_CONTACT_EMAIL,
-        "billing_plans": settings.BILLING_PLANS,
     }
     rows = published_price_rows()
     # The yen reference is a DERIVED ARTIFACT (USD is the SSoT): fetch the

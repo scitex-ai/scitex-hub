@@ -1,0 +1,32 @@
+{% load i18n %}
+{% comment %}
+    FIRST thing in <head>. Errors that happen before the deferred banner
+    module runs (a head script 404, a CDN gone, an early exception) are
+    queued here and shown by static/shared/ts/utils/load-error-banner.ts.
+    The strings are the banner's user text, translated by Django.
+{% endcomment %}
+<script>
+    (function() {
+        if (window.__stxLoadErrors) return;
+        var q = window.__stxLoadErrors = [];
+        window.addEventListener("error", function(e) {
+            q.push({
+                type: "error",
+                target: e.target,
+                message: e.message,
+                filename: e.filename
+            });
+        }, true);
+        window.addEventListener("unhandledrejection", function(e) {
+            q.push({
+                type: "rejection",
+                reason: e.reason
+            });
+        });
+    })();
+</script>
+<template id="stx-load-error-strings"
+          data-message="{% trans 'Something on this page failed to load.' %}"
+          data-reload="{% trans 'Reload' %}"
+          data-dismiss="{% trans 'Dismiss' %}"
+          data-details="{% trans 'Details' %}"></template>

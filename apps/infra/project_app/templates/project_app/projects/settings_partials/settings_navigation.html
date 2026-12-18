@@ -1,3 +1,4 @@
+{% load i18n %}
 <!-- Settings Navigation Sidebar -->
 <nav class="settings-nav">
     <div class="settings-nav-section">
@@ -5,6 +6,7 @@
         <button type="button" class="settings-nav-item active" data-section="general">General</button>
         <button type="button" class="settings-nav-item" data-section="access">Access</button>
         <button type="button" class="settings-nav-item" data-section="collaborators">Collaborators</button>
+        <button type="button" class="settings-nav-item" data-section="guests">{% trans "Guests" %}</button>
     </div>
     <div class="settings-nav-section">
         <div class="settings-nav-title">Integrations</div>

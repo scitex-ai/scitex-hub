@@ -1,7 +1,5 @@
 """Account settings and integrations views."""
 
-import secrets
-
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -46,7 +44,14 @@ def handle_change_email(request):
 
     # Send verification code to new email
     from apps.infra.auth_app.models import EmailVerification
+    from apps.infra.auth_app.pending_signup import consume_resend_budget
     from apps.infra.project_app.services.email_service import EmailService
+
+    # The same per-address mail budget as the signup resend: this form sends
+    # mail on every submit.
+    if not consume_resend_budget(new_email):
+        messages.error(request, "Too many codes requested. Please wait and try again.")
+        return False
 
     # Store current email and pending new email in session
     request.session["pending_email_change"] = {
@@ -55,22 +60,25 @@ def handle_change_email(request):
         "user_id": request.user.id,
     }
 
-    # Generate and send OTP
-    otp_code = "".join([str(secrets.randbelow(10)) for _ in range(6)])
-    EmailVerification.objects.create(email=new_email, otp_code=otp_code)
-
-    try:
-        EmailService.send_verification_email(new_email, otp_code)
-        messages.success(
-            request,
-            f"Verification code sent to {new_email}. Please check your inbox.",
-        )
-        # Redirect to email verification page
-        request.session["email_change_redirect"] = True
-        return True
-    except Exception as e:
-        messages.error(request, f"Failed to send verification email: {str(e)}")
+    # Mint the code on THIS user's row for the target address: the verify
+    # endpoint looks the code up by (user, address) for an email change. This
+    # used to pass an ``otp_code`` field the model does not have and call a
+    # sender that does not exist, so the form failed for everyone.
+    verification = EmailVerification.objects.create(user=request.user, email=new_email)
+    success, _detail = EmailService.send_otp_email(
+        email=new_email,
+        otp_code=verification.code,
+        verification_type="email_change",
+    )
+    if not success:
+        messages.error(request, "We could not send the code. Please try again.")
         return False
+    messages.success(
+        request,
+        f"Verification code sent to {new_email}. Please check your inbox.",
+    )
+    request.session["email_change_redirect"] = True
+    return True
 
 
 def handle_change_password(request):

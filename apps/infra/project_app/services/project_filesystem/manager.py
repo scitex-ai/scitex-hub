@@ -10,7 +10,6 @@ Extracted from project_filesystem.py for better maintainability.
 
 import logging
 import os
-import shutil
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
@@ -92,6 +91,10 @@ class ProjectOpsManager(ProjectFilesystemManager):
                 project.directory_created = True
                 project.save()
                 return True, project_path
+
+            if use_template:
+                # A failed scaffold must not become a successful empty project.
+                return False, None
 
             if not self._ensure_directory(project_path):
                 return False, None
@@ -179,10 +182,12 @@ class ProjectOpsManager(ProjectFilesystemManager):
 
     def delete_project_directory(self, project: Project) -> bool:
         """Delete a project directory and all its contents."""
+        from apps.infra.project_app.services.filesystem.operations import (
+            remove_project_tree,
+        )
+
         try:
-            project_path = self.get_project_root_path(project)
-            if project_path and project_path.exists():
-                shutil.rmtree(project_path)
+            remove_project_tree(self._get_effective_base_path(project), project.slug)
             return True
         except Exception as e:
             logger.error(f"Error deleting project directory: {e}")
@@ -290,11 +295,13 @@ def get_project_filesystem_manager(user):
     # traverse the directory" into an uncaught PermissionError three frames
     # below the view — a bare 500 with no indication of what is wrong.
     #
-    # That is not hypothetical: enforce_data_dir_ownership() chowns
-    # /app/data/users/<username> to uid 100000+pk and chmods it 700. When that
-    # runs with enough privilege to succeed, the web process (a different uid)
-    # is locked out of the very directory it must manage, and every page
-    # touching the workspace 500s. Say so, with the numbers needed to fix it.
+    # That is not hypothetical: an earlier provisioning step chowned
+    # /app/data/users/<username> to uid 100000+pk with mode 700 whenever it ran
+    # with enough privilege. The web process (a different uid) was then locked
+    # out of the very directory it must manage, and every page touching the
+    # workspace returned 500. The hub no longer changes ownership
+    # (unix_user.ensure_user_data_dir), but directories labelled that way can
+    # still exist. Say so, with the numbers needed to fix it.
     try:
         workspace_missing = not manager.base_path.exists()
     except PermissionError as exc:
@@ -307,11 +314,12 @@ def get_project_filesystem_manager(user):
             f"Cannot access the workspace for user {user.username!r} at "
             f"{manager.base_path}: {exc.strerror}. This process runs as "
             f"uid {os.getuid()} and {owner_hint}. The directory exists but is "
-            f"not traversable by this process — most likely its ownership or "
-            f"mode was enforced for a different uid (see "
-            f"accounts_app.services.unix_user.enforce_data_dir_ownership, "
-            f"which sets owner 100000+user.pk and mode 700). Fix the ownership "
-            f"or the mode; creating the directory again will not help."
+            f"not traversable by this process — most likely it is owned by a "
+            f"different uid with a private mode (the hub must own its user "
+            f"data directories; see "
+            f"accounts_app.services.unix_user.ensure_user_data_dir). Fix the "
+            f"ownership or the mode on the host; creating the directory again "
+            f"will not help."
         ) from exc
 
     if workspace_missing:

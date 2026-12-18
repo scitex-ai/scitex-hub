@@ -62,6 +62,7 @@ MAX_MASKED_VIOLATIONS = 151
 
 _MASKED_COUNT_RE = re.compile(r"audit-all:\s*(\d+)\s+violation\(s\)\s+masked")
 
+
 # Documented deferrals. Every entry carries a written rationale and a
 # tracking campaign — per the rule that exemptions are taken one at a
 # time in a reviewable file, never with a blanket flag that silences the
@@ -147,17 +148,33 @@ def _masked_count_from_cli(repo):
     import sys
 
     proc = subprocess.run(
-        [sys.executable, "-m", "scitex_dev", "ecosystem", "audit-all",
-         "scitex-hub", "--path", str(repo)],
-        capture_output=True, text=True, timeout=600.0,
+        [
+            sys.executable,
+            "-m",
+            "scitex_dev",
+            "ecosystem",
+            "audit-all",
+            "scitex-hub",
+            "--path",
+            str(repo),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=600.0,
     )
     match = _CLI_MASKED_RE.search(proc.stdout + proc.stderr)
     return int(match.group(1)) if match else None
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def audit_masked_count():
-    """Run the audit ONCE for this module; yield the masked-violation count.
+    """Run the audit ONCE per test process; yield the masked-violation count.
+
+    Session scope, not module: under ``pytest -n --dist load`` a worker
+    interleaves other modules between this module's tests, which tears a
+    module fixture down and re-runs both audits for the second test. On CI
+    that second pass ran after the rest of the suite and took ~70 min (the
+    same CLI takes ~35 s locally), pushing the leg past its job timeout.
 
     ``audit_all_for_package`` raises AssertionError on any violation that
     matches no entry in ``SKIP_RULES``, so an unrecognized rule fails
@@ -258,7 +275,8 @@ def test_every_declared_deferral_states_a_reason():
     entries = yaml.safe_load(config.read_text())["audit"]["skip-rules"]
     # Act
     reasonless = [
-        entry for entry in entries
+        entry
+        for entry in entries
         if not isinstance(entry, dict) or not str(entry.get("reason", "")).strip()
     ]
     # Assert

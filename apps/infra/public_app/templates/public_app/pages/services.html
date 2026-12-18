@@ -101,7 +101,7 @@
                         {% else %}
                             {% for row in tier.rows %}
                                 <dt>{{ row.label|translate_dynamic }}</dt>
-                                <dd class="svc-plan-price">{{ row.price }}</dd>
+                                <dd class="svc-plan-price">{{ row.price }}{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "Coming soon" %}</span>{% endif %}</dd>
                             {% endfor %}
                         {% endif %}
                     </dl>
@@ -230,7 +230,7 @@
                             {% for row in group.rows %}
                             <tr>
                                 <td>{{ row.label|translate_dynamic }}</td>
-                                <td class="svc-price-cell">{{ row.price }}</td>
+                                <td class="svc-price-cell">{{ row.price }}{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "Coming soon" %}</span>{% endif %}</td>
                             </tr>
                             {% endfor %}
                         {% endfor %}

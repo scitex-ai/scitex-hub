@@ -114,6 +114,8 @@ async function initMermaidRenderer(): Promise<void> {
     D --> B
     C --> E[End]`;
   renderDiagram();
+  // Handlers attached: the load-error banner stops treating a press here as a dead click.
+  document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 }
 
 if (document.readyState === "loading") {

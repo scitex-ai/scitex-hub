@@ -19,6 +19,10 @@ import scitex_logging as slogging
 from apps.workspace.console_app.services.terminal_broker._pipeline_status import (
     PipelineStatus,
 )
+from apps.workspace.console_app.services.terminal_broker._start_intent import (
+    CLOSE_CODE_STOPPED,
+    ENVIRONMENT_STOPPED,
+)
 from apps.workspace.console_app.views.terminal.pty_children import (
     register_pty_child,
 )
@@ -29,6 +33,7 @@ from .decline import send_decline
 from .execution import (
     check_slurm_status,
     exec_slurm_shell,
+    require_base_container,
     select_container,
 )
 from .workspace import ensure_workspace
@@ -36,11 +41,31 @@ from .workspace import ensure_workspace
 logger = slogging.getLogger(__name__)
 
 
-async def _send_pipeline_failure(consumer, pipeline: PipelineStatus) -> None:
-    """Send pipeline diagnostic flowchart to the user's terminal."""
+async def _send_pipeline_failure(
+    consumer, pipeline: PipelineStatus, *, expected: bool = False
+) -> None:
+    """Send pipeline diagnostic flowchart to the user's terminal.
+
+    ``expected`` marks a known configuration state (e.g. no terminal image on
+    this server): it is logged at WARNING so it is not mailed to the admins
+    on every connection attempt. Real faults stay at ERROR.
+    """
     rendered = pipeline.render()
     await consumer.send(text_data=rendered)
-    logger.error(f"Pipeline failure: {pipeline.render_plain()}")
+    log = logger.warning if expected else logger.error
+    log(f"Pipeline failure: {pipeline.render_plain()}")
+
+
+async def _close_stopped(consumer) -> None:
+    """The workspace is stopped: say so and close with 4409 (no reconnect;
+    the page offers Start, the only way to start it again)."""
+    await consumer.send(
+        text_data=(
+            "\r\n\x1b[1;33mYour workspace is stopped. "
+            "Press Start to open a terminal.\x1b[0m\r\n"
+        )
+    )
+    await consumer.close(code=CLOSE_CODE_STOPPED)
 
 
 async def _wait_for_slurm_ready(consumer) -> bool:
@@ -130,14 +155,16 @@ async def spawn_via_broker(consumer):
         await send_decline(consumer, stage, exc, code=4010)
         return
 
+    # The broker session runs the base image (SLURM_CONTAINER_PATH below), so
+    # availability is decided by that image alone.
     try:
-        await asyncio.to_thread(select_container, user_data_dir, project_dir)
+        await asyncio.to_thread(require_base_container)
     except Exception as e:
         from .execution import ContainerNotFoundError
 
         if isinstance(e, ContainerNotFoundError):
-            pipeline.fail_stage("apptainer", str(e))
-            await _send_pipeline_failure(consumer, pipeline)
+            pipeline.fail_stage("apptainer", e.user_message)
+            await _send_pipeline_failure(consumer, pipeline, expected=True)
             await consumer.close(code=4003)
             return
         await send_decline(consumer, "container selection", e, code=4010)
@@ -178,6 +205,11 @@ async def spawn_via_broker(consumer):
         def on_session_state(msg: dict):
             import json
 
+            if msg.get("state") == ENVIRONMENT_STOPPED:
+                # Stopped (idle stop, Stop, Delete): close like a refused
+                # spawn, so every terminal shows Start instead of reconnecting.
+                asyncio.create_task(_close_stopped(consumer))
+                return
             payload = json.dumps(msg)
             asyncio.create_task(consumer.send(text_data=f"\x1b]9997;{payload}\x07"))
 
@@ -191,7 +223,17 @@ async def spawn_via_broker(consumer):
             project_slug=project_slug,
             tmux_session=consumer.screen_session,
             provider=getattr(consumer, "provider", ""),
+            start=getattr(consumer, "start_requested", False),
         )
+
+        if not session_id and (
+            getattr(consumer.broker_client, "_last_spawn_code", "")
+            == ENVIRONMENT_STOPPED
+        ):
+            # Not a failure: the workspace is stopped and only the user's
+            # Start may start it. The page shows Start (close code 4409).
+            await _close_stopped(consumer)
+            return
 
         if not session_id:
             broker_error = (
@@ -204,6 +246,8 @@ async def spawn_via_broker(consumer):
 
         pipeline.pass_stage("apptainer")
         pipeline.pass_stage("shell")
+        # The broker recorded the launch (the allocation's or the srun
+        # shell's WorkloadSession row); nothing more to write here.
         logger.info(f"Terminal session started via broker: {session_id}")
 
     except Exception as e:
@@ -270,7 +314,7 @@ async def spawn_direct(consumer):
         from .execution import ContainerNotFoundError
 
         if isinstance(e, ContainerNotFoundError):
-            await consumer.send(text_data=f"\x1b[1;31m❌ {e}\x1b[0m\r\n")
+            await consumer.send(text_data=f"\x1b[1;33m{e.user_message}\x1b[0m\r\n")
             await consumer.close(code=4003)
             return
         await send_decline(consumer, "container selection", e, code=4010)
@@ -287,6 +331,23 @@ async def spawn_direct(consumer):
             detail=f"computing resources unavailable ({slurm_status})",
         )
         return
+
+    # Record the srun job before forking it (the child execs immediately).
+    from apps.workspace.console_app.services.workload_sessions import (
+        begin_terminal_workload,
+    )
+
+    try:
+        row, tags = await asyncio.to_thread(
+            begin_terminal_workload,
+            username,
+            project_slug,
+            {"scitex.terminal_mode": "direct"},
+        )
+    except Exception as exc:
+        await send_decline(consumer, "workload recording", exc, code=4010)
+        return
+    consumer.workload_session_id = str(row.session_id)
 
     # Block signals during PTY fork to prevent "Interrupted system call"
     old_mask = signal.pthread_sigmask(
@@ -311,6 +372,7 @@ async def spawn_direct(consumer):
                     container_path,
                     project_slug,
                     screen_session=consumer.screen_session,
+                    tags=tags,
                 )
             except Exception as e:
                 import sys
@@ -347,7 +409,22 @@ async def _read_pty_direct(consumer):
     except Exception as e:
         logger.error(f"PTY read error: {e}")
     finally:
+        await _record_direct_ended(consumer)
         await consumer.close()
+
+
+async def _record_direct_ended(consumer):
+    """The PTY closed, so its srun job ended: close the WorkloadSession row."""
+    from apps.workspace.console_app.services.workload_sessions import (
+        mark_stopped_by_session,
+    )
+
+    try:
+        await asyncio.to_thread(
+            mark_stopped_by_session, getattr(consumer, "workload_session_id", None)
+        )
+    except Exception:
+        logger.exception("Could not record the end of a direct terminal job")
 
 
 # EOF

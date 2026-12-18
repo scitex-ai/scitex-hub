@@ -135,6 +135,57 @@ def _body_open_tag(body: str):
     return None
 
 
+#: Body classes the leaf stylesheets key on instead of ``body:has(...)``: a
+#: ``:has()`` anchored on <body> re-checks the whole document on every DOM
+#: change (a PDF.js text layer took 392 s instead of 1 s, 2026-12-06).
+LEAF_SHELL_CLASS = "stx-leaf-shell"  # platform-backdrop.css
+LEAF_HEADER_CLASS = "stx-leaf-host-header"  # leaf-host-chrome.css
+
+
+def _add_body_classes(body: str, classes: list[str]) -> str:
+    """Add ``classes`` to the real ``<body>`` tag's class attribute."""
+    body_open = _body_open_tag(body)
+    if not body_open or not classes:
+        return body
+    tag = body_open.group(0)
+    match = re.search(r"""(?<![\w-])class\s*=\s*(["'])(.*?)\1""", tag, re.S)
+    if match:
+        present = match.group(2).split()
+        merged = " ".join(present + [c for c in classes if c not in present])
+        new_tag = tag[: match.start(2)] + merged + tag[match.end(2):]
+    else:
+        new_tag = tag[:-1].rstrip("/").rstrip() + f' class="{" ".join(classes)}">'
+    return body[: body_open.start()] + new_tag + body[body_open.end():]
+
+
+def _share_action(request, body: str) -> str:
+    """Stamp the owner's Share target on <body> and load the action's script.
+
+    Owner-only, Writer and Live Paper only (``project_app.services.share_action``).
+    Anyone else's page is returned unchanged.
+    """
+    from html import escape
+
+    from apps.infra.project_app.services.share_action import leaf_share_url
+
+    href = leaf_share_url(request)
+    body_open = _body_open_tag(body)
+    if not href or body_open is None or "data-stx-share-url" in body_open.group():
+        return body
+    tag = body_open.group(0)
+    tag = tag[:-1] + f' data-stx-share-url="{escape(href, quote=True)}">'
+    body = body[: body_open.start()] + tag + body[body_open.end():]
+    try:
+        from django.template.loader import render_to_string
+
+        script = render_to_string("global_base_partials/leaf_share_action.html")
+    except Exception:
+        logger.exception("[site-content-frame] share script failed for %s", request.path)
+        return body
+    end = body.rfind("</body>")
+    return body[:end] + script + body[end:] if end != -1 else body + script
+
+
 def inject_frame_stylesheet(request, response) -> None:
     """Give a standalone leaf page the hub frame, header and themed ground."""
     from ._api_docs_metadata import inject_api_docs_metadata
@@ -167,10 +218,15 @@ def inject_frame_stylesheet(request, response) -> None:
     body = body[:head_end] + link + body[head_end:]
     body = _hub_favicon(request, body)
     header = _leaf_header(request, body)
+    classes = [LEAF_SHELL_CLASS]
+    if header or 'class="global-header"' in body:
+        classes.append(LEAF_HEADER_CLASS)
+    body = _add_body_classes(body, classes)
     if header:
         body_open = _body_open_tag(body)
         if body_open:
             body = body[: body_open.end()] + header + body[body_open.end():]
+    body = _share_action(request, body)
     data = body.encode(charset)
     response.content = data
     if response.get("Content-Length") is not None:

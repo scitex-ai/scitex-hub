@@ -122,6 +122,13 @@ ssh_keys/**
 # `docker inspect` showed NO bind mount there, so it is baked into the layer.
 .worktrees/
 
+# Local, untracked state (logs, rollbacks, security reports, grant material).
+# Containers only BIND-MOUNT GITIGNORED/logs at runtime; no image needs it.
+# Sending it also breaks the build: a root-owned 0700 directory under
+# GITIGNORED/logs/ made the dev build fail with "error from sender: open ...:
+# permission denied" (2026-12-03).
+GITIGNORED/
+
 # Nested copies of the anchored rules above.
 #
 # .dockerignore patterns are CONTEXT-ROOT-ANCHORED: `node_modules/` matches

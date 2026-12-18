@@ -25,7 +25,7 @@ def test_clearance_adds_no_layout_space():
     css = _css(str(CSS))
     # Pseudo-elements are real layout children, including inside a flex frame.
     rules = re.findall(
-        r"body:has\([^)]*nav\.site-dock[^)]*\)([^{]*)\{([^}]*)\}", css
+        r"([^{}]*html\.stx-site-dock[^{]*)\{([^}]*)\}", css
     )
     observation = [
         (

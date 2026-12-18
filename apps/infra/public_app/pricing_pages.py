@@ -27,6 +27,15 @@ __all__ = [
 ]
 
 
+def _free_egress_gb():
+    from .pricing import FREE_PLAN_ROW_ID
+
+    row = next(
+        r for r in load_pricing()["published_prices"] if r["id"] == FREE_PLAN_ROW_ID
+    )
+    return row["attributes"]["included_egress"]["amount"]
+
+
 def rate_card() -> dict[str, Any]:
     """The metered rates (storage tiers, network, compute), formatted.
 
@@ -54,12 +63,16 @@ def rate_card() -> dict[str, Any]:
         {"label": _("Internet ingress"), "price": _("Free")},
         {"label": _("Transfer inside SciTeX infrastructure"), "price": _("Free")},
         {
-            "label": _("Internet egress included per paid billing cycle"),
-            "price": f"{net['included_egress_gb']} GB",
+            # The Free row's allowance: SciTeX Cloud is one free plan plus
+            # prepaid credits (settings.CLOUD_PLAN); the paid-plan figure in
+            # rate_card.network is not offered.
+            "label": _("Internet egress included per month"),
+            "price": f"{_free_egress_gb()} GB",
         },
         {
             "label": _("Egress above included amount"),
-            "price": _("%(price)s / GB") % {"price": format_usd(net["egress_over_amount"])},
+            "price": _("%(price)s / GB")
+            % {"price": format_usd(net["egress_over_amount"])},
         },
     ]
     comp = card["compute"]
@@ -81,11 +94,17 @@ def rate_card() -> dict[str, Any]:
     ]
     compute = {
         "coming_soon": bool(comp.get("coming_soon")),
-        "credit_line": _("1 Compute Credit = %(price)s of metered SciTeX compute usage.")
+        "credit_line": _(
+            "1 Compute Credit = %(price)s of metered SciTeX compute usage."
+        )
         % {"price": format_usd(1)},
-        "cpu_unit_line": _("1 CPU Unit = 1 vCPU + 4 GiB RAM, at %(price)s per CPU Unit-hour.")
+        "cpu_unit_line": _(
+            "1 CPU Unit = 1 vCPU + 4 GiB RAM, at %(price)s per CPU Unit-hour."
+        )
         % {"price": format_usd(rate)},
-        "memory_line": _("Additional memory beyond the standard ratio: %(price)s / GiB-hour.")
+        "memory_line": _(
+            "Additional memory beyond the standard ratio: %(price)s / GiB-hour."
+        )
         % {"price": format_usd(comp["memory_addon_rate"])},
         "gpu_line": _(
             "GPU is billed by GPU model-hour; standard host CPU/RAM for normal GPU use is included."

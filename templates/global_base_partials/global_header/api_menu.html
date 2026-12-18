@@ -1,0 +1,33 @@
+{% load i18n static %}
+{% comment %}
+  The header's "API" control: the operations usable on this page, read from
+  the SDK API catalogue (apps.infra.public_app.services.api_catalog). Each row
+  links to its own docs page (/docs/api/<dist>/<operation>/), which carries the curl /
+  Python / CLI / MCP examples. Nothing renders for a page without operations.
+  A native <details>: it opens and closes without JavaScript.
+{% endcomment %}
+{% if api_entries %}
+    <link rel="stylesheet" href="{% static 'shared/css/components/header-api-menu.css' %}" />
+    <details class="header-api-menu" data-header-api-menu>
+        <summary class="header-api-menu-toggle"
+                 title="{% trans 'API for this page' %}"
+                 aria-label="{% blocktrans count n=api_entries|length %}API for this page: {{ n }} operation{% plural %}API for this page: {{ n }} operations{% endblocktrans %}">API</summary>
+        <div class="header-api-menu-panel" role="region" aria-label="{% trans 'API for this page' %}">
+            <ul class="header-api-menu-list">
+                {% for op in api_entries %}
+                    <li>
+                        <a class="header-api-menu-item" href="{{ op.docs_path }}" data-operation-id="{{ op.operation_id }}">
+                            <span class="header-api-menu-line">
+                                <span class="api-method api-method--{{ op.method|lower }}">{{ op.method }}</span>
+                                <code class="header-api-menu-path">{{ op.path }}</code>
+                            </span>
+                            <span class="header-api-menu-summary">{{ op.summary|default:op.operation_id }}</span>
+                            <span class="header-api-menu-auth">{% if op.auth.public %}{% trans "No key needed" %}{% else %}{{ op.auth.scope }}{% endif %}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            <a class="header-api-menu-all" href="{{ api_docs_root }}">{% trans "All operations" %}</a>
+        </div>
+    </details>
+{% endif %}

@@ -1,28 +1,61 @@
-# Floating Chat panel lifecycle
+# Agent panel lifecycle
 
-The shared dock initializes Chat lazily. Opening the panel sets the iframe to
-`embedUrl(current pathname, document title, effective theme)` from `chat-float.ts`.
-The URL remains the canonical `/chat/?embed=1` route; panel geometry/maximization
-does not navigate it. Closing, minimizing or Escape discards the frame; reopening
-loads fresh canonical Chat instead of a stale nested settings document. Restoring
-a remembered open panel also assigns the URL.
+One place for the agent on every page. The dock's Chat button and the edge
+launcher open the same panel; it is an iframe of the canonical
+`/chat/?embed=1` route, given the page under it as
+`embedUrl(current pathname, document title, effective theme)` (`chat-float.ts`).
 
-Parent navigation remains narrowly authenticated by `embed-navigation.ts`: the
-message must come from the current iframe window and same origin, use the typed
-navigation command and target the allowed AI-provider settings path. The panel
-closes and clears maximization before navigating, duplicate commands coalesce,
-and `pageshow` releases the guard after Back/Cancel. Loading Chat does not send a
-message, run an agent or alter the user's global theme preference.
+## Where it sits
 
-Regression coverage is in
-`tests/ts/shared/components/site-dock-chat-panel-navigation.test.ts`; run with the
-existing dock suite:
+| Viewport | Form | Size |
+|---|---|---|
+| 1024px and wider | Side panel on the right. The page is narrowed by the panel's width; nothing of the page sits under it. | 380px by default, 320 to 720px by dragging the left edge (arrow keys on the edge; double-click resets). The page always keeps 560px. |
+| Narrower | Bottom sheet. | Peek (about 30% of the height: the composer) or tall (86%). The header's arrow switches; dragging the header up or down does the same, and down from peek dismisses. |
+
+Collapsed, the panel is a small launcher on the right edge; one press restores
+it. Sizes and the page-name rule are pure functions in
+`_site-dock/agent-panel-state.ts`; the DOM controller is
+`_site-dock/chat-panel.ts`.
+
+The side panel narrows the page through `html.stx-agent-side` and
+`--stx-agent-panel-width`: the body gets a right margin and
+`--site-content-max-width` (the centred content frame) is set to the width that
+is left. On a sheet, `html.stx-agent-sheet` lifts the bottom-docked dock above
+the peeking sheet and hides it under the tall one.
+
+## What is remembered
+
+`localStorage["stx-agent-panel"]` holds `{open, width, sheet}` per browser, so
+the panel is as the user left it on the next page and the next visit. No server
+model is involved.
+
+## The frame
+
+- Opening sets the frame URL lazily. A remembered open panel assigns it on load.
+- **Minimize, Escape and the Chat button collapse**: the frame is kept, so the
+  conversation is still there when the launcher restores the panel.
+- **Close discards the frame**; reopening loads fresh canonical Chat.
+- A kept frame is replaced on reopen when it no longer shows Chat for the page
+  under the panel (it left `/chat/`, or the page's path changed).
+
+The header names the page (`pageName(document.title)`: the title's first two
+parts without the site name or an environment tag), never just "Chat".
+
+## Parent navigation
+
+Unchanged: `embed-navigation.ts` accepts a navigation request only from the
+current iframe window, same origin, with the typed command and an allowed
+target. The panel closes and discards its frame before navigating, duplicate
+commands coalesce, and `pageshow` releases the guard after Back/Cancel. Loading
+Chat does not send a message, run an agent or alter the user's theme preference.
+
+## Tests
 
 ```sh
 node_modules/.bin/vitest run --configLoader runner tests/ts/shared/components/site-dock-*.test.ts
 ```
 
-These tests exercise the actual DOM controller, real iframe elements and URL
-helpers, with the navigation callback as the boundary instead of navigating the
-test runner. They cover lazy context/theme URLs, remembered-open restoration,
-close/minimize/Escape, trusted navigation and rejected untrusted commands.
+`site-dock-agent-panel-state.test.ts` covers the remembered state, sizes and
+page names; `site-dock-chat-panel-navigation.test.ts` drives the real DOM
+controller (side panel, sheet, collapse/restore, remembered state, trusted and
+rejected navigation) with the navigation callback as the boundary.
