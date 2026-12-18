@@ -94,6 +94,19 @@
     submitButton.disabled = !enabled;
   }
 
+  function showUncheckedName(message?: string): void {
+    // The creation endpoint still validates the name. Never show a green
+    // checkmark for a failed lookup.
+    setNameAvailable(true);
+    if (availabilityDiv) availabilityDiv.hidden = false;
+    if (availabilityIcon) availabilityIcon.textContent = "⚠ ";
+    if (availabilityMessage) {
+      availabilityMessage.dataset.state = "warning";
+      availabilityMessage.textContent = message || availabilityMessage.dataset.unchecked ||
+        "Could not verify this name. It will be checked when you create the project.";
+    }
+  }
+
   // Prevent form submission if name is not available
   form?.addEventListener("submit", function (e: Event) {
     // One creation per page: a second submit (double click, Enter) would
@@ -105,7 +118,7 @@
     const name = nameInput?.value.trim();
     if (!name) {
       e.preventDefault();
-      alert("Please enter a project name");
+      nameInput?.focus();
       return;
     }
     // Enforce _app suffix for app projects
@@ -118,9 +131,7 @@
       !(name.endsWith("_app") || name.endsWith("-app"))
     ) {
       e.preventDefault();
-      alert(
-        'App project names must end with "_app" or "-app" suffix (e.g. my_awesome_app or my-awesome-app)',
-      );
+      nameInput?.focus();
       return;
     }
     if (form?.dataset.missingCredentials === "true") {
@@ -129,9 +140,7 @@
     }
     if (!isNameAvailable) {
       e.preventDefault();
-      alert(
-        "Please choose an available project name. The current name is already taken or invalid.",
-      );
+      nameInput?.focus();
       return;
     }
     showCreationProgress();
@@ -249,7 +258,7 @@
       if (availabilityIcon) availabilityIcon.innerHTML = warnIcon;
       if (availabilityMessage) {
         availabilityMessage.textContent =
-          ' App names must end with "_app" or "-app" (e.g. my_awesome_app or my-awesome-app)';
+          availabilityMessage.dataset.suffix || "App names must end with _app or -app.";
         availabilityMessage.dataset.state = "warning";
       }
       return;
@@ -259,7 +268,7 @@
     if (availabilityDiv) availabilityDiv.hidden = false;
     if (availabilityIcon) availabilityIcon.textContent = "⏳";
     if (availabilityMessage) {
-      availabilityMessage.textContent = " Checking availability...";
+      availabilityMessage.textContent = availabilityMessage.dataset.checking || "Checking availability...";
       availabilityMessage.dataset.state = "checking";
     }
 
@@ -273,10 +282,19 @@
         const response = await fetch(
           `/api/project/check-name/?name=${encodeURIComponent(name)}&project_type=${encodeURIComponent(projectType)}`,
         );
+        if (!response.ok) throw new Error("Name check failed");
         const data = await response.json();
         if (revision !== nameRevision || isSubmitting) return;
 
-        setNameAvailable(data.available === true);
+        if (typeof data?.available !== "boolean" || typeof data.message !== "string") {
+          showUncheckedName();
+          return;
+        }
+        if (data.available && data.unchecked) {
+          showUncheckedName(data.message);
+          return;
+        }
+        setNameAvailable(data.available);
         if (isNameAvailable) {
           const checkIcon =
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16"><path fill="#28a745" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
@@ -295,14 +313,9 @@
             availabilityMessage.dataset.state = "taken";
           }
         }
-      } catch (error) {
+      } catch {
         if (revision !== nameRevision || isSubmitting) return;
-        console.error("Error checking name availability:", error);
-        if (availabilityDiv) availabilityDiv.hidden = true;
-        // Graceful degradation: allow submission when API is unreachable
-        // Server-side validation will catch issues on POST
-        if (availabilityMessage) availabilityMessage.textContent = "";
-        setNameAvailable(true);
+        showUncheckedName();
       }
     }, 500);
   });

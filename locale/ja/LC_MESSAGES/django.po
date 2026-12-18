@@ -13300,3 +13300,49 @@ msgstr "このターミナルは %(running)s で動いています。"
 #: templates/tools/scitex_cv_recipe.html
 msgid "Use the last preview settings on a local file. The original stays unchanged."
 msgstr "直前のプレビュー設定を手元のファイルに適用します。元の画像は変更しません。"
+
+msgid "Project name is required"
+msgstr "プロジェクト名を入力してください。"
+
+msgid "Project name cannot be empty."
+msgstr "プロジェクト名を入力してください。"
+
+msgid "Project name must be 100 characters or fewer."
+msgstr "プロジェクト名は100文字以内で入力してください。"
+
+msgid "Project name can only contain letters, numbers, hyphens (-), underscores (_) and periods (.), like a GitHub repository name; no spaces or commas. Put a readable title in the title field."
+msgstr "名前には半角英数字と「-」「_」「.」を使えます。空白はハイフンに置き換えてください。"
+
+msgid "Project name cannot start with a period or a hyphen."
+msgstr "名前の先頭に「.」や「-」は使えません。"
+
+#, python-format
+msgid "'%(name)s' is reserved. Choose another project name."
+msgstr "「%(name)s」は予約語です。別の名前を入力してください。"
+
+msgid "Project name cannot end with .git, .wiki, .rss, .atom."
+msgstr "名前の末尾に .git、.wiki、.rss、.atom は使えません。"
+
+#, python-format
+msgid "You already have a project named \"%(name)s\""
+msgstr "「%(name)s」は使用済みです。別の名前を入力してください。"
+
+#, python-format
+msgid "Repository \"%(name)s\" already exists in Gitea. If this is an old project, please contact support to clean it up."
+msgstr "「%(name)s」は既にGiteaで使われています。以前のプロジェクトの削除はサポートにご相談ください。"
+
+#, python-format
+msgid "\"%(name)s\" is available"
+msgstr "「%(name)s」は使用できます。"
+
+msgid "Files left by an earlier unfinished attempt will be moved aside when you create it."
+msgstr "作成時に、前回の未完了の作業で残ったファイルを別の場所に移します。"
+
+msgid "Checking availability..."
+msgstr "名前を確認しています…"
+
+msgid "Could not verify this name. It will be checked when you create the project."
+msgstr "名前を確認できませんでした。作成時にもう一度確認します。"
+
+msgid "App names must end with _app or -app."
+msgstr "アプリ名の末尾に _app または -app を付けてください。"

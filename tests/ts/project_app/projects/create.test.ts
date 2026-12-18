@@ -150,6 +150,25 @@ describe("project name feedback", () => {
     expect(submit(form).defaultPrevented).toBe(true);
   });
 
+  it.each(["offline", "server", "partial"])("shows a warning for %s checks", async (mode) => {
+    const message = document.querySelector<HTMLElement>("#availability-message")!;
+    message.dataset.unchecked = "未確認";
+    const fetch = vi.fn();
+    if (mode === "offline") fetch.mockRejectedValue(new Error("offline"));
+    else if (mode === "server") fetch.mockResolvedValue(Response.json({}, { status: 503 }));
+    else fetch.mockResolvedValue(Response.json({
+      available: true, unchecked: true, message: "未確認。残ったファイルを移動します。",
+    }));
+    vi.stubGlobal("fetch", fetch);
+    await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+    await vi.advanceTimersByTimeAsync(510);
+    expect(message.dataset.state).toBe("warning");
+    expect(message.textContent).toContain("未確認");
+    if (mode === "partial") expect(message.textContent).toContain("ファイル");
+    expect(document.querySelector("button")!.disabled).toBe(false);
+    expect(document.querySelector("#name")!.hasAttribute("aria-invalid")).toBe(false);
+  });
+
   it.each(["available", "offline"])("ignores an older %s result after a rejection", async (result) => {
     let finish!: (value: Response) => void;
     let fail!: (error: Error) => void;

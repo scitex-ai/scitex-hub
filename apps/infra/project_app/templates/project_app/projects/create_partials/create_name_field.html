@@ -19,7 +19,10 @@
     <div role="status" aria-atomic="true">
         <div id="name-availability" hidden>
             <span id="availability-icon" aria-hidden="true"></span>
-            <span id="availability-message"></span>
+            <span id="availability-message"
+                  data-checking="{% trans 'Checking availability...' %}"
+                  data-unchecked="{% trans 'Could not verify this name. It will be checked when you create the project.' %}"
+                  data-suffix="{% trans 'App names must end with _app or -app.' %}"></span>
         </div>
     </div>
     <div id="project-name-help" class="help-text">{% trans "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number." %}</div>
