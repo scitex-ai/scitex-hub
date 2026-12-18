@@ -237,140 +237,67 @@ class TestMonitorView(TemplateView):
         ]
 
     def _test_stats_api(self, base_url: str) -> list[TestResult]:
-        """Test Stats API endpoints."""
-        return [
-            self._run_test(
-                "Stats plot (GET)",
-                f"{base_url}/api/stats/plot/?test_name=ttest_ind"
-                "&data=1,2,3,4,5&data2=2,3,4,5,6",
-                expected_status=200,
-                preview_url="/api/stats/plot/?test_name=ttest_ind"
-                "&data=1,2,3,4,5&data2=2,3,4,5,6",
-            ),
-            self._run_test(
-                "Stats calculate (POST)",
-                f"{base_url}/api/stats/calculate/",
-                method="POST",
-                json_data={
-                    "test_name": "ttest_ind",
-                    "data": [1, 2, 3, 4, 5],
-                    "data2": [2, 3, 4, 5, 6],
-                },
-                expected_status=200,
-            ),
-            self._run_test(
-                "Stats describe (POST)",
-                f"{base_url}/api/stats/describe/",
-                method="POST",
-                json_data={"data": [1, 2, 3, 4, 5]},
-                expected_status=200,
-            ),
-            self._run_test(
-                "Stats recommend (POST)",
-                f"{base_url}/api/stats/recommend/",
-                method="POST",
-                json_data={"n_groups": 2},
-                expected_status=200,
-            ),
-            self._run_test(
+        """Test the Stats API (API contract v1, anonymous calls allowed)."""
+        v1 = f"{base_url}/api/v1/stats"
+        two_groups = {"data": [1, 2, 3, 4, 5], "data2": [2, 3, 4, 5, 6]}
+        posts = [
+            ("Stats test run (POST)", "tests/ttest_ind/run", two_groups),
+            ("Stats descriptives (POST)", "descriptives/run", {"data": [1, 2, 3]}),
+            ("Stats recommend (POST)", "tests/recommend", {"n_groups": 2}),
+            (
                 "Stats effect size (POST)",
-                f"{base_url}/api/stats/effect-size/",
-                method="POST",
-                json_data={
-                    "measure": "cohens_d",
-                    "group1": [1, 2, 3, 4, 5],
-                    "group2": [3, 4, 5, 6, 7],
-                },
-                expected_status=200,
+                "effect-sizes/run",
+                {**two_groups, "measure": "cohens_d"},
             ),
-            self._run_test(
-                "Stats power (POST)",
-                f"{base_url}/api/stats/power/",
-                method="POST",
-                json_data={"effect_size": 0.5},
-                expected_status=200,
-            ),
-            self._run_test(
-                "Stats correct (POST)",
-                f"{base_url}/api/stats/correct/",
-                method="POST",
-                json_data={
-                    "method": "bonferroni",
-                    "pvalues": [0.01, 0.04, 0.03],
-                },
-                expected_status=200,
-            ),
-            self._run_test(
-                "Stats flowchart (GET)",
-                f"{base_url}/api/stats/flowchart/",
-                expected_status=200,
+            ("Stats power (POST)", "power-analyses/run", {"effect_size": 0.5}),
+            (
+                "Stats corrections (POST)",
+                "corrections/run",
+                {"method": "bonferroni", "pvalues": [0.01, 0.04, 0.03]},
             ),
         ]
-
-    def _test_plot_api(self, base_url: str) -> list[TestResult]:
-        """Test Plot API endpoints."""
-        plot_tests = [
-            ("Plot line (GET)", "kind=line&x=1,2,3,4,5&y=1,4,9,16,25"),
-            ("Plot scatter (GET)", "kind=scatter&x=1,2,3&y=5,3,4"),
-            ("Plot bar (GET)", "kind=bar&x=A,B,C&y=10,20,30"),
-            ("Plot histogram (GET)", "kind=hist&data=1,2,2,3,3,3,4,4,5"),
-            (
-                "Plot violin (GET)",
-                "kind=violin&data=1,2,3,4,5&data2=3,4,5,6,7",
-            ),
-            ("Plot pie (GET)", "kind=pie&data=30,50,20&labels=A,B,C"),
-            (
-                "Plot heatmap (GET)",
-                "kind=heatmap&data=1,2,3,4,5,6,7,8,9&nrows=3&ncols=3",
-            ),
-            (
-                "Plot errorbar (GET)",
-                "kind=errorbar&x=1,2,3&y=10,20,15&yerr=2,3,1",
-            ),
+        results = [
+            self._run_test("Stats test list (GET)", f"{v1}/tests", expected_status=200)
         ]
-
-        results = []
-        for name, qs in plot_tests:
+        for name, path, body in posts:
             results.append(
                 self._run_test(
                     name,
-                    f"{base_url}/api/plot/?{qs}",
+                    f"{v1}/{path}",
+                    method="POST",
+                    json_data=body,
                     expected_status=200,
-                    preview_url=f"/api/plot/?{qs}",
                 )
             )
-
-        # POST test
-        results.append(
-            self._run_test(
-                "Plot POST (JSON spec)",
-                f"{base_url}/api/plot/",
-                method="POST",
-                json_data={
-                    "figure": {"width_mm": 80, "height_mm": 60},
-                    "plots": [
-                        {"type": "line", "x": [1, 2, 3], "y": [1, 4, 9]},
-                    ],
-                },
-                expected_status=200,
-            )
-        )
-        # Error cases
-        results.append(
-            self._run_test(
-                "Plot missing kind (400)",
-                f"{base_url}/api/plot/",
-                expected_status=400,
-            )
-        )
-        results.append(
-            self._run_test(
-                "Plot invalid kind (400)",
-                f"{base_url}/api/plot/?kind=invalid",
-                expected_status=400,
-            )
-        )
         return results
+
+    def _test_plot_api(self, base_url: str) -> list[TestResult]:
+        """Test figure rendering (API contract v1, anonymous calls allowed)."""
+        url = f"{base_url}/api/v1/figrecipe/figures/render"
+        line = {"type": "line", "x": [1, 2, 3], "y": [1, 4, 9]}
+        return [
+            self._run_test(
+                "Figure render PNG (POST)",
+                url,
+                method="POST",
+                json_data={"spec": {"plots": [line]}, "format": "png", "dpi": 100},
+                expected_status=200,
+            ),
+            self._run_test(
+                "Figure render SVG (POST)",
+                url,
+                method="POST",
+                json_data={"spec": {"plots": [line]}, "format": "svg"},
+                expected_status=200,
+            ),
+            self._run_test(
+                "Figure render unknown plot type (400)",
+                url,
+                method="POST",
+                json_data={"spec": {"plots": [{"type": "invalid"}]}},
+                expected_status=400,
+            ),
+        ]
 
     def _test_auth_api(self, base_url: str) -> list[TestResult]:
         """Test Auth API endpoints."""
