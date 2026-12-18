@@ -107,6 +107,9 @@ BAKED_ENV_FILES = (
 # Paths that must keep reaching the image, so "excluded" cannot be free.
 CONTROL_INCLUDED_PATHS = (
     "manage.py",
+    ".scitex/dev/config.yaml",
+    ".scitex/dev/cli-audit-dict.yaml",
+    "src/scitex_hub/_cli_audit_dict.yaml",
     "apps/infra/public_app/views/pages_data.py",
     "deployment/docker/common/scripts/entrypoint-prod.sh",
 )
@@ -337,6 +340,30 @@ def test_nested_env_files_are_excluded_from_the_build_context(matcher, path):
     )
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "GITIGNORED",
+        "GITIGNORED/logs/fig-preview-rollback-a9e575e4/x.log",
+        "GITIGNORED/security/report.md",
+    ],
+)
+def test_local_gitignored_state_is_excluded_from_the_build_context(matcher, path):
+    """Untracked local state is bind-mounted at runtime, never built in."""
+    # Arrange
+    reason = "a root-owned 0700 dir under GITIGNORED/logs failed the dev build"
+
+    # Act
+    excluded = matcher.is_excluded(path)
+
+    # Assert
+    assert excluded, (
+        f"{path} still reaches the build context ({reason}: 'error from "
+        "sender: open ...: permission denied', 2026-12-03). Containers only "
+        "bind-mount GITIGNORED/logs; add 'GITIGNORED/' to .dockerignore."
+    )
+
+
 @pytest.mark.parametrize("path", LIVE_LANDING_DEMOS)
 def test_live_landing_demo_videos_are_still_included(matcher, path):
     """The positive control — and the outage this file exists to prevent."""
@@ -392,6 +419,27 @@ def test_root_node_modules_stays_excluded_so_the_image_keeps_its_linux_build(
         "a host-built (macOS/WSL) tree would overwrite the image's "
         "linux-built one and break the startup Vite build."
     )
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".scitex/hub/runtime/ssh/ssh_host_rsa_key",
+        ".scitex/hub/runtime/ssh/.ssh-host-key-fixture",
+        "nested/.scitex/hub/runtime/ssh/ssh_host_rsa_key",
+        "custom/ssh_host_rsa_key",
+        "custom/.ssh-host-key-fixture",
+        "ssh_host_rsa_key",
+        ".ssh-host-key-fixture",
+        "src/scitex_hub/_sphinx_html/_static/ssh_host_rsa_key",
+    ],
+)
+def test_private_host_identities_are_excluded_from_image_context(matcher, path):
+    # Arrange
+    # Act
+    excluded = matcher.is_excluded(path)
+    # Assert
+    assert excluded, f"Server identity must not enter a Docker build context: {path}"
 
 
 # EOF

@@ -1,0 +1,16 @@
+# -*- coding: utf-8 -*-
+# File: config/settings/settings_projects.py
+"""Project-level deployment switches (star-imported by settings_shared)."""
+
+from config._env import getenv_with_legacy_alias as _getenv_alias
+
+# ── Project "Reset to initial state" (development aid) ──────────────────
+# Operator, 2026-12-17: while developing, one button returns a project to its
+# initial commit (as a NEW commit: history is kept), removes untracked app
+# outputs and starts a fresh AI-pane conversation, so each check starts clean.
+# OFF by default, so production never offers it; owner/staff only. Turn it on
+# for a development deployment with SCITEX_HUB_PROJECT_RESET_ENABLED=true.
+# See apps/infra/project_app/services/project_reset.py.
+SCITEX_HUB_PROJECT_RESET_ENABLED = (
+    _getenv_alias("SCITEX_HUB_PROJECT_RESET_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")

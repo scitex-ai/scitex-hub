@@ -8,7 +8,27 @@ comments on each entry.
 """
 
 MIDDLEWARE = [
+    # Plain-HTTP visitors (edge scheme "http") are redirected to https before
+    # anything else runs. Internal callers carry no edge header and pass.
+    "config.security_headers.EdgeHttpsRedirectMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Error answers (status >= 400) never show absolute server paths: a path
+    # inside a user's project becomes project-relative, any other keeps only
+    # its file name; the full text is logged. Outermost after the security
+    # middleware, so it sees every error answer, including the pages built
+    # below. See config/error_path_sanitiser.py.
+    "config.error_path_sanitiser.ErrorPathSanitiserMiddleware",
+    # Exposes the current request to the error store's logging handler, so
+    # any ERROR logged during the view is stored with method, path (no query
+    # string), user id and app. Early, so it wraps every later middleware.
+    "apps.infra.errors_app.middleware.ErrorContextMiddleware",
+    # With DEBUG on (the dev server, which outside users reach) visitors get
+    # the hub's 500/404 pages, never Django's traceback or URL listing. Early,
+    # so every later middleware and view is covered. See
+    # config/plain_error_pages.py.
+    "config.plain_error_pages.PlainErrorPagesMiddleware",
+    # CSP (report-only by default) + Permissions-Policy on every response.
+    "config.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     # i18n rails (F: tokushoho/commerce pages). Locale resolution must sit
@@ -28,6 +48,13 @@ MIDDLEWARE = [
     # touching any view. See apps/infra/accounts_app/middleware.py.
     "apps.infra.accounts_app.middleware.JWTBearerToSessionMiddleware",
     "apps.infra.project_app.middleware.OnSiteAuthMiddleware",
+    # Staff two-factor gate (apps/infra/auth_app/mfa_policy.py). FIRST gate after
+    # the authentication sources, ahead of the signup funnel and every
+    # staff-only surface: a staff browser session without an enrolled TOTP
+    # device goes to enrolment, one that has not entered a code this session
+    # goes to MFA re-authentication. Non-staff and non-session (bearer)
+    # identities pass through untouched.
+    "apps.infra.auth_app.mfa_policy.StaffMFAMiddleware",
     # The signup funnel's product gate (PR #934 review, blocker 1). Must sit
     # AFTER every authentication source so request.user is final: a
     # verified-but-unpaid account may reach its own settings, the payment step
@@ -35,11 +62,34 @@ MIDDLEWARE = [
     # apps/infra/accounts_app/middleware.OnboardingGateMiddleware.
     "apps.infra.accounts_app.middleware.OnboardingGateMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    # Admin URLs answer 404 unless request.user is active staff (and inside
+    # ADMIN_ALLOWED_NETWORKS when set), and 403 to staff whose SESSION has not
+    # completed MFA (allauth's authentication record). After every
+    # authentication source.
+    "config.security_headers.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Guest accounts (one invited project, no compute/billing/keys/terminal):
+    # a fail-closed allowlist plus per-request audit and lazy expiry. After
+    # every authentication source so request.user is final,
+    # and before any project-session or app middleware does work for it. See
+    # apps/infra/project_app/services/guest_access.py.
+    "apps.infra.project_app.middleware_guest.GuestAccessMiddleware",
     "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
+    # App pages of a project whose creation is still running answer a short
+    # self-reloading "Preparing your project" page instead of a half-made
+    # workspace. After Authentication (needs the final request.user).
+    "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
+    # A renamed project's old URL (/<owner>/<old-slug>/...) redirects to its
+    # current one instead of 404, for viewers who may see it. Looks only at
+    # 404 answers. After Authentication (can_view needs request.user).
+    "apps.infra.project_app.middleware_slug_redirect.ProjectSlugRedirectMiddleware",
     # Desktop 90% content frame for leaf apps that render scitex-ui's own shell.
     "apps.infra.workspace_app.middleware_site_content_frame.SiteContentFrameMiddleware",
+    # Per-app visibility: a restricted app (its manifest, or an admin-set
+    # AppAudience record) answers 404 to anyone outside its audience. Before
+    # the mount guard so a non-member gets no login redirect and no 403.
+    "apps.workspace.apps_app.services.app_audience.AppAudienceMiddleware",
     # Generic mount-policy guard for plugin apps (scitex.apps): enforces each
     # leaf's own manifest mount_policy (audience, tenancy, query-seam
     # discard, write allowlist + CSRF re-arm) with zero app-specific code.
@@ -54,4 +104,12 @@ MIDDLEWARE = [
     # SCITEX_UI_ELEMENT_INSPECTOR is on (see settings_shared.py).
     # Async-capable as of scitex-ui 0.6.1 — do not downgrade below that pin.
     "scitex_ui.middleware.ElementInspectorMiddleware",
+    # API contract v1, API-H003: legacy public API routes answer as before and
+    # also carry Deprecation / Sunset / Link headers pointing at their v1
+    # successor (families in config/api_surface.py LEGACY_DEPRECATIONS).
+    "scitex_sdk.app.api_deprecation.LegacyApiDeprecationMiddleware",
+    # Every /api/v1/ answer is `Cache-Control: no-store` unless it says
+    # otherwise: an answer may hold a one-time value (a new token, a generated
+    # password). See config/api_no_store.py.
+    "config.api_no_store.ApiNoStoreMiddleware",
 ]

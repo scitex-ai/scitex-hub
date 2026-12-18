@@ -8,12 +8,10 @@ import pytest
 # Existing wrapper migration debt only. New consumers get no filename exemption.
 GRANDFATHERED_SCITEX_WRITER_IMPORTERS = frozenset(
     {
-        "apps/workspace/writer_app/urls/writer_django.py",
         "apps/workspace/writer_app/views/editor/api/compilation_full_job.py",
         "apps/workspace/writer_app/views/overleaf/api.py",
         "apps/workspace/writer_app/services/compiler.py",
         "apps/workspace/writer_app/services/writer/compilation.py",
-        "apps/infra/project_app/views/projects/live_viewer.py",
         "apps/infra/project_app/services/writer_workspace_layout.py",
     }
 )
@@ -50,14 +48,35 @@ def _writer_imports(source):
     return found
 
 
-def _public_writer_only(imports):
-    return bool(imports) and all(
+#: Writer's published host ports, each as (module, exact names imported):
+#: the Writer facade, and the claim-store port a host uses to hand writer the
+#: project's own store (scitex-writer >= 2.49.9: ``claims_store_scope``).
+#: Literal and exact: an alias, an extra name or a deeper module is refused.
+PUBLIC_WRITER_PORTS = frozenset(
+    {
+        ("scitex_writer", (("Writer", None),)),
+        (
+            "scitex_writer.compile",
+            (("ClaimsStore", None), ("claims_store_scope", None)),
+        ),
+    }
+)
+
+
+def _is_public_port(node):
+    return (
         isinstance(node, ast.ImportFrom)
         and node.level == 0
-        and node.module == "scitex_writer"
-        and [(alias.name, alias.asname) for alias in node.names] == [("Writer", None)]
-        for node in imports
+        and (
+            node.module,
+            tuple(sorted((alias.name, alias.asname) for alias in node.names)),
+        )
+        in PUBLIC_WRITER_PORTS
     )
+
+
+def _public_writer_only(imports):
+    return bool(imports) and all(_is_public_port(node) for node in imports)
 
 
 def test_new_hub_consumers_use_the_literal_public_writer_port():
@@ -81,6 +100,11 @@ def test_new_hub_consumers_use_the_literal_public_writer_port():
     assert unauthorized == [], unauthorized
 
 
+def test_literal_claims_store_port_is_admitted():
+    source = "from scitex_writer.compile import ClaimsStore, claims_store_scope"
+    assert _public_writer_only(_writer_imports(source))
+
+
 def test_literal_public_writer_coordination_is_admitted():
     source = "from scitex_writer import Writer\nw = Writer(path, git_strategy=None)\nw.read_section('abstract')"
     assert _public_writer_only(_writer_imports(source))
@@ -97,6 +121,9 @@ def test_literal_public_writer_coordination_is_admitted():
         "from scitex_writer import Writer as Alternate",
         "__import__('scitex_writer._writer')",
         "importlib.import_module('scitex_writer._writer')",
+        "from scitex_writer.compile import manuscript",
+        "from scitex_writer.compile import claims_store_scope as scope",
+        "from scitex_writer._mcp.handlers._claim_clew import claims_store_scope",
     ],
 )
 def test_unproven_or_deep_writer_bindings_are_refused(source):

@@ -4,18 +4,20 @@ File operations for project filesystem.
 This module handles file and directory operations (copy, move, delete, create).
 """
 
+import json
 import os
 import shutil
-import json
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from datetime import datetime
+
 from django.utils.text import slugify
+
 from ...models import Project
 from .paths import (
-    get_project_root_path,
     ensure_directory,
     get_file_extension,
+    get_project_root_path,
     get_subcategory,
 )
 
@@ -169,12 +171,51 @@ def get_project_structure(user, project: Project) -> Dict:
         return {}
 
 
+def is_single_path_segment(name: str) -> bool:
+    """True when ``name`` names one directory entry: no separator, not . or .."""
+    if not name or name in (".", ".."):
+        return False
+    return not any(c in name for c in ("/", "\\", "\x00"))
+
+
+def remove_project_tree(base: Path, slug: str) -> Optional[Path]:
+    """Remove the working tree ``base/slug`` and nothing else.
+
+    ``base`` is the owner's project root (``.../proj``). Returns the removed
+    path, or None when there was nothing to remove. Raises ValueError, without
+    touching the disk, when ``slug`` is not one plain path segment or the
+    entry does not resolve to a direct child of ``base``.
+
+    A symlink at ``base/slug`` is unlinked, never followed, and
+    ``shutil.rmtree`` removes symlinks inside the tree without following them.
+    """
+    if not is_single_path_segment(slug):
+        raise ValueError(f"refusing to remove {slug!r}: not a single path segment")
+    base = Path(base)
+    target = base / slug
+    if target.is_symlink():
+        target.unlink()
+        return target
+    if not target.exists():
+        return None
+    real_base = base.resolve()
+    real_target = target.resolve()
+    if real_target.parent != real_base or real_target.name != slug:
+        raise ValueError(f"refusing to remove {target}: outside {base}")
+    if not real_target.is_dir():
+        raise ValueError(f"refusing to remove {target}: not a directory")
+    shutil.rmtree(real_target)
+    if real_target.exists():
+        raise OSError(f"{real_target} still exists after removal")
+    return real_target
+
+
 def delete_project_directory(user, project: Project) -> bool:
-    """Delete a project directory and all its contents."""
+    """Delete ``project``'s working tree; ``user`` is kept for callers only."""
+    from .paths import get_project_base_path
+
     try:
-        project_path = get_project_root_path(user, project)
-        if project_path and project_path.exists():
-            shutil.rmtree(project_path)
+        remove_project_tree(get_project_base_path(project), project.slug)
         return True
     except Exception as e:
         print(f"Error deleting project directory: {e}")

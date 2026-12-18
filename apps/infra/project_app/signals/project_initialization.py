@@ -46,6 +46,17 @@ def _clone_gitea_repo_to_data_dir(project):
                 / project.owner.username
                 / "proj"
             )
+        if not project.is_org_owned:
+            from apps.infra.accounts_app.services.home_guard import (
+                home_refusal_reason,
+            )
+
+            reason = home_refusal_reason(project.owner.username)
+            if reason:
+                logger.warning(
+                    "Not cloning %s into %s: %s", project.slug, base_dir, reason
+                )
+                return
         base_dir.mkdir(parents=True, exist_ok=True)
 
         project_dir = base_dir / project.slug
@@ -175,8 +186,11 @@ def _clone_gitea_repo_to_data_dir(project):
             # _setup_project_venv(project, project_dir)
 
             # Initialize scitex structure (writer + scholar + integration)
-            # Skip for app projects — they don't need writer/scholar
-            if not project.is_app:
+            # Skip for app projects — they don't need writer/scholar — and for
+            # a template creation, whose template step owns this clone.
+            if not project.is_app and not getattr(
+                project, "_template_scaffold_pending", False
+            ):
                 _initialize_scitex_structure(project, project_dir)
 
         else:
@@ -198,7 +212,11 @@ def on_project_created_init_bibliography(sender, instance, created, **kwargs):
     management, but does NOT parse or merge files (that's opt-in).
     """
     # Only run for newly created projects with git clone path
-    if not created or not instance.git_clone_path:
+    if (
+        not created
+        or not instance.git_clone_path
+        or getattr(instance, "_template_scaffold_pending", False)
+    ):
         return
 
     try:

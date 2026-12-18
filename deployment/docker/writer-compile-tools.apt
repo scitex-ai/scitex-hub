@@ -1,0 +1,51 @@
+# scitex-writer's compile toolchain: APT packages BOTH Hub application images
+# install. docker_dev/Dockerfile and docker_prod/Dockerfile.prod each feed this
+# file to their main apt-get install, so the two images cannot drift apart.
+#
+# It covers every tool writer's dependency check requires
+# (check_dependancy_commands.sh): pdflatex/bibtex (texlive), texcount
+# (texlive-extra-utils), latexdiff, parallel, and csv2latex for manuscripts
+# with table sources; plus XeLaTeX and latexmk. xlsx2csv is a Python
+# dependency of the Hub (pyproject.toml), not an APT package here.
+#
+# This is an install list, unlike leaf-system-deps.apt, which may only name
+# packages a leaf declares (scitex-dev ecosystem system-deps validate-superset)
+# and must stay a subset of this file.
+# tests/config/test_image_writer_tools.py keeps this list, both images' smoke
+# tests and writer's own dependency check in step.
+#
+# Japanese manuscripts (operator decision, 2026-12-17), one set per engine
+# Writer offers; both images compile a Japanese document at build time:
+#   pdfLaTeX: CJKutf8 (latex-cjk-common) + the Wadalab min/goth Type 1 fonts
+#             (latex-cjk-japanese-wadalab). The sandboxed compile worker
+#             (scitex-writer Dockerfile.compile-worker) installs the same two.
+#   XeLaTeX:  the Noto CJK JP families Writer's article layouts name
+#             ("Noto Serif CJK JP" / "Noto Sans CJK JP", fonts-noto-cjk;
+#             scitex-article.cls breaks Japanese lines with XeTeX's own
+#             \XeTeXlinebreaklocale, no xeCJK). For manuscripts that load
+#             xeCJK: texlive-lang-cjk, plus texlive-lang-chinese for the
+#             ctexhook.sty xeCJK loads, and the IPAex fonts (fonts-ipaexfont).
+csv2latex
+fonts-ipaexfont
+fonts-noto-cjk
+ghostscript
+latex-cjk-common
+latex-cjk-japanese-wadalab
+latexdiff
+latexmk
+parallel
+poppler-utils
+texlive-bibtex-extra
+texlive-extra-utils
+texlive-fonts-extra
+texlive-fonts-recommended
+texlive-lang-chinese
+texlive-lang-cjk
+texlive-latex-base
+texlive-latex-extra
+texlive-latex-recommended
+texlive-pictures
+texlive-plain-generic
+texlive-publishers
+texlive-science
+texlive-xetex

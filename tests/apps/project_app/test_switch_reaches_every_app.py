@@ -18,6 +18,7 @@ These tests pin the two properties that make that class of bug impossible:
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.test import Client
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.project_utils import get_current_project
@@ -66,9 +67,7 @@ class TestSwitchWritesBothStores:
         owner.profile.refresh_from_db()
         assert owner.profile.last_active_repository_id == project_b.pk
 
-    def test_switch_updates_the_session_slug(
-        self, client, owner, project_a, project_b
-    ):
+    def test_switch_updates_the_session_slug(self, client, owner, project_a, project_b):
         """The half that was missing: a stale slug is what made readers disagree."""
         # Arrange
         client.force_login(owner)
@@ -83,6 +82,23 @@ class TestSwitchWritesBothStores:
         )
         # Assert
         assert client.session["current_project_slug"] == "beta"
+
+
+class TestSwitchRequiresCsrf:
+    """A cross-site page must not be able to switch a signed-in user's project."""
+
+    def test_switch_without_a_csrf_token_is_forbidden(self, owner, project_b):
+        # Arrange
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(owner)
+        # Act
+        response = browser.post(
+            SWITCH_URL,
+            data={"project_id": project_b.pk},
+            content_type="application/json",
+        )
+        # Assert
+        assert response.status_code == 403
 
 
 class TestResolverPriority:

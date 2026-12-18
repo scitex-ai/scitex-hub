@@ -157,7 +157,9 @@ export class TreeRenderer {
                      style="padding-left: ${indent}px;">`;
 
     // Folder toggle button
-    html += `<button type="button" class="wft-folder-toggle" data-action="toggle" data-path="${this.escapeAttr(item.path)}">`;
+    // Icon-only button: name it for assistive tech (UX audit 2026-12-04, m4).
+    const toggleLabel = `${isExpanded ? "Collapse" : "Expand"} folder ${item.name}`;
+    html += `<button type="button" class="wft-folder-toggle" data-action="toggle" data-path="${this.escapeAttr(item.path)}" aria-label="${this.escapeAttr(toggleLabel)}" aria-expanded="${isExpanded ? "true" : "false"}">`;
     if (hasChildren) {
       html += `<span class="wft-chevron${isExpanded ? " expanded" : ""}"></span>`;
     } else {
@@ -173,6 +175,7 @@ export class TreeRenderer {
       html += `<span class="wft-symlink"> -> ${this.escapeHtml(item.symlink_target)}</span>`;
     }
     html += `</span>`;
+    html += this.renderRowActions(item);
 
     html += `</div>`;
 
@@ -231,6 +234,7 @@ export class TreeRenderer {
     if (isTarget) {
       html += `<span class="wft-target-badge" title="Active in editor">●</span>`;
     }
+    html += this.renderRowActions(item);
 
     html += `</div>`;
 
@@ -339,6 +343,28 @@ export class TreeRenderer {
     return ` title="${this.escapeAttr(title)}"`;
   }
 
+  /**
+   * The row's own write buttons, shown on hover/focus (project-tree-ui.css):
+   * a folder offers new file / new folder / rename / delete, a file rename /
+   * delete. EventHandlers dispatches them (.wft-action-btn); delete asks
+   * first. None in a read-only tree or one without folder actions.
+   */
+  private renderRowActions(item: TreeItem): string {
+    if (this.config.readOnly || !this.config.showFolderActions) return "";
+    const m = this.config.messages ?? {};
+    const path = this.escapeAttr(item.path);
+    const button = (action: string, icon: string, label: string): string =>
+      `<button type="button" class="wft-action-btn" data-action="${action}" data-path="${path}" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${item.name}`)}"><i class="fas ${icon}" aria-hidden="true"></i></button>`;
+    let html = `<span class="wft-row-actions">`;
+    if (item.type === "directory") {
+      html += button("new-file", "fa-file-circle-plus", m.newFile ?? "New file");
+      html += button("new-folder", "fa-folder-plus", m.newFolder ?? "New folder");
+    }
+    html += button("rename", "fa-pen", m.rename ?? "Rename");
+    html += button("delete", "fa-trash-can", m.delete ?? "Delete");
+    return html + `</span>`;
+  }
+
   /** Generate unique ID for tree item */
   private getItemId(path: string): string {
     return `wft-${path.replace(/[\/\.]/g, "-")}`;
@@ -384,6 +410,12 @@ export class TreeRenderer {
     }
     if (chevron) {
       chevron.classList.toggle("expanded", expanded);
+    }
+    const toggle = folderEl?.querySelector(".wft-folder-toggle");
+    if (toggle) {
+      const name = folderEl?.querySelector(".wft-name")?.firstChild?.textContent ?? path;
+      toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+      toggle.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} folder ${name}`);
     }
   }
 }

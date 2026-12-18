@@ -1,8 +1,9 @@
 {% load i18n landing_i18n %}
 {% load static scitex_static %}
-{% load module_icons branding_tags %}
+{% load module_icons branding_tags page_api account_switch %}
 {% hub_package_metadata as hub_package %}
-<link rel="stylesheet" href="{% app_static 'shared/css/components/cloud-alpha-notice.css' %}" />
+{% hub_release_stage as release_stage %}
+<link rel="stylesheet" href="{% app_static 'shared/css/components/cloud-release-stage-notice.css' %}" />
 
 <!-- hook-bypass: inline-style -->
 <!-- GitHub-Style Global Header -->
@@ -44,18 +45,25 @@
                      aria-hidden="true"
                      class="header-logo-icon header-logo-icon--dark" />
             </a>
-            <span class="header-build-meta header-build-meta--alpha">
+            <span class="header-build-meta{% if release_stage.header_line %} header-build-meta--staged{% endif %}">
                 <span class="header-hub-version"
                       data-package="{{ hub_package.name }}"
                       data-package-version="{{ hub_package.version }}"
+                      data-public-version="{{ hub_package.public_version }}"
                       data-package-description="{{ hub_package.description }}"
-                      title="{{ hub_package.name }} v{{ hub_package.version }}{% if hub_package.description %}: {{ hub_package.description }}{% endif %}"><span class="header-hub-product">SciTeX® Cloud </span>v{{ hub_package.version }}</span>
+                      title="{{ hub_package.name }} v{{ hub_package.version }}{% if hub_package.description %}: {{ hub_package.description }}{% endif %}"><span class="header-hub-product">SciTeX® Cloud </span>v{{ hub_package.public_version }}</span>
                 <time id="header-local-clock" class="header-local-clock" aria-label="Local time"></time>
-                <span class="header-alpha-notice" role="note" aria-label="{% trans 'SciTeX® Cloud is in alpha. Features may change. Keep separate backups of important work.' %}">
-                    <span class="header-alpha-line">{% trans "Alpha — Features may change. Keep backups." %}</span>
-                </span>
+                {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
+                {% if release_stage.header_line %}
+                    <span class="header-stage-notice"
+                          role="note"
+                          data-release-stage="{{ release_stage.stage }}"
+                          aria-label="{{ release_stage.header_aria }}">
+                        <span class="header-stage-line">{{ release_stage.header_line }}</span>
+                    </span>
+                {% endif %}
             </span>
-            {% if user.is_authenticated %}
+            {% if user.is_authenticated and not request.is_guest_account %}
                 <!-- AI Assistant Toggle (right of logo) -->
                 <button id="stx-shell-ai-fab"
                         class="header-ai-toggle"
@@ -92,11 +100,31 @@
             <!-- Module navigation handled by module_tab_bar.html below header -->
         </div>
         {% include 'global_base_partials/global_header/search.html' %}
+        {# This page's API operations (SDK catalogue); renders nothing when it has none. #}
+        {% page_api %}
+        {% if user.is_authenticated and not request.is_guest_account %}
+            <a class="workspace-feedback-trigger"
+               href="{% url 'workspace_app:feedback' %}"
+               aria-haspopup="dialog"
+               aria-label="{% trans 'Send feedback' %}"
+               title="{% trans 'Send feedback' %}">
+                <i class="fas fa-comment-alt" aria-hidden="true"></i>
+            </a>
+        {% endif %}
         <!-- Mobile-only Read-Only / Visitor badge removed 2026-09-11 (visitor
              retirement, card drop-visitor-readonly-freemium-20260911): there is
              no longer a visitor/readonly role, so the badge, popover, and its
              inline handler are dead. Anonymous users get the Sign in / Sign up
              buttons in the shared menu below. -->
+        {# Desktop account entry for anonymous visitors (beta review 2026-12-15: #}
+        {# no Sign in / Sign up above the fold). Phones keep them in the shared #}
+        {# menu below, which carries the same two links at every width.         #}
+        {% if not user.is_authenticated %}
+            <nav class="header-auth-actions" id="header-auth-actions" aria-label="{% trans 'Account' %}">
+                <a href="{% url 'auth_app:signin' %}" class="header-btn">{% trans "Sign in" %}</a>
+                <a href="{% url 'auth_app:signup' %}" class="header-btn header-btn-primary">{% trans "Sign up" %}</a>
+            </nav>
+        {% endif %}
         <!-- Shared Hamburger Button (rightmost at every viewport width).
              Inline fail-safe wiring lives in global_header/hamburger_inline.html
              (included after the menu markup below). -->
@@ -120,6 +148,24 @@
             <a href="/accounts/profile/" class="mobile-menu-item mobile-menu-item--user mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-user-circle"></i>
                 <span>@{{ user.username }}</span>
+            </a>
+            {# Account switcher (operator 2026-12-12): one row per linked #}
+            {# account, each a CSRF-protected POST; linking happens on the #}
+            {# Linked accounts page (auth_app/account_switching).          #}
+            {% linked_accounts_for user as switch_accounts %}
+            {% for other in switch_accounts %}
+                <form method="post" action="{% url 'auth_app:switch_account' %}" class="mobile-menu-switch-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="account" value="{{ other.pk }}" />
+                    <button type="submit" class="mobile-menu-item mobile-menu-item--indent" data-account-switch="{{ other.username }}">
+                        <i aria-hidden="true" class="fas fa-right-left"></i>
+                        <span>{% blocktrans with name=other.username %}Switch to @{{ name }}{% endblocktrans %}</span>
+                    </button>
+                </form>
+            {% endfor %}
+            <a href="{% url 'auth_app:linked_accounts' %}" class="mobile-menu-item mobile-menu-item--indent">
+                <i aria-hidden="true" class="fas fa-user-plus"></i>
+                <span>{% if switch_accounts %}{% trans "Manage accounts" %}{% else %}{% trans "Add account" %}{% endif %}</span>
             </a>
             <a href="/accounts/settings/" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-cog"></i>
@@ -174,6 +220,12 @@
         {# would contradict that ruling — not done here.                        #}
         <div class="mobile-menu-divider"></div>
         <div class="mobile-menu-item mobile-menu-item--section">{% trans "Help" %}</div>
+        {% if user.is_authenticated %}
+            <a href="{% url 'workspace_app:feedback' %}" class="mobile-menu-item mobile-menu-item--indent">
+                <i aria-hidden="true" class="fas fa-comment-alt"></i>
+                <span>{% trans "Feedback history" %}</span>
+            </a>
+        {% endif %}
         <a href="/keyboard-shortcuts/" class="mobile-menu-item mobile-menu-item--indent">
             <i aria-hidden="true" class="fas fa-keyboard"></i>
             <span>{% trans "Keyboard Shortcuts" %}</span>
@@ -190,13 +242,13 @@
              no longer a visitor/readonly role. -->
         {% if not user.is_authenticated %}
             <div class="mobile-menu-item mobile-menu-item--section">{% trans "Account" %}</div>
-            <a href="/auth/signin/" class="mobile-menu-item mobile-menu-item--indent">
+            <a href="{% url 'auth_app:signin' %}" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-sign-in-alt"></i>
-                <span>{% trans "Sign In" %}</span>
+                <span>{% trans "Sign in" %}</span>
             </a>
-            <a href="/auth/signup/" class="mobile-menu-item mobile-menu-item--indent">
+            <a href="{% url 'auth_app:signup' %}" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-user-plus"></i>
-                <span>{% trans "Sign Up" %}</span>
+                <span>{% trans "Sign up" %}</span>
             </a>
         {% endif %}
         {% comment %}
@@ -239,6 +291,10 @@
     </div>
     {% include 'global_base_partials/global_header/hamburger_inline.html' %}
 </header>
+{# Same condition as the header's feedback trigger: the dialog's script needs it. #}
+{% if user.is_authenticated and not request.is_guest_account %}
+    {% include 'workspace_app/quick_feedback.html' %}
+{% endif %}
 <!-- JavaScript for dropdown menu -->
 {% comment %} JavaScript functionality extracted to separate partial {% endcomment %}
 {% include 'global_base_partials/global_header/scripts.html' %}

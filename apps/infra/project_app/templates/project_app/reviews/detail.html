@@ -1,0 +1,90 @@
+{% extends 'global_base.html' %}
+
+{% load static %}
+
+{% block title %}#{{ ticket.number }} {{ ticket.title }} - Review - {{ project.name }} - SciTeX Hub{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
+    <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
+    <link rel="stylesheet" href="{% static 'project_app/css/reviews.css' %}" />
+{% endblock %}
+{% block content %}
+    <div class="container-fluid browse-container">
+        {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='review' %}
+        <div class="rv-wrap">
+            {% for message in messages %}<div class="rv-flash rv-flash-{{ message.tags }}">{{ message }}</div>{% endfor %}
+            <a class="rv-back" href="{% url 'project_app:review_list' project.owner.username project.slug %}">← All tickets</a>
+            <header class="rv-head">
+                <h1>
+                    {{ ticket.title }} <span class="rv-muted">#{{ ticket.number }}</span>
+                </h1>
+                <div class="rv-meta">
+                    <span class="rv-status rv-status-{{ ticket.status }}">{{ ticket.status|capfirst }}</span>
+                    <span class="rv-type rv-type-{{ ticket.type }}">{{ ticket.type_label }}</span>
+                    {% include 'project_app/reviews/_person.html' with person=ticket.author %}
+                    <span class="rv-muted">{{ ticket.created_at|slice:":10" }}</span>
+                </div>
+                {% if ticket.claim %}
+                    <a class="rv-claim-box" href="{{ live_paper_url }}">
+                        <strong>Claim {{ ticket.claim }}</strong>
+                        {% if claim_text %}<span>{{ claim_text }}</span>{% endif %}
+                    </a>
+                {% endif %}
+            </header>
+            <article class="rv-post">
+                {{ ticket.body|linebreaks }}
+            </article>
+            {% for r in thread %}
+                <article class="rv-post">
+                    <div class="rv-meta">
+                        {% include 'project_app/reviews/_person.html' with person=r.author %}
+                        <span class="rv-muted">{{ r.created_at|slice:":10" }}</span>
+                    </div>
+                    {{ r.body|linebreaks }}
+                    {% if r.commit %}
+                        <a class="rv-commit" href="{{ r.commit_url }}">Commit {{ r.commit|slice:":8" }}</a>
+                    {% endif %}
+                </article>
+            {% endfor %}
+            <form method="post" class="rv-form rv-reply">
+                {% csrf_token %}
+                <label>Reply
+                    <textarea class="rv-input" name="body" rows="4" required></textarea>
+                </label>
+                {% if is_editor %}
+                    <label>Commit that addresses this (optional)
+                        <input class="rv-input"
+                               name="commit"
+                               maxlength="40"
+                               placeholder="e.g. 3f2a9c1"
+                               autocomplete="off" />
+                    </label>
+                {% endif %}
+                <button class="rv-btn rv-btn-primary" type="submit">Reply</button>
+            </form>
+            <div class="rv-actions">
+                {% if is_editor and ticket.status == 'open' %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="status" />
+                        <input type="hidden" name="status" value="addressed" />
+                        <button class="rv-btn" type="submit">Mark addressed</button>
+                    </form>
+                {% endif %}
+                {% if can_close %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="status" />
+                        {% if ticket.status == 'resolved' %}
+                            <input type="hidden" name="status" value="open" />
+                            <button class="rv-btn rv-btn-quiet" type="submit">Reopen</button>
+                        {% else %}
+                            <input type="hidden" name="status" value="resolved" />
+                            <button class="rv-btn" type="submit">Resolve</button>
+                        {% endif %}
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

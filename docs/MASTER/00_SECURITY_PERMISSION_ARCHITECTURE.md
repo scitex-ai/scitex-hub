@@ -106,28 +106,24 @@ proc = asyncio.create_subprocess_exec(
 )
 ```
 
-### Filesystem Enforcement
+### Filesystem ownership
 
-```bash
-# On every user-data-dir init and sync_unix_users run:
-chown -R 100021:100021 /app/data/users/ywatanabe/
-chmod 700             /app/data/users/ywatanabe/
-```
-
-Result — cross-user absolute path attack is blocked at OS level:
-
-```
-# Running as UID 100022 (test-user), trying to read ywatanabe's data:
-$ ls /app/data/users/ywatanabe/
-ls: cannot open directory '/app/data/users/ywatanabe/': Permission denied
-```
+The hub process owns every directory under `data/users/` and never changes
+ownership (`unix_user.ensure_user_data_dir`). Separation between hub users is
+enforced by the hub's path containment
+(`project_app/services/filesystem/permissions.py`), not by per-user owners of
+these directories. User code runs on the compute host under a per-user compute
+uid started by the host execution helper
+(`deployment/host-setup/jupyter-helper`), which grants that uid one project
+through a project group and ACL. Ownership and ACL changes under the data root
+belong to that helper.
 
 ### Key Code Locations
 
 | File | Purpose |
 |------|---------|
-| `apps/accounts_app/services/unix_user.py` | `get_unix_uid`, `ensure_linux_account`, `enforce_data_dir_ownership`, `run_as_user` |
-| `apps/accounts_app/management/commands/sync_unix_users.py` | Backfill all existing users at container start |
+| `apps/accounts_app/services/unix_user.py` | `get_unix_uid`, `ensure_linux_account`, `ensure_user_data_dir`, `run_as_user` |
+| `apps/accounts_app/management/commands/sync_unix_users.py` | Ensure accounts and report data dirs the hub cannot use |
 | `apps/llm_app/views/bash.py` | setpriv execution, CWD validation |
 | `apps/project_app/services/filesystem/permissions.py` | `get_user_data_root`, `validate_path_in_user_jail` |
 | `deployment/docker/docker_dev/entrypoint.sh` | `sync_unix_users` on startup |
@@ -261,13 +257,13 @@ Will be revisited when HPC integration (SLURM) is extended to bash exec.
 ### Check UID allocation
 ```bash
 docker exec -it scitex-hub-dev-django-1 python manage.py sync_unix_users
-# Output: Done: N accounts ensured, N data dirs owned, 0 errors
+# Output: Done: N accounts ensured, N data dirs usable, 0 errors
 ```
 
 ### Check filesystem permissions
 ```bash
 docker exec scitex-hub-dev-django-1 ls -la /app/data/users/
-# Every dir: drwx------ owned by 100xxx:100xxx
+# Every dir is owned by the hub process uid
 ```
 
 ### Test cross-user isolation

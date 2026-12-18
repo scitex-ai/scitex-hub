@@ -1,0 +1,280 @@
+"""App actions the assistant runs for the user, delivered to the model as tools.
+
+Operator, 2026-12-16: "the AI on the right does it" — a user asks the pane
+"compile the PDF in Writer and open it in Live Paper" and the assistant does
+both; the UI tells people to ask the AI rather than listing manual steps.
+
+An action wraps an endpoint the app already serves (its HTTP API), run with
+the identity of the chat request, so permissions, quotas and metering are the
+endpoint's own. Each app contributes a module listed in
+``settings.SCITEX_HUB_ASSISTANT_ACTION_MODULES`` that exposes ``ACTIONS``, a
+list of :class:`AssistantAction`. See docs/development/assistant-actions.md.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib
+import json
+import logging
+import re
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from django.conf import settings
+from django.http import QueryDict
+
+logger = logging.getLogger(__name__)
+
+_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+#: The most characters of one action result given back to the model.
+MAX_RESULT_CHARS = 2400
+
+
+@dataclass
+class ActionContext:
+    """Who asks, from which page, about which of their projects."""
+
+    request: Any
+    user: Any
+    project: Any = None
+    page: str = ""
+    #: Groups the logged steps of one user message (models.AssistantStep).
+    turn_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+
+    @property
+    def project_ref(self) -> str:
+        """``owner/slug`` of the selected project, or ""."""
+        if self.project is None:
+            return ""
+        return f"{self.project.owner.username}/{self.project.slug}"
+
+
+@dataclass
+class ActionResult:
+    """What the model is told, and optionally a page the pane opens."""
+
+    data: dict
+    open_url: str = ""
+    open_label: str = ""
+    #: A same-site page showing the result, linked in the pane (not opened).
+    link_url: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.data.get("ok") is not False
+
+    def for_model(self, budget: int | None = None) -> str:
+        """The result as the model reads it, within *budget* characters (the
+        serving destination's, else SCITEX_HUB_ASSISTANT_RESULT_CHARS)."""
+        payload = dict(self.data)
+        if self.open_url:
+            payload["opened_for_user"] = self.open_label or self.open_url
+        return compact_json(payload, budget or max_result_chars())
+
+
+def max_result_chars() -> int:
+    """The most characters of one action result given back to the model."""
+    try:
+        value = int(getattr(settings, "SCITEX_HUB_ASSISTANT_RESULT_CHARS", 0))
+    except (TypeError, ValueError):
+        value = 0
+    return value if value > 0 else MAX_RESULT_CHARS
+
+
+def _shrink(value, items: int, chars: int):
+    """Long lists keep their first and last items with a count of those left
+    out between (a monthly series keeps its newest months); long strings
+    keep ``chars``."""
+    if isinstance(value, dict):
+        return {k: _shrink(v, items, chars) for k, v in value.items()}
+    if isinstance(value, list):
+        if len(value) <= items:
+            return [_shrink(v, items, chars) for v in value]
+        tail = max(1, items // 2)
+        head = items - tail
+        return [
+            *(_shrink(v, items, chars) for v in value[:head]),
+            f"... {len(value) - items} of {len(value)} items not shown ...",
+            *(_shrink(v, items, chars) for v in value[len(value) - tail :]),
+        ]
+    if isinstance(value, str) and len(value) > chars:
+        return value[:chars] + "..."
+    return value
+
+
+def compact_json(payload: dict, budget: int) -> str:
+    """JSON of ``payload`` within ``budget`` characters, still valid JSON.
+
+    A large result (a search listing dozens of documents) is summarised by
+    keeping the first items of each list and the start of each long string,
+    tighter until it fits; only as a last resort is the structure dropped.
+    Every character sent back costs provider tokens on the next round, and a
+    provider's per-minute token limit is what failed turns after a tool on dev.
+    """
+    text = json.dumps(payload, ensure_ascii=False, default=str)
+    for items, chars in ((10, 400), (5, 200), (3, 120), (1, 80)):
+        if len(text) <= budget:
+            return text
+        text = json.dumps(
+            _shrink(payload, items, chars), ensure_ascii=False, default=str
+        )
+    if len(text) <= budget:
+        return text
+    head = {k: payload[k] for k in ("ok", "status", "error") if k in payload}
+    head["truncated"] = True
+    # Escaping at most doubles a character, so half the budget stays valid JSON.
+    head["start"] = text[: max(0, budget // 2 - 100)]
+    return json.dumps(head, ensure_ascii=False, default=str)
+
+
+@dataclass(frozen=True)
+class AssistantAction:
+    """One action: a tool name, what it does, its arguments and its runner."""
+
+    name: str
+    app: str
+    title: str
+    description: str
+    run: Callable[[ActionContext, dict], ActionResult]
+    parameters: dict = field(
+        default_factory=lambda: {"type": "object", "properties": {}, "required": []}
+    )
+    needs_project: bool = True
+    #: Deletes or overwrites the user's data: run only after the user confirms.
+    destructive: bool = False
+    #: Makes something visible to others or is hard to undo (publish, submit,
+    #: send ...): also run only after the user confirms (rehearsal 5: a
+    #: question 「公開？」 was taken as a yes).
+    exposing: bool = False
+
+    @property
+    def needs_confirmation(self) -> bool:
+        return self.destructive or self.exposing
+
+    #: The full summary, shown on hover of the step tag ("" = the title).
+    summary: str = ""
+    #: The scitex.apis package and operation id an app operation runs ("" otherwise).
+    package: str = ""
+    operation: str = ""
+
+    def tool(self) -> dict:
+        """The OpenAI-style tool definition the model sees."""
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": f"{self.app}: {self.title}. {self.description}",
+                "parameters": self.parameters,
+            },
+        }
+
+
+def _load(module_name: str) -> list[AssistantAction]:
+    try:
+        module = importlib.import_module(module_name)
+    except ImportError:
+        logger.warning("assistant actions module %s is not importable", module_name)
+        return []
+    actions = getattr(module, "ACTIONS", ())
+    return [
+        a for a in actions if isinstance(a, AssistantAction) and _NAME.match(a.name)
+    ]
+
+
+def registered_actions() -> list[AssistantAction]:
+    """Every action of every listed module; a duplicated name keeps the first."""
+    found: dict[str, AssistantAction] = {}
+    for module_name in getattr(settings, "SCITEX_HUB_ASSISTANT_ACTION_MODULES", ()):
+        for action in _load(module_name):
+            found.setdefault(action.name, action)
+    return list(found.values())
+
+
+def actions_for(ctx: ActionContext) -> list[AssistantAction]:
+    """The actions usable now: project actions only with a selected project.
+
+    On an opted-in app page, only that app's own operations (``scitex.apis``,
+    :mod:`.app_operations`): they already wrap whatever runs behind them
+    (Writer, Live Paper), and users should meet the app's own steps, not its
+    components (CEO, 2026-12-17). Elsewhere, the listed modules' actions.
+    On every page, the Hub's own project operations (delete a file, reset the
+    project; :mod:`.project_operations`): they belong to the project, not to
+    an app, and both ask the user first.
+    """
+    from .app_operations import operation_actions
+    from .project_operations import project_actions
+
+    hub_own = project_actions(ctx) if ctx.project is not None else []
+    own = operation_actions(ctx)
+    if own:
+        return [*own, *hub_own]
+    found = {
+        a.name: a
+        for a in registered_actions()
+        if ctx.project is not None or not a.needs_project
+    }
+    for action in hub_own:
+        found.setdefault(action.name, action)
+    return list(found.values())
+
+
+def run_action(
+    action: AssistantAction, ctx: ActionContext, arguments: object
+) -> ActionResult:
+    """Run one action; any failure becomes a short result the model can report."""
+    if not isinstance(arguments, dict):
+        return ActionResult({"ok": False, "error": "Arguments must be an object."})
+    if action.needs_project and ctx.project is None:
+        return ActionResult({"ok": False, "error": "No project is selected."})
+    try:
+        return action.run(ctx, arguments)
+    except Exception:  # noqa: BLE001 - the model gets a neutral line, the log the rest
+        logger.exception("assistant action %s failed", action.name)
+        return ActionResult({"ok": False, "error": "The action failed."})
+
+
+def call_view(
+    ctx: ActionContext, view, *, method: str, body: dict | None = None, **kwargs
+):
+    """Run an app's own view as the chat request's user; returns (status, json)."""
+    request = copy.copy(ctx.request)
+    request.META = ctx.request.META.copy()
+    request.method = method
+    request.GET = QueryDict(mutable=True)
+    request._body = json.dumps(body or {}).encode()
+    request.META["CONTENT_TYPE"] = "application/json"
+    request.__dict__.pop("headers", None)
+    response = view(request, **kwargs)
+    try:
+        data = json.loads(response.content.decode("utf-8"))
+    except (ValueError, AttributeError):
+        data = {}
+    return response.status_code, data if isinstance(data, dict) else {}
+
+
+def resolve_project(user, project_ref: object):
+    """The user's own project named by ``slug`` or ``owner/slug``; else None."""
+    from apps.infra.llm_app.views.chat_prompt import _owned_project_slug
+
+    slug = _owned_project_slug(project_ref, user.username)
+    if not slug:
+        return None
+    from apps.infra.project_app.models import Project
+
+    return Project.objects.filter(owner=user, slug=slug).select_related("owner").first()
+
+
+def is_safe_open_url(url: object) -> bool:
+    """Only a same-site app path may be opened for the user."""
+    return (
+        isinstance(url, str)
+        and url.startswith("/apps/")
+        and "//" not in url
+        and "\\" not in url
+        and not any(ch.isspace() or ord(ch) < 32 for ch in url)
+    )
+
+
+# EOF

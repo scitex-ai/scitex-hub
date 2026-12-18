@@ -268,3 +268,46 @@
 .btn-danger:hover {
   background: var(--color-danger-fg);
 }
+
+/* Phones: the 296px sidebar column plus the content did not fit 390px, so the
+   section menu took the whole width and pushed the panel off the right edge
+   (dev walk 2026-12-12, Settings > Guests on iPhone). Stack them: the menu
+   becomes one horizontally scrollable row above the content. */
+@media (max-width: 768px) {
+  .settings-container {
+    padding: 16px;
+  }
+
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .settings-nav {
+    position: static;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .settings-nav-section {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0;
+  }
+
+  .settings-nav-title {
+    display: none;
+  }
+
+  .settings-nav-item {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .settings-section {
+    padding: 16px;
+  }
+}
+

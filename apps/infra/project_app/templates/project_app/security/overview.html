@@ -1,4 +1,6 @@
 {% extends 'global_base.html' %}
+{# body.browse-page: container-header.css page scrolling (no body:has()) #}
+{% block body_class %}browse-page{% endblock %}
 {% load static vite %}
 {% block title %}
     Security - {{ project.name }}

@@ -93,11 +93,18 @@ def _initialize_scitex_structure(project, project_dir):
         template_branch = getattr(settings, "SCITEX_WRITER_TEMPLATE_BRANCH", None)
         template_tag = getattr(settings, "SCITEX_WRITER_TEMPLATE_TAG", None)
 
+        # The Hub's local copy of the Writer template when it has one: this
+        # runs inside the "Create project" request.
+        from apps.infra.project_app.services.writer_template_mirror import (
+            writer_template_source,
+        )
+
         success = clone_scitex_minimal(
             project_dir=str(project_dir),
             git_strategy="parent",  # Use project root's git repo
             branch=template_branch,
             tag=template_tag,
+            **writer_template_source(),
         )
 
         if success:
@@ -106,12 +113,17 @@ def _initialize_scitex_structure(project, project_dir):
             logger.error(f"clone_scitex_minimal returned False for {project.slug}")
 
         # Commit the new structure
-        subprocess.run(["git", "add", "-A"], cwd=project_dir, capture_output=True)
+        # Bounded: this runs inside the user's "Create project" request, and
+        # an unbounded git call is a page that never answers.
+        subprocess.run(
+            ["git", "add", "-A"], cwd=project_dir, capture_output=True, timeout=60
+        )
         result = subprocess.run(
             ["git", "commit", "-m", "Initialize scitex writer structure"],
             cwd=project_dir,
             capture_output=True,
             text=True,
+            timeout=60,
         )
 
         if result.returncode == 0:
@@ -138,6 +150,7 @@ def _initialize_scitex_structure(project, project_dir):
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                timeout=60,
                 env=build_gitea_auth_env(),
             )
 

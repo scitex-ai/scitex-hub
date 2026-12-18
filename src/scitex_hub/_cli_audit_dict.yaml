@@ -13,8 +13,15 @@ nouns:
   # why: SSH is the domain noun whose implementation is delegated to
   # scitex-ssh; leaves such as `validate` remain canonical verbs.
   - ssh
+  # why: `scitex-hub uptime` is the off-host availability probe of a hub
+  # deployment; "uptime" is the domain noun (as in uptime monitoring).
+  - uptime
 
-transitive_verbs: []
+transitive_verbs:
+  # why: `scitex-hub uptime probe` sends ONE request to a URL and records the
+  # answer -- the monitoring term for exactly that. `validate` would claim a
+  # verdict about the target's correctness; a probe only observes reachability.
+  - probe
 
 intransitive_verbs:
   # audit-cli §1 escape hatch (the same mechanism `next`, scitex-ssh's
@@ -54,3 +61,9 @@ intransitive_verbs:
   - logs
   - init
   - deploy
+
+verb_exceptions:
+  # API action verbs outside the canonical catalogue (API contract v1,
+  # API-V003). scitex-sdk's contract test and scitex-dev's CLI audit both read
+  # this key; each entry carries its justification inline.
+  - rotate  # why: credential rotation (new secret, same grant) is the industry term for POST hub/tokens/{token_id}/rotate; neither create nor update says the old secret stops working

@@ -241,7 +241,8 @@ export class ContextMenuActionHandler {
    */
   private async handleDelete(path: string): Promise<void> {
     const pathsToDelete = this.getPathsForOperation(path);
-    console.log("[ContextMenuAction] Delete:", pathsToDelete);
+    // One question for the whole selection, then delete without asking again.
+    if (!this.fileActions.confirmDelete(pathsToDelete)) return;
 
     // Record for undo before deleting
     for (const p of pathsToDelete) {
@@ -251,7 +252,7 @@ export class ContextMenuActionHandler {
         originalPath: p,
         isDirectory: this.callbacks.isItemDirectory(p),
       });
-      await this.fileActions.deleteFile(p);
+      await this.fileActions.deleteFile(p, true);
     }
   }
 

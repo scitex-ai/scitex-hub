@@ -13,7 +13,8 @@ from functools import wraps
 from django.http import JsonResponse
 from django.utils import timezone
 
-from apps.infra.accounts_app.models import APIKey
+from apps.client_ip import get_client_ip
+from apps.infra.accounts_app.auth import resolve_api_key
 
 
 def require_api_key(scopes=None):
@@ -70,29 +71,15 @@ def require_api_key(scopes=None):
                     status=401,
                 )
 
-            # Find and verify API key
-            key_hash = APIKey.hash_key(token)
-            try:
-                api_key = APIKey.objects.select_related("user").get(
-                    key_hash=key_hash, is_active=True
-                )
-            except APIKey.DoesNotExist:
+            # Find and verify API key through the Hub's one validator
+            # (failures are counted per client address and logged).
+            api_key, reason = resolve_api_key(token, get_client_ip(request))
+            if api_key is None:
                 return JsonResponse(
                     {
                         "success": False,
                         "error": "Invalid API key",
-                        "detail": "API key not found or inactive",
-                    },
-                    status=401,
-                )
-
-            # Check expiration
-            if not api_key.is_valid():
-                return JsonResponse(
-                    {
-                        "success": False,
-                        "error": "API key expired or inactive",
-                        "detail": "Please generate a new API key",
+                        "detail": f"API key {reason}",
                     },
                     status=401,
                 )
@@ -140,21 +127,16 @@ def api_key_optional(view_func):
             token = auth_header[7:]
 
             if token.startswith("scitex_"):
-                key_hash = APIKey.hash_key(token)
-                try:
-                    api_key = APIKey.objects.select_related("user").get(
-                        key_hash=key_hash, is_active=True
-                    )
-                    if api_key.is_valid():
-                        # Update last used
-                        api_key.last_used_at = timezone.now()
-                        api_key.save(update_fields=["last_used_at"])
+                api_key, _reason = resolve_api_key(token, get_client_ip(request))
+                if api_key is not None:
+                    # Update last used
+                    api_key.last_used_at = timezone.now()
+                    api_key.save(update_fields=["last_used_at"])
 
-                        # Use API key user
-                        request.api_user = api_key.user
-                        request.api_key = api_key
-                except APIKey.DoesNotExist:
-                    pass  # Fall back to session auth
+                    # Use API key user
+                    request.api_user = api_key.user
+                    request.api_key = api_key
+                # Otherwise fall back to session auth.
 
         # If no API key or invalid, use regular authentication
         # (handled by view logic)

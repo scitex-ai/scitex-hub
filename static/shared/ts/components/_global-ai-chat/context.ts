@@ -43,3 +43,21 @@ export function readActiveProjectSlug(): string {
   );
   return first?.getAttribute("data-project-slug") ?? "";
 }
+
+/** Page hints the page marks with data-ai-hint, plus the open file. */
+export function collectPageHints(): string[] {
+  const hints: string[] = [];
+  document.querySelectorAll<HTMLElement>("[data-ai-hint]").forEach((el) => {
+    const hint = el.dataset.aiHint;
+    if (hint) hints.push(hint);
+  });
+
+  // Include dynamic viewer state (currently open file)
+  const viewerSidebar = document.getElementById("ws-viewer-sidebar");
+  const activeFile = viewerSidebar?.dataset.aiViewerActive;
+  if (activeFile) {
+    hints.push(`Currently open in editor: ${activeFile}`);
+  }
+
+  return hints;
+}

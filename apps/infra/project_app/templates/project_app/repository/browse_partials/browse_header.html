@@ -1,3 +1,4 @@
+{% load open_with_tags %}
 <!-- Repository Header -->
 <div class="repo-header">
     <!-- <div class="repo-header-main"> -->
@@ -161,6 +162,8 @@
             </button>
             <!-- Clone Button -->
             {% include 'project_app/partials/clone_button.html' %}
+            <!-- Open with: apps whose manifest says they open this project -->
+            {% open_with_menu project %}
             <!-- Private Install Button (app repos only) -->
             {% if project.is_app and request.user.is_authenticated %}
                 {% if is_dev_installed %}

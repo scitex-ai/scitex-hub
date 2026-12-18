@@ -60,7 +60,7 @@ def test_image_only_services_do_not_overlay_verified_site_packages():
         overlays[service] = [
             target
             for target in targets
-            if target.startswith("/usr/local/lib/python3.11/site-packages/")
+            if re.match(r"/usr/local/lib/python3\.\d+/site-packages/", target)
         ]
 
     assert overlays == {service: [] for service in IMAGE_SERVICES}
@@ -95,8 +95,8 @@ def test_verifier_exists_and_cards_floor_is_release_target():
         cards = [req for req in requirements if req.name == "scitex-cards"]
         assert len(cards) == 1
         assert "web" in cards[0].extras
-        assert cards[0].specifier.contains("0.56.22")
-        assert not cards[0].specifier.contains("0.56.21")
+        assert cards[0].specifier.contains("0.56.23")
+        assert not cards[0].specifier.contains("0.56.22")
 
 
 def test_verifier_applies_requirements_for_activated_distribution_extras():
@@ -192,12 +192,12 @@ def test_image_only_runtime_does_not_grant_package_write_access_to_scitex():
         "/opt/scitex-image-contract/scripts/deploy/verify_image_dependency_contract.py"
     )
 
-    assert (
-        "COPY --from=python-builder --chown=1000:1000 /usr/local/lib/python3.11/site-packages"
-        not in dockerfile
+    assert not re.search(
+        r"COPY --from=python-builder --chown=1000:1000 /usr/local/lib/python3\.\d+/site-packages",
+        dockerfile,
     )
-    assert (
-        "find /usr/local/lib/python3.11/site-packages ! -user scitex" not in dockerfile
+    assert not re.search(
+        r"find /usr/local/lib/python3\.\d+/site-packages ! -user scitex", dockerfile
     )
     assert (
         'if [ "${SCITEX_APPS_PYTHON_MODE:-editable}" = "image-only" ]; then'

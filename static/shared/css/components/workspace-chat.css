@@ -385,3 +385,32 @@
 }
 
 /* /chat/?embed=1 (the floating dock chat): workspace-chat-embed.css */
+
+/* The shell takes the chat's place without unmounting the conversation. */
+.chat-shell-open > .ws-chat-pane,
+.chat-shell-open > #ai-panel-container {
+  display: none;
+}
+
+.chat-shell:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.chat-shell__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.chat-shell [data-chat-shell-terminal] {
+  flex: 1;
+  min-height: 0;
+}

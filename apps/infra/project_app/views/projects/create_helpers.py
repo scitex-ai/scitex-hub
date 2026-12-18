@@ -8,12 +8,31 @@ Utilities for project creation validation and initialization.
 
 import logging
 import re
+import uuid
 
+from django.utils.html import format_html
 from django.utils.text import slugify
 
 from ...models import Project
 
 logger = logging.getLogger(__name__)
+
+# The /new/ tabs that build a project on the Hub from a template or from
+# nothing: tab -> (init_type, template_type), exactly what the tab's hidden
+# fields post (TAB_CONFIG in create.html). "import" and "remote" are the other
+# tabs; they need an outside repository or host. The view maps a failed POST
+# back to its tab with this, and tests/apps/project_app/views/projects/
+# test_create.py creates a project from every entry end to end.
+LOCAL_CREATION_TABS = {
+    "minimal": ("template", "minimal"),
+    "full": ("template", "research"),
+    "app": ("template", "app"),
+    "blank": ("gitea", ""),
+}
+
+# Templates whose scaffold the template step writes into the fresh Gitea clone
+# itself; the post_save clone must leave that clone untouched for them.
+SCAFFOLD_TEMPLATES = ("minimal", "research")
 
 
 def get_available_templates():
@@ -84,10 +103,13 @@ def verify_gitea_availability(request, user, unique_slug):
         try:
             existing_repo = client.get_repository(owner=user.username, repo=unique_slug)
             if existing_repo:
-                error_msg = (
-                    f'Repository "{unique_slug}" already exists in Gitea. '
-                    f"This is likely an orphaned repository from a previous project. "
-                    f'Please visit your <a href="/{user.username}/settings/repositories/">repository maintenance page</a> to clean it up.'
+                error_msg = format_html(
+                    'Repository "{}" already exists in Gitea. '
+                    "This is likely an orphaned repository from a previous project. "
+                    'Please visit your <a href="/{}/settings/repositories/">'
+                    "repository maintenance page</a> to clean it up.",
+                    unique_slug,
+                    user.username,
                 )
                 return False, error_msg
         except GiteaAPIError:
@@ -109,6 +131,33 @@ def generate_unique_slug(name, user):
     """Generate a unique slug from project name."""
     base_slug = slugify(name)
     return Project.generate_unique_slug(base_slug, owner=user)
+
+
+def report_creation_failure(request, summary, exc):
+    """Show ``summary`` with a reference id; log ``exc`` in full under that id.
+
+    An exception's text is for operators, never for the page: a database
+    error carries the failing row (schema, column order, internal ids) and
+    other errors carry paths or hosts. The user sees a generic sentence and a
+    short reference they can quote; the log line with the same reference has
+    the traceback. Returns the reference.
+    """
+    from django.contrib import messages
+
+    reference = uuid.uuid4().hex[:8]
+    logger.error(
+        "%s [ref %s] user=%s",
+        summary,
+        reference,
+        getattr(request.user, "username", "?"),
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
+    messages.error(
+        request,
+        f"{summary} Please try again; if it keeps failing, contact support "
+        f"with reference {reference}.",
+    )
+    return reference
 
 
 # EOF

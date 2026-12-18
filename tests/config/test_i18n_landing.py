@@ -42,7 +42,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 from django.template.loader import render_to_string
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from django.urls import NoReverseMatch, reverse
 from django.utils import translation
 
@@ -57,8 +57,8 @@ SWITCHER_TEMPLATE = "global_base_partials/language_switcher.html"
 # One string per surface, chosen because each proves a DIFFERENT link in the
 # chain: the constant path (branding.py -> context processor), the plain
 # template path, and the interpolating one (blocktrans).
-CTA_EN = "Try SciTeX® Cloud with 30-day Free Trial"
-CTA_JA = "30日間無料トライアルで SciTeX® クラウドを試す"
+CTA_EN = "Start free"
+CTA_JA = "無料で始める"
 
 
 def _reverse_or_none(name):
@@ -225,6 +225,40 @@ def test_explicit_ja_cookie_is_preserved_despite_english_browser():
     assert actual == "ja"
 
 
+@pytest.mark.parametrize(
+    "default, cookie, header, expected",
+    [
+        ("ja", None, "en-US,en;q=0.9", "ja"),  # a Japanese deployment's default
+        ("ja", None, "", "ja"),
+        ("ja", "en", "ja", "en"),  # an explicit English choice still wins
+        ("ja", "ja", "en", "ja"),
+        ("en", None, "ja", "en"),  # unchanged where the default is English
+        ("en", "ja", "en", "ja"),
+    ],
+)
+def test_the_deployment_default_language_applies_until_the_user_chooses(
+    default, cookie, header, expected
+):
+    """SCITEX_HUB_DEFAULT_LANGUAGE (operator, 2026-12-17: a Japanese customer on
+    the Japanese deployment must get Japanese by default); the footer's choice
+    (django_language cookie) always wins; Accept-Language is never used."""
+    from django.test import override_settings
+
+    from apps.infra.public_app.middlewares import EnglishDefaultLanguageMiddleware
+
+    # Arrange
+    extra = {"HTTP_COOKIE": f"django_language={cookie}"} if cookie else {}
+    request = RequestFactory().get("/", HTTP_ACCEPT_LANGUAGE=header, **extra)
+
+    # Act
+    with override_settings(SCITEX_HUB_DEFAULT_LANGUAGE=default):
+        EnglishDefaultLanguageMiddleware(lambda r: r)(request)
+        actual = translation.get_language_from_request(request, check_path=False)
+
+    # Assert
+    assert actual == expected
+
+
 # ---------------------------------------------------------------------------
 # The catalog actually carries translations
 # ---------------------------------------------------------------------------
@@ -294,14 +328,18 @@ def test_hero_renders_english(hero_context):
     assert expected in html
 
 
-def test_hero_alpha_warning_is_translated_without_a_retired_version_placeholder(hero_context):
-    """The current warning is plain translated copy; package versions live elsewhere."""
-    english = "SciTeX® Cloud is in alpha."
-    with translation.override("en"):
-        english_html = render_to_string(HERO_TEMPLATE, hero_context)
-    with translation.override("ja"):
-        japanese = translation.gettext(english)
-        japanese_html = render_to_string(HERO_TEMPLATE, hero_context)
+def test_hero_stage_warning_is_translated_without_a_retired_version_placeholder(hero_context):
+    """The stage warning is plain translated copy; package versions live elsewhere.
+
+    The copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE).
+    """
+    english = "SciTeX® Cloud is in beta."
+    with override_settings(SCITEX_HUB_RELEASE_STAGE="beta"):
+        with translation.override("en"):
+            english_html = render_to_string(HERO_TEMPLATE, hero_context)
+        with translation.override("ja"):
+            japanese = translation.gettext(english)
+            japanese_html = render_to_string(HERO_TEMPLATE, hero_context)
     assert japanese != english
     assert english in english_html
     assert japanese in japanese_html
@@ -311,9 +349,9 @@ def test_hero_alpha_warning_is_translated_without_a_retired_version_placeholder(
 def test_hero_blocktrans_is_translated(hero_context):
     """Paired with the test above: the banner must be Japanese, not just filled."""
     # Arrange
-    expected = "アルファ版"
+    expected = "ベータ版"
     # Act
-    with translation.override("ja"):
+    with override_settings(SCITEX_HUB_RELEASE_STAGE="beta"), translation.override("ja"):
         html = render_to_string(HERO_TEMPLATE, hero_context)
     # Assert
     assert expected in html
@@ -566,22 +604,27 @@ def _landing(client_cookie=None):
 
 def test_landing_pricing_renders_fully_english_by_default():
     html = _landing()
-    # Unified compare-plans table (Free-on-Cool, 662f236fc): four columns,
-    # one CTA per column, Pro recommended, academic in-cell. Prices are
-    # ALWAYS USD on the marketing card (operator: "drop the yen at all").
+    # Unified compare-plans table: the one free Cloud plan (settings.CLOUD_PLAN,
+    # operator 2026-12-04: free plan + prepaid credits, no subscriptions) and
+    # the two Self-Hosted licenses. Prices are ALWAYS USD on the marketing
+    # card (operator: "drop the yen at all"). No paid Cloud column.
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    gb = plan_facts().storage_gb
     assert '<html lang="en"' in html
-    assert "SciTeX® Cloud Free" in html and "SciTeX® Cloud Pro" in html
+    assert plan_facts().name in html
     assert "SciTeX® Self-Hosted (AGPL)" in html
     assert "SciTeX® Self-Hosted (Enterprise)" in html
-    assert "Recommended" in html
-    assert "Create a free account" in html and "Start with Pro" in html
+    assert "Start free" in html
     assert "Get the source" in html and "Contact us" in html
-    assert "$39/mo" in html and "$19/mo" in html
-    assert "academic (50% off)" in html
-    assert "2 GB included" in html and "32 GB included" in html
-    assert "$10 compute credit per billing cycle (Coming soon)" in html
-    # Free needs no card: no card-required copy anywhere on the page.
-    assert "Card required" not in html
+    assert f"{gb} GB included" in html
+    assert "$1 compute credit per billing cycle" in html
+    # Beta decision 2026-12-15: the Academic and General plans are listed with
+    # their prices and marked coming soon; there is no "Pro" plan.
+    assert [s for s in ("Start with Pro",) if s in html] == []
+    assert "$39/mo" in html and "$19/mo" in html and "Coming soon" in html
+    # The free plan needs no card.
+    assert "No card needed." in html
     # NO Japanese price data leaks into the English default
     for ja in ("クラウド", "無料アカウントを作成", "込み", "円相当", "月額"):
         assert ja not in html, f"Japanese {ja!r} leaked into the English default landing"
@@ -591,15 +634,16 @@ def test_landing_pricing_renders_fully_japanese_when_selected():
     html = _landing(client_cookie="ja")
     # JA renders the plan copy Japanese, but prices stay USD (operator:
     # "always use USD for clarity" — the yen reference lives on /tokushoho/).
+    from apps.infra.public_app.plan_facts import plan_facts
+
+    gb = plan_facts().storage_gb
     assert '<html lang="ja"' in html
-    assert "おすすめ" in html and "セルフホスト" in html
-    assert "無料アカウントを作成" in html and "Pro で始める" in html
+    assert "セルフホスト" in html
+    assert "無料で始める" in html
     assert "ソースを取得" in html and "お問い合わせ" in html
     assert "無料" in html
-    assert "$39/mo" in html and "$19/mo" in html
-    assert "アカデミック (50% オフ)" in html
-    assert "2 GB 込み" in html and "32 GB 込み" in html
-    assert "計算クレジット $10 / 請求サイクル（近日提供）" in html
+    assert f"{gb} GB 込み" in html
+    assert [s for s in ("Pro で始める",) if s in html] == []
     # Free needs no card: no card-required copy anywhere on the page.
     assert "Card required" not in html
     # NO Japanese yen price (the SSoT yen values) leaks onto the USD card

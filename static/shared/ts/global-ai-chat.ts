@@ -3,21 +3,24 @@
 export {}; // Make this a module so declare global augmentation is valid
 
 import { readActiveProjectSlug } from "./components/_global-ai-chat/context";
+import { initChatShell } from "./components/_global-ai-chat/chat-shell";
 import { AIPanelChatMode } from "./components/_global-ai-chat/chat-mode";
-import { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
+import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
 import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
 import { initFileDrop } from "./components/_global-ai-chat/file-drop";
-import { AIPanelJobsMode } from "./components/_global-ai-chat/jobs-mode";
+import { initComposerKeys } from "./components/_global-ai-chat/composer-keys";
+import { bindAnswerContextMenu } from "./components/_global-ai-chat/message-context-menu";
+import type { AIPanelJobsMode } from "./components/_global-ai-chat/jobs-mode";
+import {
+  startConsoleMode,
+  startJobsMode,
+  whenPanelShown,
+} from "./components/_global-ai-chat/panel-modes";
 import { startJobsBadgePoller } from "./components/_global-ai-chat/jobs-badge-poller";
 import { SessionsPanel } from "./components/_global-ai-chat/sessions-panel";
 import { fetchAndPopulateSttModels } from "./components/_global-ai-chat/stt-models";
-import { fetchAndPopulateLlmModels } from "./components/_global-ai-chat/llm-model-selector";
 import { fetchMcpStatus } from "./components/_global-ai-chat/mcp-status";
-import {
-  MODEL_KEY,
-  fetchCurrentModel,
-  setModelBadge,
-} from "./components/_global-ai-chat/model-badge";
+import { refreshChatDestination } from "./components/_global-ai-chat/model-badge";
 import { initKeyboardShortcuts } from "./components/keyboard-shortcuts";
 import { AIPanelConfigMode } from "./components/_global-ai-chat/config-mode";
 import { populateChatLimits } from "./components/_global-ai-chat/chat-config-limits";
@@ -91,7 +94,6 @@ class GlobalAIChat {
   private sendBtn: HTMLButtonElement | null = null;
   private micBtn: HTMLButtonElement | null = null;
   private sttModelSelect: HTMLSelectElement | null = null;
-  private llmModelSelect: HTMLSelectElement | null = null;
   private mcpBadge: HTMLElement | null = null;
   private modelBadge: HTMLElement | null = null;
 
@@ -122,18 +124,19 @@ class GlobalAIChat {
     this.sttModelSelect = document.getElementById(
       "stx-shell-ai-stt-model",
     ) as HTMLSelectElement;
-    this.llmModelSelect = document.getElementById(
-      "stx-shell-ai-llm-model",
-    ) as HTMLSelectElement;
     this.mcpBadge = document.getElementById("stx-shell-ai-mcp-badge");
     this.modelBadge = document.getElementById("stx-shell-ai-model-badge");
 
     if (!this.panel) return;
     initEmbedNavigationBridge();
+    initChatShell();
 
     // File drop support — attach to entire chat view for a bigger drop target
     const chatView = document.getElementById("stx-shell-ai-chat-view");
     if (chatView && this.inputEl) initFileDrop(chatView, this.inputEl);
+    // The welcome screen covers the chat view until the first message.
+    const welcome = document.getElementById("ws-chat-pane");
+    if (welcome && this.inputEl) initFileDrop(welcome, this.inputEl);
 
     // Initialise chat mode (encapsulates messaging logic)
     this.chatMode = new AIPanelChatMode();
@@ -164,10 +167,7 @@ class GlobalAIChat {
 
     if (this.sttModelSelect)
       fetchAndPopulateSttModels(this.sttModelSelect, this.micBtn);
-    if (this.llmModelSelect)
-      fetchAndPopulateLlmModels(this.llmModelSelect, this.modelBadge);
     fetchMcpStatus(this.mcpBadge);
-    this.setupModelBadgeSwitcher();
 
     document.body.classList.add("stx-shell-ai-present");
 
@@ -204,12 +204,9 @@ class GlobalAIChat {
       }
     });
 
-    this.inputEl?.addEventListener("input", () => {
-      if (!this.inputEl) return;
-      this.inputEl.style.height = "auto";
-      this.inputEl.style.height =
-        Math.min(this.inputEl.scrollHeight, 192) + "px";
-    });
+    // Alt+A focus, Ctrl/Cmd+U attach, auto-grow; right-click "Copy" on answers.
+    initComposerKeys();
+    bindAnswerContextMenu(this.messagesEl);
 
     // Sessions panel
     const sessionsListEl = document.getElementById(
@@ -269,16 +266,7 @@ class GlobalAIChat {
       setTimeout(() => this.chatMode?.scrollToBottom(), 100);
     }
 
-    const savedModel = sessionStorage.getItem(MODEL_KEY);
-    const savedDisplay = sessionStorage.getItem("scitex_ai_model_display");
-    if (savedModel)
-      setModelBadge(
-        this.modelBadge,
-        savedModel,
-        false,
-        savedDisplay || undefined,
-      );
-    fetchCurrentModel((m, c, d) => setModelBadge(this.modelBadge, m, c, d));
+    void refreshChatDestination(this.modelBadge);
 
     // Start eval-js WebSocket relay for MCP tool bridge
     initEvalJsRelay();
@@ -319,47 +307,6 @@ class GlobalAIChat {
       if ((e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       this.switchMode(this.mode === "chat" ? "console" : "chat");
-    });
-  }
-
-  /* ── Model Badge Click → Inline Switcher ───────────────── */
-
-  private setupModelBadgeSwitcher(): void {
-    if (!this.modelBadge || !this.llmModelSelect) return;
-    this.modelBadge.style.cursor = "pointer";
-    this.modelBadge.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const old = document.getElementById("ai-model-dropdown");
-      if (old) {
-        old.remove();
-        return;
-      }
-      if (!this.llmModelSelect!.options.length) return;
-      const dd = document.createElement("div");
-      dd.id = "ai-model-dropdown";
-      dd.className = "ai-model-dropdown";
-      for (const opt of Array.from(this.llmModelSelect!.options)) {
-        if (opt.disabled) continue;
-        const item = document.createElement("div");
-        item.className = "ai-model-dropdown-item";
-        if (opt.selected) item.classList.add("selected");
-        item.textContent = opt.textContent;
-        item.addEventListener("click", () => {
-          this.llmModelSelect!.value = opt.value;
-          this.llmModelSelect!.dispatchEvent(new Event("change"));
-          dd.remove();
-        });
-        dd.appendChild(item);
-      }
-      this.modelBadge!.style.position = "relative";
-      this.modelBadge!.appendChild(dd);
-      const close = (ev: MouseEvent) => {
-        if (!dd.contains(ev.target as Node) && ev.target !== this.modelBadge) {
-          dd.remove();
-          document.removeEventListener("click", close);
-        }
-      };
-      setTimeout(() => document.addEventListener("click", close), 0);
     });
   }
 
@@ -467,44 +414,15 @@ class GlobalAIChat {
       .forEach((p) => (p.style.display = "none"));
 
     if (mode === "console") {
-      this.initConsoleMode();
-      this.initJobsMode();
+      // The console terminal connects (and starts the billed environment)
+      // only once the panel is shown, not on every page load.
+      whenPanelShown(this.panel, () => {
+        if (this.mode === "console") {
+          this.consoleMode = startConsoleMode(this.consoleMode);
+        }
+      });
+      this.jobsMode = startJobsMode(this.jobsMode);
     }
-  }
-
-  private initConsoleMode(): void {
-    const containerEl = document.getElementById(
-      "stx-shell-ai-console-terminal",
-    );
-    const statusEl = document.getElementById("stx-shell-ai-console-status");
-    const tabsListEl = document.getElementById(
-      "stx-shell-ai-console-tabs-list",
-    );
-    if (!containerEl) return;
-    if (!this.consoleMode) this.consoleMode = new AIPanelConsoleMode();
-    const toolbar = {
-      cameraBtn: document.getElementById(
-        "stx-shell-ai-console-camera",
-      ) as HTMLButtonElement | null,
-      sketchBtn: document.getElementById(
-        "stx-shell-ai-console-sketch",
-      ) as HTMLButtonElement | null,
-      micBtn: document.getElementById(
-        "stx-shell-ai-console-mic",
-      ) as HTMLButtonElement | null,
-      fileInput: document.getElementById(
-        "stx-shell-ai-console-image-file",
-      ) as HTMLInputElement | null,
-    };
-    void this.consoleMode.init(containerEl, statusEl, toolbar, tabsListEl);
-  }
-
-  private initJobsMode(): void {
-    const listEl = document.getElementById("stx-shell-ai-jobs-list");
-    const summaryEl = document.getElementById("stx-shell-ai-jobs-summary");
-    if (!listEl || !summaryEl) return;
-    if (!this.jobsMode) this.jobsMode = new AIPanelJobsMode();
-    this.jobsMode.init(listEl, summaryEl);
   }
 
   /* ── Panel Open / Close ───────────────────────────────────── */

@@ -12,12 +12,14 @@ from django.http import FileResponse, JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.services.project_utils import get_current_project
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
 
 @login_required
 @require_http_methods(["POST"])
+@storage_write
 def api_import_overleaf(request):
     """Import Overleaf ZIP into current writer project."""
     uploaded_file = request.FILES.get("zip_file")

@@ -27,7 +27,10 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
@@ -41,7 +44,7 @@ jobs:
           --health-retries 5
 
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -89,6 +92,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: localhost
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
           SCITEX_HUB_ENV: development
@@ -120,6 +126,7 @@ jobs:
           SCITEX_HUB_VITE_USE_BUILD: "1"
           # This server uses --noreload and baked assets. Keep DEBUG asset
           # validation while omitting the unused development reload worker.
+          SCITEX_HUB_FRONTEND_MODE: "baked"
           SCITEX_HUB_BROWSER_RELOAD_ENABLED: "0"
           DEBUG: "1"
         run: |
@@ -139,7 +146,8 @@ jobs:
               owner=u,
               slug='continuity-paper',
               defaults={
-                  'name': 'Continuity Paper',
+                  'name': 'continuity-paper',
+                  'title': 'Continuity Paper',
                   'description': 'Cross-app continuity fixture',
                   'visibility': 'private',
               },
@@ -240,6 +248,9 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: localhost
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
           SCITEX_HUB_ENV: development
@@ -297,13 +308,20 @@ jobs:
             tests/e2e/playwright/test_mobile_workspace.py \
             tests/e2e/playwright/test_mobile_scholar.py \
             tests/e2e/playwright/test_mobile_writer.py \
+            tests/e2e/playwright/test_mobile_verify_email_otp.py \
             tests/e2e/playwright/test_mobile_app_store_controls_are_reachable.py \
             tests/e2e/playwright/test_project_continuity.py \
             tests/e2e/playwright/test_native_form_submission.py \
+            tests/e2e/playwright/test_signup_client_validation.py \
             tests/e2e/playwright/test_workspace_sidebar_ownership.py \
             tests/e2e/playwright/test_page_readiness_contract.py \
             tests/e2e/playwright/test_diagram_rendering_boundary.py \
             tests/e2e/playwright/test_monaco_sanitizer_boundary.py \
+            tests/e2e/playwright/test_load_error_banner.py \
+            tests/e2e/playwright/test_dom_insert_style_cost.py \
+            tests/e2e/playwright/test_tool_copy_feedback.py \
+            tests/e2e/playwright/test_guest_access_browser.py \
+            tests/e2e/playwright/test_iphone_file_tree.py \
             --browser chromium \
             -v -rs --tb=short \
             --screenshot=only-on-failure \

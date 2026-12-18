@@ -23,15 +23,19 @@ from .issues import (
     IssueTemplate,
 )
 
+# Pull Request models
+from .project_copy import ProjectCopy
+from .slug_history import ProjectSlugHistory
+
 # Collaboration models (Watch, Star, Fork, Invitation)
 from .projects import (
     ProjectFork,
     ProjectInvitation,
+    GuestInvite,
+    GuestAccessEvent,
     ProjectStar,
     ProjectWatch,
 )
-
-# Pull Request models
 from .pull_requests import (
     PullRequest,
     PullRequestComment,
@@ -51,6 +55,10 @@ from .repository import (
     Project,
     ProjectMembership,
 )
+from .store_tenant import (
+    ProjectStoreScope,
+    ProjectStoreTenant,
+)
 
 # Workflow models (CI/CD workflows)
 from .workflows import (
@@ -68,6 +76,9 @@ __all__ = [
     "Project",
     "ProjectMembership",
     "ProjectPermission",
+    # Clew store provisioning
+    "ProjectStoreScope",
+    "ProjectStoreTenant",
     # Remote project models
     "RemoteCredential",
     "RemoteProjectConfig",
@@ -76,7 +87,11 @@ __all__ = [
     "ProjectWatch",
     "ProjectStar",
     "ProjectFork",
+    "ProjectCopy",
+    "ProjectSlugHistory",
     "ProjectInvitation",
+    "GuestInvite",
+    "GuestAccessEvent",
     # Issue models
     "Issue",
     "IssueComment",

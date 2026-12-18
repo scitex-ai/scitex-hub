@@ -26,10 +26,19 @@ API_DOC_SECTIONS = {
         "title": "Interfaces and providers",
         "template": "public_app/pages/api-docs-partials/interfaces.html",
         "visibility": "public",
+        "verified": True,
         "subsections": [
-            {"id": "interface-architecture", "title": "Shared architecture", "emoji": "🧩"},
+            {
+                "id": "interface-architecture",
+                "title": "Shared architecture",
+                "emoji": "🧩",
+            },
             {"id": "interface-discovery", "title": "Discovery", "emoji": "🔎"},
-            {"id": "installed-providers", "title": "Installed providers", "emoji": "📦"},
+            {
+                "id": "installed-providers",
+                "title": "Installed providers",
+                "emoji": "📦",
+            },
         ],
     },
     "getting-started": {
@@ -38,12 +47,15 @@ API_DOC_SECTIONS = {
         "title": "🚀 Getting Started",
         "template": "public_app/pages/api-docs-partials/getting-started.html",
         "visibility": "public",
+        # Every curl example on this page is executed by
+        # tests/apps/public_app/test_web_api_getting_started.py.
+        "verified": True,
         "subsections": [
-            {"id": "introduction", "title": "Introduction", "emoji": "📖"},
-            {"id": "authentication", "title": "Authentication", "emoji": "🔐"},
-            {"id": "quickstart", "title": "Quick Start", "emoji": "⚡"},
-            {"id": "errors", "title": "Error Handling", "emoji": "⚠️"},
-            {"id": "rate-limits", "title": "Rate Limits", "emoji": "🚦"},
+            {"id": "create-key", "title": "1. Create an API key", "emoji": "🔑"},
+            {"id": "first-call", "title": "2. Check the key", "emoji": "👤"},
+            {"id": "domain-call", "title": "3. Search papers", "emoji": "🔍"},
+            {"id": "mcp", "title": "4. Connect over MCP", "emoji": "🤖"},
+            {"id": "errors", "title": "Errors", "emoji": "⚠️"},
         ],
     },
     "scholar-api": {
@@ -70,10 +82,9 @@ API_DOC_SECTIONS = {
         "visibility": "public",
         "badge": "New",
         "subsections": [
-            {"id": "plot-quick", "title": "Quick Plot", "emoji": "🖼️"},
-            {"id": "plot-create", "title": "Create Plot", "emoji": "🔧"},
-            {"id": "plot-csv", "title": "CSV Upload", "emoji": "📁"},
-            {"id": "plot-types", "title": "Plot Types", "emoji": "📊"},
+            {"id": "plot-render", "title": "Render a Figure", "emoji": "🔧"},
+            {"id": "plot-response", "title": "Response", "emoji": "🖼️"},
+            {"id": "plot-spec", "title": "Spec", "emoji": "📊"},
         ],
     },
     "stats-api": {
@@ -84,16 +95,15 @@ API_DOC_SECTIONS = {
         "visibility": "public",
         "badge": "New",
         "subsections": [
-            {"id": "stats-plot", "title": "Quick Plot", "emoji": "🖼️"},
-            {"id": "stats-calculate", "title": "Run Tests", "emoji": "🧪"},
-            {"id": "stats-csv", "title": "CSV Upload", "emoji": "📁"},
-            {"id": "stats-describe", "title": "Descriptive", "emoji": "📈"},
+            {"id": "stats-overview", "title": "Overview", "emoji": "ℹ️"},
+            {"id": "stats-tests-list", "title": "List Tests", "emoji": "📋"},
+            {"id": "stats-tests-run", "title": "Run a Test", "emoji": "🧪"},
             {"id": "stats-recommend", "title": "Recommendations", "emoji": "💡"},
+            {"id": "stats-descriptives", "title": "Descriptive", "emoji": "📈"},
             {"id": "stats-effect-size", "title": "Effect Size", "emoji": "📏"},
-            {"id": "stats-posthoc", "title": "Post-hoc", "emoji": "🔗"},
             {"id": "stats-power", "title": "Power Analysis", "emoji": "⚡"},
             {"id": "stats-correct", "title": "Corrections", "emoji": "✅"},
-            {"id": "stats-flowchart", "title": "Flowchart", "emoji": "🗺️"},
+            {"id": "stats-figures", "title": "Figures", "emoji": "🖼️"},
         ],
     },
     "writer-api": {
@@ -149,8 +159,8 @@ API_DOC_SECTIONS = {
 
 # Order of sections in navigation
 API_DOC_SECTION_ORDER = [
-    "interfaces",
     "getting-started",
+    "interfaces",
     "scholar-api",
     "plot-api",
     "stats-api",
@@ -160,8 +170,9 @@ API_DOC_SECTION_ORDER = [
     "resources",
 ]
 
-# Default section (landing page)
-API_DOC_DEFAULT_SECTION = "interfaces"
+# Default section (landing page): what an API customer needs first. The
+# provider reference (``interfaces``) is rendered below it on the landing.
+API_DOC_DEFAULT_SECTION = "getting-started"
 
 
 def get_section(section_key: str) -> dict | None:
