@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   addAttachments,
   clearAttachments,
+  beginUpload,
+  hasUnresolvedUploads,
   composeMessage,
   pendingAttachments,
 } from "@/components/_global-ai-chat/attachments";
@@ -55,4 +57,30 @@ it("ignores a thumbnail read completed after the draft was cleared", () => {
   finish();
   expect(images.hasAttachments()).toBe(false);
   expect(preview.childElementCount).toBe(0);
+});
+
+it("waits for every upload and requires removal of a failed attachment", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const first = beginUpload(input, "first.csv");
+  const second = beginUpload(input, "second.csv");
+  first(["/mock/first.csv"]);
+  expect(hasUnresolvedUploads()).toBe(true);
+  second([]);
+  expect(hasUnresolvedUploads()).toBe(true);
+  const alert = document.querySelector('[role="alert"]')!;
+  expect(alert.textContent).toContain("second.csv");
+  alert.querySelector("button")!.click();
+  expect(hasUnresolvedUploads()).toBe(false);
+  expect(pendingAttachments()).toEqual(["/mock/first.csv"]);
+});
+
+it("ignores late completion after removing an in-flight attachment", () => {
+  const input = document.createElement("textarea");
+  document.body.append(input);
+  const finish = beginUpload(input, "removed.csv");
+  document.querySelector<HTMLButtonElement>('[role="status"] button')!.click();
+  expect(finish(["/mock/removed.csv"])).toEqual([]);
+  expect(hasUnresolvedUploads()).toBe(false);
+  expect(pendingAttachments()).toEqual([]);
 });

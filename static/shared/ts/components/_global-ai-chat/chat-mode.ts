@@ -39,7 +39,7 @@ import {
   scrollToStart,
 } from "./embed-conversation";
 import { changeNote, clearanceNow, isWithheld } from "./change-note";
-import { clearAttachments, composeMessage } from "./attachments";
+import { clearAttachments, composeMessage, hasUnresolvedUploads } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 import { restoreContextUsage, showContextUsage } from "./context-usage";
 
@@ -304,7 +304,7 @@ export class AIPanelChatMode {
   /* ── Send / Stream ─────────────────────────────────────────── */
 
   async send(): Promise<void> {
-    if (this.busy || !this.inputEl || !this.messagesEl) return;
+    if (this.busy || !this.inputEl || !this.messagesEl || hasUnresolvedUploads()) return;
     const { prompt, modelPrompt } = composeMessage(this.inputEl.value.trim());
     if (!prompt) return;
 

@@ -12,7 +12,7 @@
  */
 
 import { uploadFiles } from "../../utils/file-upload";
-import { addAttachments, attachmentGeneration } from "./attachments";
+import { beginUpload } from "./attachments";
 import { runHubCommand, setFileUploadHandler } from "../keyboard-shortcuts";
 import {
   EMBED_COLLAPSE_MESSAGE,
@@ -78,18 +78,16 @@ export async function attachFiles(
   upload: (files: FileList) => Promise<string[]> = uploadFiles,
   target: () => HTMLTextAreaElement | null = visibleComposer,
 ): Promise<string[]> {
+  const input = target();
+  if (!input) return [];
+  input.focus();
+  const finish = beginUpload(input, files[0]?.name ?? "");
   try {
-    // Focus on selection. A later response must not pull typing back from search.
-    const generation = attachmentGeneration();
-    target()?.focus();
     const paths = await upload(files);
-    if (generation !== attachmentGeneration()) return [];
-    const input = target();
-    if (input && paths.length > 0) addAttachments(paths, input);
-    return paths;
+    return finish(paths, target() ?? input);
   } catch (err) {
     console.error("[AI Chat] File upload error:", err);
-    return [];
+    return finish([], target() ?? input);
   }
 }
 

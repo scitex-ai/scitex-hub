@@ -5,11 +5,29 @@
  */
 
 let pending: string[] = [];
-let generation = 0;
+interface Upload {
+  name: string;
+  failed: boolean;
+}
 
-/** Uploads may finish after the draft was sent or the conversation changed. */
-export function attachmentGeneration(): number {
-  return generation;
+const uploads = new Set<Upload>();
+
+export function hasUnresolvedUploads(): boolean {
+  return uploads.size > 0;
+}
+
+/** Each upload belongs to one draft. Removed or cleared uploads cannot reattach. */
+export function beginUpload(input: HTMLElement, name: string) {
+  const upload = { name, failed: false };
+  uploads.add(upload);
+  renderAttachmentChips(input);
+  return (paths: string[], target: HTMLElement = input): string[] => {
+    if (!uploads.has(upload)) return [];
+    if (paths.length) uploads.delete(upload);
+    else upload.failed = true;
+    addAttachments(paths, target);
+    return paths;
+  };
 }
 
 const CHIPS_CLASS = "stx-shell-ai-attachments";
@@ -63,7 +81,32 @@ export function renderAttachmentChips(input: HTMLElement): HTMLElement {
       return chip;
     }),
   );
-  host.hidden = pending.length === 0;
+  const ja = doc.documentElement.lang.startsWith("ja");
+  for (const upload of uploads) {
+    const chip = doc.createElement("span");
+    chip.className = "stx-shell-ai-attach-chip";
+    chip.setAttribute("role", upload.failed ? "alert" : "status");
+    const label = upload.failed
+      ? (ja ? "添付失敗・×で解除" : "Upload failed, remove to continue")
+      : (ja ? "添付中です。完了後に送信してください" : "Uploading, wait to send");
+    const text = doc.createElement("span");
+    text.textContent = upload.name ? `${label}: ${upload.name}` : label;
+    text.style.overflow = "hidden";
+    text.style.textOverflow = "ellipsis";
+    chip.append(text);
+    const remove = doc.createElement("button");
+    remove.type = "button";
+    remove.className = "stx-shell-ai-attach-remove";
+    remove.setAttribute("aria-label", ja ? "添付を解除" : "Remove attachment");
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      uploads.delete(upload);
+      renderAttachmentChips(input);
+    });
+    chip.append(remove);
+    host.append(chip);
+  }
+  host.hidden = pending.length === 0 && !hasUnresolvedUploads();
   return host;
 }
 
@@ -75,7 +118,7 @@ export function addAttachments(paths: string[], input: HTMLElement): void {
 
 /** Forget the pending files (after the message carrying them was sent). */
 export function clearAttachments(doc: Document = document): void {
-  generation++;
+  uploads.clear();
   pending = [];
   doc.querySelectorAll<HTMLElement>(`.${CHIPS_CLASS}`).forEach((host) => {
     host.replaceChildren();
