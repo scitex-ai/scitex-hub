@@ -85,11 +85,19 @@ function initializeHeaderSearch(): void {
   let pendingRequest: AbortController | null = null;
   let openerElement: HTMLElement | null = null;
 
+  function replaceResults(content: Node): void {
+    // A delayed response can remove the link reached by Tab.
+    if (!modal!.hidden && resultsBox!.contains(document.activeElement)) {
+      input!.focus();
+    }
+    resultsBox!.replaceChildren(content);
+  }
+
   function showMessage(text: string): void {
     const message = document.createElement("p");
     message.className = "search-modal-hint";
     message.textContent = text;
-    resultsBox!.replaceChildren(message);
+    replaceResults(message);
     resultLinks = [];
     setActiveIndex(-1);
   }
@@ -136,7 +144,7 @@ function initializeHeaderSearch(): void {
       }
       fragment.append(section);
     }
-    resultsBox!.replaceChildren(fragment);
+    replaceResults(fragment);
     activeIndex = -1;
     setActiveIndex(0);
   }
@@ -210,6 +218,16 @@ function initializeHeaderSearch(): void {
   modal.addEventListener("keydown", (event: KeyboardEvent) => {
     // Let the IME handle candidate selection, confirmation and cancellation.
     if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    if (event.key === "Tab") {
+      const cancel = modal.querySelector<HTMLButtonElement>("button[data-search-close]");
+      const last = resultLinks.at(-1) ?? (cancel?.getClientRects().length ? cancel : input);
+      const boundary = event.shiftKey ? input : last;
+      if (event.target === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? last : input).focus();
+      }
+      return;
+    }
     const action = paletteActionForKey(event.key);
     if (!action) return;
     if (action === "close") {
