@@ -6,7 +6,9 @@ Returns the server-side paths so the AI agent can reference them.
 
 import json
 import logging
+import shutil
 from pathlib import Path
+from typing import BinaryIO
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -28,6 +30,18 @@ def _get_downloads_dir(user) -> Path:
     return downloads
 
 
+def _open_download(original: Path) -> BinaryIO:
+    """Reserve a unique name atomically across uploads and project copies."""
+    dest = original
+    counter = 0
+    while True:
+        try:
+            return open(dest, "xb")
+        except FileExistsError:
+            counter += 1
+            dest = original.with_name(f"{original.stem}_{counter}{original.suffix}")
+
+
 @login_required
 @require_POST
 @storage_write
@@ -46,22 +60,10 @@ def api_upload_files(request):
     saved_paths = []
 
     for f in files:
-        original = downloads_dir / f.name
-        dest = original
-        counter = 0
-        # Reserve the name in the same operation that creates the file.
-        while True:
-            try:
-                output = open(dest, "xb")
-                break
-            except FileExistsError:
-                counter += 1
-                dest = downloads_dir / f"{original.stem}_{counter}{original.suffix}"
-
-        with output as out:
+        with _open_download(downloads_dir / f.name) as out:
             for chunk in f.chunks():
                 out.write(chunk)
-        saved_paths.append(str(dest))
+        saved_paths.append(out.name)
 
     return JsonResponse({"paths": saved_paths})
 
@@ -98,7 +100,7 @@ def api_copy_project_files(request):
         # it is simultaneously the containment check AND the tenant-ownership
         # check. A prefix match here was a genuine cross-USER hole: user
         # "alice" string-prefix-matches sibling "alice2", and the sink below
-        # (shutil.copy2) lands the victim's file in the ATTACKER's downloads.
+        # could copy another user's file into the requester's downloads.
         #
         # BEHAVIOUR CHANGE (deliberate): the previous code silently
         # `continue`d past a rejected path. Silent fallbacks are forbidden in
@@ -116,19 +118,10 @@ def api_copy_project_files(request):
         if not src.is_file():
             continue
 
-        dest = downloads_dir / src.name
-        if dest.exists():
-            stem = dest.stem
-            suffix = dest.suffix
-            counter = 1
-            while dest.exists():
-                dest = downloads_dir / f"{stem}_{counter}{suffix}"
-                counter += 1
-
-        import shutil
-
-        shutil.copy2(src, dest)
-        saved_paths.append(str(dest))
+        with src.open("rb") as source, _open_download(downloads_dir / src.name) as out:
+            shutil.copyfileobj(source, out)
+        shutil.copystat(src, out.name)
+        saved_paths.append(out.name)
 
     if not saved_paths:
         return JsonResponse({"error": "No valid files found"}, status=400)
