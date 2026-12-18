@@ -208,6 +208,8 @@ function initializeHeaderSearch(): void {
   });
 
   modal.addEventListener("keydown", (event: KeyboardEvent) => {
+    // Let the IME handle candidate selection, confirmation and cancellation.
+    if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
     const action = paletteActionForKey(event.key);
     if (!action) return;
     if (action === "close") {
