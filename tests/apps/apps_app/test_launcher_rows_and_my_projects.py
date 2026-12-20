@@ -73,7 +73,7 @@ EXPECTED_TILE_ORDER = [
     "PDF Tools",
     "Text Tools",
     "Developer Tools",
-    "Media Tools",
+    "Video and Audio",
     "Console",
     "Tools",
 ]
