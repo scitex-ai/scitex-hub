@@ -1,7 +1,9 @@
 """Read-only planning for staff on the development deployment."""
 
+import json
 import os
 from datetime import timedelta
+from pathlib import Path
 
 from django.db.models import Count, Sum
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
@@ -13,6 +15,7 @@ from django.views.decorators.http import require_GET
 from .credit_models import CreditEntry
 from .credits import capacity, config, price_table
 
+TIMINGS = Path(__file__).parent / "data" / "handler_timings.json"
 WORKERS = (1, 2, 4, 8, 16)
 RATES = (0.5, 1, 2, 5, 10)
 
@@ -58,6 +61,7 @@ def api_capacity(request):
                 "rates": RATES,
                 "rate": float(rate),
                 "actual": usage(),
+                "timings": json.loads(TIMINGS.read_text(encoding="utf-8")),
             },
         )
     )

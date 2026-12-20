@@ -29,6 +29,9 @@ def test_capacity_page(rf, monkeypatch):
     response = resolve(URL).func(req)
     assert "no-store" in response["Cache-Control"]
     page = response.content.decode()
+    assert page.count('data-timing="stats.tests.run"') == 3
+    assert page.count('data-timing="figrecipe.figures.render"') == 3
+    assert "初回の処理時間" in page
     assert "処理能力を超過" in page
     assert "該当する利用記録はありません" in page
     monkeypatch.setattr(

@@ -48,6 +48,19 @@ section{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:8p
 {% endwith %}{% endfor %}
 </div>
 <p>計測日 {{ scenario.generated_at|slice:":10" }}。実測時間を無作為に選び、受付間隔も変えて試算しました。通信・起動時間は含みません。基本料案は最大実測原価の {{ scenario.margin_factor }} 倍を1セント単位で切り上げ、最低1セントか現行基本料の高い方を下限とします。</p>
+{% if timings %}
+<h2>入力の大きさと処理時間 · {{ timings.generated_at|slice:":10" }}</h2>
+<p>統計は独立した2群のt検定で各群の件数、作図は折れ線の点数です。各条件の実行順を毎回変え、初回を除いた中央値を示します。JSONは入力の読み取りと応答の書き出しにかかった時間です。</p>
+<section>
+<table><thead><tr><th>操作</th><th>入力数</th><th>測定回数</th><th>処理 (ms)</th><th>JSON (ms)</th><th>応答 (bytes)</th></tr></thead>
+<tbody>{% for row in timings.summary %}
+<tr data-timing="{{ row.operation }}"><td>{{ row.operation }}</td><td>{{ row.size }}</td><td>{{ row.n }}</td><td>{{ row.median.handler_ms|floatformat:2 }}</td><td>{{ row.median.json_ms|floatformat:2 }}</td><td>{{ row.median.response_bytes }}</td></tr>
+{% endfor %}</tbody></table>
+<p>初回の処理時間（同じプロセスで各1回）</p>
+<ul>{% for row in timings.first_calls %}<li>{{ row.operation }} · 入力数 {{ row.size }} · {{ row.handler_ms|floatformat:2 }} ms</li>{% endfor %}</ul>
+</section>
+<p>合成データを使った単一マシン上の計測です。通信、認証、ジョブの待ち時間は含みません。上の料金試算とは別に計測しており、料金には反映していません。</p>
+{% endif %}
 <h2>開発環境の利用記録 · 直近30日</h2>
 <p>台帳の利用・費用補助の記録を合算しています。1回の処理が複数行になる場合があります。評価額には補助分も含みます。</p>
 <section>
