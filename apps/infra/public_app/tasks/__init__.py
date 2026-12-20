@@ -15,15 +15,16 @@ from .health import (
     HEALTH_CHECK_LAST_NOTIFICATION_KEY,
     check_request_flood,
     check_site_health,
+    refresh_landing_github_counts,
     warm_public_status_cache,
 )
+from .inquiries import notify_service_inquiry
 from .liveness import (
     LIVENESS_KEY_PREFIX,
     liveness_key,
     queue_liveness_beacon,
     write_liveness_stamp,
 )
-from .inquiries import notify_service_inquiry
 from .metrics import collect_server_metrics
 from .utils import check_port
 
@@ -39,6 +40,7 @@ __all__ = [
     # Health
     "check_site_health",
     "check_request_flood",
+    "refresh_landing_github_counts",
     "warm_public_status_cache",
     "HEALTH_CHECK_CACHE_KEY",
     "HEALTH_CHECK_FAILURE_COUNT_KEY",
