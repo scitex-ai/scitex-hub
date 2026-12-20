@@ -22,6 +22,32 @@ class SciTexAccountAdapter(DefaultAccountAdapter):
     Handles standard account operations with SciTeX-specific logic.
     """
 
+    def format_email_subject(self, subject):
+        formatted = super().format_email_subject(subject)
+        if formatted.startswith("[example.com] "):
+            return "[SciTeX Hub] " + formatted.removeprefix("[example.com] ")
+        return formatted
+
+    def render_mail(self, template_prefix, email, context, headers=None):
+        """Avoid Django's placeholder Site on installations with a public URL."""
+        from types import SimpleNamespace
+        from urllib.parse import urlsplit
+
+        from django.conf import settings
+
+        site = context.get("current_site")
+        public = urlsplit(getattr(settings, "SITE_URL", "") or "")
+        if public.hostname and getattr(site, "domain", "") == "example.com":
+            context = dict(
+                context, current_site=SimpleNamespace(name="SciTeX Hub", domain=public.hostname)
+            )
+        link = context.get("activate_url")
+        if link and public.scheme == "https" and public.hostname:
+            target = urlsplit(link)
+            if target.scheme == "http" and target.netloc == public.netloc:
+                context = dict(context, activate_url=target._replace(scheme="https").geturl())
+        return super().render_mail(template_prefix, email, context, headers=headers)
+
     def get_client_ip(self, request):
         """allauth's own rate limits key on the same client address as ours."""
         from apps.client_ip import get_client_ip
