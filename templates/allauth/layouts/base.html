@@ -1,0 +1,30 @@
+{% load i18n %}
+{% get_current_language as lang %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{% block head_title %}{% endblock %} · SciTeX Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#edf4fc;font:16px/1.6 system-ui,sans-serif}
+main{max-width:600px;margin:4vh auto;padding:clamp(18px,5vw,40px);background:#192633;border:1px solid #364858;border-radius:18px;overflow-wrap:anywhere}
+header{color:#efbe80;font-weight:700;letter-spacing:.06em}h1{font-size:1.5rem;line-height:1.3}a{color:#9dd7ff}
+label,summary{display:block;font-weight:600;margin:12px 0 5px}summary{cursor:pointer;color:#9dd7ff}
+input:not([type=checkbox]):not([type=radio]),button{max-width:100%;width:100%;padding:12px;border:1px solid #7890a3;border-radius:8px;font:inherit}
+input{background:#101820;color:inherit}button{margin-top:16px;background:#ffd399;color:#172331;font-weight:700;cursor:pointer}
+img{max-width:100%;height:auto}form img{display:block;background:white;margin:auto;padding:12px;border-radius:12px}
+.errorlist,[role=alert]{padding:12px 20px;background:#522a32;border-left:4px solid #ff9b96;color:#ffdfde}
+li{margin-bottom:.45rem}small{color:#bfd1df}#id_code{font-size:1.25rem;letter-spacing:.18em}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body><main>
+<header>SciTeX Hub{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</header>
+{% block body %}
+{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+{% endblock %}
+</main>{% block extra_body %}{% endblock %}</body>
+</html>

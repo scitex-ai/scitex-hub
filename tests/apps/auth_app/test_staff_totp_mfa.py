@@ -229,6 +229,10 @@ def test_enrolment_page_itself_is_reachable(client, django_user_model):
 
     # Assert
     assert response.status_code == 200
+    assert b"one-time-code" in response.content
+    assert b"<details>" in response.content
+    assert b"data:image" in response.content
+    assert b"SciTeX Hub" in response.content
 
 
 @pytest.mark.django_db
