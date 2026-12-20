@@ -62,3 +62,23 @@ def test_designated_viewer_is_scoped_to_the_dev_dashboard(rf, monkeypatch):
     monkeypatch.setenv("SCITEX_HUB_ENV", "prod")
     with pytest.raises(Http404):
         view(req)
+
+
+def test_signed_out_viewers_return_to_the_scenario_after_normal_login(rf, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+
+    from django.contrib.auth.models import AnonymousUser
+
+    req = rf.get(URL, {"workers": "2", "rate": "5"})
+    req.user = AnonymousUser()
+    view = resolve(URL).func
+    monkeypatch.setenv("SCITEX_HUB_ENV", "dev")
+    response = view(req)
+    assert response.status_code == 302
+    target = urlsplit(response.url)
+    assert target.path == "/auth/login/"
+    assert parse_qs(target.query) == {"next": [req.get_full_path()]}
+    assert "no-store" in response["Cache-Control"]
+    monkeypatch.setenv("SCITEX_HUB_ENV", "prod")
+    with pytest.raises(Http404):
+        view(req)

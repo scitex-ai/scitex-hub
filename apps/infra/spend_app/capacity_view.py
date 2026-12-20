@@ -5,6 +5,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, Sum
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.template.loader import render_to_string
@@ -36,9 +37,12 @@ def usage():
 @never_cache
 @require_GET
 def api_capacity(request):
-    if os.environ.get("SCITEX_HUB_ENV") != "dev" or not (
-        request.user.is_authenticated
-        and request.user.is_active
+    if os.environ.get("SCITEX_HUB_ENV") != "dev":
+        raise Http404
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path(), "auth_app:login")
+    if not (
+        request.user.is_active
         and (
             request.user.is_staff
             or (
