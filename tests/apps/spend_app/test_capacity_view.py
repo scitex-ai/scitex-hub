@@ -13,7 +13,7 @@ URL = "/accounts/settings/spend/api-capacity/"
     ("env", "staff", "active"),
     [("prod", True, True), ("dev", False, True), ("dev", True, False)],
 )
-def test_private_to_development_staff(rf, monkeypatch, env, staff, active):
+def test_private_to_authorized_development_users(rf, monkeypatch, env, staff, active):
     monkeypatch.setenv("SCITEX_HUB_ENV", env)
     req = rf.get(URL)
     req.user = SimpleNamespace(is_authenticated=True, is_staff=staff, is_active=active)
@@ -43,3 +43,22 @@ def test_capacity_page(rf, monkeypatch):
     assert "test.op" in page and "0.010000" in page
     req.GET = {"workers": "9999"}
     assert resolve(URL).func(req).status_code == 400
+
+
+@pytest.mark.django_db
+def test_designated_viewer_is_scoped_to_the_dev_dashboard(rf, monkeypatch):
+    monkeypatch.setenv("SCITEX_HUB_CAPACITY_VIEWER_ID", "27")
+    monkeypatch.setenv("SCITEX_HUB_ENV", "dev")
+    req = rf.get(URL)
+    req.user = SimpleNamespace(
+        is_staff=False, is_active=True, is_authenticated=True, pk=27
+    )
+    view = resolve(URL).func
+    assert view(req).status_code == 200
+    req.user.pk = 28
+    with pytest.raises(Http404):
+        view(req)
+    req.user.pk = 27
+    monkeypatch.setenv("SCITEX_HUB_ENV", "prod")
+    with pytest.raises(Http404):
+        view(req)

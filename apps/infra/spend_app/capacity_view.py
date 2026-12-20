@@ -1,4 +1,4 @@
-"""Read-only planning for staff on the development deployment."""
+"""Read-only planning for staff and a designated viewer on the development deployment."""
 
 import json
 import os
@@ -39,7 +39,14 @@ def api_capacity(request):
     if os.environ.get("SCITEX_HUB_ENV") != "dev" or not (
         request.user.is_authenticated
         and request.user.is_active
-        and request.user.is_staff
+        and (
+            request.user.is_staff
+            or (
+                getattr(request.user, "pk", None)
+                and str(request.user.pk)
+                == os.environ.get("SCITEX_HUB_CAPACITY_VIEWER_ID")
+            )
+        )
     ):
         raise Http404
     slots = request.GET.get("workers", "4")
