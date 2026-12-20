@@ -1,6 +1,6 @@
 /**
  * Markdown Renderer for AI Chat Messages
- * Uses marked.js (CDN-loaded) + bundled DOMPurify for safe HTML rendering.
+ * Uses self-hosted marked.js + bundled DOMPurify for safe HTML rendering.
  */
 
 import DOMPurify from "dompurify";
