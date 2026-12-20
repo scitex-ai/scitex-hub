@@ -1,0 +1,42 @@
+from types import SimpleNamespace
+
+import pytest
+from django.http import Http404
+from django.urls import resolve
+
+from apps.infra.spend_app import capacity_view
+
+URL = "/accounts/settings/spend/api-capacity/"
+
+
+@pytest.mark.parametrize(
+    ("env", "staff", "active"),
+    [("prod", True, True), ("dev", False, True), ("dev", True, False)],
+)
+def test_private_to_development_staff(rf, monkeypatch, env, staff, active):
+    monkeypatch.setenv("SCITEX_HUB_ENV", env)
+    req = rf.get(URL)
+    req.user = SimpleNamespace(is_authenticated=True, is_staff=staff, is_active=active)
+    with pytest.raises(Http404):
+        resolve(URL).func(req)
+
+
+@pytest.mark.django_db
+def test_capacity_page(rf, monkeypatch):
+    monkeypatch.setenv("SCITEX_HUB_ENV", "dev")
+    req = rf.get(URL, {"workers": "1", "rate": "5"})
+    req.user = SimpleNamespace(is_authenticated=True, is_staff=True, is_active=True)
+    response = resolve(URL).func(req)
+    assert "no-store" in response["Cache-Control"]
+    page = response.content.decode()
+    assert "処理能力を超過" in page
+    assert "該当する利用記録はありません" in page
+    monkeypatch.setattr(
+        capacity_view,
+        "usage",
+        lambda: [{"operation_id": "test.op", "records": 17, "rated": 0.01}],
+    )
+    page = resolve(URL).func(req).content.decode()
+    assert "test.op" in page and "0.010000" in page
+    req.GET = {"workers": "9999"}
+    assert resolve(URL).func(req).status_code == 400

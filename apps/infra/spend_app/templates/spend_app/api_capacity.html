@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>API 料金と処理能力 | SciTeX Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#172b40;font:16px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:32px 4%}header{color:#03645e;font-weight:700;letter-spacing:.08em}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:.3em 0}h2{font-size:1.25rem;margin:1.5em 0 .3em}
+p{margin:.4em 0 1em;color:#415569}form,article,section{background:white;border:1px solid #d9e1e7;border-radius:12px;padding:16px}
+form{display:flex;align-items:center;gap:16px;flex-wrap:wrap}select,button{padding:8px 12px;font:inherit;background:white;border:1px solid #9aacbc;border-radius:6px}
+button{background:#075e59;color:white;cursor:pointer}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin:16px 0}
+h3{font:600 .95rem monospace;overflow-wrap:anywhere;margin:0 0 1em}strong{font-size:1.6rem}
+b{color:#03645e}.busy{color:#aa4009}progress{width:100%;accent-color:#087f77}progress.busy{accent-color:#be510e}
+dl{display:grid;grid-template-columns:1fr auto;font-size:.9rem;gap:6px;margin-bottom:0}dd{margin:0;text-align:right}
+section{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #dee5ea;text-align:right}th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<header>SciTeX Hub　/　開発環境・スタッフ限定</header>
+<h1>API 料金と処理能力</h1>
+<p>条件を変えても実際の料金やサーバー設定は変わりません。</p>
+<h2>1時間の試算</h2>
+<p>各処理を単独で動かした場合です。1枠で同時に1件を処理します。下の条件は各カードに同じように適用されます。</p>
+<form method="get">
+<label>同時処理枠 <select name="workers">{% for n in workers %}<option value="{{ n }}"{% if n == scenario.workers %} selected{% endif %}>{{ n }} 枠</option>{% endfor %}</select></label>
+<label>平均受付数 <select name="rate">{% for n in rates %}<option value="{{ n }}"{% if n == rate %} selected{% endif %}>毎秒 {{ n }} 件</option>{% endfor %}</select></label>
+<button>再計算</button>
+</form>
+<div class="cards">
+{% for op in scenario.operations %}{% with run=op.runs.0 %}
+<article>
+<h3>{{ op.operation_id }}</h3>
+{% if run.overloaded %}<b class="busy">処理能力を超過</b>{% else %}<b>処理能力の範囲内</b>{% endif %}
+<div><strong>{{ run.completed_in_window }}</strong> / {{ run.arrivals }} 件完了</div>
+<progress aria-label="1時間内の完了率" max="{{ run.arrivals }}" value="{{ run.completed_in_window }}"{% if run.overloaded %} class="busy"{% endif %}></progress>
+<dl>
+<dt>1時間後の未完了</dt><dd>{{ run.unfinished }} 件</dd>
+<dt>95%の処理の待ち時間</dt><dd>{{ run.p95_wait_seconds }} 秒以内</dd>
+<dt>推定処理能力</dt><dd>毎秒 {{ run.estimated_capacity_per_second }} 件</dd>
+<dt>実測回数</dt><dd>{{ op.samples }} 回</dd>
+<dt>現行基本料 / 件</dt><dd>{{ op.current_fee_usd|default_if_none:"未設定" }}</dd>
+<dt>基本料案 / 件</dt><dd><b>{{ op.scenario_fee_usd }} USD</b></dd>
+<dt>全件有料で完了時</dt><dd>{{ run.eventual_fixed_fees_usd }} USD</dd>
+</dl></article>
+{% endwith %}{% endfor %}
+</div>
+<p>計測日 {{ scenario.generated_at|slice:":10" }}。実測時間を無作為に選び、受付間隔も変えて試算しました。通信・起動時間は含みません。基本料案は最大実測原価の {{ scenario.margin_factor }} 倍を1セント単位で切り上げ、最低1セントか現行基本料の高い方を下限とします。</p>
+<h2>開発環境の利用記録 · 直近30日</h2>
+<p>台帳の利用・費用補助の記録を合算しています。1回の処理が複数行になる場合があります。評価額には補助分も含みます。</p>
+<section>
+{% if actual %}
+<table><thead><tr><th>操作</th><th>記録数</th><th>評価額 (USD)</th></tr></thead>
+<tbody>{% for row in actual %}<tr><td>{{ row.operation_id }}</td><td>{{ row.records }}</td><td>{{ row.rated|floatformat:6 }}</td></tr>{% endfor %}</tbody></table>
+{% else %}該当する利用記録はありません。{% endif %}
+</section>
+</main></body></html>
