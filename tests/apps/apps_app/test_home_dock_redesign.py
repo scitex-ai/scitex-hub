@@ -310,6 +310,14 @@ class SiteDockOnEveryPageTest(TestCase):
         # Assert
         assert re.search(r"(?<![-\w])width:\s*var\(--site-dock-width\)", rule)
 
+    def test_signed_in_landing_has_one_agent_pane(self):
+        page = self.client.get("/landing/")
+        assert page.status_code == 200
+        assert page.content.count(b"data-dock-chat-panel") == 1
+        assert page.content.count(b"data-dock-chat-launcher") == 1
+        embedded = self.client.get("/landing/?embed=1")
+        assert b"data-dock-chat-panel" not in embedded.content
+
     def test_anonymous_landing_has_no_dock(self):
         # GUARD (passes on develop by design): every dock target requires
         # sign-in, so the marketing landing must never grow a dock.
