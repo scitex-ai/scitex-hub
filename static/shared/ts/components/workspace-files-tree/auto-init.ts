@@ -26,6 +26,8 @@ import {
   initRepoMonitor,
   RepoMonitorClient,
 } from "../repo-monitor/index";
+import type { FsEvent } from "../repo-monitor/types";
+import { highlightChanges } from "./_ChangeHighlight";
 
 declare global {
   interface Window {
@@ -39,22 +41,44 @@ declare global {
 }
 
 /**
- * Wire repo monitor fs_events to tree.refresh() with debounce.
+ * Wire repo monitor fs_events to tree.refresh() with debounce, then mark the
+ * changed entries (_ChangeHighlight.ts; the AI's get an "AI" badge).
  * This replaces polling — the tree updates only when files actually change.
+ * The recent-files listing sent on connect (`initial`) is not a change.
  */
 function wireRepoMonitorToTree(
   client: RepoMonitorClient,
   tree: WorkspaceFilesTree,
+  containerId: string,
 ): void {
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let pending: FsEvent[] = [];
   const DEBOUNCE_MS = 500;
 
-  client.onEvent(() => {
+  client.onEvent((event) => {
+    if (event.initial) return;
+    pending.push(event);
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
-      tree.refresh().catch(console.error);
+      const changes = pending;
+      pending = [];
+      tree
+        .refresh()
+        .then(() => {
+          const container = document.getElementById(containerId);
+          if (container) highlightChanges(container, changes, agentLabel());
+        })
+        .catch(console.error);
     }, DEBOUNCE_MS);
   });
+}
+
+/** The translated "Updated by AI" (template: #ws-repo-monitor). */
+function agentLabel(): string {
+  return (
+    document.getElementById("ws-repo-monitor")?.dataset.msgAgentChanged ||
+    "Updated by AI"
+  );
 }
 
 /**
@@ -63,6 +87,7 @@ function wireRepoMonitorToTree(
  */
 function initRepoMonitorForTree(
   tree: WorkspaceFilesTree,
+  containerId: string,
   username: string,
   slug: string,
 ): RepoMonitorClient | null {
@@ -72,7 +97,7 @@ function initRepoMonitorForTree(
 
   const client = initRepoMonitor({ projectId, username, slug });
   if (client) {
-    wireRepoMonitorToTree(client, tree);
+    wireRepoMonitorToTree(client, tree, containerId);
   }
   return client;
 }
@@ -119,7 +144,7 @@ export async function autoInitWorkspaceTree(): Promise<WorkspaceFilesTree | null
   }
 
   // Wire repo monitor → tree refresh (replaces polling)
-  initRepoMonitorForTree(tree, username, slug);
+  initRepoMonitorForTree(tree, containerId, username, slug);
 
   return tree;
 }
@@ -191,7 +216,12 @@ export async function autoInitWorktreePanes(): Promise<void> {
       }
 
       // Wire repo monitor → tree refresh (replaces polling)
-      currentMonitorClient = initRepoMonitorForTree(tree, username, slug);
+      currentMonitorClient = initRepoMonitorForTree(
+        tree,
+        pane.id,
+        username,
+        slug,
+      );
     } else {
       // No project at page load — show empty state (replaced on project switch)
       pane.innerHTML = `<div class="ws-worktree-empty">
@@ -277,6 +307,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
       }
       currentMonitorClient = initRepoMonitorForTree(
         newTree,
+        pane.id,
         newOwnerUsername,
         newProjectSlug,
       );

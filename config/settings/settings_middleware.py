@@ -112,4 +112,9 @@ MIDDLEWARE = [
     # otherwise: an answer may hold a one-time value (a new token, a generated
     # password). See config/api_no_store.py.
     "config.api_no_store.ApiNoStoreMiddleware",
+    # An agent's /api/v1/ (and hosted MCP) write that changed project files is
+    # announced to that project's open Files panes as the AI's, so the tree
+    # and the Recent feed mark it (operator, 2026-12-21). Innermost, so it
+    # times only the view. See apps/infra/project_app/middleware_file_changes.py.
+    "apps.infra.project_app.middleware_file_changes.AgentFileChangesMiddleware",
 ]

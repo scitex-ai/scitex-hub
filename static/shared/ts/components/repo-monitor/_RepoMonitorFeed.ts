@@ -1,6 +1,11 @@
 /**
  * Repository Monitor Feed Renderer
- * DOM component for displaying real-time file change entries
+ * DOM component for displaying real-time file change entries.
+ *
+ * A change the AI made (actor "agent", announced by the Hub:
+ * apps/infra/project_app/services/file_changes.py) carries a 「AI が更新」
+ * marker, flashes, and briefly lights the header so a collapsed "Recent"
+ * panel still shows that the AI changed something (operator, 2026-12-21).
  */
 
 import type { FsEvent } from "./types";
@@ -8,6 +13,9 @@ import type { FsEvent } from "./types";
 const MAX_ENTRIES = 500;
 const DEBOUNCE_WINDOW_MS = 500;
 const STATUS_BADGE_ID = "repo-monitor-status";
+const HEADER_ID = "repo-monitor-header";
+/** How long a new entry (and the header, for the AI's) stays lit. */
+export const FLASH_MS = 6000;
 
 type EventIconMap = Record<FsEvent["event"], string>;
 
@@ -36,6 +44,7 @@ export class RepoMonitorFeed {
 
   addEvent(event: FsEvent): void {
     const now = Date.now();
+    if (event.actor === "agent") this.flashHeader();
 
     // Debounce rapid modify events for same path
     if (event.event === "modify") {
@@ -83,8 +92,33 @@ export class RepoMonitorFeed {
     div.appendChild(timeSpan);
     div.appendChild(iconSpan);
     div.appendChild(pathSpan);
+    if (event.actor === "agent") this.markAgent(div);
+    if (!event.initial) this.flash(div);
 
     return div;
+  }
+
+  /** The 「AI が更新」 marker (translated text from the template). */
+  private markAgent(div: HTMLElement): void {
+    div.classList.add("rm-by-agent");
+    if (div.querySelector(".rm-actor")) return;
+    const label =
+      document.getElementById("ws-repo-monitor")?.dataset.msgAgentChanged ||
+      "Updated by AI";
+    const actor = document.createElement("span");
+    actor.className = "rm-actor";
+    actor.textContent = label;
+    div.appendChild(actor);
+  }
+
+  private flash(el: HTMLElement): void {
+    el.classList.add("rm-flash");
+    setTimeout(() => el.classList.remove("rm-flash"), FLASH_MS);
+  }
+
+  private flashHeader(): void {
+    const header = document.getElementById(HEADER_ID);
+    if (header) this.flash(header);
   }
 
   private updateExistingEntry(event: FsEvent): void {
@@ -104,6 +138,8 @@ export class RepoMonitorFeed {
     if (timeSpan) {
       timeSpan.textContent = this.formatTimestamp(event.timestamp);
     }
+    if (event.actor === "agent") this.markAgent(existing);
+    this.flash(existing);
 
     // Move to top
     this.container.prepend(existing);

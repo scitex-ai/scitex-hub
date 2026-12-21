@@ -32,6 +32,8 @@ import "/static/workspace_app/css/workspace-console-pane.css";
 import "/static/shared/css/components/ai-setup-hub.css";
 import "/static/shared/css/components/footer-collapse.css";
 import "/static/shared/css/components/repo-monitor.css";
+/* What just changed in the Files pane, and the AI's changes (operator 2026-12-21). */
+import "/static/shared/css/components/file-change-feedback.css";
 import "/static/shared/css/components/media-viewer.css";
 import "/static/shared/css/components/context-zoom-indicator.css";
 import "/static/shared/css/components/notification-center.css";

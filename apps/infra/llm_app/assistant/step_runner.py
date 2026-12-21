@@ -100,9 +100,21 @@ class StepRun:
         self._step = None
 
     def work(self) -> ActionResult:
-        """The worker thread: run the action; if the pane gave up, log the end."""
+        """The worker thread: run the action; if the pane gave up, log the end.
+
+        The project files the step creates, modifies or deletes are announced
+        to the project's open Files panes as the AI's (``file_changes``),
+        whichever app's code wrote them.
+        """
+        from apps.infra.project_app.models import Project
+        from apps.infra.project_app.services import file_changes
+
+        project = self.ctx.project if isinstance(self.ctx.project, Project) else None
         try:
-            result = run_action(self.action, self.ctx, self.arguments)
+            with file_changes.recorded(
+                project, actor=file_changes.ACTOR_AGENT, source="assistant"
+            ):
+                result = run_action(self.action, self.ctx, self.arguments)
             with self._lock:
                 self._result = result
                 self._ms = int((time.monotonic() - self.started) * 1000)
