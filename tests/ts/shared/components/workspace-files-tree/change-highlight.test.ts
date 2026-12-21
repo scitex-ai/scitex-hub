@@ -149,6 +149,28 @@ describe("the Recent feed marks the AI's changes", () => {
     ]).toEqual([true, "AI が更新", true, true]);
   });
 
+  it.each([
+    ["create", "AI が作成"],
+    ["modify", "AI が更新"],
+    ["delete", "AI が削除"],
+    ["move", "AI が移動"],
+  ] as const)("names what the AI did: %s is labelled %s", (event, label) => {
+    // Arrange
+    const feed = new RepoMonitorFeed(monitor());
+    const area = document.getElementById("ws-repo-monitor")!;
+    Object.assign(area.dataset, {
+      msgAgentCreate: "AI が作成",
+      msgAgentDelete: "AI が削除",
+      msgAgentMove: "AI が移動",
+    });
+
+    // Act
+    feed.addEvent(ev("results/article.md", { event, actor: "agent" }));
+
+    // Assert
+    expect(document.querySelector(".rm-actor")?.textContent).toBe(label);
+  });
+
   it("neither labels nor lights for a change without an actor", () => {
     // Arrange
     const feed = new RepoMonitorFeed(monitor());

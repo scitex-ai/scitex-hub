@@ -3,8 +3,8 @@
  * DOM component for displaying real-time file change entries.
  *
  * A change the AI made (actor "agent", announced by the Hub:
- * apps/infra/project_app/services/file_changes.py) carries a 「AI が更新」
- * marker, flashes, and briefly lights the header so a collapsed "Recent"
+ * apps/infra/project_app/services/file_changes.py) carries a marker naming
+ * what the AI did (「AI が作成」/「AI が更新」/「AI が削除」), flashes, and briefly lights the header so a collapsed "Recent"
  * panel still shows that the AI changed something (operator, 2026-12-21).
  */
 
@@ -92,19 +92,23 @@ export class RepoMonitorFeed {
     div.appendChild(timeSpan);
     div.appendChild(iconSpan);
     div.appendChild(pathSpan);
-    if (event.actor === "agent") this.markAgent(div);
+    if (event.actor === "agent") this.markAgent(div, event.event);
     if (!event.initial) this.flash(div);
 
     return div;
   }
 
-  /** The 「AI が更新」 marker (translated text from the template). */
-  private markAgent(div: HTMLElement): void {
+  /**
+   * The AI marker, named for what the AI did: 「AI が作成」, 「AI が更新」,
+   * 「AI が削除」 or 「AI が移動」 (translated text from the template). An
+   * event without its own text falls back to 「AI が更新」.
+   */
+  private markAgent(div: HTMLElement, event: FsEvent["event"]): void {
     div.classList.add("rm-by-agent");
     if (div.querySelector(".rm-actor")) return;
-    const label =
-      document.getElementById("ws-repo-monitor")?.dataset.msgAgentChanged ||
-      "Updated by AI";
+    const msgs = document.getElementById("ws-repo-monitor")?.dataset ?? {};
+    const own = `msgAgent${event[0].toUpperCase()}${event.slice(1)}`;
+    const label = msgs[own] || msgs.msgAgentChanged || "Updated by AI";
     const actor = document.createElement("span");
     actor.className = "rm-actor";
     actor.textContent = label;
@@ -138,7 +142,7 @@ export class RepoMonitorFeed {
     if (timeSpan) {
       timeSpan.textContent = this.formatTimestamp(event.timestamp);
     }
-    if (event.actor === "agent") this.markAgent(existing);
+    if (event.actor === "agent") this.markAgent(existing, event.event);
     this.flash(existing);
 
     // Move to top

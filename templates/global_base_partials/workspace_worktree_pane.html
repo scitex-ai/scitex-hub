@@ -112,6 +112,9 @@ projects; no write is offered (data-read-only="true").
                 <div class="ws-repo-monitor-area collapsed"
                      id="ws-repo-monitor"
                      data-msg-agent-changed="{% trans 'Updated by AI' %}"
+                     data-msg-agent-create="{% trans 'Created by AI' %}"
+                     data-msg-agent-delete="{% trans 'Deleted by AI' %}"
+                     data-msg-agent-move="{% trans 'Moved by AI' %}"
                      {% if current_project and user.is_authenticated and not request.is_guest_account %}data-project-id="{{ current_project.id }}"{% endif %}>
                     <div class="repo-monitor-header" id="repo-monitor-header">
                         <i class="fas fa-clock-rotate-left"></i>
