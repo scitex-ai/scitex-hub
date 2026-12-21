@@ -30,6 +30,8 @@ logger = logging.getLogger(__name__)
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 #: The most characters of one action result given back to the model.
 MAX_RESULT_CHARS = 2400
+#: A top-level string this short is kept whole while a result is cut.
+TOP_LEVEL_TEXT_CHARS = 600
 
 
 @dataclass
@@ -123,15 +125,26 @@ def compact_json(payload: dict, budget: int) -> str:
     provider's per-minute token limit is what failed turns after a tool on dev.
     """
     text = json.dumps(payload, ensure_ascii=False, default=str)
+    # A short top-level text is the result in words (SERI's ``in_words``, a
+    # ``message``): it stays whole while the nested detail is cut.
+    summary = {
+        k: v
+        for k, v in payload.items()
+        if isinstance(v, str) and len(v) <= TOP_LEVEL_TEXT_CHARS
+    }
     for items, chars in ((10, 400), (5, 200), (3, 120), (1, 80)):
         if len(text) <= budget:
             return text
-        text = json.dumps(
-            _shrink(payload, items, chars), ensure_ascii=False, default=str
-        )
+        shrunk = {
+            k: summary.get(k, _shrink(v, items, chars)) for k, v in payload.items()
+        }
+        text = json.dumps(shrunk, ensure_ascii=False, default=str)
     if len(text) <= budget:
         return text
     head = {k: payload[k] for k in ("ok", "status", "error") if k in payload}
+    for k, v in summary.items():
+        if len(json.dumps({**head, k: v}, ensure_ascii=False)) <= budget // 4:
+            head[k] = v
     head["truncated"] = True
     # Escaping at most doubles a character, so half the budget stays valid JSON.
     head["start"] = text[: max(0, budget // 2 - 100)]

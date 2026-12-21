@@ -138,3 +138,34 @@ def test_a_large_context_destination_reads_the_whole_series():
         big_months[-1],
         "items not shown" in small_text,
     ) == (32000, None, 13, "2027-01", True)
+
+
+def _seri_like_result() -> dict:
+    """A SERI first-draft result: a sentence in words over a long detail."""
+    return {
+        "ok": True,
+        "in_words": "下書きを作りました。資料 3 件のうち 1 件は表が読めず、項目 4 つを空けています。",
+        "items": [{"title": f"項目 {i}", "text": "x" * 300} for i in range(12)],
+    }
+
+
+def test_a_short_top_level_text_stays_whole_while_the_detail_is_cut():
+    # Arrange
+    payload = _seri_like_result()
+
+    # Act
+    small = json.loads(compact_json(payload, 2400))
+
+    # Assert
+    assert small["in_words"] == payload["in_words"]
+
+
+def test_the_last_resort_cut_still_carries_the_text_in_words():
+    # Arrange
+    payload = _seri_like_result()
+
+    # Act
+    tiny = json.loads(compact_json(payload, 600))
+
+    # Assert
+    assert (tiny.get("truncated"), tiny.get("in_words")) == (True, payload["in_words"])
