@@ -69,24 +69,49 @@ def _get_container_path() -> str:
     return BASE_CONTAINER_PATH
 
 
+def user_container_override(username: str) -> str:
+    """The user's own ``UserProfile.apptainer_container_path``, or ``""``."""
+    try:
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        user = User.objects.select_related("profile").get(username=username)
+        return str(getattr(user.profile, "apptainer_container_path", "") or "")
+    except Exception:
+        return ""
+
+
 def get_container_for_user(username: str) -> str:
     """Return the Apptainer container path for a user.
 
     Resolution order (first non-empty wins):
     1. User's ``UserProfile.apptainer_container_path``
     2. Shared default from ``BASE_CONTAINER_PATH``
-    """
-    try:
-        from django.contrib.auth import get_user_model
 
-        User = get_user_model()
-        user = User.objects.select_related("profile").get(username=username)
-        path = getattr(user.profile, "apptainer_container_path", "")
-        if path:
-            return path
-    except Exception:
-        pass
-    return _get_container_path()
+    A project's own image is ``agent_environment.project_image``.
+    """
+    return user_container_override(username) or _get_container_path()
+
+
+def allocation_runs(container_path: str) -> bool:
+    """Whether the user's allocation instance runs the image *container_path*.
+
+    The instance is started from the shared image, never a profile override
+    or a kept older version: ``environment.start`` and ``broker_spawn`` pass
+    ``SLURM_CONTAINER_PATH``, the compute nodes' side of
+    ``SINGULARITY_IMAGE_PATH`` (``current-sandbox``). Both sides are
+    compared by resolved path here, where the latter is visible. A caller
+    attaches only when this holds, else it runs the local ``apptainer exec``
+    of *container_path*.
+    """
+    from apps.infra.project_app.services.agent_environment import (
+        configured_image_path,
+    )
+
+    try:
+        return Path(container_path).resolve() == configured_image_path().resolve()
+    except (OSError, RuntimeError):
+        return False
 
 
 def _instance_name(username: str) -> str:
@@ -196,6 +221,7 @@ def run_in_user_allocation(
     log_callback: Optional[Callable[[str], None]] = None,
     *,
     attach: bool = True,
+    container_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Run ``inner_cmd`` in the user's SLURM allocation (preferred path).
@@ -218,6 +244,11 @@ def run_in_user_allocation(
             takes the local ``apptainer exec``, which binds ``project_dir``
             at ``/workspace``: the allocation's instance mounts only the
             user's home, where a project the user does not own is absent.
+        container_path: The image of the local ``apptainer exec`` (the
+            project's, ``agent_environment.project_image``); default the
+            user's container. Attaching runs the instance's own image, so a
+            caller attaches only when that is the same one
+            (:func:`allocation_runs`).
     """
     job_ids: List[str] = []
     if attach:
@@ -226,7 +257,9 @@ def run_in_user_allocation(
         )
 
         job_ids = Allocation.find_existing_jobs(username)
-    cmd = allocation_cmd(username, inner_cmd, project_dir, job_ids)
+    cmd = allocation_cmd(
+        username, inner_cmd, project_dir, job_ids, container_path=container_path
+    )
     return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
 
@@ -235,12 +268,15 @@ def allocation_cmd(
     inner_cmd: InnerCmd,
     project_dir: Path,
     job_ids: List[str],
+    *,
+    container_path: Optional[str] = None,
 ) -> List[str]:
     """The command :func:`run_in_user_allocation` runs, for *job_ids*.
 
     The first job's instance via ``srun --overlap``; with no job, the local
-    ``apptainer exec`` of :func:`build_apptainer_exec_cmd` in the user's
-    container. A callable *inner_cmd* is given the project's root in that
+    ``apptainer exec`` of :func:`build_apptainer_exec_cmd` in
+    *container_path* (default: the user's container). A callable
+    *inner_cmd* is given the project's root in that
     container (:func:`resolve_inner_cmd`).
     """
     inner_cmd = resolve_inner_cmd(username, inner_cmd, project_dir, job_ids)
@@ -270,7 +306,7 @@ def allocation_cmd(
     return build_apptainer_exec_cmd(
         inner_cmd,
         project_dir,
-        container_path=get_container_for_user(username),
+        container_path=container_path or get_container_for_user(username),
     )
 
 

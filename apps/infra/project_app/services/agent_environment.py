@@ -10,6 +10,14 @@ can be compared with the one that is live now.
 The record lives in ``<project>/.scitex/agent/tools.yaml`` (``tools.json``
 when PyYAML is missing) under the ``container:`` key. Other top-level keys in
 that file belong to other features and are kept.
+
+Operator, 2026-12-22: every official image version is kept, never
+overwritten, and a project RUNS on the version recorded at its creation
+(fixed, but switchable). :func:`project_image` is the one answer to "which
+image does this project run on": the recorded version found among the kept
+versions (``SCITEX_HUB_IMAGE_VERSIONS_DIR``), else the current image. Its
+``id`` is the readable name shown wherever a run is reported
+(:func:`image_id`, :func:`image_label`).
 """
 
 from __future__ import annotations
@@ -71,12 +79,12 @@ def current_image(path: Optional[Path] = None) -> dict:
     info = {"image": str(image), "version": "", "scitex": ""}
     try:
         if image.suffix == ".sif":
-            info["version"] = image.resolve().stem if image.exists() else image.stem
+            info["version"] = image_id(image.resolve() if image.exists() else image)
             return info
         if not image.exists():
             return info
         resolved = image.resolve()
-        info["version"] = resolved.name
+        info["version"] = image_id(resolved)
         if resolved.is_dir():
             info["scitex"] = _scitex_version(resolved)
     except OSError as exc:
@@ -199,3 +207,134 @@ def try_record_environment(project_path: Path, *, image: Optional[dict] = None):
             "Could not record the agent environment in %s: %s", project_path, exc
         )
         return None
+
+
+# --- which image a project runs on -----------------------------------------
+
+
+def image_id(image) -> str:
+    """The readable ID of an image: its version name.
+
+    The kept folder's name (``sandbox-20261222_101500``), or a ``.sif``
+    file's name without the suffix. The ONE place the ID is derived, so a
+    new naming scheme for the official images changes only this.
+    """
+    path = Path(str(image))
+    return path.stem if path.suffix == ".sif" else path.name
+
+
+def image_label(image: dict) -> str:
+    """``sandbox-20261222_101500 (pinned)``: the ID and where it came from."""
+    return f"{image.get('id') or 'unversioned'} ({image.get('source') or 'current'})"
+
+
+def image_versions_dir() -> Path:
+    """Where the kept official image versions are.
+
+    ``settings.SCITEX_HUB_IMAGE_VERSIONS_DIR``; empty: the folder the shared
+    image resolves into, so the siblings of ``current-sandbox``'s target
+    count.
+    """
+    from django.conf import settings
+
+    configured = getattr(settings, "SCITEX_HUB_IMAGE_VERSIONS_DIR", "")
+    if configured:
+        return Path(configured)
+    return configured_image_path().resolve().parent
+
+
+def find_image_version(version: str, root: Optional[Path] = None) -> Optional[Path]:
+    """The kept image of *version* under *root*: ``<version>/`` or ``<version>.sif``.
+
+    ``None`` for no such image, and for a *version* that is not a plain name
+    (a record must not point the run outside the versions folder).
+    """
+    if not version or version in {".", ".."} or "/" in version or "\\" in version:
+        return None
+    root = Path(root) if root is not None else image_versions_dir()
+    folder, sif = root / version, root / f"{version}.sif"
+    if folder.is_dir():
+        return folder
+    if sif.is_file():
+        return sif
+    return None
+
+
+def _user_override(username: str) -> str:
+    from apps.workspace.console_app.services.apptainer_runner import (
+        user_container_override,
+    )
+
+    return user_container_override(username)
+
+
+def _scitex_of(path: Path, fallback: str = "") -> str:
+    return (_scitex_version(path) if path.is_dir() else "") or fallback
+
+
+def project_image(project_path, *, username: str = "") -> dict:
+    """The image a project's SciTeX tools run on.
+
+    Returns ``{"id", "path", "scitex", "pinned", "source"}``. In order:
+
+    * ``user``: the user's own container (``UserProfile.apptainer_container_path``).
+    * ``pinned``: the version recorded at creation, found among the kept
+      versions (:func:`find_image_version`); the current image when it IS
+      that version.
+    * ``current``: the project has no record; the shared image.
+    * ``fallback``: the recorded version is gone from disk; the shared image,
+      with a warning in the log (``recorded`` names the missing version).
+    """
+    if username:
+        override = _user_override(username)
+        if override:
+            path = Path(override)
+            return _image(image_id(path), path, _scitex_of(path), "user")
+    configured = configured_image_path()
+    live = current_image(configured)
+    current_id = live["version"] or image_id(configured)
+    record = recorded_image(Path(project_path)) if project_path else None
+    version = str((record or {}).get("version") or "")
+    if not version:
+        return _image(current_id, configured, live["scitex"], "current")
+    found = find_image_version(version)
+    if found is None and version == live["version"]:
+        found = configured.resolve()
+    if found is not None:
+        scitex = _scitex_of(found, str(record.get("scitex") or ""))
+        return _image(version, found, scitex, "pinned")
+    logger.warning(
+        "Project %s was made with image %s, which is not in %s; running on %s.",
+        project_path,
+        version,
+        image_versions_dir(),
+        current_id,
+    )
+    fallback = _image(current_id, configured, live["scitex"], "fallback")
+    fallback["recorded"] = version
+    return fallback
+
+
+def _image(id_: str, path: Path, scitex: str, source: str) -> dict:
+    return {
+        "id": id_,
+        "path": str(path),
+        "scitex": scitex,
+        "pinned": source == "pinned",
+        "source": source,
+    }
+
+
+def run_note(project_path, *, username: str = "") -> str:
+    """One line for the AI's system text: the image the project's tools run on.
+
+    ``""`` when it cannot be told. Never raises.
+    """
+    try:
+        image = project_image(project_path, username=username)
+        return (
+            f"SciTeX tools of this project run on Apptainer image {image_label(image)}."
+        )
+    except Exception as exc:  # The note is optional context for the prompt.
+        logger.warning("Could not tell the project's image: %s", exc)
+        return ""

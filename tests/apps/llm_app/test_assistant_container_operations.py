@@ -160,11 +160,15 @@ class Recorder:
 
     def __init__(self, stdout: str, returncode: int = 0):
         self.stdout, self.returncode, self.calls = stdout, returncode, []
-        self.attach = []
+        self.attach, self.images = [], []
 
-    def __call__(self, username, inner_cmd, project_dir, timeout=300, *, attach=True):
+    def __call__(
+        self, username, inner_cmd, project_dir, timeout=300, *, attach=True,
+        container_path=None,
+    ):  # fmt: skip
         self.calls.append((username, inner_cmd, project_dir, timeout))
         self.attach.append(attach)
+        self.images.append(container_path)
         return {"stdout": self.stdout, "returncode": self.returncode}
 
 
@@ -578,7 +582,10 @@ def test_the_marked_line_among_noise_is_the_result(pane):
     # Act
     result, _ctx, _root = _run(pane, recorder)
     # Assert
-    assert result.data == {"ok": True, "result": {"path": "figures/a.png"}}
+    assert (result.data["ok"], result.data["result"]) == (
+        True,
+        {"path": "figures/a.png"},
+    )
 
 
 def test_no_marked_line_is_an_error(pane):
@@ -596,7 +603,7 @@ def test_a_tool_error_is_an_error(pane):
     # Act
     result, _ctx, _root = _run(pane, recorder)
     # Assert
-    assert result.data == {"ok": False, "error": "bad spec"}
+    assert (result.data["ok"], result.data["error"]) == (False, "bad spec")
 
 
 def test_parse_reads_only_the_last_marked_line():

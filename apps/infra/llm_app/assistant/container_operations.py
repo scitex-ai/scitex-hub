@@ -13,7 +13,13 @@ keeps its history in the project (Live Paper). The Hub's own
   the project's folder as the container sees it
   (:func:`container_project_dirs`).
 * **The catalogue** (:mod:`.container_catalogue`): ``list``'s answer, cached
-  per image version. Empty: no container tools, and a refresh starts.
+  per image version (the selected project's). Empty: no container tools,
+  and a refresh starts.
+* **Which image.** The project's (``agent_environment.project_image``,
+  operator 2026-12-22): the user's own container, else the version recorded
+  at creation, else the current one. The run attaches to the allocation
+  only when its instance runs that image (:func:`attaches`); the result
+  carries ``"image": "<id> (<source>)"``.
 * **What is offered.** A tool's group is its name's prefix before the first
   ``_``. Offered are the groups of ``SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS``
   (empty: :data:`DEFAULT_GROUPS`) minus ``NEVER_OFFERED``, minus the groups
@@ -49,6 +55,7 @@ from .container_catalogue import (  # noqa: F401 - re-exported
     NEVER_OFFERED,
     ToolSpec,
     catalogue,
+    image_label,
     image_version,
     refresh_catalogue,
     request_refresh,
@@ -199,6 +206,26 @@ def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
     return dirs
 
 
+def project_image_of(ctx: ActionContext, root: Path) -> dict:
+    """The image the project's tools run on (``agent_environment.project_image``)."""
+    from apps.infra.project_app.services.agent_environment import project_image
+
+    return project_image(root, username=ctx.user.username)
+
+
+def attaches(ctx: ActionContext, root: Path, image: dict) -> bool:
+    """Whether a run attaches to the user's allocation.
+
+    Only for a project in the user's home (:func:`in_user_home`), and only
+    when the allocation's instance runs the project's image
+    (``apptainer_runner.allocation_runs``); else the local ``apptainer
+    exec`` of that image.
+    """
+    from apps.workspace.console_app.services.apptainer_runner import allocation_runs
+
+    return in_user_home(ctx, root) and allocation_runs(image["path"])
+
+
 @dataclasses.dataclass(frozen=True)
 class Container:
     """How a container tool runs; each part replaceable (tests, local checks)."""
@@ -238,23 +265,29 @@ def _runner_for(spec: ToolSpec, parts: Container):
             return ActionResult(grade_gate.refused_result(refused))
         dirs = (parts.project_dirs or container_project_dirs)(ctx, Path(root))
         timeout = timeout_seconds()
+        image = project_image_of(ctx, Path(root))
         result = (parts.runner or default_runner())(
             ctx.user.username,
             call_command(spec.name, arguments, dirs, timeout),
             Path(root),
             timeout=timeout,
-            attach=in_user_home(ctx, Path(root)),
+            attach=attaches(ctx, Path(root), image),
+            container_path=image["path"],
         )
+        shown = image_label(image)
         payload, error = parse_output(result)
         if not error and not isinstance(payload, dict):
             error = "The SciTeX tool's result was not an object."
         if error:
-            return ActionResult({"ok": False, "error": error})
+            return ActionResult({"ok": False, "error": error, "image": shown})
         if payload.get("is_error"):
             return ActionResult(
-                {"ok": False, "error": first_text(payload.get("content"))}
-            )
-        return ActionResult({"ok": True, "result": content_of(payload.get("content"))})
+                {"ok": False, "error": first_text(payload.get("content")),
+                 "image": shown}
+            )  # fmt: skip
+        return ActionResult(
+            {"ok": True, "result": content_of(payload.get("content")), "image": shown}
+        )
 
     return run
 
@@ -317,7 +350,7 @@ def container_actions(
     if not patterns:
         return []
     parts = container or Container()
-    tools = catalogue if catalogue is not None else _cached()
+    tools = catalogue if catalogue is not None else _cached(ctx, parts)
     if tools is None:
         _start_refresh(ctx, parts)
         return []
@@ -332,10 +365,24 @@ def container_actions(
     ]
 
 
-def _cached() -> list[ToolSpec] | None:
+def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
+    """The listed tools of the image the selected project runs on.
+
+    Without a project (or its folder), those of the shared image.
+    """
     from . import container_catalogue
 
-    return container_catalogue.catalogue(image_version())
+    version = image_version()
+    if ctx.project is not None:
+        try:
+            root = (parts.project_root or _default_project_root)(ctx.project)
+            if root is not None:
+                version = container_catalogue.project_version(
+                    ctx.user.username, Path(root)
+                )
+        except Exception:  # noqa: BLE001 - a turn never fails for the catalogue
+            logger.exception("the project's image could not be resolved")
+    return container_catalogue.catalogue(version)
 
 
 def _start_refresh(ctx: ActionContext, parts: Container) -> None:

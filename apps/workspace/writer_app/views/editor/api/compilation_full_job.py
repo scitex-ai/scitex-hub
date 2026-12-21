@@ -55,11 +55,16 @@ from pathlib import Path
 
 from scitex_writer.workspace_layout import compile_script_relpath, workspace_dir
 
+from apps.infra.project_app.services.agent_environment import (
+    image_label,
+    project_image,
+)
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_compiled_pdf_path,
 )
 from apps.workspace.console_app.services.apptainer_runner import (
     LOCAL_PROJECT_ROOT,
+    allocation_runs,
     run_in_user_allocation,
 )
 from apps.workspace.writer_app.services.writer.compile_error import (
@@ -293,6 +298,12 @@ def run_compilation_async(
     live allocation compiles ``/home/<user>/proj/<slug>/...``, which that
     instance has, not ``/workspace/...``, which it lacks. ``runner`` has
     ``run_in_user_allocation``'s signature (replaceable in tests).
+
+    The image is the project's (``agent_environment.project_image``: the
+    version recorded at its creation), named in the log's first line
+    ("Image: <id> (pinned)"). The run attaches only when the allocation's
+    instance runs that image (``apptainer_runner.allocation_runs``); else it
+    is the local ``apptainer exec`` of it.
     """
     try:
         from django.contrib.auth import get_user_model
@@ -329,13 +340,17 @@ def run_compilation_async(
         def inner_cmd(root):
             return build_inner_cmd(project_dir, doc_type, comp_options, root)
 
+        image = project_image(project_dir, username=user.username)
+        on_log(f"Image: {image_label(image)}")
         result = runner(
             username=user.username,
             inner_cmd=inner_cmd,
             project_dir=project_dir,
             timeout=timeout,
             log_callback=on_log,
-            attach=in_user_home(project, user, project_dir),
+            attach=in_user_home(project, user, project_dir)
+            and allocation_runs(image["path"]),
+            container_path=image["path"],
         )
 
         logger.info("[CompileFullAPI %s] Result: success=%s", job_id, result["success"])
