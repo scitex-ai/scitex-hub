@@ -21,6 +21,7 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 from scitex_writer.workspace_layout import workspace_dir
 
+from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectMembership
 from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
     CONTAINER_PROJECT_ROOT,
@@ -152,5 +153,51 @@ def test_a_collaborator_s_compile_points_the_engine_at_workspace(base):
     expected = _container_workspace_of(owner_root)
     # Act
     call = _compile(project, member)
+    # Assert
+    assert call["inner_cmd"][5] == expected
+
+
+def _org_project(base: Path):
+    """``paper`` of an organisation, owned by the requester, with a workspace.
+
+    Its folder is ``data/organizations/<org>/proj/paper``: outside the
+    requester's home, so their allocation's instance cannot see it.
+    """
+    owner = _user()
+    org = Organization.objects.create(
+        name=f"Lab {owner.username}", slug=f"lab-{owner.username}"
+    )
+    project = Project.objects.create(
+        name="paper", slug="paper", owner=owner, org_owner=org
+    )
+    root = base / "data" / "organizations" / org.slug / "proj" / "paper"
+    workspace_dir(root).mkdir(parents=True)
+    return project, root, owner
+
+
+def test_an_organisation_s_compile_runs_in_the_organisation_s_folder(base):
+    # Arrange
+    project, root, owner = _org_project(base)
+    # Act
+    call = _compile(project, owner)
+    # Assert
+    assert call["project_dir"] == root
+
+
+def test_an_organisation_s_compile_does_not_attach_even_for_its_owner(base):
+    # Arrange
+    project, _root, owner = _org_project(base)
+    # Act
+    call = _compile(project, owner)
+    # Assert
+    assert call["attach"] is False
+
+
+def test_an_organisation_s_compile_points_the_engine_at_workspace(base):
+    # Arrange
+    project, root, owner = _org_project(base)
+    expected = _container_workspace_of(root)
+    # Act
+    call = _compile(project, owner)
     # Assert
     assert call["inner_cmd"][5] == expected

@@ -25,6 +25,7 @@ from apps.infra.llm_app.assistant.actions import (
     candidate_actions,
     run_action,
 )
+from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectMembership
 
 pytestmark = pytest.mark.django_db
@@ -134,6 +135,23 @@ def _collaborator_context(base):
     ProjectMembership.objects.create(
         project=ctx.project, user=ctx.user, permission_level="write"
     )
+    return ctx, root
+
+
+def _org_context(base):
+    """A context whose user owns ``lab`` of an organisation, and its folder.
+
+    An organisation's project lives under ``data/organizations/<org>/proj``,
+    outside every home, so the user's allocation cannot see it.
+    """
+    user = _user()
+    org = Organization.objects.create(
+        name=f"Lab {user.username}", slug=f"lab-{user.username}"
+    )
+    project = Project.objects.create(name="lab", slug="lab", owner=user, org_owner=org)
+    root = base / "data" / "organizations" / org.slug / "proj" / "lab"
+    root.mkdir(parents=True)
+    ctx = ActionContext(request=None, user=user, project=project, page="/apps/seri/")
     return ctx, root
 
 
@@ -496,6 +514,60 @@ def test_a_collaborator_s_run_works_in_the_owner_s_project_root(pane):
     recorder = Recorder(OK)
     # Act
     _result, _ctx, root = _run(pane, recorder, context=_collaborator_context)
+    # Assert
+    assert recorder.calls[0][2] == root
+
+
+def test_an_own_personal_project_is_in_the_user_s_home(pane):
+    # Arrange
+    ctx, root = _project_context(pane)
+    # Act
+    inside = co.in_user_home(ctx, root)
+    # Assert
+    assert inside is True
+
+
+def test_an_organisation_s_project_is_not_in_its_owner_s_home(pane):
+    # Arrange
+    ctx, root = _org_context(pane)
+    # Act
+    inside = co.in_user_home(ctx, root)
+    # Assert
+    assert inside is False
+
+
+def test_an_organisation_s_project_is_looked_for_only_in_workspace(pane):
+    # Arrange
+    ctx, root = _org_context(pane)
+    # Act
+    dirs = co.container_project_dirs(ctx, root)
+    # Assert
+    assert dirs == ["/workspace"]
+
+
+def test_an_organisation_s_project_runs_in_the_local_container(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _run(pane, recorder, context=_org_context)
+    # Assert
+    assert recorder.attach == [False]
+
+
+def test_an_organisation_s_project_runs_in_workspace(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _run(pane, recorder, context=_org_context)
+    # Assert
+    assert recorder.calls[0][1][-2:] == ["--cd", "/workspace"]
+
+
+def test_an_organisation_s_run_works_in_the_organisation_s_folder(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _result, _ctx, root = _run(pane, recorder, context=_org_context)
     # Assert
     assert recorder.calls[0][2] == root
 
