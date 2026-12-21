@@ -139,6 +139,9 @@ async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
         return prompt
     try:
         from apps.infra.project_app.models import Project
+        from apps.infra.project_app.services.agent_environment import (
+            environment_note,
+        )
         from apps.infra.project_app.services.filesystem.paths import (
             get_project_root_path,
         )
@@ -153,6 +156,10 @@ async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
                     f"\nProject root path: {root}"
                     "\nUse this exact root_path when calling project_* file tools."
                 )
+                # Which shared image the project was made with, against now.
+                note = await sync_to_async(environment_note)(root)
+                if note:
+                    prompt += f"\n{note}"
     except Exception:
         pass  # project context is optional
     return prompt
