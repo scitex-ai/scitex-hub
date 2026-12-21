@@ -143,11 +143,13 @@ def compact_json(payload: dict, budget: int) -> str:
         return text
     head = {k: payload[k] for k in ("ok", "status", "error") if k in payload}
     for k, v in summary.items():
-        if len(json.dumps({**head, k: v}, ensure_ascii=False)) <= budget // 4:
+        if len(json.dumps({**head, k: v}, ensure_ascii=False)) <= budget // 2:
             head[k] = v
     head["truncated"] = True
-    # Escaping at most doubles a character, so half the budget stays valid JSON.
-    head["start"] = text[: max(0, budget // 2 - 100)]
+    # What is left after the head and the two keys, halved: escaping at most
+    # doubles a character, so the result stays within the budget.
+    room = budget - len(json.dumps(head, ensure_ascii=False)) - 60
+    head["start"] = text[: max(0, room // 2)]
     return json.dumps(head, ensure_ascii=False, default=str)
 
 
