@@ -93,11 +93,17 @@ def _build_system_prompt(
 
     base_prompt = export_chat_prompt()
 
-    # Append project file guidance — tool list is auto-discovered from MCP
-    base_prompt += (
-        "When working with project files use the project_* tools. "
-        "Always pass the exact root_path shown in this prompt.\n"
-    )
+    if can_act:
+        # Project file guidance; the tool list is auto-discovered from MCP.
+        base_prompt += (
+            "When working with project files use the project_* tools. "
+            "Always pass the exact root_path shown in this prompt.\n"
+        )
+    else:
+        # No tools this turn (chat only, or a destination without tools).
+        from apps.infra.llm_app.page_context import NO_ACT_RULE
+
+        base_prompt += NO_ACT_RULE + "\n"
 
     if context.get("project"):
         base_prompt += f"\nCurrent project: {context['project']}"
