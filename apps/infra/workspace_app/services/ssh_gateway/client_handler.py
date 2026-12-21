@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import socket
+import time
 
 import paramiko
 
@@ -25,6 +26,30 @@ logger = logging.getLogger(__name__)
 BANNER_TIMEOUT_SECONDS = 15
 AUTH_TIMEOUT_SECONDS = 30
 CHANNEL_TIMEOUT_SECONDS = 20
+# Longest a closed connection can sit in _accept_channel before it is noticed.
+ACCEPT_SLICE_SECONDS = 0.25
+
+
+def _accept_channel(transport: paramiko.Transport, timeout: float):
+    """``transport.accept(timeout)`` that also returns soon after a disconnect.
+
+    paramiko wakes a waiting ``accept`` once, when the transport stops. If the
+    client has already given up and disconnected before this thread reaches
+    ``accept`` (a busy host can deschedule it right after ``start_server``),
+    that wake-up is lost and ``accept`` sleeps the full timeout. The failed
+    connection would then be counted, and its slot released, up to
+    ``CHANNEL_TIMEOUT_SECONDS`` late. Waiting in short slices while the
+    transport is active bounds that delay to one slice.
+    """
+    deadline = time.monotonic() + timeout
+    while transport.is_active():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        channel = transport.accept(min(remaining, ACCEPT_SLICE_SECONDS))
+        if channel is not None:
+            return channel
+    return None
 
 
 def _refuse(channel: paramiko.Channel, message: str) -> None:
@@ -52,7 +77,7 @@ def handle_client(
         transport.add_server_key(host_key)
         transport.start_server(server=server)
 
-        channel = transport.accept(CHANNEL_TIMEOUT_SECONDS)
+        channel = _accept_channel(transport, CHANNEL_TIMEOUT_SECONDS)
         authenticated = bool(
             transport.is_authenticated()
             and server.user is not None
@@ -174,7 +199,7 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
         project_dir=str(slurm_user_dir / "proj" / project.slug),
         container_path=SLURM_CONTAINER_PATH,
         project_slug=project.slug,
-        screen_session=f"ssh-{id(channel) % 10000}",
+        screen_session=f"ssh-{id(channel) % 10_000}",
     )
     if resp.get("status") != "ok":
         logger.error("Broker spawn failed for %s: %s", username, resp.get("error"))
