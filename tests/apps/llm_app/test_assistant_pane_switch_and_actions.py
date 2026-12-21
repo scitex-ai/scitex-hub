@@ -176,6 +176,18 @@ def test_identity_comes_from_the_destination_used(default_destination):
     assert "qwen3" in line and "Default" in line and "never claim" in line
 
 
+def test_identity_names_the_agent_scitex_cloud_agent(default_destination):
+    # Arrange
+    default_destination("http://127.0.0.1:9/v1", model="qwen3")
+    (entry,) = destinations.catalog()
+
+    # Act
+    line = identity_line(entry)
+
+    # Assert
+    assert line.startswith("You are SciTeX Cloud Agent.")
+
+
 @pytest.mark.django_db(transaction=True)
 @override_settings(SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
 def test_user_switches_destination_and_the_request_goes_there(
