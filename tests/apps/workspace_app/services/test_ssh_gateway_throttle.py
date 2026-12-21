@@ -98,6 +98,27 @@ def test_repeated_failed_connections_ban_the_source(clock):
     assert reason == "banned"
 
 
+def test_source_ban_is_reported_without_admitting(clock):
+    # Arrange
+    throttle = _throttle(clock, max_failures=3)
+    for _ in range(3):
+        throttle.record_failed_connection("203.0.113.7", "alice")
+    # Act
+    banned = throttle.source_banned("203.0.113.7")
+    # Assert
+    assert banned
+
+
+def test_source_ban_query_leaves_admission_counters_alone(clock):
+    # Arrange
+    throttle = _throttle(clock, max_new_per_minute_per_source=1)
+    throttle.source_banned("203.0.113.7")
+    # Act
+    admitted, _reason = throttle.admit("203.0.113.7")
+    # Assert
+    assert admitted
+
+
 def test_repeated_failed_connections_ban_the_username(clock):
     # Arrange
     throttle = _throttle(clock, max_failures=3)

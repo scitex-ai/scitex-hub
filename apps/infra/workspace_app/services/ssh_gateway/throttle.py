@@ -228,6 +228,11 @@ class GatewayThrottle:
             if self._active.get(source) == 0:
                 del self._active[source]
 
+    def source_banned(self, source: str) -> bool:
+        """Whether ``source`` is under an address ban (no side effects)."""
+        with self._lock:
+            return self._ban_active(self._source_key(source), self._clock())
+
     def username_banned(self, username: str) -> bool:
         with self._lock:
             return self._ban_active(self._user_key(username), self._clock())
