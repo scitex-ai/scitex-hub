@@ -334,6 +334,31 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   Each refusal tells the model and the user why. The user lowers grades
   themselves: in the file tree, over REST, or with `scitex-hub`.
 
+## 3c. Shared SciTeX operations, chosen per app
+
+Operator, 2026-12-21: which SciTeX tools the agent sees, may use and how is
+the SciTeX system's design, configurable per app container, and never part of
+one app. `assistant/shared_operations.py` offers the `scitex.apis` operations
+this Hub admits (`SCITEX_API_ENABLED_OPERATIONS`, the same ones REST and
+hosted MCP serve) on the pages of the apps that are given them:
+
+```bash
+# JSON: the page's app (seri for /apps/seri/...) -> operation-id patterns.
+# "*" covers every page whose app is not listed, Hub pages included.
+SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["scholar.papers.*", "stats.tests.*"], "*": []}'
+# Operations that wait for the user's Confirm (comma-separated; empty = compute.*).
+SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS='compute.*,writer.*'
+```
+
+- Empty `APP_TOOLS` offers none. It is opt-in because each offered tool's
+  description is re-sent every round, and a provider's per-minute token limit
+  counts it.
+- A pattern can only narrow what the Hub serves: an operation missing from
+  `SCITEX_API_ENABLED_OPERATIONS` never reaches the pane.
+- Each call runs the operation's REST view as the user (session, project
+  permission, edit rights, idempotency and metering are the endpoint's own).
+- The page's own app operation of the same name is offered once.
+
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
