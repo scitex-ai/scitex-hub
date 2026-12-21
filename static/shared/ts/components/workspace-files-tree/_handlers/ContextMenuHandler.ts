@@ -15,6 +15,7 @@ export interface ContextMenuItem {
   shortcut?: string;
   disabled?: boolean;
   separator?: boolean;
+  /** CSS class names, space-separated. */
   cssClass?: string;
   children?: ContextMenuItem[];
 }
@@ -27,6 +28,16 @@ export interface GitStatus {
 export interface GitCounts {
   staged: number;
   unstaged: number; // modified + untracked
+}
+
+/**
+ * Add an item's space-separated class names. classList.add takes one token
+ * per argument and throws on a space, which once broke every right-click
+ * menu of the file tree (the Grade submenu's two classes).
+ */
+export function addClasses(el: Element, cssClass: string | undefined): void {
+  const names = (cssClass ?? "").split(/\s+/).filter(Boolean);
+  if (names.length) el.classList.add(...names);
 }
 
 export class ContextMenuHandler {
@@ -170,7 +181,7 @@ export class ContextMenuHandler {
       if (item.separator) {
         const sep = document.createElement("div");
         sep.className = "wft-context-separator";
-        if (item.cssClass) sep.classList.add(item.cssClass);
+        addClasses(sep, item.cssClass);
         menu.appendChild(sep);
         continue;
       }
@@ -194,7 +205,7 @@ export class ContextMenuHandler {
 
     const trigger = document.createElement("div");
     trigger.className = "wft-context-item wft-context-submenu-trigger";
-    if (item.cssClass) trigger.classList.add(item.cssClass);
+    addClasses(trigger, item.cssClass);
     trigger.innerHTML = `
       <span class="wft-context-icon">
         ${item.icon ? `<i class="fas ${item.icon}"></i>` : ""}
@@ -234,7 +245,7 @@ export class ContextMenuHandler {
     const el = document.createElement("div");
     el.className = "wft-context-item";
     if (item.disabled) el.classList.add("disabled");
-    if (item.cssClass) el.classList.add(item.cssClass);
+    addClasses(el, item.cssClass);
 
     el.innerHTML = `
       <span class="wft-context-icon">

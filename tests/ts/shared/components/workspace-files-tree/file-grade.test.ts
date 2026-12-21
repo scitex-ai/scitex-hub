@@ -14,9 +14,14 @@ import {
 } from "@/components/workspace-files-tree/_FileGrade";
 import { buildFileMenuItems } from "@/components/workspace-files-tree/_handlers/ContextMenuItems";
 import { filterReadOnlyMenu } from "@/components/workspace-files-tree/_ReadOnly";
+import {
+  ContextMenuHandler,
+  addClasses,
+} from "@/components/workspace-files-tree/_handlers/ContextMenuHandler";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  document.body.innerHTML = "";
 });
 
 function gradeSubmenu(items = buildFileMenuItems(1, true, "data", false, false, false)) {
@@ -79,5 +84,30 @@ describe("file grade menu", () => {
       gradeBadge(undefined, true),
       gradeBadge("confidential", true).includes('data-grade="confidential"'),
     ]).toEqual(["", "", true]);
+  });
+
+  it("opens the right-click menu of a folder with its grade items", () => {
+    // The screenshot check found the whole menu failing to open
+    // (classList.add with two class names); build it in the page here.
+    const handler = new ContextMenuHandler(
+      () => {},
+      () => false,
+      () => true,
+    );
+
+    handler.show(10, 10, "sources", true);
+    const grades = [
+      ...document.querySelectorAll<HTMLElement>(".wft-context-menu .context-grade"),
+    ].map((el) => el.classList.contains(`context-grade-${el.textContent?.trim().toLowerCase()}`));
+
+    expect(grades).toEqual([true, true, true]);
+  });
+
+  it("adds every space-separated class name of an item", () => {
+    const el = document.createElement("div");
+
+    addClasses(el, " context-grade  context-grade-public ");
+
+    expect([...el.classList]).toEqual(["context-grade", "context-grade-public"]);
   });
 });
