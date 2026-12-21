@@ -194,6 +194,7 @@ export async function processStream(
             event.status,
             event.duration_ms as number | undefined,
             typeof event.note === "string" ? event.note : undefined,
+            typeof event.image === "string" ? event.image : undefined,
           );
         }
         // A composite operation's own sub-steps, under the step's tag.

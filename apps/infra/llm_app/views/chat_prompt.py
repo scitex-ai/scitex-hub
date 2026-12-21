@@ -152,6 +152,7 @@ async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
         from apps.infra.project_app.models import Project
         from apps.infra.project_app.services.agent_environment import (
             environment_note,
+            run_note,
         )
         from apps.infra.project_app.services.filesystem.paths import (
             get_project_root_path,
@@ -171,6 +172,10 @@ async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
                 note = await sync_to_async(environment_note)(root)
                 if note:
                     prompt += f"\n{note}"
+                # Which image its SciTeX tools run on now (the pinned one).
+                ran_on = await sync_to_async(run_note)(root, username=user.username)
+                if ran_on:
+                    prompt += f"\n{ran_on}"
     except Exception:
         pass  # project context is optional
     return prompt

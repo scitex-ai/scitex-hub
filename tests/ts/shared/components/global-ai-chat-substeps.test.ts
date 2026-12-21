@@ -73,3 +73,28 @@ describe("a step still running when the pane stops waiting", () => {
     ]);
   });
 });
+
+describe("a SciTeX container tool names the image it ran on", () => {
+  it("adds the image after the status, and keeps it as data", () => {
+    // Arrange
+    const msgEl = document.createElement("div");
+    appendToolTags(msgEl, ["figrecipe_plt_plot"]);
+
+    // Act
+    markToolStatus(
+      msgEl,
+      "figrecipe_plt_plot",
+      "ok",
+      1500,
+      undefined,
+      "sandbox-20261201_090000 (pinned)",
+    );
+
+    // Assert
+    const tag = msgEl.querySelector<HTMLElement>(".stx-shell-ai-tool-tag");
+    expect([tag?.textContent, tag?.dataset.image]).toEqual([
+      "figrecipe_plt_plot · done 1.5 s · image: sandbox-20261201_090000 (pinned)",
+      "sandbox-20261201_090000 (pinned)",
+    ]);
+  });
+});

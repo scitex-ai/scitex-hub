@@ -46,6 +46,8 @@ const STEP_STATUS_TEXT: Record<string, string> = {
  * The status is also a data attribute, so styles and tests can read it.
  * ``note`` is the server's own sentence in the user's language (a step still
  * running: 「まだ処理中です（120 秒経過）…」); it replaces the status text.
+ * ``image`` is the Apptainer image a SciTeX container tool ran on
+ * ("sandbox-20261222_101500 (pinned)"); it is added as "· image: …".
  */
 export function markToolStatus(
   msgEl: HTMLElement,
@@ -53,6 +55,7 @@ export function markToolStatus(
   status: string,
   durationMs?: number,
   note?: string,
+  image?: string,
 ): void {
   const tags = Array.from(
     msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag"),
@@ -60,8 +63,10 @@ export function markToolStatus(
   const tag = tags[tags.length - 1];
   if (!tag || tag.dataset.status) return;
   tag.dataset.status = status;
+  const ranOn = image ? ` · image: ${image}` : "";
+  if (image) tag.dataset.image = image;
   if (note) {
-    tag.textContent = `${name} · ${note}`;
+    tag.textContent = `${name} · ${note}${ranOn}`;
     return;
   }
   const text = STEP_STATUS_TEXT[status] ?? status;
@@ -69,7 +74,7 @@ export function markToolStatus(
     typeof durationMs === "number" && durationMs > 0
       ? ` ${(durationMs / 1000).toFixed(1)} s`
       : "";
-  tag.textContent = `${name} · ${text}${seconds}`;
+  tag.textContent = `${name} · ${text}${seconds}${ranOn}`;
 }
 
 /** One sub-step a composite operation reported (``tool_end.steps``). */
