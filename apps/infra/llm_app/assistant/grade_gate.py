@@ -4,8 +4,8 @@ An app operation (``app_operations``) that names a project file or folder in
 its arguments may send that material to the AI serving the turn: as the
 operation's result, or through the app's own pipeline. Before it runs, every
 argument that names an existing path inside the selected project is checked
-against the turn's clearance (``ActionContext.clearance``, the serving
-destination's own, so a fallback is held to its own). A path graded higher
+against the turn's clearance (``ActionContext.clearance``, the chosen
+destination's own). A path graded higher
 refuses the call: nothing runs, and the model and the user are told why.
 
 The Hub's own operations (package ``hub``) are not checked: they return a

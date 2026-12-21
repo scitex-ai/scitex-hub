@@ -11940,19 +11940,17 @@ msgid ""
 "finishes."
 msgstr "まだ処理中です（%(seconds)d 秒経過）。終わったら結果を表示します。"
 
-#: apps/infra/llm_app/assistant/fallback.py
-#, python-format
-msgid "Our own AI is resting, so %(label)s answered."
-msgstr "自前の AI が休止中のため、%(label)s で回答しました。"
-
-#: apps/infra/llm_app/assistant/fallback.py
+#: apps/infra/llm_app/assistant/serving.py
 msgid "Switching over. Please wait a moment…"
 msgstr "切り替え中です。少しお待ちください…"
 
-#: apps/infra/llm_app/assistant/fallback.py
+#: apps/infra/llm_app/assistant/serving.py
 #, python-format
-msgid "Our own AI (%(name)s) is paused. Please wait a little and try again."
-msgstr "自前の AI（%(name)s）が休止中です。少し待ってからもう一度お試しください。"
+msgid ""
+"%(label)s is unavailable right now. You can pick another model in the pane's "
+"model switcher."
+msgstr ""
+"%(label)s は現在利用できません。ペインのモデル切り替えで別のモデルを選べます。"
 
 #: templates/global_base_partials/global_footer.html
 #, python-format

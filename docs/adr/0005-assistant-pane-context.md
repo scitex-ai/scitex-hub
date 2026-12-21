@@ -75,7 +75,8 @@ Every decision below traces back to these rules:
 ### Current state (develop @ 1555b7dfa)
 
 **Server turn.** `apps/infra/llm_app/views/chat_managed.py::_managed_turn`
-resolves the serving destination (`assistant/fallback.py::serving_entry`),
+checks that the chosen destination is up (`assistant/serving.py::serving_events`;
+since 2026-12-22 a down one ends the turn, never another model),
 builds an `ActionContext` (`_action_context`), asks
 `assistant/actions.py::actions_for(ctx)` for the tools (only when
 `entry.tools`), builds the messages (`_chat_messages`) and streams
