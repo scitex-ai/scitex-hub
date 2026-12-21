@@ -7,6 +7,7 @@ project was made with. Real files under tmp_path stand in for the sandbox.
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,38 @@ def sandbox_link(tmp_path) -> Path:
     link = tmp_path / "singularity" / "current-sandbox"
     link.symlink_to(sandbox.name)
     return link
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(root), *args], check=True, capture_output=True, timeout=10
+    )
+
+
+def _origin(path: Path) -> Path:
+    """A real repository standing where the project's Gitea repository would be."""
+    path.mkdir(parents=True)
+    _git(path, "init", "-b", "main")
+    _git(path, "config", "user.name", "Origin")
+    _git(path, "config", "user.email", "origin@example.invalid")
+    (path / "README.md").write_text("Gitea initial README\n")
+    _git(path, "add", ".")
+    _git(path, "commit", "-m", "Initial commit")
+    return path
+
+
+@pytest.fixture
+def clone_settings(settings, tmp_path, sandbox_link):
+    settings.BASE_DIR = tmp_path
+    settings.GITEA_TOKEN = ""  # pragma: allowlist secret
+    settings.GITEA_URL = f"file://{tmp_path / 'gitea'}"
+    settings.SINGULARITY_IMAGE_PATH = str(sandbox_link)
+    return settings
+
+
+def _project(username: str, slug: str) -> Project:
+    user = User.objects.create_user(username, password=PASSWORD)
+    return Project.objects.create(name=slug, slug=slug, description="", owner=user)
 
 
 def _read(project_path: Path) -> dict:
@@ -153,3 +186,47 @@ def test_creating_a_project_records_the_image(client, settings, tmp_path, sandbo
         "sandbox-20261221_101500",
         "2.30.1",
     )
+
+
+@pytest.mark.django_db
+def test_post_save_clone_records_the_image(clone_settings, tmp_path):
+    # Arrange
+    from apps.infra.project_app.signals.project_initialization import (
+        _clone_gitea_repo_to_data_dir,
+    )
+
+    project = _project("env-signal", "env-signal-made")
+    _origin(tmp_path / "gitea" / "env-signal" / "env-signal-made.git")
+    root = tmp_path / "data" / "users" / "env-signal" / "proj" / "env-signal-made"
+    # Act
+    _clone_gitea_repo_to_data_dir(project)
+    # Assert
+    assert _read(root)["container"]["version"] == "sandbox-20261221_101500"
+
+
+@pytest.mark.django_db
+def test_post_save_clone_leaves_a_template_clone_untouched(clone_settings, tmp_path):
+    # Arrange
+    from apps.infra.project_app.signals.project_initialization import (
+        _clone_gitea_repo_to_data_dir,
+    )
+
+    project = _project("env-tmpl", "env-tmpl-made")
+    project._template_scaffold_pending = True
+    _origin(tmp_path / "gitea" / "env-tmpl" / "env-tmpl-made.git")
+    root = tmp_path / "data" / "users" / "env-tmpl" / "proj" / "env-tmpl-made"
+    # Act
+    _clone_gitea_repo_to_data_dir(project)
+    # Assert
+    assert ((root / ".git").is_dir(), (root / ".scitex").exists()) == (True, False)
+
+
+@pytest.mark.django_db
+def test_clone_gitea_to_local_records_the_image(clone_settings, tmp_path):
+    # Arrange
+    project = _project("env-local", "env-local-made")
+    project.git_url = str(_origin(tmp_path / "origin" / "env-local-made"))
+    # Act
+    ok, path = project.clone_gitea_to_local()
+    # Assert
+    assert (ok, _read(Path(path))["container"]["scitex"]) == (True, "2.30.1")

@@ -4,15 +4,16 @@ Git Operations Manager Module
 Handles Git repository cloning and integration with SSH key management.
 """
 
+import logging
 import os
 import shutil
 import tempfile
 from pathlib import Path
 from typing import Optional, Tuple
-import logging
 
 from ...git_source_safety import clone_tenant_source
 from ...models import Project
+from ..agent_environment import try_record_environment
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +61,7 @@ class GitOperationsManager:
             with tempfile.TemporaryDirectory() as temp_dir:
                 temp_clone_path = Path(temp_dir) / "repo"
 
-                ok, error_msg = clone_tenant_source(
-                    git_url, temp_clone_path, env=env
-                )
+                ok, error_msg = clone_tenant_source(git_url, temp_clone_path, env=env)
                 if not ok:
                     return False, error_msg
 
@@ -84,6 +83,9 @@ class GitOperationsManager:
             if ssh_used:
                 self._mark_ssh_key_used()
 
+            # The copy above replaced the folder, including any record made
+            # before it; an imported project's own record is kept.
+            try_record_environment(project_path)
             return True, None
 
         except FileNotFoundError:
