@@ -105,8 +105,15 @@ def provision_external_accounts(user):
 
 
 @receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save UserProfile when User is saved"""
+def save_user_profile(sender, instance, update_fields=None, **kwargs):
+    """Save UserProfile when User is saved.
+
+    Not on a partial save (``update_fields``), such as the ``last_login`` update
+    on every login: ``instance.profile`` may be a copy cached before the profile
+    changed elsewhere, and saving it in full would undo that change.
+    """
+    if update_fields is not None:
+        return
     if hasattr(instance, "profile"):
         instance.profile.save()
 
