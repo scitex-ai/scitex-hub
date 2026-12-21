@@ -8,7 +8,8 @@ hub-agent-panel-raw-model-name-20261206. The answer to "What can I do here?"
 listed every app with raw URL paths and internal tool names because the panel
 was given the full agent prompt. The panel now gets the page's registered
 actions (level-0 titles and sentences) and one line naming the other apps;
-the answer's shape is asked for in the system text.
+the answer's shape is asked for in the system text. An app whose package
+ships a SKILL adds its index after the guide (``assistant.app_skill``).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
 
+from apps.infra.llm_app.assistant.app_prompt import app_skill_text, join_texts
 from apps.infra.llm_app.page_context import MAX_GUIDE_CHARS, guide_prompt
 from apps.infra.llm_app.views.chat_prompt import (
     MAX_HISTORY_MESSAGES,
@@ -141,12 +143,20 @@ def test_without_tools_the_guide_says_the_model_only_explains():
     assert ("cannot click" in funded, "act for the user" in own_key) == (True, True)
 
 
-def test_the_panel_gets_the_guide_and_nothing_else():
+def _panel_text(context: dict, language: str | None = None) -> str:
+    """The guide, then the page app's skill index when its package ships one."""
+    return join_texts(
+        guide_prompt(context, language=language),
+        app_skill_text(context, can_act=False),
+    )
+
+
+def test_the_panel_gets_the_guide_and_the_app_skill_and_nothing_else():
     # Arrange
     # Act
     prompt = _build_system_prompt(WRITER, user=None, can_act=False)
     # Assert
-    assert prompt == guide_prompt(WRITER)
+    assert prompt == _panel_text(WRITER)
 
 
 def test_a_chat_outside_the_panel_keeps_the_full_prompt():
@@ -276,9 +286,9 @@ def test_the_panel_request_sends_the_guide_then_the_turns_and_logs_its_size(capl
     # Assert
     assert (
         [m["role"] for m in messages],
-        messages[0]["content"] == guide_prompt(WRITER, language=language),
+        messages[0]["content"] == _panel_text(WRITER, language=language),
         len(logged),
-        f"{len(guide_prompt(WRITER, language=language))} chars, mode=guide"
+        f"{len(_panel_text(WRITER, language=language))} chars, mode=guide"
         in logged[0],
     ) == (["system", "user", "assistant", "user"], True, 1, True)
 

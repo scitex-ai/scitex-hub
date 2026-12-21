@@ -106,6 +106,12 @@ SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS = tuple(
     ).split(",")
     if name.strip()
 )
+# Characters of the open app's SKILL index (its package's scitex_dev.skills
+# SKILL.md) put in the pane's system text; the model reads the skill's other
+# files with the app_skill_read tool (apps/infra/llm_app/assistant/app_skill.py).
+SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS", "4000") or "4000"
+)
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
 # operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists
