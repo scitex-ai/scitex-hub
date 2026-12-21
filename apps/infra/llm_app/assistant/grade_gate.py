@@ -12,6 +12,16 @@ The Hub's own operations (package ``hub``) are not checked: they return a
 file's path and metadata, never its content (``hub.files.get`` hands out a
 signed link the model does not follow).
 
+**The pane never lowers a grade.** A grade could otherwise be lowered first
+and the material read after: by moving or deleting the grades file (or its
+``.scitex`` folder), or by moving a material into a folder graded lower. So a
+call that moves, copies or deletes the grades file or ``.scitex`` is
+refused; one that writes the grades file is refused when the new rules would
+lower any file's grade (raising them stays possible); and so is a move or
+copy that would put any material where its grade drops
+(:func:`regrade_refusal`, every package, ``hub`` included). The user still
+changes grades in the file tree, over REST, or with ``scitex-hub``.
+
 What it cannot see: an operation that reads materials it does not name (for
 example "summarize every source"). The app checks those itself with
 ``project_app.services.grades.check`` before it sends them to an AI.
@@ -19,7 +29,8 @@ example "summarize every source"). The app checks those itself with
 
 from __future__ import annotations
 
-from pathlib import Path
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 from typing import Iterator
 
 from django.utils import translation
@@ -79,12 +90,152 @@ def refusal(ctx, op, arguments: dict) -> grades.Refusal | None:
     return None
 
 
-def refused_result(refused: grades.Refusal) -> dict:
-    """The operation's answer when the grade check refuses it."""
-    return {
+#: Read-only verbs: they may name the grades file.
+_READ_VERBS = frozenset({"list", "get", "search", "show", "read", "export"})
+#: Most files a moved or copied folder is checked for (more: refused).
+MAX_CHECKED_FILES = 10_000
+
+
+@dataclass(frozen=True)
+class Regrade:
+    """Why a call would lower a material's grade."""
+
+    path: str
+    grade: str
+    #: The grade it would have afterwards ("" = the grades file itself).
+    new_grade: str = ""
+
+    def message(self, language: str | None = None) -> str:
+        ja = (language or "").lower().startswith("ja")
+        if not self.new_grade:
+            return (
+                f"「{self.path}」は資料の等級を決めるファイルです。AI は変更できません。"
+                "等級はご自身でファイル一覧かコマンドから変えてください。"
+                if ja
+                else f"'{self.path}' holds the materials' grades; the AI may not "
+                "change it. Change grades yourself in the file tree or with "
+                "scitex-hub."
+            )
+        return (
+            f"「{self.path}」（等級 {self.grade}）をそこへ置くと等級が {self.new_grade} "
+            "に下がるため、AI はこの移動・複製をしません。必要ならご自身で行ってください。"
+            if ja
+            else f"Putting '{self.path}' (graded {self.grade}) there would lower it "
+            f"to {self.new_grade}, so the AI does not move or copy it. Do it "
+            "yourself if you mean to."
+        )
+
+
+def _verb(op) -> str:
+    return getattr(op, "verb", "") or ""
+
+
+def _named_paths(root: Path, op, arguments: dict) -> list[str]:
+    """Project-relative paths the call names (the v1 ``file_id`` writes ``/`` as ``~``)."""
+    texts = list(named_texts(arguments))
+    file_id = arguments.get("file_id")
+    if isinstance(file_id, str):
+        texts.append(file_id.replace("~", "/"))
+    named = []
+    for text in texts:
+        target = resolve_repository_path(root, text)
+        if target is not None and target != root:
+            named.append(target.relative_to(root).as_posix())
+    return named
+
+
+def _touches_grades_file(relative: str) -> bool:
+    grades_file = PurePosixPath(grades.GRADES_FILE)
+    path = PurePosixPath(relative)
+    return path == grades_file or path in grades_file.parents
+
+
+def _lowered(root: Path, source: str, destination: str) -> Regrade | None:
+    """The first material under *source* whose grade drops at *destination*."""
+    origin = root / source
+    if origin.is_dir():
+        files = [p for p in origin.rglob("*") if p.is_file()]
+        if len(files) > MAX_CHECKED_FILES:
+            return Regrade(source, grades.grade_of(root, source, folder=True), "?")
+        pairs = [
+            (p.relative_to(root).as_posix(), f"{destination}/{p.relative_to(origin).as_posix()}")
+            for p in files
+        ]
+    else:
+        pairs = [(source, destination)]
+    for old, new in pairs:
+        before, after = grades.grade_of(root, old), grades.grade_of(root, new)
+        if grades.rank(after) < grades.rank(before):
+            return Regrade(old, before, after)
+    return None
+
+
+def _project_files(root: Path) -> list[str] | None:
+    """Every file of the project but Git's (``None``: more than can be checked)."""
+    files = []
+    for path in root.rglob("*"):
+        if ".git" in path.relative_to(root).parts or not path.is_file():
+            continue
+        files.append(path.relative_to(root).as_posix())
+        if len(files) > MAX_CHECKED_FILES:
+            return None
+    return files
+
+
+def _rewrite_lowers(root: Path, content) -> Regrade | None:
+    """The first file whose grade the grades file's new *content* would lower."""
+    if not isinstance(content, str):
+        return Regrade(grades.GRADES_FILE, "")
+    try:
+        new_rules = grades.parse(content)
+    except grades.GradesFileError:
+        new_rules = None  # an invalid file fails closed: nothing is lowered
+    old_rules = grades.rules_of(root)
+    files = _project_files(root)
+    if files is None:
+        return Regrade(grades.GRADES_FILE, "")
+    for relative in files:
+        before = grades.grade_under(old_rules, relative)
+        after = grades.grade_under(new_rules, relative)
+        if grades.rank(after) < grades.rank(before):
+            return Regrade(relative, before, after)
+    return None
+
+
+def regrade_refusal(ctx, op, arguments: dict) -> Regrade | None:
+    """Why this call would lower a material's grade, or ``None`` when it would not."""
+    root = project_folder(ctx.project)
+    if root is None or _verb(op) in _READ_VERBS:
+        return None
+    for relative in _named_paths(root, op, arguments):
+        if not _touches_grades_file(relative):
+            continue
+        if relative == grades.GRADES_FILE and _verb(op) in ("create", "update"):
+            lowered = _rewrite_lowers(root, arguments.get("content"))
+            if lowered is not None:
+                return lowered
+            continue
+        return Regrade(relative, "")
+    to_path = arguments.get("to_path")
+    file_id = arguments.get("file_id")
+    if _verb(op) in ("move", "copy") and isinstance(to_path, str) and isinstance(file_id, str):
+        source = resolve_repository_path(root, file_id.replace("~", "/"))
+        target = resolve_repository_path(root, to_path)
+        if source is not None and target is not None and source.exists():
+            return _lowered(
+                root, source.relative_to(root).as_posix(), target.relative_to(root).as_posix()
+            )
+    return None
+
+
+def refused_result(refused) -> dict:
+    """The operation's answer when a grade check refuses it."""
+    result = {
         "ok": False,
         "status": 403,
         "error": refused.message(translation.get_language()),
         "grade": refused.grade,
-        "clearance": refused.clearance,
     }
+    if isinstance(refused, grades.Refusal):
+        result["clearance"] = refused.clearance
+    return result
