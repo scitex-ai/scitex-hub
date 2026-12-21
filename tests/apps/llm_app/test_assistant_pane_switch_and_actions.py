@@ -263,10 +263,24 @@ def test_assistant_runs_an_action_and_asks_the_pane_to_open_a_page(default_desti
 
     # Assert
     first, second = provider.requests
-    tool_names = [t["function"]["name"] for t in first["body"]["tools"]]
+    tool_names = [
+        t["function"]["name"]
+        for t in first["body"]["tools"]
+        # The Hub's own operations sit beside every page's (ADR-0005).
+        if not t["function"]["name"].startswith("hub_")
+    ]
     tool_reply = [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]
+    # No project is selected: the project-only actions are named, not dropped.
+    (notice,) = [e for e in events if e["type"] == "unavailable"]
     assert (
-        [(e["type"], e.get("name") or e.get("url") or e.get("text")) for e in events],
+        [
+            (e["type"], e.get("name") or e.get("url") or e.get("text"))
+            for e in events
+            if e["type"] != "unavailable"
+        ],
+        events[0]["type"],
+        [i["reason"] for i in notice["items"]],
+        "Needs a project" in notice["items"][0]["tools"],
         tool_names,
         tool_reply["role"],
         tool_reply["tool_call_id"],
@@ -280,6 +294,9 @@ def test_assistant_runs_an_action_and_asks_the_pane_to_open_a_page(default_desti
             ("chunk", "Opened."),
             ("done", None),
         ],
+        "unavailable",
+        ["no_project"],
+        True,
         ["test_open_page", "test_echo"],
         "tool",
         "c1",
@@ -314,10 +331,11 @@ def test_no_tools_are_sent_to_a_destination_without_tool_support(default_destina
 
     # Assert
     body = provider.requests[0]["body"]
+    # The user is told, once, why the pane's actions are not available.
     assert ("tools" in body, body["stream"], [e["type"] for e in events]) == (
         False,
         True,
-        ["chunk", "done"],
+        ["unavailable", "chunk", "done"],
     )
 
 
@@ -332,7 +350,7 @@ def test_project_actions_need_a_selected_project():
     ]
 
     # Act
-    offered = [a.name for a in actions_for(ctx)]
+    offered = [a.name for a in actions_for(ctx) if a.package != "hub"]
     refused = run_action(project_only, ctx, {})
 
     # Assert

@@ -42,6 +42,9 @@ class ActionContext:
     page: str = ""
     #: Groups the logged steps of one user message (models.AssistantStep).
     turn_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    #: The project the page named ("" = none). Set while ``project`` is None,
+    #: it was named but is not one the user can reach.
+    requested_project: str = ""
 
     @property
     def project_ref(self) -> str:
@@ -142,6 +145,8 @@ class AssistantAction:
         default_factory=lambda: {"type": "object", "properties": {}, "required": []}
     )
     needs_project: bool = True
+    #: Changes the selected project: offered only to users who may edit it.
+    needs_edit: bool = False
     #: Deletes or overwrites the user's data: run only after the user confirms.
     destructive: bool = False
     #: Makes something visible to others or is hard to undo (publish, submit,
@@ -196,32 +201,71 @@ def registered_actions() -> list[AssistantAction]:
     return list(found.values())
 
 
-def actions_for(ctx: ActionContext) -> list[AssistantAction]:
-    """The actions usable now: project actions only with a selected project.
+def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
+    """Every action this page could offer, before the project/permission gates.
 
-    On an opted-in app page, only that app's own operations (``scitex.apis``,
+    On an opted-in app page, that app's own operations (``scitex.apis``,
     :mod:`.app_operations`): they already wrap whatever runs behind them
     (Writer, Live Paper), and users should meet the app's own steps, not its
-    components (CEO, 2026-12-17). Elsewhere, the listed modules' actions.
-    On every page, the Hub's own project operations (delete a file, reset the
-    project; :mod:`.project_operations`): they belong to the project, not to
-    an app, and both ask the user first.
+    components (CEO, 2026-12-17). Elsewhere, the listed modules' actions. On
+    every page, the Hub's own operations, exactly as hosted MCP serves them
+    (:mod:`.hub_operations`). Deleting a file and resetting the project come
+    from :mod:`.project_operations` first (the first of a name wins): their
+    gates, and the user's Confirm that fills the reset's ``confirm``, are
+    theirs, and :mod:`.hub_operations` never offers them.
     """
     from .app_operations import operation_actions
+    from .hub_operations import hub_actions
     from .project_operations import project_actions
 
-    hub_own = project_actions(ctx) if ctx.project is not None else []
-    own = operation_actions(ctx)
-    if own:
-        return [*own, *hub_own]
-    found = {
-        a.name: a
-        for a in registered_actions()
-        if ctx.project is not None or not a.needs_project
-    }
-    for action in hub_own:
+    found: dict[str, AssistantAction] = {}
+    for action in [
+        *project_actions(ctx),
+        *(operation_actions(ctx) or registered_actions()),
+        *hub_actions(ctx),
+    ]:
         found.setdefault(action.name, action)
     return list(found.values())
+
+
+def toolset_for(ctx: ActionContext, *, tools: bool = True):
+    """``(actions, unavailable)``: the tools usable now, and those left out.
+
+    A tool is left out when the destination runs no tools, when it needs a
+    project and none is selected (or the named one is not the user's or
+    shared with them), when it changes the project and the user may only view
+    it, or when the page's app has not been enabled for the pane. Each is
+    reported (:mod:`.availability`), never dropped silently.
+    """
+    from . import availability as av
+    from .app_operations import gated_operation_titles
+
+    candidates = candidate_actions(ctx)
+    left_out = [(av.APP_NOT_ENABLED, t) for t in gated_operation_titles(ctx)]
+    if not tools:
+        left_out = [(av.MODEL_WITHOUT_TOOLS, a.title) for a in candidates] + left_out
+        return [], av.grouped(left_out)
+    # No edit rights unless the project says so (``Project.can_edit``).
+    may_edit = getattr(ctx.project, "can_edit", None)
+    can_edit = callable(may_edit) and bool(may_edit(ctx.user))
+    kept = []
+    for action in candidates:
+        if action.needs_project and ctx.project is None:
+            reason = (
+                av.PROJECT_NOT_ACCESSIBLE if ctx.requested_project else av.NO_PROJECT
+            )
+        elif action.needs_edit and not can_edit:
+            reason = av.READ_ONLY
+        else:
+            kept.append(action)
+            continue
+        left_out.append((reason, action.title))
+    return kept, av.grouped(left_out)
+
+
+def actions_for(ctx: ActionContext) -> list[AssistantAction]:
+    """The actions usable now (:func:`toolset_for` without the report)."""
+    return toolset_for(ctx)[0]
 
 
 def run_action(
@@ -259,15 +303,20 @@ def call_view(
 
 
 def resolve_project(user, project_ref: object):
-    """The user's own project named by ``slug`` or ``owner/slug``; else None."""
-    from apps.infra.llm_app.views.chat_prompt import _owned_project_slug
+    """The project ``project_ref`` names, if ``user`` owns or collaborates on it.
 
-    slug = _owned_project_slug(project_ref, user.username)
-    if not slug:
+    Every identifier the Hub hands out is accepted (``owner/slug``,
+    ``owner~slug``, ``prj_<hex>``, a bare slug for the user's own project),
+    with the Hub's one access rule
+    (:func:`~apps.infra.project_app.services.project_scope.find_accessible_project`).
+    The pane used to accept only the user's own ``slug``, so a collaborator,
+    or a page naming its project another way, got no project tools at all.
+    """
+    if not isinstance(project_ref, str) or len(project_ref) > 255:
         return None
-    from apps.infra.project_app.models import Project
+    from apps.infra.project_app.services.project_scope import find_accessible_project
 
-    return Project.objects.filter(owner=user, slug=slug).select_related("owner").first()
+    return find_accessible_project(user, project_ref)
 
 
 def is_safe_open_url(url: object) -> bool:

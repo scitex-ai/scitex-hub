@@ -433,9 +433,11 @@ def test_an_app_page_offers_only_that_apps_own_steps(demo_app):
             "tests.apps.llm_app.assistant_test_actions",
         )
     ):
-        on_app = [a.name for a in actions_for(ctx)]
+        offered = actions_for(ctx)
+        on_app = [a.name for a in offered if a.package != "hub"]
+        hub = [a for a in offered if a.package == "hub"]
         off_app = [a.name for a in actions_for(elsewhere)]
-        prompt = actions_prompt(actions_for(ctx))
+        prompt = actions_prompt(offered)
 
     # Assert
     assert (
@@ -443,18 +445,11 @@ def test_an_app_page_offers_only_that_apps_own_steps(demo_app):
         "test_echo" in off_app,
         "- Generate a figure from the project" in prompt,
         "Assistant Demo:" in prompt,
+        # The Hub's own operations sit beside the app's, named as the Hub's.
+        f"- {hub[0].app}: {hub[0].title}" in prompt,
         "Only run actions the user asked for or confirmed" in prompt,
         "unless the user asks how it works" in prompt,
-    ) == (
-        # The app's own steps, plus the Hub's project file delete (it belongs
-        # to the project, not to an app: project_operations.py).
-        [GENERATE, DELETE, "hub_files_delete"],
-        True,
-        True,
-        False,
-        True,
-        True,
-    )
+    ) == ([GENERATE, DELETE], True, True, False, True, True, True)
 
 
 @pytest.mark.django_db(transaction=True)

@@ -12081,3 +12081,50 @@ msgstr "Alt+A：ここへ戻る・Ctrl/⌘+U：ファイルを添付"
 #: templates/global_base_partials/workspace_chat_pane.html
 msgid "Attach a file"
 msgstr "ファイルを添付"
+
+#: apps/infra/llm_app/assistant/availability.py
+#, python-format
+msgid " and %(count)d more"
+msgstr " ほか %(count)d 件"
+
+#: apps/infra/llm_app/assistant/availability.py
+#, python-format
+msgid ""
+"%(model)s cannot run app actions, so the assistant cannot use: %(tools)s. "
+"Switch to a model that can to use them."
+msgstr ""
+"%(model)s はアプリの操作を実行できないため、AI は次を使えません: %(tools)s。"
+"使うには、操作を実行できるモデルに切り替えてください。"
+
+#: apps/infra/llm_app/assistant/availability.py
+#, python-format
+msgid ""
+"No project is selected, so the assistant cannot use: %(tools)s. Choose a "
+"project to use them."
+msgstr ""
+"プロジェクトが選択されていないため、AI は次を使えません: %(tools)s。"
+"使うにはプロジェクトを選択してください。"
+
+#: apps/infra/llm_app/assistant/availability.py
+#, python-format
+msgid ""
+"The project on this page is not yours or shared with you, so the assistant "
+"cannot use: %(tools)s."
+msgstr ""
+"このページのプロジェクトはあなたのもの、またはあなたと共有されたものではない"
+"ため、AI は次を使えません: %(tools)s。"
+
+#: apps/infra/llm_app/assistant/availability.py
+#, python-format
+msgid "You can only view this project, so the assistant cannot use: %(tools)s."
+msgstr "このプロジェクトは閲覧のみのため、AI は次を使えません: %(tools)s。"
+
+#: apps/infra/llm_app/assistant/availability.py
+#, python-format
+msgid ""
+"This app's steps are not enabled for the assistant on this site: %(tools)s."
+msgstr "このサイトでは、このアプリの操作は AI に有効化されていません: %(tools)s。"
+
+#: apps/infra/llm_app/assistant/availability.py
+msgid "This model"
+msgstr "このモデル"
