@@ -1,8 +1,8 @@
 """The AI pane's system text has exactly one sentence on the project's image.
 
-The image its SciTeX tools run on (pinned, current, fallback or the user's
-own); a fallback also says which version the project was made with and why
-that one is not used. A real user and project in the test database, real
+The image its SciTeX tools run on (pinned, current or the user's own); a
+project whose recorded version is no longer kept is told that its tools
+cannot run, and why (operator ruling 2026-12-22: no fallback image). A real user and project in the test database, real
 project and kept-version folders under tmp_path; the shared image comes from
 the pytest-django ``settings`` fixture.
 """
@@ -86,7 +86,7 @@ def test_a_project_on_the_current_image_gets_one_image_sentence(hub):
     assert prompt.count(IMAGE_SENTENCE) == 1
 
 
-def test_a_fallback_project_gets_one_image_sentence(hub):
+def test_a_project_whose_version_is_gone_gets_one_image_sentence(hub):
     # Arrange
     version = GONE
     # Act
@@ -115,13 +115,13 @@ def test_a_pinned_project_is_told_its_pinned_image(hub):
     )
 
 
-def test_a_fallback_project_is_told_why_it_runs_on_another_image(hub):
+def test_a_project_whose_version_is_gone_is_told_its_tools_cannot_run(hub):
     # Arrange
     version = GONE
     # Act
     prompt = _prompt(hub, version)
     # Assert
     assert (
-        f"\nThis project was made with Apptainer image {GONE} but its SciTeX "
-        f"tools run on {NEW} (fallback), because {GONE} is no longer kept." in prompt
+        f"\nSciTeX tools of this project cannot run: Apptainer image {GONE} is no longer kept"
+        in prompt
     )

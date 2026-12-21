@@ -23,3 +23,12 @@ SCITEX_HUB_PROJECT_RESET_ENABLED = (
 # folder the shared image (SINGULARITY_IMAGE_PATH, e.g. current-sandbox)
 # resolves into. See apps/infra/project_app/services/agent_environment.py.
 SCITEX_HUB_IMAGE_VERSIONS_DIR = _getenv_alias("SCITEX_HUB_IMAGE_VERSIONS_DIR", "") or ""
+
+# ── How long a SciTeX tool run waits for the Workspace it starts ────────
+# Operator ruling 2026-12-22 (uid 3403): an own project's SciTeX tools and
+# Writer's full compile run only in the user's SciTeX Workspace; when it is
+# stopped the run starts it and waits this long for it, then fails visibly.
+# See apps/workspace/console_app/services/user_workspace.py.
+SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS", "300") or "300"
+)

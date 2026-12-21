@@ -1,10 +1,11 @@
 """Which container ``run_in_user_allocation`` runs a command in.
 
-WHY THIS TEST EXISTS. The allocation's instance mounts only the user's home,
-so a project the user can edit but does not own is not visible there. The
-pane's container tools pass ``attach=False`` for such a project, which takes
-the local ``apptainer exec`` that binds the project at ``/workspace``. Every
-other caller keeps attaching by default.
+WHY THIS TEST EXISTS. Operator ruling 2026-12-22 (uid 3403): no fallbacks.
+The runner no longer looks a job up and falls back to a local ``apptainer
+exec`` when it finds none: the caller states the SciTeX Workspace's job
+(``user_workspace.ensure_workspace``), or ``job_id=None`` for a project that
+has no Workspace yet, which runs on the Hub server and binds the project at
+``/workspace``.
 
 No mocks: the command builder is a pure function of the job list.
 """
@@ -33,22 +34,31 @@ def _at_root(root: str) -> list[str]:
     return ["ls", root]
 
 
-def test_attaching_is_the_default_for_existing_callers():
+def test_the_job_has_no_default_so_every_caller_states_where_it_runs():
     # Arrange
     parameters = inspect.signature(run_in_user_allocation).parameters
     # Act
-    default = parameters["attach"].default
+    default = parameters["job_id"].default
     # Assert
-    assert default is True
+    assert default is inspect.Parameter.empty
 
 
-def test_attach_is_keyword_only_so_positional_calls_keep_their_meaning():
+def test_the_job_is_keyword_only_so_positional_calls_keep_their_meaning():
     # Arrange
     parameters = inspect.signature(run_in_user_allocation).parameters
     # Act
-    kind = parameters["attach"].kind
+    kind = parameters["job_id"].kind
     # Assert
     assert kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_the_runner_no_longer_takes_attach():
+    # Arrange
+    parameters = inspect.signature(run_in_user_allocation).parameters
+    # Act
+    names = set(parameters)
+    # Assert
+    assert "attach" not in names
 
 
 def test_with_a_job_the_command_attaches_to_the_user_s_instance():

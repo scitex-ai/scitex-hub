@@ -8,12 +8,16 @@ And it attached to the requester's allocation, whose instance mounts only
 their home, where the owner's project is absent.
 
 And an owner attached to a live allocation had the engine pointed at
-``/workspace/...``, where only the local ``apptainer exec`` binds the
+``/workspace/...``, where only the Hub server's ``apptainer exec`` binds the
 project; the allocation's instance has it at ``/home/<user>/proj/<slug>``.
+Since the operator's ruling of 2026-12-22 (no fallbacks) an owner compiles
+ONLY in their SciTeX Workspace; collaborators and organisations, which have
+no Workspace yet, compile on the Hub server and the log says so.
 
 Real users, projects and folders; the runner is a plain recording function
 with ``run_in_user_allocation``'s signature that resolves the command as the
-runner does, for the jobs it is given.
+runner does, for the job it is given, and the Workspace a recording one
+(``recording_workspace``) running the shared image.
 """
 
 from __future__ import annotations
@@ -30,9 +34,15 @@ from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectMembership
 from apps.workspace.console_app.services.apptainer_runner import resolve_inner_cmd
 from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
+    COMPILATION_JOBS,
     CONTAINER_PROJECT_ROOT,
     _resolve_project_dir,
     run_compilation_async,
+)
+from tests.apps.console_app.services.recording_workspace import (
+    JOB,
+    RUNNING,
+    Workspace,
 )
 
 pytestmark = pytest.mark.django_db
@@ -42,12 +52,11 @@ User = get_user_model()
 class Recorder:
     """A runner: records each call, answers with a failed compile.
 
-    ``jobs`` are the user's live allocation jobs, found only when attaching,
-    as in ``run_in_user_allocation``.
+    The command is resolved for the job it is given, as in
+    ``run_in_user_allocation``.
     """
 
-    def __init__(self, jobs=("4242",)):
-        self.jobs = list(jobs)
+    def __init__(self):
         self.calls = []
 
     def __call__(
@@ -58,17 +67,26 @@ class Recorder:
         timeout=300,
         log_callback=None,
         *,
-        attach=True,
+        job_id,
         container_path=None,
     ):
-        jobs = self.jobs if attach else []
+        jobs = [job_id] if job_id else []
         argv = resolve_inner_cmd(username, inner_cmd, project_dir, jobs)
         self.calls.append(
             {"username": username, "inner_cmd": argv,
-             "project_dir": project_dir, "attach": attach,
+             "project_dir": project_dir, "job_id": job_id,
              "container_path": container_path}
         )  # fmt: skip
         return {"success": False, "returncode": 1, "stdout": "", "stderr": ""}
+
+
+def _workspace() -> Workspace:
+    """The user's SciTeX Workspace, running the shared image."""
+    from apps.infra.project_app.services.agent_environment import (
+        configured_image_path,
+    )
+
+    return Workspace([RUNNING], recorded=str(configured_image_path()))
 
 
 @pytest.fixture
@@ -104,9 +122,20 @@ def _compile(project, user, recorder=None) -> dict:
     recorder = recorder or Recorder()
     run_compilation_async(
         f"job-{uuid.uuid4().hex}", project.id, "manuscript", 60, user.id,
-        runner=recorder,
+        runner=recorder, workspace=_workspace().ensure,
     )  # fmt: skip
     return recorder.calls[0]
+
+
+def _log(project, user) -> list:
+    """The compile job's log lines."""
+    job_id = f"job-{uuid.uuid4().hex}"
+    COMPILATION_JOBS[job_id] = {"status": "queued", "log": [], "result": None}
+    run_compilation_async(
+        job_id, project.id, "manuscript", 60, user.id, runner=Recorder(),
+        workspace=_workspace().ensure,
+    )  # fmt: skip
+    return COMPILATION_JOBS.pop(job_id)["log"]
 
 
 def _container_workspace_of(root: Path, container_root=CONTAINER_PROJECT_ROOT) -> str:
@@ -132,14 +161,14 @@ def test_an_owner_s_compile_runs_in_the_owner_s_folder(base):
     assert call["project_dir"] == root
 
 
-def test_an_owner_s_compile_still_attaches_to_the_allocation(base):
+def test_an_owner_s_compile_runs_in_their_workspace(base):
     # Arrange
     owner = _user()
     project, _root = _own_project(base, owner)
     # Act
     call = _compile(project, owner)
     # Assert
-    assert call["attach"] is True
+    assert call["job_id"] == JOB
 
 
 def test_an_owner_with_a_job_points_the_engine_at_their_home(base):
@@ -148,18 +177,7 @@ def test_an_owner_with_a_job_points_the_engine_at_their_home(base):
     project, root = _own_project(base, owner)
     expected = _container_workspace_of(root, f"/home/{owner.username}/proj/paper")
     # Act
-    call = _compile(project, owner, Recorder(jobs=["4242"]))
-    # Assert
-    assert call["inner_cmd"][5] == expected
-
-
-def test_an_owner_without_a_job_points_the_engine_at_workspace(base):
-    # Arrange
-    owner = _user()
-    project, root = _own_project(base, owner)
-    expected = _container_workspace_of(root)
-    # Act
-    call = _compile(project, owner, Recorder(jobs=[]))
+    call = _compile(project, owner)
     # Assert
     assert call["inner_cmd"][5] == expected
 
@@ -173,13 +191,22 @@ def test_a_collaborator_s_compile_runs_in_the_owner_s_folder(base):
     assert call["project_dir"] == owner_root
 
 
-def test_a_collaborator_s_compile_does_not_attach(base):
+def test_a_collaborator_s_compile_runs_on_the_hub_server(base):
     # Arrange
     project, _root, member = _shared_project(base)
     # Act
     call = _compile(project, member)
     # Assert
-    assert call["attach"] is False
+    assert call["job_id"] is None
+
+
+def test_a_collaborator_s_compile_log_says_it_ran_on_the_hub_server(base):
+    # Arrange
+    project, _root, member = _shared_project(base)
+    # Act
+    log = _log(project, member)
+    # Assert
+    assert any(line.startswith("[ran on the Hub server") for line in log)
 
 
 def test_a_collaborator_s_compile_points_the_engine_at_workspace(base):
@@ -219,13 +246,25 @@ def test_an_organisation_s_compile_runs_in_the_organisation_s_folder(base):
     assert call["project_dir"] == root
 
 
-def test_an_organisation_s_compile_does_not_attach_even_for_its_owner(base):
+def test_an_organisation_s_compile_runs_on_the_hub_server_even_for_its_owner(base):
     # Arrange
     project, _root, owner = _org_project(base)
     # Act
     call = _compile(project, owner)
     # Assert
-    assert call["attach"] is False
+    assert call["job_id"] is None
+
+
+def test_an_organisation_s_compile_log_says_it_ran_on_the_hub_server(base):
+    # Arrange
+    project, _root, owner = _org_project(base)
+    # Act
+    log = _log(project, owner)
+    # Assert
+    assert (
+        "Ran: ran on the Hub server (organisation and shared projects don't "
+        "have a SciTeX Workspace yet)"
+    ) in log
 
 
 def test_an_organisation_s_compile_points_the_engine_at_workspace(base):
