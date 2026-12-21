@@ -19,6 +19,9 @@ hosted MCP tools. Nothing here is app-specific:
 * **Destructive ones.** A verb in ``SCITEX_HUB_ASSISTANT_CONFIRM_VERBS``
   (delete, remove, purge, reset, restore, ...) is marked ``destructive``; the
   turn asks the user before running it (:mod:`.turn`).
+* **Long ones.** The operation's own ``compute_cost`` (scitex-sdk
+  ``ApiOperation``: light, standard, heavy) says how long the pane waits for
+  it (:data:`TIMEOUT_BY_COMPUTE_COST`, :func:`operation_timeout`).
 """
 
 from __future__ import annotations
@@ -67,6 +70,17 @@ def exposing_verbs() -> frozenset[str]:
 def confirm_verbs() -> frozenset[str]:
     configured = getattr(settings, "SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", ())
     return frozenset(configured) if configured else DEFAULT_CONFIRM_VERBS
+
+
+#: Seconds the pane waits for an operation of each ``compute_cost``. ``light``
+#: (the SDK's default) waits the Hub's step limit; ``heavy`` the Hub's longest
+#: (SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS caps every value).
+TIMEOUT_BY_COMPUTE_COST = {"light": None, "standard": 300, "heavy": 600}
+
+
+def operation_timeout(op) -> int | None:
+    """The wait an operation declares through its ``compute_cost``."""
+    return TIMEOUT_BY_COMPUTE_COST.get(getattr(op, "compute_cost", "light"))
 
 
 def page_package(page: str) -> str:
@@ -139,6 +153,7 @@ def operation_actions(ctx: ActionContext) -> list[AssistantAction]:
                     summary=spec.title,
                     package=op.package,
                     operation=op.operation_id,
+                    timeout_seconds=operation_timeout(op),
                 )
             )
     return actions

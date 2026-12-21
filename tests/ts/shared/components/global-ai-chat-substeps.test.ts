@@ -49,3 +49,27 @@ describe("sub-steps under a step's tag", () => {
     ]).toEqual([null, null, 0]);
   });
 });
+
+describe("a step still running when the pane stops waiting", () => {
+  it("shows the server's still-working sentence, never a failure", () => {
+    // Arrange
+    const msgEl = document.createElement("div");
+    appendToolTags(msgEl, ["Extract"]);
+
+    // Act
+    markToolStatus(
+      msgEl,
+      "Extract",
+      "running",
+      120000,
+      "まだ処理中です（120 秒経過）。終わったら結果を表示します。",
+    );
+
+    // Assert
+    const tag = msgEl.querySelector<HTMLElement>(".stx-shell-ai-tool-tag");
+    expect([tag?.dataset.status, tag?.textContent]).toEqual([
+      "running",
+      "Extract · まだ処理中です（120 秒経過）。終わったら結果を表示します。",
+    ]);
+  });
+});

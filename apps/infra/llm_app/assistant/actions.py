@@ -158,6 +158,10 @@ class AssistantAction:
     #: The scitex.apis package and operation id an app operation runs ("" otherwise).
     package: str = ""
     operation: str = ""
+    #: How long the action may legitimately take (seconds); None = the Hub's
+    #: step limit. Longer waits are capped by
+    #: SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS (step_runner.step_limit).
+    timeout_seconds: int | None = None
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""

@@ -97,6 +97,10 @@ def _step_events(
     package, operation id and project, so the pane can tell the app page
     beside it to refresh (``scitex:assistant-step-done``, stream-handler.ts)."""
     end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
+    # A step still running: the pane shows this sentence, in the user's
+    # language, in place of its status (step_runner.still_running).
+    if status == "running" and isinstance(result.data.get("note"), str):
+        end["note"] = result.data["note"]
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
     # The addresses the step really returned: the only foreign links the

@@ -121,7 +121,18 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 | `SCITEX_HUB_ASSISTANT_CONFIRM_VERBS` | Verbs that run only after the user confirms; empty = delete, remove, purge, clean, archive, revoke, reset, restore, rollback, uninstall. |
 | `SCITEX_HUB_ASSISTANT_MAX_STEPS` | Actions one turn may run (default 8). |
 | `SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS` | Wait for one action (default 120). |
+| `SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS` | Longest wait an action may declare (default 600). |
 | `SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS` | Whole turn (default 600). |
+
+* **Long operations.** An operation declares how long it may take through
+  its scitex-sdk `ApiOperation(compute_cost=...)`: `light` (the default)
+  waits the step limit, `standard` 300 s, `heavy` the Hub's longest
+  (`SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS`). A Hub action sets
+  `AssistantAction(timeout_seconds=...)`. A step still working when the
+  wait ends is `running`, never `failed`: the pane shows 「まだ処理中です（N
+  秒経過）。終わったら結果を表示します」, the model is told not to run it
+  again, and the logged `AssistantStep` gets the real outcome when the
+  worker finishes.
 
 * **Tools.** The SDK's MCP tool name, description and input schema
   (`seri_survey_runs_run`, ...). `project` is not in the schema: the Hub
@@ -131,8 +142,8 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   request's session: the Hub's caller hook, project authorization, CSRF,
   scopes, rate limits, idempotency (a key derived from the chat request's) and
   metering are exactly the REST endpoint's.
-* **Steps in the pane.** `tool_end` carries `status` (ok, failed, timeout,
-  refused, needs_confirmation), `duration_ms` and `url` when the result's
+* **Steps in the pane.** `tool_end` carries `status` (ok, failed, running,
+  refused, needs_confirmation), `note` for a running step, `duration_ms` and `url` when the result's
   `data.url` is a same-site `/apps/` page; the pane marks the step and links
   the result.
 * **Confirmation.** A confirm verb is not run: the stream sends `confirm`
