@@ -99,6 +99,34 @@ class HubFilesTest(TestCase):
             ("data", "confidential"),
         ]
 
+    def test_grading_a_folder_grades_what_is_inside(self):
+        # Arrange
+        # Act
+        self._send("post", "/data/grade", {"grade": "confidential"})
+        response = self._get("/data~raw.csv")
+        # Assert
+        assert response.json()["data"]["grade"] == "confidential"
+
+    def test_a_reader_may_not_grade_a_file(self):
+        # Arrange
+        raw = self._token(self.reader, ["hub:files:write"])
+        # Act
+        response = self._send("post", "/README.md/grade", {"grade": "public"}, raw=raw)
+        # Assert
+        assert response.status_code == 403
+
+    def test_grading_waits_for_a_broken_grades_file_to_be_fixed(self):
+        # Arrange
+        (self.root / ".scitex").mkdir()
+        (self.root / ".scitex" / "grades.yaml").write_text("grades: [")
+        # Act
+        response = self._send("post", "/README.md/grade", {"grade": "public"})
+        # Assert
+        assert (response.status_code, response.json()["code"]) == (
+            409,
+            "hub.grades_file_invalid",
+        )
+
     def test_recursive_list_under_a_prefix_writes_ids_with_tildes(self):
         # Arrange
         (self.root / "data" / "sub").mkdir()

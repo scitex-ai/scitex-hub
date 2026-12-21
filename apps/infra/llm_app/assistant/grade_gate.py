@@ -18,7 +18,8 @@ and the material read after: by moving or deleting the grades file (or its
 call that moves, copies or deletes the grades file or ``.scitex`` is
 refused; one that writes the grades file is refused when the new rules would
 lower any file's grade (raising them stays possible); and so is a move or
-copy that would put any material where its grade drops
+copy that would put any material where its grade drops, and a
+``hub.files.grade`` that would lower one
 (:func:`regrade_refusal`, every package, ``hub`` included). The user still
 changes grades in the file tree, over REST, or with ``scitex-hub``.
 
@@ -104,6 +105,8 @@ class Regrade:
     grade: str
     #: The grade it would have afterwards ("" = the grades file itself).
     new_grade: str = ""
+    #: What would lower it: "move" (a move, copy or grades-file rewrite) or "grade".
+    kind: str = "move"
 
     def message(self, language: str | None = None) -> str:
         ja = (language or "").lower().startswith("ja")
@@ -115,6 +118,15 @@ class Regrade:
                 else f"'{self.path}' holds the materials' grades; the AI may not "
                 "change it. Change grades yourself in the file tree or with "
                 "scitex-hub."
+            )
+        if self.kind == "grade":
+            return (
+                f"「{self.path}」の等級を {self.grade} から {self.new_grade} に下げることは、"
+                "AI にはできません。下げるならご自身でファイル一覧かコマンドから行ってください。"
+                if ja
+                else f"The AI may not lower '{self.path}' from {self.grade} to "
+                f"{self.new_grade}. Lower it yourself in the file tree or with "
+                "scitex-hub if you mean to."
             )
         return (
             f"「{self.path}」（等級 {self.grade}）をそこへ置くと等級が {self.new_grade} "
@@ -190,11 +202,17 @@ def _rewrite_lowers(root: Path, content) -> Regrade | None:
         new_rules = grades.parse(content)
     except grades.GradesFileError:
         new_rules = None  # an invalid file fails closed: nothing is lowered
-    old_rules = grades.rules_of(root)
+    return _first_lowered(root, grades.rules_of(root), new_rules)
+
+
+def _first_lowered(root: Path, old_rules, new_rules, under: str = "") -> Regrade | None:
+    """The first file (inside *under*) graded lower by *new_rules* than by *old_rules*."""
     files = _project_files(root)
     if files is None:
         return Regrade(grades.GRADES_FILE, "")
     for relative in files:
+        if under and relative != under and not relative.startswith(under + "/"):
+            continue
         before = grades.grade_under(old_rules, relative)
         after = grades.grade_under(new_rules, relative)
         if grades.rank(after) < grades.rank(before):
@@ -202,11 +220,32 @@ def _rewrite_lowers(root: Path, content) -> Regrade | None:
     return None
 
 
+def _regrade_lowers(root: Path, arguments: dict) -> Regrade | None:
+    """``hub.files.grade``: the first file the new grade would lower."""
+    file_id, grade = arguments.get("file_id"), arguments.get("grade")
+    if not isinstance(file_id, str) or grade not in grades.GRADES:
+        return None  # the operation itself refuses it
+    target = resolve_repository_path(root, file_id.replace("~", "/"))
+    if target is None or target == root or not target.exists():
+        return None
+    relative = target.relative_to(root).as_posix()
+    old_rules = grades.rules_of(root)
+    new_rules = grades.with_rule(old_rules, relative, grade, folder=target.is_dir())
+    lowered = _first_lowered(root, old_rules, new_rules, under=relative)
+    if lowered is None or not lowered.new_grade:
+        return lowered
+    return Regrade(lowered.path, lowered.grade, lowered.new_grade, kind="grade")
+
+
 def regrade_refusal(ctx, op, arguments: dict) -> Regrade | None:
     """Why this call would lower a material's grade, or ``None`` when it would not."""
     root = project_folder(ctx.project)
     if root is None or _verb(op) in _READ_VERBS:
         return None
+    if _verb(op) == "grade" and getattr(op, "package", "") == "hub":
+        lowered = _regrade_lowers(root, arguments)
+        if lowered is not None:
+            return lowered
     for relative in _named_paths(root, op, arguments):
         if not _touches_grades_file(relative):
             continue

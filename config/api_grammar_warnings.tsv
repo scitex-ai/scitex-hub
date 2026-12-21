@@ -6,6 +6,7 @@
 # removed when its rename-with-deprecated-alias lands (or the verb joins the
 # canonical action catalogue).
 API-V006	hub.tokens.rotate	keep: key rotation is the standard term; add rotate to the action catalogue
+API-V006	hub.files.grade	keep: material grade is the domain term; add grade to the action catalogue
 API-V006	scholar.bibtex-entries.enrich	keep: domain term; add enrich to the action catalogue
 API-V006	stats.tests.recommend	keep: domain term; add recommend to the action catalogue
 API-V006	stats.tests.run	keep: one style for all stats methods; add run to the action catalogue

@@ -326,3 +326,15 @@ def test_a_dry_run_move_changes_nothing(lab):
         True,
         False,
     )
+
+
+@DB
+def test_the_cli_grades_a_folder(lab):
+    # Arrange
+    from scitex_hub.project import file_get
+
+    # Act
+    _cli("files", "grade", HANDLE, "data", "confidential", "--yes")
+
+    # Assert
+    assert file_get(HANDLE, "data/raw.csv")["grade"] == "confidential"

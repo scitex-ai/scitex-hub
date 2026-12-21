@@ -167,3 +167,41 @@ def test_the_refusal_says_why_in_japanese(tmp_path):
         "「sources/interviews/a.txt」の等級は confidential です。選ばれた AI"
         "（Groq）が受け取れるのは internal までなので、この資料は送っていません。"
     )
+
+
+def test_setting_a_grade_replaces_the_rule_for_that_path(tmp_path):
+    # Arrange: sources/ is confidential; regrade the folder as internal.
+    root = _project(tmp_path, RULES)
+
+    # Act
+    grades.set_grade(root, "sources", "internal")
+
+    # Assert
+    assert [(r.path, r.grade) for r in grades.rules_of(root)] == [
+        ("*.pdf", "internal"),
+        ("sources/press.pdf", "public"),
+        ("sources/", "internal"),
+    ]
+
+
+def test_setting_a_grade_creates_the_grades_file(tmp_path):
+    # Arrange
+    root = _project(tmp_path, None)
+
+    # Act
+    grade = grades.set_grade(root, "notes.md", "confidential")
+
+    # Assert
+    assert (grade, grades.grade_of(root, "notes.md")) == ("confidential", "confidential")
+
+
+def test_a_broken_grades_file_is_never_overwritten(tmp_path):
+    # Arrange
+    root = _project(tmp_path, "grades: [")
+
+    # Act
+    with pytest.raises(grades.GradesFileError):
+        grades.set_grade(root, "notes.md", "public")
+
+    # Assert
+    assert (root / ".scitex" / "grades.yaml").read_text() == "grades: ["

@@ -60,6 +60,7 @@ OPERATIONS_CALLED: dict[str, tuple[str, ...]] = {
     "hub.files.delete": ("project", "file_id"),
     "hub.files.move": ("project", "file_id", "to_path"),
     "hub.files.copy": ("project", "file_id", "to_path"),
+    "hub.files.grade": ("project", "file_id", "grade"),
 }
 
 #: SDK-wide key variables, read after the Hub's own credential chain.
