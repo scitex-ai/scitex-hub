@@ -231,12 +231,17 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     components (CEO, 2026-12-17). Elsewhere, the listed modules' actions. On
     every page, the Hub's own operations, exactly as hosted MCP serves them
     (:mod:`.hub_operations`), and the shared SciTeX operations the page's app
-    may use (:mod:`.shared_operations`). Deleting a file and resetting the project come
+    may use (:mod:`.shared_operations`). Last, the SciTeX tools the page's
+    app may use run in the user's Apptainer container for the selected
+    project (:mod:`.container_operations`; off unless
+    ``SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED``), so an operation the
+    Hub serves itself keeps its name. Deleting a file and resetting the project come
     from :mod:`.project_operations` first (the first of a name wins): their
     gates, and the user's Confirm that fills the reset's ``confirm``, are
     theirs, and :mod:`.hub_operations` never offers them.
     """
     from .app_operations import operation_actions
+    from .container_operations import container_actions
     from .hub_operations import hub_actions
     from .project_operations import project_actions
     from .shared_operations import shared_actions
@@ -247,6 +252,7 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
         *(operation_actions(ctx) or registered_actions()),
         *hub_actions(ctx),
         *shared_actions(ctx),
+        *container_actions(ctx),
     ]:
         found.setdefault(action.name, action)
     return list(found.values())

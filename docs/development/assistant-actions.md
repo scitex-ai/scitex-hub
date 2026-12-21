@@ -359,6 +359,50 @@ SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS='compute.*,writer.*'
   permission, edit rights, idempotency and metering are the endpoint's own).
 - The page's own app operation of the same name is offered once.
 
+## 3d. SciTeX tools in the project's container
+
+Operator, 2026-12-21/22: the pane uses every SciTeX package's tools by running
+them inside the user's Apptainer container, so "make a figure" means FigRecipe
+writes it into the project and every computation keeps its history there.
+`assistant/container_operations.py` offers the tools of `scitex mcp start` as
+it runs in the container:
+
+```bash
+SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=true   # kill switch; default false
+# Tool-name prefixes offered (empty = plt, figrecipe, writer, clew, dataset,
+# scholar, io, stats, session, template, introspect, notebook).
+SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS=plt,figrecipe,stats
+SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS=180
+# Tool-name verbs that wait for the user's Confirm (empty = delete, remove,
+# clean, purge, reset, run, exec, execute, submit, kill, cancel, push,
+# publish, send, upload).
+SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS=
+# The same per-app map as 3c, matched on TOOL NAMES here.
+SCITEX_HUB_ASSISTANT_APP_TOOLS='{"figrecipe": ["figrecipe_*", "plt_*"], "*": []}'
+```
+
+- A tool's group is its name's prefix before the first `_`
+  (`figrecipe_plt_plot` is `figrecipe`). `hub`, `cloud` and the fleet and ops
+  groups (`agent`, `cards`, `hpc`, `container`, `tunnel`, `notification`,
+  `dev`, `browser`, `usage`, `skills`, `linter`, `app`) are never offered,
+  even when configured.
+- A group the user switched off on the MCP Tools page is off here too: the
+  switch is the group in upper case (`STATS` is `stats_*`), and `PLT` also
+  covers `figrecipe_*`.
+- The page's app needs patterns in `APP_TOOLS`; with none it offers no
+  container tool.
+- The tool list is `list` run in a container, cached per image version
+  (`agent_environment.current_image`). While it is empty the pane offers no
+  container tool and lists them in a background thread; or fill it with
+  `python manage.py refresh_container_tools` (uses the Hub's own scitex).
+- A call runs `python -I -c <client> call <tool> <json>` through
+  `apptainer_runner.run_in_user_allocation` for the selected project. The
+  client changes into the project as the container sees it
+  (`/home/<user>/proj/<slug>` in the user's allocation, for their own
+  project; `/workspace` in the local fallback), so relative output paths
+  land in the project. The material-grade checks of 3b apply; a tool whose
+  verb only reads needs view rights, any other edit rights.
+
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
@@ -366,6 +410,9 @@ SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS='compute.*,writer.*'
 * `apps/infra/llm_app/assistant/actions.py` - the action registry, project
   resolution and `toolset_for` (what is offered, what is left out and why).
 * `apps/infra/llm_app/assistant/hub_operations.py` - the Hub dock's operations.
+* `apps/infra/llm_app/assistant/container_operations.py` (with
+  `container_client.py`, `container_catalogue.py`) - SciTeX tools in the
+  user's container.
 * `apps/infra/llm_app/assistant/availability.py` - the "not available, and
   why" texts for the model and the user.
 * `apps/infra/llm_app/assistant/turn.py` - one turn: tools, then text.

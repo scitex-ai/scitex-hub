@@ -74,6 +74,38 @@ SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS = tuple(
     ).split(",")
     if name.strip()
 )
+# SciTeX tools run in the user's Apptainer container for the selected project
+# (`scitex mcp start` there; apps/infra/llm_app/assistant/container_operations.py).
+# ENABLED is the kill switch (off: none offered). GROUPS: the tool-name
+# prefixes offered (comma-separated; empty = plt, figrecipe, writer, clew,
+# dataset, scholar, io, stats, session, template, introspect, notebook; hub,
+# cloud and the fleet/ops groups are never offered). Each page offers only the
+# tools whose names match its app's APP_TOOLS patterns. TIMEOUT: one call's
+# limit. CONFIRM_VERBS: tool-name verbs that wait for the user's Confirm
+# (comma-separated; empty = delete, remove, clean, purge, reset, run, exec,
+# execute, submit, kill, cancel, push, publish, send, upload).
+SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS = tuple(
+    name.strip().lower()
+    for name in (
+        _getenv_alias("SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS", "")
+        or "plt,figrecipe,writer,clew,dataset,scholar,io,stats,session,template,"
+        "introspect,notebook"
+    ).split(",")
+    if name.strip()
+)
+SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS", "180") or "180"
+)
+SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS = tuple(
+    name.strip().lower()
+    for name in (
+        _getenv_alias("SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS", "") or ""
+    ).split(",")
+    if name.strip()
+)
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
 # operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists
