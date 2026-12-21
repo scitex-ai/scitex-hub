@@ -369,9 +369,9 @@ def ensure_allocation(broker, msg: dict, client, on_wait=None):
             f"Found existing SLURM job {existing_jobs[0]} for {username}, attaching"
         )
         if not alloc.attach_to_existing(existing_jobs[0]):
-            return _fail(alloc.last_error or "Failed to attach to existing environment")
+            return _fail(alloc.last_error or "Failed to attach to the running SciTeX Workspace")
     elif not alloc.start():
-        return _fail(alloc.last_error or "Failed to start computing environment")
+        return _fail(alloc.last_error or "Failed to start SciTeX Workspace")
 
     alloc.state = AllocationState.READY  # start()/attach returned True: ready
     _hard_fail_info.pop(alloc_key, None)  # clear cooldown on success

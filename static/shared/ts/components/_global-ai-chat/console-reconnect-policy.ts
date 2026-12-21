@@ -46,7 +46,7 @@ export function nextReconnectDelay(code: number, attempt: number): number | null
 export function stoppedReconnectMessage(code: number): string {
   if (code === 4003) return "Terminal is not available on this server yet.";
   if (code === WORKSPACE_STOPPED_CLOSE_CODE)
-    return "Your workspace is stopped. Press Enter to start it.";
+    return "Your SciTeX Workspace is stopped. Press Enter to start it.";
   if (PERMANENT_CLOSE_CODES.has(code)) return "Terminal connection refused.";
   return "Terminal disconnected. Reopen the console to try again.";
 }

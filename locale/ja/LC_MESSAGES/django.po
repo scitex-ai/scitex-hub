@@ -12144,3 +12144,67 @@ msgstr "AI が削除"
 #: templates/global_base_partials/workspace_worktree_pane.html
 msgid "Moved by AI"
 msgstr "AI が移動"
+
+# SciTeX Workspace: the user's own computing environment (operator, 2026-12-22).
+# The name stays in English; Japanese adds （作業環境） after it.
+#: apps/infra/workspace_app/templates/workspace_app/dashboard.html
+msgid "SciTeX Workspace"
+msgstr "SciTeX Workspace（作業環境）"
+
+#: apps/infra/workspace_app/templates/workspace_app/dashboard.html
+msgid ""
+"Your SciTeX Workspace is your own computing environment. Your project "
+"terminal runs in it, under your own account, with your projects mounted."
+msgstr ""
+"SciTeX Workspace（作業環境）は、あなた専用の計算環境です。プロジェクトのター"
+"ミナルはここで、あなた自身のアカウントで、プロジェクトをマウントした状態で動き"
+"ます。"
+
+#: apps/infra/workspace_app/templates/workspace_app/dashboard.html
+msgid ""
+"Your previous session is still shutting down. Your SciTeX Workspace starts as "
+"soon as it has; this can take a few minutes. You can leave this page."
+msgstr ""
+"前回のセッションを終了しています。終了しだい SciTeX Workspace（作業環境）が起"
+"動します。数分かかることがあります。このページを離れてもかまいません。"
+
+#: apps/infra/workspace_app/templates/workspace_app/dashboard.html
+#: apps/infra/workspace_app/views.py
+msgid "Create a project first; it opens in your SciTeX Workspace."
+msgstr ""
+"先にプロジェクトを作成してください。プロジェクトは SciTeX Workspace（作業環"
+"境）で開きます。"
+
+#: apps/infra/workspace_app/templates/workspace_app/dashboard.html
+msgid "Delete SciTeX Workspace"
+msgstr "SciTeX Workspace（作業環境）を削除"
+
+#: apps/infra/workspace_app/views.py
+msgid "Your SciTeX Workspace is starting."
+msgstr "SciTeX Workspace（作業環境）を起動しています。"
+
+#: apps/infra/workspace_app/views.py
+msgid "Your SciTeX Workspace is stopped. Your files are kept; nothing is billed."
+msgstr ""
+"SciTeX Workspace（作業環境）を停止しました。ファイルは保持され、料金はかかりま"
+"せん。"
+
+#: apps/infra/workspace_app/views.py
+msgid "Your SciTeX Workspace is deleted. Your project files are kept."
+msgstr ""
+"SciTeX Workspace（作業環境）を削除しました。プロジェクトのファイルは保持されま"
+"す。"
+
+#: apps/infra/workspace_app/services/environment.py
+msgid ""
+"The SciTeX Workspace service is not available right now. Please try again in "
+"a few minutes."
+msgstr ""
+"SciTeX Workspace（作業環境）のサービスは現在利用できません。数分後にもう一度お"
+"試しください。"
+
+#: apps/infra/workspace_app/services/environment.py
+msgid "Your SciTeX Workspace could not be changed. Please try again shortly."
+msgstr ""
+"SciTeX Workspace（作業環境）を変更できませんでした。しばらくしてからもう一度お"
+"試しください。"

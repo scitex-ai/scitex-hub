@@ -151,9 +151,9 @@ export function showTerminalStartPrompt(
   buildOverlay(
     containerEl,
     "fas fa-pause-circle",
-    "Your workspace is stopped. Your files are saved.",
+    "Your SciTeX Workspace is stopped. Your files are saved.",
     [
-      overlayButton("terminal-start-btn", "fas fa-play", "Start workspace", () => {
+      overlayButton("terminal-start-btn", "fas fa-play", "Start SciTeX Workspace", () => {
         hideTerminalOverlay(containerEl);
         onStart();
       }),

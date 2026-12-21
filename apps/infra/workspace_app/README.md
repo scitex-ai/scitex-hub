@@ -1,6 +1,6 @@
 # Workspace App
 
-The workspace shell (SPA modules) and the **Workspace page** (`/apps/workspace/dashboard/`), where a signed-in user
+The workspace shell (SPA modules) and the **SciTeX Workspace page** (`/apps/workspace/dashboard/`), where a signed-in user
 manages their own computing environment.
 
 ## The computing environment
@@ -9,6 +9,9 @@ A user's environment is the allocation their project terminal runs in: one SLURM
 Apptainer image under the user's own compute uid, with their projects mounted. The terminal broker
 (`console_app/services/terminal_broker`) owns it. There is no Docker container per user and the web process never
 runs user code.
+
+In the UI it is called **SciTeX Workspace** (Japanese: SciTeX Workspace（作業環境）), the name the operator approved
+on 2026-12-22. Code identifiers (`workspace_app`, `UserWorkspace`, `stop_allocation`, ...) keep their names.
 
 | Step | Page control / route | What happens |
 |---|---|---|
