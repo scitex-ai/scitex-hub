@@ -20,6 +20,7 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 | `SCITEX_HUB_ASSISTANT_DEFAULT_LABEL` | Its name in the pane; empty = `provider · model`. |
 | `SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS` | `true` when that endpoint accepts OpenAI-style tool calls. |
 | `SCITEX_HUB_ASSISTANT_DESTINATIONS` | More destinations, a JSON list (below). |
+| `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` | The highest material grade the default destination may receive (default `internal`; section 3b). |
 
 ```json
 [
@@ -36,13 +37,15 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   holds the key, and only `SCITEX_*API_KEY` names are read.
   Or `api_key_file` names a file inside `SCITEX_HUB_ASSISTANT_KEY_DIR`
   (default `/run/secrets`; a key mounted read-only), read per request.
+* `"clearance"` is the highest material grade the entry may receive
+  (`public`, `internal` default, `confidential`; section 3b).
 * `"staff_only": true` lists an entry only for staff and the usernames in its
   `"users"` list (test accounts); others neither see it nor can name it (409).
   For endpoints whose terms forbid third-party use (TSUBAME).
 * An entry that does not validate (scheme, host, credentials in the URL, a
   key variable outside `SCITEX_*API_KEY`) is left out and logged.
 * `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,
-  model, api_base, tools). The browser sends the chosen `destination_id`; the
+  model, api_base, tools, clearance). The browser sends the chosen `destination_id`; the
   server refuses an id it does not list (409). Nothing else changes for
   metering: requests are made exactly as before, per destination.
 * The pane's system text starts with who the assistant is, from the
@@ -259,6 +262,58 @@ are kept), and archives the AI conversations about the project. It needs
 `confirm_text` in the caller's language. Switched off it answers 404.
 Code: `apps/infra/project_app/services/project_reset.py`.
 
+## 3b. Material grades: which AI may receive a file
+
+A project grades its materials so that a confidential source never goes to an
+AI outside the deployment (operator, 2026-12-21). Generic for every app:
+`apps/infra/project_app/services/grades.py`.
+
+* **Grades**, lowest to highest: `public` < `internal` < `confidential`.
+* **Where.** `.scitex/grades.yaml` in the project, a file like any other
+  (versioned; editable in the file tree, over `hub.files.*`, and with
+  `scitex-hub project files update <project> .scitex/grades.yaml`):
+
+  ```yaml
+  grades:
+    - path: sources/              # a folder: everything inside it
+      grade: confidential
+    - path: "*.pdf"               # * crosses folders
+      grade: internal
+    - path: sources/press-release.pdf
+      grade: public               # the last matching rule decides
+  ```
+
+  A path no rule matches is `internal`. A folder carries the highest grade of
+  anything graded inside it.
+* **Fails closed.** A grades file that cannot be read or does not validate
+  (not YAML, an unknown grade, a path outside the project) makes every file
+  of the project `confidential` until it is fixed.
+* **Clearance.** Each destination may receive up to its `clearance`: an entry
+  field in `SCITEX_HUB_ASSISTANT_DESTINATIONS`, default `internal`, so nothing
+  changes until a file is graded `confidential`. The default destination's is
+  `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` (`public` if the value is invalid).
+  Give an endpoint inside the deployment `confidential`; give a public API
+  `public` when only public material may leave. The pane shows it after the
+  name: `Qwen · TSUBAME [confidential]`.
+* **The pane's check** (`assistant/grade_gate.py`). Before an app operation
+  runs, every argument naming an existing file or folder of the selected
+  project is checked against the clearance of the destination serving the
+  turn (a fallback is held to its own). Graded higher: the operation does not
+  run, and the model and the user are told which file, its grade and the
+  AI's clearance. The Hub's own `hub.*` operations return paths and metadata,
+  never content, and are not checked.
+* **Apps that send materials to an AI themselves** (a pipeline step, or an
+  operation that reads sources it does not name) call the same check first:
+
+  ```python
+  from apps.infra.project_app.services.grades import check
+
+  refused = check(project_root, "sources/interview-03.txt", clearance, "Groq")
+  if refused is not None:
+      return refused.message(language)  # which file, its grade, the AI's clearance
+  ```
+* `hub.files` list and get show each entry's `grade`.
+
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
@@ -269,5 +324,8 @@ Code: `apps/infra/project_app/services/project_reset.py`.
 * `apps/infra/llm_app/assistant/availability.py` - the "not available, and
   why" texts for the model and the user.
 * `apps/infra/llm_app/assistant/turn.py` - one turn: tools, then text.
+* `apps/infra/project_app/services/grades.py`,
+  `apps/infra/llm_app/assistant/grade_gate.py` - material grades and the
+  pane's check.
 * `templates/chat/partials/assistant_status.html`,
   `static/shared/ts/components/_global-ai-chat/model-badge.ts` - the switcher.
