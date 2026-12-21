@@ -1,8 +1,10 @@
 """The shipped client (``scitex_hub.project.file_*`` and ``scitex-hub project files``)
 works a project's files through the Hub's real ``/api/v1/hub/files``.
 
-Nothing is patched: pytest-django's ``live_server`` serves the Hub over real
-HTTP, the client sends with its own ``requests`` transport, and it finds the
+Nothing is patched: the Hub's own WSGI application is served over real HTTP
+on a local port (a threaded ``wsgiref`` server; pytest-django's
+``live_server`` would mark these as browser tests and skip them in the normal
+run), the client sends with its own ``requests`` transport, and it finds the
 server and the user's real API key in the environment
 (``SCITEX_HUB_URL``, ``SCITEX_HUB_API_KEY``), as a user's shell would. Real
 users, membership rows and a project directory under a temporary
@@ -13,7 +15,10 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from contextlib import contextmanager
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 from pathlib import Path
 
 import pytest
@@ -45,8 +50,38 @@ def _signed_in(url, user):
                 os.environ[name] = value
 
 
+class _QuietHandler(WSGIRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class _ThreadedServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
+
+
 @pytest.fixture
-def lab(settings, tmp_path, live_server):
+def hub_url():
+    """The Hub's WSGI app on a free local port, for the length of one test."""
+    from django.core.wsgi import get_wsgi_application
+
+    server = make_server(
+        "127.0.0.1",
+        0,
+        get_wsgi_application(),
+        server_class=_ThreadedServer,
+        handler_class=_QuietHandler,
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def lab(settings, tmp_path, hub_url):
     """The owner's project ``lab`` (README.md, data/raw.csv), the owner signed in."""
     settings.BASE_DIR = Path(tmp_path)
     owner = User.objects.create_user(username="fc-owner", password=PASSWORD)
@@ -57,19 +92,19 @@ def lab(settings, tmp_path, live_server):
     (root / "data").mkdir(parents=True)
     (root / "data" / "raw.csv").write_text("a,b\n1,2\n")
     (root / "README.md").write_text("# lab\n")
-    with _signed_in(live_server.url, owner):
+    with _signed_in(hub_url, owner):
         yield project, root
 
 
 @pytest.fixture
-def as_reader(lab, live_server):
+def as_reader(lab, hub_url):
     """``lab`` with a read-only member signed in instead of the owner."""
     project, root = lab
     reader = User.objects.create_user(username="fc-reader", password=PASSWORD)
     ProjectMembership.objects.create(
         project=project, user=reader, permission_level="read"
     )
-    with _signed_in(live_server.url, reader):
+    with _signed_in(hub_url, reader):
         yield root
 
 
