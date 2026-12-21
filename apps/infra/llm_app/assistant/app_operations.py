@@ -406,7 +406,9 @@ def _idempotency_key(ctx: ActionContext, op, params: dict, identifiers: dict) ->
 def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult:
     """Call the operation's REST view as the asking user; a short result back."""
     params = {k: v for k, v in arguments.items() if k != "project"}
-    refused = grade_gate.refusal(ctx, op, params)
+    refused = grade_gate.regrade_refusal(ctx, op, params) or grade_gate.refusal(
+        ctx, op, params
+    )
     if refused is not None:
         # A named material is graded above what the turn's AI may receive.
         return ActionResult(grade_gate.refused_result(refused))

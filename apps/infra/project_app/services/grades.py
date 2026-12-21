@@ -149,7 +149,11 @@ def _normal(relative: str) -> str:
 
 def grade_of(root: Path, relative: str, *, folder: bool = False) -> str:
     """The grade of one project-relative path (a folder: its highest inside)."""
-    rules = rules_of(root)
+    return grade_under(rules_of(root), relative, folder=folder)
+
+
+def grade_under(rules, relative: str, *, folder: bool = False) -> str:
+    """The grade *rules* give a path (``None`` rules: the file failed, so closed)."""
     if rules is None:
         return FAIL_CLOSED_GRADE
     relative = _normal(relative)
