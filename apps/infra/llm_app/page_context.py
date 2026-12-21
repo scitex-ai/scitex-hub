@@ -153,8 +153,8 @@ def guide_prompt(
         name if not label or label.lower() in name.lower() else f"{name}, in {label}"
     )
     lines = [
-        "You are the SciTeX guide in a small side panel next to the page the "
-        "user is looking at. Be brief and friendly.",
+        "You are SciTeX Cloud Agent, in a small side panel next to the page "
+        "the user is looking at. Be brief and friendly.",
         f"The user is on: {where}.",
     ]
     if language_line(language):

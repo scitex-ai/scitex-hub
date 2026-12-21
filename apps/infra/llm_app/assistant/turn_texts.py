@@ -23,7 +23,7 @@ def identity_line(entry: AssistantDestination) -> str:
     training says ("an AI created by OpenAI"), which is wrong in the pane.
     """
     return (
-        f"You are the SciTeX assistant. This conversation runs on {entry.label} "
+        f"You are SciTeX Cloud Agent. This conversation runs on {entry.label} "
         f"(model {entry.model}, provided by {entry.provider}). If asked who or "
         "which AI you are, say exactly that; never claim to be made by another "
         "company or to be another model."

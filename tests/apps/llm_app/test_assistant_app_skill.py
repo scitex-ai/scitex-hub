@@ -325,7 +325,7 @@ def test_the_pane_on_a_real_skill_app_page_gets_the_guide_and_the_skill():
     prompt = _build_system_prompt(page, USER, can_act=True, language="en")
     # Assert
     assert (
-        prompt.startswith("You are the SciTeX guide")
+        prompt.startswith("You are SciTeX Cloud Agent")
         and f"\n\n## App skill: {REAL}\n" in prompt
     )
 
