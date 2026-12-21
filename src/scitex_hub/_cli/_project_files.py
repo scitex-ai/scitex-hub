@@ -107,8 +107,8 @@ def files_list(ref, prefix, recursive, limit, json_output):
         table.add_row(
             entry.get("path", ""),
             entry.get("kind", ""),
-            str(entry.get("size", "")),
-            str(entry.get("modified_at", ""))[:19],
+            str(entry.get("size_bytes") or ""),
+            str(entry.get("updated_at", ""))[:19],
         )
     console.info(table)
 
@@ -128,7 +128,7 @@ def files_get(ref, path, json_output):
     if json_output:
         emit_json({"success": True, "file": meta})
         return
-    for key in ("path", "kind", "size", "modified_at", "download_url"):
+    for key in ("path", "kind", "size_bytes", "updated_at", "download_url"):
         if key in meta:
             console.info(f"{key}: {meta[key]}")
 

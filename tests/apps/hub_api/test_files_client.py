@@ -224,7 +224,7 @@ def test_get_returns_the_files_metadata(lab):
     meta = file_get(HANDLE, "data/raw.csv")
 
     # Assert
-    assert (meta["path"], meta["kind"], meta["size"]) == ("data/raw.csv", "file", 8)
+    assert (meta["path"], meta["kind"], meta["size_bytes"]) == ("data/raw.csv", "file", 8)
 
 
 @DB

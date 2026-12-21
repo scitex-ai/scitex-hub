@@ -56,8 +56,8 @@ def file_list(
 ) -> list[dict]:
     """Entries of a project directory (the root by default), sorted by path.
 
-    Each entry has ``path``, ``kind`` (``file`` or ``directory``), ``size``
-    and ``modified_at``. ``recursive=True`` includes subdirectories' entries.
+    Each entry has ``id``, ``path``, ``kind`` (``file`` or ``directory``),
+    ``size_bytes`` (``None`` for a directory) and ``updated_at``. ``recursive=True`` includes subdirectories' entries.
     """
     params = {
         "project": project_handle(ref, call_fn=call_fn),
