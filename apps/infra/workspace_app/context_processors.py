@@ -134,7 +134,16 @@ def workspace_context(request):
         "active_module": active_mod,
         "active_module_label": active_label,
         "current_project": current_project,
+        # The shell's "New project" entry: on an app page it carries
+        # ?next=<this app path>, so creation returns here with the project open.
+        "new_project_url": _new_project_url(request),
     }
+
+
+def _new_project_url(request) -> str:
+    from apps.infra.project_app.services.return_to_app import new_project_url
+
+    return new_project_url(request)
 
 
 def _is_user_profile_path(path: str) -> bool:

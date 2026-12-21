@@ -64,9 +64,9 @@ def test_picker_links_each_project_back_to_the_same_app(unchosen_client, app_pat
     assert expected in response.content.decode()
 
 
-def test_picker_offers_create_project(unchosen_client):
+def test_picker_offers_create_project_that_returns_here(unchosen_client):
     # Arrange
-    expected = 'href="/new/"'
+    expected = 'href="/new/?next=%2Fapps%2Fwriter%2F"'
     # Act
     response = unchosen_client.get("/apps/writer/", HTTP_ACCEPT=HTML)
     # Assert
@@ -109,7 +109,7 @@ def test_navigation_with_chosen_project_reaches_the_leaf(unchosen_client):
 
 
 @pytest.mark.django_db
-def test_user_without_any_project_goes_to_create():
+def test_user_without_any_project_goes_to_create_and_back():
     # Arrange
     User.objects.create_user(username="picker-empty", password=PASSWORD)
     client = Client()
@@ -117,7 +117,10 @@ def test_user_without_any_project_goes_to_create():
     # Act
     response = client.get("/apps/figrecipe/", HTTP_ACCEPT=HTML)
     # Assert
-    assert (response.status_code, response.get("Location")) == (302, "/new/")
+    assert (response.status_code, response.get("Location")) == (
+        302,
+        "/new/?next=%2Fapps%2Ffigrecipe%2F",
+    )
 
 
 def test_project_scope_manifest_requires_project():
