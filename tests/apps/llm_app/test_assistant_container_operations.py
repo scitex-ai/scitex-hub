@@ -11,6 +11,8 @@ with the client's output format).
 
 import itertools
 import json
+import subprocess
+import sys
 import uuid
 
 import pytest
@@ -493,6 +495,53 @@ def test_a_clean_exit_without_a_marked_line_is_an_error():
     _payload, error = co.parse_output(result)
     # Assert
     assert error == "The SciTeX tool gave no result."
+
+
+# --- the client itself (run for real, on paths that need no scitex) -------
+
+
+def _client(*argv: str) -> dict:
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", co.CLIENT_SOURCE, *argv],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return {"stdout": done.stdout + done.stderr, "returncode": done.returncode}
+
+
+def test_the_client_answers_a_bad_argv_with_its_usage():
+    # Arrange
+    argv = ("frobnicate",)
+    # Act
+    payload, _error = co.parse_output(_client(*argv))
+    # Assert
+    assert payload == {
+        "is_error": True,
+        "content": ["usage: list | call <tool> <json>"],
+    }
+
+
+def test_the_client_says_when_the_project_folder_is_not_visible(tmp_path):
+    # Arrange
+    missing = str(tmp_path / "not-there")
+    # Act
+    payload, _error = co.parse_output(
+        _client("call", "figrecipe_plt_plot", "{}", "--timeout", "30", "--cd", missing)
+    )
+    # Assert
+    assert payload["content"] == [
+        f"The project folder is not visible in the container (looked in {missing})."
+    ]
+
+
+def test_the_client_exits_cleanly_after_its_result():
+    # Arrange
+    argv = ("frobnicate",)
+    # Act
+    result = _client(*argv)
+    # Assert
+    assert result["returncode"] == 0
 
 
 # EOF

@@ -1,19 +1,30 @@
-"""The stdio MCP client the pane runs in the user's container, and its output.
+"""The MCP client the pane runs in the user's container, and its output.
 
 :data:`CLIENT_SOURCE` runs inside the container as
 ``python -I -c CLIENT_SOURCE list`` or ``... call <tool> <json>``, followed by
-``--timeout <seconds>`` and any number of ``--cd <dir>``. It starts
-``scitex mcp start`` over stdio, changes first into the first ``--cd``
-directory that exists (the project, as the container sees it) so the server
-and every relative output path are in the project, and prints ONE line
+``--timeout <seconds>`` and any number of ``--cd <dir>``. It changes first
+into the first ``--cd`` directory that exists (the project, as the container
+sees it) so every relative output path is in the project, and prints ONE line
 starting with :data:`MARK` holding JSON: the tool list, or
 ``{"is_error", "content"}``. Everything else on stdout and stderr is noise
 (the runner merges them), so only the marked line is read
 (:func:`parse_output`).
 
+**In process first.** The client builds the SciTeX umbrella server in its own
+interpreter (``scitex._mcp.get_server``, scitex >= 2.30.9) and talks to it
+through ``fastmcp.Client(server)``, the in-memory transport. A ``call``
+mounts only the peers whose namespace prefixes the tool's name
+(``SCITEX_MCP_USE_<NS>=0`` for the others, set before the build). Measured
+2026-12-22 for ``figrecipe_plt_plot`` at load ~25 (medians of 3): 6.2 s over
+stdio, 2.7 s with this client; ``list`` 5.6 s and 4.3 s, the same 745 tools.
+When that scitex has no builder, or the narrowed
+server lacks the tool, the client falls back to ``scitex mcp start`` over
+stdio with the environment it was given.
+
 The client bounds itself (``--timeout``): ``apptainer_runner`` checks its own
 timeout only when a line of output arrives, so a silent process would
-otherwise outlive it.
+otherwise outlive it. It ends with ``os._exit`` so a thread left behind (a
+peer's wedged import, a tool's worker) cannot hold the exit.
 """
 
 from __future__ import annotations
@@ -26,7 +37,7 @@ MARK = "@@SCITEX_MCP_RESULT@@"
 CLIENT_MARGIN_SECONDS = 10
 
 CLIENT_SOURCE = r"""
-import asyncio, json, os, shutil, sys
+import asyncio, json, os, shutil, sys, threading, time
 
 MARK = "@@SCITEX_MCP_RESULT@@"
 
@@ -42,31 +53,102 @@ def server_command():
     return shutil.which("scitex") or "scitex"
 
 
-async def session_run(op, name, args):
+def listed(tools):
+    return [
+        {"name": t.name, "description": (t.description or "")[:300],
+         "schema": t.inputSchema}
+        for t in tools
+    ]
+
+
+def called(result):
+    return {
+        "is_error": bool(result.isError),
+        "content": [
+            getattr(c, "text", None) or c.model_dump() for c in result.content
+        ],
+    }
+
+
+def narrow(umbrella, name):
+    # Mount only the peers whose namespace prefixes the tool's name.
+    try:
+        spaces = [ns for _pip, _imp, ns in umbrella._iter_registry()]
+    except BaseException:
+        return
+    mine = [ns for ns in spaces if name.startswith(ns.replace("-", "_") + "_")]
+    if mine:
+        for ns in spaces:
+            if ns not in mine:
+                os.environ["SCITEX_MCP_USE_" + ns.upper().replace("-", "_")] = "0"
+
+
+async def in_process_run(op, name, args):
+    # None: this scitex cannot serve it in process (no builder, or no such tool).
+    try:
+        from fastmcp import Client
+        from scitex import _mcp as umbrella
+        build = umbrella.get_server
+    except BaseException:
+        return None
+    if op == "call":
+        narrow(umbrella, name)
+    server = build()
+    if server is None:
+        return None
+    async with Client(server) as client:
+        tools = await client.list_tools()
+        if op == "list":
+            return listed(tools)
+        if name not in {t.name for t in tools}:
+            return None
+        return called(await client.call_tool_mcp(name, args))
+
+
+async def stdio_run(op, name, args, env):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
     params = StdioServerParameters(
         command=server_command(), args=["mcp", "start"],
-        env=dict(os.environ), cwd=os.getcwd(),
+        env=env, cwd=os.getcwd(),
     )
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             if op == "list":
-                tools = (await session.list_tools()).tools
-                return [
-                    {"name": t.name, "description": (t.description or "")[:300],
-                     "schema": t.inputSchema}
-                    for t in tools
-                ]
-            result = await session.call_tool(name, args)
-            return {
-                "is_error": bool(result.isError),
-                "content": [
-                    getattr(c, "text", None) or c.model_dump() for c in result.content
-                ],
-            }
+                return listed((await session.list_tools()).tools)
+            return called(await session.call_tool(name, args))
+
+
+def bounded(work, seconds):
+    # The building runs in a daemon thread: a wedged import cannot outlive us.
+    box = {}
+
+    def target():
+        try:
+            box["out"] = asyncio.run(asyncio.wait_for(work(), seconds))
+        except BaseException as exc:
+            box["exc"] = exc
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    thread.join(None if seconds is None else seconds + 2)
+    if thread.is_alive():
+        raise asyncio.TimeoutError
+    if "exc" in box:
+        raise box["exc"]
+    return box.get("out")
+
+
+def session_run(op, name, args, timeout):
+    env = dict(os.environ)
+    end = None if timeout is None else time.monotonic() + timeout
+    out = bounded(lambda: in_process_run(op, name, args), timeout)
+    if out is not None:
+        return out
+    left = None if end is None else max(0.0, end - time.monotonic())
+    return bounded(lambda: stdio_run(op, name, args, env), left)
 
 
 def main(argv):
@@ -93,7 +175,7 @@ def main(argv):
             return
         os.chdir(here)
     try:
-        out = asyncio.run(asyncio.wait_for(session_run(op, name, args), timeout))
+        out = session_run(op, name, args, timeout)
     except asyncio.TimeoutError:
         out = {"is_error": True, "content": [f"No answer within {timeout:.0f} s."]}
     except BaseException as exc:
@@ -102,6 +184,8 @@ def main(argv):
 
 
 main(sys.argv[1:])
+sys.stderr.flush()
+os._exit(0)  # a thread left behind (a wedged import, a tool's worker) must not hold the exit
 """
 
 
