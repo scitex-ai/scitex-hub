@@ -29,6 +29,10 @@ logger = logging.getLogger(__name__)
 #: Where :func:`build_apptainer_exec_cmd` binds the project.
 LOCAL_PROJECT_ROOT = "/workspace"
 
+#: HOME in :func:`build_apptainer_exec_cmd`'s container: its private,
+#: writable ``/tmp`` (``--contain``), which exists without a ``mkdir``.
+LOCAL_HOME = "/tmp"
+
 #: A command, or a function of the project's root inside the container that
 #: returns one (for a command that names a path in the project).
 InnerCmd = Union[List[str], Callable[[str], List[str]]]
@@ -279,6 +283,15 @@ def build_apptainer_exec_cmd(
 ) -> List[str]:
     """Build a local ``apptainer exec`` command (fallback when no SLURM allocation).
 
+    The host home is never bound (``--no-home``): the user's personal
+    config is deliberately not visible to these runs (a collaborator's,
+    an organisation's, a remote project). HOME is :data:`LOCAL_HOME`
+    instead, so tools that write under ``~`` (scitex, matplotlib,
+    fontconfig, TeX caches) work; with ``--no-home``, ``--home`` only sets
+    it and binds nothing. Apptainer refuses ``--env HOME=...``, so a
+    caller's ``env_vars["HOME"]`` becomes ``--home`` and wins. The working
+    directory is the project (:data:`LOCAL_PROJECT_ROOT`).
+
     Args:
         container_path: Override the container to use. Defaults to shared container.
     """
@@ -292,18 +305,24 @@ def build_apptainer_exec_cmd(
         or any(ord(character) < 32 or ord(character) == 127 for character in container)
     ):
         raise ValueError("Container image must be an absolute native path")
+    env_vars = dict(env_vars or {})
+    home = env_vars.pop("HOME", LOCAL_HOME)
     cmd = [
         "apptainer",
         "exec",
         "--contain",
         "--cleanenv",
         "--no-home",
+        "--home",
+        home,
+        "--pwd",
+        LOCAL_PROJECT_ROOT,
         "--bind",
         f"{project_dir}:{LOCAL_PROJECT_ROOT}:rw",
     ]
     for bind in extra_binds or []:
         cmd.extend(["--bind", bind])
-    for key, val in (env_vars or {}).items():
+    for key, val in env_vars.items():
         cmd.extend(["--env", f"{key}={val}"])
     cmd.extend(["--", container])
     cmd.extend(inner_cmd)
