@@ -93,7 +93,11 @@ class HubFilesTest(TestCase):
         response = self._get("")
         rows = [(r["path"], r["grade"]) for r in response.json()["data"]]
         # Assert
-        assert rows == [("README.md", "internal"), ("data", "confidential")]
+        assert rows == [
+            (".scitex", "internal"),
+            ("README.md", "internal"),
+            ("data", "confidential"),
+        ]
 
     def test_recursive_list_under_a_prefix_writes_ids_with_tildes(self):
         # Arrange
