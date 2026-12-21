@@ -1,0 +1,498 @@
+"""The pane runs SciTeX tools in the user's Apptainer container, for the project.
+
+Operator, 2026-12-21 (uid 3339, "1a"): the web AI pane uses every SciTeX
+package's tools by running them inside the user's container, with settings
+choosing which; 2026-12-22 (uids 3352-3354): "make a figure" means FigRecipe
+makes it in the project. Real pieces only: a real user and project, Django's
+real cache, the pane's real tool selection, and a runner that is a plain
+function standing in for the container (it records the command and answers
+with the client's output format).
+"""
+
+import itertools
+import json
+import uuid
+
+import pytest
+from django.contrib.auth.models import User
+from django.test import override_settings
+
+from apps.infra.llm_app.assistant import container_operations as co
+from apps.infra.llm_app.assistant.actions import (
+    ActionContext,
+    candidate_actions,
+    run_action,
+)
+from apps.infra.project_app.models import Project
+
+pytestmark = pytest.mark.django_db
+_users = itertools.count()
+
+#: A trimmed sample of what ``list`` returned from ``scitex mcp start``.
+TOOLS = [
+    {
+        "name": "figrecipe_plt_plot",
+        "description": "Create a publication-ready matplotlib figure from a "
+        "single declarative spec dict.",
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "spec": {"type": "object", "additionalProperties": True},
+                "output_path": {"type": "string"},
+            },
+            "required": ["spec"],
+        },
+    },
+    {
+        "name": "stats_run_test",
+        "description": "Execute a statistical test on provided data.",
+        "schema": {
+            "type": "object",
+            "properties": {"test_name": {"type": "string"}},
+            "required": ["test_name"],
+        },
+    },
+    {
+        "name": "scholar_scholar_search_papers",
+        "description": "Search papers.",
+        "schema": {"type": "object", "properties": {"query": {"type": "string"}}},
+    },
+    {
+        "name": "writer_writer_figures_remove",
+        "description": "Remove a figure from the manuscript.",
+        "schema": {"type": "object", "properties": {"name": {"type": "string"}}},
+    },
+    {
+        "name": "hub_project_delete",
+        "description": "Delete a Hub project.",
+        "schema": {"type": "object", "properties": {}},
+    },
+]
+SPECS = [co.ToolSpec(t["name"], t["description"], t["schema"]) for t in TOOLS]
+SPEC_ARGS = {"spec": {"plots": [{"type": "line", "x": [0, 1], "y": [1, 2]}]}}
+
+
+@pytest.fixture
+def pane(tmp_path):
+    """The container tools switched on and offered on every page.
+
+    The image is a fresh sandbox folder, so its version (the catalogue's
+    cache key) is this test's own and starts with an empty catalogue.
+    """
+    image = tmp_path / f"sandbox-{uuid.uuid4().hex}"
+    image.mkdir()
+    with override_settings(
+        BASE_DIR=tmp_path,
+        SINGULARITY_IMAGE_PATH=str(image),
+        SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=True,
+        SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS=(),
+        SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS=90,
+        SCITEX_HUB_ASSISTANT_APP_TOOLS={"*": ["*"]},
+        SCITEX_HUB_ASSISTANT_ACTION_MODULES=(),
+        SCITEX_HUB_CHAT_PROJECT_API_PACKAGES=(),
+        SCITEX_API_ENABLED_OPERATIONS=(),
+    ):
+        yield tmp_path
+
+
+def _user(groups: dict | None = None):
+    user = User.objects.create_user(f"box-user-{next(_users)}")
+    if groups is not None:
+        user.profile.mcp_preferences = groups
+        user.profile.save(update_fields=["mcp_preferences"])
+    return user
+
+
+def _context(page: str = "/apps/seri/", groups: dict | None = None):
+    return ActionContext(request=None, user=_user(groups), page=page)
+
+
+def _project_context(base):
+    """A context with the user's own project ``lab``, and its folder."""
+    user = _user()
+    project = Project.objects.create(name="lab", slug="lab", owner=user)
+    root = base / "data" / "users" / user.username / "proj" / "lab"
+    root.mkdir(parents=True)
+    ctx = ActionContext(request=None, user=user, project=project, page="/apps/seri/")
+    return ctx, root
+
+
+def _offered(ctx=None, **settings) -> set:
+    with override_settings(**settings):
+        return {
+            a.name for a in co.container_actions(ctx or _context(), catalogue=SPECS)
+        }
+
+
+class Recorder:
+    """A runner: records each call, answers with *stdout*."""
+
+    def __init__(self, stdout: str, returncode: int = 0):
+        self.stdout, self.returncode, self.calls = stdout, returncode, []
+
+    def __call__(self, username, inner_cmd, project_dir, timeout=300):
+        self.calls.append((username, inner_cmd, project_dir, timeout))
+        return {"stdout": self.stdout, "returncode": self.returncode}
+
+
+def _marked(payload) -> str:
+    return "noise before\n" + co.MARK + json.dumps(payload) + "\nnoise after"
+
+
+OK = _marked({"is_error": False, "content": ['{"path": "figures/a.png"}']})
+
+
+def _run(base, recorder, name="figrecipe_plt_plot", arguments=None):
+    ctx, root = _project_context(base)
+    action = {
+        a.name: a
+        for a in co.container_actions(
+            ctx, catalogue=SPECS, container=co.Container(runner=recorder)
+        )
+    }[name]
+    return (
+        run_action(action, ctx, SPEC_ARGS if arguments is None else arguments),
+        ctx,
+        root,
+    )
+
+
+# --- which tools are offered ------------------------------------------------
+
+
+def test_the_default_groups_offer_figrecipe(pane):
+    # Arrange
+    groups = ()
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS=groups)
+    # Assert
+    assert "figrecipe_plt_plot" in offered
+
+
+def test_a_configured_hub_group_is_still_never_offered(pane):
+    # Arrange
+    groups = ("hub", "stats")
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS=groups)
+    # Assert
+    assert offered == {"stats_run_test"}
+
+
+def test_a_group_the_user_switched_off_is_not_offered(pane):
+    # Arrange
+    ctx = _context(groups={"STATS": False})
+    # Act
+    offered = _offered(ctx)
+    # Assert
+    assert "stats_run_test" not in offered
+
+
+def test_switching_off_plt_switches_off_figrecipe(pane):
+    # Arrange
+    ctx = _context(groups={"PLT": False})
+    # Act
+    offered = _offered(ctx)
+    # Assert
+    assert "figrecipe_plt_plot" not in offered
+
+
+def test_without_app_patterns_no_container_tool_is_offered(pane):
+    # Arrange
+    tools = {}
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_APP_TOOLS=tools)
+    # Assert
+    assert offered == set()
+
+
+def test_an_app_pattern_matches_tool_names(pane):
+    # Arrange
+    tools = {"seri": ["figrecipe_*"]}
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_APP_TOOLS=tools)
+    # Assert
+    assert offered == {"figrecipe_plt_plot"}
+
+
+def test_an_app_not_in_the_map_gets_nothing_without_a_star(pane):
+    # Arrange
+    ctx = _context(page="/apps/other/")
+    # Act
+    offered = _offered(ctx, SCITEX_HUB_ASSISTANT_APP_TOOLS={"seri": ["*"]})
+    # Assert
+    assert offered == set()
+
+
+def test_the_star_pattern_offers_every_allowed_tool(pane):
+    # Arrange
+    tools = {"*": ["*"]}
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_APP_TOOLS=tools)
+    # Assert
+    assert offered == {t["name"] for t in TOOLS} - {"hub_project_delete"}
+
+
+def test_with_the_kill_switch_off_nothing_is_offered(pane):
+    # Arrange
+    switch = False
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=switch)
+    # Assert
+    assert offered == set()
+
+
+def test_the_kill_switch_is_off_by_default():
+    # Arrange
+    from config.settings import settings_chat
+
+    # Act
+    switch = settings_chat.SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED
+    # Assert
+    assert switch is False
+
+
+# --- the catalogue ----------------------------------------------------------
+
+
+def _empty_cache_offer(base):
+    ctx, root = _project_context(base)
+    asked = []
+    parts = co.Container(
+        refresh=lambda username, where: asked.append((username, where))
+    )
+    offered = co.container_actions(ctx, container=parts)
+    return offered, asked, ctx, root
+
+
+def test_an_empty_catalogue_offers_no_container_tool(pane):
+    # Arrange
+    base = pane
+    # Act
+    offered, _asked, _ctx, _root = _empty_cache_offer(base)
+    # Assert
+    assert offered == []
+
+
+def test_an_empty_catalogue_asks_for_a_refresh_for_the_project(pane):
+    # Arrange
+    base = pane
+    # Act
+    _offered_now, asked, ctx, root = _empty_cache_offer(base)
+    # Assert
+    assert asked == [(ctx.user.username, root)]
+
+
+def test_a_stored_catalogue_is_offered_for_its_image(pane):
+    # Arrange
+    co.store_catalogue(co.image_version(), TOOLS)
+    # Act
+    offered = {a.name for a in co.container_actions(_context())}
+    # Assert
+    assert "figrecipe_plt_plot" in offered
+
+
+def test_the_catalogue_never_keeps_a_never_offered_group(pane):
+    # Arrange
+    version = co.image_version()
+    co.store_catalogue(version, TOOLS)
+    # Act
+    kept = {t.name for t in co.catalogue(version)}
+    # Assert
+    assert "hub_project_delete" not in kept
+
+
+def test_refresh_stores_what_list_returned(pane):
+    # Arrange
+    listed = Recorder(_marked(TOOLS[:2]))
+    # Act
+    count = co.refresh_catalogue("someone", pane, runner=listed)
+    # Assert
+    assert count == 2
+
+
+def test_an_existing_action_name_wins_over_a_container_tool(pane):
+    # Arrange: the test module's own ``test_echo`` and a container tool of that name.
+    co.store_catalogue(co.image_version(), [{"name": "test_echo", "schema": {}}])
+    modules = ("tests.apps.llm_app.assistant_test_actions",)
+    # Act
+    with override_settings(
+        SCITEX_HUB_ASSISTANT_ACTION_MODULES=modules,
+        SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS=("test",),
+    ):
+        echo = [a for a in candidate_actions(_context()) if a.name == "test_echo"]
+    # Assert
+    assert [a.app for a in echo] == ["Test"]
+
+
+# --- each action ------------------------------------------------------------
+
+
+def _action(name):
+    return {a.name: a for a in co.container_actions(_context(), catalogue=SPECS)}[name]
+
+
+def test_a_tool_that_may_write_needs_edit_rights(pane):
+    # Arrange
+    name = "figrecipe_plt_plot"
+    # Act
+    action = _action(name)
+    # Assert
+    assert (action.needs_project, action.needs_edit) == (True, True)
+
+
+def test_a_tool_that_only_searches_needs_view_rights(pane):
+    # Arrange
+    name = "scholar_scholar_search_papers"
+    # Act
+    action = _action(name)
+    # Assert
+    assert action.needs_edit is False
+
+
+def test_a_download_tool_counts_as_writing():
+    # Arrange: it puts a PDF in the project.
+    name = "scholar_scholar_download_pdf"
+    # Act
+    reads = co.only_reads(name)
+    # Assert
+    assert reads is False
+
+
+def test_a_remove_tool_waits_for_the_user_as_a_delete(pane):
+    # Arrange
+    name = "writer_writer_figures_remove"
+    # Act
+    action = _action(name)
+    # Assert
+    assert (action.destructive, action.exposing) == (True, False)
+
+
+def test_a_run_tool_waits_for_the_user(pane):
+    # Arrange
+    name = "stats_run_test"
+    # Act
+    action = _action(name)
+    # Assert
+    assert action.needs_confirmation
+
+
+def test_making_a_figure_runs_without_asking(pane):
+    # Arrange
+    name = "figrecipe_plt_plot"
+    # Act
+    action = _action(name)
+    # Assert
+    assert not action.needs_confirmation
+
+
+def test_the_tool_s_schema_is_its_parameters(pane):
+    # Arrange
+    name = "figrecipe_plt_plot"
+    # Act
+    action = _action(name)
+    # Assert
+    assert action.parameters == TOOLS[0]["schema"]
+
+
+def test_a_long_description_is_trimmed(pane):
+    # Arrange
+    long = co.ToolSpec("stats_describe_data", "x" * 1_000, {})
+    # Act
+    with override_settings(SCITEX_HUB_ASSISTANT_APP_TOOLS={"*": ["*"]}):
+        (action,) = co.container_actions(_context(), catalogue=[long])
+    # Assert
+    assert len(action.description) == 300
+
+
+# --- running one ------------------------------------------------------------
+
+
+def test_run_sends_the_client_and_the_call_to_the_container(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _result, ctx, _root = _run(pane, recorder)
+    # Assert
+    assert recorder.calls[0][1] == [
+        "python", "-I", "-c", co.CLIENT_SOURCE,
+        "call", "figrecipe_plt_plot", json.dumps(SPEC_ARGS),
+        "--timeout", "80",
+        "--cd", f"/home/{ctx.user.username}/proj/lab", "--cd", "/workspace",
+    ]  # fmt: skip
+
+
+def test_run_works_in_the_project_root(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _result, _ctx, root = _run(pane, recorder)
+    # Assert
+    assert recorder.calls[0][2] == root
+
+
+def test_run_uses_the_configured_timeout(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _run(pane, recorder)
+    # Assert
+    assert recorder.calls[0][3] == 90
+
+
+def test_a_collaborator_s_project_is_looked_for_only_where_it_is_bound(pane):
+    # Arrange
+    ctx, root = _project_context(pane)
+    ctx.user = _user()
+    # Act
+    dirs = co.container_project_dirs(ctx, root)
+    # Assert
+    assert dirs == ["/workspace"]
+
+
+def test_the_marked_line_among_noise_is_the_result(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    result, _ctx, _root = _run(pane, recorder)
+    # Assert
+    assert result.data == {"ok": True, "result": {"path": "figures/a.png"}}
+
+
+def test_no_marked_line_is_an_error(pane):
+    # Arrange
+    recorder = Recorder("Traceback: mcp is not installed", returncode=1)
+    # Act
+    result, _ctx, _root = _run(pane, recorder)
+    # Assert
+    assert result.data["error"].startswith("The SciTeX tool exited with code 1.")
+
+
+def test_a_tool_error_is_an_error(pane):
+    # Arrange
+    recorder = Recorder(_marked({"is_error": True, "content": ["bad spec"]}))
+    # Act
+    result, _ctx, _root = _run(pane, recorder)
+    # Assert
+    assert result.data == {"ok": False, "error": "bad spec"}
+
+
+def test_parse_reads_only_the_last_marked_line():
+    # Arrange
+    stdout = f"{co.MARK}[1]\nwarning\n{co.MARK}[2]\n"
+    # Act
+    payload, _error = co.parse_output({"stdout": stdout, "returncode": 0})
+    # Assert
+    assert payload == [2]
+
+
+def test_a_clean_exit_without_a_marked_line_is_an_error():
+    # Arrange
+    result = {"stdout": "", "returncode": 0}
+    # Act
+    _payload, error = co.parse_output(result)
+    # Assert
+    assert error == "The SciTeX tool gave no result."
+
+
+# EOF
