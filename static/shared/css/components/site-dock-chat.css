@@ -260,11 +260,13 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
 
 /* ── Launcher: the collapsed panel, one press restores it ──── */
 
-/* A tab on the panel's own edge: bottom left for a left panel. */
+/* A tab on the panel's own edge, at the top, just under the sticky header:
+   top left for a left panel, where the panel opens (operator 2026-12-22).
+   The header stays in view on every page, so the tab never floats free. */
 .site-agent-launcher {
   position: fixed;
+  top: calc(var(--site-header-height, 65px) + var(--spacing-sm, 0.5rem));
   left: 0;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   z-index: 10049;
   display: inline-flex;
   align-items: center;
@@ -299,6 +301,18 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
 .site-agent-launcher:focus-visible {
   border-color: var(--stx-accent, #b8956a);
   outline: none;
+}
+
+/* Below the side-panel width the agent opens as a bottom sheet, and on a
+   phone the page runs edge to edge, so the top left is the pane's title and
+   file-tree controls. There the tab stays low on the left edge, in thumb
+   reach, above the dock pill. The breakpoint is where the panel stops being
+   a side panel (_site-dock/agent-panel-state.ts SIDE_MIN_VIEWPORT = 1024). */
+@media (max-width: 1023px) {
+  .site-agent-launcher {
+    top: auto;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 [data-theme="dark"] .site-dock-chat {
