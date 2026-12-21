@@ -65,3 +65,31 @@ export async function callGrade(
     detail: String(payload.detail ?? payload.title ?? response.statusText),
   };
 }
+
+const BADGES: Record<string, { icon: string; file: string; folder: string }> = {
+  public: {
+    icon: "fa-globe",
+    file: "Public: any AI may receive it",
+    folder: "Public: everything inside is public",
+  },
+  confidential: {
+    icon: "fa-lock",
+    file: "Confidential: only an AI cleared for confidential material receives it",
+    folder: "Holds confidential material",
+  },
+};
+
+/**
+ * The row badge for a grade. Internal, the default, has none, so most rows
+ * stay plain and a badge always means someone chose it.
+ */
+export function gradeBadge(grade: string | undefined, folder: boolean): string {
+  const badge = grade ? BADGES[grade] : undefined;
+  if (!badge) return "";
+  const title = folder ? badge.folder : badge.file;
+  return (
+    `<span class="wft-grade wft-grade-${grade}" data-grade="${grade}" ` +
+    `title="${title}" aria-label="${title}">` +
+    `<i class="fas ${badge.icon}" aria-hidden="true"></i></span>`
+  );
+}

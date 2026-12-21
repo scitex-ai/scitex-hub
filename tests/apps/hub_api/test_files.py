@@ -349,6 +349,16 @@ class HubFilesTest(TestCase):
             "api.insufficient_scope",
         )
 
+    def test_the_file_tree_shows_each_entrys_grade(self):
+        # Arrange: data/ is graded confidential; README.md keeps the default.
+        self._send("post", "/data/grade", {"grade": "confidential"})
+        self.client.force_login(self.owner)
+        # Act
+        tree = self.client.get("/hf-owner/lab/api/file-tree/").json()
+        # Assert
+        grades = {item["path"]: item["grade"] for item in tree["treeData"]}
+        assert (grades["data"], grades["README.md"]) == ("confidential", "internal")
+
     def test_a_legacy_file_route_still_answers_with_a_successor_link(self):
         # Arrange
         self.client.force_login(self.owner)

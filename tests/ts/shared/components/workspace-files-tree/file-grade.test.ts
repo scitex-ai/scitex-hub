@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   callGrade,
   fileId,
+  gradeBadge,
   gradeOfAction,
   gradeUrl,
 } from "@/components/workspace-files-tree/_FileGrade";
@@ -70,5 +71,13 @@ describe("file grade menu", () => {
       { project: "alice/lab", grade: "confidential" },
       "confidential",
     ]);
+  });
+
+  it("marks only a grade someone chose, not the internal default", () => {
+    expect([
+      gradeBadge("internal", false),
+      gradeBadge(undefined, true),
+      gradeBadge("confidential", true).includes('data-grade="confidential"'),
+    ]).toEqual(["", "", true]);
   });
 });

@@ -3,6 +3,7 @@
  * Renders tree items as HTML with icons, status indicators, and actions
  */
 
+import { gradeBadge } from "./_FileGrade";
 import type { TreeItem, TreeConfig, SortMode } from "./types";
 import type { TreeStateManager } from "./_TreeState";
 import type { TreeFilter } from "./_TreeFilter";
@@ -175,6 +176,7 @@ export class TreeRenderer {
       html += `<span class="wft-symlink"> -> ${this.escapeHtml(item.symlink_target)}</span>`;
     }
     html += `</span>`;
+    html += gradeBadge(item.grade, true);
     html += this.renderRowActions(item);
 
     html += `</div>`;
@@ -229,6 +231,7 @@ export class TreeRenderer {
       html += `<span class="wft-symlink"> -> ${this.escapeHtml(item.symlink_target)}</span>`;
     }
     html += `</span>`;
+    html += gradeBadge(item.grade, false);
 
     // Target file indicator
     if (isTarget) {
