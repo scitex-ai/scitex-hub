@@ -1,6 +1,6 @@
 """Which SciTeX tools the user's container has: listed once per image.
 
-``list`` starts ``scitex mcp start`` in a container, which takes seconds, so
+``list`` builds the SciTeX MCP server in a container, which takes seconds, so
 its answer is kept in Django's cache keyed by the shared image's version
 (:func:`image_version`) for :data:`CATALOGUE_TTL_SECONDS`: the tools change
 only with the image. A turn never waits for it. While the cache is empty the

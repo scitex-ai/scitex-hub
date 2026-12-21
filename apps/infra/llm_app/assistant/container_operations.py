@@ -7,9 +7,10 @@ it with FigRecipe, in the project, and says it is done; every computation
 keeps its history in the project (Live Paper). The Hub's own
 ``figrecipe.figures.render`` only returns an image and stores nothing.
 
-* **The client** (:mod:`.container_client`): a stdio MCP client over
-  ``scitex mcp start``, run as ``python -I -c CLIENT_SOURCE call <tool>
-  <json>`` in the project's folder as the container sees it
+* **The client** (:mod:`.container_client`): an MCP client of the SciTeX
+  umbrella server built in its own interpreter (else ``scitex mcp start``
+  over stdio), run as ``python -I -c CLIENT_SOURCE call <tool> <json>`` in
+  the project's folder as the container sees it
   (:func:`container_project_dirs`).
 * **The catalogue** (:mod:`.container_catalogue`): ``list``'s answer, cached
   per image version. Empty: no container tools, and a refresh starts.
