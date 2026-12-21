@@ -143,3 +143,30 @@ def test_the_page_app_s_own_operation_is_offered_once(demo_app):
         actions = candidate_actions(_context(f"/apps/{PACKAGE}/"))
     # Assert
     assert [a.operation for a in actions].count(GENERATE) == 1
+
+
+def _offered_with_groups(groups: dict) -> set:
+    user = User.objects.create_user(f"pane-user-{next(_users)}")
+    user.profile.mcp_preferences = groups
+    user.profile.save(update_fields=["mcp_preferences"])
+    ctx = ActionContext(request=None, user=user, page="/apps/seri/")
+    with override_settings(SCITEX_HUB_ASSISTANT_APP_TOOLS={"*": [FIGURES]}):
+        return {a.operation for a in candidate_actions(ctx) if a.operation}
+
+
+def test_a_tool_group_the_user_switched_off_is_off_in_the_pane(demo_app):
+    # Arrange: the same switch as the MCP Tools settings page.
+    groups = {"ASSISTANT-DEMO": False}
+    # Act
+    offered = _offered_with_groups(groups)
+    # Assert
+    assert not {GENERATE, DELETE} & offered
+
+
+def test_switching_off_another_group_leaves_the_tools_offered(demo_app):
+    # Arrange
+    groups = {"STATS": False, "ASSISTANT-DEMO": True}
+    # Act
+    offered = _offered_with_groups(groups)
+    # Assert
+    assert {GENERATE, DELETE} <= offered

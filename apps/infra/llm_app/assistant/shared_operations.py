@@ -63,8 +63,25 @@ def _matches(operation_id: str, patterns) -> bool:
     return any(fnmatch.fnmatchcase(operation_id, p) for p in patterns)
 
 
+def user_switched_off(user) -> frozenset[str]:
+    """Packages whose tool group the user turned off.
+
+    The same switches as the MCP Tools settings page
+    (``Profile.mcp_preferences``, ``{"STATS": False, ...}``), which already
+    decide the MCP servers of the user's Claude Code in Apptainer: a group off
+    there is off in the pane too. A group's name is its package's, upper case.
+    """
+    profile = getattr(user, "profile", None)
+    prefs = getattr(profile, "mcp_preferences", None) or {}
+    return frozenset(str(group).lower() for group, on in prefs.items() if on is False)
+
+
 def shared_actions(ctx: ActionContext) -> list[AssistantAction]:
-    """The admitted operations this page's app may use, as pane actions."""
+    """The admitted operations this page's app may use, as pane actions.
+
+    Narrowed twice: by the page's app (:func:`app_tool_patterns`), then by
+    the user's own tool-group switches (:func:`user_switched_off`).
+    """
     patterns = app_tool_patterns(page_package(ctx.page))
     if not patterns:
         return []
@@ -72,7 +89,11 @@ def shared_actions(ctx: ActionContext) -> list[AssistantAction]:
 
     from .app_operations import plugin_actions
 
+    off = user_switched_off(ctx.user)
+
     def wanted(op) -> bool:
+        if op.package.lower() in off:
+            return False
         return _matches(op.operation_id, patterns)
 
     confirm = confirm_patterns()
