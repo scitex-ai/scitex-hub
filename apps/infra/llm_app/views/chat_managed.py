@@ -14,6 +14,7 @@ from apps.infra.llm_app.assistant.actions import (
 )
 from apps.infra.llm_app.assistant.availability import model_note, unavailable_event
 from apps.infra.llm_app.assistant.chat_only import chat_only
+from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.fallback import Serving, serving_events
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
@@ -32,13 +33,22 @@ from apps.infra.llm_app.views.sse_utils import build_multimodal_user_msg
 
 
 async def _chat_messages(
-    data: dict, user, *, can_act: bool, entry=None, actions=(), unavailable=()
+    data: dict,
+    user,
+    *,
+    can_act: bool,
+    entry=None,
+    actions=(),
+    unavailable=(),
+    figures: str = "",
 ) -> list[dict]:
     """System text, the prior turns, then the new message; the size is logged.
 
     On a managed destination (``entry``) the text starts with who the
     assistant is (that destination) and ends with the app actions it may run,
-    then the ones it may not run now and why (``unavailable``).
+    what it has for figures (``figures``, ``container_operations.
+    figure_tools_note``), then the ones it may not run now and why
+    (``unavailable``).
     """
     from apps.infra.llm_app.page_context import log_system_text
 
@@ -69,6 +79,7 @@ async def _chat_messages(
                 identity_line(entry),
                 system_prompt,
                 actions_prompt(actions),
+                figures,
                 model_note(list(unavailable)),
             )
             if part
@@ -174,6 +185,7 @@ async def _turn_events(request, data: dict, entry):
     ctx = await sync_to_async(_action_context)(request, request_context(data))
     # The serving entry's own clearance: a fallback is held to its own.
     ctx.clearance, ctx.destination = entry.clearance, entry.label
+    figures = ""
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is
         # reported missing (the user knows why).
@@ -183,6 +195,8 @@ async def _turn_events(request, data: dict, entry):
         actions, unavailable = await sync_to_async(toolset_for)(
             ctx, tools=entry.tools
         )
+        # Figures are asked for on any page: the model is told what it has.
+        figures = await sync_to_async(figure_tools_note)(ctx, actions)
     confirmed = None
     if actions and data.get("confirm_token"):
         confirmed = await sync_to_async(_confirmed_call)(
@@ -195,6 +209,7 @@ async def _turn_events(request, data: dict, entry):
         entry=entry,
         actions=actions,
         unavailable=unavailable,
+        figures=figures,
     )
     events = assistant_events(
         entry,

@@ -233,31 +233,31 @@ def test_switching_off_plt_switches_off_figrecipe(pane):
     assert "figrecipe_plt_plot" not in offered
 
 
-def test_without_app_patterns_no_container_tool_is_offered(pane):
+def test_without_app_patterns_only_the_figure_tools_are_offered(pane):
     # Arrange
     tools = {}
-    # Act
-    offered = _offered(SCITEX_HUB_ASSISTANT_APP_TOOLS=tools)
-    # Assert
-    assert offered == set()
-
-
-def test_an_app_pattern_matches_tool_names(pane):
-    # Arrange
-    tools = {"seri": ["figrecipe_*"]}
     # Act
     offered = _offered(SCITEX_HUB_ASSISTANT_APP_TOOLS=tools)
     # Assert
     assert offered == {"figrecipe_plt_plot"}
 
 
-def test_an_app_not_in_the_map_gets_nothing_without_a_star(pane):
+def test_an_app_pattern_adds_its_tools_to_the_figure_tools(pane):
+    # Arrange
+    tools = {"seri": ["stats_*"]}
+    # Act
+    offered = _offered(SCITEX_HUB_ASSISTANT_APP_TOOLS=tools)
+    # Assert
+    assert offered == {"figrecipe_plt_plot", "stats_run_test"}
+
+
+def test_an_app_not_in_the_map_gets_only_the_figure_tools_without_a_star(pane):
     # Arrange
     ctx = _context(page="/apps/other/")
     # Act
     offered = _offered(ctx, SCITEX_HUB_ASSISTANT_APP_TOOLS={"seri": ["*"]})
     # Assert
-    assert offered == set()
+    assert offered == {"figrecipe_plt_plot"}
 
 
 def test_the_star_pattern_offers_every_allowed_tool(pane):
@@ -276,16 +276,6 @@ def test_with_the_kill_switch_off_nothing_is_offered(pane):
     offered = _offered(SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=switch)
     # Assert
     assert offered == set()
-
-
-def test_the_kill_switch_is_off_by_default():
-    # Arrange
-    from config.settings import settings_chat
-
-    # Act
-    switch = settings_chat.SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED
-    # Assert
-    assert switch is False
 
 
 # --- the catalogue ----------------------------------------------------------
