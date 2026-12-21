@@ -356,7 +356,7 @@ class HubFilesTest(TestCase):
         # Act
         tree = self.client.get("/hf-owner/lab/api/file-tree/").json()
         # Assert
-        grades = {item["path"]: item["grade"] for item in tree["treeData"]}
+        grades = {item["path"]: item["grade"] for item in tree["tree"]}
         assert (grades["data"], grades["README.md"]) == ("confidential", "internal")
 
     def test_a_legacy_file_route_still_answers_with_a_successor_link(self):
