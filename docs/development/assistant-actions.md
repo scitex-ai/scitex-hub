@@ -368,7 +368,7 @@ writes it into the project and every computation keeps its history there.
 it runs in the container:
 
 ```bash
-SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=true   # kill switch; default false
+SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=true   # kill switch; default true
 # Tool-name prefixes offered (empty = plt, figrecipe, writer, clew, dataset,
 # scholar, io, stats, session, template, introspect, notebook).
 SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS=plt,figrecipe,stats
@@ -377,8 +377,9 @@ SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS=180
 # clean, purge, reset, run, exec, execute, submit, kill, cancel, push,
 # publish, send, upload).
 SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS=
-# The same per-app map as 3c, matched on TOOL NAMES here.
-SCITEX_HUB_ASSISTANT_APP_TOOLS='{"figrecipe": ["figrecipe_*", "plt_*"], "*": []}'
+# The same per-app map as 3c, matched on TOOL NAMES here (the figure tools
+# need no entry: every page offers them).
+SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
 ```
 
 - A tool's group is its name's prefix before the first `_`
@@ -389,8 +390,14 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"figrecipe": ["figrecipe_*", "plt_*"], "*": []}
 - A group the user switched off on the MCP Tools page is off here too: the
   switch is the group in upper case (`STATS` is `stats_*`), and `PLT` also
   covers `figrecipe_*`.
-- The page's app needs patterns in `APP_TOOLS`; with none it offers no
-  container tool.
+- Every page the pane opens on offers the figure tools (`figrecipe_*`,
+  `plt_*`; operator 2026-12-22, uids 3406/3408: figures are cross-app). Other
+  tools need patterns for the page's app in `APP_TOOLS`.
+- The model is told what it has for figures
+  (`container_operations.figure_tools_note`): the figure tools by name, or the
+  fact that leaves it without them: switched off on this server (the kill
+  switch, or no figure group configured), switched off by the user (`PLT`),
+  still being listed for the project's image, or absent from that image.
 - The tool list is `list` run in a container, cached per image version: the
   selected project's image (below), else the shared one
   (`agent_environment.current_image`). While it is empty the pane offers no

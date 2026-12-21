@@ -84,6 +84,12 @@ os.environ["DJANGO_LOG_LEVEL"] = "ERROR"
 # each test's rolled-back transaction, leaking rows between tests. The
 # error-store tests build their own handler with enabled=True.
 os.environ["SCITEX_HUB_ERRORS_STORE_ENABLED"] = "0"
+# The pane's container tools (on by default) stay OFF for the suite: with a
+# project selected and no catalogue cached, any pane turn would start listing
+# them in a real Apptainer container from a background thread. Their tests
+# switch them on with override_settings; the default is tested in a fresh
+# interpreter (tests/apps/llm_app/test_assistant_figure_tools.py).
+os.environ["SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED"] = "0"
 
 ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():

@@ -24,9 +24,14 @@ keeps its history in the project (Live Paper). The Hub's own
   ``_``. Offered are the groups of ``SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS``
   (empty: :data:`DEFAULT_GROUPS`) minus ``NEVER_OFFERED``, minus the groups
   the user switched off on the MCP Tools page (:func:`switched_off_groups`),
-  and of those only the tools whose NAMES match the page's app patterns
+  and of those the figure tools (:data:`FIGURE_PATTERNS`) on every page, plus
+  the tools whose NAMES match the page's app patterns
   (``SCITEX_HUB_ASSISTANT_APP_TOOLS``, the map :mod:`.shared_operations`
-  reads; ``"*"`` matches all; no patterns, no container tools).
+  reads; ``"*"`` matches all). Operator, 2026-12-22 (uids 3406, 3408):
+  figures are cross-app, so no page of the Hub may lack them.
+* **What the model is told** (:func:`figure_tools_note`): the figure tools
+  it has, by name, or the fact that leaves it without them (switched off on
+  this server, switched off by the user, not listed yet), never a guess.
 * **How one runs.** For the selected project, after the material-grade
   checks of :mod:`.grade_gate`, through ``run_in_user_allocation`` (the
   user's SLURM allocation, else a local ``apptainer exec``; always the local
@@ -36,7 +41,8 @@ keeps its history in the project (Live Paper). The Hub's own
   rights. A name with a verb of ``SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS``
   (empty: :data:`DEFAULT_CONFIRM_VERBS`) waits for the user's Confirm.
 
-Nothing is offered unless ``SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED``.
+Nothing is offered when ``SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED`` is
+off (default on).
 """
 
 from __future__ import annotations
@@ -106,6 +112,12 @@ DESTRUCTIVE_VERBS = frozenset({"delete", "remove", "clean", "purge", "reset"})
 #: more tool groups than the one of its own name: PLT covers FigRecipe, whose
 #: tools are the plotting tools (the page has no FIGRECIPE switch).
 GROUP_ALIASES = {"plt": ("plt", "figrecipe")}
+#: The figure tools, offered on every page the pane opens on, whatever the
+#: page's app patterns (figures are cross-app).
+FIGURE_PATTERNS = ("figrecipe_*", "plt_*")
+FIGURE_GROUPS = frozenset({"figrecipe", "plt"})
+#: Figure tools named in the model's note (the rest are counted).
+MAX_FIGURE_NAMES = 12
 DEFAULT_TIMEOUT_SECONDS = 180
 #: Where ``apptainer_runner.build_apptainer_exec_cmd`` binds the project.
 FALLBACK_PROJECT_DIR = "/workspace"
@@ -116,7 +128,7 @@ _NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 def enabled() -> bool:
     """The kill switch: ``SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED``."""
     return bool(
-        getattr(settings, "SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", False)
+        getattr(settings, "SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", True)
     )
 
 
@@ -346,9 +358,7 @@ def container_actions(
     from .app_operations import page_package
     from .shared_operations import app_tool_patterns
 
-    patterns = app_tool_patterns(page_package(ctx.page))
-    if not patterns:
-        return []
+    patterns = FIGURE_PATTERNS + app_tool_patterns(page_package(ctx.page))
     parts = container or Container()
     tools = catalogue if catalogue is not None else _cached(ctx, parts)
     if tools is None:
@@ -383,6 +393,60 @@ def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
         except Exception:  # noqa: BLE001 - a turn never fails for the catalogue
             logger.exception("the project's image could not be resolved")
     return container_catalogue.catalogue(version)
+
+
+def figure_tools_note(
+    ctx: ActionContext,
+    actions: list[AssistantAction],
+    *,
+    catalogue: list[ToolSpec] | None = None,
+    container: Container | None = None,
+) -> str:
+    """What the model is told about making figures this turn ("" = nothing to add).
+
+    The figure tools it has, by name; else the fact that leaves it without
+    them, so it reports that fact instead of inventing a limit of "this
+    environment". A tool left out by a gate of :func:`.actions.toolset_for`
+    (no project, view rights only, a model without tools) is already reported
+    by :mod:`.availability`, so nothing is added for it. *catalogue* replaces
+    the cached ``list``, as in :func:`container_actions`.
+    """
+    if not enabled() or not FIGURE_GROUPS & allowed_groups():
+        return (
+            "The figure tools (FigRecipe) are switched off on this server. If "
+            "the user asks for a figure, tell them exactly that."
+        )
+    names = [
+        a.name for a in actions if not a.operation and a.package in FIGURE_GROUPS
+    ]
+    if names:
+        shown = ", ".join(names[:MAX_FIGURE_NAMES])
+        more = len(names) - MAX_FIGURE_NAMES
+        if more > 0:
+            shown += f" and {more} more"
+        return (
+            "You make figures yourself with FigRecipe, in the selected "
+            f"project: your figure tools are {shown}. When the user asks for a "
+            "figure, call them and say where the figure was saved."
+        )
+    if FIGURE_GROUPS <= switched_off_groups(ctx.user):
+        return (
+            "The user switched the figure tools (FigRecipe) off in their MCP "
+            "Tools settings (PLT). If they ask for a figure, tell them that."
+        )
+    tools = catalogue if catalogue is not None else _cached(ctx, container or Container())
+    if tools is None:
+        return (
+            "The figure tools (FigRecipe) of this project's image are still "
+            "being listed; they are offered from a later message. If the user "
+            "asks for a figure now, tell them exactly that."
+        )
+    if not any(spec.group in FIGURE_GROUPS for spec in tools):
+        return (
+            "This project's image has no figure tools (FigRecipe). If the user "
+            "asks for a figure, tell them exactly that."
+        )
+    return ""
 
 
 def _start_refresh(ctx: ActionContext, parts: Container) -> None:

@@ -76,16 +76,18 @@ SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS = tuple(
 )
 # SciTeX tools run in the user's Apptainer container for the selected project
 # (`scitex mcp start` there; apps/infra/llm_app/assistant/container_operations.py).
-# ENABLED is the kill switch (off: none offered). GROUPS: the tool-name
+# ENABLED is the kill switch (default on; off: none offered, and the model is
+# told figure tools are switched off on this server). GROUPS: the tool-name
 # prefixes offered (comma-separated; empty = plt, figrecipe, writer, clew,
 # dataset, scholar, io, stats, session, template, introspect, notebook; hub,
-# cloud and the fleet/ops groups are never offered). Each page offers only the
-# tools whose names match its app's APP_TOOLS patterns. TIMEOUT: one call's
+# cloud and the fleet/ops groups are never offered). Every page offers the
+# figure tools (figrecipe_*, plt_*), plus the tools whose names match its app's
+# APP_TOOLS patterns. TIMEOUT: one call's
 # limit. CONFIRM_VERBS: tool-name verbs that wait for the user's Confirm
 # (comma-separated; empty = delete, remove, clean, purge, reset, run, exec,
 # execute, submit, kill, cancel, push, publish, send, upload).
 SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED = (
-    _getenv_alias("SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", "false") or "false"
+    _getenv_alias("SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", "true") or "true"
 ).lower() in ("1", "true", "yes", "on")
 SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS = tuple(
     name.strip().lower()
