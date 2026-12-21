@@ -59,6 +59,12 @@ SCITEX_HUB_ASSISTANT_MAX_STEPS = int(
 SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS = int(
     _getenv_alias("SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS", "120") or "120"
 )
+# The longest wait for one step that declares a longer duration (an app
+# operation's compute_cost "standard" = 300 s, "heavy" = this cap). A step still
+# working past its wait is reported as still running, never as failed.
+SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS", "600") or "600"
+)
 SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS = int(
     _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", "600") or "600"
 )

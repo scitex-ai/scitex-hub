@@ -44,12 +44,15 @@ const STEP_STATUS_TEXT: Record<string, string> = {
 /**
  * Mark the newest tag of a step with how it ended: "Run survey · done 1.2 s".
  * The status is also a data attribute, so styles and tests can read it.
+ * ``note`` is the server's own sentence in the user's language (a step still
+ * running: 「まだ処理中です（120 秒経過）…」); it replaces the status text.
  */
 export function markToolStatus(
   msgEl: HTMLElement,
   name: string,
   status: string,
   durationMs?: number,
+  note?: string,
 ): void {
   const tags = Array.from(
     msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag"),
@@ -57,6 +60,10 @@ export function markToolStatus(
   const tag = tags[tags.length - 1];
   if (!tag || tag.dataset.status) return;
   tag.dataset.status = status;
+  if (note) {
+    tag.textContent = `${name} · ${note}`;
+    return;
+  }
   const text = STEP_STATUS_TEXT[status] ?? status;
   const seconds =
     typeof durationMs === "number" && durationMs > 0

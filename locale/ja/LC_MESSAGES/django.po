@@ -11933,6 +11933,13 @@ msgstr "数値を選ぶと、元になったデータとコードを確かめら
 msgid "Please wait a moment (the AI service is busy)…"
 msgstr "少しお待ちください（混み合っています）…"
 
+#: apps/infra/llm_app/assistant/step_runner.py
+#, python-format
+msgid ""
+"Still working (%(seconds)d s so far). The result will be shown when it "
+"finishes."
+msgstr "まだ処理中です（%(seconds)d 秒経過）。終わったら結果を表示します。"
+
 #: apps/infra/llm_app/assistant/fallback.py
 #, python-format
 msgid "Our own AI is resting, so %(label)s answered."
