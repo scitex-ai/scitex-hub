@@ -58,7 +58,7 @@ export function classifyCloseCode(event: CloseEvent): CloseClassification {
         reconnect: false,
       };
     case WORKSPACE_STOPPED_CLOSE_CODE:
-      return { message: "Workspace stopped", reconnect: false };
+      return { message: "SciTeX Workspace stopped", reconnect: false };
     case 4010:
       return {
         message: "Computing resources temporarily busy",

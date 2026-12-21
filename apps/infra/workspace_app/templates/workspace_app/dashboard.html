@@ -1,7 +1,7 @@
 {% extends "global_base.html" %}
 {% load static i18n %}
 
-{% block title %}{% trans "Workspace" %} - SciTeX{% endblock %}
+{% block title %}{% trans "SciTeX Workspace" %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'workspace_app/css/environment.css' %}">
@@ -9,10 +9,10 @@
 
 {% block content %}
 <div class="env-page" data-status-url="{% url 'workspace_app:status_api' %}" data-state="{{ state }}">
-  <h1>{% trans "Workspace" %}</h1>
+  <h1>{% trans "SciTeX Workspace" %}</h1>
   <p class="env-lead">
     {% blocktrans trimmed %}
-      Your workspace is your own computing environment. Your project terminal runs in it, under your own account,
+      Your SciTeX Workspace is your own computing environment. Your project terminal runs in it, under your own account,
       with your projects mounted.
     {% endblocktrans %}
   </p>
@@ -35,7 +35,7 @@
     {% if state == "unavailable" %}<p class="env-hint">{{ env.message }}</p>{% endif %}
     {% if state == "resuming" %}
       <p class="env-hint" data-env-resuming>
-        {% trans "Your previous session is still shutting down. Your workspace starts as soon as it has; this can take a few minutes. You can leave this page." %}
+        {% trans "Your previous session is still shutting down. Your SciTeX Workspace starts as soon as it has; this can take a few minutes. You can leave this page." %}
       </p>
     {% endif %}
     {% if idle_stop_minutes %}
@@ -65,14 +65,14 @@
               {% if workspace %}{% trans "Resume" %}{% else %}{% trans "Start" %}{% endif %}
             </button>
           {% else %}
-            <p class="env-hint">{% trans "Create a project first; it opens in your workspace." %}</p>
+            <p class="env-hint">{% trans "Create a project first; it opens in your SciTeX Workspace." %}</p>
           {% endif %}
         </form>
       {% endif %}
       {% if state != "unavailable" %}
         <form method="post" action="{% url 'workspace_app:delete' %}" class="env-delete">
           {% csrf_token %}
-          <button type="submit" class="env-btn env-btn-delete">{% trans "Delete workspace" %}</button>
+          <button type="submit" class="env-btn env-btn-delete">{% trans "Delete SciTeX Workspace" %}</button>
           <span class="env-hint">{% trans "Stops it and releases everything it holds. Project files are kept." %}</span>
         </form>
       {% endif %}

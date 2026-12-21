@@ -60,7 +60,7 @@ export function handleSessionStateMessage(
   switch (state) {
     case "allocation_starting":
       term.write(
-        "\r\n\x1b[1;36m Preparing your computing environment...\x1b[0m\r\n",
+        "\r\n\x1b[1;36m Preparing your SciTeX Workspace...\x1b[0m\r\n",
       );
       updateBadge(badge, "starting", "warning");
       break;
@@ -91,7 +91,7 @@ export function handleSessionStateMessage(
 
     case "allocation_recovering":
       term.write(
-        "\r\n\x1b[1;36m Preparing your computing environment...\x1b[0m\r\n",
+        "\r\n\x1b[1;36m Preparing your SciTeX Workspace...\x1b[0m\r\n",
       );
       updateBadge(badge, "reconnecting", "warning");
       break;

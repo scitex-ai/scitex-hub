@@ -89,7 +89,7 @@ def start_workspace(request):
     project = projects.filter(slug=slug).first() if slug else projects.first()
     if project is None:
         messages.error(
-            request, _("Create a project first; it opens in your workspace.")
+            request, _("Create a project first; it opens in your SciTeX Workspace.")
         )
         return redirect("workspace_app:dashboard")
     # Starting is new billable compute: the same spend gate as opening a
@@ -108,7 +108,7 @@ def start_workspace(request):
         messages.error(request, exc.user_message)
         return redirect("workspace_app:dashboard")
     UserWorkspace.objects.get_or_create(user=request.user)[0].mark_started()
-    messages.success(request, _("Your workspace is starting."))
+    messages.success(request, _("Your SciTeX Workspace is starting."))
     return redirect("workspace_app:dashboard")
 
 
@@ -128,7 +128,7 @@ def stop_workspace(request):
         record.mark_stopped()
     messages.success(
         request,
-        _("Your workspace is stopped. Your files are kept; nothing is billed."),
+        _("Your SciTeX Workspace is stopped. Your files are kept; nothing is billed."),
     )
     return redirect("workspace_app:dashboard")
 
@@ -147,7 +147,7 @@ def delete_workspace(request):
         return redirect("workspace_app:dashboard")
     UserWorkspace.objects.filter(user=request.user).delete()
     messages.success(
-        request, _("Your workspace is deleted. Your project files are kept.")
+        request, _("Your SciTeX Workspace is deleted. Your project files are kept.")
     )
     return redirect("workspace_app:dashboard")
 

@@ -52,7 +52,7 @@ describe("the stopped-workspace close code", () => {
 
   it("tells the AI console user how to start the workspace", () => {
     expect(stoppedReconnectMessage(WORKSPACE_STOPPED_CLOSE_CODE)).toBe(
-      "Your workspace is stopped. Press Enter to start it.",
+      "Your SciTeX Workspace is stopped. Press Enter to start it.",
     );
   });
 });

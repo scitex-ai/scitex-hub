@@ -35,7 +35,7 @@ def stopped_answer() -> dict:
     return {
         "status": "error",
         "code": ENVIRONMENT_STOPPED,
-        "error": "Your workspace is stopped. Start it to open a terminal.",
+        "error": "Your SciTeX Workspace is stopped. Start it to open a terminal.",
     }
 
 

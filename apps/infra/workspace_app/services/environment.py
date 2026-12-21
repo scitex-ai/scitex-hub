@@ -56,7 +56,7 @@ def _ask(action: str, username: str, socket_path: str = "", **extra) -> dict:
         logger.error("Workspace %s: broker unreachable: %s", action, exc)
         raise EnvironmentUnavailable(
             _(
-                "The computing environment service is not available right now. "
+                "The SciTeX Workspace service is not available right now. "
                 "Please try again in a few minutes."
             ),
             detail=str(exc),
@@ -64,7 +64,7 @@ def _ask(action: str, username: str, socket_path: str = "", **extra) -> dict:
     if answer.get("status") != "ok":
         logger.error("Workspace %s refused by broker: %s", action, answer.get("error"))
         raise EnvironmentUnavailable(
-            _("The workspace could not be changed. Please try again shortly."),
+            _("Your SciTeX Workspace could not be changed. Please try again shortly."),
             detail=str(answer.get("error", "")),
         )
     return answer

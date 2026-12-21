@@ -61,7 +61,7 @@ async def _close_stopped(consumer) -> None:
     the page offers Start, the only way to start it again)."""
     await consumer.send(
         text_data=(
-            "\r\n\x1b[1;33mYour workspace is stopped. "
+            "\r\n\x1b[1;33mYour SciTeX Workspace is stopped. "
             "Press Start to open a terminal.\x1b[0m\r\n"
         )
     )
