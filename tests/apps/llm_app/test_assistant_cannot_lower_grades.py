@@ -172,3 +172,33 @@ def test_moving_within_the_same_grade_still_runs(demo_app, default_destination):
 
     # Assert
     assert (root / "sources" / "old.txt").read_text() == "what was said"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ai_may_raise_a_files_grade(demo_app, default_destination):
+    # Arrange: public/ is public; the model grades a file in it confidential.
+    user, root = _project(demo_app, "lg-up")
+    (root / "public" / "plan.md").write_text("plan")
+    arguments = {"file_id": "public~plan.md", "grade": "confidential"}
+
+    # Act
+    _ask(default_destination, user, "lg-up", "hub_files_grade", arguments)
+
+    # Assert
+    assert "path: public/plan.md" in (root / ".scitex" / "grades.yaml").read_text()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ai_may_not_lower_a_folders_grade(demo_app, default_destination):
+    # Arrange
+    user, root = _project(demo_app, "lg-down")
+    arguments = {"file_id": "sources", "grade": "public"}
+
+    # Act
+    reply = _ask(default_destination, user, "lg-down", "hub_files_grade", arguments)
+
+    # Assert
+    assert (reply["ok"], (root / ".scitex" / "grades.yaml").read_text()) == (
+        False,
+        GRADES,
+    )

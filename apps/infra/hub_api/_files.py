@@ -53,6 +53,9 @@ _INVALID_PATH = ApiError("hub.invalid_path", 400, "The path is not inside the pr
 _EXISTS = ApiError("hub.file_exists", 409, "Something already exists at that path")
 _NOT_A_FILE = ApiError("hub.not_a_file", 422, "The path is a directory")
 _TO_PATH = (ApiField("to_path", "string", True, "Target project-relative path"),)
+_GRADES_BROKEN = ApiError(
+    "hub.grades_file_invalid", 409, "The project's grades file does not validate"
+)
 
 OPERATIONS = (
     ApiOperation(
@@ -138,6 +141,28 @@ OPERATIONS = (
         params=_TO_PATH,
         project_scoped=True,
         errors=(_INVALID_PATH, _EXISTS),
+    ),
+    ApiOperation(
+        "hub",
+        "files",
+        "grade",
+        f"{_H}:grade_file",
+        item=True,
+        summary=(
+            "Set a file's or folder's material grade (which AI may receive it): "
+            "public < internal < confidential"
+        ),
+        params=(
+            ApiField(
+                "grade",
+                "string",
+                True,
+                "public, internal or confidential",
+                enum=grades.GRADES,
+            ),
+        ),
+        project_scoped=True,
+        errors=(_GRADES_BROKEN,),
     ),
 )
 
@@ -369,3 +394,14 @@ def copy_file(call) -> dict:
     else:
         shutil.copy2(source, target)
     return serialize(call, target)
+
+
+def grade_file(call) -> dict:
+    """Write the path's grade into ``.scitex/grades.yaml`` (``project_app.services.grades``)."""
+    target = _item(call)
+    try:
+        grades.set_grade(_root(call), _relative(call, target), call.params["grade"])
+    except grades.GradesFileError as exc:
+        raise ApiProblem(409, "hub.grades_file_invalid", str(exc)) from exc
+    return serialize(call, target)
+

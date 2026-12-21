@@ -75,6 +75,7 @@ def files():
         scitex-hub project files move my-research notes/todo.md notes/done.md
         scitex-hub project files copy my-research data/raw.csv data/raw-backup.csv
         scitex-hub project files delete my-research notes/done.md --yes
+        scitex-hub project files grade my-research sources/interviews confidential
     """
 
 
@@ -238,6 +239,29 @@ def files_move(ref, path, to_path, dry_run, yes):
 def files_copy(ref, path, to_path, dry_run, yes):
     """Copy a file or folder; refused if TO_PATH exists."""
     _relocate("copy", ref, path, to_path, dry_run)
+
+
+@files.command("grade")
+@_REF
+@_PATH
+@click.argument("grade", type=click.Choice(["public", "internal", "confidential"]))
+@mutating_flags()
+def files_grade(ref, path, grade, dry_run, yes):
+    """Set which AI may receive a file or folder: public < internal < confidential.
+
+    Written into the project's .scitex/grades.yaml; for a folder, it grades
+    everything inside it.
+    """
+    if dry_run:
+        print_dry_run(f"grade '{path}' as {grade} in project '{ref}'")
+        return
+    from scitex_hub.project import file_grade
+
+    try:
+        file_grade(ref, path, grade)
+    except (RuntimeError, ValueError) as e:
+        _fail(e)
+    console.success(f"[green]Graded {path}: {grade}[/green]")
 
 
 # EOF

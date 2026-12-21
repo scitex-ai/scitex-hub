@@ -204,3 +204,55 @@ def check(
     if may_receive(clearance, grade):
         return None
     return Refusal(_normal(relative), grade, clearance, destination)
+
+
+def with_rule(rules, relative: str, grade: str, *, folder: bool = False):
+    """*rules* with one for exactly *relative* last (any earlier one for it dropped).
+
+    The last matching rule decides, so the new rule grades the path, and for
+    a folder everything inside it. ``None`` *rules* (a broken file) stay
+    ``None``: a broken file is fixed by hand, never overwritten.
+    """
+    if rules is None:
+        return None
+    rank(grade)
+    path = _normal(relative) + ("/" if folder else "")
+    kept = [rule for rule in rules if rule.path.strip("/") != path.strip("/")]
+    return (*kept, Rule(path, grade))
+
+
+def render(rules) -> str:
+    """The text of a grades file holding *rules* (comments are not kept)."""
+    import yaml
+
+    body = yaml.safe_dump(
+        {"grades": [{"path": rule.path, "grade": rule.grade} for rule in rules]},
+        sort_keys=False,
+        allow_unicode=True,
+    )
+    return (
+        "# Material grades: public < internal < confidential. The last matching\n"
+        "# rule decides; a path no rule matches is internal.\n" + body
+    )
+
+
+def set_grade(root: Path, relative: str, grade: str) -> str:
+    """Grade one file or folder in the project's grades file; its grade afterwards.
+
+    Raises:
+        GradesFileError: the grades file does not validate (fix it first).
+        ValueError: *grade* is not a grade.
+    """
+    rank(grade)
+    target = Path(root) / GRADES_FILE
+    rules = with_rule(
+        rules_of(root), relative, grade, folder=(Path(root) / _normal(relative)).is_dir()
+    )
+    if rules is None:
+        raise GradesFileError(f"{GRADES_FILE} does not validate; fix it first")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_name(f".{target.name}.write")
+    temp.write_text(render(rules), encoding="utf-8")
+    temp.replace(target)
+    return grade_of(root, relative, folder=(Path(root) / _normal(relative)).is_dir())
+
