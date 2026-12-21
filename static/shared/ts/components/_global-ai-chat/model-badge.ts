@@ -20,6 +20,8 @@ export interface ChatDestinationRow {
   api_base: string;
   label?: string;
   tools?: boolean;
+  /** The highest material grade it may receive (public, internal, confidential). */
+  clearance?: string;
 }
 
 export function setChatRequestState(
@@ -60,14 +62,28 @@ export function chooseDestination(
   return rows.find((row) => row.id === remembered) ?? rows[0] ?? null;
 }
 
-function rowLabel(row: ChatDestinationRow): string {
-  return row.label || `${row.provider} · ${row.model}`;
+/** ` [confidential]`: the grade word a project's `.scitex/grades.yaml` uses. */
+function clearanceTag(row: ChatDestinationRow): string {
+  return row.clearance ? ` [${row.clearance}]` : "";
+}
+
+/** What the tag means, for the tooltip. */
+function clearanceNote(row: ChatDestinationRow): string {
+  return row.clearance
+    ? ` · receives materials graded up to ${row.clearance}`
+    : "";
+}
+
+export function rowLabel(row: ChatDestinationRow): string {
+  return (row.label || `${row.provider} · ${row.model}`) + clearanceTag(row);
 }
 
 function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
-  badge.textContent = `${row.provider} · ${row.model}`;
-  badge.title = row.api_base;
+  badge.textContent = `${row.provider} · ${row.model}${clearanceTag(row)}`;
+  badge.title = row.api_base + clearanceNote(row);
   badge.dataset.destinationId = row.id;
+  if (row.clearance) badge.dataset.clearance = row.clearance;
+  else delete badge.dataset.clearance;
 }
 
 /** The rows and handler the switchers use now (refreshed on every check). */
@@ -89,7 +105,7 @@ function fillSelects(
         const option = document.createElement("option");
         option.value = row.id;
         option.textContent = rowLabel(row);
-        option.title = `${row.provider} · ${row.model} · ${row.api_base}`;
+        option.title = `${row.provider} · ${row.model} · ${row.api_base}${clearanceNote(row)}`;
         return option;
       }),
     );

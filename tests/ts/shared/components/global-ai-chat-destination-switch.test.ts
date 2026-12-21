@@ -6,6 +6,7 @@ import {
   DESTINATION_CHOICE_KEY,
   chooseDestination,
   refreshChatDestination,
+  rowLabel,
   setChatRequestState,
 } from "@/components/_global-ai-chat/model-badge";
 import {
@@ -42,6 +43,29 @@ afterEach(() => {
 });
 
 describe("AI destination switcher", () => {
+  it("names each destination with the material grade it may receive", () => {
+    // Arrange
+    const cleared = { ...ROWS[1], clearance: "confidential" };
+    // Act
+    const labels = [rowLabel(cleared), rowLabel(ROWS[0])];
+    // Assert
+    expect(labels).toEqual(["Qwen · TSUBAME [confidential]", "Groq"]);
+  });
+
+  it("shows the chosen destination's clearance on the badge", async () => {
+    // Arrange
+    const badge = mountStatus();
+    const row = { ...ROWS[0], clearance: "public" };
+    serve({ success: true, destination: row, destinations: [row] });
+    // Act
+    await refreshChatDestination(badge);
+    // Assert
+    expect([badge.textContent, badge.dataset.clearance]).toEqual([
+      "Groq · gpt-oss-20b [public]",
+      "public",
+    ]);
+  });
+
   it("keeps a remembered choice only while the server still lists it", () => {
     // Arrange
     const remembered = "b";
