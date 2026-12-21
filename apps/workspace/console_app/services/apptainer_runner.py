@@ -7,7 +7,8 @@ Primary path: reuse the user's existing SLURM allocation via ``srun --overlap``.
 This is simpler, safer, and faster — no new container startup, proper resource
 accounting, and runs inside the user's already-active Apptainer instance.
 
-Fallback path: local ``apptainer exec`` when no allocation is active.
+Fallback path: local ``apptainer exec`` when no allocation is active, or when
+the caller asks not to attach (a project outside the user's home).
 """
 
 from __future__ import annotations
@@ -157,6 +158,8 @@ def run_in_user_allocation(
     project_dir: Path,
     timeout: int = 300,
     log_callback: Optional[Callable[[str], None]] = None,
+    *,
+    attach: bool = True,
 ) -> Dict[str, Any]:
     """
     Run ``inner_cmd`` in the user's SLURM allocation (preferred path).
@@ -164,7 +167,8 @@ def run_in_user_allocation(
     If the user has an active terminal session (sbatch job), attaches to it
     via ``srun --overlap`` — no new container startup, proper resource limits.
 
-    Falls back to local ``apptainer exec`` if no allocation is active.
+    Falls back to local ``apptainer exec`` if no allocation is active, or
+    when ``attach`` is False.
 
     Args:
         username: Django username (used to find SLURM job and instance).
@@ -172,13 +176,34 @@ def run_in_user_allocation(
         project_dir: Host path of the project directory (for fallback bind).
         timeout: Hard timeout in seconds.
         log_callback: Called with each output line as it arrives.
+        attach: Whether to attach to the user's allocation. False always
+            takes the local ``apptainer exec``, which binds ``project_dir``
+            at ``/workspace``: the allocation's instance mounts only the
+            user's home, where a project the user does not own is absent.
     """
-    from apps.workspace.console_app.services.terminal_broker.allocation import (
-        Allocation,
-    )
+    job_ids: List[str] = []
+    if attach:
+        from apps.workspace.console_app.services.terminal_broker.allocation import (
+            Allocation,
+        )
 
-    job_ids = Allocation.find_existing_jobs(username)
+        job_ids = Allocation.find_existing_jobs(username)
+    cmd = allocation_cmd(username, inner_cmd, project_dir, job_ids)
+    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
+
+def allocation_cmd(
+    username: str,
+    inner_cmd: List[str],
+    project_dir: Path,
+    job_ids: List[str],
+) -> List[str]:
+    """The command :func:`run_in_user_allocation` runs, for *job_ids*.
+
+    The first job's instance via ``srun --overlap``; with no job, the local
+    ``apptainer exec`` of :func:`build_apptainer_exec_cmd` in the user's
+    container.
+    """
     if job_ids:
         job_id = job_ids[0]
         instance = _instance_name(username)
@@ -188,7 +213,7 @@ def run_in_user_allocation(
             instance,
             username,
         )
-        cmd = [
+        return [
             "srun",
             "--overlap",
             f"--jobid={job_id}",
@@ -198,18 +223,15 @@ def run_in_user_allocation(
             instance,
             *inner_cmd,
         ]
-    else:
-        logger.info(
-            "[apptainer_runner] no active allocation for %s — using local apptainer exec",
-            username,
-        )
-        cmd = build_apptainer_exec_cmd(
-            inner_cmd,
-            project_dir,
-            container_path=get_container_for_user(username),
-        )
-
-    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
+    logger.info(
+        "[apptainer_runner] no allocation used for %s — using local apptainer exec",
+        username,
+    )
+    return build_apptainer_exec_cmd(
+        inner_cmd,
+        project_dir,
+        container_path=get_container_for_user(username),
+    )
 
 
 def build_apptainer_exec_cmd(
