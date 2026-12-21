@@ -18,6 +18,18 @@ export interface FsEvent {
   initial?: boolean;
 }
 
+/**
+ * Dispatched on `document` with `detail: { changes: FsEvent[] }` each time
+ * the files tree takes in a batch of live changes (workspace-files-tree/
+ * auto-init.ts), so other panes can follow them: the viewer closes a file
+ * that was deleted or moved away and reloads one that was modified.
+ */
+export const FILES_CHANGED_EVENT = "workspace-files-changed";
+
+export interface FilesChangedDetail {
+  changes: FsEvent[];
+}
+
 export interface FilterConfig {
   respectGitignore: boolean;
   blacklistPatterns: string[];

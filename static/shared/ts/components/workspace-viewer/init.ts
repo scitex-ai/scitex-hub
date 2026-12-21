@@ -5,7 +5,12 @@
  */
 
 import type { ProjectSwitchedDetail } from "../../types/index";
+import {
+  FILES_CHANGED_EVENT,
+  type FilesChangedDetail,
+} from "../repo-monitor/types";
 import { WorkspaceViewer } from "./index";
+import { shownFile, shownFileAction } from "./_follow-changes";
 
 declare global {
   interface Window {
@@ -86,6 +91,16 @@ function initWorkspaceViewer(): void {
     }
   }) as EventListener);
 
+  // Close or reload the shown file when it changes on disk (_follow-changes.ts).
+  document.addEventListener(FILES_CHANGED_EVENT, ((
+    e: CustomEvent<FilesChangedDetail>,
+  ) => {
+    const shown = shownFile(document.getElementById("ws-viewer-sidebar"));
+    const action = shownFileAction(shown, e.detail?.changes ?? []);
+    if (action === "close") viewer.closeFile(shown);
+    if (action === "reload") void viewer.openFile(shown);
+  }) as EventListener);
+
   // Update projectId when project is switched via header dropdown
   window.addEventListener("scitex:project-switched", ((
     e: CustomEvent<ProjectSwitchedDetail>,
@@ -106,7 +121,7 @@ function openFileInViewer(
   // Tapping the file that is already open keeps it open. (This used to
   // collapse the viewer, which made sense only while opening needed a
   // double-click; with a single tap it hid the file on the second tap.)
-  const activeFile = sidebar?.dataset.aiViewerActive?.split(" (")[0] ?? "";
+  const activeFile = shownFile(sidebar);
   const isCollapsed = sidebar?.classList.contains("collapsed");
   if (activeFile === path && !isCollapsed) return;
 

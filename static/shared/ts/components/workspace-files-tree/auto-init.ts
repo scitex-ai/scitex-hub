@@ -26,7 +26,11 @@ import {
   initRepoMonitor,
   RepoMonitorClient,
 } from "../repo-monitor/index";
-import type { FsEvent } from "../repo-monitor/types";
+import {
+  FILES_CHANGED_EVENT,
+  type FilesChangedDetail,
+  type FsEvent,
+} from "../repo-monitor/types";
 import { highlightChanges } from "./_ChangeHighlight";
 
 declare global {
@@ -62,6 +66,11 @@ function wireRepoMonitorToTree(
     debounceTimer = setTimeout(() => {
       const changes = pending;
       pending = [];
+      document.dispatchEvent(
+        new CustomEvent<FilesChangedDetail>(FILES_CHANGED_EVENT, {
+          detail: { changes },
+        }),
+      );
       tree
         .refresh()
         .then(() => {
