@@ -158,46 +158,6 @@ def recorded_image(project_path: Path) -> Optional[dict]:
     return None
 
 
-def _labelled(version: str, scitex: str) -> str:
-    return f"{version} (scitex {scitex})" if scitex else version
-
-
-def environment_note(project_path: Path, *, now: Optional[dict] = None) -> str:
-    """One line for the AI's system text: the project's image against the live one.
-
-    *now* is the shared image as ``current_image()`` describes it (the
-    default). ``""`` when the project has no usable record. Never raises.
-    """
-    try:
-        record = recorded_image(project_path)
-        old = str((record or {}).get("version") or "")
-        if not old:
-            return ""
-        old_scitex = str(record.get("scitex") or "")
-        live = now if now is not None else current_image()
-        new = str(live.get("version") or "")
-        new_scitex = str(live.get("scitex") or "")
-        if new == old:
-            return (
-                "Project environment: shared Apptainer image "
-                f"{_labelled(old, old_scitex or new_scitex)}, the current one."
-            )
-        if not new:
-            return (
-                "Project environment: this project was made with Apptainer image "
-                f"{_labelled(old, old_scitex)}."
-            )
-        return (
-            "Project environment: this project was made with Apptainer image "
-            f"{_labelled(old, old_scitex)}; the shared image is now "
-            f"{_labelled(new, new_scitex)}. Mention this if the user's results "
-            "may depend on versions."
-        )
-    except Exception as exc:  # The note is optional context for the prompt.
-        logger.warning("Could not describe the agent environment: %s", exc)
-        return ""
-
-
 def try_record_environment(project_path: Path, *, image: Optional[dict] = None):
     """``record_environment`` for creation paths: logs a failure, never raises."""
     try:
@@ -326,12 +286,21 @@ def _image(id_: str, path: Path, scitex: str, source: str) -> dict:
 
 
 def run_note(project_path, *, username: str = "") -> str:
-    """One line for the AI's system text: the image the project's tools run on.
+    """The one sentence of the AI's system text about the project's image.
 
-    ``""`` when it cannot be told. Never raises.
+    The image the project's tools run on (:func:`project_image`); for a
+    ``fallback``, also the version the project was made with and why it is
+    not the one used. ``""`` when it cannot be told. Never raises.
     """
     try:
         image = project_image(project_path, username=username)
+        recorded = image.get("recorded")
+        if image.get("source") == "fallback" and recorded:
+            return (
+                f"This project was made with Apptainer image {recorded} but its "
+                f"SciTeX tools run on {image_label(image)}, because {recorded} "
+                "is no longer kept."
+            )
         return (
             f"SciTeX tools of this project run on Apptainer image {image_label(image)}."
         )

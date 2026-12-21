@@ -93,24 +93,93 @@ def get_container_for_user(username: str) -> str:
     return user_container_override(username) or _get_container_path()
 
 
-def allocation_runs(container_path: str) -> bool:
-    """Whether the user's allocation instance runs the image *container_path*.
+#: The ``WorkloadSession.tags`` key holding the image an allocation started on.
+ALLOCATION_IMAGE_TAG = "scitex.image"
+
+#: Jobs whose missing image record was already logged (log once per job).
+_UNRECORDED_LOGGED: set = set()
+
+
+def current_allocation_image() -> str:
+    """The image an allocation started now runs, as the Hub sees it.
 
     The instance is started from the shared image, never a profile override
     or a kept older version: ``environment.start`` and ``broker_spawn`` pass
     ``SLURM_CONTAINER_PATH``, the compute nodes' side of
-    ``SINGULARITY_IMAGE_PATH`` (``current-sandbox``). Both sides are
-    compared by resolved path here, where the latter is visible. A caller
-    attaches only when this holds, else it runs the local ``apptainer exec``
-    of *container_path*.
+    ``SINGULARITY_IMAGE_PATH`` (``current-sandbox``). This is the latter,
+    resolved, so a later move of the link does not change it.
     """
     from apps.infra.project_app.services.agent_environment import (
         configured_image_path,
     )
 
+    return str(configured_image_path().resolve())
+
+
+def recorded_allocation_image(job_id: str) -> Optional[str]:
+    """The image recorded when the allocation of *job_id* started, or ``None``.
+
+    ``None`` for a job without a row or without the record (started before
+    the record was kept, or outside the Hub).
+    """
+    from apps.workspace.console_app.models import WorkloadSession
+
+    row = (
+        WorkloadSession.objects.filter(
+            workload=WorkloadSession.WORKLOAD_TERMINAL,
+            scheduler=WorkloadSession.SCHEDULER_SLURM,
+            scheduler_job_id=str(job_id),
+        )
+        .order_by("-started_at")
+        .first()
+    )
+    image = (row.tags or {}).get(ALLOCATION_IMAGE_TAG) if row is not None else None
+    return str(image) if image else None
+
+
+def allocation_runs(
+    container_path: str,
+    username: str,
+    *,
+    find_jobs: Optional[Callable[[str], List[str]]] = None,
+) -> bool:
+    """Whether the allocation a run of *username* would attach to runs *container_path*.
+
+    That is the first of the user's jobs (as :func:`run_in_user_allocation`
+    picks it; ``find_jobs`` is ``Allocation.find_existing_jobs`` by
+    default). Its image is the one recorded when it started
+    (:func:`recorded_allocation_image`): the shared image may have moved
+    since, while the instance still runs the old one. A job without a
+    record, and no job at all (an allocation started later starts on it),
+    fall back to where the shared image points now
+    (:func:`current_allocation_image`). Paths compare resolved. A caller
+    attaches only when this holds, else it runs the local ``apptainer
+    exec`` of *container_path*.
+    """
     try:
-        return Path(container_path).resolve() == configured_image_path().resolve()
-    except (OSError, RuntimeError):
+        if find_jobs is None:
+            from apps.workspace.console_app.services.terminal_broker.allocation import (
+                Allocation,
+            )
+
+            find_jobs = Allocation.find_existing_jobs
+        job_ids = find_jobs(username)
+        job_id = job_ids[0] if job_ids else None
+        running = recorded_allocation_image(job_id) if job_id else None
+        if running is None:
+            if job_id and job_id not in _UNRECORDED_LOGGED:
+                _UNRECORDED_LOGGED.add(job_id)
+                logger.info(
+                    "[apptainer_runner] job %s has no recorded image; "
+                    "comparing with the current shared image",
+                    job_id,
+                )
+            running = current_allocation_image()
+        return Path(container_path).resolve() == Path(running).resolve()
+    except Exception as exc:  # Unknown: the local exec of the image is safe.
+        logger.warning(
+            "[apptainer_runner] could not tell the allocation's image: %s", exc
+        )
         return False
 
 

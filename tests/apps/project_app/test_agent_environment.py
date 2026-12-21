@@ -17,7 +17,6 @@ from django.contrib.auth.models import User
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.agent_environment import (
     current_image,
-    environment_note,
     record_environment,
     recorded_image,
 )
@@ -234,81 +233,16 @@ def test_clone_gitea_to_local_records_the_image(clone_settings, tmp_path):
     assert (ok, _read(Path(path))["container"]["scitex"]) == (True, "2.30.1")
 
 
-NOW_SAME = {"image": IMAGE["image"], "version": IMAGE["version"], "scitex": "2.30.1"}
-NOW_NEWER = {
-    "image": IMAGE["image"],
-    "version": "sandbox-20270105_090000",
-    "scitex": "2.31.0",
-}
-
-
-def _recorded_project(tmp_path: Path, image: dict) -> Path:
-    project = tmp_path / "study"
-    project.mkdir()
-    record_environment(project, image=image)
-    return project
-
-
-def test_environment_note_for_the_current_image(tmp_path):
-    # Arrange
-    project = _recorded_project(tmp_path, IMAGE)
-    # Act
-    note = environment_note(project, now=NOW_SAME)
-    # Assert
-    assert note == (
-        "Project environment: shared Apptainer image "
-        "sandbox-20261221_101500 (scitex 2.30.1), the current one."
-    )
-
-
-def test_environment_note_for_a_newer_shared_image(tmp_path):
-    # Arrange
-    project = _recorded_project(tmp_path, IMAGE)
-    # Act
-    note = environment_note(project, now=NOW_NEWER)
-    # Assert
-    assert note == (
-        "Project environment: this project was made with Apptainer image "
-        "sandbox-20261221_101500 (scitex 2.30.1); the shared image is now "
-        "sandbox-20270105_090000 (scitex 2.31.0). Mention this if the user's "
-        "results may depend on versions."
-    )
-
-
-def test_environment_note_without_a_record_is_empty(tmp_path):
-    # Arrange
-    project = tmp_path / "study"
-    project.mkdir()
-    # Act
-    note = environment_note(project, now=NOW_NEWER)
-    # Assert
-    assert note == ""
-
-
-def test_environment_note_leaves_out_an_empty_scitex(tmp_path):
-    # Arrange
-    project = _recorded_project(tmp_path, {**IMAGE, "scitex": ""})
-    # Act
-    note = environment_note(project, now={**NOW_NEWER, "scitex": ""})
-    # Assert
-    assert note == (
-        "Project environment: this project was made with Apptainer image "
-        "sandbox-20261221_101500; the shared image is now "
-        "sandbox-20270105_090000. Mention this if the user's results may "
-        "depend on versions."
-    )
-
-
-def test_environment_note_for_an_unreadable_record_is_empty(tmp_path):
+def test_an_unreadable_record_is_none(tmp_path):
     # Arrange
     project = tmp_path / "study"
     record_file = project / ".scitex/agent/tools.yaml"
     record_file.parent.mkdir(parents=True)
     record_file.write_text("container: [not: closed\n")
     # Act
-    note = environment_note(project, now=NOW_SAME)
+    record = recorded_image(project)
     # Assert
-    assert note == ""
+    assert record is None
 
 
 def test_recorded_image_reads_a_json_record(tmp_path):

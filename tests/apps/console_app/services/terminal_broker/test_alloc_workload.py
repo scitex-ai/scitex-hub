@@ -10,9 +10,11 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User
+from django.test import override_settings
 
 from apps.infra.project_app.models import Project
 from apps.workspace.console_app.models import WorkloadSession
+from apps.workspace.console_app.services.apptainer_runner import ALLOCATION_IMAGE_TAG
 from apps.workspace.console_app.services.slurm.tags import parse_comment
 from apps.workspace.console_app.services.terminal_broker.allocation import (
     Allocation,
@@ -167,3 +169,24 @@ def test_legacy_srun_session_is_tagged_and_recorded(tmp_path, cluster, project):
         _option(argv, "wckey"),
         row.stopped_at is not None,
     ) == (str(row.session_id), f"p{project.id}", True)
+
+
+@pytest.fixture
+def shared_image(tmp_path):
+    """``current-sandbox`` at a real sandbox folder; yields that folder."""
+    images = (tmp_path / "singularity").resolve()
+    (images / "sandbox-20261222_090000").mkdir(parents=True)
+    (images / "current-sandbox").symlink_to("sandbox-20261222_090000")
+    with override_settings(SINGULARITY_IMAGE_PATH=str(images / "current-sandbox")):
+        yield images / "sandbox-20261222_090000"
+
+
+@pytest.mark.django_db
+def test_start_records_the_resolved_image(tmp_path, cluster, project, shared_image):
+    # Arrange
+    alloc = _alloc(tmp_path)
+    # Act
+    alloc.start()
+    # Assert
+    row = WorkloadSession.objects.get()
+    assert row.tags[ALLOCATION_IMAGE_TAG] == str(shared_image)
