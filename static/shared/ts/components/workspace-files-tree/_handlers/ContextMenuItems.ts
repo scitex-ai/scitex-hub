@@ -302,7 +302,7 @@ export function buildFileMenuItems(
   // Material grade
   items.push({
     label: "Grade",
-    icon: "fa-shield-halved",
+    icon: "fa-shield-alt", // the Hub loads Font Awesome 6.0.0, where shield-halved renders nothing
     action: "",
     cssClass: "context-grade-submenu",
     children: buildGradeSubmenu(n),
