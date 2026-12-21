@@ -12132,3 +12132,15 @@ msgstr "このモデル"
 #: templates/global_base_partials/workspace_worktree_pane.html
 msgid "Updated by AI"
 msgstr "AI が更新"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Created by AI"
+msgstr "AI が作成"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Deleted by AI"
+msgstr "AI が削除"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Moved by AI"
+msgstr "AI が移動"
