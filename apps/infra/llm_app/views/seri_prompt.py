@@ -1,17 +1,19 @@
-"""System text for the AI pane on the SERI page (/apps/seri/).
+"""SERI's assistant prompt provider (the app-provided prompt hook).
 
-On /apps/seri/ the pane gets these instead of the generic page guide:
+On SERI's pages the pane gets these instead of the generic page guide:
 SERI's ``ai_hint``, a short Japanese skill text, and the selected project's
 CURRENT verified numbers read from its files. The model is told to use only
 those numbers.
 
-SERI-specific by design for the 2026-12-16 demo. It reads SERI internals
-(``seri._django._runs`` / ``_article``) when they are installed, and degrades
-to a "could not read" line when they are not. The follow-up is an
-app-provided prompt hook, so the Hub stops naming any one app here.
+The Hub does not call this by name: SERI's registry entry declares
+``assistant_prompt`` (``registry_overrides``, until SERI's own manifest
+carries the key and this module moves into SERI), and
+``apps.infra.llm_app.assistant.app_prompt`` calls it on SERI's pages. It
+reads SERI internals (``seri._django._runs`` / ``_article``) when they are
+installed, and degrades to a "could not read" line when they are not.
 
-Everything here is synchronous (ORM + files); ``chat.py`` calls the prompt
-builder through ``sync_to_async``.
+Everything here is synchronous (files); the chat views build the system text
+through ``sync_to_async``.
 """
 
 from __future__ import annotations
@@ -22,7 +24,6 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-SERI_PATH = "/apps/seri"
 MAX_SERI_CHARS = 9000
 MAX_CSV_CHARS = 1500
 MAX_TRANSCRIPT_CHARS = 600
@@ -44,15 +45,6 @@ SERI には4つのタブがあります。
 - あなたはこのパネルからファイルを変更できない。必要な操作はユーザーにタブ名で案内する。"""
 
 
-def is_seri(context: dict) -> bool:
-    """True when the request comes from the SERI page (panel or full chat)."""
-    path = context.get("ctx_path") or context.get("page") or ""
-    if not isinstance(path, str):
-        return False
-    path = path.partition("?")[0]
-    return path == SERI_PATH or path.startswith(SERI_PATH + "/")
-
-
 def _ai_hint() -> str:
     try:
         import seri._django as package
@@ -62,29 +54,6 @@ def _ai_hint() -> str:
         return str(data.get("ai_hint") or "")
     except Exception:
         return ""
-
-
-def project_root(context: dict, user):
-    """The selected project's root for its owner; ``None`` otherwise (sync, DB)."""
-    from apps.infra.llm_app.views.chat_prompt import _owned_project_slug
-
-    slug = _owned_project_slug(context.get("project_slug"), user.username)
-    if not slug:
-        return None
-    try:
-        from apps.infra.project_app.models import Project
-        from apps.infra.project_app.services.filesystem.paths import (
-            get_project_root_path,
-        )
-
-        project = Project.objects.filter(owner=user, slug=slug).first()
-        if project is None:
-            return None
-        root = get_project_root_path(user, project)
-        return Path(root) if root else None
-    except Exception:
-        logger.exception("SERI panel: project root lookup failed")
-        return None
 
 
 def _survey_facts(root: Path) -> str:
@@ -166,11 +135,13 @@ def _interviews(root: Path) -> str:
     return "\n\n".join(parts) or "取材: まだありません。"
 
 
-def seri_prompt(context: dict, user) -> str:
-    """The SERI panel system text; empty when not SERI (sync: reads the DB/files)."""
-    if not is_seri(context):
-        return ""
-    root = project_root(context, user)
+def assistant_prompt(request) -> str:
+    """SERI's system text for an ``AppPromptRequest`` (sync: reads files)."""
+    return seri_prompt(request.project_root)
+
+
+def seri_prompt(root: Path | None) -> str:
+    """The SERI panel system text for the selected project's root, if any."""
     lines = [SERI_SKILL_JA]
     hint = _ai_hint()
     if hint:
@@ -181,7 +152,9 @@ def seri_prompt(context: dict, user) -> str:
             "数値は答えず、プロジェクトを選ぶよう案内してください。"
         )
     else:
-        lines.append("=== このプロジェクトの検証済みデータ（これ以外の数値は使わない） ===")
+        lines.append(
+            "=== このプロジェクトの検証済みデータ（これ以外の数値は使わない） ==="
+        )
         lines.append(_survey_facts(root))
         lines.append(_public_data(root))
         lines.append(_interviews(root))

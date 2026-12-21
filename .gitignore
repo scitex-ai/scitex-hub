@@ -179,6 +179,9 @@ data/ssh_keys/
 **/*.ppt
 **/*.pptx
 **/*.txt
+# Test snapshots are fixtures, not scratch output: keep them tracked.
+!tests/**/snapshots/
+!tests/**/snapshots/*.txt
 **/*.log
 **/*.db
 **/*.xml
