@@ -23,7 +23,8 @@ keeps its history in the project (Live Paper). The Hub's own
   reads; ``"*"`` matches all; no patterns, no container tools).
 * **How one runs.** For the selected project, after the material-grade
   checks of :mod:`.grade_gate`, through ``run_in_user_allocation`` (the
-  user's SLURM allocation, else a local ``apptainer exec``), bounded by
+  user's SLURM allocation, else a local ``apptainer exec``; always the local
+  one for a project the user does not own, :func:`owns_project`), bounded by
   ``SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS``. A tool whose verb only
   reads (:func:`only_reads`) needs view rights, any other edit
   rights. A name with a verb of ``SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS``
@@ -166,6 +167,17 @@ def _default_project_root(project) -> Path | None:
     return project_root(project)
 
 
+def owns_project(ctx: ActionContext) -> bool:
+    """Whether the selected project is the user's own.
+
+    Only an own project is in the user's home, which the allocation's
+    instance mounts; any other runs in the local ``apptainer exec``, which
+    binds the project at ``/workspace``.
+    """
+    owner = getattr(getattr(ctx.project, "owner", None), "username", None)
+    return bool(owner) and owner == ctx.user.username
+
+
 def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
     """Where the container may see the project, in the order tried.
 
@@ -177,9 +189,8 @@ def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
     user's own project of the same slug.
     """
     dirs = []
-    owner = getattr(getattr(ctx.project, "owner", None), "username", None)
-    if owner and owner == ctx.user.username:
-        dirs.append(f"/home/{owner}/proj/{ctx.project.slug}")
+    if owns_project(ctx):
+        dirs.append(f"/home/{ctx.user.username}/proj/{ctx.project.slug}")
     dirs.append(FALLBACK_PROJECT_DIR)
     return dirs
 
@@ -188,7 +199,7 @@ def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
 class Container:
     """How a container tool runs; each part replaceable (tests, local checks)."""
 
-    #: ``run_in_user_allocation``'s signature.
+    #: ``run_in_user_allocation``'s signature; called with ``attach``.
     runner: Callable | None = None
     #: ``project -> Path``: the project's directory on this host.
     project_root: Callable | None = None
@@ -228,6 +239,7 @@ def _runner_for(spec: ToolSpec, parts: Container):
             call_command(spec.name, arguments, dirs, timeout),
             Path(root),
             timeout=timeout,
+            attach=owns_project(ctx),
         )
         payload, error = parse_output(result)
         if not error and not isinstance(payload, dict):

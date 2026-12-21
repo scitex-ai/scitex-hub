@@ -25,7 +25,7 @@ from apps.infra.llm_app.assistant.actions import (
     candidate_actions,
     run_action,
 )
-from apps.infra.project_app.models import Project
+from apps.infra.project_app.models import Project, ProjectMembership
 
 pytestmark = pytest.mark.django_db
 _users = itertools.count()
@@ -127,14 +127,26 @@ def _offered(ctx=None, **settings) -> set:
         }
 
 
+def _collaborator_context(base):
+    """A context of a collaborator with edit rights on another's project ``lab``."""
+    ctx, root = _project_context(base)
+    ctx.user = _user()
+    ProjectMembership.objects.create(
+        project=ctx.project, user=ctx.user, permission_level="write"
+    )
+    return ctx, root
+
+
 class Recorder:
     """A runner: records each call, answers with *stdout*."""
 
     def __init__(self, stdout: str, returncode: int = 0):
         self.stdout, self.returncode, self.calls = stdout, returncode, []
+        self.attach = []
 
-    def __call__(self, username, inner_cmd, project_dir, timeout=300):
+    def __call__(self, username, inner_cmd, project_dir, timeout=300, *, attach=True):
         self.calls.append((username, inner_cmd, project_dir, timeout))
+        self.attach.append(attach)
         return {"stdout": self.stdout, "returncode": self.returncode}
 
 
@@ -145,8 +157,8 @@ def _marked(payload) -> str:
 OK = _marked({"is_error": False, "content": ['{"path": "figures/a.png"}']})
 
 
-def _run(base, recorder, name="figrecipe_plt_plot", arguments=None):
-    ctx, root = _project_context(base)
+def _run(base, recorder, name="figrecipe_plt_plot", arguments=None, context=None):
+    ctx, root = (context or _project_context)(base)
     action = {
         a.name: a
         for a in co.container_actions(
@@ -450,6 +462,42 @@ def test_a_collaborator_s_project_is_looked_for_only_where_it_is_bound(pane):
     dirs = co.container_project_dirs(ctx, root)
     # Assert
     assert dirs == ["/workspace"]
+
+
+def test_an_own_project_runs_in_the_user_s_allocation(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _run(pane, recorder)
+    # Assert
+    assert recorder.attach == [True]
+
+
+def test_a_collaborator_s_project_runs_in_the_local_container(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _run(pane, recorder, context=_collaborator_context)
+    # Assert
+    assert recorder.attach == [False]
+
+
+def test_a_collaborator_s_project_runs_in_workspace(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _run(pane, recorder, context=_collaborator_context)
+    # Assert
+    assert recorder.calls[0][1][-2:] == ["--cd", "/workspace"]
+
+
+def test_a_collaborator_s_run_works_in_the_owner_s_project_root(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    _result, _ctx, root = _run(pane, recorder, context=_collaborator_context)
+    # Assert
+    assert recorder.calls[0][2] == root
 
 
 def test_the_marked_line_among_noise_is_the_result(pane):
