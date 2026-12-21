@@ -3,6 +3,11 @@ Repository Monitor WebSocket Consumer
 
 Streams real-time filesystem change events from inotifywait to the browser.
 Supports filtering, pause/resume, and gitignore integration.
+
+Changes announced by the Hub itself (``services.file_changes``: an assistant
+step, an agent's API call) arrive through the project's channel group and are
+forwarded the same way, with who made them (``actor``) and how (``source``),
+so the Files pane can mark the AI's changes. They do not need inotifywait.
 """
 
 import asyncio
@@ -18,6 +23,7 @@ from pathlib import Path
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import file_changes
 from apps.infra.project_app.services.project_service_manager import (
     ProjectServiceManager,
 )
@@ -65,6 +71,7 @@ class RepoMonitorConsumer(AsyncWebsocketConsumer):
         self.paused = False
         self.whitelist_patterns = None
         self._project_path = None
+        self._group = None
 
         # Parse query string for project_id
         query_params = dict(
@@ -119,6 +126,8 @@ class RepoMonitorConsumer(AsyncWebsocketConsumer):
 
         self._project_path = Path(project_path)
         await self.accept()
+        self._group = file_changes.group_name(project.pk)
+        await self.channel_layer.group_add(self._group, self.channel_name)
 
     async def receive(self, text_data):
         """Handle control messages from client."""
@@ -144,7 +153,32 @@ class RepoMonitorConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         """Stop watcher process on disconnect."""
+        if self._group:
+            await self.channel_layer.group_discard(self._group, self.channel_name)
         await self._stop_watcher()
+
+    async def file_changes(self, event):
+        """Forward changes the Hub announced (``file_changes.publish``)."""
+        if self.paused:
+            return
+        for change in event.get("changes", []):
+            path = change.get("path", "")
+            if self.whitelist_patterns and not any(
+                p.search(path) for p in self.whitelist_patterns
+            ):
+                continue
+            await self.send(
+                text_data=json.dumps(
+                    {
+                        "type": "fs_event",
+                        "event": change.get("event", "modify"),
+                        "path": path,
+                        "timestamp": event.get("timestamp", ""),
+                        "actor": event.get("actor", ""),
+                        "source": event.get("source", ""),
+                    }
+                )
+            )
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -152,17 +186,20 @@ class RepoMonitorConsumer(AsyncWebsocketConsumer):
 
     async def _start_watcher(self, filters: dict):
         """Spawn inotifywait subprocess and start the reader task."""
-        if not shutil.which("inotifywait"):
-            await self._send_error("inotifywait is not installed on this server")
-            return
-
-        exclude_pattern = await asyncio.to_thread(self._build_exclude_pattern, filters)
-
         # Whitelist (include only matching paths when set)
         whitelist = filters.get("whitelist", [])
         self.whitelist_patterns = (
             [re.compile(p) for p in whitelist] if whitelist else None
         )
+
+        if not shutil.which("inotifywait"):
+            # The feed still lists recent files, and the Hub's own announced
+            # changes (file_changes) still arrive through the channel group.
+            await self._send_error("inotifywait is not installed on this server")
+            await self._send_recent_files(filters)
+            return
+
+        exclude_pattern = await asyncio.to_thread(self._build_exclude_pattern, filters)
 
         cmd = [
             "inotifywait",
@@ -245,6 +282,9 @@ class RepoMonitorConsumer(AsyncWebsocketConsumer):
                     "event": "modify",
                     "path": rel_path,
                     "timestamp": ts,
+                    # A listing, not a change: the tree neither reloads nor
+                    # marks these.
+                    "initial": True,
                 }
             )
         # Reverse so oldest is sent first (newest ends up at top of feed)

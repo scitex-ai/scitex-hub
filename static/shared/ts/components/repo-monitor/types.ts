@@ -8,6 +8,14 @@ export interface FsEvent {
   event: "create" | "modify" | "delete" | "move";
   path: string;
   timestamp: string;
+  /** Who made the change, when the Hub announced it (file_changes.py):
+   *  "agent" (the AI pane, an API/MCP agent) or "user". Absent for changes
+   *  only the filesystem watcher saw. */
+  actor?: "agent" | "user" | "";
+  /** How: "assistant" (the AI pane), "api", "mcp". */
+  source?: string;
+  /** Part of the recent-files list sent on connect, not a new change. */
+  initial?: boolean;
 }
 
 export interface FilterConfig {

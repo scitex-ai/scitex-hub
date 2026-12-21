@@ -12128,3 +12128,7 @@ msgstr "このサイトでは、このアプリの操作は AI に有効化さ�
 #: apps/infra/llm_app/assistant/availability.py
 msgid "This model"
 msgstr "このモデル"
+
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Updated by AI"
+msgstr "AI が更新"
