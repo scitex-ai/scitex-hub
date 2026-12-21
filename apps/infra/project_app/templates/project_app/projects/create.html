@@ -85,6 +85,10 @@
                     <input type="hidden" name="init_type" id="hidden-init-type" value="template" />
                     <input type="hidden" name="project_type" id="hidden-project-type" value="local" />
                     <input type="hidden" name="template_type" id="hidden-template-type" value="minimal" />
+                    {% if next_url %}
+                        {# The app this creation started from; /new/ returns there with the project open. #}
+                        <input type="hidden" name="next" id="create-next" value="{{ next_url }}" />
+                    {% endif %}
                     <!-- Import: repo URL (before name) -->
                     <div class="tab-fields" data-for-tab="import" style="display: none">
                         <div class="form-group">

@@ -131,12 +131,18 @@ def handle_github_import(request, project, manager, git_url):
         return False
 
 
-def handle_template_creation(request, project, manager, template_type):
+def handle_template_creation(
+    request, project, manager, template_type, *, with_samples=True
+):
     """Handle template-based project creation.
 
     The template step writes its scaffold into the fresh Gitea clone, so the
     result is published back to the repository; a project whose files exist
     only on the Hub's disk is not a created project.
+
+    ``with_samples`` False leaves out the Minimal template's sample pipeline
+    (``data/sample.csv``, its script, figure and references): a project made
+    for an app holds only what the app and the user put there.
     """
     label = TEMPLATE_LABELS.get(template_type, template_type)
     success, path = manager.create_project_directory(
@@ -150,7 +156,7 @@ def handle_template_creation(request, project, manager, template_type):
         return False
 
     seeded_root = None
-    if template_type == "minimal":
+    if template_type == "minimal" and with_samples:
         from apps.infra.project_app.services.first_project_samples import (
             try_seed_first_project_samples,
         )

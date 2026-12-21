@@ -30,6 +30,7 @@ from ...services.project_creation import (
 from ...services.project_readiness import is_preparing
 from ...services.project_setup_background import finish_setup
 from ...services.project_utils import set_current_project
+from ...services.return_to_app import NEXT_PARAM, is_app_path, safe_next, with_project
 from ...services.writer_template_mirror import prepare_writer_template
 from .create_handlers import (
     handle_app_template_creation,
@@ -135,7 +136,13 @@ def _create_local_project(request, manager, fields):
         elif init_type == "template" and template_type == "app":
             ok = handle_app_template_creation(request, project, manager)
         elif init_type == "template":
-            ok = handle_template_creation(request, project, manager, template_type)
+            ok = handle_template_creation(
+                request,
+                project,
+                manager,
+                template_type,
+                with_samples=fields["with_samples"],
+            )
         elif init_type == "git":
             ok = handle_git_clone(request, project, manager, fields["git_url"])
         else:
@@ -170,6 +177,8 @@ def project_create(request):
         visibility = (
             "public" if request.POST.get("visibility") == "public" else "private"
         )
+        # The app the user started from, to return to with the project open.
+        next_url = safe_next(request, request.POST.get(NEXT_PARAM, ""))
 
         # Project type (local or remote)
         project_type = request.POST.get("project_type", "local")
@@ -210,6 +219,7 @@ def project_create(request):
             "init_type": init_type,
             "visibility": visibility,
             "git_url": git_url,
+            "next_url": next_url,
         }
 
         # The same form sent again (double click, a resent POST) while its
@@ -217,6 +227,8 @@ def project_create(request):
         # "already exists" error that hides the creation in progress.
         in_progress = _project_being_made(request.user, name)
         if in_progress is not None:
+            if next_url:
+                return redirect(with_project(next_url, in_progress))
             return redirect(
                 "project_app:get_started",
                 username=request.user.username,
@@ -270,6 +282,9 @@ def project_create(request):
                 "init_type": init_type,
                 "template_type": template_type,
                 "git_url": git_url,
+                # A project made for an app gets no generic sample files:
+                # data/ holds the user's primary sources only.
+                "with_samples": not is_app_path(next_url),
             },
         )
         if not ok:
@@ -300,6 +315,9 @@ def project_create(request):
         # (the same stores the home "Active project" picker writes), and the
         # user lands on its next steps instead of a bare README (UX audit M2).
         set_current_project(request, project)
+        if next_url:
+            # Started from an app: back to it, with the new project open.
+            return redirect(with_project(next_url, project))
         return redirect(
             "project_app:get_started", username=request.user.username, slug=project.slug
         )
@@ -316,6 +334,7 @@ def project_create(request):
     context = {
         "template_map": template_map,
         "remote_credentials": remote_credentials,
+        "next_url": safe_next(request, request.GET.get(NEXT_PARAM, "")),
     }
 
     return render(request, "project_app/projects/create.html", context)

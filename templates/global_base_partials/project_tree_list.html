@@ -80,7 +80,7 @@ Parameters (all optional except projects):
             <i class="fas fa-folder-open"></i>
             <span>{{ empty_text|default:_("No projects yet") }}</span>
             {% if user.is_authenticated and not show_owner %}
-                <a href="/new/" class="ws-project-list__new"><i class="fas fa-plus"></i> {% trans "New project" %}</a>
+                <a href="{{ new_project_url|default:'/new/' }}" class="ws-project-list__new"><i class="fas fa-plus"></i> {% trans "New project" %}</a>
             {% endif %}
         </div>
     {% endfor %}

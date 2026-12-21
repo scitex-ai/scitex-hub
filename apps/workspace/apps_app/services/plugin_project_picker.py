@@ -16,9 +16,6 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-#: Where a user with no project at all is sent.
-NEW_PROJECT_URL = "/new/"
-
 #: At most this many projects are listed on the picker page.
 PICKER_LIMIT = 50
 
@@ -42,7 +39,11 @@ def project_resolves(request) -> bool:
 
 
 def pick_project_response(request, app_label: str):
-    """The in-shell project picker, or ``/new/`` when there is nothing to pick."""
+    """The in-shell project picker, or ``/new/`` when there is nothing to pick.
+
+    Both "Create project" and the no-project redirect carry ``?next=`` this
+    app URL, so the user comes back here with the new project open.
+    """
     from django.shortcuts import redirect, render
 
     from apps.infra.project_app.services.project_scope import (
@@ -50,10 +51,11 @@ def pick_project_response(request, app_label: str):
         accessible_projects,
         project_key,
     )
+    from apps.infra.project_app.services.return_to_app import new_project_url
 
     projects = list(accessible_projects(request.user)[:PICKER_LIMIT])
     if not projects:
-        return redirect(NEW_PROJECT_URL)
+        return redirect(new_project_url(request))
     kept = [
         (key, value)
         for key, values in request.GET.lists()
@@ -76,7 +78,7 @@ def pick_project_response(request, app_label: str):
         {
             "app_label": app_label,
             "choices": choices,
-            "new_project_url": NEW_PROJECT_URL,
+            "new_project_url": new_project_url(request),
         },
     )
     response["Cache-Control"] = "no-store"

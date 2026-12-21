@@ -85,7 +85,7 @@
                                 {% endfor %}
                             {% endif %}
                         </div>
-                        <a href="/new/" class="sidebar-project-new">
+                        <a href="{{ new_project_url|default:'/new/' }}" class="sidebar-project-new">
                             <i class="fas fa-plus"></i>
                             <span>New project</span>
                         </a>
