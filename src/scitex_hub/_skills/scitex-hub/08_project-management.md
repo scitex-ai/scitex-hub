@@ -62,6 +62,27 @@ Errors raise `scitex_hub._v1.HubApiError` (a `RuntimeError`) with the server's
 | `project_delete` | Delete a project you own |
 | `project_switch` | Switch the active project (on-site only) |
 
+## Calling the v1 API directly
+
+Where the parameters go depends on the method:
+
+- **GET** reads them from the query string:
+  `GET /api/v1/hub/files?project=alice/eeg&recursive=true`
+- **POST, PATCH, PUT, DELETE** read them only from the JSON body, `project`
+  included. A `?project=` in the URL of a write is ignored, and the call fails
+  with `400 api.missing_parameter` ("missing required parameter(s): project").
+  Writes also need an `Idempotency-Key` header.
+
+```bash
+curl -X POST "https://scitex.ai/api/v1/hub/files/README.md/move" \
+  -H "Authorization: Bearer $SCITEX_HUB_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"project": "alice/eeg", "to_path": "docs/README.md"}'
+```
+
+A file in the URL is its path with `/` written as `~` (`docs~README.md`).
+
 ## Examples
 
 ```bash
