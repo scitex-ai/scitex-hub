@@ -105,7 +105,7 @@ class HubFilesTest(TestCase):
         self._send("post", "/data/grade", {"grade": "confidential"})
         response = self._get("/data~raw.csv")
         # Assert
-        assert response.json()["grade"] == "confidential"
+        assert response.json()["data"]["grade"] == "confidential"
 
     def test_a_reader_may_not_grade_a_file(self):
         # Arrange
