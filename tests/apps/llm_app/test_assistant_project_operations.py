@@ -28,6 +28,9 @@ from tests.apps.llm_app.test_assistant_pane_switch_and_actions import (
 
 RESET = "hub_projects_reset"
 DELETE = "hub_files_delete"
+# The pane offers the rest of the Hub dock too (hub_operations.py,
+# ADR-0005); these tests are about the project's own two operations.
+PROJECT_OWN = frozenset({DELETE, RESET})
 
 
 @pytest.fixture
@@ -103,7 +106,7 @@ def test_the_pane_resets_the_project_only_after_the_user_confirms(
     # Assert
     tools = {t["function"]["name"] for t in provider.requests[0]["body"]["tools"]}
     assert (
-        sorted(tools),
+        sorted(tools & PROJECT_OWN),
         kept,
         [(e["type"], e.get("status")) for e in confirmed if e["type"] == "tool_end"],
         commit_count(root),
@@ -165,4 +168,4 @@ def test_with_the_switch_off_the_pane_offers_no_reset(pane, default_destination)
 
     # Assert
     tools = {t["function"]["name"] for t in provider.requests[0]["body"]["tools"]}
-    assert sorted(tools) == [DELETE]
+    assert sorted(tools & PROJECT_OWN) == [DELETE]
