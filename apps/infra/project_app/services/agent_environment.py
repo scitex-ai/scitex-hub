@@ -124,6 +124,72 @@ def record_environment(project_path: Path, *, image: Optional[dict] = None) -> P
     return target
 
 
+def _record_files(project_path: Path) -> tuple[Path, ...]:
+    agent_dir = Path(project_path) / ".scitex" / "agent"
+    yaml_file, json_file = agent_dir / "tools.yaml", agent_dir / "tools.json"
+    return (yaml_file, json_file) if HAS_YAML else (json_file,)
+
+
+def recorded_image(project_path: Path) -> Optional[dict]:
+    """The ``container:`` block the project was created with, or ``None``.
+
+    Reads ``tools.yaml`` (then ``tools.json``). A missing file, a missing or
+    malformed block, or a file that cannot be read or parsed gives ``None``.
+    """
+    for path in _record_files(project_path):
+        try:
+            if not path.is_file():
+                continue
+            text = path.read_text()
+            data = yaml.safe_load(text) if path.suffix == ".yaml" else json.loads(text)
+        except Exception as exc:  # Unreadable or unparsable: no usable record.
+            logger.warning("Could not read the agent environment %s: %s", path, exc)
+            return None
+        container = data.get("container") if isinstance(data, dict) else None
+        return dict(container) if isinstance(container, dict) else None
+    return None
+
+
+def _labelled(version: str, scitex: str) -> str:
+    return f"{version} (scitex {scitex})" if scitex else version
+
+
+def environment_note(project_path: Path, *, now: Optional[dict] = None) -> str:
+    """One line for the AI's system text: the project's image against the live one.
+
+    *now* is the shared image as ``current_image()`` describes it (the
+    default). ``""`` when the project has no usable record. Never raises.
+    """
+    try:
+        record = recorded_image(project_path)
+        old = str((record or {}).get("version") or "")
+        if not old:
+            return ""
+        old_scitex = str(record.get("scitex") or "")
+        live = now if now is not None else current_image()
+        new = str(live.get("version") or "")
+        new_scitex = str(live.get("scitex") or "")
+        if new == old:
+            return (
+                "Project environment: shared Apptainer image "
+                f"{_labelled(old, old_scitex or new_scitex)}, the current one."
+            )
+        if not new:
+            return (
+                "Project environment: this project was made with Apptainer image "
+                f"{_labelled(old, old_scitex)}."
+            )
+        return (
+            "Project environment: this project was made with Apptainer image "
+            f"{_labelled(old, old_scitex)}; the shared image is now "
+            f"{_labelled(new, new_scitex)}. Mention this if the user's results "
+            "may depend on versions."
+        )
+    except Exception as exc:  # The note is optional context for the prompt.
+        logger.warning("Could not describe the agent environment: %s", exc)
+        return ""
+
+
 def try_record_environment(project_path: Path, *, image: Optional[dict] = None):
     """``record_environment`` for creation paths: logs a failure, never raises."""
     try:
