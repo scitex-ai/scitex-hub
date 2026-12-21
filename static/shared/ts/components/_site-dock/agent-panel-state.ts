@@ -20,6 +20,9 @@ export const MIN_PAGE_WIDTH = 560;
 export const KEY_RESIZE_STEP = 24;
 
 export type PanelMode = "side" | "sheet";
+/** Which edge of a wide screen the side panel sits on (operator, 2026-12-21: left). */
+export type PanelSide = "left" | "right";
+export const DEFAULT_SIDE: PanelSide = "left";
 export type SheetHeight = "peek" | "tall";
 
 export interface PanelState {
@@ -62,6 +65,34 @@ export function clampWidth(width: number, viewportWidth: number): number {
     Math.min(MAX_WIDTH, viewportWidth - MIN_PAGE_WIDTH),
   );
   return Math.round(Math.min(Math.max(width, MIN_WIDTH), ceiling));
+}
+
+/** The side named by the panel's `data-side`; anything else is the default. */
+export function panelSide(value: string | null | undefined): PanelSide {
+  if (value === "left" || value === "right") return value;
+  return DEFAULT_SIDE;
+}
+
+/**
+ * The side width a pointer at `clientX` asks for. The resize edge faces the
+ * page, so dragging it toward the page widens the panel: rightward for a left
+ * panel, leftward for a right one.
+ */
+export function widthFromPointer(
+  side: PanelSide,
+  clientX: number,
+  viewportWidth: number,
+): number {
+  return side === "left" ? clientX : viewportWidth - clientX;
+}
+
+/** Width change for an arrow key on the resize edge; 0 for any other key. */
+export function keyResizeDelta(side: PanelSide, key: string): number {
+  const toward = side === "left" ? "ArrowRight" : "ArrowLeft";
+  const away = side === "left" ? "ArrowLeft" : "ArrowRight";
+  if (key === toward) return KEY_RESIZE_STEP;
+  if (key === away) return -KEY_RESIZE_STEP;
+  return 0;
 }
 
 const PEEK_RATIO = 0.3;

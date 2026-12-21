@@ -141,7 +141,7 @@ describe("agent panel on a wide screen", () => {
     initChatPanel(first.dock, { navigate: vi.fn() });
     first.toggle.click();
     first.resizer.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
     );
     // Act: a new page load reads the same browser storage
     const next = mountPanel();
@@ -169,6 +169,52 @@ describe("agent panel on a wide screen", () => {
       .toEqual([true, false, false]);
   });
 
+  it("sits on the left unless its markup says otherwise, and tells the page", () => {
+    // Arrange
+    const ui = mountPanel();
+    // Act
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    // Assert
+    expect([
+      ui.panel.dataset.side,
+      ui.launcher.dataset.side,
+      root.getAttribute("data-agent-side"),
+    ]).toEqual(["left", "left", "left"]);
+  });
+
+  it("a right-side panel still shrinks when ArrowRight moves its edge outward", () => {
+    // Arrange
+    const ui = mountPanel();
+    ui.panel.dataset.side = "right";
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    // Act
+    ui.resizer.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    // Assert
+    expect(root.style.getPropertyValue("--stx-agent-panel-width")).toBe("356px");
+  });
+
+  it("dragging the left panel's edge to the right widens it to the pointer", () => {
+    // Arrange
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.toggle.click();
+    const pointer = (type: string, clientX: number) =>
+      new MouseEvent(type, { clientX, button: 0, bubbles: true }) as PointerEvent;
+    const down = Object.assign(pointer("pointerdown", 380), {
+      pointerId: 1,
+      pointerType: "mouse",
+    });
+    const move = Object.assign(pointer("pointermove", 500), { pointerId: 1 });
+    // Act
+    ui.resizer.dispatchEvent(down);
+    ui.resizer.dispatchEvent(move);
+    // Assert
+    expect(root.style.getPropertyValue("--stx-agent-panel-width")).toBe("500px");
+  });
+
   it("the edge cannot be dragged past the page's minimum width", () => {
     // Arrange
     const ui = mountPanel();
@@ -177,7 +223,7 @@ describe("agent panel on a wide screen", () => {
     // Act
     for (let i = 0; i < 40; i += 1) {
       ui.resizer.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
       );
     }
     // Assert

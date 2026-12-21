@@ -3,25 +3,28 @@
  * button and the edge launcher open it over the current page instead of
  * navigating to /chat/.
  *
- * Wide screens: a side panel that narrows the page (never covers it), resized
- * by its left edge. Narrow screens: a bottom sheet with two heights. Collapse
+ * Wide screens: a side panel that narrows the page (never covers it), on the
+ * edge its `data-side` names (left by default) and resized by the edge that
+ * faces the page. Narrow screens: a bottom sheet with two heights. Collapse
  * keeps the conversation frame; Close discards it. Geometry and the remembered
  * state live in agent-panel-state.ts.
  */
 
 import {
   DEFAULT_WIDTH,
-  KEY_RESIZE_STEP,
   PANEL_STATE_KEY,
   type PanelMode,
   type PanelState,
   type SheetHeight,
   clampWidth,
+  keyResizeDelta,
   panelMode,
+  panelSide,
   projectLabel,
   parseState,
   sheetAfterDrag,
   sheetHeight,
+  widthFromPointer,
 } from "./agent-panel-state";
 import {
   CHAT_URL,
@@ -38,6 +41,8 @@ const SHEET_CLASS = "stx-agent-sheet";
 const TALL_CLASS = "stx-agent-sheet-tall";
 const WIDTH_VAR = "--stx-agent-panel-width";
 const HEIGHT_VAR = "--stx-agent-sheet-height";
+/** Mirrors the panel's side on <html>, where the page makes room for it. */
+const SIDE_ATTR = "data-agent-side";
 
 export interface ChatPanelOptions {
   navigate?: (path: string) => void;
@@ -101,6 +106,13 @@ export function initChatPanel(
   const resizer = panel.querySelector<HTMLElement>("[data-dock-chat-resize]");
   const maxBtn = panel.querySelector<HTMLElement>("[data-dock-chat-maximize]");
   const minBtn = panel.querySelector<HTMLElement>("[data-dock-chat-minimize]");
+
+  // The one place that decides the side: the panel's data-side (default left).
+  // The launcher and <html> mirror it so the CSS for each follows it.
+  const edge = panelSide(panel.dataset.side);
+  panel.dataset.side = edge;
+  if (launcher) launcher.dataset.side = edge;
+  root.setAttribute(SIDE_ATTR, edge);
 
   const state = readState();
   let mode: PanelMode = panelMode(window.innerWidth);
@@ -192,9 +204,12 @@ export function initChatPanel(
       root.style.removeProperty(HEIGHT_VAR);
     }
     if (minBtn) {
+      const sideLabel =
+        edge === "left"
+          ? minBtn.dataset.labelSideLeft
+          : minBtn.dataset.labelSideRight;
       const label =
-        (mode === "side" ? minBtn.dataset.labelSide : minBtn.dataset.labelSheet) ??
-        "";
+        (mode === "side" ? sideLabel : minBtn.dataset.labelSheet) ?? "";
       if (label) {
         minBtn.setAttribute("aria-label", label);
         minBtn.setAttribute("title", label);
@@ -300,7 +315,7 @@ export function initChatPanel(
     collapse: () => setOpen(false),
   });
 
-  /* ── Side panel: drag the left edge ─────────────────────── */
+  /* ── Side panel: drag the edge that faces the page ──────── */
 
   const setWidth = (width: number, persist: boolean) => {
     state.width = clampWidth(width, window.innerWidth);
@@ -321,7 +336,7 @@ export function initChatPanel(
     panel.classList.add("is-resizing");
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== down.pointerId) return;
-      setWidth(window.innerWidth - e.clientX, false);
+      setWidth(widthFromPointer(edge, e.clientX, window.innerWidth), false);
     };
     const onUp = (e: PointerEvent) => {
       if (e.pointerId !== down.pointerId) return;
@@ -337,12 +352,8 @@ export function initChatPanel(
   });
   resizer?.addEventListener("dblclick", () => setWidth(DEFAULT_WIDTH, true));
   resizer?.addEventListener("keydown", (e: KeyboardEvent) => {
-    const step: Record<string, number> = {
-      ArrowLeft: KEY_RESIZE_STEP,
-      ArrowRight: -KEY_RESIZE_STEP,
-    };
-    const delta = step[e.key];
-    if (delta === undefined || mode !== "side") return;
+    const delta = keyResizeDelta(edge, e.key);
+    if (delta === 0 || mode !== "side") return;
     e.preventDefault();
     setWidth(clampWidth(state.width, window.innerWidth) + delta, true);
   });

@@ -278,7 +278,7 @@ describe("agent panel header", () => {
       <section data-dock-chat-panel hidden>
         <header data-dock-chat-head>
           <span data-dock-chat-title></span>
-          <button data-dock-chat-minimize data-label-side="Collapse to the right (Alt+A)"
+          <button data-dock-chat-minimize data-label-side-left="Collapse to the left (Alt+A)" data-label-side-right="Collapse to the right (Alt+A)"
                   data-label-sheet="Minimize (Alt+A)"></button>
           <button data-dock-chat-close></button>
         </header>
@@ -316,7 +316,7 @@ describe("agent panel header", () => {
     ]);
   });
 
-  it("Alt+A opens the panel and its collapse button says it folds to the right", () => {
+  it("Alt+A opens the panel and its collapse button says it folds to the left", () => {
     // Arrange
     window.history.replaceState(null, "", "/apps/seri/");
     const panel = mountPanel();
@@ -331,7 +331,7 @@ describe("agent panel header", () => {
     expect([panel.hidden, panel.dataset.mode, collapse.title]).toEqual([
       false,
       "side",
-      "Collapse to the right (Alt+A)",
+      "Collapse to the left (Alt+A)",
     ]);
   });
 });

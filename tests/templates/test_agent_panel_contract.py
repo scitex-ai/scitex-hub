@@ -30,13 +30,50 @@ LIST_CSS = "static/shared/css/components/page-capabilities.css"
 DOCK_HTML = "templates/global_base_partials/site_dock.html"
 
 
-def test_side_panel_narrows_the_page_by_its_own_width():
+def test_side_panel_narrows_the_page_from_the_left_by_its_own_width():
+    """Operator 2026-12-21: the agent pane sits on the LEFT of the screen."""
     # Arrange
     css = _css(PANEL_CSS)
     # Act
     body = _rule(css, "html.stx-agent-side body")
     # Assert
-    assert "margin-right: var(--stx-agent-panel-width)" in body
+    assert "margin-left: var(--stx-agent-panel-width)" in body
+
+
+def test_side_panel_sits_on_the_left_edge_by_default():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    panel = _rule(css, '.site-dock-chat[data-mode="side"]')
+    # Assert
+    assert re.search(r"(^|\s|;)left:\s*0;", panel)
+
+
+def test_panel_markup_names_its_side_once_as_left():
+    # Arrange
+    html = _read(DOCK_HTML)
+    # Act
+    sides = re.findall(r'data-side="(\w+)"', html)
+    # Assert
+    assert sides == ["left"]
+
+
+def test_launcher_sits_on_the_left_edge_by_default():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    launcher = _rule(css, ".site-agent-launcher")
+    # Assert
+    assert re.search(r"(^|\s|;)left:\s*0;", launcher)
+
+
+def test_dock_centres_on_the_page_beside_the_left_panel():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    dock = _rule(css, "html.stx-agent-side .site-dock:not(.site-dock--floating)")
+    # Assert
+    assert "var(--stx-agent-inset-left)" in dock
 
 
 def test_side_panel_resizes_the_centred_content_frame():
