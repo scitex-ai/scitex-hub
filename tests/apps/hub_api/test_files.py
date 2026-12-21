@@ -107,6 +107,23 @@ class HubFilesTest(TestCase):
         # Assert
         assert response.json()["data"]["grade"] == "confidential"
 
+    def test_the_signed_in_owner_grades_a_file_from_the_browser(self):
+        # Arrange: the file tree's menu calls it with the session, no token.
+        page = Client(enforce_csrf_checks=False)
+        page.force_login(self.owner)
+        # Act
+        response = page.post(
+            API + "/README.md/grade",
+            json.dumps({"project": PROJECT, "grade": "public"}),
+            content_type="application/json",
+            HTTP_IDEMPOTENCY_KEY="k-browser",
+        )
+        # Assert
+        assert (response.status_code, response.json()["data"]["grade"]) == (
+            200,
+            "public",
+        )
+
     def test_a_reader_may_not_grade_a_file(self):
         # Arrange
         raw = self._token(self.reader, ["hub:files:write"])
@@ -331,6 +348,16 @@ class HubFilesTest(TestCase):
             403,
             "api.insufficient_scope",
         )
+
+    def test_the_file_tree_shows_each_entrys_grade(self):
+        # Arrange: data/ is graded confidential; README.md keeps the default.
+        self._send("post", "/data/grade", {"grade": "confidential"})
+        self.client.force_login(self.owner)
+        # Act
+        tree = self.client.get("/hf-owner/lab/api/file-tree/").json()
+        # Assert
+        grades = {item["path"]: item["grade"] for item in tree["tree"]}
+        assert (grades["data"], grades["README.md"]) == ("confidential", "internal")
 
     def test_a_legacy_file_route_still_answers_with_a_successor_link(self):
         # Arrange

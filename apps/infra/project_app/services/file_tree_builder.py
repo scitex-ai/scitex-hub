@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from ..services import grades
 from ..services.git_status import get_git_status
 from .filesystem.permissions import VCS_METADATA_COMPONENTS, resolve_repository_path
 
@@ -69,6 +70,10 @@ def build_project_file_tree(project) -> Optional[dict]:
 
     if not project_path or not project_path.exists():
         return None
+
+    # Material grades: read once for the listing (a broken file grades all
+    # confidential, so the tree shows what the AI gate will do).
+    grade_rules = grades.rules_of(project_path)
 
     git_statuses_raw = get_git_status(project_path)
     git_statuses = {k.rstrip("/"): v for k, v in git_statuses_raw.items()}
@@ -154,6 +159,9 @@ def build_project_file_tree(project) -> Optional[dict]:
                     "git_status": git_status,
                     "mtime": mtime,
                     "is_symlink": is_symlink,
+                    "grade": grades.grade_under(
+                        grade_rules, rel_path.as_posix(), folder=item.is_dir()
+                    ),
                 }
                 if symlink_target:
                     item_data["symlink_target"] = symlink_target
