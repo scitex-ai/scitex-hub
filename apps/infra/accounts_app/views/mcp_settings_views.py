@@ -112,6 +112,20 @@ MCP_CATEGORIES = [
 ]
 
 
+def tools_reader():
+    """scitex's FastMCP 2.x/3.x tool lister, wherever this scitex keeps it.
+
+    scitex 2.30 renamed its private ``scitex._mcp_tools`` package to
+    ``scitex._mcp``; the Hub runs both (dev's image can lag), and importing
+    only the old name made this page say "No module named scitex._mcp_tools".
+    """
+    try:
+        from scitex._mcp._compat import get_tools_sync
+    except ImportError:
+        from scitex._mcp_tools._compat import get_tools_sync
+    return get_tools_sync
+
+
 def _get_tool_info() -> tuple[dict, list]:
     """Get tool counts per group and tool names. Returns (counts, tool_names_by_group)."""
     try:
@@ -121,9 +135,7 @@ def _get_tool_info() -> tuple[dict, list]:
         if not FASTMCP_AVAILABLE or mcp_server is None:
             return {}, {}
 
-        # FastMCP 2.x/3.x compat
-        from scitex._mcp_tools._compat import get_tools_sync
-
+        get_tools_sync = tools_reader()
         tools = get_tools_sync(mcp_server)
         if not tools:
             return {}, {}
@@ -150,9 +162,7 @@ def _get_mcp_status() -> dict:
         if mcp_server is None:
             return {"status": "unavailable", "message": _("MCP server not initialized")}
 
-        # FastMCP 2.x/3.x compat
-        from scitex._mcp_tools._compat import get_tools_sync
-
+        get_tools_sync = tools_reader()
         tools = get_tools_sync(mcp_server)
         count = len(tools)
         return {
