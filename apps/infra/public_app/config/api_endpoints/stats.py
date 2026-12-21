@@ -1,312 +1,120 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Stats API endpoint definitions."""
+"""Stats API endpoint definitions (API contract v1, served from scitex-stats)."""
+
+
+def _p(name, type_, required, desc):
+    return {"name": name, "type": type_, "required": required, "desc": desc}
+
+
+_DATA = _p("data", "array", False, "Numbers: the (first) sample")
+_DATA2 = _p("data2", "array", False, "Numbers: the second sample")
 
 STATS_CATEGORY = {
     "name": "Stats API",
-    "description": "Statistical testing, descriptive statistics, effect sizes, power analysis, and multiple comparison correction. Powered by scitex.stats.",
-    "base_path": "/api",
+    "description": (
+        "Statistical tests, descriptive statistics, effect sizes, power analysis "
+        "and multiple-comparison correction on inline data (scitex-stats). "
+        "Anonymous calls are allowed under strict rate limits; send "
+        "'Authorization: Bearer <key>' for higher limits. Errors are "
+        "application/problem+json."
+    ),
+    "base_path": "/api/v1/stats",
     "auth_required": False,
     "endpoints": [
         {
             "method": "GET",
-            "path": "/stats/plot/",
-            "name": "Stats Quick Plot",
-            "description": "Get a publication-ready statistical test figure by opening a URL in your browser. Returns raw PNG.",
+            "path": "/tests",
+            "name": "List Tests",
+            "description": "Tests this host runs: id, aliases, description, input fields.",
             "params": [
-                {
-                    "name": "test_name",
-                    "type": "string",
-                    "required": True,
-                    "desc": "Test: ttest_ind, ttest_paired, anova, mann_whitney, wilcoxon, kruskal, chi2",
-                },
-                {
-                    "name": "data",
-                    "type": "string",
-                    "required": True,
-                    "desc": "Comma-separated numbers",
-                },
-                {
-                    "name": "data2",
-                    "type": "string",
-                    "required": False,
-                    "desc": "Second group, comma-separated",
-                },
-                {
-                    "name": "alternative",
-                    "type": "string",
-                    "required": False,
-                    "desc": "two-sided (default), less, greater",
-                },
+                _p("limit", "integer", False, "Page size (default 50, max 100)"),
+                _p("cursor", "string", False, "Cursor from the previous page"),
             ],
         },
         {
             "method": "POST",
-            "path": "/stats/calculate/",
-            "name": "Run Statistical Tests",
-            "description": "Execute statistical tests. Returns test statistics, p-values, effect sizes, and APA-formatted results. Supports JSON and CSV upload.",
+            "path": "/tests/{test_id}/run",
+            "name": "Run Test",
+            "description": (
+                "Run one test (e.g. ttest_ind, ttest_rel, anova, mannwhitneyu, "
+                "kruskal, chi2; GET /tests lists all) on inline data. Returns statistic, p-value, "
+                "effect size, descriptives and a provenance receipt."
+            ),
             "params": [
-                {
-                    "name": "test_name",
-                    "type": "string",
-                    "required": True,
-                    "desc": "Test: ttest_ind, ttest_paired, anova, mann_whitney, wilcoxon, kruskal, chi2",
-                },
-                {
-                    "name": "data",
-                    "type": "array",
-                    "required": True,
-                    "desc": "First data array",
-                },
-                {
-                    "name": "data2",
-                    "type": "array",
-                    "required": False,
-                    "desc": "Second data array for two-sample tests",
-                },
-                {
-                    "name": "groups",
-                    "type": "array",
-                    "required": False,
-                    "desc": "List of arrays for multi-group tests (ANOVA, Kruskal)",
-                },
-                {
-                    "name": "alternative",
-                    "type": "string",
-                    "required": False,
-                    "desc": "two-sided (default), less, greater",
-                },
-                {
-                    "name": "plot",
-                    "type": "bool",
-                    "required": False,
-                    "desc": "Set true to generate a publication-ready figure",
-                },
-                {
-                    "name": "figure_format",
-                    "type": "string",
-                    "required": False,
-                    "desc": "Set to 'png' for raw PNG image instead of JSON",
-                },
+                _DATA,
+                _DATA2,
+                _p("groups", "array", False, "One number array per group"),
+                _p(
+                    "alternative", "string", False, "two_sided (default), greater, less"
+                ),
+                _p("popmean", "number", False, "Hypothesised mean (ttest_1samp)"),
+                _p("group_names", "array", False, "Labels, one per group"),
             ],
         },
         {
             "method": "POST",
-            "path": "/stats/describe/",
+            "path": "/tests/recommend",
+            "name": "Recommend Test",
+            "description": "Recommend a test from data (groups) or from a design description.",
+            "params": [
+                _p("groups", "array", False, "Data form: one number array per group"),
+                _p("n_groups", "integer", False, "Design form: number of groups"),
+                _p(
+                    "outcome_type",
+                    "string",
+                    False,
+                    "continuous, ordinal, binary, categorical",
+                ),
+                _p("paired", "boolean", False, "Design form: explicitly paired"),
+            ],
+        },
+        {
+            "method": "POST",
+            "path": "/descriptives/run",
             "name": "Descriptive Statistics",
-            "description": "Calculate mean, std, median, quartiles, skewness, kurtosis, and more.",
+            "description": "Count, mean, SD, quartiles, skewness and kurtosis of one sample.",
             "params": [
-                {
-                    "name": "data",
-                    "type": "array",
-                    "required": True,
-                    "desc": "Array of numbers",
-                },
-                {
-                    "name": "percentiles",
-                    "type": "array",
-                    "required": False,
-                    "desc": "Custom percentiles, e.g., [25, 50, 75]",
-                },
+                _p("data", "array", True, "Numbers: the sample"),
+                _p("statistics", "array", False, "Subset of statistics (default all)"),
             ],
         },
         {
             "method": "POST",
-            "path": "/stats/recommend/",
-            "name": "Test Recommendations",
-            "description": "Get recommendations for appropriate statistical tests based on data characteristics.",
-            "params": [
-                {
-                    "name": "n_groups",
-                    "type": "int",
-                    "required": False,
-                    "desc": "Number of groups (default: 2)",
-                },
-                {
-                    "name": "sample_sizes",
-                    "type": "array",
-                    "required": False,
-                    "desc": "List of sample sizes per group",
-                },
-                {
-                    "name": "outcome_type",
-                    "type": "string",
-                    "required": False,
-                    "desc": "continuous (default) or categorical",
-                },
-                {
-                    "name": "design",
-                    "type": "string",
-                    "required": False,
-                    "desc": "between (default) or within",
-                },
-                {
-                    "name": "paired",
-                    "type": "bool",
-                    "required": False,
-                    "desc": "Whether samples are paired",
-                },
-                {
-                    "name": "has_control_group",
-                    "type": "bool",
-                    "required": False,
-                    "desc": "Whether there is a control group",
-                },
-                {
-                    "name": "top_k",
-                    "type": "int",
-                    "required": False,
-                    "desc": "Number of recommendations (default: 3)",
-                },
-            ],
-        },
-        {
-            "method": "POST",
-            "path": "/stats/effect-size/",
+            "path": "/effect-sizes/run",
             "name": "Effect Size",
-            "description": "Calculate effect size: Cohen's d, eta-squared, epsilon-squared, Cliff's delta, probability of superiority.",
+            "description": "Effect size of data versus data2, with interpretation and 95% CI.",
             "params": [
-                {
-                    "name": "measure",
-                    "type": "string",
-                    "required": True,
-                    "desc": "cohens_d, eta_squared, epsilon_squared, cliffs_delta, prob_superiority",
-                },
-                {
-                    "name": "group1",
-                    "type": "array",
-                    "required": True,
-                    "desc": "First group data",
-                },
-                {
-                    "name": "group2",
-                    "type": "array",
-                    "required": False,
-                    "desc": "Second group data",
-                },
-                {
-                    "name": "groups",
-                    "type": "array",
-                    "required": False,
-                    "desc": "List of arrays for multi-group measures",
-                },
-                {
-                    "name": "paired",
-                    "type": "bool",
-                    "required": False,
-                    "desc": "Whether samples are paired (Cohen's d)",
-                },
+                _p("data", "array", True, "Numbers: the first group"),
+                _p("data2", "array", True, "Numbers: the second group"),
+                _p("measure", "string", False, "cohens_d (default), hedges_g, glass_delta, cliffs_delta"),
             ],
         },
         {
             "method": "POST",
-            "path": "/stats/posthoc/",
-            "name": "Post-hoc Tests",
-            "description": "Pairwise post-hoc comparisons after significant ANOVA or Kruskal-Wallis.",
-            "params": [
-                {
-                    "name": "method",
-                    "type": "string",
-                    "required": True,
-                    "desc": "tukey, games_howell, dunnett",
-                },
-                {
-                    "name": "groups",
-                    "type": "array",
-                    "required": True,
-                    "desc": "List of group arrays",
-                },
-                {
-                    "name": "group_names",
-                    "type": "array",
-                    "required": False,
-                    "desc": "Names for each group",
-                },
-                {
-                    "name": "alpha",
-                    "type": "float",
-                    "required": False,
-                    "desc": "Significance level (default: 0.05)",
-                },
-            ],
-        },
-        {
-            "method": "POST",
-            "path": "/stats/power/",
+            "path": "/power-analyses/run",
             "name": "Power Analysis",
-            "description": "Calculate statistical power or required sample size.",
+            "description": "Statistical power (given n) or the required sample size.",
             "params": [
-                {
-                    "name": "effect_size",
-                    "type": "float",
-                    "required": True,
-                    "desc": "Expected effect size (Cohen's d)",
-                },
-                {
-                    "name": "n",
-                    "type": "int",
-                    "required": False,
-                    "desc": "Sample size (provide to calculate power)",
-                },
-                {
-                    "name": "alpha",
-                    "type": "float",
-                    "required": False,
-                    "desc": "Significance level (default: 0.05)",
-                },
-                {
-                    "name": "power",
-                    "type": "float",
-                    "required": False,
-                    "desc": "Desired power (default: 0.8). Used to calculate required n",
-                },
-                {
-                    "name": "test_type",
-                    "type": "string",
-                    "required": False,
-                    "desc": "one-sample, two-sample (default), paired",
-                },
+                _p("effect_size", "number", True, "Cohen's d, f, r or w"),
+                _p("test_type", "string", False, "ttest (default), anova, correlation, chi2"),
+                _p("alpha", "number", False, "Significance level (default 0.05)"),
+                _p("power", "number", False, "Target power (default 0.8)"),
+                _p("n", "integer", False, "Sample size per group; omit to solve"),
             ],
         },
         {
             "method": "POST",
-            "path": "/stats/correct/",
+            "path": "/corrections/run",
             "name": "Multiple Comparison Correction",
-            "description": "Apply correction to p-values: Bonferroni, FDR (Benjamini-Hochberg), Holm, Sidak.",
+            "description": "Correct p-values (bonferroni, holm, sidak, fdr_bh, fdr_by).",
             "params": [
-                {
-                    "name": "method",
-                    "type": "string",
-                    "required": True,
-                    "desc": "bonferroni, fdr, holm, sidak",
-                },
-                {
-                    "name": "pvalues",
-                    "type": "array",
-                    "required": True,
-                    "desc": "Array of p-values",
-                },
-                {
-                    "name": "alpha",
-                    "type": "float",
-                    "required": False,
-                    "desc": "Significance level (default: 0.05)",
-                },
-            ],
-        },
-        {
-            "method": "GET",
-            "path": "/stats/flowchart/",
-            "name": "Decision Flowchart",
-            "description": "Statistical test decision tree as Mermaid diagram, JSON, or SVG.",
-            "params": [
-                {
-                    "name": "format",
-                    "type": "string",
-                    "required": False,
-                    "desc": "mermaid (default), json, svg",
-                },
+                _p("pvalues", "array", True, "Raw p-values in [0, 1]"),
+                _p("method", "string", False, "Correction (default fdr_bh)"),
+                _p("alpha", "number", False, "Significance level (default 0.05)"),
             ],
         },
     ],
 }
+
+# EOF

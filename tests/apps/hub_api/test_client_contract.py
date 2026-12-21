@@ -68,6 +68,8 @@ def test_every_input_the_client_sends_is_declared_by_the_server():
             names.add(op.id_param)
         if op.paginated:
             names |= {"limit", "cursor"}
+        if op.project_scoped:
+            names.add("project")
         return names
 
     # Act

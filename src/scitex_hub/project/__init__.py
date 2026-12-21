@@ -204,21 +204,44 @@ def project_delete(ref: str, *, call_fn=None) -> bool:
     return True
 
 
-def project_rename(slug: str, new_name: str) -> dict:
-    """Not available: the v1 API has no rename operation.
+def project_reset(ref: str, *, dry_run: bool = False, call_fn=None) -> dict:
+    """Return a project to its initial state (``hub.projects.reset``).
+
+    Files go back to the first commit as one new commit (history is kept),
+    untracked app outputs are deleted and the AI pane starts a new
+    conversation. Only on deployments with ``SCITEX_HUB_PROJECT_RESET_ENABLED``
+    (404 elsewhere); owner or staff. ``dry_run=True`` changes nothing and
+    returns what a reset would do (``confirm_text`` included).
+    """
+    call = _caller(call_fn)
+    project = project_get(ref, call_fn=call_fn)
+    if dry_run:
+        return call("hub.projects.reset", project=project["handle"], dry_run=True)
+    return call(
+        "hub.projects.reset", project=project["handle"], confirm=project["handle"]
+    )
+
+
+def project_rename(slug: str, new_name: str, *, call_fn=None) -> dict:
+    """Rename a project (``hub.projects.rename``), confirming with its handle.
+
+    The URL name, the Gitea repository and the project directory move
+    together (all or nothing) and the old URL redirects. Owner or staff.
+
+    Returns:
+        The renamed project (``handle``, ``web_url``, ``old_slug`` ...).
 
     Raises:
         ValueError: ``new_name`` is not a valid project name.
-        RuntimeError: always otherwise — rename on the project's Settings page.
     """
     _require_valid_name(new_name)
-    from .._config._url import hub_url
-
-    ref = slug.strip("/").replace("~", "/")
-    handle = ref if "/" in ref else f"<owner>/{ref}"
-    raise RuntimeError(
-        "renaming a project is not available through the API yet; rename it on "
-        f"its Settings page: {hub_url()}/{handle}/settings/"
+    call = _caller(call_fn)
+    project = project_get(slug, call_fn=call_fn)
+    return call(
+        "hub.projects.rename",
+        project_id=project["id"],
+        name=new_name,
+        confirm=project["handle"],
     )
 
 
@@ -231,6 +254,7 @@ __all__ = [
     "project_id",
     "project_list",
     "project_rename",
+    "project_reset",
     "project_update",
     "suggest_project_name",
     "validate_project_name",

@@ -163,6 +163,10 @@ class AssistantAction:
     #: The scitex.apis package and operation id an app operation runs ("" otherwise).
     package: str = ""
     operation: str = ""
+    #: How long the action may legitimately take (seconds); None = the Hub's
+    #: step limit. Longer waits are capped by
+    #: SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS (step_runner.step_limit).
+    timeout_seconds: int | None = None
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
@@ -204,14 +208,19 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     :mod:`.app_operations`): they already wrap whatever runs behind them
     (Writer, Live Paper), and users should meet the app's own steps, not its
     components (CEO, 2026-12-17). Elsewhere, the listed modules' actions. On
-    every page, the Hub's own project and file operations
-    (:mod:`.hub_operations`), exactly as hosted MCP serves them.
+    every page, the Hub's own operations, exactly as hosted MCP serves them
+    (:mod:`.hub_operations`). Deleting a file and resetting the project come
+    from :mod:`.project_operations` first (the first of a name wins): their
+    gates, and the user's Confirm that fills the reset's ``confirm``, are
+    theirs, and :mod:`.hub_operations` never offers them.
     """
     from .app_operations import operation_actions
     from .hub_operations import hub_actions
+    from .project_operations import project_actions
 
     found: dict[str, AssistantAction] = {}
     for action in [
+        *project_actions(ctx),
         *(operation_actions(ctx) or registered_actions()),
         *hub_actions(ctx),
     ]:

@@ -13,6 +13,7 @@ from apps.infra.llm_app.assistant.actions import (
     toolset_for,
 )
 from apps.infra.llm_app.assistant.availability import model_note, unavailable_event
+from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.fallback import Serving, serving_events
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
@@ -42,11 +43,13 @@ async def _chat_messages(
     from apps.infra.llm_app.page_context import log_system_text
 
     context = request_context(data)
+    # The user chose chat only: the text says so, whatever the destination.
+    can_act = (can_act or bool(actions)) and not await sync_to_async(chat_only)(user)
     # Off the event loop: an app's page context may read the database.
     system_prompt = await sync_to_async(_build_system_prompt)(
         context,
         user,
-        can_act=can_act or bool(actions),
+        can_act=can_act,
         # The answer follows the user's interface language; the app's own
         # steps (the tools) replace the page's declared actions in the guide.
         language=translation.get_language(),
@@ -164,9 +167,20 @@ async def _turn_events(request, data: dict, entry):
             entry, note = item.entry, item.note
         else:
             yield item
+    if entry is None:
+        # Down past its window, no fallback: one plain line, nothing sent out.
+        yield {"type": "chunk", "text": note}
+        return
     ctx = await sync_to_async(_action_context)(request, request_context(data))
-    # Every tool a gate leaves out is reported to the model and the user.
-    actions, unavailable = await sync_to_async(toolset_for)(ctx, tools=entry.tools)
+    if await sync_to_async(chat_only)(request.user):
+        # The user chose chat only: nothing is offered, and nothing is
+        # reported missing (the user knows why).
+        actions, unavailable = [], ()
+    else:
+        # Every tool a gate leaves out is reported to the model and the user.
+        actions, unavailable = await sync_to_async(toolset_for)(
+            ctx, tools=entry.tools
+        )
     confirmed = None
     if actions and data.get("confirm_token"):
         confirmed = await sync_to_async(_confirmed_call)(

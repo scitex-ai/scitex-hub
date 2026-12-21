@@ -1,8 +1,9 @@
 """What a chat request sends to the model: system text, prior turns, the message.
 
 The agent panel (a ``ctx_path`` in the request context) gets the short page
-guide of ``page_context.guide_prompt``; every other chat the full prompt with
-skills and tool groups. The views in ``chat.py`` assemble the list.
+guide of ``page_context.guide_prompt``; an app that provides its own text
+gets it (``assistant.app_prompt``); every other chat the full prompt with skills and tool groups. The views in
+``chat.py`` / ``chat_managed.py`` assemble the list.
 """
 
 #: Prior turns of the conversation sent back with a new message (agent panel).
@@ -71,7 +72,15 @@ def _build_system_prompt(
     patterns, and MCP tool groups — matching the depth that terminal agents
     receive via SKILL.md.
     """
+    from apps.infra.llm_app.assistant.app_prompt import app_prompt
     from apps.infra.llm_app.page_context import guide_prompt
+
+    # An app that provides its own assistant text (manifest
+    # "assistant_prompt") gets it instead of the generic guide (sync: the
+    # provider may read the DB and project files).
+    own = app_prompt(context, user, language=language, can_act=can_act)
+    if own:
+        return own
 
     guide = guide_prompt(
         context, can_act=can_act, language=language, tools_listed=tools_listed
@@ -84,11 +93,17 @@ def _build_system_prompt(
 
     base_prompt = export_chat_prompt()
 
-    # Append project file guidance — tool list is auto-discovered from MCP
-    base_prompt += (
-        "When working with project files use the project_* tools. "
-        "Always pass the exact root_path shown in this prompt.\n"
-    )
+    if can_act:
+        # Project file guidance; the tool list is auto-discovered from MCP.
+        base_prompt += (
+            "When working with project files use the project_* tools. "
+            "Always pass the exact root_path shown in this prompt.\n"
+        )
+    else:
+        # No tools this turn (chat only, or a destination without tools).
+        from apps.infra.llm_app.page_context import NO_ACT_RULE
+
+        base_prompt += NO_ACT_RULE + "\n"
 
     if context.get("project"):
         base_prompt += f"\nCurrent project: {context['project']}"
@@ -149,7 +164,7 @@ def _derive_app_name(context: dict) -> str:
 
     from apps.infra.llm_app.skills import get_skill_for_page
 
-    page = context.get("page", "")
+    page = context.get("page", "") or context.get("ctx_path", "")
     if isinstance(page, str) and page:
         segments = page.partition("?")[0].split("/", 3)
         if len(segments) >= 3 and segments[:2] == ["", "apps"]:

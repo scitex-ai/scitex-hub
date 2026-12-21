@@ -129,7 +129,18 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 | `SCITEX_HUB_ASSISTANT_CONFIRM_VERBS` | Verbs that run only after the user confirms; empty = delete, remove, purge, clean, archive, revoke, reset, restore, rollback, uninstall. |
 | `SCITEX_HUB_ASSISTANT_MAX_STEPS` | Actions one turn may run (default 8). |
 | `SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS` | Wait for one action (default 120). |
+| `SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS` | Longest wait an action may declare (default 600). |
 | `SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS` | Whole turn (default 600). |
+
+* **Long operations.** An operation declares how long it may take through
+  its scitex-sdk `ApiOperation(compute_cost=...)`: `light` (the default)
+  waits the step limit, `standard` 300 s, `heavy` the Hub's longest
+  (`SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS`). A Hub action sets
+  `AssistantAction(timeout_seconds=...)`. A step still working when the
+  wait ends is `running`, never `failed`: the pane shows 「まだ処理中です（N
+  秒経過）。終わったら結果を表示します」, the model is told not to run it
+  again, and the logged `AssistantStep` gets the real outcome when the
+  worker finishes.
 
 * **Tools.** The SDK's MCP tool name, description and input schema
   (`seri_survey_runs_run`, ...). `project` is not in the schema: the Hub
@@ -139,8 +150,8 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   request's session: the Hub's caller hook, project authorization, CSRF,
   scopes, rate limits, idempotency (a key derived from the chat request's) and
   metering are exactly the REST endpoint's.
-* **Steps in the pane.** `tool_end` carries `status` (ok, failed, timeout,
-  refused, needs_confirmation), `duration_ms` and `url` when the result's
+* **Steps in the pane.** `tool_end` carries `status` (ok, failed, running,
+  refused, needs_confirmation), `note` for a running step, `duration_ms` and `url` when the result's
   `data.url` is a same-site `/apps/` page; the pane marks the step and links
   the result.
 * **Confirmation.** A confirm verb is not run: the stream sends `confirm`
@@ -226,7 +237,27 @@ default `hub.projects.*,hub.files.*`, so `hub.projects.validate`, the project
 check, is reachable). The dock's tokens, passwords, users and spend caps are
 never offered unless listed. Each call runs the dock's REST view as the user;
 deletes and the dock's `update` (it replaces a file's content or a project's
-visibility) wait for the user's Confirm.
+visibility) wait for the user's Confirm. `hub.files.delete` and `hub.projects.reset` are never offered from here: they come from `assistant/project_operations.py`, below, with its gates and the reset's confirmation.
+
+### Deleting a file and resetting the project
+
+With a selected project, the pane also offers two `hub` dock operations on
+any page, app pages included (`assistant/project_operations.py`). Both are
+destructive, so the user confirms in the pane before they run:
+
+| Tool | Operation | Offered when |
+|---|---|---|
+| `hub_files_delete` | `DELETE /api/v1/hub/files/{file_id}` | the user can edit the project |
+| `hub_projects_reset` | `POST /api/v1/hub/projects/reset` | `SCITEX_HUB_PROJECT_RESET_ENABLED` is on and the user is the owner (or staff who can edit) |
+
+`hub.projects.reset` (「初期状態に戻す」, a development aid, default off) puts
+the project's files back to its first commit as one new commit
+`Reset to initial state` (history kept), deletes untracked files (app outputs
+under `.scitex/<app>/`; `.scitex/clew/project-id` and the Scholar library link
+are kept), and archives the AI conversations about the project. It needs
+`confirm` naming the project; `dry_run: true` lists what would change, with
+`confirm_text` in the caller's language. Switched off it answers 404.
+Code: `apps/infra/project_app/services/project_reset.py`.
 
 ## 4. Where the code is
 

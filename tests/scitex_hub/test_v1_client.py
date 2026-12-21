@@ -151,6 +151,56 @@ def test_delete_confirms_with_the_handle_on_the_item_path(stub_hub_with_key):
     )
 
 
+def test_rename_posts_the_new_name_and_confirms_with_the_handle(stub_hub_with_key):
+    # Arrange
+    from scitex_hub.project import project_rename
+
+    # Act
+    renamed = project_rename("p1", "p1-new")
+
+    # Assert
+    sent = stub_hub_with_key.requests[-1]
+    assert (renamed, sent["method"], sent["path"], sent["body"]) == (
+        {"handle": "alice/p1-new"},
+        "POST",
+        "/api/v1/hub/projects/alice~p1/rename",
+        {"name": "p1-new", "confirm": "alice/p1"},
+    )
+
+
+def test_reset_names_the_project_and_confirms_with_its_handle(stub_hub_with_key):
+    # Arrange
+    from scitex_hub.project import project_reset
+
+    # Act
+    plan = project_reset("p1", dry_run=True)
+    project_reset("p1")
+
+    # Assert
+    dry, real = [
+        r
+        for r in stub_hub_with_key.requests
+        if r["path"] == "/api/v1/hub/projects/reset"
+    ]
+    assert (
+        plan,
+        (dry["method"], dry["path"], dry["body"]),
+        (real["method"], real["path"], real["body"]),
+    ) == (
+        {"dry_run": True},
+        (
+            "POST",
+            "/api/v1/hub/projects/reset",
+            {"project": "alice/p1", "dry_run": True},
+        ),
+        (
+            "POST",
+            "/api/v1/hub/projects/reset",
+            {"project": "alice/p1", "confirm": "alice/p1"},
+        ),
+    )
+
+
 def test_a_bare_slug_is_resolved_with_the_callers_username(stub_hub_with_key):
     # Arrange
     from scitex_hub.project import project_get
@@ -179,7 +229,9 @@ def test_no_key_raises_the_servers_401_problem(stub_hub):
     exc = _raised(project_list)
 
     # Assert
-    assert str(exc).startswith("HTTP 401 api.unauthenticated: a valid token is required.")
+    assert str(exc).startswith(
+        "HTTP 401 api.unauthenticated: a valid token is required."
+    )
 
 
 def test_the_problem_link_is_made_absolute(stub_hub):
@@ -198,7 +250,7 @@ def test_an_operation_not_declared_is_refused(stub_hub):
     from scitex_hub import _v1
 
     # Act
-    exc = _raised(_v1.call, "hub.projects.rename", project_id="alice~p1")
+    exc = _raised(_v1.call, "hub.projects.archive", project_id="alice~p1")
 
     # Assert
     assert isinstance(exc, ValueError)
@@ -209,7 +261,7 @@ def test_an_operation_not_declared_sends_no_request(stub_hub):
     from scitex_hub import _v1
 
     # Act
-    _raised(_v1.call, "hub.projects.rename", project_id="alice~p1")
+    _raised(_v1.call, "hub.projects.archive", project_id="alice~p1")
 
     # Assert
     assert stub_hub.requests == []

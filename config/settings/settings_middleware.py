@@ -80,6 +80,10 @@ MIDDLEWARE = [
     # self-reloading "Preparing your project" page instead of a half-made
     # workspace. After Authentication (needs the final request.user).
     "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
+    # A renamed project's old URL (/<owner>/<old-slug>/...) redirects to its
+    # current one instead of 404, for viewers who may see it. Looks only at
+    # 404 answers. After Authentication (can_view needs request.user).
+    "apps.infra.project_app.middleware_slug_redirect.ProjectSlugRedirectMiddleware",
     # Desktop 90% content frame for leaf apps that render scitex-ui's own shell.
     "apps.infra.workspace_app.middleware_site_content_frame.SiteContentFrameMiddleware",
     # Per-app visibility: a restricted app (its manifest, or an admin-set

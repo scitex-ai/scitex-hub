@@ -8,11 +8,16 @@ Events are the chat stream's own (``chunk``, ``tool_start``, ``tool_end``,
 * ``confirm`` - a destructive action the model asked for, NOT run: the pane
   shows a Confirm button that sends the next message with its ``token``.
 
-``tool_end`` carries the step's ``status`` (ok, failed, timeout,
+``tool_end`` carries the step's ``status`` (ok, failed, running,
 needs_confirmation), ``duration_ms`` and, when the result has a page, ``url``.
+A step still working when the pane stops waiting is ``running``, never
+``failed``: its ``note`` says so in the user's language, the model is told not
+to run it again, and its logged step gets the real outcome once it finishes.
 Every model round and action is logged as a ``models.AssistantStep`` (time,
 provider usage), and a turn is bounded by ``SCITEX_HUB_ASSISTANT_MAX_STEPS``
-actions, ``SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS`` per action and
+actions, ``SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS`` per action (longer for
+an action that declares ``timeout_seconds``, up to
+``SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS``) and
 ``SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS`` for the whole turn.
 """
 
@@ -27,7 +32,6 @@ from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
-from django.db import close_old_connections
 
 from . import transport
 from .actions import (
@@ -35,7 +39,6 @@ from .actions import (
     ActionResult,
     AssistantAction,
     is_safe_open_url,
-    run_action,
 )
 from .destinations import AssistantDestination
 from .errors import error_event, waiting_event
@@ -44,6 +47,14 @@ from .step_events import (  # noqa: F401  (re-exported)
     _start_event,
     _step_events,
     returned_urls,
+)
+from .step_runner import (  # noqa: F401  (re-exported)
+    DEFAULT_STEP_MAX_TIMEOUT_SECONDS,
+    DEFAULT_STEP_TIMEOUT_SECONDS,
+    StepRun,
+    status_of,
+    step_limit,
+    still_running,
 )
 from .turn_texts import (  # noqa: F401  (re-exported)
     ACTION_RULES,
@@ -59,7 +70,6 @@ logger = logging.getLogger(__name__)
 
 #: Actions one turn may run, its per-action and whole-turn time limits.
 DEFAULT_MAX_STEPS = 8
-DEFAULT_STEP_TIMEOUT_SECONDS = 120
 DEFAULT_TURN_TIMEOUT_SECONDS = 600
 
 
@@ -91,19 +101,14 @@ def reply_budget() -> int:
     return value if value > 0 else DEFAULT_MAX_REPLY_TOKENS
 
 
-def _run_in_worker(action, ctx, arguments) -> ActionResult:
-    try:
-        return run_action(action, ctx, arguments)
-    finally:
-        close_old_connections()
-
-
-def _record(ctx: ActionContext, entry, **fields) -> None:
-    """Log one step (models.AssistantStep); a logging failure never fails the turn."""
+def _record(ctx: ActionContext, entry, **fields):
+    """Log one step (models.AssistantStep) and return it; a logging failure
+    never fails the turn (None)."""
     from apps.infra.llm_app.models import AssistantStep
 
+    step = None
     try:
-        AssistantStep.objects.create(
+        step = AssistantStep.objects.create(
             user=ctx.user,
             turn_id=ctx.turn_id,
             project_ref=ctx.project_ref,
@@ -121,6 +126,7 @@ def _record(ctx: ActionContext, entry, **fields) -> None:
         fields.get("status"),
         fields.get("duration_ms"),
     )
+    return step
 
 
 async def _complete(
@@ -252,29 +258,26 @@ def _arguments(call: dict) -> object:
         return None
 
 
-async def _run_step(action, ctx, entry, arguments) -> tuple[ActionResult, str, int]:
-    """Run one action within the step time limit; log it."""
-    limit = _limit(
-        "SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS", DEFAULT_STEP_TIMEOUT_SECONDS
-    )
-    started = time.monotonic()
-    try:
-        result = await asyncio.wait_for(
-            sync_to_async(_run_in_worker, thread_sensitive=False)(
-                action, ctx, arguments
-            ),
-            timeout=limit,
-        )
-        status = "ok" if result.ok else "failed"
-    except asyncio.TimeoutError:
-        # The worker thread cannot be killed; the pane stops waiting for it.
-        result = ActionResult(
-            {"ok": False, "error": f"The step did not finish within {limit} s."}
-        )
-        status = "timeout"
-    elapsed = int((time.monotonic() - started) * 1000)
+async def _run_step(
+    action, ctx, entry, arguments, language: str | None = None
+) -> tuple[ActionResult, str, int]:
+    """Run one action within its time limit (step_runner.step_limit); log it.
+
+    A step still working at the limit is ``running``, not failed: the pane
+    stops waiting, and the worker writes its real outcome to the log entry.
+    """
+    limit = step_limit(action)
+    run = StepRun(action, ctx, arguments)
+    worker = asyncio.ensure_future(sync_to_async(run.work, thread_sensitive=False)())
+    done, _pending = await asyncio.wait({worker}, timeout=limit)
+    if worker in done:
+        result = worker.result()
+        status = status_of(result)
+    else:
+        result, status = still_running(limit, language), "running"
+    elapsed = int((time.monotonic() - run.started) * 1000)
     link = result.link_url if is_safe_open_url(result.link_url) else ""
-    await sync_to_async(_record)(
+    logged = await sync_to_async(_record)(
         ctx,
         entry,
         kind="action",
@@ -285,6 +288,8 @@ async def _run_step(action, ctx, entry, arguments) -> tuple[ActionResult, str, i
         arguments=arguments if isinstance(arguments, dict) else {},
         result_url=link[:500],
     )
+    if status == "running":
+        await sync_to_async(run.gave_up)(logged)
     return result, status, elapsed
 
 
@@ -340,7 +345,9 @@ async def assistant_events(
         if confirmed is not None:
             action, arguments = confirmed
             yield _start_event(action.title, action)
-            result, status, elapsed = await _run_step(action, ctx, entry, arguments)
+            result, status, elapsed = await _run_step(
+                action, ctx, entry, arguments, language
+            )
             steps += 1
             for event in _step_events(
                 action.title, result, status, elapsed, action, ctx
@@ -434,7 +441,7 @@ async def assistant_events(
                     status, elapsed = "needs_confirmation", 0
                 else:
                     result, status, elapsed = await _run_step(
-                        action, ctx, entry, arguments
+                        action, ctx, entry, arguments, language
                     )
                     steps += 1
                 for event in _step_events(label, result, status, elapsed, action, ctx):

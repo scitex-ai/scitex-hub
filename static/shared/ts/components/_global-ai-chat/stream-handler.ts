@@ -193,6 +193,7 @@ export async function processStream(
             String(event.name),
             event.status,
             event.duration_ms as number | undefined,
+            typeof event.note === "string" ? event.note : undefined,
           );
         }
         // A composite operation's own sub-steps, under the step's tag.

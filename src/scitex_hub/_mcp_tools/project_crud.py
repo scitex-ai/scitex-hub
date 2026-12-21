@@ -114,7 +114,7 @@ def register_project_crud_tools(mcp) -> None:
 
     @mcp.tool()
     async def project_rename(slug: str, new_name: str) -> str:
-        """Use when the user asks to rename a SciTeX Hub project; replaces `scitex-hub project rename`. Renaming is not in the API yet: the answer says where to rename it on the web.
+        """Use when the user asks to rename a SciTeX Hub project; replaces `scitex-hub project rename`. Renames its URL, Git repository and folder together; the old URL redirects (owner or staff).
 
         Args:
             slug: Current project slug (or owner/slug).

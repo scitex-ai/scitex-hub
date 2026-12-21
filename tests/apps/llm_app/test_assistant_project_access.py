@@ -354,3 +354,43 @@ def test_the_user_sentence_is_in_japanese_for_a_japanese_user():
         "プロジェクトが選択されていないため、AI は次を使えません: ファイル一覧。"
         "使うにはプロジェクトを選択してください。"
     )
+
+
+# Deleting a file and resetting the project come from project_operations.py
+# only: the generic Hub list (hub_operations.py, ``hub.projects.*``) never
+# offers them, so its gates and the reset's confirmation cannot be skipped.
+RESET = "hub_projects_reset"
+
+
+def _offered(user, project):
+    from apps.infra.llm_app.assistant.actions import ActionContext, actions_for
+
+    ctx = ActionContext(request=None, user=user, project=project, page="/project/")
+    return {a.name: a for a in actions_for(ctx)}
+
+
+@pytest.mark.django_db
+@override_settings(SCITEX_HUB_PROJECT_RESET_ENABLED=True)
+def test_a_collaborator_who_may_not_reset_is_not_offered_the_reset(tmp_path):
+    # Arrange: a writer may edit the owner's project but not reset it.
+    _owner, project, _root = _user_project(tmp_path, "rs-owner")
+    writer = _member(project, "rs-writer", "write")
+
+    # Act
+    offered = _offered(writer, project)
+
+    # Assert
+    assert RESET not in offered
+
+
+@pytest.mark.django_db
+@override_settings(SCITEX_HUB_PROJECT_RESET_ENABLED=True)
+def test_the_owners_reset_waits_for_the_users_confirm(tmp_path):
+    # Arrange
+    owner, project, _root = _user_project(tmp_path, "rs-self")
+
+    # Act
+    reset = _offered(owner, project)[RESET]
+
+    # Assert: project_operations' action (it fills ``confirm`` itself), confirmed.
+    assert (reset.destructive, reset.parameters["properties"]) == (True, {})

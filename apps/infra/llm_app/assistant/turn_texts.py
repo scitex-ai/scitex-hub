@@ -37,7 +37,9 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
     # The Hub's own project operations (project_operations.py) sit beside any
     # page's actions; they do not make an app page a several-app page.
     page_own = [a for a in actions if a.package != "hub"]
-    one_app = len({a.app for a in page_own}) == 1 and any(a.operation for a in page_own)
+    one_app = len({a.app for a in page_own}) == 1 and any(
+        a.operation for a in page_own
+    )
 
     def line(a: AssistantAction) -> str:
         # On an app page: the app's own plain step names, not "<App>: ...".

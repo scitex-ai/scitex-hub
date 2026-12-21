@@ -78,7 +78,6 @@ api/me/	public	3
 api/me/token/	public	4-6
 api/me/token/<int:token_id>/	public	4-6
 api/me/tokens/	public	4-6
-api/plot/	public	67
 api/project/check-name/	public	14
 api/project/create/	public	9-10
 api/project/list/	public	9-10
@@ -92,15 +91,6 @@ api/server-metrics/export/	internal	44
 api/server-metrics/history/	internal	44
 api/server-metrics/series/	internal	44
 api/server-status/	internal	44
-api/stats/calculate/	public	59-67
-api/stats/correct/	public	59-67
-api/stats/describe/	public	59-67
-api/stats/effect-size/	public	59-67
-api/stats/flowchart/	public	59-67
-api/stats/plot/	public	59-67
-api/stats/posthoc/	public	59-67
-api/stats/power/	public	59-67
-api/stats/recommend/	public	59-67
 api/status/	internal	44
 api/users/search/	public	39
 api/v1/scholar/info/	public	58

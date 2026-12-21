@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import socket
 import threading
+import time
 from uuid import uuid4
 
 import paramiko
@@ -25,13 +26,20 @@ from apps.infra.workspace_app.management.commands.run_ssh_gateway import (
 )
 from apps.infra.workspace_app.services.ssh_gateway import (
     GatewayThrottle,
+    SSHGateway,
     ThrottleConfig,
+)
+from apps.infra.workspace_app.services.ssh_gateway.client_handler import (
+    CHANNEL_TIMEOUT_SECONDS,
+    _accept_channel,
 )
 
 pytestmark = [pytest.mark.security]
 
 PASSWORD = "Correct-horse-1!"  # pragma: allowlist secret
 BRIDGE_URL = "/apps/workspace/ssh-bridge/authorize/"
+# Generous for a loaded CI worker; a ban normally lands within milliseconds.
+BAN_WAIT_SECONDS = 15
 
 
 class Gateway:
@@ -39,7 +47,7 @@ class Gateway:
 
     def __init__(self, throttle: GatewayThrottle):
         self.throttle = throttle
-        self.host_key = paramiko.RSAKey.generate(2048)
+        self.host_key = paramiko.RSAKey.generate(2_048)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.listen(16)
@@ -179,16 +187,22 @@ def test_server_advertises_publickey_only(gateway, user_with_key):
     assert allowed == ["publickey"]
 
 
-def _fail_until_banned(gateway, username, attempts=3):
+def _fail_until_source_banned(gateway, username, source="127.0.0.1", attempts=3):
+    """Fail ``attempts`` logins, then wait for the *address* ban to land.
+
+    Each failure is counted by the gateway's server thread when its side of
+    the connection ends, after the client has already returned, so the ban is
+    observed by polling the exact state the caller asserts on (the address,
+    not the username), within a bound that fails loudly instead of returning.
+    """
     for _ in range(attempts):
         _try_key(gateway, username, _other_key())
-    # The failure is counted when the server side of the connection ends.
-    import time
-
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        if gateway.throttle.username_banned(username):
-            return
+    deadline = time.monotonic() + BAN_WAIT_SECONDS
+    while not gateway.throttle.source_banned(source):
+        if time.monotonic() >= deadline:
+            pytest.fail(
+                f"{source} not banned {BAN_WAIT_SECONDS}s after {attempts} failures"
+            )
         time.sleep(0.05)
 
 
@@ -240,11 +254,50 @@ def test_a_banned_username_still_refuses_other_keys(gateway_with_banned_username
 def test_repeated_failures_ban_the_source_address(gateway, user_with_key):
     # Arrange
     user, _key = user_with_key
-    _fail_until_banned(gateway, user.username)
+    _fail_until_source_banned(gateway, user.username)
     # Act
     admitted, reason = gateway.throttle.admit("127.0.0.1")
     # Assert
     assert reason == "banned"
+
+
+@pytest.fixture
+def server_transport_after_client_left():
+    """A server transport whose client finished the handshake and hung up.
+
+    That is the state the gateway's server thread can find when the scheduler
+    runs it late: paramiko already sent its one "transport stopped" wake-up
+    before anyone was waiting in ``accept``.
+    """
+    server_sock, client_sock = socket.socketpair()
+    server = paramiko.Transport(server_sock)
+    server.add_server_key(paramiko.RSAKey.generate(2_048))
+    started = threading.Thread(
+        target=server.start_server, kwargs={"server": SSHGateway()}, daemon=True
+    )
+    started.start()
+    client = paramiko.Transport(client_sock)
+    client.start_client(timeout=10)
+    started.join(10)
+    client.close()
+    deadline = time.monotonic() + 10
+    while server.is_active() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    yield server
+    server.close()
+
+
+def test_channel_wait_ends_promptly_after_the_client_left(
+    server_transport_after_client_left,
+):
+    # Arrange
+    transport = server_transport_after_client_left
+    start = time.monotonic()
+    # Act
+    _accept_channel(transport, CHANNEL_TIMEOUT_SECONDS)
+    elapsed = time.monotonic() - start
+    # Assert
+    assert elapsed < CHANNEL_TIMEOUT_SECONDS / 4
 
 
 @pytest.fixture

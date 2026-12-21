@@ -297,7 +297,7 @@ def project_delete(ref, dry_run, yes):
 @click.argument("new_name")
 @mutating_flags()
 def project_rename(slug, new_name, dry_run, yes):
-    """Rename a project (not in the API yet: points to the Settings page).
+    """Rename a project: its URL, Git repository and folder (old URL redirects).
 
     \b
     Example:
@@ -312,9 +312,10 @@ def project_rename(slug, new_name, dry_run, yes):
     from scitex_hub.project import project_rename as _rename
 
     try:
-        _rename(slug, new_name)
+        renamed = _rename(slug, new_name)
     except (RuntimeError, ValueError) as e:
         _fail(e)
+    console.success(f"[green]Renamed project: {slug} -> {renamed['handle']}[/green]")
 
 
 # EOF
