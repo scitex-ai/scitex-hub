@@ -74,21 +74,33 @@ COMPILATION_JOBS = {}
 CONTAINER_PROJECT_ROOT = "/workspace"
 
 
-def _resolve_project_dir(project, user):
-    """Resolve the host filesystem path of a writer project directory."""
+def _resolve_project_dir(project):
+    """The host folder of ``project``: its OWN folder, never the requester's.
+
+    A collaborator with edit rights compiles the owner's project. This used
+    to look under the REQUESTING user's folder, so a collaborator got
+    "Project directory not found", or compiled their own project that
+    happened to share the slug. The Hub's one answer to "where is this
+    project on this host" is :func:`project_root` (owner- or org-based);
+    the ``MEDIA_ROOT`` layout stays as a fallback, keyed on the owner too.
+    """
     from django.conf import settings
 
-    # Standard layout: data/users/<username>/proj/<slug>/
-    base = Path(settings.BASE_DIR) / "data" / "users" / user.username / "proj"
-    candidate = base / project.slug
-    if candidate.is_dir():
-        return candidate
+    from apps.infra.project_app.services.file_changes import project_root
 
-    # Fallback: check MEDIA_ROOT / users / user_id
-    media_base = Path(settings.MEDIA_ROOT) / "users" / str(user.id)
-    candidate2 = media_base / "proj" / project.slug
-    if candidate2.is_dir():
-        return candidate2
+    root = project_root(project)
+    if root is not None and root.is_dir():
+        return root
+
+    legacy = (
+        Path(settings.MEDIA_ROOT)
+        / "users"
+        / str(project.owner_id)
+        / "proj"
+        / project.slug
+    )
+    if legacy.is_dir():
+        return legacy
 
     return None
 
@@ -251,9 +263,24 @@ def locate_compiled_pdf(project_dir):
 
 
 def run_compilation_async(
-    job_id, project_id, doc_type, timeout, user_id, comp_options=None
+    job_id,
+    project_id,
+    doc_type,
+    timeout,
+    user_id,
+    comp_options=None,
+    *,
+    runner=run_in_user_allocation,
 ):
-    """Run compilation in background thread — inside Apptainer sandbox."""
+    """Run compilation in background thread — inside Apptainer sandbox.
+
+    The project is compiled in its own folder (:func:`_resolve_project_dir`).
+    Only an own project is in the user's home, which the allocation's
+    instance mounts; a collaborator's runs with ``attach=False``, i.e. the
+    local ``apptainer exec`` that binds the project at
+    :data:`CONTAINER_PROJECT_ROOT`. ``runner`` has
+    ``run_in_user_allocation``'s signature (replaceable in tests).
+    """
     try:
         from django.contrib.auth import get_user_model
 
@@ -266,10 +293,10 @@ def run_compilation_async(
         comp_options = comp_options or {}
 
         # Resolve host project directory
-        project_dir = _resolve_project_dir(project, user)
+        project_dir = _resolve_project_dir(project)
         if not project_dir or not project_dir.is_dir():
             raise FileNotFoundError(
-                f"Project directory not found for {user.username}/{project.slug}"
+                f"Project directory not found for {project.owner.username}/{project.slug}"
             )
 
         # Callbacks
@@ -284,12 +311,13 @@ def run_compilation_async(
 
         inner_cmd = build_inner_cmd(project_dir, doc_type, comp_options)
 
-        result = run_in_user_allocation(
+        result = runner(
             username=user.username,
             inner_cmd=inner_cmd,
             project_dir=project_dir,
             timeout=timeout,
             log_callback=on_log,
+            attach=project.owner_id == user.id,
         )
 
         logger.info("[CompileFullAPI %s] Result: success=%s", job_id, result["success"])
