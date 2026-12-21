@@ -1,9 +1,10 @@
 """Which SciTeX tools the user's container has: listed once per image.
 
 ``list`` builds the SciTeX MCP server in a container, which takes seconds, so
-its answer is kept in Django's cache keyed by the shared image's version
-(:func:`image_version`) for :data:`CATALOGUE_TTL_SECONDS`: the tools change
-only with the image. A turn never waits for it. While the cache is empty the
+its answer is kept in Django's cache keyed by the image's version for
+:data:`CATALOGUE_TTL_SECONDS`: the tools change only with the image. For a
+project that is the image it runs on (:func:`project_version`, its pinned
+version); without one, the shared image's (:func:`image_version`). A turn never waits for it. While the cache is empty the
 pane offers no container tools and :func:`request_refresh` lists them in a
 daemon thread (the pane's own background mechanism: ``step_runner`` runs
 every step in a thread the same way; no task queue worker needs apptainer).
@@ -67,6 +68,24 @@ def image_version() -> str:
     return current_image().get("version") or "unversioned"
 
 
+def project_version(username: str, project_dir: Path) -> str:
+    """The cache key of the image the project runs on (its pinned version)."""
+    return _image_of(username, project_dir).get("id") or "unversioned"
+
+
+def _image_of(username: str, project_dir: Path) -> dict:
+    from apps.infra.project_app.services.agent_environment import project_image
+
+    return project_image(Path(project_dir), username=username)
+
+
+def image_label(image: dict) -> str:
+    """``<id> (pinned)``: shown with each container tool's result."""
+    from apps.infra.project_app.services.agent_environment import image_label as label
+
+    return label(image)
+
+
 def _key(version: str) -> str:
     return f"assistant:container-tools:{version}"
 
@@ -118,19 +137,28 @@ def refresh_catalogue(
     runner: Callable | None = None,
     timeout: int | None = None,
 ) -> int:
-    """Run ``list`` in the user's container and keep it; returns the count."""
+    """Run ``list`` in the project's image and keep it under that image's
+    version (``agent_environment.project_image``); returns the count."""
+    from apps.workspace.console_app.services.apptainer_runner import allocation_runs
+
     from .container_operations import default_runner, timeout_seconds
 
     timeout = timeout or timeout_seconds()
+    image = _image_of(username, project_dir)
     result = (runner or default_runner())(
-        username, list_command(timeout), Path(project_dir), timeout=timeout
+        username,
+        list_command(timeout),
+        Path(project_dir),
+        timeout=timeout,
+        attach=allocation_runs(image["path"]),
+        container_path=image["path"],
     )
-    return store_catalogue(image_version(), listed_tools(result))
+    return store_catalogue(image.get("id") or "unversioned", listed_tools(result))
 
 
 def request_refresh(username: str, project_dir: Path) -> bool:
     """Start one :func:`refresh_catalogue` in a daemon thread (False: one runs)."""
-    lock = f"{_key(image_version())}:refreshing"
+    lock = f"{_key(project_version(username, project_dir))}:refreshing"
     if not cache.add(lock, 1, timeout=REFRESH_LOCK_SECONDS):
         return False
 

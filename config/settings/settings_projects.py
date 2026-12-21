@@ -14,3 +14,12 @@ from config._env import getenv_with_legacy_alias as _getenv_alias
 SCITEX_HUB_PROJECT_RESET_ENABLED = (
     _getenv_alias("SCITEX_HUB_PROJECT_RESET_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
+
+# ── Which official Apptainer image a project runs on ────────────────────
+# Operator, 2026-12-22: every official image version is kept, never
+# overwritten, and a project runs on the version that was latest when it was
+# created (recorded in <project>/.scitex/agent/tools.yaml). This folder holds
+# those versions, each a sandbox directory or a <version>.sif. Empty: the
+# folder the shared image (SINGULARITY_IMAGE_PATH, e.g. current-sandbox)
+# resolves into. See apps/infra/project_app/services/agent_environment.py.
+SCITEX_HUB_IMAGE_VERSIONS_DIR = _getenv_alias("SCITEX_HUB_IMAGE_VERSIONS_DIR", "") or ""

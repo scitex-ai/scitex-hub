@@ -59,12 +59,14 @@ class Recorder:
         log_callback=None,
         *,
         attach=True,
+        container_path=None,
     ):
         jobs = self.jobs if attach else []
         argv = resolve_inner_cmd(username, inner_cmd, project_dir, jobs)
         self.calls.append(
             {"username": username, "inner_cmd": argv,
-             "project_dir": project_dir, "attach": attach}
+             "project_dir": project_dir, "attach": attach,
+             "container_path": container_path}
         )  # fmt: skip
         return {"success": False, "returncode": 1, "stdout": "", "stderr": ""}
 

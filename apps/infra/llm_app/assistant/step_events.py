@@ -32,6 +32,8 @@ def returned_urls(data, found: list | None = None) -> list[str]:
 MAX_SUBSTEPS = 20
 MAX_SUBSTEP_LABEL = 80
 SUBSTEP_STATUSES = ("ok", "failed", "skipped", "timeout", "running")
+#: Characters of the image label a container tool reports (``tool_end.image``).
+MAX_IMAGE_LABEL = 120
 
 
 #: Where an operation's own body sits in a step result: an app operation's
@@ -101,6 +103,10 @@ def _step_events(
     # language, in place of its status (step_runner.still_running).
     if status == "running" and isinstance(result.data.get("note"), str):
         end["note"] = result.data["note"]
+    # The image a container tool ran on, "<id> (pinned)": shown on the tag.
+    image = result.data.get("image")
+    if isinstance(image, str) and image:
+        end["image"] = image[:MAX_IMAGE_LABEL]
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
     # The addresses the step really returned: the only foreign links the

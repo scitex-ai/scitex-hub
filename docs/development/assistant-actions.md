@@ -391,10 +391,38 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"figrecipe": ["figrecipe_*", "plt_*"], "*": []}
   covers `figrecipe_*`.
 - The page's app needs patterns in `APP_TOOLS`; with none it offers no
   container tool.
-- The tool list is `list` run in a container, cached per image version
+- The tool list is `list` run in a container, cached per image version: the
+  selected project's image (below), else the shared one
   (`agent_environment.current_image`). While it is empty the pane offers no
-  container tool and lists them in a background thread; or fill it with
-  `python manage.py refresh_container_tools` (uses the Hub's own scitex).
+  container tool and lists them in the project's image in a background
+  thread; or fill it with `python manage.py refresh_container_tools
+  --image-version <id>` (uses the Hub's own scitex).
+- **Which image (operator, 2026-12-22).** Every official image version is
+  kept, never overwritten, and a project runs on the version that was latest
+  when it was created (recorded in `.scitex/agent/tools.yaml`, `container:`).
+  `agent_environment.project_image(root, username=...)` returns
+  `{id, path, scitex, pinned, source}`, in this order:
+  1. `user`: the user's own container (`UserProfile.apptainer_container_path`);
+  2. `pinned`: the recorded version, found as `<version>/` or
+     `<version>.sif` under `SCITEX_HUB_IMAGE_VERSIONS_DIR` (empty: the folder
+     `SINGULARITY_IMAGE_PATH` resolves into, so `current-sandbox`'s siblings);
+  3. `current`: no record; the shared image;
+  4. `fallback`: the recorded version is not on disk; the shared image, with
+     a warning in the log.
+
+  The `id` is the version's name (`sandbox-20261222_101500`; a `.sif` without
+  its suffix), derived only in `agent_environment.image_id`. The AI agent
+  stays in the Hub; only the SciTeX tools run in the container. The pane's
+  tools and Writer's full compile run the local `apptainer exec` of `path`,
+  and attach to the user's allocation only when its instance runs that same
+  image (`apptainer_runner.allocation_runs`, by resolved path against
+  `SINGULARITY_IMAGE_PATH`) as well as the project being in the user's home.
+- **The image is shown.** Every container tool result carries
+  `"image": "<id> (<source>)"`, read by the model and sent on the step's
+  `tool_end` event, so the step's tag reads `figrecipe_plt_plot · done 1.5 s
+  · image: sandbox-20261201_090000 (pinned)`. The system text says
+  `SciTeX tools of this project run on Apptainer image <id> (<source>).`, and
+  Writer's full-compile log starts with `Image: <id> (<source>)`.
 - A call runs `python -I -c <client> call <tool> <json>` through
   `apptainer_runner.run_in_user_allocation` for the selected project. The
   client changes into the project as the container sees it
