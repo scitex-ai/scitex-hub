@@ -110,6 +110,8 @@ class StepRun:
         from apps.infra.project_app.services import file_changes
 
         project = self.ctx.project if isinstance(self.ctx.project, Project) else None
+        if file_changes.only_reads(self.action.operation or self.action.name):
+            project = None  # a read changes nothing: no tree walk around it
         try:
             with file_changes.recorded(
                 project, actor=file_changes.ACTOR_AGENT, source="assistant"
