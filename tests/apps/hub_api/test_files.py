@@ -83,6 +83,18 @@ class HubFilesTest(TestCase):
         # Assert
         assert (response.status_code, rows) == (200, expected)
 
+    def test_each_listed_entry_carries_its_material_grade(self):
+        # Arrange
+        (self.root / ".scitex").mkdir()
+        (self.root / ".scitex" / "grades.yaml").write_text(
+            "grades:\n  - path: data/\n    grade: confidential\n"
+        )
+        # Act
+        response = self._get("")
+        rows = [(r["path"], r["grade"]) for r in response.json()["data"]]
+        # Assert
+        assert rows == [("README.md", "internal"), ("data", "confidential")]
+
     def test_recursive_list_under_a_prefix_writes_ids_with_tildes(self):
         # Arrange
         (self.root / "data" / "sub").mkdir()

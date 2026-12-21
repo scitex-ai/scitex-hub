@@ -45,6 +45,12 @@ class ActionContext:
     #: The project the page named ("" = none). Set while ``project`` is None,
     #: it was named but is not one the user can reach.
     requested_project: str = ""
+    #: The highest material grade the AI serving this turn may receive
+    #: (``project_app.services.grades``); an operation naming a project file
+    #: graded higher is refused before it runs (``app_operations``).
+    clearance: str = "internal"
+    #: That AI's label, named when a material is refused.
+    destination: str = ""
 
     @property
     def project_ref(self) -> str:

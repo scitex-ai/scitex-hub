@@ -1,0 +1,202 @@
+"""Grades of a project's materials: which AI may receive a file's content.
+
+Operator, 2026-12-21: grade the source materials, and let the grade decide
+whether a material may go to an AI outside the deployment or must stay
+inside. Generic for every app, not SERI's own.
+
+* **Grades**, lowest to highest: ``public`` < ``internal`` < ``confidential``.
+* **Where.** A project grades its files in ``.scitex/grades.yaml``, a project
+  file like any other (versioned; editable in the file tree, over
+  ``hub.files.*`` and with ``scitex-hub project files``)::
+
+      grades:
+        - path: sources/interviews/     # a folder: everything inside it
+          grade: confidential
+        - path: "*.pdf"
+          grade: internal
+        - path: sources/press-release.pdf
+          grade: public
+
+  The **last** rule that matches a path decides (as in ``.gitignore``), so
+  list broad rules first and exceptions after. ``*`` and ``?`` are shell
+  wildcards and ``*`` crosses folders. A path no rule matches is
+  :data:`DEFAULT_GRADE`.
+* **Fails closed.** A grades file that cannot be read or does not validate
+  makes every file of the project ``confidential`` until it is fixed, so a
+  typo never lets a material out.
+* **Who may receive what.** An AI destination has a *clearance*, the highest
+  grade it may receive (``assistant.destinations``, ``clearance``).
+  :func:`check` answers whether one file may go to one destination, and why
+  not; a folder carries the highest grade of anything graded inside it.
+
+Apps that send a project file to an AI themselves call :func:`check` first;
+the assistant pane checks for them (``assistant.app_operations``).
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import logging
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
+
+logger = logging.getLogger(__name__)
+
+#: Lowest to highest.
+GRADES = ("public", "internal", "confidential")
+DEFAULT_GRADE = "internal"
+#: What every file is when the grades file is unreadable or invalid.
+FAIL_CLOSED_GRADE = "confidential"
+GRADES_FILE = ".scitex/grades.yaml"
+
+
+def rank(grade: str) -> int:
+    """The grade's position (``public`` = 0); ValueError for an unknown one."""
+    try:
+        return GRADES.index(grade)
+    except ValueError:
+        raise ValueError(f"unknown grade {grade!r}; one of {', '.join(GRADES)}")
+
+
+def may_receive(clearance: str, grade: str) -> bool:
+    """True when a destination cleared for *clearance* may receive *grade*."""
+    return rank(grade) <= rank(clearance)
+
+
+class GradesFileError(ValueError):
+    """The project's grades file does not validate."""
+
+
+@dataclass(frozen=True)
+class Rule:
+    path: str
+    grade: str
+
+    def matches(self, relative: str) -> bool:
+        pattern = self.path.strip("/")
+        if fnmatch.fnmatchcase(relative, pattern):
+            return True
+        return relative.startswith(pattern + "/")
+
+    def lies_inside(self, folder: str) -> bool:
+        """True when the rule names something inside *folder*."""
+        return folder == "" or self.path.strip("/").startswith(folder + "/")
+
+
+def parse(text: str) -> tuple[Rule, ...]:
+    """The rules of a grades file's text; :class:`GradesFileError` if invalid."""
+    import yaml
+
+    try:
+        data = yaml.safe_load(text) if text.strip() else {}
+    except yaml.YAMLError as exc:
+        raise GradesFileError(f"not YAML: {exc}") from exc
+    data = data or {}
+    if not isinstance(data, dict) or not isinstance(data.get("grades", []), list):
+        raise GradesFileError("expected 'grades:' with a list of {path, grade}")
+    rules = []
+    for number, raw in enumerate(data.get("grades") or [], start=1):
+        if not isinstance(raw, dict) or not isinstance(raw.get("path"), str):
+            raise GradesFileError(f"rule {number}: needs a 'path' text")
+        path = raw["path"].strip()
+        if not path.strip("/") or ".." in PurePosixPath(path).parts:
+            raise GradesFileError(
+                f"rule {number}: path {path!r} is not inside the project"
+            )
+        grade = raw.get("grade")
+        if grade not in GRADES:
+            raise GradesFileError(
+                f"rule {number}: grade {grade!r} is not one of {', '.join(GRADES)}"
+            )
+        rules.append(Rule(path, grade))
+    return tuple(rules)
+
+
+def rules_of(root: Path) -> tuple[Rule, ...] | None:
+    """The project's rules; ``None`` when its grades file is unreadable or invalid.
+
+    Parsed once per version of the file (its path, mtime and size), so a
+    listing of many files reads it once.
+    """
+    target = Path(root) / GRADES_FILE
+    try:
+        stat = target.stat()
+    except FileNotFoundError:
+        return ()
+    except OSError as exc:
+        logger.warning("grades file %s unreadable, failing closed: %s", target, exc)
+        return None
+    if not target.is_file():
+        return None
+    return _rules_of_version(str(target), stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=256)
+def _rules_of_version(target: str, _mtime_ns: int, _size: int):
+    try:
+        return parse(Path(target).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, GradesFileError) as exc:
+        logger.warning("grades file %s refused, failing closed: %s", target, exc)
+        return None
+
+
+def _normal(relative: str) -> str:
+    """``a/b`` for ``/a/b/``, ``./a/b`` or ``a//b``; ``""`` for the project root."""
+    text = str(PurePosixPath(relative.strip().strip("/") or "."))
+    return "" if text == "." else text
+
+
+def grade_of(root: Path, relative: str, *, folder: bool = False) -> str:
+    """The grade of one project-relative path (a folder: its highest inside)."""
+    rules = rules_of(root)
+    if rules is None:
+        return FAIL_CLOSED_GRADE
+    relative = _normal(relative)
+    grade = DEFAULT_GRADE
+    for rule in rules:
+        if relative and rule.matches(relative):
+            grade = rule.grade
+    if folder:
+        inside = [rule.grade for rule in rules if rule.lies_inside(relative)]
+        grade = max([grade, *inside], key=rank)
+    return grade
+
+
+@dataclass(frozen=True)
+class Refusal:
+    """Why a material may not go to a destination."""
+
+    path: str
+    grade: str
+    clearance: str
+    destination: str
+
+    def message(self, language: str | None = None) -> str:
+        if (language or "").lower().startswith("ja"):
+            return (
+                f"「{self.path}」の等級は {self.grade} です。選ばれた AI"
+                f"（{self.destination}）が受け取れるのは {self.clearance} までなので、"
+                "この資料は送っていません。"
+            )
+        return (
+            f"'{self.path}' is graded {self.grade}; the chosen AI "
+            f"({self.destination}) may receive up to {self.clearance}, so this "
+            "material was not sent."
+        )
+
+
+def check(
+    root: Path, relative: str, clearance: str, destination: str = ""
+) -> Refusal | None:
+    """``None`` when an AI cleared for *clearance* may receive the path, else why not.
+
+    *relative* is a project-relative file or folder; *destination* names the
+    AI in the refusal (an ``AssistantDestination``'s ``label``). Apps call
+    this before they send a project file to an AI themselves.
+    """
+    target = Path(root) / _normal(relative)
+    grade = grade_of(root, relative, folder=target.is_dir())
+    if may_receive(clearance, grade):
+        return None
+    return Refusal(_normal(relative), grade, clearance, destination)

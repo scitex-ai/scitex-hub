@@ -23,6 +23,13 @@ use (TSUBAME). Every other user neither sees nor can name it. ``tools`` says the
 endpoint accepts OpenAI-style tool calls; only then does the assistant get app
 actions. An entry that does not validate is left out and logged, never sent to.
 
+``clearance`` is the highest material grade the entry may receive
+(``project_app.services.grades``: ``public`` < ``internal`` <
+``confidential``; default ``internal``, the default destination's from
+``SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE``). Give an endpoint inside the
+deployment ``confidential``, and a public external API ``public`` when only
+public material may leave.
+
 Every entry is still disclosed before a prompt is sent: the browser names the
 destination it was shown (its ``id``), and a request naming an id that is not
 in this list is refused, exactly as for the single destination before.
@@ -71,6 +78,9 @@ class AssistantDestination:
     #: Seconds a down endpoint is waited for (same model, "switching" line)
     #: before the fallback serves; 0 falls back at once.
     fallback_after_seconds: int = 0
+    #: The highest material grade this destination may receive
+    #: (``project_app.services.grades``: public < internal < confidential).
+    clearance: str = "internal"
     #: Characters of one tool result this destination reads (0: derived from
     #: ``context_tokens``, else SCITEX_HUB_ASSISTANT_RESULT_CHARS).
     result_chars: int = 0
@@ -137,7 +147,12 @@ class AssistantDestination:
 
     def as_dict(self) -> dict:
         """The public wire form: what the user is shown before sending."""
-        return {**self.destination.as_dict(), "label": self.label, "tools": self.tools}
+        return {
+            **self.destination.as_dict(),
+            "label": self.label,
+            "tools": self.tools,
+            "clearance": self.clearance,
+        }
 
 
 def _label(value, provider: str, model: str) -> str:
@@ -160,7 +175,30 @@ def configured_default() -> AssistantDestination | None:
         destination=destination,
         api_key_env=DEFAULT_KEY_ENV,
         tools=bool(getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", False)),
+        clearance=_default_clearance(),
     )
+
+
+def _default_clearance() -> str:
+    """SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE; ``public`` (strictest) if invalid."""
+    try:
+        return _clearance(
+            getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", None)
+        )
+    except ValueError as exc:
+        logger.error("default destination: %s; treating it as 'public'", exc)
+        return "public"
+
+
+def _clearance(value) -> str:
+    """A destination's clearance: a grade name, ``internal`` when unset."""
+    from apps.infra.project_app.services.grades import DEFAULT_GRADE, GRADES
+
+    if value in (None, ""):
+        return DEFAULT_GRADE
+    if value not in GRADES:
+        raise ValueError(f"clearance must be one of {', '.join(GRADES)}")
+    return value
 
 
 def _key_file(value) -> str:
@@ -204,6 +242,7 @@ def _entry(raw) -> AssistantDestination:
         users=tuple(str(name) for name in users),
         default_for=tuple(str(name) for name in default_for),
         fallback=str(raw.get("fallback") or "").strip(),
+        clearance=_clearance(raw.get("clearance")),
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
         result_chars=_tokens(raw, "result_chars"),
