@@ -67,6 +67,64 @@ def test_launcher_sits_on_the_left_edge_by_default():
     assert re.search(r"(^|\s|;)left:\s*0;", launcher)
 
 
+def _sheet_launcher_rule() -> tuple[int, str]:
+    """The launcher rule inside the narrow-screen media block: (max-width, body)."""
+    media = re.search(
+        r"@media\s*\(max-width:\s*(\d+)px\)\s*\{\s*\.site-agent-launcher\s*\{([^}]*)\}",
+        _css(PANEL_CSS),
+    )
+    assert media is not None, "missing the sheet-width launcher rule"
+    return int(media.group(1)), media.group(2)
+
+
+def test_launcher_sits_at_the_top_just_under_the_header():
+    """Operator 2026-12-22: the opener belongs at the top left, where the pane opens."""
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    launcher = _rule(css, ".site-agent-launcher")
+    # Assert
+    assert re.search(r"(^|\s|;)top:\s*calc\(var\(--site-header-height", launcher)
+
+
+def test_launcher_is_not_pinned_to_the_bottom_on_wide_screens():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    launcher = _rule(css, ".site-agent-launcher")
+    # Assert
+    assert not re.search(r"(^|\s|;)bottom:", launcher)
+
+
+def test_launcher_low_rule_starts_where_the_panel_becomes_a_bottom_sheet():
+    """Below SIDE_MIN_VIEWPORT the pane is a bottom sheet, so the tab stays low there."""
+    # Arrange
+    ts = _read("static/shared/ts/components/_site-dock/agent-panel-state.ts")
+    side_min = int(re.search(r"SIDE_MIN_VIEWPORT\s*=\s*(\d+)", ts).group(1))
+    # Act
+    max_width, _body = _sheet_launcher_rule()
+    # Assert
+    assert max_width == side_min - 1
+
+
+def test_launcher_drops_its_top_anchor_where_the_panel_is_a_bottom_sheet():
+    # Arrange
+    pattern = r"(^|\s|;)top:\s*auto;"
+    # Act
+    _max_width, body = _sheet_launcher_rule()
+    # Assert
+    assert re.search(pattern, body)
+
+
+def test_launcher_sits_low_where_the_panel_is_a_bottom_sheet():
+    # Arrange
+    pattern = r"(^|\s|;)bottom:\s*calc\(96px"
+    # Act
+    _max_width, body = _sheet_launcher_rule()
+    # Assert
+    assert re.search(pattern, body)
+
+
 def test_dock_centres_on_the_page_beside_the_left_panel():
     # Arrange
     css = _css(PANEL_CSS)
