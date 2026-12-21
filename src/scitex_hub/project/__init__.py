@@ -14,6 +14,9 @@ Project CRUD (Python API), one call per ``hub.projects.*`` operation
     project_update("my-project", visibility="public")
     project_delete("my-project")          # confirms with the project's handle
 
+    # Its files (hub.files.*): file_list, file_get, file_create,
+    # file_update, file_delete, file_move, file_copy (see ._files).
+
     # Create as an app project (the agent-programmatic publish flow).
     app = project_create("my-tool", category="app")
     # -> name becomes "my-tool_app" (auto-suffix), is_app=True.
@@ -245,9 +248,26 @@ def project_rename(slug: str, new_name: str, *, call_fn=None) -> dict:
     )
 
 
+from ._files import (  # noqa: E402  (they look projects up with project_get)
+    file_copy,
+    file_create,
+    file_delete,
+    file_get,
+    file_list,
+    file_move,
+    file_update,
+)
+
 __all__ = [
     "APP_NAME_SUFFIX",
     "PROJECT_CATEGORIES",
+    "file_copy",
+    "file_create",
+    "file_delete",
+    "file_get",
+    "file_list",
+    "file_move",
+    "file_update",
     "project_create",
     "project_delete",
     "project_get",

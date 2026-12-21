@@ -46,6 +46,7 @@ def project(url):
         scitex-hub project create my-research --dry-run
         scitex-hub project update my-research --visibility public --yes
         scitex-hub project delete my-research --yes
+        scitex-hub project files list my-research
         scitex-hub project --url https://scitex.ai list
     """
     if url:
@@ -316,6 +317,11 @@ def project_rename(slug, new_name, dry_run, yes):
     except (RuntimeError, ValueError) as e:
         _fail(e)
     console.success(f"[green]Renamed project: {slug} -> {renamed['handle']}[/green]")
+
+
+from ._project_files import files  # noqa: E402  (registers under `project`)
+
+project.add_command(files)
 
 
 # EOF

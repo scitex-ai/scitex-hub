@@ -53,6 +53,13 @@ OPERATIONS_CALLED: dict[str, tuple[str, ...]] = {
     "hub.projects.delete": ("project_id", "confirm"),
     "hub.projects.rename": ("project_id", "name", "confirm"),
     "hub.projects.reset": ("project", "confirm", "dry_run"),
+    "hub.files.list": ("project", "prefix", "recursive", "limit", "cursor"),
+    "hub.files.get": ("project", "file_id"),
+    "hub.files.create": ("project", "path", "kind", "content"),
+    "hub.files.update": ("project", "file_id", "content"),
+    "hub.files.delete": ("project", "file_id"),
+    "hub.files.move": ("project", "file_id", "to_path"),
+    "hub.files.copy": ("project", "file_id", "to_path"),
 }
 
 #: SDK-wide key variables, read after the Hub's own credential chain.
