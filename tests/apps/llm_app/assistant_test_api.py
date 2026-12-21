@@ -31,16 +31,6 @@ OPERATIONS = (
         summary="Delete a figure from the project",
         project_scoped=True,
     ),
-    # A reading operation (``list``): only admitted where a test enables it.
-    ApiOperation(
-        PACKAGE,
-        "figures",
-        "list",
-        f"{__name__}:list_figures",
-        summary="List the project's figures",
-        item=False,
-        project_scoped=True,
-    ),
     # Only admitted where a test enables them (welcome-suggestion ranking).
     ApiOperation(
         PACKAGE,
@@ -73,10 +63,6 @@ OPERATIONS = (
 )
 
 PLUGIN = build_plugin(PACKAGE, "Assistant Demo", "1", OPERATIONS)
-
-
-def list_figures(call):
-    return {"figures": sorted(p.stem for p in call.project.path("figures").glob("*"))}
 
 
 def publish_report(call):

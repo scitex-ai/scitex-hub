@@ -13,7 +13,8 @@ does not serve can never reach the pane, and the pane and MCP cannot diverge.
 * **What each app page sees**: ``SCITEX_HUB_ASSISTANT_APP_TOOLS``, a mapping
   from the page's app (``seri`` for ``/apps/seri/...``) to operation-id
   patterns. ``"*"`` covers any page whose app is not listed, Hub pages
-  included. Empty: :data:`DEFAULT_PATTERNS`, read-only operations only.
+  included. Empty: none. Opt-in, because every offered tool's description is
+  re-sent each round and a provider's per-minute token limit counts it.
 * **How they run**: each call goes through the operation's own REST view with
   the chat request's session (:func:`.app_operations.run_operation`), so login,
   project permission, idempotency and metering are the endpoint's own. A
@@ -40,24 +41,17 @@ from .app_operations import page_package
 
 #: Any page whose app is not listed in ``SCITEX_HUB_ASSISTANT_APP_TOOLS``.
 ANY_APP = "*"
-#: Offered when the setting is empty: literature, statistics, figures and
-#: datasets, reading only (``op.access != "write"``).
-DEFAULT_PATTERNS = ("scholar.*", "stats.*", "figrecipe.*", "dataset.*")
 #: Confirmed by the user before they run when the setting is empty.
 DEFAULT_CONFIRM = ("compute.*",)
 
 
-def app_tool_patterns(
-    package: str, defaults: tuple[str, ...] = DEFAULT_PATTERNS
-) -> tuple[tuple[str, ...], bool]:
-    """``(patterns, read_only)`` for the page's app ("" = a Hub page)."""
+def app_tool_patterns(package: str) -> tuple[str, ...]:
+    """The operation-id patterns for the page's app ("" = a Hub page)."""
     configured = getattr(settings, "SCITEX_HUB_ASSISTANT_APP_TOOLS", None) or {}
-    if not configured:
-        return tuple(defaults), True
     chosen = configured.get(package) if package else None
     if chosen is None:
         chosen = configured.get(ANY_APP, ())
-    return tuple(chosen), False
+    return tuple(chosen)
 
 
 def confirm_patterns() -> tuple[str, ...]:
@@ -69,15 +63,9 @@ def _matches(operation_id: str, patterns) -> bool:
     return any(fnmatch.fnmatchcase(operation_id, p) for p in patterns)
 
 
-def shared_actions(
-    ctx: ActionContext, *, defaults: tuple[str, ...] = DEFAULT_PATTERNS
-) -> list[AssistantAction]:
-    """The admitted operations this page's app may use, as pane actions.
-
-    ``defaults``: the patterns offered, reading only, when
-    ``SCITEX_HUB_ASSISTANT_APP_TOOLS`` is empty.
-    """
-    patterns, read_only = app_tool_patterns(page_package(ctx.page), defaults)
+def shared_actions(ctx: ActionContext) -> list[AssistantAction]:
+    """The admitted operations this page's app may use, as pane actions."""
+    patterns = app_tool_patterns(page_package(ctx.page))
     if not patterns:
         return []
     from scitex_sdk.app.api_serve import admitted_plugins
@@ -85,8 +73,6 @@ def shared_actions(
     from .app_operations import plugin_actions
 
     def wanted(op) -> bool:
-        if read_only and op.access == "write":
-            return False
         return _matches(op.operation_id, patterns)
 
     confirm = confirm_patterns()

@@ -60,7 +60,7 @@ SCITEX_HUB_ASSISTANT_HUB_OPERATIONS = tuple(
 # Shared SciTeX operations (the scitex.apis operations this Hub admits:
 # scholar, stats, figrecipe ...) the pane offers, per app page, as JSON
 # {"<app>": [operation-id patterns], "*": [...]}; an app not listed gets "*".
-# Empty = read-only scholar.*, stats.*, figrecipe.*, dataset.* everywhere
+# Empty = none: opt-in, since each offered tool is re-sent every round
 # (apps/infra/llm_app/assistant/shared_operations.py). Operations matching
 # CONFIRM_OPERATIONS (comma-separated; empty = compute.*) run only after the
 # user confirms in the pane.

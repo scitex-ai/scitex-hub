@@ -23,7 +23,6 @@ PACKAGE = "assistant-demo"
 GENERATE = f"{PACKAGE}.figures.generate"
 DELETE = f"{PACKAGE}.figures.delete"
 FIND = f"{PACKAGE}.sources.find"
-LIST = f"{PACKAGE}.figures.list"
 FIGURES = f"{PACKAGE}.figures.*"
 
 pytestmark = pytest.mark.django_db
@@ -90,33 +89,14 @@ def test_an_operation_the_hub_does_not_serve_never_reaches_the_pane(demo_app):
     assert FIND not in offered
 
 
-def _default_offer() -> set:
-    with override_settings(
-        SCITEX_HUB_ASSISTANT_APP_TOOLS={},
-        SCITEX_API_ENABLED_OPERATIONS=(GENERATE, DELETE, LIST),
-    ):
-        actions = shared_operations.shared_actions(
-            _context("/apps/seri/"), defaults=(f"{PACKAGE}.*",)
-        )
-    return {a.operation for a in actions}
-
-
-def test_by_default_the_pane_offers_a_reading_operation(demo_app):
+def test_with_the_setting_empty_the_pane_offers_no_shared_operation(demo_app):
     # Arrange
-    expected = LIST
+    unset = {}
     # Act
-    offered = _default_offer()
+    with override_settings(SCITEX_HUB_ASSISTANT_APP_TOOLS=unset):
+        offered = set(_offered("/apps/seri/"))
     # Assert
-    assert expected in offered
-
-
-def test_by_default_the_pane_offers_no_writing_operation(demo_app):
-    # Arrange
-    writing = {GENERATE, DELETE}
-    # Act
-    offered = _default_offer()
-    # Assert
-    assert not writing & offered
+    assert not {GENERATE, DELETE} & offered
 
 
 def _confirmed_offer() -> dict:
