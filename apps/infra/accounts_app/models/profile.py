@@ -294,6 +294,14 @@ class UserProfile(models.Model):
         help_text="Versioned per-user global and app-mode keyboard shortcut overrides",
     )
 
+    # Operator, 2026-12-18: the Hub assistant acts with the user's full
+    # permissions by default; narrowing it is an opt-in advanced setting.
+    # On, the assistant only talks: no tools, no app actions.
+    assistant_chat_only = models.BooleanField(
+        default=False,
+        help_text="The Hub assistant answers but runs no tools or actions",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

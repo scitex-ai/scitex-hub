@@ -146,6 +146,27 @@
                         </div>
                     {% endif %}
                 </details>
+                <!-- Advanced: narrow what the assistant may do (opt-in) -->
+                <details class="provider-details" {% if chat_only %}open{% endif %}>
+                    <summary class="provider-summary">
+                        <i class="fas fa-sliders-h"></i> {% trans "Advanced" %}
+                    </summary>
+                    <form method="POST" class="create-form" id="assistant-chat-only-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="chat_only" />
+                        <div class="form-group">
+                            <label for="chat_only">
+                                <input type="checkbox"
+                                       id="chat_only"
+                                       name="chat_only"
+                                       {% if chat_only %}checked{% endif %} />
+                                {% trans "Chat only" %}
+                            </label>
+                            <small>{% trans "The AI assistant answers questions but does not run tools or take actions for you. Off by default: the assistant can do what you can do, and asks before anything destructive." %}</small>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">{% trans "Save" %}</button>
+                    </form>
+                </details>
             </main>
         </div>
     </div>

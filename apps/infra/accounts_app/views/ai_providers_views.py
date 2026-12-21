@@ -5,9 +5,11 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.integrations_app.models import IntegrationConnection
+from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.models import LLMConnection
 from apps.infra.llm_app.utils import ALL_LLM_SERVICE_IDS, LLM_PROVIDERS
 
@@ -100,6 +102,20 @@ def _handle_delete(request):
         messages.error(request, "Provider not found.")
 
 
+def _handle_chat_only(request):
+    """Save the opt-in "chat only" switch of the Hub assistant."""
+    from apps.infra.accounts_app.models import UserProfile
+
+    on = request.POST.get("chat_only") == "on"
+    UserProfile.objects.update_or_create(
+        user=request.user, defaults={"assistant_chat_only": on}
+    )
+    if on:
+        messages.success(request, _("The AI assistant now only chats."))
+    else:
+        messages.success(request, _("The AI assistant can act for you again."))
+
+
 @login_required
 def ai_providers(request):
     """AI Providers settings page."""
@@ -111,6 +127,8 @@ def ai_providers(request):
             _handle_update_limits(request)
         elif action == "delete":
             _handle_delete(request)
+        elif action == "chat_only":
+            _handle_chat_only(request)
         return redirect("accounts_app:ai_providers")
 
     connections = (
@@ -162,6 +180,7 @@ def ai_providers(request):
         {
             "providers": providers,
             "available_providers_json": json.dumps(available_providers),
+            "chat_only": chat_only(request.user),
         },
     )
 

@@ -270,8 +270,8 @@ class UserLLMService:
         from asgiref.sync import sync_to_async
 
         from apps.infra.llm_app.services.mcp_client import (
-            load_openai_tools,
             run_tool_loop,
+            turn_tools,
         )
 
         if not self.connection:
@@ -299,10 +299,7 @@ class UserLLMService:
 
         start_time = time.time()
         try:
-            from .project_api_tools import project_api_tools
-
-            scoped_tools = await sync_to_async(project_api_tools)(request, app_name)
-            tools = await load_openai_tools(scoped_tools)
+            tools, scoped_tools = await turn_tools(self.user, request, app_name)
             text, tools_used, loop_usage = await run_tool_loop(
                 litellm_model=litellm_model,
                 api_key=api_key,
@@ -383,8 +380,8 @@ class UserLLMService:
         from asgiref.sync import sync_to_async
 
         from apps.infra.llm_app.services.mcp_client import (
-            load_openai_tools,
             run_tool_loop_streaming,
+            turn_tools,
         )
         from apps.infra.llm_app.utils import LLM_PROVIDERS, litellm_model_string
 
@@ -424,10 +421,7 @@ class UserLLMService:
         tools_used: list[str] = []
 
         try:
-            from .project_api_tools import project_api_tools
-
-            scoped_tools = await sync_to_async(project_api_tools)(request, app_name)
-            tools = await load_openai_tools(scoped_tools)
+            tools, scoped_tools = await turn_tools(self.user, request, app_name)
             async for event in run_tool_loop_streaming(
                 litellm_model=litellm_model,
                 api_key=api_key,

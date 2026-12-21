@@ -12,6 +12,7 @@ from apps.infra.llm_app.assistant.actions import (
     actions_for,
     resolve_project,
 )
+from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.fallback import Serving, serving_events
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
@@ -40,11 +41,13 @@ async def _chat_messages(
     from apps.infra.llm_app.page_context import log_system_text
 
     context = request_context(data)
+    # The user chose chat only: the text says so, whatever the destination.
+    can_act = (can_act or bool(actions)) and not await sync_to_async(chat_only)(user)
     # Off the event loop: an app's page context may read the database.
     system_prompt = await sync_to_async(_build_system_prompt)(
         context,
         user,
-        can_act=can_act or bool(actions),
+        can_act=can_act,
         # The answer follows the user's interface language; the app's own
         # steps (the tools) replace the page's declared actions in the guide.
         language=translation.get_language(),
@@ -152,7 +155,8 @@ async def _turn_events(request, data: dict, entry):
         yield {"type": "chunk", "text": note}
         return
     ctx = await sync_to_async(_action_context)(request, request_context(data))
-    actions = await sync_to_async(actions_for)(ctx) if entry.tools else []
+    acts = entry.tools and not await sync_to_async(chat_only)(request.user)
+    actions = await sync_to_async(actions_for)(ctx) if acts else []
     confirmed = None
     if actions and data.get("confirm_token"):
         confirmed = await sync_to_async(_confirmed_call)(
