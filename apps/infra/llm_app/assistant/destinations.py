@@ -23,6 +23,12 @@ use (TSUBAME). Every other user neither sees nor can name it. ``tools`` says the
 endpoint accepts OpenAI-style tool calls; only then does the assistant get app
 actions. An entry that does not validate is left out and logged, never sent to.
 
+A turn goes to the entry the user chose, or to none (operator, 2026-12-22:
+"Making it a fallback is not OK; switching by hand is fine"). The old
+``fallback`` key is ignored and logged once; ``wait_through_gap_seconds``
+(old name ``fallback_after_seconds``) only waits out a short gap of the same
+entry (``assistant.serving``).
+
 ``clearance`` is the highest material grade the entry may receive
 (``project_app.services.grades``: ``public`` < ``internal`` <
 ``confidential``; default ``internal``, the default destination's from
@@ -67,17 +73,15 @@ class AssistantDestination:
     users: tuple = ()
     #: Usernames for whom this entry is the default (listed first).
     default_for: tuple = ()
-    #: Another entry (label, id or ``"default"``) that serves a turn while
-    #: this one's endpoint is down (``assistant.fallback``).
-    fallback: str = ""
     #: Tokens of conversation history this destination is sent (0: derived
     #: from ``context_tokens``, else SCITEX_HUB_ASSISTANT_HISTORY_TOKENS).
     history_tokens: int = 0
     #: The model's context size in tokens (0: unknown).
     context_tokens: int = 0
-    #: Seconds a down endpoint is waited for (same model, "switching" line)
-    #: before the fallback serves; 0 falls back at once.
-    fallback_after_seconds: int = 0
+    #: Seconds a down endpoint is waited for, on this same model ("switching"
+    #: line), before the turn is refused (``assistant.serving``); 0 refuses at
+    #: once. ``fallback_after_seconds`` is the old name of the key.
+    wait_through_gap_seconds: int = 0
     #: The highest material grade this destination may receive
     #: (``project_app.services.grades``: public < internal < confidential).
     clearance: str = "internal"
@@ -232,8 +236,10 @@ def _entry(raw) -> AssistantDestination:
         str(raw.get("model") or "").strip(),
         str(raw.get("api_base") or "").strip().rstrip("/"),
     )
+    label = _label(raw.get("label"), destination.provider, destination.model)
+    _warn_fallback(raw, label)
     return AssistantDestination(
-        label=_label(raw.get("label"), destination.provider, destination.model),
+        label=label,
         destination=destination,
         api_key_env=key_env,
         tools=raw.get("tools") is True,
@@ -241,13 +247,39 @@ def _entry(raw) -> AssistantDestination:
         staff_only=raw.get("staff_only") is True,
         users=tuple(str(name) for name in users),
         default_for=tuple(str(name) for name in default_for),
-        fallback=str(raw.get("fallback") or "").strip(),
         clearance=_clearance(raw.get("clearance")),
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
         result_chars=_tokens(raw, "result_chars"),
-        fallback_after_seconds=_tokens(raw, "fallback_after_seconds"),
+        wait_through_gap_seconds=_gap_seconds(raw),
     )
+
+
+#: Labels of entries already warned about their ``fallback`` key.
+_WARNED_FALLBACK: set = set()
+
+
+def _warn_fallback(raw: dict, label: str) -> None:
+    """Log once per entry that its ``fallback`` key is ignored now.
+
+    Operator, 2026-12-22: a turn never moves to another model by itself; the
+    user switches models by hand in the pane.
+    """
+    if "fallback" not in raw or label in _WARNED_FALLBACK:
+        return
+    _WARNED_FALLBACK.add(label)
+    logger.warning(
+        "assistant destination %s: fallback is no longer supported; "
+        "switch models by hand in the pane",
+        label,
+    )
+
+
+def _gap_seconds(raw: dict) -> int:
+    """``wait_through_gap_seconds``, else its old name ``fallback_after_seconds``."""
+    if "wait_through_gap_seconds" in raw:
+        return _tokens(raw, "wait_through_gap_seconds")
+    return _tokens(raw, "fallback_after_seconds")
 
 
 def _tokens(raw: dict, name: str) -> int:

@@ -15,7 +15,7 @@ from apps.infra.llm_app.assistant.actions import (
 from apps.infra.llm_app.assistant.availability import model_note, unavailable_event
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
-from apps.infra.llm_app.assistant.fallback import Serving, serving_events
+from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
     assistant_events,
@@ -95,7 +95,7 @@ async def _chat_messages(
     return [
         {"role": "system", "content": system_prompt},
         # Trimmed (oldest first) to the budget of the destination serving
-        # this turn: a fallback trims, the return sends everything again.
+        # this turn: a smaller model trims, a larger one gets everything.
         *_history_messages(
             data.get("history"),
             budget_tokens=entry.history_budget() if entry is not None else None,
@@ -165,25 +165,26 @@ async def _managed_turn(request, data: dict, entry):
     """Messages and events of one managed-assistant turn (actions included).
 
     While *entry*'s endpoint is down the turn waits for it ("switching" line)
-    or, past its window, its fallback serves the turn and the answer starts
-    with one neutral line saying so.
+    through a short gap; past it the turn ends with one error line saying the
+    model is unavailable and another can be picked in the pane. No other
+    model is ever called in its place.
     """
     return _turn_events(request, data, entry)
 
 
 async def _turn_events(request, data: dict, entry):
-    note = None
-    async for item in serving_events(entry, request.user, translation.get_language()):
+    refusal = None
+    async for item in serving_events(entry, translation.get_language()):
         if isinstance(item, Serving):
-            entry, note = item.entry, item.note
+            entry, refusal = item.entry, item.refusal
         else:
             yield item
     if entry is None:
-        # Down past its window, no fallback: one plain line, nothing sent out.
-        yield {"type": "chunk", "text": note}
+        # The chosen model is down: an honest failure, nothing sent out.
+        yield refusal
         return
     ctx = await sync_to_async(_action_context)(request, request_context(data))
-    # The serving entry's own clearance: a fallback is held to its own.
+    # The chosen entry's own clearance.
     ctx.clearance, ctx.destination = entry.clearance, entry.label
     figures = ""
     if await sync_to_async(chat_only)(request.user):
@@ -224,7 +225,7 @@ async def _turn_events(request, data: dict, entry):
     )
     if notice is not None:
         events = _prefixed(notice, events)
-    async for event in events if note is None else _noted(note, events):
+    async for event in events:
         yield event
 
 
@@ -233,13 +234,6 @@ async def _prefixed(event: dict, events):
     yield event
     async for item in events:
         yield item
-
-
-async def _noted(note: str, events):
-    """*events* after one neutral line (the fallback served this turn)."""
-    yield {"type": "chunk", "text": f"*{note}*\n\n"}
-    async for event in events:
-        yield event
 
 
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:

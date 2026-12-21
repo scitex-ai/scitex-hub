@@ -48,6 +48,22 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   model, api_base, tools, clearance). The browser sends the chosen `destination_id`; the
   server refuses an id it does not list (409). Nothing else changes for
   metering: requests are made exactly as before, per destination.
+* **No automatic switching** (operator, 2026-12-22: "Making it a fallback is
+  not OK; switching by hand is fine"). A turn goes to the destination the
+  user chose, or to none; the user switches models by hand in the pane.
+  Before a turn the chosen endpoint is probed (`GET {api_base}/models`,
+  cached `SCITEX_HUB_ASSISTANT_HEALTH_CACHE_SECONDS`, default 30). Down
+  (connect error, timeout, 5xx other than 501, 401/403, empty key file):
+  the turn ends with one error line, "<label> is unavailable right now. You
+  can pick another model in the pane's model switcher." No model is called.
+  The old `"fallback"` key is ignored and logged once at WARNING.
+* `"wait_through_gap_seconds"` (old name `"fallback_after_seconds"`, still
+  read) waits out a short gap of the SAME destination (TSUBAME's serving
+  windows switch with a few seconds' gap): one "Switching over. Please wait
+  a moment…" line, probes with backoff
+  (`SCITEX_HUB_ASSISTANT_RETRY_INITIAL_SECONDS` / `_MAX_SECONDS`), then the
+  turn is served by it, or, once the outage is older than that many
+  seconds, refused as above.
 * The pane's system text starts with who the assistant is, from the
   destination actually used, so an open-weights model does not introduce
   itself as another company's product.
@@ -464,6 +480,8 @@ already exports for terminal agents, for every app alike:
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
+* `apps/infra/llm_app/assistant/serving.py` - whether the chosen destination
+  is up (probe, short-gap wait, the "unavailable" line).
 * `apps/infra/llm_app/assistant/transport.py` - the chat-completions client.
 * `apps/infra/llm_app/assistant/actions.py` - the action registry, project
   resolution and `toolset_for` (what is offered, what is left out and why).
