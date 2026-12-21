@@ -18,15 +18,20 @@ user's primary sources only (operator rule, 2026-12-16).
 
 from __future__ import annotations
 
+import logging
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .project_scope import PROJECT_QUERY_PARAM, project_key
 
+logger = logging.getLogger(__name__)
+
 NEXT_PARAM = "next"
+#: The creation page's path, used where its route is not mounted.
+NEW_PROJECT_PATH = "/new/"
 
 #: ``/apps/<name>/...``: a page of one app (not the ``/apps/`` launcher).
 _APP_PATH = re.compile(r"^/apps/[^/?#]+/")
@@ -63,8 +68,17 @@ def with_project(path: str, project) -> str:
 
 
 def new_project_url(request) -> str:
-    """The "New project" link for this page: back here afterwards on an app page."""
-    url = reverse("project_create")
+    """The "New project" link for this page: back here afterwards on an app page.
+
+    Runs for every page (workspace_context), so it never raises: a URL
+    configuration without the ``project_create`` route (a test's own urlconf,
+    a leaf site) gets the literal ``/new/`` the templates used before.
+    """
+    try:
+        url = reverse("project_create")
+    except NoReverseMatch:
+        logger.debug("No project_create route; using %s", NEW_PROJECT_PATH)
+        url = NEW_PROJECT_PATH
     if not is_app_path(request.path):
         return url
     kept = [

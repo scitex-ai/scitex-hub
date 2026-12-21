@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 
 from apps.infra.project_app.services.first_project_samples import SAMPLE_RELPATHS
 from apps.infra.project_app.services.project_setup_background import (
@@ -28,6 +28,10 @@ from apps.infra.project_app.services.project_setup_background import (
 from apps.infra.project_app.services.return_to_app import new_project_url
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+#: A URL configuration without the project_create route (as the landing
+#: page tests use), for the link helper's fallback.
+urlpatterns = []
 
 BLANK = {
     "name": "seri-study",
@@ -199,3 +203,15 @@ def test_shell_new_project_link_off_an_app_page_is_plain():
 
     # Assert
     assert url == "/new/"
+
+
+@override_settings(ROOT_URLCONF=__name__)
+def test_shell_new_project_link_without_the_route_falls_back_to_new():
+    # Arrange
+    request = RequestFactory().get("/apps/seri/")
+
+    # Act
+    url = new_project_url(request)
+
+    # Assert
+    assert url == "/new/?next=%2Fapps%2Fseri%2F"

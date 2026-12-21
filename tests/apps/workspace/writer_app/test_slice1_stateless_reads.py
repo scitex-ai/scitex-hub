@@ -310,8 +310,12 @@ def test_project_less_editor_navigation_goes_to_new_project():
     # Act
     response = client.get(ROOT, HTTP_ACCEPT="text/html")
     # Assert — the hub honours the leaf's mount_policy.requires_project
-    # (declared since scitex-writer 2.45.2, the hub floor)
-    assert (response.status_code, response.get("Location")) == (302, "/new/")
+    # (declared since scitex-writer 2.45.2, the hub floor), and the creation
+    # page returns to the editor afterwards
+    assert (response.status_code, response.get("Location")) == (
+        302,
+        "/new/?next=%2Fapps%2Fwriter%2F",
+    )
 
 
 # -- stateless reads (DB-free) ---------------------------------------------------
