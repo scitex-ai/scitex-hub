@@ -24,7 +24,7 @@ keeps its history in the project (Live Paper). The Hub's own
 * **How one runs.** For the selected project, after the material-grade
   checks of :mod:`.grade_gate`, through ``run_in_user_allocation`` (the
   user's SLURM allocation, else a local ``apptainer exec``; always the local
-  one for a project the user does not own, :func:`owns_project`), bounded by
+  one for a project not in the user's home, :func:`in_user_home`), bounded by
   ``SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS``. A tool whose verb only
   reads (:func:`only_reads`) needs view rights, any other edit
   rights. A name with a verb of ``SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS``
@@ -167,15 +167,18 @@ def _default_project_root(project) -> Path | None:
     return project_root(project)
 
 
-def owns_project(ctx: ActionContext) -> bool:
-    """Whether the selected project is the user's own.
+def in_user_home(ctx: ActionContext, root: Path | None = None) -> bool:
+    """Whether the selected project is in the user's home as their allocation sees it.
 
-    Only an own project is in the user's home, which the allocation's
-    instance mounts; any other runs in the local ``apptainer exec``, which
-    binds the project at ``/workspace``.
+    Only then does the run attach to the allocation, whose instance mounts
+    only the user's home; any other project (a collaborator's, an
+    organisation's, a remote one) runs in the local ``apptainer exec``, which
+    binds the project at ``/workspace``
+    (``file_changes.in_user_home``).
     """
-    owner = getattr(getattr(ctx.project, "owner", None), "username", None)
-    return bool(owner) and owner == ctx.user.username
+    from apps.infra.project_app.services.file_changes import in_user_home as _in
+
+    return _in(ctx.project, ctx.user, root)
 
 
 def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
@@ -185,11 +188,12 @@ def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
     ``/home/<user>/proj/<slug>`` (``scitex_container.apptainer.build_exec_args``);
     the local fallback binds the project at ``/workspace``
     (``apptainer_runner.build_apptainer_exec_cmd``). The home path is tried
-    only for the user's own project: for a collaborator it would name the
-    user's own project of the same slug.
+    only for a project in the user's home (:func:`in_user_home`): for a
+    collaborator it would name the user's own project of the same slug, and
+    an organisation's project is not in anyone's home.
     """
     dirs = []
-    if owns_project(ctx):
+    if in_user_home(ctx, root):
         dirs.append(f"/home/{ctx.user.username}/proj/{ctx.project.slug}")
     dirs.append(FALLBACK_PROJECT_DIR)
     return dirs
@@ -239,7 +243,7 @@ def _runner_for(spec: ToolSpec, parts: Container):
             call_command(spec.name, arguments, dirs, timeout),
             Path(root),
             timeout=timeout,
-            attach=owns_project(ctx),
+            attach=in_user_home(ctx, Path(root)),
         )
         payload, error = parse_output(result)
         if not error and not isinstance(payload, dict):

@@ -275,16 +275,18 @@ def run_compilation_async(
     """Run compilation in background thread — inside Apptainer sandbox.
 
     The project is compiled in its own folder (:func:`_resolve_project_dir`).
-    Only an own project is in the user's home, which the allocation's
-    instance mounts; a collaborator's runs with ``attach=False``, i.e. the
-    local ``apptainer exec`` that binds the project at
-    :data:`CONTAINER_PROJECT_ROOT`. ``runner`` has
+    Only a project in the user's home (``file_changes.in_user_home``: their
+    own, not an organisation's) is where the allocation's instance mounts
+    it; any other (a collaborator's, an organisation's) runs with
+    ``attach=False``, i.e. the local ``apptainer exec`` that binds the
+    project at :data:`CONTAINER_PROJECT_ROOT`. ``runner`` has
     ``run_in_user_allocation``'s signature (replaceable in tests).
     """
     try:
         from django.contrib.auth import get_user_model
 
         from apps.infra.project_app.models import Project
+        from apps.infra.project_app.services.file_changes import in_user_home
 
         User = get_user_model()
         project = Project.objects.get(id=project_id)
@@ -317,7 +319,7 @@ def run_compilation_async(
             project_dir=project_dir,
             timeout=timeout,
             log_callback=on_log,
-            attach=project.owner_id == user.id,
+            attach=in_user_home(project, user, project_dir),
         )
 
         logger.info("[CompileFullAPI %s] Result: success=%s", job_id, result["success"])
