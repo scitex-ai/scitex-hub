@@ -5,6 +5,7 @@
  */
 
 import type { ContextMenuItem, GitCounts } from "./ContextMenuHandler";
+import { GRADES, GRADE_ACTION_PREFIX } from "../_FileGrade";
 
 /** Helper: append " (N)" suffix when multiple items are selected */
 function multi(label: string, count: number): string {
@@ -46,6 +47,21 @@ export function buildGitFileSubmenu(n: number): ContextMenuItem[] {
       cssClass: "context-git-diff",
     },
   ];
+}
+
+/** Grade submenu: which AI may receive the file or folder (hub.files.grade). */
+export function buildGradeSubmenu(n: number): ContextMenuItem[] {
+  const icons: Record<string, string> = {
+    public: "fa-globe",
+    internal: "fa-building",
+    confidential: "fa-lock",
+  };
+  return GRADES.map((grade) => ({
+    label: multi(grade[0].toUpperCase() + grade.slice(1), n),
+    icon: icons[grade],
+    action: GRADE_ACTION_PREFIX + grade,
+    cssClass: `context-grade context-grade-${grade}`,
+  }));
 }
 
 /** Git submenu items for root (empty space) context */
@@ -281,6 +297,15 @@ export function buildFileMenuItems(
     action: "",
     cssClass: "context-git-submenu",
     children: buildGitFileSubmenu(n),
+  });
+
+  // Material grade
+  items.push({
+    label: "Grade",
+    icon: "fa-shield-halved",
+    action: "",
+    cssClass: "context-grade-submenu",
+    children: buildGradeSubmenu(n),
   });
 
   // Tools

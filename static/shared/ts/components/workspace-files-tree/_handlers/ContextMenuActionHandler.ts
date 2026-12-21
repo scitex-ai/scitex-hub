@@ -16,6 +16,7 @@ import type { UndoRedoHandler } from "./UndoRedoHandler";
 import type { FileActions } from "./FileActions";
 import type { GitActions } from "./GitActions";
 import { isWriteAction } from "../_ReadOnly";
+import { callGrade, gradeOfAction, type Grade } from "../_FileGrade";
 
 export interface ContextMenuActionCallbacks {
   isItemDirectory: (path: string) => boolean;
@@ -73,12 +74,35 @@ export class ContextMenuActionHandler {
     return [path];
   }
 
+  /** Grade every path of the operation; one message for the lot. */
+  private async grade(grade: Grade, path: string): Promise<void> {
+    const project = `${this.config.ownerUsername}/${this.config.projectSlug}`;
+    const paths = this.getPathsForOperation(path);
+    const failures: string[] = [];
+    for (const each of paths) {
+      const answer = await callGrade(project, each, grade);
+      if (!answer.ok) failures.push(`${each}: ${answer.detail}`);
+    }
+    if (failures.length) {
+      this.callbacks.showMessage(failures.join("\n"), "error");
+    } else {
+      const what = paths.length > 1 ? `${paths.length} items` : paths[0];
+      this.callbacks.showMessage(`Graded ${what}: ${grade}`, "success");
+    }
+    await this.callbacks.refresh();
+  }
+
   /**
    * Handle a context menu action
    */
   async handle(action: string, path: string): Promise<void> {
     // Read-only tree: writes are never dispatched, whatever asked for them.
     if (this.config.readOnly && isWriteAction(action)) return;
+    const grade = gradeOfAction(action);
+    if (grade) {
+      await this.grade(grade, path);
+      return;
+    }
     switch (action) {
       case "cut":
         console.log("[ContextMenuAction] Cut:", path);
