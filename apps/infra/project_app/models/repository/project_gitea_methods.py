@@ -154,6 +154,11 @@ class ProjectGiteaMethodsMixin:
                 self.directory_created = True
                 self.data_location = str(clone_path.relative_to(manager.base_path))
                 self.save()
+                from apps.infra.project_app.services.agent_environment import (
+                    try_record_environment,
+                )
+
+                try_record_environment(clone_path)
                 return True, str(clone_path)
             else:
                 return False, result.stderr

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 from ...models import Project
+from ..agent_environment import try_record_environment
 from .core import ProjectFilesystemManager
 from .directory_builder import DirectoryBuilderManager
 from .execution_ops import ExecutionOperationsManager
@@ -87,6 +88,7 @@ class ProjectOpsManager(ProjectFilesystemManager):
                 # auto-init README the project root would look empty.
                 if not (project_path / "README.md").exists():
                     self.template_ops.create_minimal_readme(project, project_path)
+                try_record_environment(project_path)
                 project.data_location = str(project_path.relative_to(base))
                 project.directory_created = True
                 project.save()
@@ -100,6 +102,7 @@ class ProjectOpsManager(ProjectFilesystemManager):
                 return False, None
 
             self.template_ops.create_minimal_readme(project, project_path)
+            try_record_environment(project_path)
 
             project.data_location = str(project_path.relative_to(base))
             project.directory_created = True

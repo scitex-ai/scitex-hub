@@ -182,6 +182,16 @@ def _clone_gitea_repo_to_data_dir(project):
             project.directory_created = True
             project.save(update_fields=["git_clone_path", "directory_created"])
 
+            # Which shared image this project was made with. A template
+            # creation records it after its scaffold lands: the scaffold
+            # refuses a clone that already holds files.
+            if not getattr(project, "_template_scaffold_pending", False):
+                from apps.infra.project_app.services.agent_environment import (
+                    try_record_environment,
+                )
+
+                try_record_environment(project_dir)
+
             # Setup Python virtual environment with scitex (DISABLED - use shared scitex)
             # _setup_project_venv(project, project_dir)
 
