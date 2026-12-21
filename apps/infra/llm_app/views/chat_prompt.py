@@ -1,8 +1,8 @@
 """What a chat request sends to the model: system text, prior turns, the message.
 
 The agent panel (a ``ctx_path`` in the request context) gets the short page
-guide of ``page_context.guide_prompt``; the SERI page gets ``seri_prompt``;
-every other chat the full prompt with skills and tool groups. The views in
+guide of ``page_context.guide_prompt``; an app that provides its own text
+gets it (``assistant.app_prompt``); every other chat the full prompt with skills and tool groups. The views in
 ``chat.py`` / ``chat_managed.py`` assemble the list.
 """
 
@@ -72,14 +72,15 @@ def _build_system_prompt(
     patterns, and MCP tool groups — matching the depth that terminal agents
     receive via SKILL.md.
     """
+    from apps.infra.llm_app.assistant.app_prompt import app_prompt
     from apps.infra.llm_app.page_context import guide_prompt
-    from apps.infra.llm_app.views.seri_prompt import seri_prompt
 
-    # The SERI page: its skill text and the project's verified numbers
-    # instead of the generic guide (sync: reads the DB and project files).
-    seri = seri_prompt(context, user)
-    if seri:
-        return seri
+    # An app that provides its own assistant text (manifest
+    # "assistant_prompt") gets it instead of the generic guide (sync: the
+    # provider may read the DB and project files).
+    own = app_prompt(context, user, language=language, can_act=can_act)
+    if own:
+        return own
 
     guide = guide_prompt(
         context, can_act=can_act, language=language, tools_listed=tools_listed
