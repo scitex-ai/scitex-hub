@@ -215,7 +215,8 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     (Writer, Live Paper), and users should meet the app's own steps, not its
     components (CEO, 2026-12-17). Elsewhere, the listed modules' actions. On
     every page, the Hub's own operations, exactly as hosted MCP serves them
-    (:mod:`.hub_operations`). Deleting a file and resetting the project come
+    (:mod:`.hub_operations`), and the shared SciTeX operations the page's app
+    may use (:mod:`.shared_operations`). Deleting a file and resetting the project come
     from :mod:`.project_operations` first (the first of a name wins): their
     gates, and the user's Confirm that fills the reset's ``confirm``, are
     theirs, and :mod:`.hub_operations` never offers them.
@@ -223,12 +224,14 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     from .app_operations import operation_actions
     from .hub_operations import hub_actions
     from .project_operations import project_actions
+    from .shared_operations import shared_actions
 
     found: dict[str, AssistantAction] = {}
     for action in [
         *project_actions(ctx),
         *(operation_actions(ctx) or registered_actions()),
         *hub_actions(ctx),
+        *shared_actions(ctx),
     ]:
         found.setdefault(action.name, action)
     return list(found.values())

@@ -57,6 +57,23 @@ SCITEX_HUB_ASSISTANT_HUB_OPERATIONS = tuple(
     )
     if name.strip()
 )
+# Shared SciTeX operations (the scitex.apis operations this Hub admits:
+# scholar, stats, figrecipe ...) the pane offers, per app page, as JSON
+# {"<app>": [operation-id patterns], "*": [...]}; an app not listed gets "*".
+# Empty = none: opt-in, since each offered tool is re-sent every round
+# (apps/infra/llm_app/assistant/shared_operations.py). Operations matching
+# CONFIRM_OPERATIONS (comma-separated; empty = compute.*) run only after the
+# user confirms in the pane.
+SCITEX_HUB_ASSISTANT_APP_TOOLS = json.loads(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_APP_TOOLS", "{}") or "{}"
+)
+SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS = tuple(
+    name.strip()
+    for name in (
+        _getenv_alias("SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS", "") or ""
+    ).split(",")
+    if name.strip()
+)
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
 # operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists
