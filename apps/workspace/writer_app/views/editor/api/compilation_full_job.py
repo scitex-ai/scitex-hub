@@ -58,7 +58,10 @@ from scitex_writer.workspace_layout import compile_script_relpath, workspace_dir
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_compiled_pdf_path,
 )
-from apps.workspace.console_app.services.apptainer_runner import run_in_user_allocation
+from apps.workspace.console_app.services.apptainer_runner import (
+    LOCAL_PROJECT_ROOT,
+    run_in_user_allocation,
+)
 from apps.workspace.writer_app.services.writer.compile_error import (
     _ensure_error_and_log,
 )
@@ -70,8 +73,9 @@ logger = logging.getLogger(__name__)
 COMPILATION_JOBS = {}
 
 # The project root is bound here inside the sandbox by
-# ``apptainer_runner.build_apptainer_exec_cmd``.
-CONTAINER_PROJECT_ROOT = "/workspace"
+# ``apptainer_runner.build_apptainer_exec_cmd`` (the local path). An attached
+# allocation sees it elsewhere: ``apptainer_runner.container_project_root``.
+CONTAINER_PROJECT_ROOT = LOCAL_PROJECT_ROOT
 
 
 def _resolve_project_dir(project):
@@ -173,22 +177,25 @@ def resolve_compile_script(project_dir, doc_type: str) -> Path:
     return relpath
 
 
-def container_workspace(project_dir) -> str:
+def container_workspace(project_dir, root: str = CONTAINER_PROJECT_ROOT) -> str:
     """The Writer workspace as seen from inside the sandbox.
 
-    The runner binds ``project_dir`` at :data:`CONTAINER_PROJECT_ROOT`; the
-    workspace tail comes from scitex-writer, so the layout knowledge stays
-    in the leaf package.
+    ``root`` is where the sandbox sees ``project_dir``: the local runner
+    binds it at :data:`CONTAINER_PROJECT_ROOT`, an attached allocation has it
+    at ``/home/<user>/proj/<slug>``. The workspace tail comes from
+    scitex-writer, so the layout knowledge stays in the leaf package.
     """
     relpath = workspace_dir(Path(project_dir)).relative_to(Path(project_dir))
-    return f"{CONTAINER_PROJECT_ROOT}/{relpath.as_posix()}"
+    return f"{root}/{relpath.as_posix()}"
 
 
-def build_inner_cmd(project_dir, doc_type: str, comp_options: dict) -> list:
+def build_inner_cmd(
+    project_dir, doc_type: str, comp_options: dict, root: str = CONTAINER_PROJECT_ROOT
+) -> list:
     """The argv run inside the sandbox: the installed engine's compile script.
 
     ``bash -c <_RUN_ENGINE> scitex-writer-engine <script tail> <workspace>
-    <flags...>``. Split out from :func:`run_compilation_async` so it can be
+    <flags...>``, the workspace under ``root`` (:func:`container_workspace`). Split out from :func:`run_compilation_async` so it can be
     asserted -- and executed -- against a real on-disk workspace without a
     Django request, a database, or an apptainer runtime.
     """
@@ -215,7 +222,7 @@ def build_inner_cmd(project_dir, doc_type: str, comp_options: dict) -> list:
         _RUN_ENGINE,
         "scitex-writer-engine",
         relpath.as_posix(),
-        container_workspace(project_dir),
+        container_workspace(project_dir, root),
     ] + flags
 
 
@@ -279,7 +286,12 @@ def run_compilation_async(
     own, not an organisation's) is where the allocation's instance mounts
     it; any other (a collaborator's, an organisation's) runs with
     ``attach=False``, i.e. the local ``apptainer exec`` that binds the
-    project at :data:`CONTAINER_PROJECT_ROOT`. ``runner`` has
+    project at :data:`CONTAINER_PROJECT_ROOT`. Which path runs is known only
+    to the runner (it looks the job up), so the command is passed as a
+    function of the project's root in the container
+    (``apptainer_runner.container_project_root``): an owner attached to a
+    live allocation compiles ``/home/<user>/proj/<slug>/...``, which that
+    instance has, not ``/workspace/...``, which it lacks. ``runner`` has
     ``run_in_user_allocation``'s signature (replaceable in tests).
     """
     try:
@@ -311,7 +323,11 @@ def run_compilation_async(
             COMPILATION_JOBS[job_id]["status"] = "running"
             COMPILATION_JOBS[job_id]["step"] = "Starting compilation in sandbox..."
 
-        inner_cmd = build_inner_cmd(project_dir, doc_type, comp_options)
+        # Fail on a missing workspace here, before any runner is involved.
+        resolve_compile_script(project_dir, doc_type)
+
+        def inner_cmd(root):
+            return build_inner_cmd(project_dir, doc_type, comp_options, root)
 
         result = runner(
             username=user.username,
