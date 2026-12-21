@@ -250,7 +250,7 @@ def test_an_agent_s_api_write_is_announced_as_the_agent_s(lab):
         201,
         "agent",
         "api",
-        [{"event": "modify", "path": "notes/todo.md"}],
+        [{"event": "create", "path": "notes/todo.md"}],
     )
 
 
@@ -296,3 +296,125 @@ def test_the_recent_list_sent_on_connect_is_marked_as_a_listing(lab):
 
     # Assert
     assert listed == {"README.md": True, "data/raw.csv": True}
+
+
+# -- moves, copies and reads (follow-up to #1665) -------------------------------
+
+
+def _agent_post(raw, path, data, key):
+    return Client().post(
+        path,
+        json.dumps({"project": "fc-owner/lab", **data}),
+        content_type="application/json",
+        HTTP_IDEMPOTENCY_KEY=key,
+        HTTP_AUTHORIZATION=f"Bearer {raw}",
+    )
+
+
+@pytest.mark.django_db
+def test_an_agent_s_api_move_announces_both_paths(lab):
+    # Arrange: a rename keeps the file's mtime, which a write-time check missed.
+    _row, raw = APIKey.create_key(lab["owner"], "agent", scopes=["hub:files:write"])
+    channel = _listen(lab["project"])
+
+    # Act
+    response = _agent_post(
+        raw, "/api/v1/hub/files/README.md/move", {"to_path": "docs/README.md"}, "k-mv"
+    )
+    heard = _heard(channel)
+
+    # Assert
+    assert (response.status_code, heard["changes"]) == (
+        200,
+        [
+            {"event": "delete", "path": "README.md"},
+            {"event": "create", "path": "docs/README.md"},
+        ],
+    )
+
+
+@pytest.mark.django_db
+def test_an_agent_s_folder_move_announces_the_files_inside(lab):
+    # Arrange: the files inside a moved folder keep their mtime and ctime.
+    _row, raw = APIKey.create_key(lab["owner"], "agent", scopes=["hub:files:write"])
+    channel = _listen(lab["project"])
+
+    # Act
+    _agent_post(raw, "/api/v1/hub/files/data/move", {"to_path": "archive/data"}, "k-dir")
+    heard = _heard(channel)
+
+    # Assert
+    assert heard["changes"] == [
+        {"event": "create", "path": "archive/data/raw.csv"},
+        {"event": "delete", "path": "data/raw.csv"},
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_reading_pane_step_walks_no_tree(lab):
+    # Arrange: a step named as a read is not compared, so even a file it
+    # (wrongly) wrote is not announced: proof that no walk ran around it.
+    def run(ctx, arguments):
+        (lab["root"] / "stray.md").write_text("x")
+        return ActionResult({"ok": True})
+
+    action = AssistantAction(
+        name="hub_files_list",
+        app="Hub",
+        title="List",
+        description="",
+        run=run,
+        operation="hub.files.list",
+    )
+    ctx = ActionContext(request=None, user=lab["owner"], project=lab["project"])
+    channel = _listen(lab["project"])
+
+    # Act
+    StepRun(action, ctx, {}).work()
+
+    # Assert
+    with pytest.raises((asyncio.TimeoutError, TimeoutError)):
+        _heard(channel)
+
+
+@pytest.mark.parametrize(
+    ("name", "reads"),
+    [
+        ("hub_files_list", True),
+        ("hub.files.get", True),
+        ("hub_files_move", False),
+        ("seri.articles.build", False),
+        ("hub_files_grade", False),
+    ],
+)
+def test_only_plain_reads_skip_the_comparison(name, reads):
+    # Arrange
+    # Act
+    skipped = file_changes.only_reads(name)
+    # Assert
+    assert skipped is reads
+
+
+@pytest.mark.parametrize(
+    ("body", "may_write"),
+    [
+        ({"method": "tools/call", "params": {"name": "hub_files_list"}}, False),
+        ({"method": "tools/call", "params": {"name": "hub_files_create"}}, True),
+        ({"method": "tools/list"}, False),
+        ({"method": "initialize"}, False),
+    ],
+)
+def test_an_mcp_message_walks_the_tree_only_for_a_writing_tool(body, may_write):
+    # Arrange
+    from django.test import RequestFactory
+
+    from apps.infra.project_app.middleware_file_changes import _may_write
+
+    request = RequestFactory().post("/api/v1/mcp/", json.dumps(body), "application/json")
+
+    # Act
+    walks = _may_write(request, body)
+
+    # Assert
+    assert walks is may_write
+

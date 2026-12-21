@@ -54,6 +54,22 @@ SKIPPED_DIRS = frozenset(
 MAX_FILES = 20_000
 #: The most changes one announcement carries; the pane refreshes anyway.
 MAX_ANNOUNCED = 200
+#: Verbs of operations and tools that only read: no comparison around them
+#: (each comparison walks the project tree twice). Kept to the plain reads: a
+#: writer taken for a read would lose its feedback, an extra walk only time.
+READ_VERBS = frozenset(
+    {
+        "list", "get", "read", "search", "find", "describe", "inspect",
+        "download", "tail", "diff", "status",
+    }
+)
+
+
+def only_reads(name: str) -> bool:
+    """Whether an operation id or tool name (``hub.files.list``,
+    ``hub_files_get``) names an operation that only reads."""
+    verb = name.replace(".", "_").rsplit("_", 1)[-1].casefold()
+    return verb in READ_VERBS
 
 
 @dataclass(frozen=True, order=True)
@@ -108,23 +124,6 @@ def changes_between(before: Snapshot, after: Snapshot) -> list[FileChange]:
     ]
     changes += [FileChange(path, "delete") for path in before if path not in after]
     return sorted(changes)
-
-
-def changed_since(root: Path, since_ns: int) -> list[FileChange]:
-    """Files under ``root`` written at or after ``since_ns`` (``time.time_ns``).
-
-    For work that could not be snapshotted beforehand (an API call is
-    authorized only inside its view): creations and edits are found, deletions
-    are not (the inotify watcher still reports those).
-    """
-    files = snapshot(root)
-    if files is None:
-        return []
-    return sorted(
-        FileChange(path, "modify")
-        for path, (mtime_ns, _size) in files.items()
-        if mtime_ns >= since_ns
-    )
 
 
 def message(changes: list[FileChange], *, actor: str, source: str = "") -> dict:
