@@ -238,9 +238,11 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     Hub serves itself keeps its name. Deleting a file and resetting the project come
     from :mod:`.project_operations` first (the first of a name wins): their
     gates, and the user's Confirm that fills the reset's ``confirm``, are
-    theirs, and :mod:`.hub_operations` never offers them.
+    theirs, and :mod:`.hub_operations` never offers them. On an app page
+    whose package ships a SKILL, ``app_skill_read`` (:mod:`.app_skill`).
     """
     from .app_operations import operation_actions
+    from .app_skill import skill_actions
     from .container_operations import container_actions
     from .hub_operations import hub_actions
     from .project_operations import project_actions
@@ -252,6 +254,7 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
         *(operation_actions(ctx) or registered_actions()),
         *hub_actions(ctx),
         *shared_actions(ctx),
+        *skill_actions(ctx),
         *container_actions(ctx),
     ]:
         found.setdefault(action.name, action)

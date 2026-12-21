@@ -2,8 +2,9 @@
 
 The agent panel (a ``ctx_path`` in the request context) gets the short page
 guide of ``page_context.guide_prompt``; an app that provides its own text
-gets it (``assistant.app_prompt``); every other chat the full prompt with skills and tool groups. The views in
-``chat.py`` / ``chat_managed.py`` assemble the list.
+gets it (``assistant.app_prompt``); every other chat the full prompt with skills and tool groups. An app that
+ships a SKILL adds its index after any of them (``assistant.app_skill``). The
+views in ``chat.py`` / ``chat_managed.py`` assemble the list.
 """
 
 #: Prior turns of the conversation sent back with a new message (agent panel).
@@ -72,21 +73,29 @@ def _build_system_prompt(
     patterns, and MCP tool groups — matching the depth that terminal agents
     receive via SKILL.md.
     """
-    from apps.infra.llm_app.assistant.app_prompt import app_prompt
+    from apps.infra.llm_app.assistant.app_prompt import (
+        app_skill_text,
+        join_texts,
+        provider_prompt,
+    )
     from apps.infra.llm_app.page_context import guide_prompt
+
+    # The page app's SKILL index (scitex_dev.skills), after whichever text
+    # the page gets; the model reads its files with app_skill_read.
+    skill = app_skill_text(context, can_act=can_act)
 
     # An app that provides its own assistant text (manifest
     # "assistant_prompt") gets it instead of the generic guide (sync: the
     # provider may read the DB and project files).
-    own = app_prompt(context, user, language=language, can_act=can_act)
+    own = provider_prompt(context, user, language=language, can_act=can_act)
     if own:
-        return own
+        return join_texts(own, skill)
 
     guide = guide_prompt(
         context, can_act=can_act, language=language, tools_listed=tools_listed
     )
     if guide:
-        return guide
+        return join_texts(guide, skill)
 
     from apps.infra.llm_app.skills import build_system_prompt, get_skill_for_page
     from apps.infra.llm_app.skills.export import export_chat_prompt
@@ -112,10 +121,12 @@ def _build_system_prompt(
 
     # Skill-aware enhancement (active skill for current page)
     page = context.get("page", "")
-    skill = get_skill_for_page(page) if page else None
+    page_skill = get_skill_for_page(page) if page else None
     page_hints = context.get("page_hints", [])
 
-    return build_system_prompt(skill, base_prompt, page_hints or None)
+    return join_texts(
+        build_system_prompt(page_skill, base_prompt, page_hints or None), skill
+    )
 
 
 def _owned_project_slug(project_ref: object, username: str) -> str:

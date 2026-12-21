@@ -403,6 +403,29 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"figrecipe": ["figrecipe_*", "plt_*"], "*": []}
   land in the project. The material-grade checks of 3b apply; a tool whose
   verb only reads needs view rights, any other edit rights.
 
+## 3e. The open app's SKILL
+
+Operator, 2026-12-21: an app such as SERI is mostly a SKILL, and the agent
+decides the rest. `assistant/app_skill.py` reads the skill the app's package
+already exports for terminal agents, for every app alike:
+
+- **Which skill.** The `scitex_dev.skills` entry point named after the page's
+  app (`/apps/<package>/`, or the module's `pip_package`; `_` may be `-`), at
+  `<package dir>/_skills/<entry point name>/SKILL.md`.
+- **System text.** Its `SKILL.md`, without the YAML frontmatter but with the
+  frontmatter `description` first, under `## App skill: <package>`. It
+  follows the app's `assistant_prompt` text, or the generic page guide when
+  the app has no provider. It is cut at a line, with a note that more files
+  exist, to `SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS` (default 4000), the
+  heading included.
+- **Tool.** `app_skill_read(name, offset=0)` returns one `*.md` file of that
+  folder; `name` is an enum of the folder's files, and nothing else (no
+  folder, no `..`) is read. Read-only, no project needed, offered only on a
+  page whose app ships a skill. A file longer than one tool result
+  (`SCITEX_HUB_ASSISTANT_RESULT_CHARS`) comes in parts with `next_offset`.
+- The Hub's in-code skill registry (`llm_app/skills/registry.py`) is a
+  different thing and is unchanged.
+
 ## 4. Where the code is
 
 * `apps/infra/llm_app/assistant/destinations.py` - the list of destinations.
@@ -413,6 +436,8 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"figrecipe": ["figrecipe_*", "plt_*"], "*": []}
 * `apps/infra/llm_app/assistant/container_operations.py` (with
   `container_client.py`, `container_catalogue.py`) - SciTeX tools in the
   user's container.
+* `apps/infra/llm_app/assistant/app_skill.py` - the open app's SKILL index
+  and `app_skill_read`.
 * `apps/infra/llm_app/assistant/availability.py` - the "not available, and
   why" texts for the model and the user.
 * `apps/infra/llm_app/assistant/turn.py` - one turn: tools, then text.
