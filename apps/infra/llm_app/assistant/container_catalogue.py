@@ -150,7 +150,7 @@ def refresh_catalogue(
         list_command(timeout),
         Path(project_dir),
         timeout=timeout,
-        attach=allocation_runs(image["path"]),
+        attach=allocation_runs(image["path"], username),
         container_path=image["path"],
     )
     return store_catalogue(image.get("id") or "unversioned", listed_tools(result))

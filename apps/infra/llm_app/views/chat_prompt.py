@@ -9,13 +9,13 @@ views in ``chat.py`` / ``chat_managed.py`` assemble the list.
 
 #: Prior turns of the conversation sent back with a new message (agent panel).
 MAX_HISTORY_MESSAGES = 6
-MAX_HISTORY_CHARS_EACH = 1500
+MAX_HISTORY_CHARS_EACH = 1_500
 
 
 #: Upper bounds on what a managed destination's history may hold before its
 #: token budget is applied (the browser sends at most this much).
 MAX_BUDGETED_MESSAGES = 200
-MAX_BUDGETED_CHARS_EACH = 8000
+MAX_BUDGETED_CHARS_EACH = 8_000
 
 
 def estimate_tokens(text: str) -> int:
@@ -150,10 +150,7 @@ async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
         return prompt
     try:
         from apps.infra.project_app.models import Project
-        from apps.infra.project_app.services.agent_environment import (
-            environment_note,
-            run_note,
-        )
+        from apps.infra.project_app.services.agent_environment import run_note
         from apps.infra.project_app.services.filesystem.paths import (
             get_project_root_path,
         )
@@ -168,11 +165,8 @@ async def _inject_project_root(prompt: str, user, project_ref: str) -> str:
                     f"\nProject root path: {root}"
                     "\nUse this exact root_path when calling project_* file tools."
                 )
-                # Which shared image the project was made with, against now.
-                note = await sync_to_async(environment_note)(root)
-                if note:
-                    prompt += f"\n{note}"
-                # Which image its SciTeX tools run on now (the pinned one).
+                # The one sentence on the image its SciTeX tools run on (and,
+                # for a fallback, the one it was made with).
                 ran_on = await sync_to_async(run_note)(root, username=user.username)
                 if ran_on:
                     prompt += f"\n{ran_on}"

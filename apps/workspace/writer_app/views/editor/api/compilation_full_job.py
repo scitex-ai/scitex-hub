@@ -349,7 +349,7 @@ def run_compilation_async(
             timeout=timeout,
             log_callback=on_log,
             attach=in_user_home(project, user, project_dir)
-            and allocation_runs(image["path"]),
+            and allocation_runs(image["path"], user.username),
             container_path=image["path"],
         )
 

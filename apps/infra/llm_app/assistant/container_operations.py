@@ -223,7 +223,7 @@ def attaches(ctx: ActionContext, root: Path, image: dict) -> bool:
     """
     from apps.workspace.console_app.services.apptainer_runner import allocation_runs
 
-    return in_user_home(ctx, root) and allocation_runs(image["path"])
+    return in_user_home(ctx, root) and allocation_runs(image["path"], ctx.user.username)
 
 
 @dataclasses.dataclass(frozen=True)

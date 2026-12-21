@@ -181,6 +181,19 @@ def test_a_fallback_is_logged(images, tmp_path, caplog):
     assert "sandbox-20250101_000000" in caplog.text
 
 
+def test_the_ai_s_note_says_why_a_fallback_runs_on_another_image(images, tmp_path):
+    # Arrange
+    project = _project(tmp_path, "sandbox-20250101_000000")
+    # Act
+    note = run_note(project)
+    # Assert
+    assert note == (
+        "This project was made with Apptainer image sandbox-20250101_000000 "
+        f"but its SciTeX tools run on {NEW} (fallback), because "
+        "sandbox-20250101_000000 is no longer kept."
+    )
+
+
 def test_a_record_naming_a_path_outside_the_versions_is_not_followed(images):
     # Arrange
     version = "../singularity"
