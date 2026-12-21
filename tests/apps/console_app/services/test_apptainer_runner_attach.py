@@ -18,6 +18,7 @@ import pytest
 
 from apps.workspace.console_app.services.apptainer_runner import (
     allocation_cmd,
+    container_project_root,
     run_in_user_allocation,
 )
 
@@ -25,6 +26,11 @@ pytestmark = pytest.mark.django_db
 
 _INNER = ["python", "-c", "print(1)"]
 _PROJECT = Path("/srv/data/users/owner/proj/lab")
+
+
+def _at_root(root: str) -> list[str]:
+    """A command naming a path in the project: its root in the container."""
+    return ["ls", root]
 
 
 def test_attaching_is_the_default_for_existing_callers():
@@ -82,3 +88,39 @@ def test_without_a_job_only_the_project_is_bound():
     cmd = allocation_cmd("alice", _INNER, _PROJECT, jobs)
     # Assert
     assert cmd.count("--bind") == 1
+
+
+def test_with_a_job_the_project_root_is_in_the_user_s_home():
+    # Arrange
+    jobs = ["4242"]
+    # Act
+    root = container_project_root("alice", _PROJECT, jobs)
+    # Assert
+    assert root == "/home/alice/proj/lab"
+
+
+def test_without_a_job_the_project_root_is_workspace():
+    # Arrange
+    jobs: list[str] = []
+    # Act
+    root = container_project_root("alice", _PROJECT, jobs)
+    # Assert
+    assert root == "/workspace"
+
+
+def test_with_a_job_a_callable_command_gets_the_home_root():
+    # Arrange
+    jobs = ["4242"]
+    # Act
+    cmd = allocation_cmd("alice", _at_root, _PROJECT, jobs)
+    # Assert
+    assert cmd[-2:] == ["ls", "/home/alice/proj/lab"]
+
+
+def test_without_a_job_a_callable_command_gets_workspace():
+    # Arrange
+    jobs: list[str] = []
+    # Act
+    cmd = allocation_cmd("alice", _at_root, _PROJECT, jobs)
+    # Assert
+    assert cmd[-2:] == ["ls", "/workspace"]

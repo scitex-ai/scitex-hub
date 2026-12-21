@@ -20,11 +20,43 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from apps.workspace.console_app.services.user_process_env import user_process_env
 
 logger = logging.getLogger(__name__)
+
+#: Where :func:`build_apptainer_exec_cmd` binds the project.
+LOCAL_PROJECT_ROOT = "/workspace"
+
+#: A command, or a function of the project's root inside the container that
+#: returns one (for a command that names a path in the project).
+InnerCmd = Union[List[str], Callable[[str], List[str]]]
+
+
+def container_project_root(username: str, project_dir: Path, job_ids: List[str]) -> str:
+    """Where the project is inside the container that runs for *job_ids*.
+
+    With a job, the allocation's instance: it mounts the user's home
+    (``data/users/<user>``) at ``/home/<user>``, so the project folder
+    ``<slug>`` is ``/home/<user>/proj/<slug>``
+    (``scitex_container.apptainer.build_exec_args``). That holds only for a
+    project in the user's home, the only one a caller attaches for
+    (``file_changes.in_user_home``). Without a job, the local
+    ``apptainer exec``, which binds the project at :data:`LOCAL_PROJECT_ROOT`.
+    """
+    if job_ids:
+        return f"/home/{username}/proj/{Path(project_dir).name}"
+    return LOCAL_PROJECT_ROOT
+
+
+def resolve_inner_cmd(
+    username: str, inner_cmd: InnerCmd, project_dir: Path, job_ids: List[str]
+) -> List[str]:
+    """*inner_cmd* as run for *job_ids*: a callable gets the project's root."""
+    if callable(inner_cmd):
+        return list(inner_cmd(container_project_root(username, project_dir, job_ids)))
+    return inner_cmd
 
 
 def _get_container_path() -> str:
@@ -154,7 +186,7 @@ def _run_streaming_cmd(
 
 def run_in_user_allocation(
     username: str,
-    inner_cmd: List[str],
+    inner_cmd: InnerCmd,
     project_dir: Path,
     timeout: int = 300,
     log_callback: Optional[Callable[[str], None]] = None,
@@ -172,7 +204,9 @@ def run_in_user_allocation(
 
     Args:
         username: Django username (used to find SLURM job and instance).
-        inner_cmd: Command to run inside the container.
+        inner_cmd: Command to run inside the container, or a function of
+            the project's root there (:func:`container_project_root`), which
+            depends on whether a job is found, returning it.
         project_dir: Host path of the project directory (for fallback bind).
         timeout: Hard timeout in seconds.
         log_callback: Called with each output line as it arrives.
@@ -194,7 +228,7 @@ def run_in_user_allocation(
 
 def allocation_cmd(
     username: str,
-    inner_cmd: List[str],
+    inner_cmd: InnerCmd,
     project_dir: Path,
     job_ids: List[str],
 ) -> List[str]:
@@ -202,8 +236,10 @@ def allocation_cmd(
 
     The first job's instance via ``srun --overlap``; with no job, the local
     ``apptainer exec`` of :func:`build_apptainer_exec_cmd` in the user's
-    container.
+    container. A callable *inner_cmd* is given the project's root in that
+    container (:func:`resolve_inner_cmd`).
     """
+    inner_cmd = resolve_inner_cmd(username, inner_cmd, project_dir, job_ids)
     if job_ids:
         job_id = job_ids[0]
         instance = _instance_name(username)
@@ -263,7 +299,7 @@ def build_apptainer_exec_cmd(
         "--cleanenv",
         "--no-home",
         "--bind",
-        f"{project_dir}:/workspace:rw",
+        f"{project_dir}:{LOCAL_PROJECT_ROOT}:rw",
     ]
     for bind in extra_binds or []:
         cmd.extend(["--bind", bind])

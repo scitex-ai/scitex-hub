@@ -7,8 +7,13 @@ directory not found", or compiled their OWN project that shares the slug.
 And it attached to the requester's allocation, whose instance mounts only
 their home, where the owner's project is absent.
 
+And an owner attached to a live allocation had the engine pointed at
+``/workspace/...``, where only the local ``apptainer exec`` binds the
+project; the allocation's instance has it at ``/home/<user>/proj/<slug>``.
+
 Real users, projects and folders; the runner is a plain recording function
-with ``run_in_user_allocation``'s signature.
+with ``run_in_user_allocation``'s signature that resolves the command as the
+runner does, for the jobs it is given.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from scitex_writer.workspace_layout import workspace_dir
 
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectMembership
+from apps.workspace.console_app.services.apptainer_runner import resolve_inner_cmd
 from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
     CONTAINER_PROJECT_ROOT,
     _resolve_project_dir,
@@ -34,9 +40,14 @@ User = get_user_model()
 
 
 class Recorder:
-    """A runner: records each call, answers with a failed compile."""
+    """A runner: records each call, answers with a failed compile.
 
-    def __init__(self):
+    ``jobs`` are the user's live allocation jobs, found only when attaching,
+    as in ``run_in_user_allocation``.
+    """
+
+    def __init__(self, jobs=("4242",)):
+        self.jobs = list(jobs)
         self.calls = []
 
     def __call__(
@@ -49,8 +60,10 @@ class Recorder:
         *,
         attach=True,
     ):
+        jobs = self.jobs if attach else []
+        argv = resolve_inner_cmd(username, inner_cmd, project_dir, jobs)
         self.calls.append(
-            {"username": username, "inner_cmd": inner_cmd,
+            {"username": username, "inner_cmd": argv,
              "project_dir": project_dir, "attach": attach}
         )  # fmt: skip
         return {"success": False, "returncode": 1, "stdout": "", "stderr": ""}
@@ -85,8 +98,8 @@ def _shared_project(base: Path):
     return project, root, member
 
 
-def _compile(project, user) -> dict:
-    recorder = Recorder()
+def _compile(project, user, recorder=None) -> dict:
+    recorder = recorder or Recorder()
     run_compilation_async(
         f"job-{uuid.uuid4().hex}", project.id, "manuscript", 60, user.id,
         runner=recorder,
@@ -94,10 +107,8 @@ def _compile(project, user) -> dict:
     return recorder.calls[0]
 
 
-def _container_workspace_of(root: Path) -> str:
-    return (
-        f"{CONTAINER_PROJECT_ROOT}/{workspace_dir(root).relative_to(root).as_posix()}"
-    )
+def _container_workspace_of(root: Path, container_root=CONTAINER_PROJECT_ROOT) -> str:
+    return f"{container_root}/{workspace_dir(root).relative_to(root).as_posix()}"
 
 
 def test_an_owner_s_project_resolves_to_the_owner_s_folder(base):
@@ -127,6 +138,28 @@ def test_an_owner_s_compile_still_attaches_to_the_allocation(base):
     call = _compile(project, owner)
     # Assert
     assert call["attach"] is True
+
+
+def test_an_owner_with_a_job_points_the_engine_at_their_home(base):
+    # Arrange
+    owner = _user()
+    project, root = _own_project(base, owner)
+    expected = _container_workspace_of(root, f"/home/{owner.username}/proj/paper")
+    # Act
+    call = _compile(project, owner, Recorder(jobs=["4242"]))
+    # Assert
+    assert call["inner_cmd"][5] == expected
+
+
+def test_an_owner_without_a_job_points_the_engine_at_workspace(base):
+    # Arrange
+    owner = _user()
+    project, root = _own_project(base, owner)
+    expected = _container_workspace_of(root)
+    # Act
+    call = _compile(project, owner, Recorder(jobs=[]))
+    # Assert
+    assert call["inner_cmd"][5] == expected
 
 
 def test_a_collaborator_s_compile_runs_in_the_owner_s_folder(base):
