@@ -313,6 +313,26 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
       return refused.message(language)  # which file, its grade, the AI's clearance
   ```
 * `hub.files` list and get show each entry's `grade`.
+* **Setting a grade.** `hub.files.grade` (`POST /api/v1/hub/files/{file_id}/grade`
+  `{"grade": "confidential"}`) writes the rule for exactly that file or folder
+  last in the grades file, so it decides (a folder: everything inside it).
+  The same for every caller: hosted MCP `hub_files_grade`, Python
+  `scitex_hub.project.file_grade`, and
+  `scitex-hub project files grade <project> <path> <grade>`. It is refused
+  (409 `hub.grades_file_invalid`) while the grades file does not validate: a
+  broken file is fixed by hand, never overwritten. Writing the file this way
+  does not keep its comments.
+* **The pane's AI never lowers a grade** (`grade_gate.regrade_refusal`, every
+  operation the pane runs, `hub.*` included). Otherwise it could lower a grade
+  first and read the material after. Refused:
+  * moving, copying or deleting `.scitex/grades.yaml` or `.scitex`;
+  * creating or updating the grades file, or `hub.files.grade`, when that
+    would lower any file's grade (raising stays possible: "mark sources/
+    confidential");
+  * a move or copy that would put any material where its grade drops.
+
+  Each refusal tells the model and the user why. The user lowers grades
+  themselves: in the file tree, over REST, or with `scitex-hub`.
 
 ## 4. Where the code is
 
