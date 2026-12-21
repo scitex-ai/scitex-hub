@@ -13,6 +13,8 @@ Fallback path: local ``apptainer exec`` when no allocation is active.
 from __future__ import annotations
 
 import logging
+import os
+import signal
 import subprocess
 import threading
 import time
@@ -74,6 +76,10 @@ def _run_streaming_cmd(
             bufsize=1,
             cwd=str(cwd),
             env=user_process_env(),
+            # Its own process group, so the deadline kills the children too:
+            # apptainer and srun run the command in child processes that hold
+            # stdout open after the parent dies.
+            start_new_session=True,
         )
 
         # The deadline must not depend on output: a process that prints
@@ -83,7 +89,10 @@ def _run_streaming_cmd(
 
         def _kill_on_deadline() -> None:
             timed_out.set()
-            proc.kill()
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
         timer = threading.Timer(timeout, _kill_on_deadline)
         timer.daemon = True

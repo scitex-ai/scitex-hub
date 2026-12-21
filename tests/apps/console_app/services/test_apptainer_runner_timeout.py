@@ -39,6 +39,30 @@ def print_then_sleep_run(tmp_path_factory):
     return _run_streaming_cmd([sys.executable, "-c", code], cwd, _TIMEOUT_S, None)
 
 
+@pytest.fixture(scope="module")
+def child_holds_stdout_run(tmp_path_factory):
+    # A parent that starts a silent child sharing its stdout, as apptainer
+    # and srun do: killing only the parent would leave the pipe open.
+    cwd = tmp_path_factory.mktemp("child_holds_stdout")
+    code = (
+        "import subprocess, sys, time; "
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+        "time.sleep(30)"
+    )
+    start = time.monotonic()
+    _run_streaming_cmd([sys.executable, "-c", code], cwd, _TIMEOUT_S, None)
+    return time.monotonic() - start
+
+
+def test_children_holding_stdout_are_killed_too(child_holds_stdout_run):
+    # Arrange
+    elapsed = child_holds_stdout_run
+    # Act
+    returned_in_time = elapsed < 5
+    # Assert
+    assert returned_in_time, f"returned after {elapsed:.1f}s"
+
+
 def test_silent_process_is_killed_near_the_deadline(silent_run):
     # Arrange
     _, elapsed = silent_run
