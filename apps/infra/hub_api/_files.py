@@ -36,6 +36,7 @@ from scitex_sdk.app.api_exec import ApiPage, ApiProblem
 from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
+from apps.infra.project_app.services import grades
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
@@ -215,6 +216,8 @@ def serialize(call, target: Path) -> dict:
         "path": relative,
         "kind": "directory" if is_dir else "file",
         "size_bytes": None if is_dir else stat.st_size,
+        # Which AI may receive it (project_app.services.grades).
+        "grade": grades.grade_of(_root(call), relative, folder=is_dir),
         "updated_at": rfc3339(datetime.fromtimestamp(stat.st_mtime, timezone.utc)),
     }
 

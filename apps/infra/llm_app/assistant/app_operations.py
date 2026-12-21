@@ -19,6 +19,9 @@ hosted MCP tools. Nothing here is app-specific:
 * **Destructive ones.** A verb in ``SCITEX_HUB_ASSISTANT_CONFIRM_VERBS``
   (delete, remove, purge, reset, restore, ...) is marked ``destructive``; the
   turn asks the user before running it (:mod:`.turn`).
+* **Graded materials.** An app operation whose arguments name a project file
+  or folder graded above the turn's clearance is refused before it runs
+  (:mod:`.grade_gate`, ``project_app.services.grades``).
 * **Long ones.** The operation's own ``compute_cost`` (scitex-sdk
   ``ApiOperation``: light, standard, heavy) says how long the pane waits for
   it (:data:`TIMEOUT_BY_COMPUTE_COST`, :func:`operation_timeout`).
@@ -36,6 +39,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.http import QueryDict
 
+from . import grade_gate
 from .actions import ActionContext, ActionResult, AssistantAction, is_safe_open_url
 
 #: Verbs that delete or overwrite data: the user confirms before they run.
@@ -402,6 +406,10 @@ def _idempotency_key(ctx: ActionContext, op, params: dict, identifiers: dict) ->
 def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult:
     """Call the operation's REST view as the asking user; a short result back."""
     params = {k: v for k, v in arguments.items() if k != "project"}
+    refused = grade_gate.refusal(ctx, op, params)
+    if refused is not None:
+        # A named material is graded above what the turn's AI may receive.
+        return ActionResult(grade_gate.refused_result(refused))
     if op.project_scoped:
         params["project"] = ctx.project_ref
     identifiers = {}

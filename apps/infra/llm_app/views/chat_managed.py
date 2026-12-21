@@ -172,6 +172,8 @@ async def _turn_events(request, data: dict, entry):
         yield {"type": "chunk", "text": note}
         return
     ctx = await sync_to_async(_action_context)(request, request_context(data))
+    # The serving entry's own clearance: a fallback is held to its own.
+    ctx.clearance, ctx.destination = entry.clearance, entry.label
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is
         # reported missing (the user knows why).
