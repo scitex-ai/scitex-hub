@@ -78,12 +78,14 @@
         </button>
     </nav>
     {# The agent panel: beside the page on a wide screen, a bottom sheet on a narrow one. #}
+    {# data-side on the panel is the one switch for its edge (left|right, default left); #}
+    {# chat-panel.ts mirrors it onto the launcher and <html> for the CSS.                #}
     <button type="button" class="site-agent-launcher" data-dock-chat-launcher hidden
             aria-label="{% trans 'Ask about this page or your project' %}" aria-keyshortcuts="Alt+A"
             title="{% trans 'Ask about this page or your project' %} (Alt+A)">
         <img src="{% static 'shared/images/scitex_logos/scitex-icons/scitex-icon-navy-inverted.svg' %}" alt="" width="26" height="26" />
     </button>
-    <section class="site-dock-chat" id="site-dock-chat" data-dock-chat-panel hidden aria-label="{% trans 'Chat' %}">
+    <section class="site-dock-chat" id="site-dock-chat" data-dock-chat-panel data-side="left" hidden aria-label="{% trans 'Chat' %}">
         <div class="site-dock-chat-resize" data-dock-chat-resize role="separator" aria-orientation="vertical"
              tabindex="0" aria-label="{% trans 'Resize' %}" aria-valuemin="320" aria-valuemax="720"></div>
         <header class="site-dock-chat-head" data-dock-chat-head>
@@ -96,10 +98,12 @@
                 <svg class="site-dock-chat-glyph-max" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 10l4.5-4.5 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
                 <svg class="site-dock-chat-glyph-restore" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 6l4.5 4.5 4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
             </button>
-            {# Collapse: beside the page a chevron toward the right edge, where the panel folds; the bottom sheet keeps its bar. #}
+            {# Collapse: beside the page a chevron toward the screen edge the panel folds into (CSS mirrors it for a left panel); the bottom sheet keeps its bar. #}
             <button type="button" class="site-dock-chat-btn" data-dock-chat-minimize
-                    data-label-side="{% trans 'Collapse to the right' %} (Alt+A)" data-label-sheet="{% trans 'Minimize' %} (Alt+A)"
-                    aria-label="{% trans 'Collapse to the right' %} (Alt+A)" title="{% trans 'Collapse to the right' %} (Alt+A)">
+                    data-label-side-left="{% trans 'Collapse to the left' %} (Alt+A)"
+                    data-label-side-right="{% trans 'Collapse to the right' %} (Alt+A)"
+                    data-label-sheet="{% trans 'Minimize' %} (Alt+A)"
+                    aria-label="{% trans 'Collapse' %} (Alt+A)" title="{% trans 'Collapse' %} (Alt+A)">
                 <svg class="site-dock-chat-glyph-collapse-side" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
                 <svg class="site-dock-chat-glyph-collapse-sheet" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 12.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
             </button>

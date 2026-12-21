@@ -24,11 +24,22 @@
 
 /* ── Side panel (wide screens) ─────────────────────────────── */
 
+/* The edge is decided once, by the panel's data-side (left unless it says
+   right; site_dock.html). chat-panel.ts mirrors it as data-side on the
+   launcher and data-agent-side on <html>, which the rules below follow. */
+
 .site-dock-chat[data-mode="side"] {
   top: 0;
-  right: 0;
   bottom: 0;
+  left: 0;
   width: var(--stx-agent-panel-width, 380px);
+  border-right-width: 1px;
+}
+
+.site-dock-chat[data-mode="side"][data-side="right"] {
+  right: 0;
+  left: auto;
+  border-right-width: 0;
   border-left-width: 1px;
 }
 
@@ -37,29 +48,46 @@
    the viewport, so it is told the width that is left. */
 html.stx-agent-side {
   --site-content-max-width: calc(100vw - var(--stx-agent-panel-width) - 16px);
+  /* Where the page starts: fixed page chrome pinned to the left edge reads it. */
+  --stx-agent-inset-left: var(--stx-agent-panel-width);
+}
+
+html.stx-agent-side[data-agent-side="right"] {
+  --stx-agent-inset-left: 0px;
 }
 
 html.stx-agent-side body {
   box-sizing: border-box;
   width: auto;
   max-width: calc(100vw - var(--stx-agent-panel-width));
+  margin-left: var(--stx-agent-panel-width);
+}
+
+html.stx-agent-side[data-agent-side="right"] body {
+  margin-left: 0;
   margin-right: var(--stx-agent-panel-width);
 }
 
 /* The bottom-docked dock stays centred on the narrowed page. */
 html.stx-agent-side .site-dock:not(.site-dock--floating) {
-  left: calc((100vw - var(--stx-agent-panel-width)) / 2);
+  left: calc(var(--stx-agent-inset-left) + (100vw - var(--stx-agent-panel-width)) / 2);
 }
 
+/* The resize edge faces the page: the right edge of a left panel. */
 .site-dock-chat-resize {
   position: absolute;
   top: 0;
+  right: 0;
   bottom: 0;
-  left: 0;
   z-index: 1;
   width: 6px;
   cursor: col-resize;
   touch-action: none;
+}
+
+.site-dock-chat[data-side="right"] .site-dock-chat-resize {
+  right: auto;
+  left: 0;
 }
 
 .site-dock-chat-resize:hover,
@@ -184,10 +212,15 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   display: none;
 }
 
-/* Collapse: a chevron toward the right edge beside the page; a bar on the sheet. */
+/* Collapse: a chevron toward the screen edge the panel folds into; a bar on
+   the sheet. The glyph points right; a left panel mirrors it. */
 .site-dock-chat[data-mode="side"] .site-dock-chat-glyph-collapse-sheet,
 .site-dock-chat:not([data-mode="side"]) .site-dock-chat-glyph-collapse-side {
   display: none;
+}
+
+.site-dock-chat:not([data-side="right"]) .site-dock-chat-glyph-collapse-side {
+  transform: scaleX(-1);
 }
 
 .site-dock-chat-glyph-restore,
@@ -227,9 +260,10 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
 
 /* ── Launcher: the collapsed panel, one press restores it ──── */
 
+/* A tab on the panel's own edge: bottom left for a left panel. */
 .site-agent-launcher {
   position: fixed;
-  right: 0;
+  left: 0;
   bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   z-index: 10049;
   display: inline-flex;
@@ -237,13 +271,22 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   justify-content: center;
   width: 40px;
   height: 48px;
-  padding: 0 0 0 4px;
+  padding: 0 4px 0 0;
   border: 1px solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
-  border-right: 0;
-  border-radius: 24px 0 0 24px;
+  border-left: 0;
+  border-radius: 0 24px 24px 0;
   background: var(--stx-navy-900, #1a2a40);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   cursor: pointer;
+}
+
+.site-agent-launcher[data-side="right"] {
+  right: 0;
+  left: auto;
+  padding: 0 0 0 4px;
+  border-left: 1px solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
+  border-right: 0;
+  border-radius: 24px 0 0 24px;
 }
 
 .site-agent-launcher img {
@@ -274,8 +317,10 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
     display: none;
   }
 
-  html.stx-agent-side body {
+  html.stx-agent-side body,
+  html.stx-agent-side[data-agent-side] body {
     max-width: none;
     margin-right: 0;
+    margin-left: 0;
   }
 }

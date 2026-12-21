@@ -7,15 +7,20 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STATE,
   DEFAULT_WIDTH,
+  KEY_RESIZE_STEP,
   MAX_WIDTH,
   MIN_PAGE_WIDTH,
   MIN_WIDTH,
+  type PanelSide,
   clampWidth,
+  keyResizeDelta,
   pageName,
   panelMode,
+  panelSide,
   parseState,
   sheetAfterDrag,
   sheetHeight,
+  widthFromPointer,
 } from "@/components/_site-dock/agent-panel-state";
 
 describe("agent panel state", () => {
@@ -39,6 +44,53 @@ describe("agent panel state", () => {
     expect([panelMode(1280), panelMode(1024), panelMode(1023), panelMode(390)]).toEqual([
       "side", "side", "sheet", "sheet",
     ]);
+  });
+
+  it.each([
+    ["left", "left"],
+    ["right", "right"],
+    [undefined, "left"],
+    ["top", "left"],
+  ])("reads the side %s as %s (left unless it says right)", (value, expected) => {
+    // Arrange
+    const raw = value as string | undefined;
+    // Act
+    const side = panelSide(raw);
+    // Assert
+    expect(side).toBe(expected);
+  });
+
+  it("a left panel widens as its right edge is dragged right", () => {
+    // Arrange
+    const narrow = widthFromPointer("left", 400, 1600);
+    // Act
+    const wide = widthFromPointer("left", 600, 1600);
+    // Assert
+    expect(wide - narrow).toBe(200);
+  });
+
+  it("a right panel widens as its left edge is dragged left", () => {
+    // Arrange
+    const narrow = widthFromPointer("right", 1200, 1600);
+    // Act
+    const wide = widthFromPointer("right", 1000, 1600);
+    // Assert
+    expect(wide - narrow).toBe(200);
+  });
+
+  it.each([
+    ["left", "ArrowRight", KEY_RESIZE_STEP],
+    ["left", "ArrowLeft", -KEY_RESIZE_STEP],
+    ["right", "ArrowLeft", KEY_RESIZE_STEP],
+    ["right", "ArrowRight", -KEY_RESIZE_STEP],
+    ["left", "Enter", 0],
+  ] as const)("on a %s panel %s changes the width by %d", (side, key, expected) => {
+    // Arrange
+    const panel: PanelSide = side;
+    // Act
+    const delta = keyResizeDelta(panel, key);
+    // Assert
+    expect(delta).toBe(expected);
   });
 
   it("keeps the side width between its limits", () => {
