@@ -13,7 +13,10 @@ Fallback path: local ``apptainer exec`` when no allocation is active.
 from __future__ import annotations
 
 import logging
+import os
+import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -73,28 +76,49 @@ def _run_streaming_cmd(
             bufsize=1,
             cwd=str(cwd),
             env=user_process_env(),
+            # Its own process group, so the deadline kills the children too:
+            # apptainer and srun run the command in child processes that hold
+            # stdout open after the parent dies.
+            start_new_session=True,
         )
 
-        for raw_line in proc.stdout:
-            line = raw_line.rstrip()
-            stdout_lines.append(line)
-            if log_callback:
-                log_callback(line)
-            if time.time() - start > timeout:
-                proc.kill()
-                proc.wait()
-                msg = f"Timed out after {timeout}s"
-                if log_callback:
-                    log_callback(f"[ERROR] {msg}")
-                return {
-                    "stdout": "\n".join(stdout_lines),
-                    "stderr": msg,
-                    "returncode": -1,
-                    "execution_time": time.time() - start,
-                    "success": False,
-                }
+        # The deadline must not depend on output: a process that prints
+        # nothing (or stops printing) would otherwise block the read loop
+        # forever. The timer kills it, which closes stdout and ends the loop.
+        timed_out = threading.Event()
 
-        proc.wait()
+        def _kill_on_deadline() -> None:
+            timed_out.set()
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+        timer = threading.Timer(timeout, _kill_on_deadline)
+        timer.daemon = True
+        timer.start()
+        try:
+            for raw_line in proc.stdout:
+                line = raw_line.rstrip()
+                stdout_lines.append(line)
+                if log_callback:
+                    log_callback(line)
+            proc.wait()
+        finally:
+            timer.cancel()
+
+        if timed_out.is_set():
+            msg = f"Timed out after {timeout}s"
+            if log_callback:
+                log_callback(f"[ERROR] {msg}")
+            return {
+                "stdout": "\n".join(stdout_lines),
+                "stderr": msg,
+                "returncode": -1,
+                "execution_time": time.time() - start,
+                "success": False,
+            }
+
         return {
             "stdout": "\n".join(stdout_lines),
             "stderr": "",
