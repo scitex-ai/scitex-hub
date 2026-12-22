@@ -109,14 +109,19 @@ class StepRun:
         from apps.infra.project_app.models import Project
         from apps.infra.project_app.services import file_changes
 
+        from .lint_feedback import lint_step
+
         project = self.ctx.project if isinstance(self.ctx.project, Project) else None
         if file_changes.only_reads(self.action.operation or self.action.name):
             project = None  # a read changes nothing: no tree walk around it
         try:
             with file_changes.recorded(
                 project, actor=file_changes.ACTOR_AGENT, source="assistant"
-            ):
+            ) as changes:
                 result = run_action(self.action, self.ctx, self.arguments)
+            result.changed = tuple(changes)
+            # The code it wrote is linted where it ran, before the model reads it.
+            lint_step(self.action, self.ctx, result)
             with self._lock:
                 self._result = result
                 self._ms = int((time.monotonic() - self.started) * 1000)

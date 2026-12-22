@@ -6453,6 +6453,11 @@ msgstr "・"
 msgid "How do I use this page?"
 msgstr "今いるページの使い方を教えて"
 
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+#, python-format
+msgid "How do I %(task)s?"
+msgstr "「%(task)s」のやり方を教えて"
+
 #: templates/global_base_partials/workspace_chat_pane.html
 msgid "Summarise project A"
 msgstr "プロジェクトAを要約して"
@@ -11934,6 +11939,123 @@ msgstr "数値の出典をたどる"
 msgid "Select a claim to see the data and code it came from."
 msgstr "数値を選ぶと、元になったデータとコードを確かめられます。"
 
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Browse a folder"
+msgstr "フォルダを見る"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "List the files and folders of a project directory."
+msgstr "プロジェクトのフォルダにあるファイルとフォルダを一覧にします。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Open or download a file"
+msgstr "ファイルを開く・ダウンロードする"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Get a file's details and a download link."
+msgstr "ファイルの詳細とダウンロード用のリンクを表示します。"
+
+#: apps/workspace/files_app/i18n_strings.py
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Upload a file"
+msgstr "ファイルをアップロードする"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Add a file to a project."
+msgstr "プロジェクトにファイルを追加します。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Create a file or folder"
+msgstr "ファイルやフォルダを作成する"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Start a new file or folder in a project."
+msgstr "プロジェクトに新しいファイルやフォルダを作ります。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Move or rename"
+msgstr "移動・名前の変更"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Move a file or folder, or give it a new name."
+msgstr "ファイルやフォルダを移動したり、名前を変えたりします。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Remove a file or folder."
+msgstr "ファイルやフォルダを削除します。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Start a project with its own files and history."
+msgstr "専用のファイルと履歴を持つプロジェクトを始めます。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "See your projects"
+msgstr "自分のプロジェクトを見る"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "List the projects you own or work on."
+msgstr "自分が所有または参加しているプロジェクトを一覧にします。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Browse a project's files"
+msgstr "プロジェクトのファイルを見る"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Look through the folders and files of a project."
+msgstr "プロジェクトのフォルダやファイルを見て回ります。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Add data or code to a project."
+msgstr "プロジェクトにデータやコードを追加します。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Download a project"
+msgstr "プロジェクトをダウンロードする"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Get all files of a project as one zip."
+msgstr "プロジェクトの全ファイルを1つのzipにまとめて取得します。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Make a project public or private"
+msgstr "プロジェクトを公開・非公開にする"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Change who can see a project."
+msgstr "プロジェクトを見られる人を変更します。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Compile the manuscript to PDF"
+msgstr "原稿をPDFにコンパイルする"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Build the PDF from the LaTeX source."
+msgstr "LaTeXのソースからPDFを作成します。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Get the PDF and the log"
+msgstr "PDFとログを取得する"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Open the result of a finished compile."
+msgstr "完了したコンパイルの結果を開きます。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Edit the manuscript"
+msgstr "原稿を編集する"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Write each section in LaTeX with a live PDF preview."
+msgstr "PDFのプレビューを見ながら、各セクションをLaTeXで書きます。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Add a reference"
+msgstr "参考文献を追加する"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Add an entry to the bibliography and cite it."
+msgstr "参考文献リストに文献を追加して引用します。"
+
 #: apps/infra/llm_app/assistant/errors.py
 msgid "Please wait a moment (the AI service is busy)…"
 msgstr "少しお待ちください（混み合っています）…"
@@ -11998,6 +12120,15 @@ msgstr "この操作はもう確認待ちではないため、キャンセルし
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+msgid "Not done in this reply: no figure was made with FigRecipe."
+msgstr "この返事では、FigRecipe で図を作れていません。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+#, python-format
+msgid "Not done in this reply: SciTeX lint findings remain in %(files)s."
+msgstr "この返事では、SciTeX のリント指摘が残ったままです: %(files)s"
 
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."

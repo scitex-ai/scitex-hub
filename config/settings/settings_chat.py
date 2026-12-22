@@ -135,6 +135,16 @@ SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS = int(
 SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS = int(
     _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS", "600") or "600"
 )
+# The SciTeX-way gates (docs/development/assistant-gates.md): lint findings of
+# the code a container tool wrote shown to the model per step, and how often
+# the finish gate asks the same model again before the reply is shown with
+# the unmet checks said (0 = never ask again).
+SCITEX_HUB_ASSISTANT_LINT_FEEDBACK_LINES = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_LINT_FEEDBACK_LINES", "12") or "12"
+)
+SCITEX_HUB_ASSISTANT_FINISH_GATE_ROUNDS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_FINISH_GATE_ROUNDS", "2") or "2"
+)
 SCITEX_HUB_ASSISTANT_CONFIRM_VERBS = tuple(
     name.strip()
     for name in (_getenv_alias("SCITEX_HUB_ASSISTANT_CONFIRM_VERBS", "") or "").split(

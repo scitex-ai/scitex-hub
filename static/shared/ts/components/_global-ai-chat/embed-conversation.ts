@@ -71,6 +71,38 @@ export function readPageSession(
   }
 }
 
+/**
+ * Kept for a page after 「新しい会話」 until its first message makes the
+ * session: the page's new conversation is empty, not "none kept". Without it
+ * a reload fell back to the session named after the page (the old one) —
+ * dev 2026-12-22.
+ */
+export const NEW_PAGE_CONVERSATION = "new";
+
+/** The user started a new conversation on this page; none is made yet. */
+export function startNewPageConversation(
+  storage: Pick<Storage, "setItem">,
+  path: string,
+): void {
+  try {
+    storage.setItem(pageSessionKey(path), NEW_PAGE_CONVERSATION);
+  } catch {
+    /* storage unavailable: a reload reopens the page's conversation */
+  }
+}
+
+/** True when the user started a new, still empty, conversation on the page. */
+export function startedNewPageConversation(
+  storage: Pick<Storage, "getItem">,
+  path: string,
+): boolean {
+  try {
+    return storage.getItem(pageSessionKey(path)) === NEW_PAGE_CONVERSATION;
+  } catch {
+    return false;
+  }
+}
+
 export function writePageSession(
   storage: Pick<Storage, "setItem" | "removeItem">,
   path: string,

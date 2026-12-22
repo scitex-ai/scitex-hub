@@ -65,7 +65,8 @@ def test_a_done_claim_with_no_tool_called_shows_the_honest_line(
     demo_app, default_destination, compiled_catalogs
 ):
     # Arrange
-    replies = [{"content": CLAIM_JA}]
+    # The model repeats its claim through the finish gate's continuations.
+    replies = [{"content": CLAIM_JA}] * 3
 
     # Act
     events, _provider, _user = _ask_in_japanese(
@@ -82,7 +83,8 @@ def test_a_done_claim_with_no_tool_called_is_logged_as_a_check_step(
     demo_app, default_destination, compiled_catalogs
 ):
     # Arrange
-    replies = [{"content": CLAIM_JA}]
+    # The model repeats its claim through the finish gate's continuations.
+    replies = [{"content": CLAIM_JA}] * 3
 
     # Act
     _events, _provider, user = _ask_in_japanese(

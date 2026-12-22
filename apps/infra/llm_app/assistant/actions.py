@@ -71,6 +71,12 @@ class ActionResult:
     open_label: str = ""
     #: A same-site page showing the result, linked in the pane (not opened).
     link_url: str = ""
+    #: The project's files the step created, modified or deleted
+    #: (``file_changes.FileChange``, step_runner).
+    changed: tuple = ()
+    #: The SciTeX lint of the code files it changed, where it ran
+    #: (lint_feedback.LintReport); None = not linted.
+    lint: Any = None
 
     @property
     def ok(self) -> bool:
@@ -192,6 +198,11 @@ class AssistantAction:
     #: step limit. Longer waits are capped by
     #: SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS (step_runner.step_limit).
     timeout_seconds: int | None = None
+    #: A container tool's linter: ``(ctx, [path, ...]) -> LintReport``, run
+    #: where the tool ran on the code files it changed (lint_feedback). Its
+    #: presence marks a tool that runs code in the user's SciTeX Workspace,
+    #: so code in its arguments is checked before it runs (scitex_way).
+    workspace_lint: Callable | None = None
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
