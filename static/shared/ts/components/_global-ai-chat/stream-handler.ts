@@ -240,6 +240,7 @@ export async function processStream(
             String(event.name),
             typeof event.question === "string" ? event.question : undefined,
             typeof event.button === "string" ? event.button : undefined,
+            typeof event.cancel === "string" ? event.cancel : undefined,
           );
         }
       } else if (event.type === "open") {

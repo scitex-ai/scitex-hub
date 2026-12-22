@@ -169,7 +169,26 @@ def confirm_texts(action, label: str, language: str | None) -> dict:
         return {
             "question": _(confirm_question(action)) % {"task": label},
             "button": _("Run: %(task)s") % {"task": label},
+            # Dev 2026-12-22: the card had no way out but leaving it.
+            "cancel": _("Cancel"),
         }
+
+
+#: What the pane records once the user declines a confirm card.
+DECLINED_TEXT = gettext_noop("Cancelled. Nothing was run.")
+#: The card's call no longer waits (already run, declined or expired).
+NOT_PENDING_TEXT = gettext_noop(
+    "This step no longer waits for your answer, so nothing was cancelled."
+)
+
+
+def decline_text(declined: bool, language: str | None) -> str:
+    """The line the pane shows after its Cancel, in the user's language."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        return _(DECLINED_TEXT if declined else NOT_PENDING_TEXT)
 
 
 def confirm_wait_note(language: str | None) -> str:

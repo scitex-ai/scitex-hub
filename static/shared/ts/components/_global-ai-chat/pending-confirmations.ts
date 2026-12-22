@@ -7,6 +7,7 @@ interface PendingConfirmation {
   name: string;
   question?: string;
   button?: string;
+  cancel?: string;
 }
 
 /**
@@ -35,7 +36,14 @@ export function drawPendingConfirmations(
   if (!last) messagesEl.appendChild(host);
   for (const card of cards) {
     if (host.querySelector(`[data-confirm-token="${card.token}"]`)) continue;
-    appendConfirmButton(host, card.token, card.name, card.question, card.button);
+    appendConfirmButton(
+      host,
+      card.token,
+      card.name,
+      card.question,
+      card.button,
+      card.cancel,
+    );
   }
   return host;
 }

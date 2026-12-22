@@ -11560,6 +11560,11 @@ msgctxt "API resource"
 msgid "assistant months"
 msgstr "AI アシスタントの月別利用"
 
+#: apps/infra/hub_api/_assistant_confirmations.py
+msgctxt "API resource"
+msgid "assistant confirmations"
+msgstr "AI アシスタントの実行確認"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "bibtex entries"
@@ -12108,6 +12113,14 @@ msgstr "「%(task)s」で資料の扱い区分を変えます。実行します�
 #, python-format
 msgid "Run “%(task)s”?"
 msgstr "「%(task)s」を実行します。よろしいですか？"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+msgid "Cancelled. Nothing was run."
+msgstr "キャンセルしました。何も実行していません。"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+msgid "This step no longer waits for your answer, so nothing was cancelled."
+msgstr "この操作はもう確認待ちではないため、キャンセルしていません。"
 
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."

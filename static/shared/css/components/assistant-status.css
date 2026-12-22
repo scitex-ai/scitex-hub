@@ -169,6 +169,21 @@
   cursor: pointer;
 }
 
+/* Cancel declines the step: quieter than Run, never hidden. */
+.stx-shell-ai-msg-confirm .stx-shell-ai-msg-confirm-cancel {
+  border-color: var(--border-default, currentColor);
+  font-weight: 400;
+}
+
+.stx-shell-ai-msg-confirm.is-cancelled,
+.stx-shell-ai-msg-confirm.is-stale {
+  border-color: var(--border-default, currentColor);
+}
+
+.stx-shell-ai-msg-confirm-status {
+  flex-basis: 100%;
+}
+
 /* Retry a failed answer (message-actions.ts). */
 .stx-shell-ai-error-retry {
   margin-left: 0.25rem;

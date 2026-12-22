@@ -24,7 +24,13 @@ describe("pending confirmations after a reload", () => {
     const token = "a".repeat(32);
     const doc = pageWith(
       JSON.stringify([
-        { token, name: "記事を根拠つきで公開する", question: "公開しますか？", button: "実行する：記事を根拠つきで公開する" },
+        {
+          token,
+          name: "記事を根拠つきで公開する",
+          question: "公開しますか？",
+          button: "実行する：記事を根拠つきで公開する",
+          cancel: "キャンセル",
+        },
       ]),
     );
 
@@ -33,10 +39,12 @@ describe("pending confirmations after a reload", () => {
     drawPendingConfirmations(messagesEl, last, doc);
 
     // Assert
-    const buttons = last.querySelectorAll("button");
-    expect([buttons.length, buttons[0]?.textContent, last.querySelector("span")?.textContent]).toEqual([
+    // One card, with its Run and its Cancel.
+    const cards = last.querySelectorAll(".stx-shell-ai-msg-confirm");
+    const buttons = [...last.querySelectorAll("button")].map((b) => b.textContent);
+    expect([cards.length, buttons, last.querySelector("span")?.textContent]).toEqual([
       1,
-      "実行する：記事を根拠つきで公開する",
+      ["実行する：記事を根拠つきで公開する", "キャンセル"],
       "公開しますか？",
     ]);
   });
