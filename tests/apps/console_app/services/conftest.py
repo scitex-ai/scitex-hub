@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 _FAKE = r"""#!{python}
-import json, os, sys
+import json, os, sys, time
 name = os.path.basename(sys.argv[0])
 argv = sys.argv[1:]
 stdin = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
@@ -49,6 +49,8 @@ elif name == "squeue":
     else:
         print(state if "--job" in argv else "")
 elif name == "sinfo":
+    # FAKE_SINFO_SECONDS: how long the answer takes, as on a busy machine.
+    time.sleep(float(cfg.get("FAKE_SINFO_SECONDS", "0")))
     print("node01 idle")
 elif name == "srun":
     print(cfg.get("FAKE_SRUN_STDOUT", ""))
