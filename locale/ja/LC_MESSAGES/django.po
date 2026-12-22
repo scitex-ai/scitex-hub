@@ -12313,6 +12313,105 @@ msgstr "開けるアプリ"
 msgid "Find and use research datasets"
 msgstr "研究データを探して使う"
 
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgctxt "app name"
+msgid "Grant Writer"
+msgstr "申請書ライター"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgctxt "app name"
+msgid "Media Tools"
+msgstr "メディアツール"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgctxt "app name"
+msgid "SERI Demo App"
+msgstr "SERIデモアプリ"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Open and manage your projects"
+msgstr "自分のプロジェクトを開いて管理する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Check the status of your agents"
+msgstr "エージェントの稼働状況を確認する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Track tasks and their dependencies"
+msgstr "タスクの進捗と依存関係を確認する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Browse and transfer project files"
+msgstr "プロジェクトのファイルを閲覧・転送する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Search papers and manage references"
+msgstr "論文を検索して参考文献を管理する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Run statistical tests on your data"
+msgstr "データの統計検定を行う"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Create figures for publication"
+msgstr "論文に使う図を作成する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Write and edit a manuscript"
+msgstr "論文の原稿を執筆・編集する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Explore public research projects"
+msgstr "公開された研究プロジェクトを探す"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Trace claims in a paper to the data and code"
+msgstr "論文の主張から根拠のデータやコードをたどる"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Review submissions and check reproducibility"
+msgstr "投稿論文を査読し、再現性を確認する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Read guides and API references"
+msgstr "使い方やAPIの仕様を調べる"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Find and install apps"
+msgstr "アプリを探してインストールする"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Crop, resize and convert images"
+msgstr "画像を切り抜き、サイズや形式を変える"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Merge, split and compress PDFs"
+msgstr "PDFを結合・分割・圧縮する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Compare text and convert document formats"
+msgstr "文章を比較し、文書形式を変換する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Inspect code and generate QR codes"
+msgstr "コードを調べてQRコードを作成する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Edit video and transcribe audio"
+msgstr "動画を編集し、音声を文字に起こす"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Explore the SERI demonstration"
+msgstr "SERIのデモを試す"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Draft a grant proposal"
+msgstr "研究費の申請書を作成する"
+
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+msgid "Open this app"
+msgstr "このアプリを開く"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
 msgstr "プロジェクトが変わったため、ここから新しい会話です"
