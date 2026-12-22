@@ -24,6 +24,10 @@ inside. Generic for every app, not SERI's own.
 * **Fails closed.** A grades file that cannot be read or does not validate
   makes every file of the project ``confidential`` until it is fixed, so a
   typo never lets a material out.
+* **A source's own record.** An app may record a grade beside a material, as
+  ``confidentiality`` in the ``source.json`` of its folder. :func:`check`
+  takes the stricter of that and the grades file, so a record never lets a
+  material out that the grades file keeps in, nor the other way round.
 * **Who may receive what.** An AI destination has a *clearance*, the highest
   grade it may receive (``assistant.destinations``, ``clearance``).
   :func:`check` answers whether one file may go to one destination, and why
@@ -36,6 +40,7 @@ the assistant pane checks for them (``assistant.app_operations``).
 from __future__ import annotations
 
 import fnmatch
+import json
 import logging
 from dataclasses import dataclass
 from functools import lru_cache
@@ -49,6 +54,11 @@ DEFAULT_GRADE = "internal"
 #: What every file is when the grades file is unreadable or invalid.
 FAIL_CLOSED_GRADE = "confidential"
 GRADES_FILE = ".scitex/grades.yaml"
+#: The record an app keeps beside a material, and its field for the grade.
+SOURCE_RECORD = "source.json"
+RECORD_FIELD = "confidentiality"
+#: Most entries looked at for the records inside a folder (more: closed).
+MAX_RECORD_ENTRIES = 20_000
 
 
 def rank(grade: str) -> int:
@@ -167,6 +177,51 @@ def grade_under(rules, relative: str, *, folder: bool = False) -> str:
     return grade
 
 
+def _grade_in_record(path: Path) -> str | None:
+    """The grade a ``source.json`` states; ``None`` when there is none.
+
+    A record that cannot be read, or states something that is not a grade,
+    is :data:`FAIL_CLOSED_GRADE`.
+    """
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except (OSError, ValueError) as exc:
+        logger.warning("source record %s unreadable, failing closed: %s", path, exc)
+        return FAIL_CLOSED_GRADE
+    if not isinstance(record, dict):
+        return FAIL_CLOSED_GRADE
+    stated = record.get(RECORD_FIELD)
+    if stated in (None, ""):
+        return None
+    return stated if stated in GRADES else FAIL_CLOSED_GRADE
+
+
+def recorded_grade(root: Path, relative: str) -> str | None:
+    """The strictest grade recorded for a path in ``source.json`` files.
+
+    Those of the folders it lies in count, up to the project's root, and for
+    a folder also those inside it. ``None``: nothing is recorded.
+    """
+    root = Path(root)
+    target = root / _normal(relative)
+    folder = target if target.is_dir() else target.parent
+    found = []
+    while folder.is_relative_to(root):
+        found.append(_grade_in_record(folder / SOURCE_RECORD))
+        if folder == root:
+            break
+        folder = folder.parent
+    if target.is_dir():
+        for number, path in enumerate(target.rglob("*")):
+            if number >= MAX_RECORD_ENTRIES:
+                return FAIL_CLOSED_GRADE
+            if path.name == SOURCE_RECORD:
+                found.append(_grade_in_record(path))
+    return max((grade for grade in found if grade), key=rank, default=None)
+
+
 @dataclass(frozen=True)
 class Refusal:
     """Why a material may not go to a destination."""
@@ -201,6 +256,9 @@ def check(
     """
     target = Path(root) / _normal(relative)
     grade = grade_of(root, relative, folder=target.is_dir())
+    recorded = recorded_grade(root, relative)
+    if recorded is not None:
+        grade = max(grade, recorded, key=rank)
     if may_receive(clearance, grade):
         return None
     return Refusal(_normal(relative), grade, clearance, destination)
