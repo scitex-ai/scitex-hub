@@ -11,7 +11,6 @@ Real folders under tmp_path: kept versions named like the official ones, the
 
 from __future__ import annotations
 
-import logging
 import uuid
 from pathlib import Path
 
@@ -27,6 +26,9 @@ from apps.infra.project_app.services.agent_environment import (
     project_image,
     record_environment,
     run_note,
+)
+from apps.workspace.console_app.services.user_workspace import (
+    WorkspaceUnavailable,
 )
 
 OLD = "sandbox-20261201_090000"
@@ -150,47 +152,53 @@ def test_the_current_id_is_the_version_the_link_points_at(images, tmp_path):
     assert image["id"] == NEW
 
 
-# --- fallback -------------------------------------------------------------
+# --- a recorded version no longer kept: a failure, never another image ----
+# Operator ruling 2026-12-22 (uid 3403): "no odd fallbacks".
+
+GONE = "sandbox-20250101_000000"
 
 
-def test_a_recorded_version_gone_from_disk_falls_back(images, tmp_path):
-    # Arrange
-    project = _project(tmp_path, "sandbox-20250101_000000")
-    # Act
-    image = project_image(project)
-    # Assert
-    assert (image["source"], image["id"]) == ("fallback", NEW)
-
-
-def test_a_fallback_names_the_missing_version(images, tmp_path):
-    # Arrange
-    project = _project(tmp_path, "sandbox-20250101_000000")
-    # Act
-    image = project_image(project)
-    # Assert
-    assert image["recorded"] == "sandbox-20250101_000000"
-
-
-def test_a_fallback_is_logged(images, tmp_path, caplog):
-    # Arrange
-    project = _project(tmp_path, "sandbox-20250101_000000")
-    # Act
-    with caplog.at_level(logging.WARNING):
+def _gone(tmp_path) -> WorkspaceUnavailable:
+    project = _project(tmp_path, GONE)
+    try:
         project_image(project)
+    except WorkspaceUnavailable as exc:
+        return exc
+    raise AssertionError("project_image ran a project whose version is gone")
+
+
+def test_a_recorded_version_gone_from_disk_is_a_failure(images, tmp_path):
+    # Arrange: the fixtures above
+    # Act
+    exc = _gone(tmp_path)
     # Assert
-    assert "sandbox-20250101_000000" in caplog.text
+    assert isinstance(exc, WorkspaceUnavailable)
 
 
-def test_the_ai_s_note_says_why_a_fallback_runs_on_another_image(images, tmp_path):
+def test_the_failure_names_the_missing_version(images, tmp_path):
+    # Arrange: the fixtures above
+    # Act
+    exc = _gone(tmp_path)
+    # Assert
+    assert exc.reason == f"{GONE} is no longer kept; choose another version."
+
+
+def test_the_failure_says_where_the_version_is_changed(images, tmp_path):
+    # Arrange: the fixtures above
+    # Act
+    exc = _gone(tmp_path)
+    # Assert
+    assert ".scitex/agent/tools.yaml" in exc.fix
+
+
+def test_the_ai_s_note_says_why_the_tools_cannot_run(images, tmp_path):
     # Arrange
-    project = _project(tmp_path, "sandbox-20250101_000000")
+    project = _project(tmp_path, GONE)
     # Act
     note = run_note(project)
     # Assert
-    assert note == (
-        "This project was made with Apptainer image sandbox-20250101_000000 "
-        f"but its SciTeX tools run on {NEW} (fallback), because "
-        "sandbox-20250101_000000 is no longer kept."
+    assert note.startswith(
+        f"SciTeX tools of this project cannot run: Apptainer image {GONE} is no longer kept"
     )
 
 

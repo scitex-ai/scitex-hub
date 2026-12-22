@@ -27,6 +27,11 @@ from apps.infra.llm_app.assistant.actions import (
 )
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectMembership
+from tests.apps.console_app.services.recording_workspace import (
+    JOB,
+    RUNNING,
+    Workspace,
+)
 
 pytestmark = pytest.mark.django_db
 _users = itertools.count()
@@ -156,20 +161,27 @@ def _org_context(base):
 
 
 class Recorder:
-    """A runner: records each call, answers with *stdout*."""
+    """A runner: records each call and its Workspace job, answers with *stdout*."""
 
     def __init__(self, stdout: str, returncode: int = 0):
         self.stdout, self.returncode, self.calls = stdout, returncode, []
-        self.attach, self.images = [], []
+        self.jobs, self.images = [], []
 
     def __call__(
-        self, username, inner_cmd, project_dir, timeout=300, *, attach=True,
-        container_path=None,
+        self, username, inner_cmd, project_dir, timeout=300, log_callback=None,
+        *, job_id, container_path=None,
     ):  # fmt: skip
         self.calls.append((username, inner_cmd, project_dir, timeout))
-        self.attach.append(attach)
+        self.jobs.append(job_id)
         self.images.append(container_path)
         return {"stdout": self.stdout, "returncode": self.returncode}
+
+
+def _workspace() -> Workspace:
+    """The user's SciTeX Workspace, running the shared image (the project's)."""
+    from django.conf import settings
+
+    return Workspace([RUNNING], recorded=str(settings.SINGULARITY_IMAGE_PATH))
 
 
 def _marked(payload) -> str:
@@ -184,7 +196,9 @@ def _run(base, recorder, name="figrecipe_plt_plot", arguments=None, context=None
     action = {
         a.name: a
         for a in co.container_actions(
-            ctx, catalogue=SPECS, container=co.Container(runner=recorder)
+            ctx,
+            catalogue=SPECS,
+            container=co.Container(runner=recorder, workspace=_workspace().ensure),
         )
     }[name]
     return (
@@ -285,7 +299,7 @@ def _empty_cache_offer(base):
     ctx, root = _project_context(base)
     asked = []
     parts = co.Container(
-        refresh=lambda username, where: asked.append((username, where))
+        refresh=lambda user, project, where: asked.append((user, project, where))
     )
     offered = co.container_actions(ctx, container=parts)
     return offered, asked, ctx, root
@@ -306,7 +320,7 @@ def test_an_empty_catalogue_asks_for_a_refresh_for_the_project(pane):
     # Act
     _offered_now, asked, ctx, root = _empty_cache_offer(base)
     # Assert
-    assert asked == [(ctx.user.username, root)]
+    assert asked == [(ctx.user, ctx.project, root)]
 
 
 def test_a_stored_catalogue_is_offered_for_its_image(pane):
@@ -332,7 +346,10 @@ def test_refresh_stores_what_list_returned(pane):
     # Arrange
     listed = Recorder(_marked(TOOLS[:2]))
     # Act
-    count = co.refresh_catalogue("someone", pane, runner=listed)
+    ctx, root = _project_context(pane)
+    count = co.refresh_catalogue(
+        ctx.user, ctx.project, root, runner=listed, workspace=_workspace().ensure
+    )
     # Assert
     assert count == 2
 
@@ -444,7 +461,7 @@ def test_run_sends_the_client_and_the_call_to_the_container(pane):
         "python", "-I", "-c", co.CLIENT_SOURCE,
         "call", "figrecipe_plt_plot", json.dumps(SPEC_ARGS),
         "--timeout", "80",
-        "--cd", f"/home/{ctx.user.username}/proj/lab", "--cd", "/workspace",
+        "--cd", f"/home/{ctx.user.username}/proj/lab",
     ]  # fmt: skip
 
 
@@ -476,22 +493,40 @@ def test_a_collaborator_s_project_is_looked_for_only_where_it_is_bound(pane):
     assert dirs == ["/workspace"]
 
 
-def test_an_own_project_runs_in_the_user_s_allocation(pane):
+def test_an_own_project_runs_in_the_user_s_workspace(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
     _run(pane, recorder)
     # Assert
-    assert recorder.attach == [True]
+    assert recorder.jobs == [JOB]
 
 
-def test_a_collaborator_s_project_runs_in_the_local_container(pane):
+def test_an_own_project_is_looked_for_only_in_the_user_s_home(pane):
+    # Arrange
+    ctx, root = _project_context(pane)
+    # Act
+    dirs = co.container_project_dirs(ctx, root)
+    # Assert
+    assert dirs == [f"/home/{ctx.user.username}/proj/lab"]
+
+
+def test_a_collaborator_s_project_runs_on_the_hub_server(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
     _run(pane, recorder, context=_collaborator_context)
     # Assert
-    assert recorder.attach == [False]
+    assert recorder.jobs == [None]
+
+
+def test_a_collaborator_s_result_says_it_ran_on_the_hub_server(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    result, _ctx, _root = _run(pane, recorder, context=_collaborator_context)
+    # Assert
+    assert result.data["ran_on"].startswith("ran on the Hub server")
 
 
 def test_a_collaborator_s_project_runs_in_workspace(pane):
@@ -539,13 +574,25 @@ def test_an_organisation_s_project_is_looked_for_only_in_workspace(pane):
     assert dirs == ["/workspace"]
 
 
-def test_an_organisation_s_project_runs_in_the_local_container(pane):
+def test_an_organisation_s_project_runs_on_the_hub_server(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
     _run(pane, recorder, context=_org_context)
     # Assert
-    assert recorder.attach == [False]
+    assert recorder.jobs == [None]
+
+
+def test_an_organisation_s_result_says_it_ran_on_the_hub_server(pane):
+    # Arrange
+    recorder = Recorder(OK)
+    # Act
+    result, _ctx, _root = _run(pane, recorder, context=_org_context)
+    # Assert
+    assert result.data["ran_on"] == (
+        "ran on the Hub server (organisation and shared projects don't have a "
+        "SciTeX Workspace yet)"
+    )
 
 
 def test_an_organisation_s_project_runs_in_workspace(pane):

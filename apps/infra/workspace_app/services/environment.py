@@ -84,13 +84,35 @@ def status(user, socket_path: str = "") -> dict:
     """``{"state": "stopped"|"starting"|"running", ...}`` for ``user``.
 
     A start that failed in the background comes back as ``stopped`` with
-    ``failed=True``; its reason is logged here, not returned."""
+    ``failed=True`` and the broker's ``reason`` (logged too). The pages show
+    their own fixed wording; a run that started the Workspace itself
+    (``console_app.services.user_workspace``) shows the reason as it is
+    (operator 2026-12-22: "failure is failure")."""
     answer = _ask("env_status", user.username, socket_path)
     reason = answer.pop("last_error", "")
     if reason and answer.get("state") == "stopped":
         logger.warning("Workspace start failed in the background: %s", reason)
         answer["failed"] = True
+        answer["reason"] = reason
     answer.pop("status", None)
+    return answer
+
+
+def request_start(user, project, socket_path: str = "") -> dict:
+    """The one explicit start of ``user``'s Workspace (the page's Start, a run).
+
+    Starting is new billable compute, so the spend gate of opening a terminal
+    comes first (monthly cap, restricted account, no credit:
+    ``spend_app.services.gate.Refused``); then :func:`start`
+    (:class:`EnvironmentUnavailable`), and the start is recorded on the
+    user's ``UserWorkspace``. ``project`` must be owned by ``user``.
+    """
+    from apps.infra.spend_app.services.enforcement import require_terminal
+    from apps.infra.workspace_app.models import UserWorkspace
+
+    require_terminal(user)
+    answer = start(user, project, socket_path)
+    UserWorkspace.objects.get_or_create(user=user)[0].mark_started()
     return answer
 
 

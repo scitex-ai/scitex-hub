@@ -3,12 +3,15 @@
 """
 Apptainer sandbox runner.
 
-Primary path: reuse the user's existing SLURM allocation via ``srun --overlap``.
-This is simpler, safer, and faster — no new container startup, proper resource
-accounting, and runs inside the user's already-active Apptainer instance.
+A run happens where its caller says (``user_workspace.run_for_project``):
 
-Fallback path: local ``apptainer exec`` when no allocation is active, or when
-the caller asks not to attach (a project outside the user's home).
+* **In the user's SciTeX Workspace** (``job_id`` given): ``srun --overlap``
+  into the allocation's running instance. Every own project's SciTeX tools
+  and Writer compile run only here (operator 2026-12-22: no fallbacks).
+* **On the Hub server** (``job_id=None``): a local ``apptainer exec``. Only
+  for projects that have no Workspace yet (organisation, collaborator,
+  remote), and said so in every result and log; the remaining stopgap of
+  ``GITIGNORED/design-workspace-per-owner-no-fallback.md``.
 """
 
 from __future__ import annotations
@@ -45,8 +48,8 @@ def container_project_root(username: str, project_dir: Path, job_ids: List[str])
     (``data/users/<user>``) at ``/home/<user>``, so the project folder
     ``<slug>`` is ``/home/<user>/proj/<slug>``
     (``scitex_container.apptainer.build_exec_args``). That holds only for a
-    project in the user's home, the only one a caller attaches for
-    (``file_changes.in_user_home``). Without a job, the local
+    project in the user's home, the only one run in the Workspace
+    (``file_changes.in_user_home``). Without a job, the Hub server's local
     ``apptainer exec``, which binds the project at :data:`LOCAL_PROJECT_ROOT`.
     """
     if job_ids:
@@ -96,9 +99,6 @@ def get_container_for_user(username: str) -> str:
 #: The ``WorkloadSession.tags`` key holding the image an allocation started on.
 ALLOCATION_IMAGE_TAG = "scitex.image"
 
-#: Jobs whose missing image record was already logged (log once per job).
-_UNRECORDED_LOGGED: set = set()
-
 
 def current_allocation_image() -> str:
     """The image an allocation started now runs, as the Hub sees it.
@@ -120,7 +120,9 @@ def recorded_allocation_image(job_id: str) -> Optional[str]:
     """The image recorded when the allocation of *job_id* started, or ``None``.
 
     ``None`` for a job without a row or without the record (started before
-    the record was kept, or outside the Hub).
+    the record was kept, or outside the Hub): ``user_workspace`` then
+    refuses to run there, never guessing from where ``current-sandbox``
+    points now.
     """
     from apps.workspace.console_app.models import WorkloadSession
 
@@ -135,52 +137,6 @@ def recorded_allocation_image(job_id: str) -> Optional[str]:
     )
     image = (row.tags or {}).get(ALLOCATION_IMAGE_TAG) if row is not None else None
     return str(image) if image else None
-
-
-def allocation_runs(
-    container_path: str,
-    username: str,
-    *,
-    find_jobs: Optional[Callable[[str], List[str]]] = None,
-) -> bool:
-    """Whether the allocation a run of *username* would attach to runs *container_path*.
-
-    That is the first of the user's jobs (as :func:`run_in_user_allocation`
-    picks it; ``find_jobs`` is ``Allocation.find_existing_jobs`` by
-    default). Its image is the one recorded when it started
-    (:func:`recorded_allocation_image`): the shared image may have moved
-    since, while the instance still runs the old one. A job without a
-    record, and no job at all (an allocation started later starts on it),
-    fall back to where the shared image points now
-    (:func:`current_allocation_image`). Paths compare resolved. A caller
-    attaches only when this holds, else it runs the local ``apptainer
-    exec`` of *container_path*.
-    """
-    try:
-        if find_jobs is None:
-            from apps.workspace.console_app.services.terminal_broker.allocation import (
-                Allocation,
-            )
-
-            find_jobs = Allocation.find_existing_jobs
-        job_ids = find_jobs(username)
-        job_id = job_ids[0] if job_ids else None
-        running = recorded_allocation_image(job_id) if job_id else None
-        if running is None:
-            if job_id and job_id not in _UNRECORDED_LOGGED:
-                _UNRECORDED_LOGGED.add(job_id)
-                logger.info(
-                    "[apptainer_runner] job %s has no recorded image; "
-                    "comparing with the current shared image",
-                    job_id,
-                )
-            running = current_allocation_image()
-        return Path(container_path).resolve() == Path(running).resolve()
-    except Exception as exc:  # Unknown: the local exec of the image is safe.
-        logger.warning(
-            "[apptainer_runner] could not tell the allocation's image: %s", exc
-        )
-        return False
 
 
 def _instance_name(username: str) -> str:
@@ -201,6 +157,9 @@ def _run_streaming_cmd(
     try:
         proc = subprocess.Popen(
             cmd,
+            # Non-interactive: srun would otherwise forward the server's
+            # stdin to the job and a reader could wait on it forever.
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -289,43 +248,28 @@ def run_in_user_allocation(
     timeout: int = 300,
     log_callback: Optional[Callable[[str], None]] = None,
     *,
-    attach: bool = True,
+    job_id: Optional[str],
     container_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """
-    Run ``inner_cmd`` in the user's SLURM allocation (preferred path).
-
-    If the user has an active terminal session (sbatch job), attaches to it
-    via ``srun --overlap`` — no new container startup, proper resource limits.
-
-    Falls back to local ``apptainer exec`` if no allocation is active, or
-    when ``attach`` is False.
+    """Run ``inner_cmd`` in the user's SciTeX Workspace, or on the Hub server.
 
     Args:
-        username: Django username (used to find SLURM job and instance).
+        username: Django username (names the Workspace's instance).
         inner_cmd: Command to run inside the container, or a function of
-            the project's root there (:func:`container_project_root`), which
-            depends on whether a job is found, returning it.
-        project_dir: Host path of the project directory (for fallback bind).
+            the project's root there (:func:`container_project_root`).
+        project_dir: Host path of the project directory.
         timeout: Hard timeout in seconds.
         log_callback: Called with each output line as it arrives.
-        attach: Whether to attach to the user's allocation. False always
-            takes the local ``apptainer exec``, which binds ``project_dir``
-            at ``/workspace``: the allocation's instance mounts only the
-            user's home, where a project the user does not own is absent.
-        container_path: The image of the local ``apptainer exec`` (the
-            project's, ``agent_environment.project_image``); default the
-            user's container. Attaching runs the instance's own image, so a
-            caller attaches only when that is the same one
-            (:func:`allocation_runs`).
+        job_id: The Workspace's SLURM job, from
+            ``user_workspace.ensure_workspace`` (which checked that its
+            instance runs the project's image): ``srun --overlap`` into it.
+            ``None``, stated by the caller: the local ``apptainer exec`` of
+            *container_path* on the Hub server, which binds ``project_dir``
+            at ``/workspace``; only for a project without a Workspace yet.
+        container_path: The image of the Hub-server run (the project's,
+            ``agent_environment.project_image``).
     """
-    job_ids: List[str] = []
-    if attach:
-        from apps.workspace.console_app.services.terminal_broker.allocation import (
-            Allocation,
-        )
-
-        job_ids = Allocation.find_existing_jobs(username)
+    job_ids = [job_id] if job_id else []
     cmd = allocation_cmd(
         username, inner_cmd, project_dir, job_ids, container_path=container_path
     )
@@ -344,7 +288,7 @@ def allocation_cmd(
 
     The first job's instance via ``srun --overlap``; with no job, the local
     ``apptainer exec`` of :func:`build_apptainer_exec_cmd` in
-    *container_path* (default: the user's container). A callable
+    *container_path* (default: the user's container) on the Hub server. A callable
     *inner_cmd* is given the project's root in that
     container (:func:`resolve_inner_cmd`).
     """
@@ -369,7 +313,8 @@ def allocation_cmd(
             *inner_cmd,
         ]
     logger.info(
-        "[apptainer_runner] no allocation used for %s — using local apptainer exec",
+        "[apptainer_runner] %s: no SciTeX Workspace for this project; "
+        "running on the Hub server (local apptainer exec)",
         username,
     )
     return build_apptainer_exec_cmd(
@@ -386,7 +331,10 @@ def build_apptainer_exec_cmd(
     env_vars: Optional[Dict[str, str]] = None,
     container_path: Optional[str] = None,
 ) -> List[str]:
-    """Build a local ``apptainer exec`` command (fallback when no SLURM allocation).
+    """Build a local ``apptainer exec`` command on the Hub server.
+
+    The run of a project without a SciTeX Workspace (the stopgap of
+    :func:`run_in_user_allocation`), and the dev-app runner's own.
 
     The host home is never bound (``--no-home``): the user's personal
     config is deliberately not visible to these runs (a collaborator's,

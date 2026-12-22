@@ -64,9 +64,9 @@ from apps.infra.project_app.services.writer_workspace_layout import (
 )
 from apps.workspace.console_app.services.apptainer_runner import (
     LOCAL_PROJECT_ROOT,
-    allocation_runs,
     run_in_user_allocation,
 )
+from apps.workspace.console_app.services.user_workspace import run_for_project
 from apps.workspace.writer_app.services.writer.compile_error import (
     _ensure_error_and_log,
 )
@@ -78,8 +78,9 @@ logger = logging.getLogger(__name__)
 COMPILATION_JOBS = {}
 
 # The project root is bound here inside the sandbox by
-# ``apptainer_runner.build_apptainer_exec_cmd`` (the local path). An attached
-# allocation sees it elsewhere: ``apptainer_runner.container_project_root``.
+# ``apptainer_runner.build_apptainer_exec_cmd`` (the Hub-server run of a
+# project without a Workspace). The user's SciTeX Workspace sees an own
+# project elsewhere: ``apptainer_runner.container_project_root``.
 CONTAINER_PROJECT_ROOT = LOCAL_PROJECT_ROOT
 
 
@@ -283,33 +284,35 @@ def run_compilation_async(
     comp_options=None,
     *,
     runner=run_in_user_allocation,
+    workspace=None,
 ):
     """Run compilation in background thread — inside Apptainer sandbox.
 
-    The project is compiled in its own folder (:func:`_resolve_project_dir`).
-    Only a project in the user's home (``file_changes.in_user_home``: their
-    own, not an organisation's) is where the allocation's instance mounts
-    it; any other (a collaborator's, an organisation's) runs with
-    ``attach=False``, i.e. the local ``apptainer exec`` that binds the
-    project at :data:`CONTAINER_PROJECT_ROOT`. Which path runs is known only
-    to the runner (it looks the job up), so the command is passed as a
-    function of the project's root in the container
-    (``apptainer_runner.container_project_root``): an owner attached to a
-    live allocation compiles ``/home/<user>/proj/<slug>/...``, which that
-    instance has, not ``/workspace/...``, which it lacks. ``runner`` has
-    ``run_in_user_allocation``'s signature (replaceable in tests).
+    The project is compiled in its own folder (:func:`_resolve_project_dir`),
+    where its tools run (``user_workspace.run_for_project``): an own project
+    (``file_changes.in_user_home``) ONLY in the user's SciTeX Workspace on
+    the project's image, started first when stopped (the log says "Starting
+    SciTeX Workspace…"). When that cannot happen (a start that fails or
+    times out, a Workspace on another image or without an image record, a
+    pinned version no longer kept), the compile fails with that reason
+    (``WorkspaceUnavailable``) and nothing else runs. Any other project (a
+    collaborator's, an organisation's) has no Workspace yet and compiles on
+    the Hub server, which the log says (the remaining stopgap). The command
+    is a function of the project's root in the container
+    (``apptainer_runner.container_project_root``): the Workspace has an own
+    project at ``/home/<user>/proj/<slug>/...``, the Hub server at
+    :data:`CONTAINER_PROJECT_ROOT`. ``runner`` has
+    ``run_in_user_allocation``'s signature and ``workspace``
+    ``user_workspace.ensure_workspace``'s (replaceable in tests).
 
     The image is the project's (``agent_environment.project_image``: the
     version recorded at its creation), named in the log's first line
-    ("Image: <id> (pinned)"). The run attaches only when the allocation's
-    instance runs that image (``apptainer_runner.allocation_runs``); else it
-    is the local ``apptainer exec`` of it.
+    ("Image: <id> (pinned)").
     """
     try:
         from django.contrib.auth import get_user_model
 
         from apps.infra.project_app.models import Project
-        from apps.infra.project_app.services.file_changes import in_user_home
 
         User = get_user_model()
         project = Project.objects.get(id=project_id)
@@ -340,18 +343,26 @@ def run_compilation_async(
         def inner_cmd(root):
             return build_inner_cmd(project_dir, doc_type, comp_options, root)
 
+        def on_progress(label):
+            on_log(label)
+            if job_id in COMPILATION_JOBS:
+                COMPILATION_JOBS[job_id]["step"] = label
+
         image = project_image(project_dir, username=user.username)
         on_log(f"Image: {image_label(image)}")
-        result = runner(
-            username=user.username,
-            inner_cmd=inner_cmd,
-            project_dir=project_dir,
+        result = run_for_project(
+            user,
+            project,
+            project_dir,
+            inner_cmd,
+            image=image,
             timeout=timeout,
             log_callback=on_log,
-            attach=in_user_home(project, user, project_dir)
-            and allocation_runs(image["path"], user.username),
-            container_path=image["path"],
+            on_progress=on_progress,
+            runner=runner,
+            workspace=workspace,
         )
+        on_log(f"Ran: {result['ran_on']}")
 
         logger.info("[CompileFullAPI %s] Result: success=%s", job_id, result["success"])
 
@@ -362,6 +373,7 @@ def run_compilation_async(
                 pdf_url = f"/apps/writer/api/project/{project_id}/pdf/{candidate.name}"
 
         final_result = build_final_result(result, pdf_url)
+        final_result["ran_on"] = result["ran_on"]
 
         if result["success"]:
             # Funnel analytics: the account's FIRST successful compile only.

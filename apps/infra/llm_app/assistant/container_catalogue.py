@@ -32,6 +32,8 @@ DESCRIPTION_CHARS = 300
 CATALOGUE_TTL_SECONDS = 30 * 24 * 3600
 #: How long one refresh may run before another may start.
 REFRESH_LOCK_SECONDS = 15 * 60
+#: How long the reason a refresh could not run is told to the pane.
+FAILURE_SECONDS = 10 * 60
 
 # fmt: off
 #: Never offered, even when configured: the Hub's own operations already cover
@@ -131,43 +133,81 @@ def listed_tools(result: dict) -> list[dict]:
 
 
 def refresh_catalogue(
-    username: str,
+    user,
+    project,
     project_dir: Path,
     *,
     runner: Callable | None = None,
+    workspace: Callable | None = None,
     timeout: int | None = None,
 ) -> int:
     """Run ``list`` in the project's image and keep it under that image's
-    version (``agent_environment.project_image``); returns the count."""
-    from apps.workspace.console_app.services.apptainer_runner import allocation_runs
+    version (``agent_environment.project_image``); returns the count.
+
+    It runs where the project's tools run (``user_workspace.run_for_project``):
+    an own project only in the user's SciTeX Workspace, started if stopped;
+    a ``WorkspaceUnavailable`` there is raised, nothing else runs. *runner*
+    and *workspace* replace ``run_in_user_allocation`` and
+    ``ensure_workspace``.
+    """
+    from apps.workspace.console_app.services.user_workspace import run_for_project
 
     from .container_operations import default_runner, timeout_seconds
 
     timeout = timeout or timeout_seconds()
-    image = _image_of(username, project_dir)
-    result = (runner or default_runner())(
-        username,
-        list_command(timeout),
+    image = _image_of(user.username, project_dir)
+    result = run_for_project(
+        user,
+        project,
         Path(project_dir),
+        list_command(timeout),
+        image=image,
         timeout=timeout,
-        attach=allocation_runs(image["path"], username),
-        container_path=image["path"],
+        runner=runner or default_runner(),
+        workspace=workspace,
     )
+    logger.info("container tools listed for %s: %s", image.get("id"), result["ran_on"])
     return store_catalogue(image.get("id") or "unversioned", listed_tools(result))
 
 
-def request_refresh(username: str, project_dir: Path) -> bool:
-    """Start one :func:`refresh_catalogue` in a daemon thread (False: one runs)."""
-    lock = f"{_key(project_version(username, project_dir))}:refreshing"
+def _failure_key(username: str, version: str) -> str:
+    return f"{_key(version)}:failed:{username}"
+
+
+def refresh_failure(username: str, version: str) -> str:
+    """Why the user's last refresh of image *version* could not run, or ""."""
+    return str(cache.get(_failure_key(username, version)) or "")
+
+
+def request_refresh(user, project, project_dir: Path) -> bool:
+    """Start one :func:`refresh_catalogue` in a daemon thread (False: one runs).
+
+    A refresh that cannot run in the user's Workspace (``WorkspaceUnavailable``)
+    keeps its reason for :data:`FAILURE_SECONDS` (:func:`refresh_failure`),
+    so the pane says it instead of "still being listed".
+    """
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
+    )
+
+    version = project_version(user.username, project_dir)
+    lock = f"{_key(version)}:refreshing"
     if not cache.add(lock, 1, timeout=REFRESH_LOCK_SECONDS):
         return False
+    cache.delete(_failure_key(user.username, version))
 
     def work():
         from django.db import close_old_connections
 
         try:
             logger.info(
-                "container tools listed: %d", refresh_catalogue(username, project_dir)
+                "container tools listed: %d",
+                refresh_catalogue(user, project, project_dir),
+            )
+        except WorkspaceUnavailable as exc:
+            logger.warning("container tools not listed: %s", exc.message)
+            cache.set(
+                _failure_key(user.username, version), exc.message, FAILURE_SECONDS
             )
         except Exception:  # noqa: BLE001 - a background refresh only logs
             logger.exception("container tools could not be listed")

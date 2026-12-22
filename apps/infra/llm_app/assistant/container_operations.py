@@ -17,9 +17,8 @@ keeps its history in the project (Live Paper). The Hub's own
   and a refresh starts.
 * **Which image.** The project's (``agent_environment.project_image``,
   operator 2026-12-22): the user's own container, else the version recorded
-  at creation, else the current one. The run attaches to the allocation
-  only when its instance runs that image (:func:`attaches`); the result
-  carries ``"image": "<id> (<source>)"``.
+  at creation (a version no longer kept fails), else the current one. The
+  result carries ``"image": "<id> (<source>)"`` and ``"ran_on"``.
 * **What is offered.** A tool's group is its name's prefix before the first
   ``_``. Offered are the groups of ``SCITEX_HUB_ASSISTANT_CONTAINER_GROUPS``
   (empty: :data:`DEFAULT_GROUPS`) minus ``NEVER_OFFERED``, minus the groups
@@ -33,9 +32,13 @@ keeps its history in the project (Live Paper). The Hub's own
   it has, by name, or the fact that leaves it without them (switched off on
   this server, switched off by the user, not listed yet), never a guess.
 * **How one runs.** For the selected project, after the material-grade
-  checks of :mod:`.grade_gate`, through ``run_in_user_allocation`` (the
-  user's SLURM allocation, else a local ``apptainer exec``; always the local
-  one for a project not in the user's home, :func:`in_user_home`), bounded by
+  checks of :mod:`.grade_gate`, through ``user_workspace.run_for_project``:
+  an own project (:func:`in_user_home`) ONLY in the user's SciTeX Workspace
+  on the project's image, started first when it is stopped (a sub-step line
+  "Starting SciTeX Workspace…"); every reason it cannot is the tool's
+  failure (``WorkspaceUnavailable``), never another run path. Any other
+  project has no Workspace yet and runs on the Hub server, said in
+  ``ran_on`` (the remaining stopgap). Bounded by
   ``SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS``. A tool whose verb only
   reads (:func:`only_reads`) needs view rights, any other edit
   rights. A name with a verb of ``SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS``
@@ -47,16 +50,14 @@ off (default on).
 
 from __future__ import annotations
 
-import dataclasses
 import fnmatch
 import logging
 import re
 from pathlib import Path
-from typing import Callable
 
 from django.conf import settings
 
-from .actions import ActionContext, ActionResult, AssistantAction
+from .actions import ActionContext, AssistantAction
 from .container_catalogue import (  # noqa: F401 - re-exported
     NEVER_OFFERED,
     ToolSpec,
@@ -76,6 +77,15 @@ from .container_client import (  # noqa: F401 - re-exported
     first_text,
     list_command,
     parse_output,
+)
+from .container_run import (  # noqa: F401 - re-exported
+    HUB_SERVER_PROJECT_DIR,
+    Container,
+    _default_project_root,
+    container_project_dirs,
+    in_user_home,
+    project_image_of,
+    runner_for,
 )
 
 logger = logging.getLogger(__name__)
@@ -119,17 +129,13 @@ FIGURE_GROUPS = frozenset({"figrecipe", "plt"})
 #: Figure tools named in the model's note (the rest are counted).
 MAX_FIGURE_NAMES = 12
 DEFAULT_TIMEOUT_SECONDS = 180
-#: Where ``apptainer_runner.build_apptainer_exec_cmd`` binds the project.
-FALLBACK_PROJECT_DIR = "/workspace"
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
 
 def enabled() -> bool:
     """The kill switch: ``SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED``."""
-    return bool(
-        getattr(settings, "SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", True)
-    )
+    return bool(getattr(settings, "SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED", True))
 
 
 def allowed_groups() -> frozenset[str]:
@@ -180,130 +186,6 @@ def default_runner():
     return run_in_user_allocation
 
 
-def _default_project_root(project) -> Path | None:
-    from apps.infra.project_app.services.file_changes import project_root
-
-    return project_root(project)
-
-
-def in_user_home(ctx: ActionContext, root: Path | None = None) -> bool:
-    """Whether the selected project is in the user's home as their allocation sees it.
-
-    Only then does the run attach to the allocation, whose instance mounts
-    only the user's home; any other project (a collaborator's, an
-    organisation's, a remote one) runs in the local ``apptainer exec``, which
-    binds the project at ``/workspace``
-    (``file_changes.in_user_home``).
-    """
-    from apps.infra.project_app.services.file_changes import in_user_home as _in
-
-    return _in(ctx.project, ctx.user, root)
-
-
-def container_project_dirs(ctx: ActionContext, root: Path) -> list[str]:
-    """Where the container may see the project, in the order tried.
-
-    The user's allocation mounts their home with each own project at
-    ``/home/<user>/proj/<slug>`` (``scitex_container.apptainer.build_exec_args``);
-    the local fallback binds the project at ``/workspace``
-    (``apptainer_runner.build_apptainer_exec_cmd``). The home path is tried
-    only for a project in the user's home (:func:`in_user_home`): for a
-    collaborator it would name the user's own project of the same slug, and
-    an organisation's project is not in anyone's home.
-    """
-    dirs = []
-    if in_user_home(ctx, root):
-        dirs.append(f"/home/{ctx.user.username}/proj/{ctx.project.slug}")
-    dirs.append(FALLBACK_PROJECT_DIR)
-    return dirs
-
-
-def project_image_of(ctx: ActionContext, root: Path) -> dict:
-    """The image the project's tools run on (``agent_environment.project_image``)."""
-    from apps.infra.project_app.services.agent_environment import project_image
-
-    return project_image(root, username=ctx.user.username)
-
-
-def attaches(ctx: ActionContext, root: Path, image: dict) -> bool:
-    """Whether a run attaches to the user's allocation.
-
-    Only for a project in the user's home (:func:`in_user_home`), and only
-    when the allocation's instance runs the project's image
-    (``apptainer_runner.allocation_runs``); else the local ``apptainer
-    exec`` of that image.
-    """
-    from apps.workspace.console_app.services.apptainer_runner import allocation_runs
-
-    return in_user_home(ctx, root) and allocation_runs(image["path"], ctx.user.username)
-
-
-@dataclasses.dataclass(frozen=True)
-class Container:
-    """How a container tool runs; each part replaceable (tests, local checks)."""
-
-    #: ``run_in_user_allocation``'s signature; called with ``attach``.
-    runner: Callable | None = None
-    #: ``project -> Path``: the project's directory on this host.
-    project_root: Callable | None = None
-    #: ``(ctx, root) -> [dir, ...]``: the project as the container sees it.
-    project_dirs: Callable | None = None
-    #: ``(username, root)``: start filling an empty catalogue.
-    refresh: Callable | None = None
-
-
-@dataclasses.dataclass(frozen=True)
-class _GateOp:
-    """What :mod:`.grade_gate` reads of an operation."""
-
-    package: str
-    verb: str
-
-
-def _runner_for(spec: ToolSpec, parts: Container):
-    def run(ctx: ActionContext, arguments: dict) -> ActionResult:
-        from . import grade_gate
-
-        root = (parts.project_root or _default_project_root)(ctx.project)
-        if root is None or not Path(root).is_dir():
-            return ActionResult(
-                {"ok": False, "error": "The project has no folder here."}
-            )
-        op = _GateOp(package=spec.group, verb=spec.name.rsplit("_", 1)[-1])
-        refused = grade_gate.regrade_refusal(ctx, op, arguments) or grade_gate.refusal(
-            ctx, op, arguments
-        )
-        if refused is not None:
-            return ActionResult(grade_gate.refused_result(refused))
-        dirs = (parts.project_dirs or container_project_dirs)(ctx, Path(root))
-        timeout = timeout_seconds()
-        image = project_image_of(ctx, Path(root))
-        result = (parts.runner or default_runner())(
-            ctx.user.username,
-            call_command(spec.name, arguments, dirs, timeout),
-            Path(root),
-            timeout=timeout,
-            attach=attaches(ctx, Path(root), image),
-            container_path=image["path"],
-        )
-        shown = image_label(image)
-        payload, error = parse_output(result)
-        if not error and not isinstance(payload, dict):
-            error = "The SciTeX tool's result was not an object."
-        if error:
-            return ActionResult({"ok": False, "error": error, "image": shown})
-        if payload.get("is_error"):
-            return ActionResult(
-                {"ok": False, "error": first_text(payload.get("content")),
-                 "image": shown}
-            )  # fmt: skip
-        return ActionResult(
-            {"ok": True, "result": content_of(payload.get("content")), "image": shown}
-        )
-
-    return run
-
-
 def _parameters(schema: dict) -> dict:
     params = dict(schema) if isinstance(schema, dict) else {}
     params["type"] = "object"
@@ -329,7 +211,7 @@ def _action(spec: ToolSpec, parts: Container, verbs: frozenset[str]) -> Assistan
         app="SciTeX",
         title=spec.name,
         description=description,
-        run=_runner_for(spec, parts),
+        run=runner_for(spec, parts),
         parameters=_parameters(spec.schema),
         needs_project=True,
         needs_edit=not only_reads(spec.name, verbs),
@@ -378,8 +260,14 @@ def container_actions(
 def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
     """The listed tools of the image the selected project runs on.
 
-    Without a project (or its folder), those of the shared image.
+    Without a project (or its folder), those of the shared image. None at
+    all (and no refresh) for a project whose tools cannot run (its recorded
+    version is no longer kept): :func:`figure_tools_note` says why.
     """
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
+    )
+
     from . import container_catalogue
 
     version = image_version()
@@ -390,6 +278,8 @@ def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
                 version = container_catalogue.project_version(
                     ctx.user.username, Path(root)
                 )
+        except WorkspaceUnavailable:
+            return []
         except Exception:  # noqa: BLE001 - a turn never fails for the catalogue
             logger.exception("the project's image could not be resolved")
     return container_catalogue.catalogue(version)
@@ -416,9 +306,7 @@ def figure_tools_note(
             "The figure tools (FigRecipe) are switched off on this server. If "
             "the user asks for a figure, tell them exactly that."
         )
-    names = [
-        a.name for a in actions if not a.operation and a.package in FIGURE_GROUPS
-    ]
+    names = [a.name for a in actions if not a.operation and a.package in FIGURE_GROUPS]
     if names:
         shown = ", ".join(names[:MAX_FIGURE_NAMES])
         more = len(names) - MAX_FIGURE_NAMES
@@ -434,7 +322,22 @@ def figure_tools_note(
             "The user switched the figure tools (FigRecipe) off in their MCP "
             "Tools settings (PLT). If they ask for a figure, tell them that."
         )
-    tools = catalogue if catalogue is not None else _cached(ctx, container or Container())
+    blocked = _why_unrunnable(ctx, container or Container())
+    if blocked:
+        return (
+            f"The SciTeX tools of this project cannot run: {blocked} If the "
+            "user asks for a figure, tell them exactly that."
+        )
+    tools = (
+        catalogue if catalogue is not None else _cached(ctx, container or Container())
+    )
+    failed = _refresh_failure(ctx, container or Container()) if tools is None else ""
+    if failed:
+        return (
+            "The figure tools (FigRecipe) of this project's image could not be "
+            f"listed: {failed} If the user asks for a figure, tell them exactly "
+            "that."
+        )
     if tools is None:
         return (
             "The figure tools (FigRecipe) of this project's image are still "
@@ -449,13 +352,49 @@ def figure_tools_note(
     return ""
 
 
+def _why_unrunnable(ctx: ActionContext, parts: Container) -> str:
+    """Why the selected project's tools cannot run at all, or ""."""
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
+    )
+
+    if ctx.project is None:
+        return ""
+    try:
+        root = (parts.project_root or _default_project_root)(ctx.project)
+        if root is not None:
+            project_image_of(ctx, Path(root))
+    except WorkspaceUnavailable as exc:
+        return exc.message
+    except Exception:  # noqa: BLE001 - a turn never fails for the note
+        logger.exception("the project's image could not be resolved")
+    return ""
+
+
+def _refresh_failure(ctx: ActionContext, parts: Container) -> str:
+    """Why the last listing of the project's image could not run, or ""."""
+    from . import container_catalogue
+
+    if ctx.project is None:
+        return ""
+    try:
+        root = (parts.project_root or _default_project_root)(ctx.project)
+        if root is None:
+            return ""
+        version = container_catalogue.project_version(ctx.user.username, Path(root))
+        return container_catalogue.refresh_failure(ctx.user.username, version)
+    except Exception:  # noqa: BLE001 - a turn never fails for the note
+        logger.exception("the last refresh's outcome could not be read")
+        return ""
+
+
 def _start_refresh(ctx: ActionContext, parts: Container) -> None:
     if ctx.project is None:
         return  # the container runs for a project
     try:
         root = (parts.project_root or _default_project_root)(ctx.project)
         if root is not None:
-            (parts.refresh or request_refresh)(ctx.user.username, Path(root))
+            (parts.refresh or request_refresh)(ctx.user, ctx.project, Path(root))
     except Exception:  # noqa: BLE001 - a turn never fails for the catalogue
         logger.exception("container tools refresh not started")
 

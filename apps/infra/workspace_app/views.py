@@ -82,8 +82,6 @@ def workspace_dashboard(request):
 def start_workspace(request):
     """Start or resume the user's environment (answers at once; it boots in
     the background and the page polls the status)."""
-    from .models import UserWorkspace
-
     projects = _own_projects(request.user)
     slug = request.POST.get("project", "")
     project = projects.filter(slug=slug).first() if slug else projects.first()
@@ -92,22 +90,18 @@ def start_workspace(request):
             request, _("Create a project first; it opens in your SciTeX Workspace.")
         )
         return redirect("workspace_app:dashboard")
-    # Starting is new billable compute: the same spend gate as opening a
-    # terminal (monthly cap, restricted account, no credit).
+    # The spend gate, the start and its record: environment.request_start,
+    # the same start a SciTeX tool run uses (console_app user_workspace).
     from apps.infra.spend_app.services import gate
-    from apps.infra.spend_app.services.enforcement import require_terminal
 
     try:
-        require_terminal(request.user)
+        environment.request_start(request.user, project)
     except gate.Refused as refused:
         messages.error(request, refused.message)
         return redirect("workspace_app:dashboard")
-    try:
-        environment.start(request.user, project)
     except environment.EnvironmentUnavailable as exc:
         messages.error(request, exc.user_message)
         return redirect("workspace_app:dashboard")
-    UserWorkspace.objects.get_or_create(user=request.user)[0].mark_started()
     messages.success(request, _("Your SciTeX Workspace is starting."))
     return redirect("workspace_app:dashboard")
 

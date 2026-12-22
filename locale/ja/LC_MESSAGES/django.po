@@ -12206,3 +12206,98 @@ msgid "Your SciTeX Workspace could not be changed. Please try again shortly."
 msgstr ""
 "SciTeX Workspace（作業環境）を変更できませんでした。しばらくしてからもう一度お"
 "試しください。"
+
+# Where a project's SciTeX tools run: the owner's SciTeX Workspace only
+# (operator ruling 2026-12-22, uid 3403: no fallbacks).
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "Starting SciTeX Workspace…"
+msgstr "SciTeX Workspace（作業環境）を起動中…"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "ran in your SciTeX Workspace (job %(job)s)"
+msgstr "SciTeX Workspace（作業環境）で実行しました（ジョブ %(job)s）"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid ""
+"ran on the Hub server (organisation and shared projects don't have a SciTeX "
+"Workspace yet)"
+msgstr ""
+"Hub サーバーで実行しました（組織・共有プロジェクトにはまだ SciTeX Workspace"
+"（作業環境）がありません）"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid ""
+"Choose %(current)s for this project in .scitex/agent/tools.yaml (container: "
+"version)."
+msgstr ""
+"このプロジェクトの .scitex/agent/tools.yaml（container: version）で "
+"%(current)s を選んでください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "A SciTeX Workspace starts on %(current)s only; this project needs %(needed)s."
+msgstr ""
+"SciTeX Workspace（作業環境）は %(current)s でのみ起動します。このプロジェクト"
+"には %(needed)s が必要です。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "Your SciTeX Workspace has no running job."
+msgstr "SciTeX Workspace（作業環境）に実行中のジョブがありません。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "Restart the Workspace."
+msgstr "Workspace を再起動してください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "Restart the Workspace on %(needed)s."
+msgstr "Workspace を %(needed)s で再起動してください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "The SciTeX Workspace was started before image recording; restart it."
+msgstr ""
+"SciTeX Workspace（作業環境）はイメージの記録が始まる前に起動されました。再起動"
+"してください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "SciTeX Workspace runs %(running)s; this project needs %(needed)s."
+msgstr ""
+"SciTeX Workspace（作業環境）は %(running)s で動いています。このプロジェクトに"
+"は %(needed)s が必要です。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "it was stopped while starting."
+msgstr "起動中に停止されました。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "Your SciTeX Workspace could not start: %(reason)s"
+msgstr "SciTeX Workspace（作業環境）を起動できませんでした: %(reason)s"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "Start it again on the Workspace page."
+msgstr "Workspace ページからもう一度起動してください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "Your SciTeX Workspace did not start within %(seconds)d s."
+msgstr "SciTeX Workspace（作業環境）が %(seconds)d 秒以内に起動しませんでした。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "It may still be starting; try again shortly."
+msgstr "まだ起動中の可能性があります。しばらくしてからもう一度お試しください。"
+
+#: apps/infra/project_app/services/agent_environment.py
+#, python-format
+msgid "%(id)s is no longer kept; choose another version."
+msgstr "%(id)s は保持されていません。別のバージョンを選んでください。"
+
+#: apps/infra/project_app/services/agent_environment.py
+msgid ""
+"It can be changed in the project's .scitex/agent/tools.yaml (container: "
+"version)."
+msgstr ""
+"プロジェクトの .scitex/agent/tools.yaml（container: version）で変更できます。"

@@ -15,8 +15,11 @@ Operator, 2026-12-22: every official image version is kept, never
 overwritten, and a project RUNS on the version recorded at its creation
 (fixed, but switchable). :func:`project_image` is the one answer to "which
 image does this project run on": the recorded version found among the kept
-versions (``SCITEX_HUB_IMAGE_VERSIONS_DIR``), else the current image. Its
-``id`` is the readable name shown wherever a run is reported
+versions (``SCITEX_HUB_IMAGE_VERSIONS_DIR``); the current image only for a
+project without a record. A recorded version that is no longer kept is a
+failure (``user_workspace.WorkspaceUnavailable``), never a silent run on
+another image (operator ruling 2026-12-22, uid 3403: "no odd fallbacks").
+Its ``id`` is the readable name shown wherever a run is reported
 (:func:`image_id`, :func:`image_label`).
 """
 
@@ -242,8 +245,9 @@ def project_image(project_path, *, username: str = "") -> dict:
       versions (:func:`find_image_version`); the current image when it IS
       that version.
     * ``current``: the project has no record; the shared image.
-    * ``fallback``: the recorded version is gone from disk; the shared image,
-      with a warning in the log (``recorded`` names the missing version).
+
+    Raises ``user_workspace.WorkspaceUnavailable`` when the recorded version
+    is gone from disk: the project runs on its version or not at all.
     """
     if username:
         override = _user_override(username)
@@ -260,19 +264,27 @@ def project_image(project_path, *, username: str = "") -> dict:
     found = find_image_version(version)
     if found is None and version == live["version"]:
         found = configured.resolve()
-    if found is not None:
-        scitex = _scitex_of(found, str(record.get("scitex") or ""))
-        return _image(version, found, scitex, "pinned")
-    logger.warning(
-        "Project %s was made with image %s, which is not in %s; running on %s.",
-        project_path,
-        version,
-        image_versions_dir(),
-        current_id,
+    if found is None:
+        raise _version_gone(version)
+    scitex = _scitex_of(found, str(record.get("scitex") or ""))
+    return _image(version, found, scitex, "pinned")
+
+
+def _version_gone(version: str):
+    """The failure of a project whose recorded image version is not kept."""
+    from django.utils.translation import gettext as _
+
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
     )
-    fallback = _image(current_id, configured, live["scitex"], "fallback")
-    fallback["recorded"] = version
-    return fallback
+
+    return WorkspaceUnavailable(
+        _("%(id)s is no longer kept; choose another version.") % {"id": version},
+        _(
+            "It can be changed in the project's .scitex/agent/tools.yaml "
+            "(container: version)."
+        ),
+    )
 
 
 def _image(id_: str, path: Path, scitex: str, source: str) -> dict:
@@ -288,22 +300,21 @@ def _image(id_: str, path: Path, scitex: str, source: str) -> dict:
 def run_note(project_path, *, username: str = "") -> str:
     """The one sentence of the AI's system text about the project's image.
 
-    The image the project's tools run on (:func:`project_image`); for a
-    ``fallback``, also the version the project was made with and why it is
-    not the one used. ``""`` when it cannot be told. Never raises.
+    The image the project's tools run on (:func:`project_image`), or why
+    they cannot run (its recorded version is no longer kept). ``""`` when it
+    cannot be told. Never raises.
     """
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
+    )
+
     try:
         image = project_image(project_path, username=username)
-        recorded = image.get("recorded")
-        if image.get("source") == "fallback" and recorded:
-            return (
-                f"This project was made with Apptainer image {recorded} but its "
-                f"SciTeX tools run on {image_label(image)}, because {recorded} "
-                "is no longer kept."
-            )
         return (
             f"SciTeX tools of this project run on Apptainer image {image_label(image)}."
         )
+    except WorkspaceUnavailable as exc:
+        return f"SciTeX tools of this project cannot run: Apptainer image {exc.message}"
     except Exception as exc:  # The note is optional context for the prompt.
         logger.warning("Could not tell the project's image: %s", exc)
         return ""
