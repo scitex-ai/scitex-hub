@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load static %}
 
 {% block title %}
     Markdown Renderer -
@@ -10,11 +11,12 @@
 {% block head_extra %}
 
     <!-- Marked.js for markdown parsing -->
-    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <script src="{% static 'vendor/markdown/marked-11.1.1.min.js' %}"></script>
+    <script src="{% static 'vendor/markdown/purify-3.5.0.min.js' %}"></script>
     <!-- Highlight.js for syntax highlighting -->
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="{% static 'vendor/markdown/highlight-11.9.0.min.js' %}"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -318,7 +320,8 @@
   function updatePreview() {
     const markdown = markdownInput.value;
     const html = marked.parse(markdown);
-    markdownPreview.innerHTML = html;
+    // A document may come from somebody else: only sanitised markup is shown.
+    markdownPreview.innerHTML = DOMPurify.sanitize(html);
 
     // Re-highlight code blocks
     markdownPreview.querySelectorAll('pre code').forEach((block) => {

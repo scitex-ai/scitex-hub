@@ -1,5 +1,6 @@
 """Regression tests for the medium-severity CodeQL remediation set."""
 
+import re
 from pathlib import Path
 
 from apps.security import safe_log_field
@@ -24,8 +25,9 @@ def test_external_scripts_are_pinned_with_sri():
     ]
     for relative in templates:
         text = (ROOT / relative).read_text()
-        assert 'integrity="sha384-' in text
-        assert 'crossorigin="anonymous"' in text
+        for tag in re.findall(r"<script\b[^>]*\bsrc=\"https://[^>]*>", text):
+            assert 'integrity="sha384-' in tag
+            assert 'crossorigin="anonymous"' in tag
 
 
 def test_project_redirects_use_named_local_routes():
