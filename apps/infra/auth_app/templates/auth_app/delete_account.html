@@ -1,6 +1,6 @@
 {% extends "auth_app/auth_base.html" %}
 
-{% load static i18n %}
+{% load static i18n turn_records %}
 
 {% block title %}{% trans "Delete Account" %} - SciTeX{% endblock %}
 {% block meta_description %}{% trans "Permanently delete your SciTeX account. This action cannot be undone." %}{% endblock %}
@@ -90,6 +90,8 @@
                         <strong>{% trans "Your profile" %}</strong> {% trans "and settings" %}
                     </li>
                 </ul>
+                {% kept_turn_records user as kept %}
+                {% if kept %}<p data-kept-turn-records>{{ kept }}</p>{% endif %}
             </div>
             <div class="alert-banner alert-banner-warning"
                  style="margin-bottom: var(--spacing-md)">
@@ -194,7 +196,8 @@
       const confirmed = confirm(
         "Are you absolutely sure?\n\n" +
           "This will permanently delete your account @{{ user.username }} and all associated data.\n\n" +
-          "This action CANNOT be undone!",
+          {% kept_turn_records user as kept %}{% if kept %}"{{ kept|escapejs }}\n\n" +
+          {% endif %}"This action CANNOT be undone!",
       );
 
       if (!confirmed) {

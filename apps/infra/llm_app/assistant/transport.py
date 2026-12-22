@@ -69,8 +69,11 @@ class TransportError(Exception):
         category: str = "provider",
         status: int | None = None,
         retry_after: float | None = None,
+        detail: str = "",
     ):
         super().__init__(message)
+        #: The provider's own words, for the turn's record only.
+        self.detail = detail
         self.category = category
         self.status = status
         self.retry_after = retry_after
@@ -79,11 +82,12 @@ class TransportError(Exception):
 class ProviderError(Exception):
     """An HTTP error answer of the provider: status, its error object, headers."""
 
-    def __init__(self, status: int, error: dict, headers):
+    def __init__(self, status: int, error: dict, headers, detail: str = ""):
         super().__init__(f"provider answered {status}")
         self.status = status
         self.error = error
         self.headers = headers
+        self.detail = detail
 
     def as_transport_error(self) -> TransportError:
         code = str(self.error.get("code") or self.error.get("type") or "")
@@ -99,6 +103,7 @@ class ProviderError(Exception):
             category=category,
             status=self.status,
             retry_after=_retry_after(self),
+            detail=self.detail,
         )
 
     def message(self) -> str:
@@ -110,6 +115,8 @@ class ProviderError(Exception):
 
 
 _ORG = re.compile(r"organization `[^`]*`")
+#: An error code, not a sentence.
+_CODE = re.compile(r"[\w.-]{1,64}")
 _LIMITS = re.compile(r"Limit (\d+), Used (\d+), Requested (\d+)")
 _TRY_AGAIN = re.compile(r"try again in (?:(\d+)m)?([\d.]+)s")
 
@@ -201,13 +208,30 @@ def _post(entry: AssistantDestination, payload: dict) -> dict:
 
 
 def _provider_error(entry: AssistantDestination, exc: HTTPError) -> ProviderError:
-    """The provider's error answer, logged (its words stay in the log)."""
+    """The provider's error answer, logged (its words stay in the log).
+
+    A recording entry's words may quote what a person entered: the log gets
+    their length, the turn's record gets the words.
+    """
+    answer = exc.read(4096)
     try:
-        raw = json.loads(exc.read(4096) or b"{}")
+        raw = json.loads(answer or b"{}")
     except ValueError:
         raw = {}
     error = raw.get("error") if isinstance(raw, dict) else None
     error = error if isinstance(error, dict) else {}
+    if entry.record_turns:
+        words = str(error.get("message") or "") or answer.decode("utf-8", "replace")
+        words = _ORG.sub("organization <redacted>", words)
+        code = str(error.get("code") or error.get("type") or "")
+        logger.warning(
+            "assistant provider %s answered %s %s: %d characters, on the turn's record",
+            entry.provider,
+            exc.code,
+            code if _CODE.fullmatch(code) else "",
+            len(words),
+        )
+        return ProviderError(exc.code, error, exc.headers, words)
     # The provider's own words, for the log only (never the browser);
     # the account's organization id is left out.
     logger.warning(
@@ -226,6 +250,9 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Request:
+    if entry.record_turns and not getattr(entry.recorder, "round_open", False):
+        # The last guard, for any caller: this request is not on record.
+        raise TransportError(category="not_recorded")
     headers = {
         "Content-Type": "application/json",
         "Accept": accept,
@@ -239,6 +266,24 @@ def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Requ
         data=json.dumps({"model": entry.model, **payload}).encode(),
         headers=headers,
     )
+
+
+def _before_repeat(
+    entry: AssistantDestination, added: dict | None = None, detail: str = ""
+) -> None:
+    """Before a request of the running turn is sent again: the approval is read
+    again, and a message *added* to the request goes on its record first."""
+    if entry.asked_by is None and entry.recorder is None:
+        return
+    from django.db import connection
+
+    try:
+        if entry.asked_by is not None and not entry.approved_for(entry.asked_by):
+            raise TransportError(category="approval_required")
+        if entry.recorder is not None and added is not None:
+            entry.recorder.repeated(added, detail)
+    finally:
+        connection.close()  # this worker thread's own
 
 
 def _open(request: Request):
@@ -284,6 +329,7 @@ def complete(
             if exc.is_malformed_tool_call() and not (asked_again or last):
                 asked_again = True
                 payload["messages"] = [*messages, MALFORMED_CALL_NOTE]
+                _before_repeat(entry, MALFORMED_CALL_NOTE, exc.detail)
                 continue
             retry = _rate_limit_retry(exc, payload, waited, attempt)
             if retry is None or last:
@@ -292,6 +338,7 @@ def complete(
             if on_wait is not None:
                 on_wait(retry)
             time.sleep(retry)
+            _before_repeat(entry)
     try:
         message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
@@ -339,11 +386,22 @@ def stream(
                     "type": "error",
                     "category": error.category,
                     "retry_after": error.retry_after,
+                    # Only on a recording entry; _streamed keeps it from the browser.
+                    **(
+                        {"status": error.status, "detail": error.detail}
+                        if error.detail
+                        else {}
+                    ),
                 }
                 return
             waited += retry
             yield {"type": "waiting", "seconds": retry}
             time.sleep(retry)
+            try:
+                _before_repeat(entry)
+            except TransportError as exc:
+                yield {"type": "error", "category": exc.category}
+                return
         except (URLError, OSError):
             yield {"type": "error", "category": "unavailable"}
             return

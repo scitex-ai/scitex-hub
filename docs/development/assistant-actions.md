@@ -42,8 +42,16 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 * `"staff_only": true` lists an entry only for staff and the usernames in its
   `"users"` list (test accounts); others neither see it nor can name it (409).
   For endpoints whose terms forbid third-party use (TSUBAME).
-* An entry that does not validate (scheme, host, credentials in the URL, a
-  key variable outside `SCITEX_*API_KEY`) is left out and logged.
+* `"record_turns": true` keeps a full server-side record of every turn, and
+  `"requires_approval": true` closes the entry to everyone, staff included,
+  without a valid approval: `docs/ops/assistant-restricted-destinations.md`.
+* An entry that does not validate (an unknown key, scheme, host, credentials in
+  the URL, a key variable outside `SCITEX_*API_KEY`) closes the whole list, the
+  default included: no AI is offered, the log and the pane say why, and
+  `manage.py check` fails (`llm_app.E003`).
+* The SDK's own chat (`scitex_sdk.app.chat`) refuses inside the Hub
+  (`assistant/sdk_guard.py`): a packaged app cannot bring a second way to a
+  model. Pass `stream_chat` a backend of the Hub's own instead.
 * `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,
   model, api_base, tools, clearance, and `context_tokens` when set). The browser sends the chosen `destination_id`; the
   server refuses an id it does not list (409). Nothing else changes for

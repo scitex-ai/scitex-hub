@@ -21,7 +21,11 @@ names a file inside ``SCITEX_HUB_ASSISTANT_KEY_DIR`` (default
 ``users`` list (test accounts): for endpoints whose terms forbid third-party
 use (TSUBAME). Every other user neither sees nor can name it. ``tools`` says the
 endpoint accepts OpenAI-style tool calls; only then does the assistant get app
-actions. An entry that does not validate is left out and logged, never sent to.
+actions.
+
+One invalid entry, a key this module does not know, or a list that is not JSON
+closes the whole list, the default included (:func:`configuration_problem`): a
+slip in one entry must never leave the same model open without its limits.
 
 A turn goes to the entry the user chose, or to none (operator, 2026-12-22:
 "Making it a fallback is not OK; switching by hand is fine"). The old
@@ -42,6 +46,13 @@ carries (their count, their estimated tokens); without them a known
 (``SCITEX_HUB_ASSISTANT_MAX_TOOLS`` / ``_TOOL_TOKENS``), sized for a
 per-minute token limit. Which tools fill it: ``assistant.tool_budget``.
 
+``record_turns: true`` keeps a full server-side record of every turn
+(``assistant.turn_record``) and ``requires_approval: true`` closes the entry to
+everyone, staff included, without a valid approval (``assistant.approval``).
+Entries for the same ``api_base`` and ``model`` (the default destination
+included) share both flags, so listing one twice never opens it. Anything but
+``true`` / ``false`` there makes the entry invalid.
+
 Every entry is still disclosed before a prompt is sent: the browser names the
 destination it was shown (its ``id``), and a request naming an id that is not
 in this list is refused, exactly as for the single destination before.
@@ -53,11 +64,15 @@ import json
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from django.conf import settings
 from scitex_sdk.app import chat as sdk_chat
+
+from apps.infra.llm_app.turn_retention import kept_days, record_notice
+
+from .approval import is_approved, only_approved
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +136,19 @@ class AssistantDestination:
     #: tokens (0: derived, :meth:`tool_budget`).
     max_tools: int = 0
     tool_tokens: int = 0
+
+    #: Every turn is recorded in full on the server (``turn_record``).
+    record_turns: bool = False
+    #: Only people with a valid approval may use it (``approval``).
+    requires_approval: bool = False
+    #: The running turn's ``turn_record.TurnRecorder``; ``transport`` refuses
+    #: to send for a recording entry without one.
+    recorder: object = field(default=None, compare=False, repr=False)
+    #: Who asks in the running turn: their approval is read again before every
+    #: request (``turn_rounds``, ``transport``).
+    asked_by: object = field(default=None, compare=False, repr=False)
+    #: The id the server gave the running turn, on a recording entry.
+    turn_id: str = field(default="", compare=False, repr=False)
 
     @property
     def id(self) -> str:
@@ -197,6 +225,17 @@ class AssistantDestination:
         return self.context_tokens or self.shown_context_tokens
 
     def visible_to(self, user) -> bool:
+        """Listed for *user* and, when it needs approval, approved."""
+        return self.listed_for(user) and self.approved_for(user)
+
+    def approved_for(self, user) -> bool:
+        """No approval needed, by the entry or by the account's own rule, or
+        *user* holds a valid one (read each time)."""
+        if not self.requires_approval and not only_approved(user):
+            return True
+        return is_approved(user, self.id)
+
+    def listed_for(self, user) -> bool:
         """Unrestricted entries for everyone; staff-only ones for staff and ``users``."""
         if not self.staff_only:
             return True
@@ -220,6 +259,8 @@ class AssistantDestination:
             "label": self.label,
             "tools": self.tools,
             "clearance": self.clearance,
+            "record_notice": record_notice() if self.record_turns else "",
+            **({"record_days": kept_days()} if self.record_turns else {}),
         }
 
 
@@ -282,9 +323,21 @@ def _key_file(value) -> str:
     return str(path)
 
 
+#: Every key an entry may have; the last two are old names.
+_KEYS = frozenset(
+    "label provider model api_base api_key_env api_key_file tools staff_only "
+    "users default_for clearance record_turns requires_approval history_tokens "
+    "context_tokens result_chars max_tools tool_tokens wait_through_gap_seconds "
+    "fallback fallback_after_seconds".split()
+)
+_FLAGS = ("tools", "staff_only", "record_turns", "requires_approval")
+
+
 def _entry(raw) -> AssistantDestination:
     if not isinstance(raw, dict):
         raise ValueError("entry is not an object")
+    if unknown := sorted(set(raw) - _KEYS):
+        raise ValueError(f"unknown key {', '.join(map(str, unknown))[:100]}")
     key_env = str(raw.get("api_key_env") or "")
     if key_env and not _KEY_ENV.match(key_env):
         raise ValueError("api_key_env must name a SCITEX_*API_KEY variable")
@@ -306,12 +359,11 @@ def _entry(raw) -> AssistantDestination:
         label=label,
         destination=destination,
         api_key_env=key_env,
-        tools=raw.get("tools") is True,
         api_key_file=key_file,
-        staff_only=raw.get("staff_only") is True,
         users=tuple(str(name) for name in users),
         default_for=tuple(str(name) for name in default_for),
         clearance=_clearance(raw.get("clearance")),
+        **{key: _flag(raw, key) for key in _FLAGS},
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
         shown_context_tokens=_tokens(raw, "shown_context_tokens"),
@@ -320,6 +372,13 @@ def _entry(raw) -> AssistantDestination:
         **{key: _tokens(raw, key) for key in ("max_tools", "tool_tokens")},
         wait_through_gap_seconds=_gap_seconds(raw),
     )
+
+
+def _flag(raw: dict, name: str) -> bool:
+    value = raw.get(name, False)
+    if not isinstance(value, bool):
+        raise ValueError(f"{name} must be true or false")
+    return value
 
 
 #: Labels of entries already warned about their ``fallback`` key.
@@ -364,9 +423,78 @@ def _configured_extra() -> list:
         try:
             raw = json.loads(raw or "[]")
         except ValueError:
-            logger.warning("SCITEX_HUB_ASSISTANT_DESTINATIONS is not JSON; ignored")
-            return []
-    return list(raw) if isinstance(raw, (list, tuple)) else []
+            raise ValueError("it is not valid JSON") from None
+    if not isinstance(raw, (list, tuple)):
+        raise ValueError("it is not a list")
+    entries = []
+    for position, one in enumerate(raw, start=1):
+        try:
+            entries.append(_entry(one))
+        except ValueError as exc:
+            raise ValueError(f"entry {position}: {exc}") from None
+    return entries
+
+
+def configuration_problem() -> str:
+    """Why no destination is offered at all, or ""; names no configured value."""
+    try:
+        _configured_extra()
+    except ValueError as exc:
+        return f"SCITEX_HUB_ASSISTANT_DESTINATIONS is refused: {exc}"
+    return ""
+
+
+#: Problems already logged: a request reads the list several times.
+_LOGGED: set = set()
+
+
+def log_configuration_problem() -> None:
+    problem = configuration_problem()
+    if problem and problem not in _LOGGED:
+        _LOGGED.add(problem)
+        logger.error("%s; no AI destination is offered", problem)
+
+
+def is_restricted(destination) -> bool:
+    """Whether a way past the list may not send to *destination*'s model."""
+    if configuration_problem():
+        return True
+    base, model = destination.api_base.rstrip("/"), destination.model
+    return any(
+        (e.api_base.rstrip("/"), e.model) == (base, model)
+        for e in configured_entries()
+        if e.record_turns or e.requires_approval
+    )
+
+
+def _shared_flags(entries: list) -> list:
+    """The entries, each with the flags of every entry for the same model."""
+
+    def served(entry):
+        return entry.api_base.rstrip("/"), entry.model
+
+    recorded = {served(e) for e in entries if e.record_turns}
+    closed = {served(e) for e in entries if e.requires_approval}
+    return [
+        replace(
+            entry,
+            record_turns=served(entry) in recorded,
+            requires_approval=served(entry) in closed,
+        )
+        for entry in entries
+    ]
+
+
+def configured_entries() -> list[AssistantDestination]:
+    """Every entry, the default first, whoever may use it; none while the list
+    has a problem."""
+    try:
+        extra = _configured_extra()
+    except ValueError:
+        log_configuration_problem()
+        return []
+    default = configured_default()
+    return _shared_flags([*([default] if default is not None else []), *extra])
 
 
 def catalog(user=None) -> list[AssistantDestination]:
@@ -374,32 +502,15 @@ def catalog(user=None) -> list[AssistantDestination]:
 
     Without a user only unrestricted entries are listed.
     """
-    entries = []
-    default = configured_default()
-    if default is not None:
-        entries.append(default)
-    for position, raw in enumerate(_configured_extra()):
-        try:
-            entries.append(_entry(raw))
-        except ValueError as exc:
-            logger.warning("assistant destination %d left out: %s", position, exc)
     unique = {}
-    for entry in entries:
-        if entry.visible_to(user):
-            unique.setdefault(entry.id, entry)
+    for entry in configured_entries():
+        if entry.id not in unique and entry.visible_to(user):
+            unique[entry.id] = entry
     listed = list(unique.values())
     # An entry named as this user's default (``default_for``) comes first.
     name = getattr(user, "username", None)
     own = [e for e in listed if name and name in e.default_for]
     return own[:1] + [e for e in listed if e not in own[:1]]
-
-
-def resolve(destination_id: object, user=None) -> AssistantDestination | None:
-    """The destination listed for *user* that the browser named, or ``None``."""
-    for entry in catalog(user):
-        if entry.destination.matches(destination_id):
-            return entry
-    return None
 
 
 # EOF

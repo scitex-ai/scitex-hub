@@ -3,14 +3,14 @@
 {# Shared sessions should not show workspace chat pane behind content #}
 {% load static %}
 
-{% block title %}{{ session.title }} — Shared Chat{% endblock %}
+{% block title %}{{ title }} — Shared Chat{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'shared/css/components/shared-chat.css' %}" />
 {% endblock %}
 {% block content %}
     <div class="shared-chat-page">
         <div class="shared-chat-header">
-            <span class="shared-chat-title">{{ session.title }}</span>
+            <span class="shared-chat-title">{{ title }}</span>
             <span class="shared-chat-meta">
                 Shared by {{ session.user.username }}
                 &middot; {{ session.created_at|date:"M j, Y" }}

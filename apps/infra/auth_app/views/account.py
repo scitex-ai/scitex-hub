@@ -18,6 +18,7 @@ from apps.infra.accounts_app.services.account_deletion import (
     AccountDeletionRefused,
     delete_user_account,
 )
+from apps.infra.llm_app.turn_retention import kept_after_deletion
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ def delete_account(request):
         return render(request, template)
 
     username = request.user.username
+    kept = kept_after_deletion(request.user)
     try:
         record = delete_user_account(request.user, requested_by=request.user)
     except AccountDeletionRefused as refused:
@@ -87,12 +89,10 @@ def delete_account(request):
     # logout() flushes the session; messages added after it are stored in the
     # new session and survive the redirect.
     logout(request)
-    messages.success(
-        request,
-        _("Account @%(username)s has been permanently deleted.")
-        % {"username": username},
-        extra_tags=STICKY,
-    )
+    deleted = _("Account @%(username)s has been permanently deleted.") % {
+        "username": username
+    }
+    messages.success(request, f"{deleted} {kept}".strip(), extra_tags=STICKY)
     logger.info("Account deletion #%s completed by the user", record.pk)
     return redirect("public_app:index")
 

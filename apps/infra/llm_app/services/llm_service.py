@@ -47,7 +47,15 @@ class UserLLMService:
         self._find_active_connection()
 
     def _find_active_connection(self):
-        """Find the active LLM connection for the user."""
+        """Find the active LLM connection for the user.
+
+        An account limited to approved AI has none: its own key is not a way
+        around the approvals (assistant.approval).
+        """
+        from apps.infra.llm_app.assistant.approval import only_approved
+
+        if only_approved(self.user):
+            return
         from apps.infra.llm_app.utils import ALL_LLM_SERVICE_IDS
 
         query = IntegrationConnection.objects.filter(

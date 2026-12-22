@@ -126,7 +126,7 @@ def default_destination(environ):
     return configure
 
 
-def test_catalog_lists_the_default_then_valid_extras_only(environ, default_destination):
+def test_catalog_lists_the_default_then_the_extras_once(environ, default_destination):
     # Arrange
     default_destination("http://127.0.0.1:9/v1")
     environ.set("SCITEX_HUB_TEST_API_KEY", "second-key")
@@ -138,13 +138,6 @@ def test_catalog_lists_the_default_then_valid_extras_only(environ, default_desti
             "api_base": "http://127.0.0.1:8/v1",
             "api_key_env": "SCITEX_HUB_TEST_API_KEY",
             "tools": True,
-        },
-        {"provider": "Bad", "model": "m", "api_base": "ftp://x"},
-        {
-            "provider": "Leak",
-            "model": "m",
-            "api_base": "http://127.0.0.1:7/v1",
-            "api_key_env": "DJANGO_SECRET_KEY",
         },
         {
             "provider": "Default",
@@ -162,6 +155,29 @@ def test_catalog_lists_the_default_then_valid_extras_only(environ, default_desti
         ("Default · default-model", "default-model", False, "default-key"),
         ("Second", "m2", True, "second-key"),
     ]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"api_base": "ftp://x"},
+        {"api_key_env": "DJANGO_SECRET_KEY"},
+        {"api_key_file": "/elsewhere/a.key"},
+    ],
+)
+def test_an_invalid_extra_closes_the_whole_catalog(default_destination, bad):
+    # Arrange
+    default_destination("http://127.0.0.1:9/v1")
+    extra = {"provider": "Bad", "model": "m", "api_base": "http://127.0.0.1:7/v1"}
+
+    # Act
+    with override_settings(
+        SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps([extra | bad])
+    ):
+        listed = destinations.catalog()
+
+    # Assert
+    assert listed == []
 
 
 def test_identity_comes_from_the_destination_used(default_destination):
@@ -419,12 +435,6 @@ def test_a_staff_only_destination_is_offered_and_sent_only_to_staff_and_test_use
                 "users": ["pane-tester"],
                 "tools": True,
             },
-            {
-                "provider": "Outside",
-                "model": "m",
-                "api_base": tsubame.base,
-                "api_key_file": str(tmp_path / "elsewhere.key"),
-            },
         ]
         with override_settings(
             SCITEX_HUB_ASSISTANT_DESTINATIONS=json.dumps(extra),
@@ -460,7 +470,7 @@ def test_a_staff_only_destination_is_offered_and_sent_only_to_staff_and_test_use
             )
 
     # Assert: hidden from others and refused when named; the key comes from
-    # the file inside the key directory; a file outside it is not listed.
+    # the file inside the key directory.
     assert (
         labels,
         refused.status_code,

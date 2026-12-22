@@ -13,12 +13,13 @@ from apps.infra.llm_app.assistant.step_records import (
     public_tool_steps,
 )
 from apps.infra.llm_app.models import ChatMessage, ChatSession
+from apps.infra.llm_app.turn_copies import mark, visible_messages, visible_title
 
 
 def _session_to_dict(session, include_count=True):
     d = {
         "id": session.id,
-        "title": session.title,
+        "title": visible_title(session),
         "share_token": str(session.share_token),
         "is_shared": session.is_shared,
         "created_at": session.created_at.isoformat(),
@@ -26,9 +27,9 @@ def _session_to_dict(session, include_count=True):
         "is_archived": session.is_archived,
     }
     if include_count:
-        d["message_count"] = session.messages.count()
+        d["message_count"] = visible_messages(session).count()
     # Preview: first sentence of first user message (for tooltip)
-    first_msg = session.messages.filter(role="user").order_by("id").first()
+    first_msg = visible_messages(session).filter(role="user").order_by("id").first()
     if first_msg:
         text = first_msg.text.strip()
         # Extract first sentence (up to 120 chars)
@@ -108,7 +109,7 @@ def api_session_messages(request, session_id):
     except ChatSession.DoesNotExist:
         return JsonResponse({"error": "Session not found"}, status=404)
 
-    messages = session.messages.all().values(
+    messages = visible_messages(session).values(
         "id",
         "role",
         "text",
@@ -121,7 +122,7 @@ def api_session_messages(request, session_id):
     return JsonResponse(
         {
             "session_id": session.id,
-            "title": session.title,
+            "title": visible_title(session),
             "messages": list(messages),
         }
     )
@@ -160,6 +161,7 @@ def api_session_add_message(request, session_id):
         role=role,
         text=text,
         history_scope=history_scope,
+        **mark(session, request.user, text, history_scope, body.get("turn")),
         # A tool name, or a step's tag with its outcome and bounded detail.
         tools_used=clean_tool_steps(body.get("tools_used", [])),
         media=body.get("media", []),
@@ -184,7 +186,7 @@ def api_shared_session(request, token):
     """Public read-only API for a shared chat session."""
     session = get_object_or_404(ChatSession, share_token=token, is_shared=True)
     messages = list(
-        session.messages.all().values(
+        visible_messages(session).values(
             "role", "text", "tools_used", "media", "created_at"
         )
     )
@@ -193,7 +195,7 @@ def api_shared_session(request, token):
         msg["tools_used"] = public_tool_steps(msg["tools_used"])
     return JsonResponse(
         {
-            "title": session.title,
+            "title": visible_title(session),
             "owner": session.user.username,
             "created_at": session.created_at.isoformat(),
             "messages": messages,
@@ -210,7 +212,7 @@ def shared_session_page(request, token):
 
     session = get_object_or_404(ChatSession, share_token=token, is_shared=True)
     messages = list(
-        session.messages.all().values(
+        visible_messages(session).values(
             "role", "text", "tools_used", "media", "created_at"
         )
     )
@@ -225,6 +227,7 @@ def shared_session_page(request, token):
         "llm_app/shared_session.html",
         {
             "session": session,
+            "title": visible_title(session),
             "chat_messages": messages,
         },
     )

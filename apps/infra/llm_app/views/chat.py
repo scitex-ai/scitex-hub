@@ -18,12 +18,15 @@ from apps.infra.llm_app.funded_chat.errors import provider_error_payload
 from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatService
 from apps.infra.llm_app.services import UserLLMService
+from apps.infra.llm_app.turn_copies import TURN_HEADER, name_turn
 from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-exported)
     _chat_destination,
     _destination_changed,
     _destination_unavailable,
     managed_entry,
     managed_listing,
+    managed_turn_entry,
+    no_ai_refusal,
 )
 from apps.infra.llm_app.views.chat_managed import (  # noqa: E402,F401 (re-exported)
     CONFIRM_WINDOW_SECONDS,
@@ -120,6 +123,9 @@ def api_current_model(request):
     On a managed deployment ``destinations`` lists every destination the user
     may switch to; ``destination`` is the default (the first).
     """
+    if (refused := no_ai_refusal(request.user, status=200)) is not None:
+        refused["Cache-Control"] = "no-store"
+        return refused
     try:
         destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
@@ -201,12 +207,15 @@ async def api_chat_stream(request):
 
     entry = None
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entry, refused = managed_entry(data.get("destination_id"), request.user)
+        entry, refused = await sync_to_async(managed_turn_entry)(data, request.user)
         if refused is not None:
             return refused
         destination, funded_config, use_connection = entry.destination, None, False
         service = None
     else:
+        refused = await sync_to_async(no_ai_refusal)(request.user)
+        if refused is not None:
+            return refused
         service = await sync_to_async(_ULS)(user=request.user)
         try:
             destination, funded_config, use_connection = _chat_destination(service)
@@ -290,6 +299,8 @@ async def api_chat_stream(request):
     response = StreamingHttpResponse(sse_generator(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
+    if entry is not None and entry.turn_id:
+        response[TURN_HEADER] = name_turn(request.user, entry.turn_id)
     return response
 
 
@@ -307,11 +318,17 @@ async def api_chat(request):
     app_name = _derive_app_name(request_context(data))
 
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entry, refused = managed_entry(data.get("destination_id"), request.user)
+        entry, refused = await sync_to_async(managed_turn_entry)(data, request.user)
         if refused is not None:
             return refused
-        return await _managed_answer(request, data, entry)
+        response = await _managed_answer(request, data, entry)
+        if entry.turn_id:
+            response[TURN_HEADER] = name_turn(request.user, entry.turn_id)
+        return response
 
+    refused = await sync_to_async(no_ai_refusal)(request.user)
+    if refused is not None:
+        return refused
     service = await sync_to_async(UserLLMService)(user=request.user)
     try:
         destination, funded_config, use_connection = _chat_destination(service)

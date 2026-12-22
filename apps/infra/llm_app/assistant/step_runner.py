@@ -91,8 +91,11 @@ class StepRun:
     whichever side comes second writes the real outcome onto it.
     """
 
-    def __init__(self, action: AssistantAction, ctx, arguments):
+    def __init__(self, action: AssistantAction, ctx, arguments, recorded=None):
         self.action, self.ctx, self.arguments = action, ctx, arguments
+        #: Puts the whole result on the turn record, however late it comes
+        #: (turn_record.tool_started); None on a destination without records.
+        self._recorded = recorded
         self.started = time.monotonic()
         self._lock = threading.Lock()
         self._result: ActionResult | None = None
@@ -125,6 +128,8 @@ class StepRun:
             annotate_step(self.action, self.ctx, result)
             # The code it wrote is linted where it ran, before the model reads it.
             lint_step(self.action, self.ctx, result)
+            if self._recorded is not None:
+                self._recorded(status_of(result), result)
             with self._lock:
                 self._result = result
                 self._ms = int((time.monotonic() - self.started) * 1000)

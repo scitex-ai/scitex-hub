@@ -130,12 +130,25 @@ def _extras(*clearances):
     )
 
 
-def test_each_destination_has_its_clearance_and_a_bad_one_is_left_out(
+def test_a_grade_that_does_not_exist_closes_the_list(default_destination):
+    # Arrange
+    default_destination("http://127.0.0.1:9/v1")
+    extras = _extras(None, "top-secret")
+
+    # Act
+    with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=extras):
+        listed = destinations.catalog()
+
+    # Assert
+    assert listed == []
+
+
+def test_each_destination_has_its_clearance(
     default_destination,
 ):
-    # Arrange: unset (internal), confidential, and a grade that does not exist.
+    # Arrange: unset (internal) and confidential.
     default_destination("http://127.0.0.1:9/v1")
-    extras = _extras(None, "confidential", "top-secret")
+    extras = _extras(None, "confidential")
 
     # Act
     with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=extras):

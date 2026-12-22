@@ -9,6 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
+import { showAccessNotice, showRecordNotice } from "./record-notice";
 import { DESTINATION_EVENT } from "./context-usage";
 import { renderErrorBody } from "./request-error";
 
@@ -23,6 +24,10 @@ export interface ChatDestinationRow {
   tools?: boolean;
   /** The highest material grade it may receive (public, internal, confidential). */
   clearance?: string;
+  /** Its turns are recorded: the sentence shown before sending ("" = not). */
+  record_notice?: string;
+  /** Days its records are kept. */
+  record_days?: number;
   /** The model's context window; absent when it is not known. */
   context_tokens?: number;
 }
@@ -87,6 +92,7 @@ function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
   badge.dataset.destinationId = row.id;
   if (row.clearance) badge.dataset.clearance = row.clearance;
   else delete badge.dataset.clearance;
+  showRecordNotice(badge, row.record_notice, row.record_days);
   badge.dataset.contextTokens = String(row.context_tokens ?? "");
   // The context meter measures against the model selected now.
   document.dispatchEvent(new Event(DESTINATION_EVENT));
@@ -136,6 +142,8 @@ export async function refreshChatDestination(
     delete status.dataset.healthState;
   }
   delete badge.dataset.destinationId;
+  showRecordNotice(badge, "");
+  showAccessNotice(badge, "");
   badge.textContent = status ? "" : "Checking AI destination…";
   badge.style.overflowWrap = "anywhere";
   badge.title = "";
@@ -167,6 +175,9 @@ export async function refreshChatDestination(
     }
     if (status) {
       badge.textContent = "";
+      // Why there is no AI: no approval, or a mistake in the list.
+      if (["approval_required", "configuration"].includes(data.category))
+        showAccessNotice(badge, data.message);
     } else {
       renderErrorBody(badge, data, unavailable);
     }

@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.infra.auth_app.email_status import has_verified_email
+from apps.infra.llm_app.assistant.approval import only_approved
 from apps.infra.llm_app.models import (
     FundedChatDailyQuota,
     FundedChatDailySpend,
@@ -147,15 +148,14 @@ class FundedChatService:
                 model,
                 self.config.daily_limit,
             )
+        # Not an allowance that ran out: there is none until the address is
+        # proven, or for an account limited to approved AI; the reader is told so.
+        refused = "approval_required" if only_approved(user) else None
         if not self._is_verified_real_user(user):
-            # Not an allowance that ran out: there is none until the address
-            # is proven, and the reader is told exactly that.
+            refused = "email_unverified"
+        if refused:
             return AllowanceSnapshot(
-                "email_unverified",
-                None,
-                self._reset_at(),
-                model,
-                self.config.daily_limit,
+                refused, None, self._reset_at(), model, self.config.daily_limit
             )
         count = (
             FundedChatDailyQuota.objects.filter(user=user, day=self._day())
@@ -214,6 +214,8 @@ class FundedChatService:
         spend_scopes = self._spend_scopes(self.config.provider)
         if not self._is_verified_real_user(user):
             raise FundedChatDenied("email_unverified")
+        if only_approved(user):
+            raise FundedChatDenied("approval_required")
         if not isinstance(idempotency_key, str) or not (
             1 <= len(idempotency_key) <= 200
         ):

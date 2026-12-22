@@ -39,6 +39,14 @@ def _release_compute(username: str):
     return OK, release_by_username(username)
 
 
+def _keep_turn_records(user_id: int):
+    """The assistant's turn records outlive the account until their retention
+    period is over (operator, 2026-12-22); the audit record says how many."""
+    from apps.infra.llm_app.turn_retention import kept_count
+
+    return OK, f"{kept_count(user_id)} records kept until their period ends"
+
+
 def _snapshot(user: User) -> dict:
     from apps.infra.project_app.models import ProjectStoreTenant
 
@@ -138,6 +146,8 @@ def _execute(
         lambda: _deprovision_store(record.snapshot.get("store_tenant_ids", [])),
     )
     _run(record, "files", lambda: _remove_dirs(username, user_id))
+
+    _run(record, "assistant_turn_records", lambda: _keep_turn_records(user_id))
 
     if not record.failed_steps():
         if user is not None:

@@ -72,10 +72,11 @@ def create_page(request):
 
 @login_required
 def workspace_page(request, slug):
+    from scitex_sdk.app.embed import package_version
+
     from ..models import DevInstallation
     from ..services.appmaker_agent import resolve_chat_backend
     from ..services.dev_app_loader import read_manifest
-    from scitex_sdk.app.embed import package_version
 
     project = owned_app_project(request.user, slug)
     project_dir = project_dir_for(project)
@@ -116,6 +117,8 @@ def _json_body(request) -> dict:
 def api_chat(request, slug):
     from scitex_sdk.app._chat import sse_keepalive_wrap, stream_chat
 
+    from apps.infra.llm_app.assistant.approval import no_ai_message, only_approved
+
     from ..services.appmaker_agent import (
         build_skills,
         build_system_prompt,
@@ -128,6 +131,12 @@ def api_chat(request, slug):
     if not prompt:
         return JsonResponse(
             {"success": False, "error": "prompt is required"}, status=400
+        )
+    if only_approved(request.user):
+        message = no_ai_message()
+        return JsonResponse(
+            {"success": False, "category": "approval_required", "error": message},
+            status=403,
         )
     backend = resolve_chat_backend(request.user)
     if backend is None:

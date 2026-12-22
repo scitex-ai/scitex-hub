@@ -21,6 +21,8 @@ export interface StoredMessage {
   toolsUsed?: Array<string | ToolStep>;
   media?: MediaRef[];
   contextUsage?: ContextUsage;
+  /** Said to an AI that records its use: dropped after this moment (ms). */
+  keptUntil?: number;
 }
 
 export function saveMessage(msg: StoredMessage): void {
@@ -30,8 +32,15 @@ export function saveMessage(msg: StoredMessage): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
 }
 
-export function loadMessages(): StoredMessage[] {
-  return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+/** The stored messages; one past its period is deleted here, not shown. */
+export function loadMessages(now = Date.now()): StoredMessage[] {
+  const stored: StoredMessage[] = JSON.parse(
+    localStorage.getItem(STORAGE_KEY) ?? "[]",
+  );
+  const kept = stored.filter((m) => !m.keptUntil || m.keptUntil > now);
+  if (kept.length !== stored.length)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
+  return kept;
 }
 
 export function clearMessages(): void {

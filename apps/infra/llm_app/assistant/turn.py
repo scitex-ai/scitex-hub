@@ -38,7 +38,7 @@ from typing import AsyncIterator
 from asgiref.sync import sync_to_async
 from django.conf import settings
 
-from . import transport
+from . import transport, turn_record
 from .actions import (
     ActionContext,
     ActionResult,
@@ -120,7 +120,8 @@ async def _run_step(
     stops waiting, and the worker writes its real outcome to the log entry.
     """
     limit = step_limit(action)
-    run = StepRun(action, ctx, arguments)
+    recorded = await turn_record.tool_started(entry, action.name, arguments)
+    run = StepRun(action, ctx, arguments, recorded)
     worker = asyncio.ensure_future(sync_to_async(run.work, thread_sensitive=False)())
     done, _pending = await asyncio.wait({worker}, timeout=limit)
     if worker in done:
@@ -271,7 +272,7 @@ async def assistant_events(
                 name = (call.get("function") or {}).get("name")
                 action = by_name.get(name)
                 label = action.title if action else str(name)[:64]
-                arguments = _arguments(call)
+                arguments, ran_before = _arguments(call), steps + reads
                 yield _start_event(label, action)
                 if action is None:
                     result = ActionResult({"ok": False, "error": "Unknown action."})
@@ -333,6 +334,9 @@ async def assistant_events(
                         reads += 1
                     else:
                         steps += 1
+                if steps + reads == ran_before:
+                    # Refused, unknown or waiting: on record too.
+                    await turn_record.tool_not_run(entry, name, call, result, status)
                 gate.saw(action, result, status)
                 for event in _step_events(label, result, status, elapsed, action, ctx):
                     yield event

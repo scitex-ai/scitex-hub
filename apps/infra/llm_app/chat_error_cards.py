@@ -71,6 +71,14 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
         "action_url": VERIFY_EMAIL_URL,
         "action_key": "",
     },
+    "approval_required": {
+        "title": _("Your account can only use AI an administrator has approved"),
+        "detail": _("Your draft is kept. Contact the administrator."),
+        "actor": ACTOR_SCITEX,
+        "action_label": _("Tell us"),
+        "action_url": SUPPORT_URL,
+        "action_key": "",
+    },
     "provider_auth": {
         "title": _("The AI provider rejected our credentials"),
         "detail": _(

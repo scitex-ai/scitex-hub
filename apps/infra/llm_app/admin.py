@@ -41,3 +41,6 @@ class LLMUsageLogAdmin(admin.ModelAdmin):
     search_fields = ["connection__user__username", "feature"]
     date_hierarchy = "created_at"
     readonly_fields = ["created_at"]
+
+
+from . import turn_admin  # noqa: E402,F401  (registers its admins)

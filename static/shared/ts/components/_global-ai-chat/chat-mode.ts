@@ -39,6 +39,8 @@ import {
   scrollToStart,
 } from "./embed-conversation";
 import { changeNote } from "./change-note";
+import { keepSource } from "./history-source";
+import { keptUntil, recordNoticeShown } from "./record-notice";
 import { clearAttachments, composeMessage } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 import { restoreContextUsage, showContextUsage } from "./context-usage";
@@ -241,6 +243,7 @@ export class AIPanelChatMode {
       media,
     );
     if (historyScope) message.dataset.historyScope = historyScope;
+    keepSource(message, text);
     if (role === "assistant") appendCopyButton(message, text);
     return message;
   }
@@ -300,7 +303,7 @@ export class AIPanelChatMode {
     const { prompt, modelPrompt } = composeMessage(this.inputEl.value.trim());
     if (!prompt) return;
 
-    this.history = pushHistory(this.history, prompt);
+    this.history = pushHistory(this.history, prompt, !recordNoticeShown());
     this.historyIdx = -1;
 
     if (prompt.startsWith("!")) {
@@ -330,7 +333,11 @@ export class AIPanelChatMode {
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
     const project = readActiveProjectSlug();
     const historyScope = JSON.stringify([destinationId, project]);
-    const history = collectHistory(this.messagesEl, historyScope);
+    const history = collectHistory(
+      this.messagesEl,
+      historyScope,
+      recordNoticeShown(),
+    );
     const { modelSwitched, text: noteText } = changeNote(
       this.messagesEl,
       destinationId,
@@ -351,6 +358,7 @@ export class AIPanelChatMode {
     this._userAtBottom = true;
     const userEl = this.createMsgEl("user");
     userEl.textContent = prompt;
+    keepSource(userEl, prompt);
     // The agent panel grows so the answer is visible (phone sheet).
     notifyParentSent();
     // Show inline thumbnails in the user message if images attached
@@ -384,12 +392,14 @@ export class AIPanelChatMode {
     withPageContext(this.context, project, this.collectPageHints());
 
     setChatRequestState(this.modelBadge, "sending");
+    const kept = keptUntil();
     const confirmToken = this.pendingConfirmToken ?? undefined;
     this.pendingConfirmToken = null;
     try {
       clearAttachments();
       const resp = await postChatTurn({
         prompt: modelPrompt,
+        shownPrompt: prompt,
         destinationId,
         context: this.context,
         history,
@@ -413,19 +423,24 @@ export class AIPanelChatMode {
 
       typing.remove();
       const msgEl = this.createMsgEl("assistant");
-      saveMessage({ role: "user", text: prompt, historyScope });
+      // The server's name for a recorded turn: its messages are saved with it.
+      const turn = resp.headers.get("X-SciTeX-Turn");
+      saveMessage({ role: "user", text: prompt, historyScope, keptUntil: kept });
       void this.sessionsPanel?.saveMessage(
         "user",
         prompt,
         undefined,
         undefined,
         historyScope,
+        undefined,
+        turn,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
       const { answer, succeeded, openUrl, steps, contextUsage } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
+        keptUntil: kept,
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
         scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
@@ -443,7 +458,9 @@ export class AIPanelChatMode {
         undefined,
         succeeded ? historyScope : undefined,
         contextUsage,
+        turn,
       );
+      keepSource(msgEl, answer);
       if (succeeded) appendCopyButton(msgEl, answer || msgEl.innerText);
       this.showAnswerStart(msgEl);
       // Once the answer is saved: the page the assistant opened (Live Paper…).
