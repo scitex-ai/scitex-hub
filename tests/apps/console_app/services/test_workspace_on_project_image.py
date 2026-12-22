@@ -144,7 +144,7 @@ def test_a_restart_that_ends_on_another_image_runs_nothing(base):
 # --- running on another image, in use ----------------------------------------
 
 
-@pytest.mark.parametrize("busy", ["terminal", "run", "job", "starting"])
+@pytest.mark.parametrize("busy", ["terminal", "run", "job", "starting", "program", "unchecked"])
 def test_a_workspace_in_use_is_not_restarted(base, busy):
     # Arrange
     workspace = _on(base[1], NEW, [RUNNING], busy=busy)
@@ -170,9 +170,20 @@ def test_an_open_terminal_is_the_reason_and_stop_the_fix(base):
     _events, failure, _steps = _run(base, workspace, OLD)
     # Assert
     assert failure.fix == (
-        "It is in use (a terminal is open in it), so it was not restarted. Stop "
-        f"it on the Workspace page, then run this again: it starts on {OLD}."
+        "It is in use (a terminal is connected to it or was used within the last "
+        "5 minutes), so it was not restarted. Stop it on the Workspace page, then "
+        f"run this again: it starts on {OLD}."
     )
+
+
+def test_a_running_program_is_named(base):
+    # Arrange
+    workspace = _on(base[1], NEW, [RUNNING], busy="program")
+    workspace.programs = ["R", "python3"]
+    # Act
+    _events, failure, _steps = _run(base, workspace, OLD)
+    # Assert
+    assert "(a program is running in it: R, python3)" in failure.fix
 
 
 def test_a_recent_run_says_to_try_again(base):
@@ -182,7 +193,7 @@ def test_a_recent_run_says_to_try_again(base):
     _events, failure, _steps = _run(base, workspace, OLD)
     # Assert
     assert failure.fix == (
-        "It is in use (it was started or ran a tool within the last minute), so "
+        "It is in use (it was started or used within the last minute), so "
         f"it was not restarted. Try again in a minute: once unused, it restarts "
         f"on {OLD}."
     )

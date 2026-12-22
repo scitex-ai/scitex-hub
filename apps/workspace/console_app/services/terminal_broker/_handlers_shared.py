@@ -24,6 +24,7 @@ from ..workspace_image import ImageRefused, admit
 from . import _retiring
 from ._alloc_cooldown import _get_cooldown, _hard_fail_info
 from ._handler_utils import send_state
+from ._image_note import image_note, say_image_soon, send_note
 from ._paths import broker_user_data_root
 from ._shell_recovery import _make_shell_exit_cb, handle_restart_shared
 from ._start_intent import (
@@ -147,6 +148,7 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
                 cd_cmd = build_switch_command(username, project_slug)
                 existing_shell.write(f"{cd_cmd}\n".encode())
                 existing_shell.last_project_slug = project_slug
+            say_image_soon(broker, client, existing_shell, msg)
             logger.info(f"Shell {existing_shell_id[:8]}: reattaching")
             return {"status": "ok", "session_id": existing_shell_id}
 
@@ -200,13 +202,17 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
     from apps.workspace.console_app.views.terminal.config import SHOW_MOTD
 
     def _inject_init():
+        note = image_note(broker, shell, msg)
         time.sleep(0.5)
         # cd is handled by _build_shell_command via SCITEX_PROJECT env var;
         # only clear the screen here for clean initial appearance
         shell.write(b"clear\n")
-        if not SHOW_MOTD:
+        if not (SHOW_MOTD or note):
             return
         time.sleep(0.8)
+        send_note(broker, client, shell_id, note)
+        if not SHOW_MOTD:
+            return
         # Send MOTD directly to client (not through shell)
         motd = (
             "\r\n"
@@ -398,14 +404,17 @@ def handle_stop_allocation(
     """Stop a shared allocation and all its shells, recording *reason*.
 
     ``unless_terminal``: answer ``busy`` and stop nothing when a terminal of
-    the user is open, checked under the lock that takes the allocation away."""
+    the user is in use (``_environment.terminal_in_use``), checked under the
+    lock that takes the allocation away."""
+    from ._environment import terminal_in_use
+
     username = msg.get("username", "")
     alloc_key = (username,)  # matches per-user key in handle_spawn_shared
 
     closed = []
     with broker.lock:
-        if unless_terminal and any(
-            s.username == username for s in broker.shells.values()
+        if unless_terminal and terminal_in_use(
+            [s for s in broker.shells.values() if s.username == username]
         ):
             return {"status": "busy"}
         alloc_id = broker.alloc_index.pop(alloc_key, None)

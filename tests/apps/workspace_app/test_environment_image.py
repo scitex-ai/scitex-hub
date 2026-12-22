@@ -6,6 +6,7 @@ image files under tmp_path and the fake SLURM toolkit on PATH. No mocks.
 
 from __future__ import annotations
 
+import socket
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -21,6 +22,10 @@ from apps.workspace.console_app.models import WorkloadSession
 from apps.workspace.console_app.services.apptainer_runner import ALLOCATION_IMAGE_TAG
 from apps.workspace.console_app.services.terminal_broker._handlers_shared import (
     ensure_allocation,
+)
+from apps.workspace.console_app.services.terminal_broker._running_programs import (
+    END,
+    START,
 )
 from apps.workspace.console_app.services.terminal_broker.session import SessionState
 from apps.workspace.console_app.services.terminal_broker.shell import Shell
@@ -149,13 +154,21 @@ class _Running:
         )
         self.alloc.job_id = JOB
 
-    def open_terminal(self) -> None:
+    def open_terminal(self, *, client=None, idle_seconds: float = 3600) -> Shell:
         shell = Shell(
             shell_id="s1", allocation_id=self.alloc.allocation_id,
             username=self.user.username, screen_session="scitex-0", command=["true"],
         )  # fmt: skip
         shell.state = SessionState.RUNNING
+        shell.client_socket = client
+        shell.last_activity = time.time() - idle_seconds
         self.broker.shells["s1"] = shell
+        return shell
+
+    def lists(self, *processes: str) -> None:
+        """What the job step that lists the instance's processes prints."""
+        init = "1 (appinit) S 0 1\tappinit\x01"
+        self.slurm.set(FAKE_SRUN_STDOUT="\n".join([START, init, *processes, END]))
 
     def restart(self) -> dict:
         return environment.restart(self.user, self.project)
@@ -183,19 +196,88 @@ def _wait_for_threads(seconds: float = 30.0) -> None:
 def running(served, images, tmp_path, shared_mode, fake_slurm):  # noqa: F811
     fake_slurm.set(FAKE_SQUEUE_STATE="GONE")
     workspace = _Running(served, images, tmp_path)
+    workspace.slurm = fake_slurm
+    workspace.lists()
     yield workspace
     served.broker.shells.clear()
     environment.stop(workspace.user)
     _wait_for_threads()
 
 
-def test_an_open_terminal_keeps_the_workspace(running):
+def test_a_connected_terminal_keeps_the_workspace(running):
     # Arrange
-    running.open_terminal()
+    page, broker_end = socket.socketpair()
+    running.open_terminal(client=broker_end)
+    # Act
+    answer = running.restart()
+    page.close(), broker_end.close()
+    # Assert
+    assert (answer.get("busy"), running.still_there) == ("terminal", True)
+
+
+def test_a_terminal_used_minutes_ago_keeps_the_workspace(running):
+    # Arrange
+    running.open_terminal(idle_seconds=120)
     # Act
     answer = running.restart()
     # Assert
     assert (answer.get("busy"), running.still_there) == ("terminal", True)
+
+
+def test_a_shell_left_at_its_prompt_does_not_keep_the_workspace(running):
+    # Arrange
+    running.open_terminal()
+    running.lists("20 (bash) S 0 20\t/bin/bash\x01-l\x01")
+    # Act
+    running.restart()
+    # Assert
+    assert not running.still_there
+
+
+def test_a_program_left_running_keeps_the_workspace_and_is_named(running):
+    # Arrange
+    running.open_terminal()
+    running.lists("30 (python3) S 20 30\tpython3\x01fit.py\x01")
+    # Act
+    answer = running.restart()
+    # Assert
+    assert (answer.get("busy"), answer.get("programs"), running.still_there) == (
+        "program",
+        ["python3"],
+        True,
+    )
+
+
+def test_a_workspace_whose_programs_cannot_be_read_is_kept(running):
+    # Arrange
+    running.slurm.set(FAKE_SRUN_STDOUT="srun: error: step creation disabled")
+    # Act
+    answer = running.restart()
+    # Assert
+    assert (answer.get("busy"), running.still_there) == ("unchecked", True)
+
+
+def test_a_page_that_left_is_no_longer_connected(running):
+    # Arrange
+    page, broker_end = socket.socketpair()
+    shell = running.open_terminal(client=broker_end)
+    # Act
+    running.broker._detach(shell, broker_end)
+    page.close(), broker_end.close()
+    # Assert
+    assert shell.client_socket is None
+
+
+def test_a_page_that_left_keeps_the_one_that_took_over(running):
+    # Arrange
+    old, new = socket.socketpair()
+    shell = running.open_terminal(client=new)
+    # Act
+    running.broker._detach(shell, old)
+    kept = shell.client_socket is new
+    old.close(), new.close()
+    # Assert
+    assert kept
 
 
 def test_a_run_in_progress_keeps_the_workspace(running):

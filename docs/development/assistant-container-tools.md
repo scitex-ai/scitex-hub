@@ -74,7 +74,10 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   | a user's own container | in the user's data folder | in the user's data folder there |
 
   Unset `SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR` (and different paths): only the
-  shared image can start, by its link; another version fails, saying so. The
+  shared image can start, by its link; another version fails, saying so:
+  **a project pinned to another version then cannot start a terminal or run a
+  tool** (production settings:
+  [self-host.md](../deployment/self-host.md#workspace-image-versions)). The
   dev compose mounts `${SCITEX_HUB_HOST_IMAGES_DIR:-../../../deployment/singularity}`
   at `/app/singularity`. The broker admits a path only when it is the shared
   image, a kept version or the user's own container (`workspace_image.admit`),
@@ -139,12 +142,17 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
        <A>)…";
      - **in use**: never stopped; "SciTeX Workspace runs <A>; this project
        needs <B>. It is in use (<why>), so it was not restarted." and what to
-       do. In use means a terminal is open in it (one whose page was closed
-       too), it was started, attached to or ran a tool within the last
-       minute, the user has a compute job queued or running, or it is still
-       starting (`terminal_broker/_environment._in_use`).
+       do. In use (`terminal_broker/_environment._in_use`) means a terminal
+       has a page or SSH login connected, or had input or output within 5
+       minutes; it was started, attached to, detached from or ran a tool
+       within the last minute; the user has a compute job queued or running;
+       it is still starting; or any program but a shell at its prompt runs in
+       it, a background one too (`_running_programs.py` lists the instance's
+       processes in a job step; if it cannot, nothing is stopped). A shell
+       left at its prompt with no page connected does not keep it.
 
-     A terminal attaches to a running Workspace whatever its image.
+     A terminal attaches to a running Workspace whatever its image, and says
+     so in one line naming both images and how to change it.
 
   Every failure (permission, remote, the organisation's account, spend gate,
   broker, a failed start with its reason such as a full queue, a timeout, a

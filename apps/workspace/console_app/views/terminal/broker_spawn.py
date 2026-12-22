@@ -57,6 +57,14 @@ async def _send_pipeline_failure(
     log(f"Pipeline failure: {pipeline.render_plain()}")
 
 
+def _page_language(consumer) -> str:
+    """The language chosen on the site (its cookie; English without one)."""
+    from django.conf import settings
+
+    cookies = getattr(consumer, "scope", {}).get("cookies") or {}
+    return str(cookies.get(settings.LANGUAGE_COOKIE_NAME) or "")
+
+
 async def _close_stopped(consumer) -> None:
     """The workspace is stopped: say so and close with 4409 (no reconnect;
     the page offers Start, the only way to start it again)."""
@@ -233,6 +241,7 @@ async def spawn_via_broker(consumer):
             tmux_session=consumer.screen_session,
             provider=getattr(consumer, "provider", ""),
             start=getattr(consumer, "start_requested", False),
+            language=_page_language(consumer),
         )
 
         if not session_id and (

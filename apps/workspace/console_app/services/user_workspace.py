@@ -24,10 +24,11 @@ permission check; the owner's plan pays. On the project's image
   (``workspace_image.node_path``); one they are not known to have fails.
 * **Running on another image, or with no image record:** an account has one
   Workspace, so an unused one is restarted on the project's image, and says
-  so (``on_progress``). One in use (a terminal open in it, a run within the
-  last minute, a compute job queued or running, still starting) is never
-  stopped: the run fails, naming both images and what to do. The broker
-  decides (``terminal_broker._environment.handle_env_restart``).
+  so (``on_progress``). One in use (a terminal connected or used within 5
+  minutes, a run within the last minute, a compute job, any program but a
+  shell at its prompt, still starting) is never stopped: the run fails,
+  naming both images and what to do. The broker decides
+  (``terminal_broker._environment._in_use``).
 
 Every failure is one :class:`WorkspaceUnavailable` carrying the reason, the
 one action that fixes it and where to take it (the caller's own Workspace
@@ -126,14 +127,13 @@ def _start(user, project) -> None:
         raise WorkspaceUnavailable(exc.user_message, url=workspace_url()) from exc
 
 
-def _restart(user, project) -> str:
+def _restart(user, project) -> dict:
     """``request_restart``: the same gate, then an unused Workspace starts anew
-    on the project's image. Why it was left alone (``terminal``, ``run``,
-    ``job``, ``starting``), else ``""``."""
+    on the project's image; ``busy`` says why it was left alone, if it was."""
     from apps.infra.workspace_app.services import environment
 
     try:
-        return str(environment.request_restart(user, project).get("busy") or "")
+        return environment.request_restart(user, project)
     except environment.EnvironmentUnavailable as exc:
         raise WorkspaceUnavailable(exc.user_message, url=workspace_url()) from exc
 
@@ -167,7 +167,7 @@ class Parts:
     #: ``(account, project)``: the Workspace page's start (``request_start``);
     #: may raise ``gate.Refused`` (the account's plan refused it).
     start: Callable = _start
-    #: ``(account, project) -> why it is in use, or ""``: the restart on the
+    #: ``(account, project) -> {"busy": why, ...}``: the restart on the
     #: project's image; may raise ``gate.Refused`` too.
     restart: Callable = _restart
     #: ``username -> [job_id, ...]``: the user's allocation jobs (squeue).
@@ -215,13 +215,20 @@ def not_startable(image: dict) -> WorkspaceUnavailable:
     )  # fmt: skip
 
 
-def _use(busy: str) -> str:
+def _use(use: dict) -> str:
     """Why a Workspace is in use (``_environment._in_use``), in words."""
+    if use["busy"] == "program":
+        return _("a program is running in it: %(programs)s") % {
+            "programs": ", ".join(use.get("programs") or [])[:80]
+        }
     return {
-        "terminal": _("a terminal is open in it"),
+        "terminal": _(
+            "a terminal is connected to it or was used within the last 5 minutes"
+        ),
+        "unchecked": _("it could not be checked whether a program is running in it"),
         "job": _("a compute job is queued or running"),
         "starting": _("it is still starting"),
-    }.get(busy, _("it was started or ran a tool within the last minute"))
+    }.get(use["busy"], _("it was started or used within the last minute"))
 
 
 class _Say:
@@ -267,12 +274,12 @@ class _Say:
             return _("Restart the Workspace on %(needed)s.") % {"needed": needed}
         return self.restart()
 
-    def in_use(self, busy: str, needed: str) -> str:
+    def in_use(self, use: dict, needed: str) -> str:
         """The fix of a Workspace left on another image because it is in use."""
         left = _("It is in use (%(why)s), so it was not restarted.") % {
-            "why": _use(busy)
+            "why": _use(use)
         }
-        if busy in ("run", "starting"):
+        if use["busy"] in ("run", "starting"):
             then = _("Try again in a minute: once unused, it restarts on %(needed)s.")
         elif self.own:
             then = _(
@@ -376,9 +383,9 @@ def ensure_workspace(
             return job_id
         if parts.node_path(image["path"], account.username) is None:
             raise _mismatch(running, image, not_startable(image).fix, say)
-        busy = begin(parts.restart)
-        if busy:
-            raise _mismatch(running, image, say.in_use(busy, needed), say)
+        use = begin(parts.restart)
+        if use.get("busy"):
+            raise _mismatch(running, image, say.in_use(use, needed), say)
         ran = _id(running) if running else _("an unrecorded image")
         tell(restarting_label(owner, caller, needed, ran))
     else:

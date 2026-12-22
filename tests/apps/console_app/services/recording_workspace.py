@@ -35,6 +35,7 @@ class Workspace:
         #: Why it may not be restarted ("": unused), and the image recorded
         #: by a restart.
         self.busy, self.restarts_on = busy, restarts_on
+        self.programs = []
 
     def status(self, user):
         self.accounts.append(user.username)
@@ -48,7 +49,7 @@ class Workspace:
         if not self.busy:
             self.events.append("restart")
             self.recorded = self.restarts_on
-        return self.busy
+        return {"busy": self.busy, "programs": self.programs}
 
     def sleep(self, seconds):
         self.now += seconds

@@ -28,7 +28,9 @@ import os
 import threading
 import time
 
+from ._running_programs import running_programs
 from .allocation import AllocationState
+from .session import SessionState
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,8 @@ _starts_lock = threading.Lock()
 #: use. A run in progress is stamped at least every 20 s
 #: (``workspace_activity.heartbeat_seconds``), so two stamps may be lost.
 UNUSED_SECONDS = 60.0
+#: A terminal with input or output within this time is in use.
+TERMINAL_UNUSED_SECONDS = 300.0
 
 
 def _alloc_for(broker, username: str):
@@ -166,33 +170,52 @@ def handle_env_start(broker, msg: dict) -> dict:
     return {"status": "ok", "state": "starting"}
 
 
-def _in_use(broker, username: str, alloc) -> str:
-    """Why *alloc* may not be stopped for another image, or ``""``.
+def terminal_in_use(ptys) -> bool:
+    """Whether one of *ptys* has a page or SSH login connected, or had input
+    or output within :data:`TERMINAL_UNUSED_SECONDS`. One left at its prompt
+    is not in use; what still runs in it, :mod:`._running_programs` sees."""
+    recent = time.time() - TERMINAL_UNUSED_SECONDS
+    return any(
+        p.state != SessionState.DEAD
+        and (p.client_socket is not None or p.last_activity > recent)
+        for p in ptys
+    )
 
-    ``starting``; ``terminal``: any terminal of the user, also one whose page
-    is closed (its processes still run); ``run``: started, attached to or used
-    by a run of the Hub within :data:`UNUSED_SECONDS`; ``job``: a compute job
-    of the user is queued or running.
+
+def _in_use(broker, username: str, alloc) -> dict:
+    """``{"busy": <why>}`` when *alloc* may not be stopped for another image,
+    ``{"busy": ""}`` when it may.
+
+    ``starting``; ``terminal`` (:func:`terminal_in_use`); ``run``: started,
+    attached to, detached from or used by a run of the Hub within
+    :data:`UNUSED_SECONDS`; ``job``: a compute job of the user is queued or
+    running; ``program``: anything but a shell at its prompt runs in it, with
+    ``programs`` naming it; ``unchecked``: that could not be read.
     """
     from apps.workspace.console_app.models import WorkloadSession
 
     from ..workspace_activity import last_activity
 
     if alloc.state != AllocationState.READY:
-        return "starting"
+        return {"busy": "starting"}
     with broker.lock:
         ptys = [*broker.shells.values(), *broker.sessions.values()]
-    if any(p.username == username for p in ptys):
-        return "terminal"
+    if terminal_in_use([p for p in ptys if p.username == username]):
+        return {"busy": "terminal"}
     used = max(alloc.started_at or 0.0, alloc.attached_at, last_activity(username))
     if time.time() - used < UNUSED_SECONDS:
-        return "run"
+        return {"busy": "run"}
     jobs = WorkloadSession.objects.filter(
         user__username=username,
         workload=WorkloadSession.WORKLOAD_JOB,
         stopped_at__isnull=True,
     )
-    return "job" if jobs.exists() else ""
+    if jobs.exists():
+        return {"busy": "job"}
+    programs = running_programs(alloc)  # last: a job step, seconds
+    if programs is None:
+        return {"busy": "unchecked"}
+    return {"busy": "program" if programs else "", "programs": sorted(set(programs))}
 
 
 def handle_env_restart(broker, msg: dict) -> dict:
@@ -213,18 +236,18 @@ def handle_env_restart(broker, msg: dict) -> dict:
     close_old_connections()
     try:
         admit(username, msg.get("container_path", ""))
-        busy = _in_use(broker, username, alloc)
-        if not busy:
+        use = _in_use(broker, username, alloc)
+        if not use["busy"]:
             stopped = handle_stop_allocation(
                 broker, {"username": username}, reason="completed", unless_terminal=True
             )
-            busy = "terminal" if stopped["status"] == "busy" else ""
+            use = {"busy": "terminal" if stopped["status"] == "busy" else ""}
     except ImageRefused as exc:
         return {"status": "error", "error": str(exc)}
     finally:
         close_old_connections()
-    if busy:
-        return {"status": "ok", "state": "busy", "busy": busy}
+    if use["busy"]:
+        return {"status": "ok", "state": "busy", **use}
     logger.info("Workspace of %s stopped to start on another image", username)
     return handle_env_start(broker, msg)
 

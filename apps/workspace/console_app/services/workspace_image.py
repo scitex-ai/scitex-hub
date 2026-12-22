@@ -217,4 +217,45 @@ def terminal_start_path(project_dir, *, username: str) -> tuple[str, str]:
         return "", exc.message
 
 
+def terminal_note(job_id: str, project_dir, *, username: str, language: str) -> str:
+    """What a terminal opened for a project in Workspace job *job_id* says when
+    that runs another image than the project's; ``""`` when it is the same or
+    not known. One line, in *language* (English for an unknown one)."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    from apps.infra.project_app.services.agent_environment import (
+        project_image,
+        version_name,
+    )
+
+    from .apptainer_runner import recorded_allocation_image
+    from .user_workspace import WorkspaceUnavailable
+
+    recorded = named_version(recorded_allocation_image(job_id))
+    if recorded is None:
+        return ""
+    try:
+        language = translation.get_supported_language_variant(language)
+    except LookupError:
+        language = "en"
+    with translation.override(language):
+        running = {"running": version_name(recorded) or "unversioned"}
+        try:
+            image = project_image(project_dir, username=username)
+        except WorkspaceUnavailable as exc:
+            text = _("This terminal runs on %(running)s.") % running
+            text = f"{text} {exc.message}"
+        else:
+            if canonical(image["path"]) == canonical(recorded):
+                return ""
+            text = _(
+                "This terminal runs on %(running)s; this project uses %(needed)s. "
+                "To change it, stop your SciTeX Workspace on its page, then press "
+                "Start here."
+            ) % {**running, "needed": image["id"] or "unversioned"}
+    # The project's record is its members' to edit: no control characters.
+    return "".join(c for c in text if c.isprintable())
+
+
 # EOF

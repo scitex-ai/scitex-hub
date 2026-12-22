@@ -9,13 +9,22 @@ user's own container. Real files under tmp_path, no mocks.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import uuid
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User
 from django.test import override_settings
+from django.utils import translation
 
+from apps.infra.project_app.services.agent_environment import record_environment
+from apps.workspace.console_app.models import WorkloadSession
 from apps.workspace.console_app.services import workspace_image as wi
+from apps.workspace.console_app.services.apptainer_runner import (
+    ALLOCATION_IMAGE_TAG,
+)
 from apps.workspace.console_app.views.terminal.config import (
     SLURM_CONTAINER_PATH,
     SLURM_USER_DATA_ROOT,
@@ -198,3 +207,70 @@ def test_the_broker_refuses_another_user_s_own_container(images, tmp_path):
     # Assert
     with refuse:
         wi.admit("someone-else", requested)
+
+
+# --- the line of a terminal on another image ---------------------------------
+
+
+@pytest.fixture
+def catalogs():
+    """``locale/**/*.po`` compiled to ``.mo`` (gitignored)."""
+    script = Path(__file__).resolve().parents[4] / "scripts/i18n/compile_catalogs.py"
+    subprocess.run([sys.executable, str(script)], cwd=script.parents[2], check=True)
+    translation.trans_real._translations.clear()
+    yield
+    translation.trans_real._translations.clear()
+
+
+def _note(images, tmp_path, *, version: str, language: str = "en") -> str:
+    """The line of a terminal of a project at *version*, in a job on NEW."""
+    job = uuid.uuid4().hex[:12]
+    WorkloadSession.objects.create(
+        workload="terminal", scheduler_job_id=job, host="h",
+        tags={ALLOCATION_IMAGE_TAG: str(images / f"{NEW}.sif")},
+    )  # fmt: skip
+    root = tmp_path / "lab"
+    root.mkdir()
+    record_environment(root, image={"image": "x", "version": version})
+    return wi.terminal_note(job, root, username="nobody", language=language)
+
+
+def test_a_terminal_on_its_project_s_image_says_nothing(images, tmp_path):
+    # Arrange
+    version = NEW
+    # Act
+    note = _note(images, tmp_path, version=version)
+    # Assert
+    assert note == ""
+
+
+def test_a_terminal_on_another_image_names_both_and_the_way(images, tmp_path):
+    # Arrange
+    version = OLD
+    # Act
+    note = _note(images, tmp_path, version=version)
+    # Assert
+    assert note == (
+        f"This terminal runs on {NEW}; this project uses {OLD}. To change it, stop "
+        "your SciTeX Workspace on its page, then press Start here."
+    )
+
+
+def test_the_line_is_japanese_on_a_japanese_page(images, tmp_path, catalogs):
+    # Arrange
+    language = "ja"
+    # Act
+    note = _note(images, tmp_path, version=OLD, language=language)
+    # Assert
+    assert note.startswith(f"このターミナルは {NEW} で動いています。")
+
+
+def test_a_project_s_record_cannot_put_control_characters_in_a_terminal(
+    images, tmp_path
+):
+    # Arrange
+    version = "gone\x1b]0;title\x07"
+    # Act
+    note = _note(images, tmp_path, version=version)
+    # Assert
+    assert note.isprintable() and "gone" in note
