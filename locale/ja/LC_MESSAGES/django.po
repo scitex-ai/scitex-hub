@@ -11560,6 +11560,11 @@ msgctxt "API resource"
 msgid "assistant months"
 msgstr "AI アシスタントの月別利用"
 
+#: apps/infra/hub_api/_assistant_confirmations.py
+msgctxt "API resource"
+msgid "assistant confirmations"
+msgstr "AI アシスタントの実行確認"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "bibtex entries"
