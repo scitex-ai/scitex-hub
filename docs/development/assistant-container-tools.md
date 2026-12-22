@@ -249,7 +249,8 @@ python manage.py migrate_user_data --to /srv/scitex-hub/data --apply   # root on
 `--to` is a path as the command's process sees it (in the dev container, mount
 the new host folder first, e.g. `docker compose run --rm -v
 /srv/scitex-hub/data:/new django python manage.py migrate_user_data --to /new`).
-The source is never changed: each entry is copied through `.<name>.partial`
+The target is set to `0711` even when it exists (docker makes a bind mount
+point `0755`). The source is never changed: each entry is copied through `.<name>.partial`
 and renamed when complete, so a re-run continues; symlinks are copied as
 links; nothing crosses into another filesystem. An owner without a compute
 identity is closed to others (`2770`); its first Workspace start gives it the

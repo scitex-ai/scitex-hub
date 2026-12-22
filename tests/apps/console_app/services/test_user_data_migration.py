@@ -254,3 +254,14 @@ class TestApplyAsRoot:
         mig.apply(p, data / "users", data / "organizations", lambda line: None)
         # Assert
         assert stat.S_IMODE(os.stat(tmp_path / "new" / "users").st_mode) == 0o711
+
+    def test_an_existing_target_like_a_docker_mount_point_is_0711(self, tmp_path):
+        # Arrange
+        data = _data(tmp_path)
+        _person(data)
+        (tmp_path / "new").mkdir(mode=0o755)
+        p = _plan(data, tmp_path / "new")
+        # Act
+        mig.apply(p, data / "users", data / "organizations", lambda line: None)
+        # Assert
+        assert stat.S_IMODE(os.stat(tmp_path / "new").st_mode) == 0o711

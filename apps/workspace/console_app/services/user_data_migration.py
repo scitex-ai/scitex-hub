@@ -207,10 +207,9 @@ def apply(p: Plan, users_root: Path, orgs_root: Path, log) -> int:
     failures = 0
     moving = p.target != p.source
     if moving:
-        if not p.target.exists():
-            p.target.mkdir(parents=True)
-            os.chmod(p.target, 0o711)  # traversable, not listable
-            log(f"created {p.target} (0711)")
+        # Also when it exists: a docker bind mount point is made 0755.
+        p.target.mkdir(parents=True, exist_ok=True)
+        log(secure_root(p.target) or f"{p.target}: 0711 (traversable, not listable)")
         for name in p.extras:
             for line in _copy_entry(p.source / name, p.target / name):
                 log(f"left out {line}")
