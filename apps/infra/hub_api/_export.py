@@ -63,11 +63,14 @@ def _signer() -> signing.TimestampSigner:
 
 
 def _checked_files(project, user):
-    """The files to export, or ``None`` (no local files); 413 past the limit."""
+    """``(files, left_out)`` to export, or ``None`` (no local files); 413 past
+    the limit."""
     root = project_archive.project_root(project)
     if root is None:
         return None
-    files = project_archive.members(root)
+    files, left_out = project_archive.for_user(
+        project, project_archive.members(root), user
+    )
     limit = project_archive.limit_bytes(user)
     if project_archive.total_bytes(files) > limit:
         raise ApiProblem(
@@ -75,7 +78,7 @@ def _checked_files(project, user):
             "hub.export_too_large",
             f"this project is larger than the {limit} bytes an export may hold",
         )
-    return files
+    return files, left_out
 
 
 def export_project(call) -> dict:
@@ -108,12 +111,12 @@ def export_view(request, token: str):
     if project is None or not project.can_view(user):
         return _not_found()
     try:
-        files = _checked_files(project, user)
+        checked = _checked_files(project, user)
     except ApiProblem as exc:
         return _problem(exc.status, exc.code, exc.detail)
-    if files is None:
+    if checked is None:
         return _not_found()
-    return project_archive.response(project, files)
+    return project_archive.response(project, *checked)
 
 
 __all__ = ["EXPORT_TTL_SECONDS", "OPERATIONS", "export_project", "export_view"]

@@ -220,6 +220,7 @@
             <!-- File Content (RIGHT side) -->
             <div class="repo-main">
                 {% include "project_app/repository/file_view_partials/file_view_header.html" %}
+                {% include 'global_base_partials/file_findings.html' %}
                 <div class="file-container">
                     {% if render_type == 'markdown' %}
                         {% include "project_app/repository/file_view_partials/file_view_content_markdown.html" %}

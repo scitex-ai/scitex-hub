@@ -13,6 +13,7 @@ from ._common import (
     CopyRefused,
     _source_root,
     _tree_bytes,
+    check_findings,
     scan,
 )
 
@@ -89,6 +90,7 @@ def plan_copy(actor, source: Project, target_username: str) -> ProjectCopy:
     )
     if target_owner is None:
         raise CopyRefused("There is no active account with that name.")
+    check_findings(source, target_owner)
     name = copy_name(source, target_owner)
 
     entries, skipped = scan(root)

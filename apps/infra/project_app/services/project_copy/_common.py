@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...models import Project
+from ..file_findings import kept_from
 from ..project_creation import user_project_path
 
 _CHUNK = 1024 * 1024
@@ -36,6 +37,17 @@ def _source_root(project: Project) -> Path:
     if not root.is_dir() or root.is_symlink():
         raise CopyRefused("This project has no files on the Hub to copy yet.")
     return root
+
+
+def check_findings(project: Project, target_owner) -> None:
+    """A file with a virus finding stays with the members, in the history too."""
+    kept = kept_from(target_owner, project)
+    if kept:
+        names = ", ".join(finding.shown_path for finding in kept[:5])
+        raise CopyRefused(
+            "The virus scan found something in this project, so it cannot be "
+            f"copied to another account. Delete or replace first: {names}"
+        )
 
 
 def _contained(base: Path, candidate: Path) -> Path:

@@ -39,6 +39,7 @@ from scitex_sdk.app.api_exec import ApiProblem, problem_from
 from scitex_sdk.host import StorageRefused
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.file_findings import may_give
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 from apps.infra.project_app.services.filesystem.permissions import (
     resolve_repository_path,
@@ -182,6 +183,8 @@ def _target(payload: dict, *, write: bool):
         return None
     target = resolve_repository_path(root, str(payload.get("f", "")))
     if target is None or target == root.resolve():
+        return None
+    if not write and not may_give(user, project, target):
         return None
     return user, project, target
 

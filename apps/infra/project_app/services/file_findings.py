@@ -1,0 +1,71 @@
+"""A file the virus scan found something in stays with the project's members.
+
+Operator, 2026-12-23 (uid 3685): as Hugging Face does, a file with a finding is
+not given to other people. Every place that gives a project's file to someone
+asks here: :func:`may_give` for one file, :func:`kept_from` for a whole project.
+
+A finding counts while the file is still the one it was found in (same size and
+modification time). ``services.file_scan`` makes and removes the findings.
+"""
+
+from __future__ import annotations
+
+import os
+
+from django.utils.translation import gettext_lazy as _
+
+from ..models import FileFinding
+from .filesystem.paths import get_project_root_path
+from .filesystem.permissions import is_project_member
+
+KEPT_MESSAGE = _(
+    "A virus scan found something in this file. "
+    "Only the members of the project can open it."
+)
+
+
+def findings_of(project) -> list[FileFinding]:
+    """The project's current findings, each with ``target``, its real path."""
+    rows = list(FileFinding.objects.filter(project_id=project.pk))
+    root = get_project_root_path(project.owner, project) if rows else None
+    if root is None:
+        return []
+    root = os.path.realpath(root)
+    current = []
+    for row in rows:
+        row.target = os.path.join(root, row.path)
+        try:
+            info = os.lstat(row.target)
+        except OSError:
+            continue
+        if (info.st_size, info.st_mtime_ns) == (row.size, row.mtime_ns):
+            current.append(row)
+    return current
+
+
+def finding_in(project, path) -> FileFinding | None:
+    """The current finding in the file at *path* (a link counts as its target)."""
+    target = os.path.realpath(path)
+    return next((f for f in findings_of(project) if f.target == target), None)
+
+
+def may_give(user, project, path) -> bool:
+    """Whether the project's file at *path* may be given to *user*.
+
+    Only about findings: whether *user* may read the project is asked before.
+    """
+    return finding_in(project, path) is None or is_project_member(user, project)
+
+
+def kept_from(user, project) -> list[FileFinding]:
+    """The files of *project* that must not be given to *user*."""
+    found = findings_of(project)
+    return [] if found and is_project_member(user, project) else found
+
+
+def without(kept: list[FileFinding]) -> list[str]:
+    """Git path arguments (after ``--``) that leave the kept files out."""
+    return [f":(exclude,literal){finding.path}" for finding in kept]
+
+
+# EOF

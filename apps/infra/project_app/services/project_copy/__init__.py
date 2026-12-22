@@ -19,6 +19,8 @@ Rules, each pinned by ``tests/apps/project_app/test_project_copy.py``:
 * the new name passes the project-name rule and is free in the target account;
 * the target's project-count and storage quotas are checked against the
   copy's full size (working tree plus repository) before anything is made;
+* a project that holds a file with a virus finding is copied only to one of
+  its members (:func:`_common.check_findings`);
 * the working-tree walk never follows a symlink. A symlink is recreated only
   when its text is relative and it resolves inside the project; any other
   symlink, a nested repository's ``.git``, and anything that is not a regular

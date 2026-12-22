@@ -157,6 +157,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 3600.0,
         "options": {"expire_seconds": 3000},
     },
+    # New and changed project files go through our own ClamAV server. Does
+    # nothing unless SCITEX_HUB_FILE_SCAN_ENABLED (services.file_scan).
+    "scan-project-files": {
+        "task": "apps.infra.project_app.tasks.scan_project_files",
+        "schedule": 600.0,
+        "options": {"expire_seconds": 590},
+    },
     "jupyter-service-maintenance": {
         "task": "apps.workspace.console_app.tasks.jupyter_service_maintenance",
         "schedule": 120.0,

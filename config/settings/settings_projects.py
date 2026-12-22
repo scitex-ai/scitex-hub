@@ -2,6 +2,8 @@
 # File: config/settings/settings_projects.py
 """Project-level deployment switches (star-imported by settings_shared)."""
 
+import os
+
 from config._env import getenv_with_legacy_alias as _getenv_alias
 
 # ── Project "Reset to initial state" (development aid) ──────────────────
@@ -43,4 +45,19 @@ SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR = (
 # See apps/workspace/console_app/services/user_workspace.py.
 SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS = int(
     _getenv_alias("SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS", "300") or "300"
+)
+
+# ── Virus scan of project files ─────────────────────────────────────────
+# Operator, 2026-12-23 (uid 3685): new and changed files go through our own
+# ClamAV server; a file with a finding stays with the project's members and its
+# owner is told. OFF by default. The server is host:port or a socket's path
+# (the name scitex-security reads too). A file over the size limit is recorded
+# as not scanned; keep the limit at or below clamd's StreamMaxLength (100M).
+# See apps/infra/project_app/services/file_scan.py.
+SCITEX_HUB_FILE_SCAN_ENABLED = (
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+SCITEX_SECURITY_CLAMD = os.environ.get("SCITEX_SECURITY_CLAMD", "").strip()
+SCITEX_HUB_FILE_SCAN_MAX_MB = int(
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_MAX_MB", "100") or "100"
 )

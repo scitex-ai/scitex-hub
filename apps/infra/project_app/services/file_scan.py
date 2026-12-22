@@ -1,0 +1,299 @@
+"""Every new or changed project file goes through our own ClamAV server.
+
+Operator, 2026-12-23 (uid 3685): do as Hugging Face does. Files arrive by
+upload, terminal, git and compute jobs, so a sweep looks at the files on disk
+instead of at one way in. Celery runs :func:`sweep` every ten minutes.
+
+* A file is scanned again when its path, size, modification time or change time
+  differs. The change time is there because a program can set the modification
+  time back, but not that one.
+* One run is bounded in time and bytes. What it scanned is remembered, so the
+  next run goes on after it; the project that waited longest comes first.
+* Only regular files under the project's directory are read. Links are not
+  followed (each file is opened through its open directory, which cannot be
+  swapped for a link meanwhile), and ``.git`` is skipped.
+* A file that could not be scanned is never remembered as clean. It is written
+  down with the reason and tried again after :data:`TRY_AGAIN`; when the
+  scanner itself does not answer, the run ends.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import os
+import stat
+import time
+import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+
+from celery.exceptions import SoftTimeLimitExceeded
+from django.conf import settings
+from django.core.cache import cache
+from django.db.models import F
+from django.utils import timezone
+
+from ..models import FileFinding, FileScan, Project
+from ..models.file_scan import printable
+from .file_finding_mail import tell_owner
+from .file_findings import findings_of
+from .filesystem.paths import get_project_root_path
+
+logger = logging.getLogger(__name__)
+
+RUN_SECONDS = 240
+RUN_BYTES = 4 * 1024**3
+#: A file that ClamAV would not scan is sent again after this many seconds.
+TRY_AGAIN = 24 * 3600
+#: At most this many files that could not be scanned are named per project.
+_NAMED = 1000
+_LEASE = "project_app.file_scan.lease"
+_LEASE_SECONDS = 900
+_NO_SERVER_LOGGED = "project_app.file_scan.no_server"
+_KEY = 8
+
+
+@dataclass
+class _Run:
+    """One run: what it may still use, and what it did."""
+
+    server: str
+    until: float
+    bytes_left: int
+    down: bool = False
+    done: dict = field(
+        default_factory=lambda: dict.fromkeys(
+            ("projects", "scanned", "found", "not_scanned"), 0
+        )
+    )
+
+    @property
+    def over(self) -> bool:
+        return self.down or self.bytes_left <= 0 or time.monotonic() > self.until
+
+
+def _key(path: bytes, info: os.stat_result) -> bytes:
+    """Eight bytes that stand for this file as it is now."""
+    state = f"\0{info.st_size} {info.st_mtime_ns} {info.st_ctime_ns}".encode()
+    return hashlib.blake2b(path + state, digest_size=_KEY).digest()
+
+
+def _files(root: str, unread: list):
+    """``(relative path, stat, path to open)`` of every regular file.
+
+    Directories and files that cannot be looked at are added to *unread*.
+    """
+    for folder, names, files, handle in os.fwalk(root, onerror=unread.append):
+        names[:] = sorted(name for name in names if name != ".git")
+        for name in sorted(files):
+            try:
+                info = os.stat(name, dir_fd=handle, follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            except OSError as problem:
+                unread.append(problem)
+                continue
+            if stat.S_ISREG(info.st_mode):
+                path = os.path.relpath(os.path.join(folder, name), root)
+                yield os.fsencode(path), info, f"/proc/self/fd/{handle}/{name}"
+
+
+def _answers(server: str) -> bool:
+    from scitex_security.virus_scan import ScanUnavailable, signatures
+
+    try:
+        return bool(signatures(server=server))
+    except ScanUnavailable:
+        return False
+
+
+def _remember(project, path: bytes, name: str, info: os.stat_result) -> None:
+    """Record the finding. The owner hears again only when it is another one."""
+    name = name[:255]
+    row = FileFinding.objects.filter(project=project, path_bytes=path).first()
+    if row is None:
+        row = FileFinding(project=project, path_bytes=path)
+    elif row.name != name:
+        row.told_at = row.mail_tried_at = None
+        row.found_at = timezone.now()
+    row.name, row.size, row.mtime_ns = name, info.st_size, info.st_mtime_ns
+    row.save()
+
+
+class _Turn:
+    """One project's turn in a run."""
+
+    def __init__(self, project, root: str, run: _Run):
+        self.project, self.root, self.run = project, root, run
+        self.row, _new = FileScan.objects.get_or_create(project=project)
+        seen = bytes(self.row.seen)
+        self.known = {seen[i : i + _KEY] for i in range(0, len(seen), _KEY)}
+        self.earlier = self.row.not_scanned
+        self.visited: set[bytes] = set()
+        self.present: set[bytes] = set()
+        self.not_scanned: dict[str, dict] = {}
+        self.unread: list[OSError] = []
+
+    def take(self) -> None:
+        # First, so that a project whose turn breaks off is not next again.
+        self.row.checked_at = timezone.now()
+        self.row.save(update_fields=["checked_at"])
+        finished = False
+        try:
+            finished = self._walk()
+        finally:
+            self._save(finished)
+
+    def _walk(self) -> bool:
+        """Scan what is new; ``False`` when the run ended before the project."""
+        for path, info, source in _files(self.root, self.unread):
+            self.present.add(path)
+            key = _key(path, info)
+            if key in self.known:
+                self.visited.add(key)
+            elif not self._waits(path, info, key):
+                if self.run.over:
+                    return False
+                self._scan(path, info, key, source)
+                if self.run.down:
+                    return False
+        return True
+
+    def _waits(self, path: bytes, info: os.stat_result, key: bytes) -> bool:
+        """Too large, or refused a short while ago and still the same file."""
+        limit = settings.SCITEX_HUB_FILE_SCAN_MAX_MB * 1024 * 1024
+        if info.st_size > limit:
+            self._note(path, f"larger than {limit} bytes")
+            return True
+        note = self.earlier.get(printable(path))
+        if not note or note["key"] != key.hex() or note["at"] < time.time() - TRY_AGAIN:
+            return False
+        self.not_scanned[printable(path)] = note
+        return True
+
+    def _note(self, path: bytes, why: str, key: bytes = b"") -> None:
+        """Not scanned. With *key*, this same file waits before the next try."""
+        self.run.done["not_scanned"] += 1
+        self.not_scanned[printable(path)] = {
+            "why": printable(os.fsencode(why))[:200],
+            "key": key.hex(),
+            "at": int(time.time()),
+        }
+
+    def _scan(self, path: bytes, info: os.stat_result, key: bytes, source: str) -> None:
+        from scitex_security.virus_scan import ScanUnavailable, scan_file
+
+        cache.touch(_LEASE, _LEASE_SECONDS)
+        self.run.bytes_left -= info.st_size
+        try:
+            result = scan_file(source, server=self.run.server)
+        except ScanUnavailable as problem:
+            if _answers(self.run.server):
+                self._note(path, str(problem), key)
+            else:
+                self.run.down = True
+                self._note(path, "the scanner did not answer")
+            return
+        self.run.done["scanned"] += 1
+        try:
+            after = os.stat(source, follow_symlinks=False)
+        except FileNotFoundError:
+            return
+        # Written to while it was read: not remembered, so the next run scans it
+        # again. Something found in it still counts for the file as it is.
+        if _key(path, after) == key:
+            self.visited.add(key)
+        if not result.clean:
+            self.run.done["found"] += 1
+            _remember(self.project, path, result.name, after)
+        elif key in self.visited:
+            FileFinding.objects.filter(project=self.project, path_bytes=path).delete()
+
+    def _save(self, finished: bool) -> None:
+        if not finished:
+            self.visited |= self.known
+            self.not_scanned = {**self.earlier, **self.not_scanned}
+        elif not self.unread:
+            # Files that are gone are forgotten, with their findings.
+            self.row.finished_at = timezone.now()
+            for finding in FileFinding.objects.filter(project=self.project):
+                if bytes(finding.path_bytes) not in self.present:
+                    finding.delete()
+        for problem in self.unread:
+            where = os.fsencode(str(problem.filename or "."))
+            self._note(where, f"cannot be read: {problem.strerror}")
+        self.row.seen = b"".join(sorted(self.visited))
+        self.row.not_scanned = dict(list(self.not_scanned.items())[:_NAMED])
+        self.row.save(update_fields=["finished_at", "seen", "not_scanned"])
+        self.run.done["projects"] += 1
+
+
+@contextmanager
+def _alone():
+    """Whether this is the only sweep.
+
+    A lease in the shared cache, renewed before every file: when a worker is
+    killed it runs out by itself. (Not a PostgreSQL session lock: the pooler
+    gives each transaction another connection.)
+    """
+    mine = uuid.uuid4().hex
+    got = cache.add(_LEASE, mine, timeout=_LEASE_SECONDS)
+    try:
+        yield got
+    finally:
+        if got and cache.get(_LEASE) == mine:
+            cache.delete(_LEASE)
+
+
+def _waiting_longest_first() -> list[int]:
+    return list(
+        Project.objects.filter(project_type="local", preparing=False)
+        .order_by(F("file_scan__checked_at").asc(nulls_first=True), "pk")
+        .values_list("pk", flat=True)
+    )
+
+
+def _scan_project(pk: int, run: _Run) -> None:
+    project = Project.objects.select_related("owner", "org_owner").filter(pk=pk).first()
+    root = get_project_root_path(project.owner, project) if project else None
+    if root is None:
+        return
+    _Turn(project, os.path.realpath(root), run).take()
+    tell_owner(project, findings_of(project))
+
+
+def sweep(*, seconds: float = RUN_SECONDS, max_bytes: int = RUN_BYTES) -> dict:
+    """Scan what is new or changed, within the bounds; say what was done."""
+    server = settings.SCITEX_SECURITY_CLAMD
+    if not server:
+        if cache.add(_NO_SERVER_LOGGED, 1, timeout=None):
+            logger.warning(
+                "project files are not scanned: SCITEX_SECURITY_CLAMD names no server"
+            )
+        return {"state": "no server"}
+    cache.delete(_NO_SERVER_LOGGED)
+    if not _answers(server):
+        logger.error("project files are not scanned: ClamAV does not answer")
+        return {"state": "scanner down"}
+    with _alone() as alone:
+        if not alone:
+            return {"state": "already running"}
+        run = _Run(server, time.monotonic() + seconds, max_bytes)
+        for pk in _waiting_longest_first():
+            if run.over:
+                break
+            try:
+                _scan_project(pk, run)
+            except SoftTimeLimitExceeded:
+                raise
+            except Exception:  # one odd project does not stop the others
+                logger.exception("the files of project %s were not all scanned", pk)
+    if run.down:
+        logger.error("the scan of project files broke off: ClamAV does not answer")
+    if run.done["found"]:
+        logger.warning("the scan of project files found something: %s", run.done)
+    return {"state": "scanner down" if run.down else "ok", **run.done}
+
+
+# EOF

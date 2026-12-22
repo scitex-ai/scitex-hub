@@ -23,6 +23,9 @@ from .issues import (
     IssueTemplate,
 )
 
+# Virus scan of project files
+from .file_scan import FileFinding, FileScan
+
 # Pull Request models
 from .project_copy import ProjectCopy
 from .slug_history import ProjectSlugHistory
@@ -89,6 +92,9 @@ __all__ = [
     "ProjectFork",
     "ProjectCopy",
     "ProjectSlugHistory",
+    # Virus scan of project files
+    "FileFinding",
+    "FileScan",
     "ProjectInvitation",
     "GuestInvite",
     "GuestAccessEvent",
