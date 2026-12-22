@@ -49,13 +49,11 @@ export interface ChatPanelOptions {
   navigate?: (path: string) => void;
 }
 
-function readState(firstOpen?: string): PanelState {
+function readState(signedIn = false): PanelState {
   try {
     const raw = window.localStorage.getItem(PANEL_STATE_KEY);
     const state = parseState(raw);
-    if (opensOnFirstVisit(raw, firstOpen, window.location.pathname, window.innerWidth)) {
-      state.open = true;
-    }
+    if (opensOnFirstVisit(raw, signedIn)) state.open = true;
     return state;
   } catch {
     // Storage unavailable: a close could not be kept, so it never opens itself.
@@ -121,7 +119,7 @@ export function initChatPanel(
   if (launcher) launcher.dataset.side = edge;
   root.setAttribute(SIDE_ATTR, edge);
 
-  const state = readState(panel.dataset.firstOpen);
+  const state = readState(panel.dataset.firstOpen !== undefined);
   let mode: PanelMode = panelMode(window.innerWidth);
 
   const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");

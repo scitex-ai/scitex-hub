@@ -85,7 +85,7 @@
             title="{% trans 'Ask about this page or your project' %} (Alt+A)">
         <img src="{% static 'shared/images/scitex_logos/scitex-icons/scitex-icon-navy-inverted.svg' %}" alt="" width="26" height="26" />
     </button>
-    <section class="site-dock-chat" id="site-dock-chat" data-dock-chat-panel data-side="left"{% if user.is_authenticated %} data-first-open="/apps/"{% endif %} hidden aria-label="{% trans 'Chat' %}">
+    <section class="site-dock-chat" id="site-dock-chat" data-dock-chat-panel data-side="left"{% if user.is_authenticated %} data-first-open{% endif %} hidden aria-label="{% trans 'Chat' %}">
         <div class="site-dock-chat-resize" data-dock-chat-resize role="separator" aria-orientation="vertical"
              tabindex="0" aria-label="{% trans 'Resize' %}" aria-valuemin="320" aria-valuemax="720"></div>
         <header class="site-dock-chat-head" data-dock-chat-head>

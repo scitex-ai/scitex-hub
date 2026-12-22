@@ -1,17 +1,17 @@
-/** The agent panel opens by itself once, where it is useful and fits. */
+/** The agent panel starts open for signed-in users, until they close it. */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { PANEL_STATE_KEY, opensOnFirstVisit } from "@/components/_site-dock/agent-panel-state";
 import { initChatPanel } from "@/components/_site-dock/chat-panel";
 
-function page(path: string, width: number, firstOpen = "/apps/"): HTMLElement {
+function page(path: string, width: number, signedIn = true): HTMLElement {
   window.history.replaceState(null, "", path);
   Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
   document.body.innerHTML = `
     <nav id="dock"><button data-dock-chat-toggle></button></nav>
     <button data-dock-chat-launcher></button>
-    <section data-dock-chat-panel data-first-open="${firstOpen}" hidden>
+    <section data-dock-chat-panel ${signedIn ? "data-first-open" : ""} hidden>
       <button data-dock-chat-minimize></button>
       <iframe data-dock-chat-frame></iframe>
     </section>`;
@@ -28,16 +28,32 @@ afterEach(() => {
 
 describe("the agent panel on a first visit", () => {
   it.each([
-    [null, "/apps/", "/apps/seri/", 1440, true],
-    [null, "/apps/", "/apps/seri/", 800, false], // it would cover the page
-    [null, "/apps/", "/pricing/", 1440, false],
-    [null, undefined, "/apps/seri/", 1440, false], // signed out
-    ['{"open":false}', "/apps/", "/apps/seri/", 1440, false],
-  ])("saved %s, first-open %s, page %s, width %i: %s", (raw, first, path, width, opens) => {
+    [null, true, true],
+    [null, false, false],
+    ['{"open":false}', true, false],
+    ["", true, false],
+  ])("saved %s, signed in %s: %s", (raw, signedIn, opens) => {
     // Act
-    const answer = opensOnFirstVisit(raw, first, path, width);
+    const answer = opensOnFirstVisit(raw, signedIn);
     // Assert
     expect(answer).toBe(opens);
+  });
+
+  it("stays closed for a visitor who is not signed in", () => {
+    // Act
+    const panel = page("/apps/seri/", 1440, false);
+    // Assert
+    expect(panel.hidden).toBe(true);
+  });
+
+  it("opens on a phone as the lower sheet", () => {
+    // Act
+    const panel = page("/apps/seri/", 390);
+    // Assert
+    expect([panel.hidden, JSON.parse(localStorage.getItem(PANEL_STATE_KEY)!).sheet]).toEqual([
+      false,
+      "peek",
+    ]);
   });
 
   it("loads the chat without a click", () => {

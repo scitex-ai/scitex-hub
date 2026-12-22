@@ -6,8 +6,8 @@
  * that narrows the page on a wide screen, a bottom sheet with two heights on a
  * narrow one. Open/collapsed, the side width and the sheet height are kept per
  * browser in localStorage, so they hold across pages and visits. On a first
- * visit nothing is kept yet: an app page on a wide screen starts with the panel
- * open (:func:`opensOnFirstVisit`), every other page with it collapsed.
+ * visit nothing is kept yet: a signed-in user starts with the panel open
+ * (`opensOnFirstVisit`), everybody else with it collapsed.
  */
 
 export const PANEL_STATE_KEY = "stx-agent-panel";
@@ -58,22 +58,11 @@ export function parseState(raw: string | null): PanelState {
 
 /**
  * Whether the panel opens by itself: nothing is saved in this browser (*raw* is
- * null), the page is under *firstOpen* (the panel's `data-first-open`, set for
- * signed-in users) and the panel fits beside it. On a phone it would cover the
- * page, so it stays collapsed there.
+ * null) and the user is signed in (the panel's `data-first-open`). Operator,
+ * 2026-12-18: open by default for signed-in users; closed once, it stays closed.
  */
-export function opensOnFirstVisit(
-  raw: string | null,
-  firstOpen: string | undefined,
-  path: string,
-  viewportWidth: number,
-): boolean {
-  return (
-    raw === null &&
-    !!firstOpen &&
-    path.startsWith(firstOpen) &&
-    panelMode(viewportWidth) === "side"
-  );
+export function opensOnFirstVisit(raw: string | null, signedIn: boolean): boolean {
+  return raw === null && signedIn;
 }
 
 export function panelMode(viewportWidth: number): PanelMode {
