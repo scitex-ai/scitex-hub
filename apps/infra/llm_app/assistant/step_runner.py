@@ -16,6 +16,7 @@ Split out of turn.py (size); turn.py runs the step and logs it.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import threading
 import time
@@ -26,6 +27,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 
 from .actions import ActionResult, AssistantAction, is_safe_open_url, run_action
+from .step_progress import StepProgress
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +96,8 @@ class StepRun:
     def __init__(self, action: AssistantAction, ctx, arguments):
         self.action, self.ctx, self.arguments = action, ctx, arguments
         self.started = time.monotonic()
+        #: What the step says it is doing (its own; steps never share one).
+        self.progress = StepProgress()
         self._lock = threading.Lock()
         self._result: ActionResult | None = None
         self._ms = 0
@@ -119,7 +123,10 @@ class StepRun:
             with file_changes.recorded(
                 project, actor=file_changes.ACTOR_AGENT, source="assistant"
             ) as changes:
-                result = run_action(self.action, self.ctx, self.arguments)
+                watched = dataclasses.replace(
+                    self.ctx, report_step=self.progress.report
+                )
+                result = run_action(self.action, watched, self.arguments)
             result.changed = tuple(changes)
             # What it really left in the project, not what it claims (step_files).
             annotate_step(self.action, self.ctx, result)

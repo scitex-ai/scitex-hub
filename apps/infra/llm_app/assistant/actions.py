@@ -60,6 +60,10 @@ class ActionContext:
     #: That AI's context size in tokens (0 = unknown; skill_budget.py).
     context_tokens: int = 0
 
+    #: Tells the pane what the running step does (``step_progress``); None =
+    #: nobody watches. An operation finds it on its request.
+    report_step: Callable[[str], None] | None = None
+
     @property
     def project_ref(self) -> str:
         """``owner/slug`` of the selected project, or ""."""
