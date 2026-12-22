@@ -79,6 +79,10 @@ class WorkloadSession(models.Model):
     stop_reason = models.CharField(
         max_length=16, choices=StopReason.choices, blank=True, default=""
     )
+    # When the Hub last ran something in this allocation for its user (a tool
+    # of the AI pane, a compile): activity for the idle stop, stamped while
+    # the run goes on (services/workspace_activity).
+    tool_active_at = models.DateTimeField(null=True, blank=True)
 
     # Allocated (reserved) resources: compute is billed by allocation.
     cpus = models.PositiveSmallIntegerField(default=1)

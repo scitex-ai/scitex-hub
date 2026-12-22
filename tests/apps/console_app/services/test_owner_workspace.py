@@ -596,8 +596,9 @@ def test_every_caller_runs_through_srun_into_the_owner_s_workspace(
     with override_settings(MEDIA_ROOT=str(tmp_path / "media")):
         caller(member, project, _running(images))
     # Assert
-    assert [c["argv"][:5] for c in fake_slurm.calls("srun")] == [
+    assert [c["argv"][:7] for c in fake_slurm.calls("srun")] == [
         ["--overlap", f"--jobid={JOB}", "apptainer", "exec",
+         "--env", "PYTHONPYCACHEPREFIX=/scratch/.pycache",
          f"instance://scitex-{owner}"]
     ]  # fmt: skip
 

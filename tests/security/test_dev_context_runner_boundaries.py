@@ -315,3 +315,23 @@ def test_sandbox_initializes_only_allowlisted_env_before_import(tmp_path, extra)
                 },
             },
         )
+
+
+@pytest.mark.django_db
+def test_a_run_in_the_user_s_workspace_counts_as_its_activity(
+    runtime, django_user_model
+):
+    # Arrange
+    from apps.workspace.console_app.models import WorkloadSession
+
+    runtime.allocation = ["4242"]
+    row = WorkloadSession.objects.create(
+        user=django_user_model.objects.create_user("owned-user"),
+        workload="terminal",
+        scheduler_job_id="4242",
+        host="h",
+    )
+    # Act
+    runtime.invoke()
+    # Assert
+    assert WorkloadSession.objects.get(pk=row.pk).tool_active_at is not None
