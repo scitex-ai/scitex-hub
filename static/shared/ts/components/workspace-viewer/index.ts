@@ -332,8 +332,8 @@ export class WorkspaceViewer {
       return;
     }
     // Each drawing gets a box of its own: one that a later drawing superseded
-    // (a new tab draws, and so does openFile) only writes into a box that is
-    // no longer on the page, neither its result nor its error.
+    // (the file was opened again, or changed on disk) only writes into a box
+    // that is no longer on the page, neither its result nor its error.
     const box = document.createElement("div");
     box.style.height = "100%";
     this.mediaContainer.replaceChildren(box);
