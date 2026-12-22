@@ -148,8 +148,32 @@ def _bad_request(data):
     return None
 
 
+def _account_changed(request):
+    """Refuse a question from a page another account has signed in over since.
+
+    The page holds the previous user's conversation and would send it along as
+    history. It says for whom it was made (account-storage.ts); a request that
+    does not say is not refused: access is decided by the session alone.
+    """
+    from django.utils.translation import gettext as _
+
+    page = request.headers.get("X-Page-Account")
+    if page is None or page == str(request.user.pk):
+        return None
+    error = _(
+        "Another account has signed in since this page was opened. Copy your "
+        "text, then reload the page."
+    )
+    return JsonResponse(
+        {"success": False, "category": "account_changed", "error": error}, status=409
+    )
+
+
 def _parse_chat_request(request):
     """``(idempotency_key, data, None)`` or ``(None, None, error response)``."""
+    changed = _account_changed(request)
+    if changed is not None:
+        return None, None, changed
     if len(request.body) > MAX_CHAT_HTTP_BODY_BYTES:
         return (
             None,

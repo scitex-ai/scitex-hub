@@ -12301,6 +12301,10 @@ msgstr "この返事では、FigRecipe で図を作れていません。"
 msgid "Not done in this reply: SciTeX lint findings remain in %(files)s."
 msgstr "この返事では、SciTeX のリント指摘が残ったままです: %(files)s"
 
+#: apps/infra/llm_app/views/chat.py
+msgid "Another account has signed in since this page was opened. Copy your text, then reload the page."
+msgstr "このページを開いたあとに、別のアカウントでログインされました。入力した文章を控えてから、ページを再読み込みしてください。"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
 msgstr "プロジェクトが変わったため、ここから新しい会話です"
