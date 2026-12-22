@@ -96,7 +96,7 @@ def named_target(root: Path, text: str, bases: tuple[str, ...] = ()) -> Path | N
             break
     path = path.lstrip("/")
     target = resolve_repository_path(root, path)
-    if target is None or target.exists():
+    if target is not None and target.exists():
         return target
     parts = path.split("/")
     fixed = [i for i, part in enumerate(parts) if any(c in part for c in "*?[")]

@@ -58,3 +58,22 @@ def test_a_longer_project_name_is_not_this_project(root):
     target = named_target(root, text, (INSIDE,))
     # Assert
     assert not target.exists()
+
+
+@pytest.mark.parametrize("text", ["静岡市の人口は、" * 12, "words " * 400, "data/interviews/" + "あ" * 90])
+def test_a_text_too_long_for_a_file_name_names_nothing(root, text):
+    # Arrange
+    bases = (str(root), INSIDE)
+    # Act
+    target = named_target(root, text, bases)
+    # Assert
+    assert target is None
+
+
+def test_a_pattern_in_a_long_text_still_names_its_folder(root):
+    # Arrange
+    text = "data/interviews/*" + "あ" * 90
+    # Act
+    target = named_target(root, text, (str(root),))
+    # Assert
+    assert target == root / "data/interviews"
