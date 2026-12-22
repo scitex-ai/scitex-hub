@@ -5,6 +5,7 @@ export {}; // Make this a module so declare global augmentation is valid
 import { readActiveProjectSlug } from "./components/_global-ai-chat/context";
 import { initChatShell } from "./components/_global-ai-chat/chat-shell";
 import { initContextMeter } from "./components/_global-ai-chat/context-usage";
+import { recallStep } from "./components/_global-ai-chat/history";
 import { AIPanelChatMode } from "./components/_global-ai-chat/chat-mode";
 import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
 import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
@@ -196,13 +197,10 @@ class GlobalAIChat {
         void this.chatMode?.send();
         return;
       }
-      if (e.ctrlKey && e.key === "p") {
+      const step = recallStep(e);
+      if (step) {
         e.preventDefault();
-        this.chatMode?.navigateHistory(-1);
-      }
-      if (e.ctrlKey && e.key === "n") {
-        e.preventDefault();
-        this.chatMode?.navigateHistory(1);
+        this.chatMode?.navigateHistory(step);
       }
     });
 
