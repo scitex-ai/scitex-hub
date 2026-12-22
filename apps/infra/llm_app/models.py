@@ -230,7 +230,7 @@ class ChatMessage(models.Model):
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
     # The context the answer's turn used (assistant.context_usage); {} = unknown.
-    context_usage = models.JSONField(default=dict, blank=True)
+    context_usage = models.JSONField(default=dict, db_default={}, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -465,7 +465,7 @@ class AssistantStep(models.Model):
     result_url = models.CharField(max_length=500, blank=True, default="")
     # The step's result or error as the model read it, secrets masked and cut
     # to 2 KB (assistant.step_records.step_detail); "" for a read's contents.
-    result_text = models.TextField(blank=True, default="")
+    result_text = models.TextField(blank=True, default="", db_default="")
     confirm_token = models.CharField(
         max_length=64, blank=True, default="", db_index=True
     )

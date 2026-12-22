@@ -299,6 +299,7 @@ class UserProfile(models.Model):
     # On, the assistant only talks: no tools, no app actions.
     assistant_chat_only = models.BooleanField(
         default=False,
+        db_default=False,
         help_text="The Hub assistant answers but runs no tools or actions",
     )
 
