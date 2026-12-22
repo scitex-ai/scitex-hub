@@ -221,3 +221,12 @@ def test_embedded_pane_ends_at_the_panel_edge_below_the_tab_row():
 
 
 # EOF
+
+
+def test_the_loading_screen_does_not_cover_a_page_without_scripts():
+    # Arrange
+    head = _read("templates/global_base_partials/global_head_styles.html")
+    # Act
+    fallback = re.search(r"<noscript>(.*?)</noscript>", head, re.DOTALL)
+    # Assert
+    assert re.search(r"#app-loading-screen\s*\{\s*display:\s*none", fallback[1])
