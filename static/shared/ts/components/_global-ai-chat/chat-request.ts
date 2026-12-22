@@ -41,6 +41,31 @@ export interface ChatTurn {
   modelSwitched?: boolean;
 }
 
+/** The server's answer to a confirm card's Cancel (views/chat_decline.py). */
+export interface DeclineResult {
+  declined: boolean;
+  text: string;
+}
+
+/**
+ * Decline the stored call waiting on ``token``: the server marks it declined
+ * and runs nothing. ``declined`` is false when it no longer waited.
+ */
+export async function declineConfirmation(token: string): Promise<DeclineResult> {
+  const resp = await fetch("/apps/llm/api/chat/decline/", {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCsrfToken(),
+    },
+    body: JSON.stringify({ token }),
+  });
+  const body = (await resp.json().catch(() => ({}))) as Partial<DeclineResult>;
+  if (typeof body.text !== "string") throw new Error(`HTTP ${resp.status}`);
+  return { declined: resp.ok && body.declined === true, text: body.text };
+}
+
 export function postChatTurn(turn: ChatTurn): Promise<Response> {
   return fetch("/apps/llm/api/chat/stream/", {
     method: "POST",

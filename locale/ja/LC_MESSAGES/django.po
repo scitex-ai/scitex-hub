@@ -11987,6 +11987,14 @@ msgstr "「%(task)s」で資料の扱い区分を変えます。実行します�
 msgid "Run “%(task)s”?"
 msgstr "「%(task)s」を実行します。よろしいですか？"
 
+#: apps/infra/llm_app/assistant/turn_texts.py
+msgid "Cancelled. Nothing was run."
+msgstr "キャンセルしました。何も実行していません。"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+msgid "This step no longer waits for your answer, so nothing was cancelled."
+msgstr "この操作はもう確認待ちではないため、キャンセルしていません。"
+
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
