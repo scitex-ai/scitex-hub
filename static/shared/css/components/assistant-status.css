@@ -158,6 +158,13 @@
   font-size: 0.8125rem;
 }
 
+/* The question may end with a web address on its own line: shown whole. */
+.stx-shell-ai-msg-confirm > span {
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .stx-shell-ai-msg-confirm button {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--status-warning, #b54708);

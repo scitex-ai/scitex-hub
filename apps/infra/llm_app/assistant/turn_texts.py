@@ -146,6 +146,12 @@ CONFIRM_QUESTION_BY_VERB = {
     **dict.fromkeys(("set-grade", "grade"), _REGRADES),
 }
 CONFIRM_QUESTION_OTHER = gettext_noop("Run “%(task)s”?")
+OPENS_ADDRESS = frozenset({"hub.web-sources.create"})
+#: A step that opens an address on the internet names it in full: the site sees
+#: the address, and the user decides about exactly what is sent.
+CONFIRM_QUESTION_ADDRESS = gettext_noop(
+    "Open this address on the internet and keep the page in the project?\n%(address)s"
+)
 
 
 def confirm_question(action) -> str:
@@ -160,14 +166,22 @@ def confirm_question(action) -> str:
     return CONFIRM_QUESTION_BY_VERB.get(verb, CONFIRM_QUESTION_OTHER)
 
 
-def confirm_texts(action, label: str, language: str | None) -> dict:
+def confirm_texts(
+    action, label: str, language: str | None, arguments: object = None
+) -> dict:
     """The confirm card's question and button, in the user's language."""
     from django.utils import translation
     from django.utils.translation import gettext as _
 
+    address = ""
+    if getattr(action, "operation", "") in OPENS_ADDRESS:
+        address = str((arguments if isinstance(arguments, dict) else {}).get("url", ""))
     with translation.override(language or translation.get_language()):
+        question = _(confirm_question(action)) % {"task": label}
+        if address:
+            question = _(CONFIRM_QUESTION_ADDRESS) % {"address": address}
         return {
-            "question": _(confirm_question(action)) % {"task": label},
+            "question": question,
             "button": _("Run: %(task)s") % {"task": label},
             # Dev 2026-12-22: the card had no way out but leaving it.
             "cancel": _("Cancel"),

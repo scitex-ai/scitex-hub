@@ -313,7 +313,7 @@ async def assistant_events(
                         "name": label,
                         "app": action.app,
                         "arguments": arguments if isinstance(arguments, dict) else {},
-                        **confirm_texts(action, label, language),
+                        **confirm_texts(action, label, language, arguments),
                     }
                     result = ActionResult(
                         {

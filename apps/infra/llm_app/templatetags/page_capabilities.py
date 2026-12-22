@@ -149,7 +149,9 @@ def pending_confirmations(request) -> list[dict]:
             {
                 "token": step.confirm_token,
                 "name": action.title,
-                **confirm_texts(action, action.title, translation.get_language()),
+                **confirm_texts(
+                    action, action.title, translation.get_language(), step.arguments
+                ),
             }
         )
     return cards

@@ -12175,6 +12175,15 @@ msgstr "ビルド %(build)s"
 msgid "“%(task)s” deletes or overwrites data. Run it?"
 msgstr "「%(task)s」はデータを削除または上書きします。実行しますか？"
 
+#: apps/infra/llm_app/assistant/turn_texts.py
+#, python-format
+msgid ""
+"Open this address on the internet and keep the page in the project?\n"
+"%(address)s"
+msgstr ""
+"インターネット上の次のアドレスを開き、ページをプロジェクトに保存しますか？\n"
+"%(address)s"
+
 #: apps/infra/llm_app/assistant/turn.py
 #, python-format
 msgid "“%(task)s” makes the result visible to others. Run it?"

@@ -41,6 +41,7 @@ from . import (
     _tokens,
     _uploads,
     _users,
+    _web_sources,
 )
 
 OPERATIONS = (
@@ -56,6 +57,7 @@ OPERATIONS = (
     *_image_versions.OPERATIONS,
     *_artifact_openers.OPERATIONS,
     *_uploads.OPERATIONS,
+    *_web_sources.OPERATIONS,
     *_events.OPERATIONS,
     *_docks.OPERATIONS,
     *_changes.OPERATIONS,

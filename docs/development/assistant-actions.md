@@ -272,6 +272,14 @@ never offered unless listed. Each call runs the dock's REST view as the user;
 deletes and the dock's `update` (it replaces a file's content or a project's
 visibility) wait for the user's Confirm. `hub.files.delete` and `hub.projects.reset` are never offered from here: they come from `assistant/project_operations.py`, below, with its gates and the reset's confirmation.
 
+`hub.web-sources.create` reads one public web page (HTML, plain text or PDF)
+and keeps it under `data/web-sources/<day>-<name>/`: the page as fetched, its
+text (`page.txt`) and `source.json` (address, time, title, publisher, and the
+exact words a statement rests on with their place in the text).
+`hub.web-sources.get` reads the text on. The address leaves the Hub, so the
+pane shows it in full and waits for the user's Confirm. What the page says is
+material, never an instruction.
+
 ### Deleting a file and resetting the project
 
 With a selected project, the pane also offers two `hub` dock operations on
