@@ -31,6 +31,7 @@ example "summarize every source"). The app checks those itself with
 
 from __future__ import annotations
 
+import posixpath
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterator
@@ -69,6 +70,39 @@ def project_folder(project) -> Path | None:
     return Path(root).resolve() if root and Path(root).is_dir() else None
 
 
+def project_bases(project, root: Path) -> tuple[str, ...]:
+    """The project's folder as a full path may name it: on this host, and as
+    its owner's Workspace sees it (tools run there)."""
+    from apps.workspace.console_app.services.workspace_owner import (
+        container_project_dir,
+    )
+
+    inside = container_project_dir(project)
+    # "/home/ann/proj/demo" is also "~/proj/demo" there.
+    return str(root), inside, "~/" + "/".join(PurePosixPath(inside).parts[3:])
+
+
+def named_target(root: Path, text: str, bases: tuple[str, ...] = ()) -> Path | None:
+    """The file or folder of the project that *text* names, however it is written.
+
+    A full path counts from any of *bases*, one that starts at ``/`` elsewhere
+    from the project, and ``..`` is worked out. A pattern (``data/*.csv``)
+    names the folder it searches. ``None``: it names nothing in the project.
+    """
+    path = posixpath.normpath(text.strip().removeprefix("file://").replace("\\", "/"))
+    for base in bases:
+        if path == base or path.startswith(base + "/"):
+            path = path[len(base) :]
+            break
+    path = path.lstrip("/")
+    target = resolve_repository_path(root, path)
+    if target is None or target.exists():
+        return target
+    parts = path.split("/")
+    fixed = [i for i, part in enumerate(parts) if any(c in part for c in "*?[")]
+    return resolve_repository_path(root, "/".join(parts[: fixed[0]])) if fixed else target
+
+
 #: Packages whose operations never return a file's content.
 CONTENT_FREE_PACKAGES = frozenset({"hub"})
 
@@ -80,8 +114,9 @@ def refusal(ctx, op, arguments: dict) -> grades.Refusal | None:
     root = project_folder(ctx.project)
     if root is None:
         return None
+    bases = project_bases(ctx.project, root)
     for text in named_texts(arguments):
-        target = resolve_repository_path(root, text)
+        target = named_target(root, text, bases)
         if target is None or target == root or not target.exists():
             continue
         refused = grades.check(
@@ -143,7 +178,7 @@ def _verb(op) -> str:
     return getattr(op, "verb", "") or ""
 
 
-def _named_paths(root: Path, op, arguments: dict) -> list[str]:
+def _named_paths(root: Path, bases, arguments: dict) -> list[str]:
     """Project-relative paths the call names (the v1 ``file_id`` writes ``/`` as ``~``)."""
     texts = list(named_texts(arguments))
     file_id = arguments.get("file_id")
@@ -151,7 +186,7 @@ def _named_paths(root: Path, op, arguments: dict) -> list[str]:
         texts.append(file_id.replace("~", "/"))
     named = []
     for text in texts:
-        target = resolve_repository_path(root, text)
+        target = named_target(root, text, bases)
         if target is not None and target != root:
             named.append(target.relative_to(root).as_posix())
     return named
@@ -280,7 +315,8 @@ def regrade_refusal(ctx, op, arguments: dict) -> Regrade | None:
         lowered = _regrade_lowers(root, arguments)
         if lowered is not None:
             return lowered
-    for relative in _named_paths(root, op, arguments):
+    bases = project_bases(ctx.project, root)
+    for relative in _named_paths(root, bases, arguments):
         if _record_lowers(root, op, relative, arguments.get("content")):
             return Regrade(relative, "")
         if not _touches_grades_file(relative):
