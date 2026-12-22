@@ -5,6 +5,8 @@ Events are the chat stream's own (``chunk``, ``tool_start``, ``tool_end``,
 
 * ``open`` - a same-site page the pane opens for the user after an action
   such as ``live_paper_open``;
+* ``context_usage`` - how much context the turn used, and what used it
+  (context_usage.py);
 * ``confirm`` - a destructive action the model asked for, NOT run: the pane
   shows a Confirm button that sends the next message with its ``token``.
 
@@ -169,16 +171,18 @@ async def assistant_events(
     actions: list[AssistantAction] | None = None,
     confirmed: tuple[AssistantAction, dict] | None = None,
     language: str | None = None,
+    meter=None,
 ) -> AsyncIterator[dict]:
     """Stream one turn; tools only when the destination accepts them.
 
     ``confirmed`` is a destructive call the user has just confirmed in the
     pane: it runs first, as the user's own step, then the model continues.
     ``language`` is the user's, for the error sentence (errors.py).
+    ``meter`` (context_usage.py) adds the turn's ``context_usage`` events.
     """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
-        async for event in _streamed(entry, messages, language):
+        async for event in _streamed(entry, messages, language, meter):
             yield event
         return
     by_name = {action.name: action for action in actions}
@@ -237,7 +241,9 @@ async def assistant_events(
             steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
         ):
             rounds += 1
-            async for event in _round(entry, conversation, ctx, language, tools=tools):
+            async for event in _round(
+                entry, conversation, ctx, language, tools=tools, meter=meter
+            ):
                 if isinstance(event, tuple):
                     message = event[1]
                 else:
@@ -353,7 +359,7 @@ async def assistant_events(
                 "say what was done and what is left for the next message.",
             }
         )
-        async for event in _round(entry, conversation, ctx, language):
+        async for event in _round(entry, conversation, ctx, language, meter=meter):
             if isinstance(event, tuple):
                 message = event[1]
             else:

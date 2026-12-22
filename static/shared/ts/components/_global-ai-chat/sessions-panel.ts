@@ -15,6 +15,7 @@ import {
   startedNewPageConversation,
   writePageSession,
 } from "./embed-conversation";
+import type { ContextUsage } from "./context-usage";
 import { startSessionRename } from "./session-rename";
 import { type Session, type SessionMessage, getCsrf } from "./session-types";
 
@@ -199,6 +200,7 @@ export class SessionsPanel {
     toolsUsed?: SessionMessage["tools_used"],
     media?: Array<{ type: string; path: string; ext: string }>,
     historyScope?: string,
+    contextUsage?: ContextUsage,
   ): Promise<void> {
     if (!this.currentSessionId) return;
     try {
@@ -216,6 +218,7 @@ export class SessionsPanel {
             history_scope: historyScope,
             tools_used: toolsUsed || [],
             media: media || [],
+            context_usage: contextUsage,
           }),
         },
       );

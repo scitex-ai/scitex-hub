@@ -201,8 +201,13 @@ class AssistantDestination:
         )
 
     def as_dict(self) -> dict:
-        """The public wire form: what the user is shown before sending."""
+        """The public wire form: what the user is shown before sending.
+
+        ``context_tokens`` only when it is configured: the pane never shows a
+        guessed limit."""
+        window = {"context_tokens": self.context_tokens}
         return {
+            **(window if self.context_tokens > 0 else {}),
             **self.destination.as_dict(),
             "label": self.label,
             "tools": self.tools,
