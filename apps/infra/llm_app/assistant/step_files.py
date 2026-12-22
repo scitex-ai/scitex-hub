@@ -16,7 +16,9 @@ after the step (``file_changes.recorded``, ``ActionResult.changed``).
 
 from __future__ import annotations
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
+
+from .tool_paths import project_relative
 
 #: Most changed files and reported paths named back to the model.
 MAX_NAMED = 20
@@ -63,20 +65,8 @@ def in_project(path: str, root: Path, container_dirs: list[str]) -> str:
     """*path* as a project-relative path when it names a file inside the
     project (*root* on this host; *container_dirs* as the container sees
     it), else ``""``."""
-    pure = PurePosixPath(path)
-    if pure.is_absolute():
-        for base in container_dirs:
-            try:
-                pure = pure.relative_to(base)
-                break
-            except ValueError:
-                continue
-        else:
-            return ""
-    if ".." in pure.parts:
-        return ""
-    rel = str(pure)
-    return rel if (Path(root) / rel).is_file() else ""
+    rel = project_relative(path, container_dirs)
+    return rel if rel and (Path(root) / rel).is_file() else ""
 
 
 def annotate(result, root: Path | None, container_dirs: list[str]) -> None:

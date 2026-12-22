@@ -154,6 +154,13 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   and the user from being told a file was saved. The material-grade checks
   of 3b apply; a tool whose
   verb only reads needs view rights, any other edit rights.
+- **Path arguments stay in the project.** Before a container tool runs,
+  every argument under a key ending in `path`, `paths`, `dir` or `dirs`
+  (nested ones too) must be a project-relative path (`figures/x.png`; the
+  tool creates a missing folder) or an absolute one inside the project as
+  the container sees it. A path with `..`, starting at `~`, or absolute
+  elsewhere is refused unrun, and the error names the argument for the
+  model (`tool_paths.py`, also how `step_files.py` reads a reported path).
 - **What a step left is stated, not claimed.** A writing container tool's
   result gets `project_files` (the files the step created or changed in the
   project, from the tree compare) and, for a reported `*path` that is no
