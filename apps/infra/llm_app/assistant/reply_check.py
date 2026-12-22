@@ -2,9 +2,10 @@
 
 Dev run 2026-12-22: asked 「アンケートを集計して」, a model called no tool (1.6 s)
 and answered 「集計が完了しました…有効回答は5件」, copied from an earlier answer
-in the history. Such a reply is not shown as done: turn.py replaces it with
-:func:`no_tool_called_line` and logs a ``check`` step (:data:`NO_TOOL_CLAIM`).
-It never retries and never asks another model.
+in the history. Such a reply is not shown as done: the finish gate
+(finish_gate.py) first asks the SAME model again, and after its cap turn.py
+replaces the reply with :func:`no_tool_called_line` and logs a ``check`` step
+(:data:`NO_TOOL_CLAIM`). It never asks another model.
 """
 
 from __future__ import annotations

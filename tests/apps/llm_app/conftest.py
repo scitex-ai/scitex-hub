@@ -14,6 +14,7 @@ import sys
 import pytest
 from django.test import override_settings
 
+from tests.apps.llm_app.scitex_way_workspace import way_pane  # noqa: F401
 from tests.apps.llm_app.test_assistant_pane_switch_and_actions import (  # noqa: F401
     default_destination,
     environ,

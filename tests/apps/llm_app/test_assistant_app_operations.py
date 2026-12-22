@@ -83,7 +83,9 @@ def test_assistant_runs_the_apps_operation_for_the_selected_project(
         client.force_login(user)
 
         # Act
-        events = _send(client, "plot this month's CPI", "ops-owner/survey")
+        # Not a figure request: the finish gate's figure check is tested in
+        # test_assistant_finish_gate.py.
+        events = _send(client, "run this month's CPI step", "ops-owner/survey")
 
     # Assert
     first, second = provider.requests

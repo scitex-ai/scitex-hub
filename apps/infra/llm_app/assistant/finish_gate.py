@@ -1,0 +1,193 @@
+"""The finish gate: deterministic checks before a tool turn's reply is shown.
+
+Operator, 2026-12-22 (uids 3492/3495): 「完了の前のフックで…」. The capsule
+experiment's blocking finish gate (stx_gate.py) worked where passive skills
+changed nothing. Before the final reply of a turn that offered tools is
+shown, :meth:`FinishGate.unmet` checks:
+
+* :data:`NO_TOOL_CLAIM` - the reply says an action was done and no tool was
+  called this turn (reply_check.py, #1703);
+* :data:`NO_FIGURE` - the user's message asks for a figure
+  (:data:`FIGURE_REQUEST`) and no FigRecipe output was made this turn: no
+  figure tool (``figrecipe_*``, ``plt_*``) succeeded, and no lint-clean code
+  wrote a figure file (:data:`FIGURE_SUFFIXES`);
+* :data:`LINT_FINDINGS` - SciTeX lint findings of code written this turn
+  (lint_feedback.py) that no later rewrite or deletion cleared.
+
+On a failure the reply is not shown: the SAME model gets one continuation
+message (:meth:`FinishGate.continuation`, "FINISH REFUSED: ..."), at most
+``SCITEX_HUB_ASSISTANT_FINISH_GATE_ROUNDS`` times per turn (default 2). After
+that the reply is shown with an honest line per unmet check
+(:meth:`FinishGate.shown`); a no-tool claim is replaced, not followed, as
+#1703 does. turn.py logs each refusal as a ``check`` step named
+:data:`FINISH_GATE`. No other model is ever called.
+"""
+
+from __future__ import annotations
+
+import re
+
+from django.conf import settings
+from django.utils.translation import gettext_noop
+
+from .container_operations import FIGURE_GROUPS
+from .reply_check import NO_TOOL_CLAIM, claims_done, no_tool_called_line
+
+#: The step-log name of a refusal (``status="refused"``) and of a reply shown
+#: after the cap with its checks unmet (``status="unmet"``).
+FINISH_GATE = "finish_gate"
+NO_FIGURE = "no_figure"
+LINT_FINDINGS = "lint_findings"
+DEFAULT_ROUNDS = 2
+
+#: A user's message that asks to MAKE a figure: a making verb before the
+#: figure word, not the word alone ("add the figure to the manuscript",
+#: 「図を挿入して」 and "figure out" ask for no new figure). ``図`` not after a
+#: character that makes another word (意図 intent, 地図 map, 指図, 合図, 系図, 企図).
+FIGURE_REQUEST = re.compile(
+    r"\b(?:make|create|draw|generate|produce|render)\b[^.?!\n]{0,40}?"
+    r"\b(?:figure|plot|graph|chart|histogram|heatmap)s?\b"
+    r"|\bplot\s+(?:the|this|these|that|my|our|a|an|it|them)\b|\bvisuali[sz]e\b"
+    r"|(?<![意地指合系企])(?:図|グラフ|チャート|ヒストグラム|プロット|ヒートマップ)"
+    r"[^。？！\n]{0,8}?(?:作|描|生成|出力)"
+    r"|(?<![意地指合系企])(?:図|グラフ|チャート)に(?:して|する)"
+    r"|プロットして|作図|可視化",
+    re.IGNORECASE,
+)
+#: Files that are a figure when lint-clean code wrote them.
+FIGURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".svg", ".pdf", ".tif", ".tiff")
+
+_NO_FIGURE_LINE = gettext_noop(
+    "Not done in this reply: no figure was made with FigRecipe."
+)
+_LINT_LINE = gettext_noop(
+    "Not done in this reply: SciTeX lint findings remain in %(files)s."
+)
+
+
+def finish_rounds() -> int:
+    """``SCITEX_HUB_ASSISTANT_FINISH_GATE_ROUNDS`` (default 2; 0 = never refuse)."""
+    try:
+        value = int(
+            getattr(settings, "SCITEX_HUB_ASSISTANT_FINISH_GATE_ROUNDS", DEFAULT_ROUNDS)
+        )
+    except (TypeError, ValueError):
+        return DEFAULT_ROUNDS
+    return value if value >= 0 else DEFAULT_ROUNDS
+
+
+def request_text(messages: list[dict]) -> str:
+    """The text of the user's latest message (a multimodal one's text parts)."""
+    for message in reversed(messages):
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, list):
+            return " ".join(
+                str(p.get("text") or "") for p in content if isinstance(p, dict)
+            )
+        return str(content or "")
+    return ""
+
+
+def asks_for_figure(text: str) -> bool:
+    return bool(FIGURE_REQUEST.search(text or ""))
+
+
+class FinishGate:
+    """What one turn did, and whether its reply may be shown."""
+
+    def __init__(self, messages: list[dict], actions, *, called: bool = False):
+        self.figure_request = asks_for_figure(request_text(messages))
+        self.figure_tools = [a.name for a in actions if a.package in FIGURE_GROUPS]
+        self.called = called
+        self.figure_made = False
+        #: path -> finding lines of code still unaddressed.
+        self.findings: dict[str, list[str]] = {}
+        self.refusals = 0
+
+    def saw(self, action, result, status: str) -> None:
+        """One tool call of this turn and its result."""
+        self.called = True
+        if action is None or status != "ok":
+            return
+        if action.package in FIGURE_GROUPS and action.needs_edit:
+            self.figure_made = True  # a figure tool that writes succeeded
+        for change in result.changed:
+            if change.event == "delete":
+                self.findings.pop(change.path, None)
+        report = result.lint
+        if report is None or report.error:
+            return
+        for path, issues in report.files.items():
+            lines = [f"{path}:{i.get('line')} {i.get('rule_id')}" for i in issues]
+            if lines:
+                self.findings[path] = lines
+            else:
+                self.findings.pop(path, None)
+        if not report.findings and any(
+            c.event != "delete" and c.path.lower().endswith(FIGURE_SUFFIXES)
+            for c in result.changed
+        ):
+            self.figure_made = True  # lint-clean code wrote a figure file
+
+    def unmet(self, text: str) -> list[str]:
+        """The checks the reply *text* fails ([] = it may be shown)."""
+        failed = []
+        if not self.called and claims_done(text):
+            failed.append(NO_TOOL_CLAIM)
+        if self.figure_request and not self.figure_made:
+            failed.append(NO_FIGURE)
+        if self.findings:
+            failed.append(LINT_FINDINGS)
+        return failed
+
+    def may_refuse(self) -> bool:
+        return self.refusals < finish_rounds()
+
+    def continuation(self, text: str, unmet: list[str]) -> list[dict]:
+        """The refused reply and the ONE message that asks the same model again."""
+        self.refusals += 1
+        reasons = []
+        if NO_TOOL_CLAIM in unmet:
+            reasons.append(
+                "your reply says something was done, but you called no tool in "
+                "this answer"
+            )
+        if NO_FIGURE in unmet:
+            tools = ", ".join(self.figure_tools) or "none is offered"
+            reasons.append(
+                "the user asked for a figure and no FigRecipe tool made one in "
+                f"this answer (your figure tools: {tools})"
+            )
+        if LINT_FINDINGS in unmet:
+            found = "; ".join(
+                line for lines in self.findings.values() for line in lines
+            )
+            reasons.append(f"SciTeX lint findings remain unaddressed: {found}")
+        return [
+            {"role": "assistant", "content": text},
+            {
+                "role": "system",
+                "content": "FINISH REFUSED: "
+                + "; ".join(reasons)
+                + ". Fix it with the tools, or say plainly what you could not do.",
+            },
+        ]
+
+    def shown(self, text: str, unmet: list[str], language: str | None) -> str:
+        """The reply shown after the cap: an honest line per unmet check."""
+        from django.utils import translation
+        from django.utils.translation import gettext as _
+
+        lines = [no_tool_called_line(language) if NO_TOOL_CLAIM in unmet else text]
+        with translation.override(language or translation.get_language()):
+            if NO_FIGURE in unmet:
+                lines.append(_(_NO_FIGURE_LINE))
+            if LINT_FINDINGS in unmet:
+                files = ", ".join(sorted(self.findings))
+                lines.append(_(_LINT_LINE) % {"files": files})
+        return "\n\n".join(line for line in lines if line)
+
+
+# EOF
