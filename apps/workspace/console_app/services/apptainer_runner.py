@@ -339,11 +339,17 @@ def as_job_owner(
     itself, so the command is unchanged. *as_root* overrides the check of the
     Hub's own uid.
     """
-    from .compute_user import as_compute_user, broker_is_root, compute_home
+    from apps.workspace.console_app.services.compute_user import (
+        as_compute_user,
+        broker_is_root,
+        compute_home,
+    )
 
     if not (broker_is_root() if as_root is None else as_root):
         return list(cmd)
-    from .compute_identity import compute_identity_for_username
+    from apps.workspace.console_app.services.compute_identity import (
+        compute_identity_for_username,
+    )
 
     identity = compute_identity_for_username(username)
     return as_compute_user(
