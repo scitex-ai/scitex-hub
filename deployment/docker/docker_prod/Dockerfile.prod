@@ -668,7 +668,9 @@ RUN uv pip install --system --no-cache \
     # 0.49.1 requires scitex-sdk>=0.5.14 in its published wheel.
     # 0.53.2 (2026-12-16, release 10): exact pin; figrecipe is no longer in
     # the C1 blanket upgrade below, so this is the version the image ships.
-    "figrecipe==0.53.2" \
+    # 0.55.2 (2026-12-23): months and labels on x, figure warnings, and the
+    # editor built with scitex-sdk 0.5.30.
+    "figrecipe==0.55.2" \
     # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
     # so the old ==0.2.3 anchor made this RUN unresolvable.
     "scitex-io==0.7.2" \
