@@ -1,5 +1,6 @@
 import json
 import uuid
+from contextlib import aclosing
 from functools import partial
 
 from asgiref.sync import sync_to_async
@@ -282,8 +283,9 @@ async def api_chat_stream(request):
                 )(request.user, messages, idempotency_key, funded_config, destination)
                 yield f"data: {_json.dumps({'type': 'chunk', 'text': result.text})}\n\n"
             elif entry is not None:
-                async for event in with_keepalive(managed_events):
-                    yield event
+                async with aclosing(with_keepalive(managed_events)) as stream:
+                    async for event in stream:
+                        yield event
             else:
                 async for event in with_keepalive(
                     service.complete_with_tools_streaming(

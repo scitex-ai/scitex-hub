@@ -1,7 +1,7 @@
 {% load i18n static landing_i18n %}
 {% landing_github_repositories as github_snapshot %}
 {# Initial source fallback; the anonymous cached endpoint refreshes visible counts. #}
-<section class="landing-v2-section landing-v2-oss" id="open-source" data-github-counts-url="{% url 'public_app:landing-github-counts' %}" aria-labelledby="landing-v2-oss-title">
+<section class="landing-v2-section landing-v2-oss" id="open-source" data-github-counts-time="{{ github_snapshot.checked_ms|default:0|stringformat:'d' }}" data-github-counts-url="{% url 'public_app:landing-github-counts' %}" aria-labelledby="landing-v2-oss-title">
     <span id="github" class="landing-section-alias" aria-hidden="true"></span>
     <div class="container landing-v2-shell">
         <div class="landing-v2-intro">

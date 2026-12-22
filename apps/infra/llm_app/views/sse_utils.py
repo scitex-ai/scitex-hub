@@ -26,9 +26,13 @@ async def with_keepalive(aiter, interval_s: float = 15.0):
     except StopAsyncIteration:
         return
     finally:
-        if pending is not None and not pending.done():
+        if pending is not None:
             pending.cancel()
             await asyncio.gather(pending, return_exceptions=True)
+        # The reader can also leave between two events, with nothing pending.
+        close = getattr(iterator, "aclose", None)
+        if close is not None:
+            await close()
 
 
 def build_multimodal_user_msg(prompt: str, attachments: list) -> dict:

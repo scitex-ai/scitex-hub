@@ -15,12 +15,14 @@ from apps.infra.project_app.services.filesystem.permissions import (
     is_project_member,
     resolve_repository_path,
 )
+from apps.diagram_guard import withhold_active_diagrams
 from apps.security import safe_log_field
 from apps.user_content import user_file_response
 
 logger = logging.getLogger(__name__)
 
 
+@withhold_active_diagrams
 @require_http_methods(["GET"])
 def api_get_file_content(request, file_path):
     """Get file content for editing (supports both local and remote projects).

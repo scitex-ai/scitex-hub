@@ -2,6 +2,7 @@
  * CsvViewer - Uses the shared DataTableManager for rich spreadsheet rendering.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 import { DataTableManager } from "../../data-table/DataTableManager";
@@ -41,7 +42,7 @@ export class CsvViewer implements Viewer {
       }
     } catch (err: any) {
       if (err.name === "AbortError") return;
-      content.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${fileName}</div>`;
+      content.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${escapeHtml(fileName)}</div>`;
       return;
     }
 

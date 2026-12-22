@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from threading import Event
 from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
@@ -82,11 +83,12 @@ async def _complete(
     message: dict = {}
     loop = asyncio.get_running_loop()
 
+    stop = Event()
     waited = [0.0]
 
     def on_wait(seconds: float) -> None:
         waited[0] += seconds
-        if waits is not None:
+        if waits is not None and not stop.is_set():
             loop.call_soon_threadsafe(waits.put_nowait, seconds)
 
     try:
@@ -96,6 +98,7 @@ async def _complete(
             conversation,
             tools=tools,
             on_wait=on_wait,
+            stop=stop,
             max_tokens=reply_budget(),
         )
         status = "ok"
@@ -105,6 +108,8 @@ async def _complete(
         status = exc.category
         raise
     finally:
+        # Cancelling to_thread alone would leave its worker free to ask again.
+        stop.set()
         if waited[0]:
             usage = message.get("usage") or {}
             logger.info(
@@ -143,26 +148,35 @@ async def _round(entry, conversation, ctx, language, *, tools=None, meter=None):
     task = asyncio.create_task(
         _complete(entry, conversation, ctx, tools=tools, waits=waits)
     )
-    while True:
-        getter = asyncio.create_task(waits.get())
-        done, _pending = await asyncio.wait(
-            {task, getter}, return_when=asyncio.FIRST_COMPLETED
-        )
-        if getter in done:
-            yield waiting_event(getter.result(), language)
-            continue
-        getter.cancel()
-        while not waits.empty():
-            yield waiting_event(waits.get_nowait(), language)
-        # A refused round is measured too: its size may be why.
-        message = {} if task.exception() else task.result()
-        usage = message.get("usage")
-        if meter and (
-            event := meter.finished(conversation, tools=measured, usage=usage)
-        ):
-            yield event
-        yield ("message", task.result())
-        return
+    getter = None
+    try:
+        while True:
+            getter = asyncio.create_task(waits.get())
+            done, _pending = await asyncio.wait(
+                {task, getter}, return_when=asyncio.FIRST_COMPLETED
+            )
+            if getter in done:
+                yield waiting_event(getter.result(), language)
+                continue
+            getter.cancel()
+            while not waits.empty():
+                yield waiting_event(waits.get_nowait(), language)
+            # A refused round is measured too: its size may be why.
+            message = {} if task.exception() else task.result()
+            usage = message.get("usage")
+            if meter and (
+                event := meter.finished(conversation, tools=measured, usage=usage)
+            ):
+                yield event
+            yield ("message", task.result())
+            return
+    finally:
+        # Nobody listens any more (or the round ended): neither task goes on.
+        children = [task] if getter is None else [task, getter]
+        for child in children:
+            if not child.done():
+                child.cancel()
+        await asyncio.gather(*children, return_exceptions=True)
 
 
 def _count(value) -> int | None:
@@ -172,7 +186,8 @@ def _count(value) -> int | None:
 async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator[dict]:
     if meter and (started := meter.started(messages, tools=False)):
         yield started
-    events = transport.stream(entry, messages)
+    stop = Event()
+    events = transport.stream(entry, messages, stop=stop)
     pending = None
     try:
         while True:
@@ -204,6 +219,7 @@ async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator
             if event["type"] == "done":
                 return
     finally:
+        stop.set()
         if pending is None:
             events.close()
         else:

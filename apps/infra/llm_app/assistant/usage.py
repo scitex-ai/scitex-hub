@@ -13,7 +13,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.utils import timezone
 
 _MONTH = re.compile(r"^(\d{4})-(\d{2})$")
@@ -33,14 +33,22 @@ def month_range(month: str | None) -> tuple[dt.datetime, dt.datetime, str]:
     return start, end, f"{year:04d}-{number:02d}"
 
 
-def assistant_usage(user, project_ref: str, month: str | None = None) -> dict:
-    """Totals of the user's pane steps on ``project_ref`` in ``month``."""
+def assistant_usage(
+    user, project_ref: str, month: str | None = None, *, since=None
+) -> dict:
+    """Totals of the user's pane steps on ``project_ref`` in ``month``.
+
+    ``since`` is the project's creation: a turn begun before it belongs to an
+    earlier project of the same name and is left out as a whole.
+    """
     from apps.infra.llm_app.models import AssistantStep
 
     start, end, label = month_range(month)
-    rows = AssistantStep.objects.filter(
-        user=user, project_ref=project_ref, created_at__gte=start, created_at__lt=end
-    )
+    steps = AssistantStep.objects.filter(user=user, project_ref=project_ref)
+    rows = steps.filter(created_at__gte=start, created_at__lt=end)
+    if since is not None:
+        earlier = steps.filter(turn_id=OuterRef("turn_id"), created_at__lt=since)
+        rows = rows.filter(~Exists(earlier))
     model = rows.filter(kind=AssistantStep.KIND_MODEL).aggregate(
         rounds=Count("id"),
         failed=Count("id", filter=~Q(status="ok")),
@@ -48,17 +56,21 @@ def assistant_usage(user, project_ref: str, month: str | None = None) -> dict:
         output_tokens=Sum("output_tokens"),
         ms=Sum("duration_ms"),
     )
-    actions = rows.filter(kind=AssistantStep.KIND_ACTION).aggregate(
-        runs=Count("id", filter=~Q(status="needs_confirmation")),
+    # A question to the user is no run, also once it is answered ("confirmed"):
+    # the run it allows is a step of its own, perhaps in the next month.
+    executions = rows.filter(kind=AssistantStep.KIND_ACTION).exclude(
+        status__in=("needs_confirmation", "confirmed")
+    )
+    actions = executions.aggregate(
+        runs=Count("id"),
         failed=Count("id", filter=Q(status__in=("failed", "timeout"))),
         ms=Sum("duration_ms"),
     )
     by_action = {
         row["name"]: {"runs": row["runs"], "ms": row["ms"] or 0}
-        for row in rows.filter(kind=AssistantStep.KIND_ACTION)
-        .exclude(status="needs_confirmation")
-        .values("name")
-        .annotate(runs=Count("id"), ms=Sum("duration_ms"))
+        for row in executions.values("name").annotate(
+            runs=Count("id"), ms=Sum("duration_ms")
+        )
     }
     # Per model id (the step's name; the destination is provider:model), so a
     # caller can price the tokens with that model's rates.

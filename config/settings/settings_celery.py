@@ -178,6 +178,13 @@ CELERY_BEAT_SCHEDULE = {
             "expire_seconds": 55,  # Expire after 55 seconds if not started
         },
     },
+    # Check every minute. The shared cache limits GitHub reads to one batch
+    # per five minutes across the worker and all landing-page requests.
+    "refresh-landing-github-counts": {
+        "task": "apps.infra.public_app.tasks.refresh_landing_github_counts",
+        "schedule": 60.0,
+        "options": {"expire_seconds": 55},
+    },
     # Warm /status page cache every 1 minute so user-facing visitors
     # never hit the ~17s cold path (scitex-orochi#82).
     "warm-public-status-cache": {

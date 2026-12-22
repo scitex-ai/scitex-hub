@@ -3,6 +3,8 @@
 Split out of views/chat.py (size); chat.py re-exports every name here.
 """
 
+from contextlib import aclosing
+
 from asgiref.sync import sync_to_async
 from django.http import JsonResponse
 from django.utils import translation
@@ -279,15 +281,17 @@ async def _turn_events(request, data: dict, entry):
     )
     if notice is not None:
         events = _prefixed(notice, events)
-    async for event in events:
-        yield event
+    async with aclosing(events):
+        async for event in events:
+            yield event
 
 
 async def _prefixed(event: dict, events):
     """*event* (the ``unavailable`` note), then *events*."""
-    yield event
-    async for item in events:
-        yield item
+    async with aclosing(events):
+        yield event
+        async for item in events:
+            yield item
 
 
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:

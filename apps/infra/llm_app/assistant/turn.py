@@ -33,6 +33,7 @@ import json
 import logging
 import secrets
 import time
+from contextlib import aclosing
 from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
@@ -197,8 +198,9 @@ async def assistant_events(
     """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
-        async for event in _streamed(entry, messages, language, meter):
-            yield event
+        async with aclosing(_streamed(entry, messages, language, meter)) as events:
+            async for event in events:
+                yield event
         return
     by_name = {action.name: action for action in actions}
     tools = [action.tool() for action in actions]
@@ -261,13 +263,14 @@ async def assistant_events(
             steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
         ):
             rounds += 1
-            async for event in _round(
-                entry, conversation, ctx, language, tools=tools, meter=meter
-            ):
-                if isinstance(event, tuple):
-                    message = event[1]
-                else:
-                    yield event
+            async with aclosing(
+                _round(entry, conversation, ctx, language, tools=tools, meter=meter)
+            ) as events:
+                async for event in events:
+                    if isinstance(event, tuple):
+                        message = event[1]
+                    else:
+                        yield event
             calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
             if not calls:
                 text = message.get("content") or ""
@@ -385,11 +388,14 @@ async def assistant_events(
                 "say what was done and what is left for the next message.",
             }
         )
-        async for event in _round(entry, conversation, ctx, language, meter=meter):
-            if isinstance(event, tuple):
-                message = event[1]
-            else:
-                yield event
+        async with aclosing(
+            _round(entry, conversation, ctx, language, meter=meter)
+        ) as events:
+            async for event in events:
+                if isinstance(event, tuple):
+                    message = event[1]
+                else:
+                    yield event
         text = message.get("content") or ""
         # No tools are left to fix an unmet check: it is said (finish_gate).
         unmet = [] if asked else gate.unmet(text)

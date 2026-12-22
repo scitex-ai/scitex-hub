@@ -12,7 +12,7 @@
           href="{% static 'public_app/css/tools/view-image-layout.css' %}" />
 {% endblock %}
 {% block extra_js %}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
     {% vite_script 'public_app/tools/pdfjs-config' %}
     {% vite_script 'public_app/tools/view-image' %}
 {% endblock %}

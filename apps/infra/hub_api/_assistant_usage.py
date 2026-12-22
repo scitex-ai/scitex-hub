@@ -41,7 +41,10 @@ def get_assistant_month(call) -> dict:
     month = None if call.id == "current" else call.id
     try:
         return assistant_usage(
-            user_of(call), f"{project.owner.username}/{project.slug}", month
+            user_of(call),
+            f"{project.owner.username}/{project.slug}",
+            month,
+            since=project.created_at,
         )
     except ValueError as exc:
         raise ApiProblem(400, "api.invalid_params", str(exc)) from exc
