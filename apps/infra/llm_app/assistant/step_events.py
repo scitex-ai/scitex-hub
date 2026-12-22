@@ -80,6 +80,21 @@ def substeps(data) -> list[dict]:
     return steps
 
 
+def step_title(data) -> str:
+    """What the step made, in its own words ("The year 2026 in review"), when an
+    operation that makes several things says so: ``step_title`` at the result's
+    top level or in its body (``data``). It takes the operation's title's place
+    on the tag."""
+    if not isinstance(data, dict):
+        return ""
+    bodies = [data, *(data.get(key) for key in _BODY_KEYS)]
+    for body in bodies:
+        title = body.get("step_title") if isinstance(body, dict) else None
+        if isinstance(title, str) and title.strip():
+            return " ".join(title.split())[:MAX_SUBSTEP_LABEL]
+    return ""
+
+
 def _start_event(label: str, action: AssistantAction | None) -> dict:
     """``tool_start``: the short title, and the full summary for the tag's hover."""
     start = {"type": "tool_start", "name": label}
@@ -104,6 +119,9 @@ def _step_events(
     # language, in place of its status (step_runner.still_running).
     if status == "running" and isinstance(result.data.get("note"), str):
         end["note"] = result.data["note"]
+    title = step_title(result.data)
+    if title:
+        end["title"] = title
     # The image a container tool ran on, "<id> (pinned)": shown on the tag.
     image = result.data.get("image")
     if isinstance(image, str) and image:
