@@ -35,10 +35,12 @@ UNANSWERED_NOTE = (
 def _mark_unanswered(turns: list[dict]) -> list[dict]:
     """*turns* with :data:`UNANSWERED_NOTE` after each question left open."""
     marked = []
-    for turn, following in zip(turns, [*turns[1:], None], strict=True):
+    for position, turn in enumerate(turns, start=1):
         marked.append(turn)
-        answered = following is not None and following["role"] == "assistant"
-        if turn["role"] == "user" and not answered:
+        following = turns[position : position + 1]
+        if turn["role"] == "user" and not (
+            following and following[0]["role"] == "assistant"
+        ):
             marked.append({"role": "assistant", "content": UNANSWERED_NOTE})
     return marked
 
