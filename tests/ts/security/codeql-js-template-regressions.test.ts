@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -43,32 +44,25 @@ describe("CodeQL JavaScript and template regressions", () => {
     expect(viewer).toContain("createViewerPlaceholder");
   });
 
-  it("pins every remaining external template script with SHA-384 SRI", () => {
-    for (const path of [
-      "apps/workspace/writer_app/templates/writer_app/pdf_debug.html",
-      "templates/global_base_partials/global_body_scripts.html",
-    ]) {
-      const html = source(path);
-      const externalScripts = [
-        ...html.matchAll(/<script\s+[^>]*src=["']https:\/\/[^"']+["'][^>]*>/g),
-      ].map((m) => m[0]);
-      expect(externalScripts.length).toBeGreaterThan(0);
-      for (const tag of externalScripts) {
-        expect(tag).toMatch(/integrity="sha384-[A-Za-z0-9+/=]+"/);
-        expect(tag).toContain('crossorigin="anonymous"');
-      }
-    }
-    const templates =
-      source("apps/workspace/writer_app/templates/writer_app/pdf_debug.html") +
-      source("templates/global_base_partials/global_body_scripts.html");
-    for (const integrity of [
-      "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",
-      "sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp",
-      "sha384-+ch8x/dgaV//v6Sa8m4v5+7KScnpCuxHqilN8njQ013CEKg3Fbd8Q3oN9tfpouLh",
-      "sha384-zbcZAIxlvJtNE3Dp5nxLXdXtXyxwOdnILY1TDPVmKFhl4r4nSUG1r8bcFXGVa4Te",
-      "sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc",
-    ]) {
-      expect(templates).toContain(`integrity="${integrity}"`);
-    }
+  it("runs no outside script on every page, and pins the one of the PDF page", () => {
+    const outside = (path: string) =>
+      [...source(path).matchAll(/<script\s+[^>]*src=["']https:\/\/[^"']+["'][^>]*>/g)].map((m) => m[0]);
+    expect(outside("templates/global_base_partials/global_body_scripts.html")).toEqual([]);
+    const debug = outside("apps/workspace/writer_app/templates/writer_app/pdf_debug.html");
+    expect(debug).toHaveLength(1);
+    expect(debug[0]).toContain(
+      'integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e"',
+    );
+    expect(debug[0]).toContain('crossorigin="anonymous"');
+  });
+
+  it.each([
+    ["marked-11.1.1.min.js", "zbcZAIxlvJtNE3Dp5nxLXdXtXyxwOdnILY1TDPVmKFhl4r4nSUG1r8bcFXGVa4Te"],
+    ["purify-3.5.0.min.js", "DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc"],
+    ["highlight-11.9.0.min.js", "F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp"],
+    ["highlightjs-line-numbers-2.8.0.min.js", "+ch8x/dgaV//v6Sa8m4v5+7KScnpCuxHqilN8njQ013CEKg3Fbd8Q3oN9tfpouLh"],
+  ])("serves %s unchanged from its release", (file, sha384) => {
+    const bytes = readFileSync(resolve(process.cwd(), "static/vendor/markdown", file));
+    expect(createHash("sha384").update(bytes).digest("base64")).toBe(sha384);
   });
 });
