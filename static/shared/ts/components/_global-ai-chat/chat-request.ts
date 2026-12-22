@@ -1,5 +1,6 @@
 /** One chat turn's HTTP request: the page context and the streaming POST. */
 
+import { accountHeader } from "../../utils/account-storage";
 import { getCsrfToken } from "../../utils/csrf";
 import { parentPageControls } from "./page-controls";
 
@@ -90,6 +91,7 @@ export function postChatTurn(turn: ChatTurn): Promise<Response> {
     // (request-error.ts), never follow it into an HTML page read as a stream.
     redirect: "manual",
     headers: {
+      ...accountHeader(),
       "Content-Type": "application/json",
       "X-CSRFToken": getCsrfToken(),
       "Idempotency-Key": crypto.randomUUID(),
