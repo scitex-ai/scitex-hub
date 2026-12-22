@@ -315,6 +315,18 @@ with_tools = override_settings(
 
 @pytest.mark.django_db(transaction=True)
 @with_tools
+def test_a_real_turn_counts_the_skill_text_it_sent(default_destination):
+    # Arrange: the Writer page offers the skill reader, whose index is sent.
+    replies = [{"content": "Three."}]
+    # Act
+    with _GroqLike(replies) as provider:
+        events = _pane_events(provider.base, default_destination, "ctx-usage-skill")
+    # Assert
+    assert _usage(events)[0]["parts"]["skill"] > 0
+
+
+@pytest.mark.django_db(transaction=True)
+@with_tools
 def test_a_turn_with_tools_ends_with_the_provider_s_count(default_destination):
     # Arrange
     replies = [{"content": "Three."}]

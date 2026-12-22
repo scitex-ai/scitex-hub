@@ -108,11 +108,19 @@ SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS = tuple(
     ).split(",")
     if name.strip()
 )
-# Characters of the open app's SKILL index (its package's scitex_dev.skills
-# SKILL.md) put in the pane's system text; the model reads the skill's other
-# files with the app_skill_read tool (apps/infra/llm_app/assistant/app_skill.py).
+# Characters of the SciTeX skills index put in the pane's system text (one
+# line per skill read this turn, FigRecipe's pages); the model reads the pages
+# with the skill_read tool (apps/infra/llm_app/assistant/skill_reader.py).
 SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS = int(
-    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS", "4000") or "4000"
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS", "3200") or "3200"
+)
+# Skill reads per turn (outside SCITEX_HUB_ASSISTANT_MAX_STEPS) and the
+# characters of one skill page's result (assistant/skill_budget.py).
+SCITEX_HUB_ASSISTANT_SKILL_READS_PER_TURN = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_READS_PER_TURN", "4") or "4"
+)
+SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS", "6500") or "6500"
 )
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
