@@ -14,10 +14,10 @@ started by the host execution helper.
 import logging
 import os
 import subprocess
-from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.models import User
+
+from config.data_roots import user_data_dir
 
 logger = logging.getLogger(__name__)
 
@@ -123,7 +123,7 @@ def ensure_user_data_dir(user: User) -> bool:
     and traverse it; False, with an ERROR naming the path and both uids, when
     it cannot. Safe to call repeatedly.
     """
-    data_root = Path(settings.BASE_DIR) / "data" / "users" / user.username
+    data_root = user_data_dir(user.username)
 
     from apps.infra.accounts_app.services.home_guard import home_refusal_reason
 
@@ -216,4 +216,4 @@ def _safe_unix_username(username: str) -> str:
 
 
 def _get_user_data_root_str(user: User) -> str:
-    return str(Path(settings.BASE_DIR) / "data" / "users" / user.username)
+    return str(user_data_dir(user.username))

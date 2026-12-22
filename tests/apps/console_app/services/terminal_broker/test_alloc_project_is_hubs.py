@@ -5,6 +5,9 @@ Run12 on dev (2026-12-22): the root broker bound the private compute home at
 figure a SciTeX tool "saved" at the project's root landed in the compute
 home, which the Hub never reads, and a path in a project folder the Hub had
 just made (``.scitex/seri/figures``) did not exist there.
+
+An organisation's Workspace (#1702) is the same, with the organisation's
+folder (``SLURM_ORG_DATA_ROOT/<org>``) in place of a person's.
 """
 
 from pathlib import Path
@@ -16,29 +19,36 @@ from apps.workspace.console_app.services.compute_user import (
     is_within,
 )
 from apps.workspace.console_app.services.terminal_broker._alloc_identity import (
-    hub_projects_dir,
     instance_script,
     use_compute_paths,
 )
 from apps.workspace.console_app.services.terminal_broker.allocation import (
     Allocation,
 )
-from apps.workspace.console_app.views.terminal.config import SLURM_USER_DATA_ROOT
+from apps.workspace.console_app.services.user_data_access import (
+    OwnerHomes,
+    compute_data_roots,
+)
+from apps.workspace.console_app.views.terminal.config import (
+    SLURM_ORG_DATA_ROOT,
+    SLURM_USER_DATA_ROOT,
+)
 
 UID = 20001
 
 
-def _root_alloc(slug="demo"):
+def _root_alloc(slug="demo", homes=None):
+    homes = homes or OwnerHomes.person("alice")
     alloc = Allocation(
-        username="alice",
+        username=homes.username,
         project_slug=slug,
         container_path="/opt/scitex/singularity/current-sandbox",
-        host_user_dir=Path(SLURM_USER_DATA_ROOT) / "alice",
-        host_project_dir=Path(SLURM_USER_DATA_ROOT) / "alice" / "proj" / slug,
+        host_user_dir=homes.compute,
+        host_project_dir=homes.compute / "proj" / slug,
         uid=UID,
         gid=UID,
     )
-    use_compute_paths(alloc)
+    use_compute_paths(alloc, homes)
     return alloc
 
 
@@ -79,9 +89,17 @@ class TestComputePaths:
         # Arrange
         expected = Path(SLURM_USER_DATA_ROOT) / "alice" / "proj"
         # Act
-        folder = hub_projects_dir("alice")
+        alloc = _root_alloc()
         # Assert
-        assert folder == expected
+        assert alloc.host_projects_dir == expected
+
+    def test_an_organisations_projects_are_its_own_folder(self):
+        # Arrange
+        expected = Path(SLURM_ORG_DATA_ROOT) / "lab" / "proj" / "demo"
+        # Act
+        alloc = _root_alloc(homes=OwnerHomes.organisation("lab"))
+        # Assert
+        assert alloc.host_project_dir == expected
 
 
 class TestInstanceScript:
@@ -91,7 +109,9 @@ class TestInstanceScript:
         # Act
         targets = _bind_targets(instance_script(alloc))
         # Assert
-        assert targets["/home/alice/proj"] == str(hub_projects_dir("alice"))
+        assert targets["/home/alice/proj"] == str(
+            Path(SLURM_USER_DATA_ROOT) / "alice" / "proj"
+        )
 
     def test_the_started_project_is_the_hubs_folder(self):
         # Arrange
@@ -100,7 +120,17 @@ class TestInstanceScript:
         targets = _bind_targets(instance_script(alloc))
         # Assert
         assert targets["/home/alice/proj/demo"] == str(
-            hub_projects_dir("alice") / "demo"
+            Path(SLURM_USER_DATA_ROOT) / "alice" / "proj" / "demo"
+        )
+
+    def test_an_organisations_folder_is_bound_at_its_home_proj(self):
+        # Arrange
+        alloc = _root_alloc(homes=OwnerHomes.organisation("lab"))
+        # Act
+        targets = _bind_targets(instance_script(alloc))
+        # Assert
+        assert targets["/home/lab/proj"] == str(
+            Path(SLURM_ORG_DATA_ROOT) / "lab" / "proj"
         )
 
     def test_no_bind_reaches_another_users_data(self):
@@ -110,7 +140,9 @@ class TestInstanceScript:
         script = instance_script(alloc)
         # Assert
         assert (
-            foreign_user_data_binds(script, UID, "alice", Path(SLURM_USER_DATA_ROOT))
+            foreign_user_data_binds(
+                script, UID, alloc.owner_data_dir, compute_data_roots()
+            )
             == []
         )
 
@@ -136,27 +168,60 @@ class TestInstanceScript:
         assert str(compute_home(UID)) in sources
 
 
+def _script(bind_source):
+    return (
+        f"apptainer instance start --home {compute_home(UID)}:/home/alice "
+        f"--bind {bind_source}:/home/alice/proj:rw img inst"
+    )
+
+
 class TestForeignBinds:
     def test_another_users_hub_folder_is_refused(self):
         # Arrange
         root = Path(SLURM_USER_DATA_ROOT)
-        script = (
-            f"apptainer instance start --home {compute_home(UID)}:/home/alice "
-            f"--bind {root}/bob/proj:/home/alice/proj:rw img inst"
-        )
         # Act
-        foreign = foreign_user_data_binds(script, UID, "alice", root)
+        foreign = foreign_user_data_binds(
+            _script(f"{root}/bob/proj"), UID, root / "alice", compute_data_roots()
+        )
         # Assert
         assert foreign == [f"{root}/bob/proj"]
 
     def test_a_bind_into_the_users_root_without_a_name_is_refused(self):
         # Arrange
         root = Path(SLURM_USER_DATA_ROOT)
-        script = (
-            f"apptainer instance start --home {compute_home(UID)}:/home/alice "
-            f"--bind {root}:/data:rw img inst"
-        )
         # Act
-        foreign = foreign_user_data_binds(script, UID, "alice", root)
+        foreign = foreign_user_data_binds(
+            _script(root), UID, root / "alice", compute_data_roots()
+        )
         # Assert
         assert foreign == [str(root)]
+
+    def test_an_organisations_folder_is_refused_to_a_person(self):
+        # Arrange
+        users, orgs = Path(SLURM_USER_DATA_ROOT), Path(SLURM_ORG_DATA_ROOT)
+        # Act
+        foreign = foreign_user_data_binds(
+            _script(f"{orgs}/lab/proj"), UID, users / "alice", compute_data_roots()
+        )
+        # Assert
+        assert foreign == [f"{orgs}/lab/proj"]
+
+    def test_an_organisation_reaches_its_own_folder(self):
+        # Arrange
+        orgs = Path(SLURM_ORG_DATA_ROOT)
+        # Act
+        foreign = foreign_user_data_binds(
+            _script(f"{orgs}/lab/proj"), UID, orgs / "lab", compute_data_roots()
+        )
+        # Assert
+        assert foreign == []
+
+    def test_without_an_own_folder_every_data_bind_is_refused(self):
+        # Arrange
+        users = Path(SLURM_USER_DATA_ROOT)
+        # Act
+        foreign = foreign_user_data_binds(
+            _script(f"{users}/alice/proj"), UID, None, compute_data_roots()
+        )
+        # Assert
+        assert foreign == [f"{users}/alice/proj"]

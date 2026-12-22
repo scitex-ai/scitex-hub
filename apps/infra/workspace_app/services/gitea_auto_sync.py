@@ -41,7 +41,9 @@ class GiteaAutoSync:
 
     def _get_workspace_path(self) -> Path:
         """Get path to user's workspace directory"""
-        return Path(f"/app/data/users/{self.user.username}/{self.project.name}")
+        from config.data_roots import user_data_dir
+
+        return user_data_dir(self.user.username) / self.project.name
 
     def _run_git_command(
         self, cmd: list[str], cwd: Optional[Path] = None

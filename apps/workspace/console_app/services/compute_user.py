@@ -130,21 +130,21 @@ def is_within(path: str, root: Path) -> bool:
 def foreign_user_data_binds(
     script: str,
     uid: int,
-    username: str = "",
-    data_root: Path | None = None,
+    own: Path | None = None,
+    data_roots: list[Path] | tuple = (),
 ) -> list[str]:
-    """Bind sources that are another user's: under the compute homes root but
-    not this uid's home, or under the Hub's users root (*data_root*) but not
-    *username*'s own folder there."""
+    """Bind sources that are another owner's: under the compute homes root but
+    not this uid's home, or under one of the Hub's data roots (*data_roots*:
+    the users and the organizations root) but not inside *own*, the owner's
+    own folder there (``None``: nothing there is the owner's)."""
     home = compute_home(uid)
-    own = data_root / username if data_root is not None and username else None
 
     def foreign(src: str) -> bool:
         if is_within(src, COMPUTE_HOME_ROOT) and not is_within(src, home):
             return True
-        if data_root is None or not is_within(src, data_root):
+        if not any(is_within(src, Path(root)) for root in data_roots):
             return False
-        return own is None or not is_within(src, own)
+        return own is None or not is_within(src, Path(own))
 
     return [src for src in instance_bind_sources(script) if foreign(src)]
 

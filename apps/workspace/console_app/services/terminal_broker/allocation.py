@@ -17,6 +17,7 @@ from apps.workspace.console_app.services.user_process_env import user_process_en
 
 from . import _alloc_workload as workload
 from . import _retiring
+from ._paths import alloc_script_dir
 
 logger = logging.getLogger(__name__)
 
@@ -29,25 +30,8 @@ SQUEUE_POLL_INTERVAL = 1.0  # seconds
 INSTANCE_VERIFY_TIMEOUT = 30  # seconds
 INSTANCE_VERIFY_INTERVAL = 2.0  # seconds
 
-# Shared script directory: Docker writes here, SLURM reads from host path
-# Docker path: /app/data/.cache/alloc-scripts/
-# Host path: derived from SLURM_USER_DATA_ROOT (e.g., .../data/users -> .../data/.cache/...)
-_DOCKER_SCRIPT_DIR = Path("/app/data/.cache/alloc-scripts")
-_HOST_SCRIPT_DIR: Optional[Path] = None
-
-
-def _get_host_script_dir() -> Path:
-    """Get host-side script directory, derived from SLURM_USER_DATA_ROOT."""
-    global _HOST_SCRIPT_DIR
-    if _HOST_SCRIPT_DIR is None:
-        from apps.workspace.console_app.views.terminal.config import (
-            SLURM_USER_DATA_ROOT,
-        )
-
-        # SLURM_USER_DATA_ROOT is e.g. /home/.../scitex-hub/data/users
-        # We want /home/.../scitex-hub/data/.cache/alloc-scripts
-        _HOST_SCRIPT_DIR = SLURM_USER_DATA_ROOT.parent / ".cache" / "alloc-scripts"
-    return _HOST_SCRIPT_DIR
+# Where this process writes the start scripts sbatch reads (_paths).
+_DOCKER_SCRIPT_DIR = alloc_script_dir()
 
 
 class AllocationState(enum.Enum):

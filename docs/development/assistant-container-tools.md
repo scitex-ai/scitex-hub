@@ -74,13 +74,14 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   project's image (`console_app/services/user_workspace.py`,
   `workspace_owner.py`):
   - **Owner.** A person's project: the person's Workspace (it mounts
-    `data/users/<user>` at `/home/<user>`), also for a collaborator's call.
+    `<users root>/<user>/proj` at `/home/<user>/proj`; "Where user data
+    lives" below), also for a collaborator's call.
     An organisation's project: the organisation's own Workspace, run by its
     **service account**, a real `User` named after the organisation's slug
     and linked as `Organization.service_account`
     (`organizations_app/service_account.py`, created on first need; no
     usable password, no Gitea or Linux account). It mounts
-    `data/organizations/<org>` at `/home/<org>`
+    `<orgs root>/<org>/proj` at `/home/<org>/proj`
     (`environment.workspace_homes`) through the same start, image record,
     idle rule and paths as a person's. Either way the project is at
     `/home/<owner>/proj/<slug>`.
@@ -144,3 +145,90 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   into the project as the container sees it (`/home/<owner>/proj/<slug>`),
   so relative output paths land in the project. The material-grade checks of 3b apply; a tool whose
   verb only reads needs view rights, any other edit rights.
+
+## Where user data lives, and who may write it
+
+Operator ruling 2026-12-22 (uid 3522, option 1a): user data lives in a place of
+its own, not in anyone's home, and each owner's folder is read-write for that
+owner's compute account only. Measured on dev before (compute-03): the data was
+`/home/ywatanabe/proj/scitex-hub/data/users` (`/home/ywatanabe` is `0750`, so
+no compute uid could even traverse to it), `data/users/<user>/proj` was
+`root:root 0755`, and a tool running as `scitex-u<uid>` could not write in the
+project (Run12: a figure "saved" in the project was nowhere the Hub could see).
+
+**One source of truth for the place** (`config/data_roots.py`). This process's
+view: `users_data_root()` = `settings.USER_DATA_ROOT`
+(`SCITEX_HUB_USER_DATA_ROOT`) or `<BASE_DIR>/data/users`; `orgs_data_root()` =
+`settings.ORG_DATA_ROOT` (`SCITEX_HUB_ORG_DATA_ROOT`) or `organizations`
+beside it. The compute nodes' view: `SCITEX_HUB_SLURM_USER_DATA_ROOT` and
+`SCITEX_HUB_SLURM_ORG_DATA_ROOT` (default: `organizations` beside it). Every
+reader (`filesystem.paths`, `permissions.get_user_data_root`, uploads,
+`unix_user`, the broker's `_paths`, the terminal config, health check, app
+finders, ...) goes through these; nothing names a person's home. The
+broker's start scripts go to `.cache/alloc-scripts` beside the users root.
+`user_data_access.OwnerHomes` pairs both views for one owner (`person(user)`,
+`organisation(slug)`; `owner_homes(username)` asks the database which).
+
+**Who may write it** (`console_app/services/user_data_access.py`; no ACLs:
+`setfacl` is not installed on the dev host):
+
+| What | Owner : group | Mode | Why |
+|---|---|---|---|
+| users / organizations root | unchanged (root) | `0711` | every compute uid traverses to its own folder; nobody lists who else has one |
+| an owner's folder and every folder in it | unchanged : `scitex-u<uid>` | `2770` | setgid: everything created later gets the compute group; others nothing |
+| a file the compute uid owns | unchanged : `scitex-u<uid>` | unchanged | its own choice stands (an ssh key stays `0600`) |
+| any other file (the Hub's, root-owned) | unchanged : `scitex-u<uid>` | group = owner's bits, others none | the compute uid reads and writes what the Hub wrote |
+
+The compute account's only group is its own (gid == uid, no supplementary
+group), so the group admits exactly that uid; the Hub is root and needs no
+bits. Ownership never changes hands: the Hub keeps owning what it wrote, the
+job what it wrote. A root Hub process runs with umask `002`
+(`apply_hub_umask`, from `ConsoleAppConfig.ready`), so what it writes into a
+setgid folder (uploads, `hub_files_create`, app operations, git) is
+group-writable at once; files that must stay private set their mode
+themselves (`ssh_service` keys `0600`). A root Hub's
+`ensure_workspace_sync` pins the skeleton to `2770` (never the `0755` floor a
+non-root Hub uses). A non-root Hub (the prod image runs as uid 1000) cannot
+give folders to other groups and keeps its own model
+(`unix_user.ensure_user_data_dir`, the host helper's project groups).
+
+**Where it is applied.** A root broker, when it adopts the compute identity
+(`terminal_broker/_alloc_identity.adopt_compute_identity`, on every Workspace
+start and attach), runs `secure_owner_home`: the root to `0711`, then
+`relabel` over the owner's folder, idempotent (only entries that differ are
+touched; counts are logged). A folder that cannot be secured stops the start.
+The walk is fd-based with `O_NOFOLLOW` and re-checks each entry against its
+`lstat`, like the host helper's `projects.relabel`: symlinks are never
+followed, and devices, FIFOs, sockets, files with more than one hard link,
+anything owned by another uid, and other filesystems mounted inside (an SSHFS
+project) are left alone and reported. The instance binds only the owner's own
+folder: `foreign_user_data_binds` refuses any bind under either data root that
+is not inside it, and any compute home but the uid's.
+
+**Moving the data** (`manage.py migrate_user_data`; engine
+`services/user_data_migration.py`). Dry run by default: it prints every copy,
+root mode, and per-owner relabel (counts and examples), and warns about a
+folder above the data that others cannot traverse.
+
+```bash
+# in place: roots 0711, every owner with a compute identity relabelled
+python manage.py migrate_user_data [--apply]
+# copy the whole data folder (users/, organizations/, ssh_keys/, .cache/, ...)
+python manage.py migrate_user_data --to /srv/scitex-hub/data           # plan
+python manage.py migrate_user_data --to /srv/scitex-hub/data --apply   # root only
+```
+
+`--to` is a path as the command's process sees it (in the dev container, mount
+the new host folder first, e.g. `docker compose run --rm -v
+/srv/scitex-hub/data:/new django python manage.py migrate_user_data --to /new`).
+The source is never changed: each entry is copied through `.<name>.partial`
+and renamed when complete, so a re-run continues; symlinks are copied as
+links; nothing crosses into another filesystem. An owner without a compute
+identity is closed to others (`2770`) and gets its group at its first
+Workspace start. Then point the Hub at the copy: dev compose mounts
+`${SCITEX_HUB_HOST_DATA_DIR:-../../../data}` at `/app/data` (django, celery
+worker and beat), so set `SCITEX_HUB_HOST_DATA_DIR=/srv/scitex-hub/data` and
+`SCITEX_HUB_SLURM_USER_DATA_ROOT=/srv/scitex-hub/data/users` (organisations
+follow beside it), restart, check a Workspace start writes into the project,
+and only then remove the old folder. Every folder above the new place needs
+`o+x` (`/srv` is `0755`).

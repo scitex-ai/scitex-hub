@@ -20,10 +20,9 @@ from apps.infra.project_app.ssh_safety import (
 
 def _get_user_ssh_dir(username):
     """Get the .ssh directory inside user's workspace."""
-    from django.conf import settings
+    from config.data_roots import user_data_dir
 
-    user_data_root = Path(getattr(settings, "USER_DATA_ROOT", "/app/data/users"))
-    return user_data_root / username / ".ssh"
+    return user_data_dir(username) / ".ssh"
 
 
 def _sanitize_key_name(name):
