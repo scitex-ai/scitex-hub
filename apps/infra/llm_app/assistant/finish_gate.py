@@ -43,6 +43,7 @@ from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
 from .reply_check import (
+    EMPTY_REPLY,
     FOREIGN_IN_REPLY,
     NO_TOOL_CLAIM,
     NO_CHANGE_MADE,
@@ -50,6 +51,7 @@ from .reply_check import (
     not_japanese,
     claims_done,
     claims_edit,
+    empty_reply_line,
     is_japanese,
     no_tool_called_line,
     nothing_changed_line,
@@ -258,6 +260,8 @@ class FinishGate:
 
     def unmet(self, text: str) -> list[str]:
         """The checks the reply *text* fails ([] = it may be shown)."""
+        if not text.strip():
+            return [EMPTY_REPLY]
         failed = []
         if not self.called and claims_done(text):
             failed.append(NO_TOOL_CLAIM)
@@ -289,6 +293,12 @@ class FinishGate:
         """The refused reply and the ONE message that asks the same model again."""
         self.refusals += 1
         reasons = []
+        if EMPTY_REPLY in unmet:
+            text = "(no text)"  # some providers refuse an empty message
+            reasons.append(
+                "your reply was empty. Do what the user asked with the tools, or "
+                "answer in words"
+            )
         if NO_TOOL_CLAIM in unmet:
             reasons.append(
                 "your reply says something was done, but you called no tool in "
@@ -362,6 +372,8 @@ class FinishGate:
         from django.utils import translation
         from django.utils.translation import gettext as _
 
+        if EMPTY_REPLY in unmet:
+            return empty_reply_line(language, changed=self.changed)
         lines = [no_tool_called_line(language) if NO_TOOL_CLAIM in unmet else text]
         if NO_TOOL_EDIT in unmet:
             # First: a reader who sees "I edited it" may stop there.

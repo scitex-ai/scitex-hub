@@ -12308,6 +12308,14 @@ msgstr "この返事では操作を実行していません（道具を呼んで
 msgid "Nothing was changed in this reply."
 msgstr "この返事では、何も変更していません。"
 
+#: apps/infra/llm_app/assistant/reply_check.py
+msgid "The AI wrote no reply. The steps shown here were run."
+msgstr "AI から返事の文がありませんでした。ここに表示されている操作は実行済みです。"
+
+#: apps/infra/llm_app/assistant/reply_check.py
+msgid "The AI wrote no reply, and nothing was changed. Please ask again."
+msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
+
 #: apps/infra/llm_app/assistant/finish_gate.py
 msgid "About the figure: the bars' axis does not start at 0, so differences look larger than they are."
 msgstr "図について：棒グラフの軸が 0 から始まっていないため、差が実際より大きく見えます。"

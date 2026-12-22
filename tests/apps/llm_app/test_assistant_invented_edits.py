@@ -10,6 +10,7 @@ import pytest
 from apps.infra.llm_app.assistant.actions import ActionResult, AssistantAction
 from apps.infra.llm_app.assistant.finish_gate import FinishGate
 from apps.infra.llm_app.assistant.reply_check import (
+    EMPTY_REPLY,
     NO_CHANGE_MADE,
     NO_TOOL_CLAIM,
     NO_TOOL_EDIT,
@@ -181,3 +182,30 @@ def test_the_reader_sees_first_that_nothing_was_changed():
     shown = gate.shown("直しました。", [NO_CHANGE_MADE], "en")
     # Assert
     assert shown == "Nothing was changed in this reply.\n\n直しました。"
+
+
+@pytest.mark.guards(defect="an empty reply showed nothing at all")
+@pytest.mark.parametrize("text", ["", " \n"])
+def test_an_empty_reply_is_not_finished(text):
+    # Arrange
+    gate = _gate()
+    # Act
+    unmet = gate.unmet(text)
+    # Assert
+    assert (unmet, gate.may_refuse(unmet)) == ([EMPTY_REPLY], True)
+
+
+@pytest.mark.parametrize(
+    "status, said",
+    [
+        ("ok", "The AI wrote no reply. The steps shown here were run."),
+        ("failed", "The AI wrote no reply, and nothing was changed. Please ask again."),
+    ],
+)
+def test_an_empty_reply_says_whether_something_was_changed(status, said):
+    # Arrange
+    gate = _after("revise", status)
+    # Act
+    shown = gate.shown("", [EMPTY_REPLY], "en")
+    # Assert
+    assert shown == said

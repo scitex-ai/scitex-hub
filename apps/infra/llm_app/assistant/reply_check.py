@@ -68,6 +68,10 @@ NO_TOOL_EDIT = "no_tool_edit"
 #: they only read, or the edit failed.
 NO_CHANGE_MADE = "no_change_made"
 
+#: The model ended its turn without a word (dev, 2026-12-23): the pane showed
+#: nothing at all, and the turn could not be saved.
+EMPTY_REPLY = "empty_reply"
+
 #: A step as the pane shows it ("記事を直す · done 4.4 s", tool-tags.ts). Only the
 #: pane writes one; in a reply it is copied from the history.
 _STEP_LINE = re.compile(
@@ -177,6 +181,17 @@ def nothing_changed_line(language: str | None) -> str:
 
     with translation.override(language or translation.get_language()):
         return _("Nothing was changed in this reply.")
+
+
+def empty_reply_line(language: str | None, *, changed: bool) -> str:
+    """Shown when the model wrote no reply; *changed*: a step may have changed something."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        if changed:
+            return _("The AI wrote no reply. The steps shown here were run.")
+        return _("The AI wrote no reply, and nothing was changed. Please ask again.")
 
 
 # EOF
