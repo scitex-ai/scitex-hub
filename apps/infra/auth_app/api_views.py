@@ -80,7 +80,11 @@ def check_username_availability(request):
             "scitex",
         ]
 
-        if username.lower() in reserved_usernames:
+        # And every first path segment of the site: a user of that name would
+        # have no reachable profile.
+        from .validators import get_reserved_usernames
+
+        if username.lower() in {*reserved_usernames, *get_reserved_usernames()}:
             return JsonResponse(
                 {"available": False, "error": "This username is reserved."}
             )
