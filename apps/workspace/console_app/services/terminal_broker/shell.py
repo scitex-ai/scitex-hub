@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from ..job_temp import PYCACHE_ENV
 from .session import BasePTY
 
 MAX_RESPAWNS = 15
@@ -76,6 +77,10 @@ class Shell(BasePTY):
         if self.last_project_slug:
             env["SCITEX_PROJECT"] = self.last_project_slug
             env["APPTAINERENV_SCITEX_PROJECT"] = self.last_project_slug
+        # Compiled Python goes to disk, not the instance's 64 MB tmpfs.
+        for key, value in PYCACHE_ENV.items():
+            env[key] = value
+            env[f"APPTAINERENV_{key}"] = value
         if self._api_token:
             env["SCITEX_API_TOKEN"] = self._api_token
         env["SCITEX_API_URL"] = os.environ.get(

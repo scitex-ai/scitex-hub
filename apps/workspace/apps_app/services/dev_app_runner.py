@@ -93,6 +93,7 @@ def run_dev_context(
         build_apptainer_exec_cmd,
         get_container_for_user,
     )
+    from apps.workspace.console_app.services.job_temp import pycache_exec_flags
     from apps.workspace.console_app.services.terminal_broker.allocation import (
         Allocation,
     )
@@ -132,6 +133,7 @@ def run_dev_context(
                         f"--jobid={job_ids[0]}",
                         "apptainer",
                         "exec",
+                        *pycache_exec_flags(),
                         f"instance://{_instance_name(username)}",
                         *inner_cmd,
                     ],

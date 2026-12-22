@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
+from apps.workspace.console_app.services.job_temp import pycache_exec_flags
 from apps.workspace.console_app.services.user_process_env import user_process_env
 
 logger = logging.getLogger(__name__)
@@ -297,6 +298,7 @@ def allocation_cmd(
             f"--jobid={job_id}",
             "apptainer",
             "exec",
+            *pycache_exec_flags(),
             f"instance://{instance}",
             *inner_cmd,
         ],

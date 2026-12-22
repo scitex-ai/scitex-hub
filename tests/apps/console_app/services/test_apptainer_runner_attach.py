@@ -69,7 +69,8 @@ def test_with_a_job_the_command_attaches_to_the_owner_s_instance():
     # Assert
     assert cmd == [
         "srun", "--overlap", "--jobid=4242",
-        "apptainer", "exec", "instance://scitex-alice", *_INNER,
+        "apptainer", "exec", "--env", "PYTHONPYCACHEPREFIX=/scratch/.pycache",
+        "instance://scitex-alice", *_INNER,
     ]  # fmt: skip
 
 
@@ -160,7 +161,10 @@ def test_a_non_root_hub_runs_srun_as_itself():
 def test_the_step_execs_into_the_instance_by_uri():
     cmd = allocation_cmd("alice", _INNER, _PROJECT, ["4242"])
     at = cmd.index("apptainer")
-    assert cmd[at : at + 3] == ["apptainer", "exec", "instance://scitex-alice"]
+    assert cmd[at : at + 5] == [
+        "apptainer", "exec", "--env", "PYTHONPYCACHEPREFIX=/scratch/.pycache",
+        "instance://scitex-alice",
+    ]  # fmt: skip
 
 
 def test_no_step_uses_instance_exec():
