@@ -89,6 +89,7 @@ def run_dev_context(
     from apps.workspace.apps_app.services.dev_app_loader import resolve_dev_project_dir
     from apps.workspace.console_app.services.apptainer_runner import (
         _instance_name,
+        as_job_owner,
         build_apptainer_exec_cmd,
         get_container_for_user,
     )
@@ -123,16 +124,18 @@ def run_dev_context(
             inner_cmd = ["python", f"/workspace/{runner_dest.name}"]
             job_ids = Allocation.find_existing_jobs(username)
             if job_ids:
-                cmd = [
-                    "srun",
-                    "--overlap",
-                    f"--jobid={job_ids[0]}",
-                    "apptainer",
-                    "instance",
-                    "exec",
-                    _instance_name(username),
-                    *inner_cmd,
-                ]
+                cmd = as_job_owner(
+                    username,
+                    [
+                        "srun",
+                        "--overlap",
+                        f"--jobid={job_ids[0]}",
+                        "apptainer",
+                        "exec",
+                        f"instance://{_instance_name(username)}",
+                        *inner_cmd,
+                    ],
+                )
             else:
                 container = getattr(
                     dev_install, "apptainer_container_path", ""
