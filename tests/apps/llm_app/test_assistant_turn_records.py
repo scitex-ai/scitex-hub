@@ -35,10 +35,12 @@ from tests.apps.llm_app.test_assistant_app_operations import (
     _call,
     _user_project,
 )
+from tests.apps.llm_app.test_assistant_malformed_tool_call import MALFORMED
 from tests.apps.llm_app.test_assistant_pane_switch_and_actions import (
     _Provider,
     _stream,
 )
+from tests.apps.llm_app.test_assistant_tool_turns import _GroqLike
 
 pytestmark = pytest.mark.django_db(transaction=True)
 SECRET = "sk-" + "a1b2c3d4" * 4
@@ -282,6 +284,50 @@ def test_the_transport_refuses_a_request_that_is_not_on_record(person):
                 transport.complete(entry, messages)
     # Assert
     assert provider.requests == []
+
+
+def _malformed_first(demo_app, username, before_repeat=None):
+    """A tool turn whose first tool call the provider could not read."""
+    with _GroqLike([MALFORMED, *_figure_replies()]) as provider:
+        if before_repeat is not None:
+            provider.requests = _Watched(before_repeat)
+        _tool_turn(demo_app, provider, username)
+    return provider
+
+
+class _Watched(list):
+    """The provider's requests; calls *after* once the first one arrived."""
+
+    def __init__(self, after):
+        super().__init__()
+        self.after = after
+
+    def append(self, item):
+        super().append(item)
+        if len(self) == 1:
+            self.after()
+            connection.close()  # the provider's own thread
+
+
+def test_a_request_repeated_with_a_note_is_on_record(demo_app):
+    # Arrange
+    note = transport.MALFORMED_CALL_NOTE
+    # Act
+    provider = _malformed_first(demo_app, "repeat-owner")
+    # Assert
+    (again,) = turn_records().get().rounds[0]["repeats"]
+    assert (again["added"], provider.requests[1]["messages"][-1]) == (note, note)
+
+
+def test_a_repeat_that_cannot_be_recorded_is_not_sent(demo_app):
+    # Arrange: the record is lost after the first request arrived.
+    def lose():
+        turn_records().delete()
+
+    # Act
+    provider = _malformed_first(demo_app, "repeat-lost", lose)
+    # Assert
+    assert len(provider.requests) == 1
 
 
 # --- failures and interruptions -------------------------------------------------

@@ -168,6 +168,19 @@ class TurnRecorder:
                 raise RecordUnavailable() from exc
         return self._earlier
 
+    def repeated(self, added: dict, detail: str) -> None:
+        """This round's request leaves once more with *added* at its end."""
+        with self._lock:
+            if self._broken:
+                raise RecordUnavailable()
+            again = {
+                "started_at": timezone.now().isoformat(),
+                "added": self._cleaner.clean(added),
+                "provider_message": self._cleaner.text(detail),
+            }
+            self._row.rounds[-1].setdefault("repeats", []).append(again)
+            self._save("rounds")
+
     def answered(self, sent: dict, *, reply=None, error="", detail="") -> None:
         with self._lock:
             self.round_open = False

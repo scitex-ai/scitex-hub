@@ -268,18 +268,22 @@ def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Requ
     )
 
 
-def _recheck(entry: AssistantDestination) -> None:
-    """The approval again, before a request is repeated after a wait."""
-    if entry.asked_by is None:
+def _before_repeat(
+    entry: AssistantDestination, added: dict | None = None, detail: str = ""
+) -> None:
+    """Before a request of the running turn is sent again: the approval is read
+    again, and a message *added* to the request goes on its record first."""
+    if entry.asked_by is None and entry.recorder is None:
         return
     from django.db import connection
 
     try:
-        allowed = entry.approved_for(entry.asked_by)
+        if entry.asked_by is not None and not entry.approved_for(entry.asked_by):
+            raise TransportError(category="approval_required")
+        if entry.recorder is not None and added is not None:
+            entry.recorder.repeated(added, detail)
     finally:
         connection.close()  # this worker thread's own
-    if not allowed:
-        raise TransportError(category="approval_required")
 
 
 def _open(request: Request):
@@ -325,6 +329,7 @@ def complete(
             if exc.is_malformed_tool_call() and not (asked_again or last):
                 asked_again = True
                 payload["messages"] = [*messages, MALFORMED_CALL_NOTE]
+                _before_repeat(entry, MALFORMED_CALL_NOTE, exc.detail)
                 continue
             retry = _rate_limit_retry(exc, payload, waited, attempt)
             if retry is None or last:
@@ -333,7 +338,7 @@ def complete(
             if on_wait is not None:
                 on_wait(retry)
             time.sleep(retry)
-            _recheck(entry)
+            _before_repeat(entry)
     try:
         message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
@@ -393,7 +398,7 @@ def stream(
             yield {"type": "waiting", "seconds": retry}
             time.sleep(retry)
             try:
-                _recheck(entry)
+                _before_repeat(entry)
             except TransportError as exc:
                 yield {"type": "error", "category": exc.category}
                 return

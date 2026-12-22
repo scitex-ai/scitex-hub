@@ -96,7 +96,9 @@ What differs from what was sent:
 * An attached image is stored once, as sent, under its SHA-256; the messages
   refer to it.
 * Of the tools offered, only the names are kept. When the provider asks to
-  wait, the same messages may be sent again; they are recorded once.
+  wait, the same messages may be sent again; they are recorded once. When the
+  model wrote a tool call that cannot be read, the request is repeated once with
+  a note to it: `repeats` in that request holds the note.
 
 ### Finding a person's records
 
