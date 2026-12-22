@@ -596,15 +596,20 @@ def test_every_caller_runs_through_srun_into_the_owner_s_workspace(
     with override_settings(MEDIA_ROOT=str(tmp_path / "media")):
         caller(member, project, _running(images))
     # Assert
-    assert [c["argv"][:6] for c in fake_slurm.calls("srun")] == [
-        ["--overlap", f"--jobid={JOB}", "apptainer", "instance", "exec",
-         f"scitex-{owner}"]
+    assert [c["argv"][:5] for c in fake_slurm.calls("srun")] == [
+        ["--overlap", f"--jobid={JOB}", "apptainer", "exec",
+         f"instance://scitex-{owner}"]
     ]  # fmt: skip
 
 
 def test_the_runner_refuses_to_run_without_a_workspace_job(base):
     # Arrange
     tmp_path, _images = base
-    # Act / Assert
-    with pytest.raises(ValueError, match="only in its owner's Workspace"):
+    # Act
+    try:
         run_in_user_allocation("ana", ["true"], tmp_path, job_id="")
+        refusal = ""
+    except ValueError as exc:
+        refusal = str(exc)
+    # Assert
+    assert "only in its owner's Workspace" in refusal
