@@ -88,6 +88,7 @@ def _build_system_prompt(
     tools_listed: bool = False,
     skill_namespaces: list[str] | None = None,
     skill_compact: bool = False,
+    clearance: str = "internal",
 ) -> str:
     """Build system prompt with skill-aware context injection.
 
@@ -97,7 +98,8 @@ def _build_system_prompt(
     patterns, and MCP tool groups — matching the depth that terminal agents
     receive via SKILL.md. *skill_namespaces* are those of the ``skill_read``
     tool offered this turn (``assistant.skill_reader``); *skill_compact* asks
-    for the compact index (``assistant.skill_budget.small_budget``).
+    for the compact index (``assistant.skill_budget.small_budget``). *clearance*
+    is that of the AI the text goes to: an app leaves out what it may not get.
     """
     from apps.infra.llm_app.assistant.app_prompt import (
         join_texts,
@@ -113,7 +115,9 @@ def _build_system_prompt(
     # An app that provides its own assistant text (manifest
     # "assistant_prompt") gets it instead of the generic guide (sync: the
     # provider may read the DB and project files).
-    own = provider_prompt(context, user, language=language, can_act=can_act)
+    own = provider_prompt(
+        context, user, language=language, can_act=can_act, clearance=clearance
+    )
     if own:
         return join_texts(own, skill)
 

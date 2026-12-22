@@ -12,6 +12,10 @@ carries the key and this module moves into SERI), and
 reads SERI internals (``seri._django._runs`` / ``_article``) when they are
 installed, and degrades to a "could not read" line when they are not.
 
+A survey, data set or interview goes into the text only when the AI may receive
+all of its files (``project_app.services.grades``); else a line says that it was
+left out.
+
 Everything here is synchronous (files); the chat views build the system text
 through ``sync_to_async``.
 """
@@ -21,6 +25,8 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+
+from apps.infra.project_app.services.grades import DEFAULT_GRADE, check
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +62,25 @@ def _ai_hint() -> str:
         return ""
 
 
-def _survey_facts(root: Path) -> str:
+#: In place of what the AI serving the turn may not receive.
+WITHHELD = "この AI が受け取れる資料の範囲を超えるため、内容は渡していません。"
+
+
+def _may_get(root: Path, path: Path, clearance: str) -> bool:
+    """Whether an AI cleared for *clearance* may receive the file or folder."""
+    return check(root, path.relative_to(root).as_posix(), clearance) is None
+
+
+def _may_get_survey(root: Path, run_id: str, clearance: str) -> bool:
+    """Whether the AI may receive a survey run's counts.
+
+    They come from the answer sheets, so both the run and the sheets count.
+    """
+    sources = (root / ".scitex" / "seri" / "runs" / run_id, root / "data" / "surveys")
+    return all(_may_get(root, source, clearance) for source in sources)
+
+
+def _survey_facts(root: Path, clearance: str = DEFAULT_GRADE) -> str:
     try:
         from seri._django import _article, _runs
 
@@ -64,6 +88,8 @@ def _survey_facts(root: Path) -> str:
         run_id = _runs.latest_survey(run_root)
         if not run_id:
             return "アンケート集計: まだ完了した読み取り・確認の実行がありません（「調査票から」タブで実行できます）。"
+        if not _may_get_survey(root, run_id, clearance):
+            return "アンケート集計: " + WITHHELD
         output, _name, _files = _runs.completed(run_id, run_root=run_root)
         return (
             "アンケート集計（最新の実行、人が確認した後＝確認後の件数）:\n"
@@ -84,12 +110,15 @@ def _first_heading(readme: Path) -> str:
     return ""
 
 
-def _public_data(root: Path) -> str:
+def _public_data(root: Path, clearance: str = DEFAULT_GRADE) -> str:
     base = root / "data" / "public-data"
     if not base.is_dir():
         return "公開データ: まだありません。"
     parts = []
     for entry in sorted(p for p in base.iterdir() if p.is_dir()):
+        if not _may_get(root, entry, clearance):
+            parts.append("公開データ: " + WITHHELD)
+            continue
         title = _first_heading(entry / "README.md") or entry.name
         lines = [f"公開データ「{title}」:"]
         for csv_path in sorted(entry.glob("*.csv"))[:2]:
@@ -118,12 +147,15 @@ def _transcript_excerpt(transcript: Path) -> str:
     return "".join(texts)[:MAX_TRANSCRIPT_CHARS]
 
 
-def _interviews(root: Path) -> str:
+def _interviews(root: Path, clearance: str = DEFAULT_GRADE) -> str:
     base = root / "data" / "interviews"
     if not base.is_dir():
         return "取材: まだありません。"
     parts = []
     for entry in sorted(p for p in base.iterdir() if p.is_dir()):
+        if not _may_get(root, entry, clearance):
+            parts.append("取材: " + WITHHELD)
+            continue
         title = _first_heading(entry / "README.md") or entry.name
         lines = [f"取材「{title}」（フォルダ {entry.name}）"]
         excerpt = _transcript_excerpt(entry / "transcript.json")
@@ -137,10 +169,10 @@ def _interviews(root: Path) -> str:
 
 def assistant_prompt(request) -> str:
     """SERI's system text for an ``AppPromptRequest`` (sync: reads files)."""
-    return seri_prompt(request.project_root)
+    return seri_prompt(request.project_root, request.clearance)
 
 
-def seri_prompt(root: Path | None) -> str:
+def seri_prompt(root: Path | None, clearance: str = DEFAULT_GRADE) -> str:
     """The SERI panel system text for the selected project's root, if any."""
     lines = [SERI_SKILL_JA]
     hint = _ai_hint()
@@ -155,9 +187,9 @@ def seri_prompt(root: Path | None) -> str:
         lines.append(
             "=== このプロジェクトの検証済みデータ（これ以外の数値は使わない） ==="
         )
-        lines.append(_survey_facts(root))
-        lines.append(_public_data(root))
-        lines.append(_interviews(root))
+        lines.append(_survey_facts(root, clearance))
+        lines.append(_public_data(root, clearance))
+        lines.append(_interviews(root, clearance))
         lines.append("=== ここまで ===")
     prompt = "\n\n".join(lines)[:MAX_SERI_CHARS]
     logger.info("SERI panel system text: project=%s", "yes" if root else "no")

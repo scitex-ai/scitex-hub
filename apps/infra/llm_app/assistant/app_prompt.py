@@ -10,6 +10,10 @@ and uses the text it returns instead of the generic page guide. A provider
 returns ``""`` to let the generic guide apply. The Hub names no app here: the
 app is found from the page path through the workspace registry.
 
+The text goes to the AI serving the turn. A provider that quotes project files
+asks ``project_app.services.grades.check`` with the request's ``clearance``
+first, and leaves out what that AI may not receive.
+
 A provider that cannot be imported, raises, or returns something that is not
 a string is logged with its traceback and the generic guide is used, so one
 app's bug never takes the assistant down on its page.
@@ -39,6 +43,7 @@ class AppPromptRequest:
 
     ``project_root`` is the selected project's directory when the asking user
     owns it, else ``None``. ``context`` is the page context the browser sent.
+    ``clearance`` is the highest material grade the AI may receive.
     """
 
     user: Any
@@ -47,6 +52,7 @@ class AppPromptRequest:
     language: str | None
     can_act: bool
     context: dict = field(default_factory=dict)
+    clearance: str = "internal"
 
 
 def page_path(context: dict) -> str:
@@ -150,6 +156,7 @@ def provider_prompt(
     language: str | None = None,
     can_act: bool = True,
     resolve_root: Callable[[dict, Any], Path | None] | None = None,
+    clearance: str = "internal",
 ) -> str:
     """The text of the app's ``assistant_prompt`` provider; ``""`` without one."""
     resolve_root = resolve_root or owned_project_root
@@ -167,6 +174,7 @@ def provider_prompt(
                 language=language,
                 can_act=can_act,
                 context=context,
+                clearance=clearance,
             )
         )
     except Exception:

@@ -75,6 +75,7 @@ async def _chat_messages(
         skill_namespaces=reader_namespaces(actions),
         # A small budget (Groq's 8,000 TPM): the compact index.
         skill_compact=small_budget(entry),
+        **({"clearance": entry.clearance} if entry is not None else {}),
     )
     if can_act:
         system_prompt = await _inject_project_root(
