@@ -22,6 +22,7 @@ from scitex_sdk.host import StoreAccess
 
 from apps.infra.project_app.services.first_project_samples import (
     SAMPLE_RELPATHS,
+    first_project_run_step,
     record_first_project_run,
     seed_first_project_samples,
 )
@@ -223,4 +224,45 @@ def test_sample_claim_graph_reaches_the_sample_data(recorded_project):
     assert ("input", "data/sample.csv") in labels
 
 
-# EOF
+
+
+class NotedStore:
+    """A host store that has none for anybody, and notes who asked."""
+
+    def __init__(self):
+        self.asked = []
+
+    def store_access(self, project_id, request):
+        from scitex_sdk.host import CapabilityUnavailable
+
+        self.asked.append((project_id, request.user.username))
+        raise CapabilityUnavailable("no store")
+
+
+@pytest.fixture(name="deferred_run")
+def _deferred_run(db, django_user_model, tmp_path):
+    """``(the store, the step)`` as the creation view gets them."""
+    user = django_user_model.objects.create_user(OWNER)
+    request = RequestFactory().get("/new/")
+    request.user = user
+    store = NotedStore()
+    with override_settings(SCITEX_APP_MODE="hub", SCITEX_PROJECT_STORE=store):
+        yield store, first_project_run_step(request, _project(), tmp_path / "gone")
+
+
+def test_the_user_does_not_wait_for_the_project_store(deferred_run):
+    # Arrange
+    store, _step = deferred_run
+    # Act
+    asked = store.asked
+    # Assert
+    assert asked == []
+
+
+def test_the_background_step_opens_the_store_as_the_user(deferred_run):
+    # Arrange
+    store, step = deferred_run
+    # Act
+    step()
+    # Assert
+    assert store.asked == [(f"{OWNER}/{SLUG}", OWNER)]
