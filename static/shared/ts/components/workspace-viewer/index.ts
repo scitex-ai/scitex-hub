@@ -329,11 +329,17 @@ export class WorkspaceViewer {
       );
       return;
     }
+    // Each drawing gets a box of its own: one that a later drawing superseded
+    // (a new tab draws, and so does openFile) only writes into a box that is
+    // no longer on the page, neither its result nor its error.
+    const box = document.createElement("div");
+    box.style.height = "100%";
+    this.mediaContainer.replaceChildren(box);
     try {
-      await viewer.render(this.mediaContainer, filePath, this.projectId);
+      await viewer.render(box, filePath, this.projectId);
     } catch (err) {
       console.error("[WorkspaceViewer] Viewer render error:", err);
-      this.mediaContainer.replaceChildren(
+      box.replaceChildren(
         createViewerPlaceholder(
           "Error rendering file: ",
           err instanceof Error ? err.message : String(err),
