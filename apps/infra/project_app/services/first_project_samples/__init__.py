@@ -142,11 +142,21 @@ def record_first_project_run(request, project, project_path) -> bool:
 def first_project_run_step(request, project, project_path):
     """The starter run as a step that needs no request, for after the response.
 
-    The project's store is resolved now, from this request's user; the run
-    itself (seconds) can then happen in the background.
+    The step acts as this request's user and opens the project's store itself:
+    creating the store of a new project took 9.5 s on dev (2026-12-22), and the
+    next page needs none of it.
     """
-    access = _project_store(request, project)
-    return lambda: run_first_project_starter(access, project_path)
+    from django.contrib.auth import get_user_model
+    from django.http import HttpRequest
+
+    user_id = request.user.pk
+
+    def step():
+        later = HttpRequest()
+        later.user = get_user_model().objects.get(pk=user_id)
+        return run_first_project_starter(_project_store(later, project), project_path)
+
+    return step
 
 
 def run_first_project_starter(access, project_path) -> bool:
