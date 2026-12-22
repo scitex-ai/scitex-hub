@@ -12309,6 +12309,10 @@ msgid "Nothing was changed in this reply."
 msgstr "この返事では、何も変更していません。"
 
 #: apps/infra/llm_app/assistant/reply_check.py
+msgid "The version named here is not in the results of this reply."
+msgstr "ここに書かれた版の番号は、この返事の操作の結果にありません。"
+
+#: apps/infra/llm_app/assistant/reply_check.py
 msgid "The AI wrote no reply. The steps shown here were run."
 msgstr "AI から返事の文がありませんでした。ここに表示されている操作は実行済みです。"
 

@@ -48,13 +48,17 @@ from .reply_check import (
     NO_TOOL_CLAIM,
     NO_CHANGE_MADE,
     NO_TOOL_EDIT,
+    UNKNOWN_VERSION,
     not_japanese,
     claims_done,
     claims_edit,
     empty_reply_line,
     is_japanese,
     no_tool_called_line,
+    new_versions,
     nothing_changed_line,
+    unknown_version_line,
+    versions_in,
 )
 from .skill_budget import is_read
 
@@ -207,6 +211,14 @@ class FinishGate:
         self.rewrite_asked = False
         self.figure_tools = [a.name for a in actions if a.package in FIGURE_GROUPS]
         self.called = called
+        #: The versions the model was told of: by the system text, the user and
+        #: this turn's results, not by its own earlier answers.
+        self.versions = versions_in(
+            json.dumps(
+                [m.get("content") for m in messages if m.get("role") != "assistant"],
+                ensure_ascii=False,
+            )
+        )
         #: Whether a step that may change something succeeded.
         self.changed = called
         self.figure_made = False
@@ -224,6 +236,9 @@ class FinishGate:
         # "done" claim (skill_budget.py).
         if not is_read(action):
             self.called = True
+        if result is not None:
+            data = json.dumps(result.data, ensure_ascii=False, default=str)
+            self.versions.update(int(n) for n in re.findall(r"\d{1,6}", data))
         if self.japanese and result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
             self.given.update(not_japanese(data))
@@ -263,12 +278,15 @@ class FinishGate:
         if not text.strip():
             return [EMPTY_REPLY]
         failed = []
-        if not self.called and claims_done(text):
+        unknown = new_versions(text) - self.versions
+        if not self.called and (claims_done(text) or unknown):
             failed.append(NO_TOOL_CLAIM)
         elif not self.called and claims_edit(text):
             failed.append(NO_TOOL_EDIT)
         elif self.called and not self.changed and claims_edit(text):
             failed.append(NO_CHANGE_MADE)
+        elif self.called and unknown:
+            failed.append(UNKNOWN_VERSION)
         if self.figure_request and not self.figure_made:
             failed.append(NO_FIGURE)
         if self.findings:
@@ -284,7 +302,7 @@ class FinishGate:
 
     def may_refuse(self, unmet: list[str]) -> bool:
         asked = {FIGURE_WARNINGS} if self.warnings_asked else set()
-        asked |= {NO_TOOL_EDIT, NO_CHANGE_MADE} if self.edit_asked else set()
+        asked |= {NO_TOOL_EDIT, NO_CHANGE_MADE, UNKNOWN_VERSION} if self.edit_asked else set()
         if set(unmet) <= asked:
             return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
@@ -318,6 +336,12 @@ class FinishGate:
                 "your reply says something was edited or written, but no step of "
                 "this answer changed anything: your tools only read, or failed. "
                 "Do it now with the tool, or say what failed and why"
+            )
+        if UNKNOWN_VERSION in unmet:
+            self.edit_asked = True
+            reasons.append(
+                "your reply names a new version that no tool returned in this "
+                "answer. Name only the version a result shows"
             )
         if NO_FIGURE in unmet:
             tools = ", ".join(self.figure_tools) or "none is offered"
@@ -380,6 +404,8 @@ class FinishGate:
             lines.insert(0, no_tool_called_line(language))
         if NO_CHANGE_MADE in unmet:
             lines.insert(0, nothing_changed_line(language))
+        if UNKNOWN_VERSION in unmet:
+            lines.insert(0, unknown_version_line(language))
         with translation.override(language or translation.get_language()):
             if NO_FIGURE in unmet:
                 lines.append(_(_NO_FIGURE_LINE))

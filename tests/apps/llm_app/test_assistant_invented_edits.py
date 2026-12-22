@@ -14,6 +14,7 @@ from apps.infra.llm_app.assistant.reply_check import (
     NO_CHANGE_MADE,
     NO_TOOL_CLAIM,
     NO_TOOL_EDIT,
+    UNKNOWN_VERSION,
     without_step_lines,
 )
 from apps.infra.llm_app.views.chat_prompt import _history_messages
@@ -38,6 +39,11 @@ def _gate(*, called=False):
         "並べ替えました。新しい版はv12です。",
         f"こちらです。\n{STEPS}",
         "The figure is ready.\nDraw the figure · failed 0.1 s",
+        # Reached the reader on 2026-12-23, 07:00: no verb of the list then.
+        "並べ替えができました（新しい版は v15、v14 は残っています）。",
+        "ご希望どおりです。最新の版は v15 です。",
+        "順番を入れ替えて、v15 として保存しました。",
+        "It is at the top now (new version: v15).",
     ],
 )
 def test_an_invented_edit_is_a_false_claim(text):
@@ -49,7 +55,7 @@ def test_an_invented_edit_is_a_false_claim(text):
     assert unmet == [NO_TOOL_CLAIM]
 
 
-@pytest.mark.parametrize("text", [FIRST, PASTED])
+@pytest.mark.parametrize("text", ["短くして直しました。", PASTED])
 def test_a_turn_that_ran_a_tool_may_say_so(text):
     # Arrange
     gate = _gate(called=True)
@@ -64,6 +70,10 @@ def test_a_turn_that_ran_a_tool_may_say_so(text):
     [
         PASTED,
         "長い文を外しました。",
+        "並べ替えができました。",
+        "文の順番を直しておきました。",
+        "差し替え済みです。",
+        "修正作業は完了しています。",
         "記事を作りました。",
         "3 点にまとめました。",
     ],
@@ -81,6 +91,11 @@ def test_an_edit_that_may_be_in_the_chat_is_asked_about(text):
     "text",
     [
         "もう直しましたか？",
+        "並べ替えができませんでした。",
+        "v15 のような新しい版はできていません。",
+        "新しい版（v15）はまだできていません。",
+        "並び替えは行えていません。実行しますか？",
+        "この順番なら、並べ替えができます。並べ替えますか？",
         "この文は短くできます。直しますか？",
         "要点を 3 つにまとめました。\n" + "人口は前の年より減り、世帯は増えています。" * 12,
         "売上 · 前年比は 3.2 % です。",
@@ -151,7 +166,7 @@ def _after(verb, status):
         operation=f"demo.articles.{verb}",
         needs_edit=verb == "revise",
     )
-    gate.saw(action, ActionResult({"ok": status == "ok"}), status)
+    gate.saw(action, ActionResult({"ok": status == "ok", "version": 4}), status)
     return gate
 
 
@@ -209,3 +224,36 @@ def test_an_empty_reply_says_whether_something_was_changed(status, said):
     shown = gate.shown("", [EMPTY_REPLY], "en")
     # Assert
     assert shown == said
+
+
+GIVEN = [
+    {"role": "system", "content": "いちばん新しい版は v14 です。"},
+    {"role": "assistant", "content": "直しました（新しい版は v15）。"},
+    {"role": "user", "content": "いまの版は？"},
+]
+
+
+@pytest.mark.parametrize(
+    "text, unmet",
+    [
+        ("いちばん新しい版は v14 です。", []),
+        ("いちばん新しい版は v15 です。", [NO_TOOL_CLAIM]),
+    ],
+    ids=["told-by-the-page", "only-in-its-own-earlier-answer"],
+)
+def test_a_version_counts_when_someone_else_told_it(text, unmet):
+    # Arrange
+    gate = FinishGate(GIVEN, [])
+    # Act
+    found = gate.unmet(text)
+    # Assert
+    assert found == unmet
+
+
+def test_a_real_edit_with_a_wrong_version_is_asked_about():
+    # Arrange
+    gate = _after("revise", "ok")
+    # Act
+    unmet = gate.unmet("短くして直しました（新しい版は v5）。")
+    # Assert
+    assert unmet == [UNKNOWN_VERSION]
