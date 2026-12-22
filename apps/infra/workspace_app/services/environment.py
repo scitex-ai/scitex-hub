@@ -17,6 +17,7 @@ import json
 import logging
 import socket
 import struct
+import time
 from pathlib import Path
 
 from django.utils.translation import gettext as _
@@ -94,6 +95,13 @@ def status(user, socket_path: str = "") -> dict:
         logger.warning("Workspace start failed in the background: %s", reason)
         answer["failed"] = True
         answer["reason"] = reason
+    if "idle_seconds" in answer:  # the broker counts its terminals only
+        from apps.workspace.console_app.services.workspace_activity import (
+            last_activity,
+        )
+
+        since_run = int(max(0.0, time.time() - last_activity(user.username)))
+        answer["idle_seconds"] = min(answer["idle_seconds"], since_run)
     answer.pop("status", None)
     return answer
 

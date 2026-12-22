@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
+from apps.workspace.console_app.services.job_temp import pycache_exec_flags
 from apps.workspace.console_app.services.user_process_env import user_process_env
 
 logger = logging.getLogger(__name__)
@@ -264,8 +265,11 @@ def run_in_user_allocation(
         container_path: The project's image (checked against the
             Workspace's by ``ensure_workspace``; not used to run).
     """
+    from .workspace_activity import tool_run
+
     cmd = allocation_cmd(username, inner_cmd, project_dir, job_id)
-    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
+    with tool_run(job_id, timeout=timeout):  # activity for its idle stop
+        return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
 
 def allocation_cmd(
@@ -297,6 +301,7 @@ def allocation_cmd(
             f"--jobid={job_id}",
             "apptainer",
             "exec",
+            *pycache_exec_flags(),
             f"instance://{instance}",
             *inner_cmd,
         ],

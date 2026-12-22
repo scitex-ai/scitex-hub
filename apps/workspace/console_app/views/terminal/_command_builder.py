@@ -23,10 +23,12 @@ from scitex_container.apptainer import (
 )
 
 from apps.workspace.console_app.services.compute_user import (
-    SCRATCH_CONTAINER_PATH,
     as_compute_user,
     with_sbatch_identity,
-    wrap_script_with_scratch,
+)
+from apps.workspace.console_app.services.job_temp import (
+    job_dir_mounts,
+    with_job_temp,
 )
 from apps.workspace.console_app.services.slurm.tags import SlurmTags, with_slurm_tags
 
@@ -120,7 +122,9 @@ def build_instance_start_script_cmd(
 
     Prepends a stale-instance cleanup step so that leftover instances
     from cancelled jobs or restarts don't block new allocations. With
-    ``scratch_dir``, a private per-job directory is bound at ``/scratch``.
+    ``scratch_dir``, folders of that private per-job directory are bound at
+    ``/scratch``, ``/tmp`` and ``/var/tmp``, and compiled Python is cached in
+    the user's home (``services/job_temp``).
     With ``projects_dir`` (the Hub's folder of the user's projects, when the
     home is the private compute home), it is bound read-write at
     ``/home/<user>/proj``, so every own project is the Hub's own folder.
@@ -137,13 +141,7 @@ def build_instance_start_script_cmd(
             }
         )
     if scratch_dir is not None:
-        host_mounts.append(
-            {
-                "host_path": str(scratch_dir),
-                "container_path": SCRATCH_CONTAINER_PATH,
-                "mode": "rw",
-            }
-        )
+        host_mounts += job_dir_mounts(scratch_dir)
     script = build_instance_start_script(
         container_path=container_path,
         username=username,
@@ -156,7 +154,14 @@ def build_instance_start_script_cmd(
         texlive_prefix=HOST_TEXLIVE_PREFIX,
     )
     if scratch_dir is not None:
-        script = wrap_script_with_scratch(script, scratch_dir)
+        script = with_job_temp(
+            script,
+            scratch_dir,
+            home=host_user_dir,
+            username=username,
+            container_path=container_path,
+            instance_name=instance_name,
+        )
 
     # Inject stale-instance cleanup before "apptainer instance start"
     instance_quoted = shlex.quote(instance_name)

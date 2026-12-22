@@ -17,7 +17,7 @@ on 2026-12-22. Code identifiers (`workspace_app`, `UserWorkspace`, `stop_allocat
 |---|---|---|
 | Start | `POST start/` (project picker) | broker `env_start`: the allocation boots in the background; the page polls `api/status/` |
 | Run | the project terminal; programs: `compute.jobs.create` (`POST /api/v1/compute/jobs`) | terminal shells attach to the allocation; a compute job is a separate isolated batch job, metered per job |
-| Idle pause | automatic | the broker's IdleReaper stops it after `SCITEX_HUB_INTERACTIVE_IDLE_STOP_MINUTES` (default 30) without activity, also when no terminal is open |
+| Idle pause | automatic | the broker's IdleReaper stops it after `SCITEX_HUB_INTERACTIVE_IDLE_STOP_MINUTES` (default 30) without activity, also when no terminal is open. Terminal input and output count, and so do the Hub's own runs in it (AI pane tools, a compile), stamped on the allocation's `WorkloadSession.tool_active_at` while they go on (`console_app/services/workspace_activity.py`) |
 | Resume | `POST start/` | a fresh allocation; files are kept |
 | Stop | `POST stop/` | broker `env_stop`: the job is cancelled, including a job the broker lost track of |
 | Delete | `POST delete/` | stop, release every job of the user, and drop the `UserWorkspace` record; project files are kept |

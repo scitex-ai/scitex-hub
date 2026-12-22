@@ -36,7 +36,6 @@ COMPUTE_NODES = [
     if n.strip()
 ]
 COMPUTE_SLURM_ACCOUNT = os.environ.get("SCITEX_HUB_COMPUTE_SLURM_ACCOUNT", "scitex")
-SCRATCH_CONTAINER_PATH = "/scratch"
 
 # useradd's default NAME_REGEX; anything else would need --badname on the nodes.
 _POSIX_USERNAME = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
@@ -147,13 +146,6 @@ def foreign_user_data_binds(
         return own is None or not is_within(src, Path(own))
 
     return [src for src in instance_bind_sources(script) if foreign(src)]
-
-
-def wrap_script_with_scratch(script: str, scratch_dir: Path) -> str:
-    """Create the per-job scratch before the instance starts; remove it on exit."""
-    q = shlex.quote(str(scratch_dir))
-    setup = f"mkdir -m 700 {q}\ntrap 'rm -rf -- {q}' EXIT\ntrap 'exit 143' TERM INT\n"
-    return script.replace("set -e\n", "set -e\n" + setup, 1)
 
 
 def wrap_script_with_dirs(
