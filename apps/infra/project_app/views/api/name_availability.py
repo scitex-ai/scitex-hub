@@ -16,6 +16,7 @@ import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from ...models import Project
@@ -41,11 +42,22 @@ def api_check_name_availability(request):
     project_type = request.GET.get("project_type", "local").strip()
 
     if not name:
-        return JsonResponse({"available": False, "message": "Project name is required"})
+        return JsonResponse(
+            {"available": False, "message": _("Project name is required")}
+        )
 
     valid, error = Project.validate_repository_name(name)
     if not valid:
-        return JsonResponse({"available": False, "message": error})
+        from scitex_hub.project._naming import RESERVED_NAMES
+
+        # The shared CLI validator is independent of Django. Its fixed
+        # messages are catalog keys, except for the name in a reserved URL.
+        message = (
+            _("'%(name)s' is reserved. Choose another project name.") % {"name": name}
+            if name.lower() in RESERVED_NAMES
+            else _(error)
+        )
+        return JsonResponse({"available": False, "message": message})
 
     # Check 1: Django database (name must be unique per user)
     exists_in_django = Project.objects.filter(name=name, owner=request.user).exists()
@@ -53,7 +65,8 @@ def api_check_name_availability(request):
         return JsonResponse(
             {
                 "available": False,
-                "message": f'You already have a project named "{name}"',
+                "message": _('You already have a project named "%(name)s"')
+                % {"name": name},
             }
         )
 
@@ -64,6 +77,7 @@ def api_check_name_availability(request):
 
         slug = slugify(name)
 
+        unchecked = False
         try:
             from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
 
@@ -77,18 +91,19 @@ def api_check_name_availability(request):
                     return JsonResponse(
                         {
                             "available": False,
-                            "message": f'Repository "{name}" already exists in Gitea. If this is an old project, please contact support to clean it up.',
+                            "message": _(
+                                'Repository "%(name)s" already exists in Gitea. If this is an old project, please contact support to clean it up.'
+                            )
+                            % {"name": name},
                         }
                     )
             except GiteaAPIError as e:
-                if e.status_code == 404 or "404" in str(e):
-                    pass  # Continue, name is available
-                else:
+                if e.status_code != 404:
                     logger.warning(f"Gitea check failed for {name}: {e}")
-                    pass  # Continue, assume available
+                    unchecked = True
         except Exception as e:
             logger.warning(f"Gitea availability check failed: {e}")
-            pass  # Continue, assume available
+            unchecked = True
 
         # Check 3: the working tree. A folder no project owns -- what a failed
         # creation used to leave -- does not block the name: creating moves it
@@ -96,19 +111,25 @@ def api_check_name_availability(request):
         # Say so, rather than call the name simply free (hub#1274).
         from ...services.project_creation import find_leftover
 
-        if find_leftover(request.user, slug) is not None:
-            return JsonResponse(
-                {
-                    "available": True,
-                    "leftover": True,
-                    "message": (
-                        f'"{name}" is available. Files left by an earlier '
-                        "unfinished attempt will be moved aside when you create it."
-                    ),
-                }
-            )
+        leftover = find_leftover(request.user, slug) is not None
+        if unchecked or leftover:
+            result = {"available": True}
+            message = _('"%(name)s" is available') % {"name": name}
+            if unchecked:
+                result["unchecked"] = True
+                message = _(
+                    "Could not verify this name. It will be checked when you create the project."
+                )
+            if leftover:
+                result["leftover"] = True
+                message += " " + _(
+                    "Files left by an earlier unfinished attempt will be moved aside when you create it."
+                )
+            return JsonResponse({**result, "message": message})
 
-    return JsonResponse({"available": True, "message": f'"{name}" is available'})
+    return JsonResponse(
+        {"available": True, "message": _('"%(name)s" is available') % {"name": name}}
+    )
 
 
 # EOF

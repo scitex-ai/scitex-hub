@@ -124,3 +124,103 @@ describe("create project submit feedback", () => {
     ).toBe(true);
   });
 });
+
+describe("project name feedback", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    renderForm();
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  it("keeps remote creation disabled when the name passes but credentials are missing", async () => {
+    const form = document.querySelector("form")!;
+    form.dataset.missingCredentials = "true";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      Response.json({ available: true, message: "Available" }),
+    ));
+    await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+    await vi.advanceTimersByTimeAsync(510);
+    expect(document.querySelector("button")!.disabled).toBe(true);
+    expect(submit(form).defaultPrevented).toBe(true);
+  });
+
+  it.each([" trial", "trial ", "   ", "_trial", "trial_", "trial.", "trial-"])(
+    "skips availability until the form accepts %j",
+    async (value) => {
+      const input = document.querySelector<HTMLInputElement>("#name")!;
+      input.pattern = String.raw`[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?`;
+      const fetch = vi.fn().mockResolvedValue(
+        Response.json({ available: true, message: "Available" }),
+      );
+      vi.stubGlobal("fetch", fetch);
+      await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+      input.removeAttribute("readonly");
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+      await vi.advanceTimersByTimeAsync(510);
+      expect(input.validity.patternMismatch).toBe(true);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(document.querySelector("button")!.disabled).toBe(true);
+      input.value = "trial_1.0";
+      input.dispatchEvent(new Event("input"));
+      await vi.advanceTimersByTimeAsync(510);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(input.hasAttribute("aria-invalid")).toBe(false);
+      expect(document.querySelector("button")!.disabled).toBe(false);
+    },
+  );
+
+  it.each(["offline", "server", "partial"])("shows a warning for %s checks", async (mode) => {
+    const message = document.querySelector<HTMLElement>("#availability-message")!;
+    message.dataset.unchecked = "未確認";
+    const fetch = vi.fn();
+    if (mode === "offline") fetch.mockRejectedValue(new Error("offline"));
+    else if (mode === "server") fetch.mockResolvedValue(Response.json({}, { status: 503 }));
+    else fetch.mockResolvedValue(Response.json({
+      available: true, unchecked: true, message: "未確認。残ったファイルを移動します。",
+    }));
+    vi.stubGlobal("fetch", fetch);
+    await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+    await vi.advanceTimersByTimeAsync(510);
+    expect(message.dataset.state).toBe("warning");
+    expect(message.textContent).toContain("未確認");
+    if (mode === "partial") expect(message.textContent).toContain("ファイル");
+    expect(document.querySelector("button")!.disabled).toBe(false);
+    expect(document.querySelector("#name")!.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it.each(["available", "offline"])("ignores an older %s result after a rejection", async (result) => {
+    let finish!: (value: Response) => void;
+    let fail!: (error: Error) => void;
+    const first = new Promise<Response>((resolve, reject) => {
+      finish = resolve;
+      fail = reject;
+    });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(first)
+      .mockResolvedValueOnce(Response.json({ available: false, message: "Taken" })));
+    await import("../../../../apps/infra/project_app/static/project_app/ts/projects/create");
+    await vi.advanceTimersByTimeAsync(510);
+    const input = document.querySelector<HTMLInputElement>("#name")!;
+    const button = document.querySelector<HTMLButtonElement>("#create-submit-btn")!;
+    input.value = "second-study";
+    input.dispatchEvent(new Event("input"));
+    await vi.advanceTimersByTimeAsync(510);
+    if (result === "offline") fail(new Error("offline"));
+    else finish(Response.json({ available: true, message: "Available" }));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(button.disabled).toBe(true);
+    expect(document.querySelector("#availability-message")!.textContent?.trim()).toBe("Taken");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    input.value = "";
+    input.dispatchEvent(new Event("input"));
+    expect(input.hasAttribute("aria-invalid")).toBe(false);
+    expect(document.querySelector("#availability-message")!.textContent).toBe("");
+  });
+});

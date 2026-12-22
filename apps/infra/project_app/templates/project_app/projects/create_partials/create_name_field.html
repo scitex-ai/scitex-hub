@@ -15,10 +15,17 @@
            spellcheck="false"
            data-form-type="other"
            data-lpignore="true"
-           role="presentation" />
-    <div id="name-availability" style="margin-top: 0.5rem; display: none">
-        <span id="availability-icon"></span>
-        <span id="availability-message"></span>
+           aria-describedby="project-name-help availability-message" />
+    <div role="status" aria-atomic="true">
+        <div id="name-availability" hidden>
+            <span id="availability-icon" aria-hidden="true"></span>
+            <span id="availability-message"
+                  data-checking="{% trans 'Checking availability...' %}"
+                  data-unchecked="{% trans 'Could not verify this name. It will be checked when you create the project.' %}"
+                  data-spaces="{% trans 'Remove spaces or use hyphens instead.' %}"
+                  data-format="{% trans 'Use a name like sleep-study or study_1.' %}"
+                  data-suffix="{% trans 'App names must end with _app or -app.' %}"></span>
+        </div>
     </div>
-    <div class="help-text">{% trans "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number." %}</div>
+    <div id="project-name-help" class="help-text">{% trans "Use letters, numbers, hyphens, underscores or periods. Start and end with a letter or number." %}</div>
 </div>
