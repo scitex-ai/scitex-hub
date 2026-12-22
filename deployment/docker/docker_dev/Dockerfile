@@ -302,6 +302,11 @@ RUN python -m playwright install chromium
 # Copy application code
 COPY . .
 
+# The git of the web and worker processes: settings and hooks of a user's
+# project never start a program (deployment/docker/common/git/git).
+COPY deployment/docker/common/git /opt/scitex-git
+RUN sh /opt/scitex-git/install.sh && [ "$(command -v git)" = /usr/local/bin/git ] && git --version
+
 # Copy dev-specific entrypoint and helper scripts
 COPY deployment/docker/docker_dev/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && \
