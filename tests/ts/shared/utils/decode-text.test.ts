@@ -37,6 +37,29 @@ describe("a file's text in its own encoding", () => {
   });
 });
 
+describe("bytes that are valid in both encodings", () => {
+  it.each([
+    ["half-width katakana in Shift_JIS", "b1b2b3b42c310ab6b7b8b92c32"],
+    ["kanji alone in EUC-JP", "c0c5b2acb8a9"],
+  ])("are not guessed: %s", (_name, hex) => {
+    // Arrange
+    const file = bytes(hex);
+    // Act
+    const { encoding } = decodeText(file);
+    // Assert
+    expect(encoding).toBeNull();
+  });
+
+  it("are EUC-JP when they read as a sentence with kana", () => {
+    // Arrange
+    const file = bytes("c0c5b2acb8a9a4cebfcdb8fd");
+    // Act
+    const { text } = decodeText(file);
+    // Assert
+    expect(text).toBe("静岡県の人口");
+  });
+});
+
 describe("the note over a file", () => {
   it("names an encoding other than UTF-8, once", () => {
     // Arrange

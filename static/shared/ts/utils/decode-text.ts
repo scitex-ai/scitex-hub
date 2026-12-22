@@ -5,7 +5,8 @@
  * everything as UTF-8 and loses all Japanese in such a file. Every try here is
  * strict. EUC-JP comes before Shift_JIS, because Shift_JIS accepts most EUC-JP
  * text as half-width katakana. A few single accented letters (Latin-1) can also
- * pass as Japanese, so the result must look like Japanese.
+ * pass as Japanese, so the result must look like Japanese. Kanji without any
+ * kana that Shift_JIS reads as half-width katakana may be either: not guessed.
  */
 
 export interface DecodedText {
@@ -16,6 +17,9 @@ export interface DecodedText {
 
 /** Kana, or two full-width characters in a row. */
 const JAPANESE = /[\u3041-\u30FA]|[\u3000-\u30FF\u4E00-\u9FFF\uFF01-\uFF60]{2}/;
+
+const KANA = /[\u3041-\u30FA]/;
+const HALF_WIDTH_ONLY = /^[\u0000-\u007F\uFF61-\uFF9F]*$/;
 
 function strictly(bytes: ArrayBuffer | Uint8Array, label: string): string | null {
   try {
@@ -28,9 +32,18 @@ function strictly(bytes: ArrayBuffer | Uint8Array, label: string): string | null
 export function decodeText(bytes: ArrayBuffer | Uint8Array): DecodedText {
   const utf8 = strictly(bytes, "utf-8");
   if (utf8 !== null) return { text: utf8, encoding: "UTF-8" };
-  for (const encoding of ["EUC-JP", "Shift_JIS"] as const) {
-    const text = strictly(bytes, encoding.toLowerCase());
-    if (text !== null && JAPANESE.test(text)) return { text, encoding };
+  const eucJp = strictly(bytes, "euc-jp");
+  const shiftJis = strictly(bytes, "shift_jis");
+  const either =
+    eucJp !== null &&
+    shiftJis !== null &&
+    !KANA.test(eucJp) &&
+    HALF_WIDTH_ONLY.test(shiftJis);
+  if (!either) {
+    if (eucJp !== null && JAPANESE.test(eucJp))
+      return { text: eucJp, encoding: "EUC-JP" };
+    if (shiftJis !== null && JAPANESE.test(shiftJis))
+      return { text: shiftJis, encoding: "Shift_JIS" };
   }
   return { text: new TextDecoder("utf-8").decode(bytes), encoding: null };
 }
