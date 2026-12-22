@@ -376,22 +376,22 @@ export class TableData {
     /**
      * Export current data to CSV string
      */
-    public exportToCSV(): string {
+    public exportToCSV(delimiter = ','): string {
         if (!this.currentData) return '';
 
         const lines: string[] = [];
 
         // Header row
-        lines.push(this.currentData.columns.map(csvCell).join(','));
+        lines.push(this.currentData.columns.map((name) => csvCell(name, delimiter)).join(delimiter));
 
         // Data rows
         this.currentData.rows.forEach(row => {
             const values = this.currentData!.columns.map(col => {
                 const value = row[col];
                 if (value === undefined || value === null) return '';
-                return csvCell(value);
+                return csvCell(value, delimiter);
             });
-            lines.push(values.join(','));
+            lines.push(values.join(delimiter));
         });
 
         return lines.join('\n');

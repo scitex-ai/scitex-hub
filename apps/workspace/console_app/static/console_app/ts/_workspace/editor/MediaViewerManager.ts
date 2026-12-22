@@ -4,6 +4,7 @@
  * Coordinates between specialized viewer components
  */
 
+import { fileUrl } from "./viewers/file-url.js";
 import { escapeHtml } from "@/utils/escape-html";
 import type { FileType } from "../core/types";
 import type { DataTableManager } from "@/components/data-table/index.js";
@@ -224,7 +225,7 @@ export class MediaViewerManager {
   private downloadFile(filePath: string): void {
     const projectData = document.getElementById("project-data");
     const projectId = projectData?.dataset.projectId || "";
-    const url = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true&download=true`;
+    const url = fileUrl(filePath, projectId, { raw: "true", download: "true" });
 
     const a = document.createElement("a");
     a.href = url;
@@ -240,7 +241,7 @@ export class MediaViewerManager {
   private openInNewTab(filePath: string): void {
     const projectData = document.getElementById("project-data");
     const projectId = projectData?.dataset.projectId || "";
-    const url = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+    const url = fileUrl(filePath, projectId, { raw: "true" });
     window.open(url, "_blank");
   }
 

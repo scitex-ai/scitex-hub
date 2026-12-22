@@ -11,7 +11,7 @@ export function cellValue(text: string): string | number {
 }
 
 /** A cell or a header as it is written into a CSV file. */
-export function csvCell(value: unknown): string {
+export function csvCell(value: unknown, delimiter = ","): string {
   const text = String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  return /["\r\n]/.test(text) || text.includes(delimiter) ? `"${text.replace(/"/g, '""')}"` : text;
 }

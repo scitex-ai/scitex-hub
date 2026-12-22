@@ -3,6 +3,8 @@
  * Handles image file display with zoom and pan functionality
  */
 
+import { fileUrl } from "./file-url.js";
+
 export class ImageViewer {
   /**
    * Display an image file
@@ -35,7 +37,7 @@ export class ImageViewer {
     } else {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      img.src = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+      img.src = fileUrl(filePath, projectId, { raw: "true" });
     }
 
     img.onerror = () => {

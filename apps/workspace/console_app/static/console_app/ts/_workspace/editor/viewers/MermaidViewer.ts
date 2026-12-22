@@ -3,6 +3,7 @@
  * Renders .mmd / .mermaid files as Mermaid diagrams in the code workspace.
  */
 
+import { fileUrl } from "./file-url.js";
 import { errorText, escapeHtml } from "@/utils/escape-html";
 
 export class MermaidViewer {
@@ -33,7 +34,7 @@ export class MermaidViewer {
       // Fetch raw file text from the console API
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      const url = `/code/api/file-content/${filePath}?project_id=${projectId}`;
+      const url = fileUrl(filePath, projectId);
       const response = await fetch(url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();

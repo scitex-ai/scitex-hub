@@ -3,6 +3,8 @@
  * Handles PDF file display using PDF.js library
  */
 
+import { fileUrl } from "./file-url.js";
+
 export class PdfViewer {
   private pdfContainer: HTMLElement | null = null;
 
@@ -98,7 +100,7 @@ export class PdfViewer {
     } else {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      pdfUrl = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+      pdfUrl = fileUrl(filePath, projectId, { raw: "true" });
     }
 
     try {
