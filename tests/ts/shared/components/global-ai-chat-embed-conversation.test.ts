@@ -18,6 +18,15 @@ import {
   scrollToStart,
   writePageSession,
 } from "@/components/_global-ai-chat/embed-conversation";
+import {
+  appendSubSteps,
+  appendToolTags,
+  markToolStatus,
+} from "@/components/_global-ai-chat/tool-tags";
+import {
+  appendConfirmButton,
+  appendOpenLink,
+} from "@/components/_global-ai-chat/message-actions";
 import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
 import { isSentFromFrame } from "@/components/_site-dock/chat-panel";
 import { capabilityPrompt } from "@/components/chat-welcome";
@@ -128,6 +137,30 @@ describe("agent panel conversation", () => {
       "user:q4",
       "assistant:a4",
       "assistant:different provider",
+    ]);
+  });
+
+  it("sends an answer's own words, not the steps and cards beside them", () => {
+    // Arrange
+    const box = document.createElement("div");
+    const scope = JSON.stringify(["qwen", "demo/seri"]);
+    const el = document.createElement("div");
+    el.className = "stx-shell-ai-msg assistant";
+    el.dataset.historyScope = scope;
+    el.textContent = "The article is shorter now.";
+    box.appendChild(el);
+    appendToolTags(el, ["Edit the article"]);
+    markToolStatus(el, "Edit the article", "ok", 4400, undefined, undefined, "v3");
+    appendSubSteps(el, "Edit the article", [{ label: "write", status: "ok" }]);
+    appendConfirmButton(el, "t", "Publish", "Run it?");
+    appendOpenLink(el, "/a/draft.md", "Draft");
+    const before = el.innerHTML;
+    // Act
+    const turns = collectHistory(box, scope);
+    // Assert
+    expect([turns.map((t) => t.text), el.innerHTML === before]).toEqual([
+      ["The article is shorter now."],
+      true,
     ]);
   });
 

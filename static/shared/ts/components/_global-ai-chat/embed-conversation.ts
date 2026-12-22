@@ -168,6 +168,39 @@ function scopeClearance(scope: string | undefined): string {
   return "";
 }
 
+/** What the pane adds to a bubble: steps, cards, links, buttons. Never sent back. */
+const PANE_PARTS = [
+  ".stx-shell-ai-tools",
+  ".stx-shell-ai-msg-confirm",
+  ".stx-shell-ai-msg-open",
+  ".stx-shell-ai-msg-copy",
+  ".stx-shell-ai-error-retry",
+  ".stx-shell-ai-error-action",
+  ".stx-shell-ai-waiting",
+  ".stx-shell-ai-file-op",
+].join(",");
+
+/**
+ * The words of a message, without what the pane added to its bubble. Sent back
+ * as the AI's own words, step lines ("Edit the article · done 4.4 s") taught it
+ * to write such lines instead of running the step (dev, 2026-12-23).
+ * The parts are taken out for the reading only: ``innerText`` keeps the line
+ * breaks of what is on the page.
+ */
+function ownWords(el: HTMLElement): string {
+  const places = [...el.querySelectorAll<HTMLElement>(PANE_PARTS)].map((part) => {
+    const place = document.createComment("");
+    part.replaceWith(place);
+    return { part, place };
+  });
+  try {
+    return (el.innerText || el.textContent || "").trim();
+  } finally {
+    // Backwards: a part inside another one goes back into it first.
+    for (const { part, place } of places.reverse()) place.replaceWith(part);
+  }
+}
+
 /**
  * The turns sent with a new question: those in the same project as
  * *historyScope*, each with the AI it was exchanged with. The server leaves out
@@ -188,7 +221,7 @@ export function collectHistory(
     .forEach((el) => {
       const scope = parseHistoryScope(el.dataset.historyScope);
       if (!scope || project === undefined || scope[1] !== project) return;
-      const text = (el.innerText || el.textContent || "").trim();
+      const text = ownWords(el);
       if (!text) return;
       const role = el.classList.contains("user") ? "user" : "assistant";
       turns.push({

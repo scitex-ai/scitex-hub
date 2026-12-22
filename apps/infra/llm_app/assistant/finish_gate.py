@@ -45,8 +45,10 @@ from .container_operations import FIGURE_GROUPS
 from .reply_check import (
     FOREIGN_IN_REPLY,
     NO_TOOL_CLAIM,
+    NO_TOOL_EDIT,
     not_japanese,
     claims_done,
+    claims_edit,
     is_japanese,
     no_tool_called_line,
 )
@@ -194,6 +196,7 @@ class FinishGate:
         #: figure path -> FigRecipe's warnings about the figure now there.
         self.warnings: dict[str, list[dict]] = {}
         self.warnings_asked = False
+        self.edit_asked = False
         self.refusals = 0
 
     def saw(self, action, result, status: str) -> None:
@@ -239,6 +242,8 @@ class FinishGate:
         failed = []
         if not self.called and claims_done(text):
             failed.append(NO_TOOL_CLAIM)
+        elif not self.called and claims_edit(text):
+            failed.append(NO_TOOL_EDIT)
         if self.figure_request and not self.figure_made:
             failed.append(NO_FIGURE)
         if self.findings:
@@ -253,7 +258,9 @@ class FinishGate:
         return [c for c in not_japanese(text) if c not in self.given]
 
     def may_refuse(self, unmet: list[str]) -> bool:
-        if self.warnings_asked and set(unmet) == {FIGURE_WARNINGS}:
+        asked = {FIGURE_WARNINGS} if self.warnings_asked else set()
+        asked |= {NO_TOOL_EDIT} if self.edit_asked else set()
+        if set(unmet) <= asked:
             return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
 
@@ -265,6 +272,14 @@ class FinishGate:
             reasons.append(
                 "your reply says something was done, but you called no tool in "
                 "this answer"
+            )
+        if NO_TOOL_EDIT in unmet:
+            self.edit_asked = True
+            reasons.append(
+                "your reply says something was edited or written, but you called "
+                "no tool in this answer. If it is in the project, do it now with "
+                "the tool; if the whole new text stands in your reply, give the "
+                "reply again as it is"
             )
         if NO_FIGURE in unmet:
             tools = ", ".join(self.figure_tools) or "none is offered"
@@ -320,6 +335,9 @@ class FinishGate:
         from django.utils.translation import gettext as _
 
         lines = [no_tool_called_line(language) if NO_TOOL_CLAIM in unmet else text]
+        if NO_TOOL_EDIT in unmet:
+            # First: a reader who sees "I edited it" may stop there.
+            lines.insert(0, no_tool_called_line(language))
         with translation.override(language or translation.get_language()):
             if NO_FIGURE in unmet:
                 lines.append(_(_NO_FIGURE_LINE))
