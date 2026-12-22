@@ -250,6 +250,20 @@ def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Requ
     )
 
 
+def _recheck(entry: AssistantDestination) -> None:
+    """The approval again, before a request is repeated after a wait."""
+    if entry.asked_by is None:
+        return
+    from django.db import connection
+
+    try:
+        allowed = entry.approved_for(entry.asked_by)
+    finally:
+        connection.close()  # this worker thread's own
+    if not allowed:
+        raise TransportError(category="approval_required")
+
+
 def _open(request: Request):
     return build_opener(ProxyHandler({}), _NoRedirect()).open(
         request, timeout=TIMEOUT_SECONDS
@@ -294,6 +308,7 @@ def complete(
             if on_wait is not None:
                 on_wait(retry)
             time.sleep(retry)
+            _recheck(entry)
     try:
         message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
@@ -352,6 +367,11 @@ def stream(
             waited += retry
             yield {"type": "waiting", "seconds": retry}
             time.sleep(retry)
+            try:
+                _recheck(entry)
+            except TransportError as exc:
+                yield {"type": "error", "category": exc.category}
+                return
         except (URLError, OSError):
             yield {"type": "error", "category": "unavailable"}
             return

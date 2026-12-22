@@ -9,6 +9,7 @@
  */
 
 const RECORD = "data-ai-record-notice";
+const DAYS = "data-ai-record-days";
 const ACCESS = "data-ai-access-notice";
 
 function showLine(badge: HTMLElement, marker: string, text?: string): void {
@@ -21,9 +22,33 @@ function showLine(badge: HTMLElement, marker: string, text?: string): void {
   badge.after(line);
 }
 
-/** Show *text* right after the destination badge; no text removes the line. */
-export function showRecordNotice(badge: HTMLElement, text?: string): void {
+/**
+ * Show *text* right after the destination badge; no text removes the line.
+ * ``days``: how long this AI's records, and the messages, are kept.
+ */
+export function showRecordNotice(
+  badge: HTMLElement,
+  text?: string,
+  days?: number,
+): void {
   showLine(badge, RECORD, text);
+  badge.parentElement
+    ?.querySelector(`[${RECORD}]`)
+    ?.setAttribute(DAYS, String(days ?? ""));
+}
+
+/**
+ * When a message sent now to the shown AI is no longer kept (ms since 1970);
+ * undefined when that AI records nothing.
+ */
+export function keptUntil(
+  now = Date.now(),
+  doc: Document = document,
+): number | undefined {
+  const line = doc.querySelector(`[${RECORD}]`);
+  if (!line) return undefined;
+  const days = Number(line.getAttribute(DAYS)) || 365;
+  return now + days * 86_400_000;
 }
 
 /** Why this account has no AI it may use; no text removes the line. */

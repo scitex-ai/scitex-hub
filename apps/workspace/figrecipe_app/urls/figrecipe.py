@@ -375,6 +375,9 @@ def editor_page(request):
 @login_required
 def api_dispatch_with_context(request, endpoint):
     """Wrap figrecipe._django.views.api_dispatch with project context."""
+    if endpoint.strip("/").startswith("api/chat"):
+        # The package's own chat goes past the Hub's (figrecipe_django.py).
+        return JsonResponse({"error": "This chat is closed."}, status=403)
     return _api_view(request, endpoint)
 
 

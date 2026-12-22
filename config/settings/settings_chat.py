@@ -34,8 +34,11 @@ SCITEX_HUB_ASSISTANT_DESTINATIONS = (
 SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS = int(
     _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS", "365") or "365"
 )
-if SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS < 1:
-    raise ValueError("SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS must be >= 1")
+if not 1 <= SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS <= 365:
+    # People were promised one year: a setting may only shorten it.
+    raise ValueError(
+        "SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS must be 1 to 365"
+    )
 # The name the pane shows for the SDK's configured destination ("" = provider
 # · model), and whether that endpoint accepts tool calls (app actions).
 SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(

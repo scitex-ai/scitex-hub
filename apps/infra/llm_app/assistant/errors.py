@@ -9,6 +9,7 @@ from __future__ import annotations
 from django.utils import translation
 from django.utils.translation import gettext as _
 
+from .approval import not_approved_message
 from .transport import TransportError
 
 
@@ -37,6 +38,8 @@ def _sentence(category: str, retry_after: float | None) -> str:
             "This AI must keep a record of every message, and the record could "
             "not be written, so the turn was stopped. Try again later."
         )
+    if category == "approval_required":
+        return not_approved_message()
     return _("The AI service could not answer this request. Try again.")
 
 
@@ -60,7 +63,7 @@ def error_event(exc: TransportError, language: str | None = None) -> dict:
             "message": _sentence(exc.category, exc.retry_after),
             "category": exc.category,
             "retry_after": exc.retry_after,
-            "retry": exc.category != "too_large",
+            "retry": exc.category not in ("too_large", "approval_required"),
             "retry_label": _("Retry"),
         }
 

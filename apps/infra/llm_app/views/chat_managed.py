@@ -3,6 +3,8 @@
 Split out of views/chat.py (size); chat.py re-exports every name here.
 """
 
+from dataclasses import replace
+
 from asgiref.sync import sync_to_async
 from django.http import JsonResponse
 from django.utils import translation
@@ -16,6 +18,10 @@ from apps.infra.llm_app.assistant.availability import model_note, unavailable_ev
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.context_usage import turn_meter
+from apps.infra.llm_app.assistant.record_history import (
+    left_out_event,
+    only_on_record,
+)
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.turn import (
@@ -173,6 +179,8 @@ async def _managed_turn(request, data: dict, entry):
     model is ever called in its place. A recording entry's turn is on record
     before anything else happens (``assistant.turn_record``).
     """
+    # Read again before every request of the turn (``turn_rounds``).
+    entry = replace(entry, asked_by=request.user)
     if entry.record_turns:
         return recorded_turn(request, data, entry, _turn_events, _action_context)
     return _turn_events(request, data, entry)
@@ -194,6 +202,12 @@ async def _turn_events(request, data: dict, entry):
     ctx.clearance, ctx.destination = entry.clearance, entry.label
     if entry.recorder is not None:
         ctx.turn_id = entry.recorder.turn_id
+        history, lost = await sync_to_async(only_on_record)(
+            request.user.pk, data.get("history")
+        )
+        data = {**data, "history": history}
+        if lost:
+            yield left_out_event(translation.get_language())
     figures = ""
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is
@@ -259,7 +273,7 @@ async def _prefixed(event: dict, events):
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:
     """The non-streamed managed turn: the text, the actions run, pages opened."""
     chunks, tools_used, opened, steps, confirmations = [], [], [], [], []
-    unavailable = None
+    unavailable, left_out = None, ""
     async for event in await _managed_turn(request, data, entry):
         if event["type"] == "error":
             body = {k: v for k, v in event.items() if k != "type"}
@@ -277,6 +291,8 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             opened.append({"url": event["url"], "label": event["label"]})
         elif event["type"] == "unavailable":
             unavailable = {k: v for k, v in event.items() if k != "type"}
+        elif event["type"] == "history_left_out":
+            left_out = event["text"]
     return JsonResponse(
         {
             "success": True,
@@ -286,6 +302,7 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             "confirmations": confirmations,
             "opened": opened,
             "unavailable": unavailable,
+            **({"history_left_out": left_out} if left_out else {}),
         }
     )
 

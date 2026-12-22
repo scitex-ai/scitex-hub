@@ -1,14 +1,15 @@
-"""Earlier messages in a turn's record: a reference, never a second copy.
+"""Earlier messages of a conversation, on an AI that records its use.
 
 A turn sends the conversation so far again. Storing that text in every later
-record would keep it past its own year, so an earlier message that is already
-on record for the same person is stored as ``{"turn_id", "sha256"}`` of the
-turn that holds it. When that turn's record is purged its text is gone
-everywhere, and the later record says so (:func:`resolved`).
+record would keep it past its own year, so:
 
-An earlier message that matches nothing on record (it came from another AI, or
-a client changed or invented it) is input this AI sees for the first time: it
-is stored whole, marked ``"unmatched"``, and the turns after refer to it here.
+* only a message that is on record for the same person, within its period, is
+  sent at all (:func:`only_on_record`). A message whose turn was deleted, one
+  from another AI and one a client changed are left out, and the pane says so
+  (:func:`left_out_event`);
+* a record stores each such message as ``{"turn_id", "sha256"}`` of the turn
+  that holds it. When that turn's record is purged its text is gone everywhere,
+  and the later record says so (:func:`resolved`).
 
 ``AssistantTurnText`` holds the texts by hash and goes with its record. The
 hash is of the cleaned text (``record_cleaning``) without the white space
@@ -19,8 +20,11 @@ cut form of a long text is remembered too (:func:`_forms`).
 from __future__ import annotations
 
 import hashlib
+import uuid
 
-UNMATCHED = "unmatched"
+from django.utils import translation
+from django.utils.translation import gettext as _
+
 #: Characters of one earlier message that are sent: MAX_HISTORY_CHARS in
 #: embed-conversation.ts (UTF-16 units), MAX_BUDGETED_CHARS_EACH in
 #: views/chat_prompt.py (code points).
@@ -52,39 +56,111 @@ def remember(row, cleaner, *texts: str) -> None:
     )
 
 
-def earlier_messages(row, cleaner, messages: list) -> dict[int, dict]:
-    """How the messages before the turn's own question are stored, by position."""
+def _holding_turns(user_id: int, digests) -> dict[str, object]:
+    """Of *digests*, those on record for the person now -> the newest turn's id."""
+    from apps.infra.llm_app.models import AssistantTurnText
+    from apps.infra.llm_app.turn_retention import cutoff
+
+    return dict(
+        AssistantTurnText.objects.filter(
+            user_id=user_id,
+            sha256__in=set(digests),
+            record__started_at__gt=cutoff(),
+        )
+        .order_by("record__started_at", "record_id")
+        .values_list("sha256", "record__turn_id")
+    )
+
+
+def turn_holding(user_id: int, text: str, since):
+    """The id of the person's turn since *since* that holds *text*, or None."""
     from apps.infra.llm_app.models import AssistantTurnText
 
+    from .record_cleaning import RecordCleaner
+
+    found = AssistantTurnText.objects.filter(
+        user_id=user_id,
+        sha256=_digest(RecordCleaner().text(text.strip())),
+        record__started_at__gt=since,
+    ).order_by("-record__started_at")
+    return found.values_list("record__turn_id", flat=True).first()
+
+
+def only_on_record(user_id: int, history) -> tuple[list, int]:
+    """*history* as the browser sent it, without the messages that are not on
+    record any more (or never were), and how many those are."""
+    from .record_cleaning import RecordCleaner
+
+    spoken = [
+        (item, str(item.get("text") or "").strip())
+        for item in (history if isinstance(history, list) else [])
+        if isinstance(item, dict) and item.get("role") in ("user", "assistant")
+    ]
+    cleaner = RecordCleaner()
+    digests = [_digest(cleaner.text(t[:SENT_CHARS].strip())) for _item, t in spoken]
+    held = _holding_turns(user_id, digests)
+    kept = [
+        item
+        for (item, _t), digest in zip(spoken, digests, strict=True)
+        if digest in held
+    ]
+    lost = sum(
+        1
+        for (_i, text), d in zip(spoken, digests, strict=True)
+        if text and d not in held
+    )
+    return kept, lost
+
+
+def left_out_event(language=None) -> dict:
+    """What the pane shows when earlier messages were not sent."""
+    with translation.override(language or translation.get_language()):
+        text = _(
+            "Earlier messages of this conversation are no longer available to "
+            "this AI and were not sent. It only gets messages from its own "
+            "records, which are deleted after their period."
+        )
+    return {"type": "history_left_out", "text": text}
+
+
+def earlier_messages(row, cleaner, messages: list) -> dict[int, dict]:
+    """How the messages before the turn's own question are stored, by position.
+
+    Raises ``LookupError`` for one that is not on record: it must not be sent.
+    """
     asked = max(
         (i for i, m in enumerate(messages) if m.get("role") == "user"), default=0
     )
-    texts = {
-        i: cleaner.text(str(m.get("content") or "").strip())
+    digests = {
+        i: _digest(cleaner.text(str(m.get("content") or "").strip()))
         for i, m in enumerate(messages[:asked])
         if m.get("role") in ("user", "assistant")
     }
-    digests = {i: _digest(text) for i, text in texts.items()}
-    on_record = dict(
-        AssistantTurnText.objects.filter(
-            user_id=row.user_id, sha256__in=set(digests.values())
-        )
-        .exclude(record=row)
-        .order_by("record__started_at")
-        .values_list("sha256", "record__turn_id")
-    )
-    stored, new = {}, []
-    for i, text in texts.items():
-        role, turn = messages[i]["role"], on_record.get(digests[i])
-        if turn is not None:
-            reference = {"turn_id": turn.hex, "sha256": digests[i]}
-            stored[i] = {"role": role, "history": reference}
-        else:
-            stored[i] = {"role": role, "content": text, "history": UNMATCHED}
-            new.append(text)
-    if new:
-        remember(row, cleaner, *new)
-    return stored
+    held = _holding_turns(row.user_id, digests.values())
+    if not set(digests.values()) <= held.keys():
+        raise LookupError("an earlier message is not on record")
+    return {
+        i: {
+            "role": messages[i]["role"],
+            "history": {"turn_id": held[digest].hex, "sha256": digest},
+        }
+        for i, digest in digests.items()
+    }
+
+
+def _reference(message) -> dict | None:
+    found = message.get("history") if isinstance(message, dict) else None
+    return found if isinstance(found, dict) else None
+
+
+def referred_turns(rounds: list) -> set[uuid.UUID]:
+    """The turns whose texts :func:`resolved` shows in *rounds*."""
+    return {
+        uuid.UUID(ref["turn_id"])
+        for one in rounds
+        for message in one["messages"]
+        if (ref := _reference(message))
+    }
 
 
 def resolved(rounds: list) -> list:
@@ -92,15 +168,11 @@ def resolved(rounds: list) -> list:
     from apps.infra.llm_app.models import AssistantTurnRecord, AssistantTurnText
     from apps.infra.llm_app.turn_retention import unexpired
 
-    def reference(message):
-        found = message.get("history") if isinstance(message, dict) else None
-        return found if isinstance(found, dict) else None
-
     wanted = {
         ref["sha256"]
         for one in rounds
         for message in one["messages"]
-        if (ref := reference(message))
+        if (ref := _reference(message))
     }
     texts = {
         (turn.hex, digest): text
@@ -111,7 +183,7 @@ def resolved(rounds: list) -> list:
     }
 
     def shown(message):
-        ref = reference(message)
+        ref = _reference(message)
         if ref is None:
             return message
         text = texts.get((ref["turn_id"], ref["sha256"]))

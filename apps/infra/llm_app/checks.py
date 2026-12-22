@@ -70,3 +70,23 @@ def check_funded_chat_configuration(app_configs, **kwargs):
             )
         ]
     return []
+
+
+@register()
+def check_assistant_destinations(app_configs, **kwargs):
+    """A mistake in the AI destinations closes the assistant: say so at start."""
+    from .assistant.destinations import configuration_problem
+
+    problem = configuration_problem()
+    if not problem:
+        return []
+    return [
+        Error(
+            problem,
+            hint=(
+                "No AI destination is offered until this is corrected. See "
+                "docs/ops/assistant-restricted-destinations.md."
+            ),
+            id="llm_app.E003",
+        )
+    ]

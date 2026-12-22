@@ -40,7 +40,7 @@ import {
 } from "./embed-conversation";
 import { changeNote } from "./change-note";
 import { keepSource } from "./history-source";
-import { recordNoticeShown } from "./record-notice";
+import { keptUntil, recordNoticeShown } from "./record-notice";
 import { clearAttachments, composeMessage } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 import { restoreContextUsage, showContextUsage } from "./context-usage";
@@ -303,7 +303,7 @@ export class AIPanelChatMode {
     const { prompt, modelPrompt } = composeMessage(this.inputEl.value.trim());
     if (!prompt) return;
 
-    this.history = pushHistory(this.history, prompt);
+    this.history = pushHistory(this.history, prompt, !recordNoticeShown());
     this.historyIdx = -1;
 
     if (prompt.startsWith("!")) {
@@ -392,6 +392,7 @@ export class AIPanelChatMode {
     withPageContext(this.context, project, this.collectPageHints());
 
     setChatRequestState(this.modelBadge, "sending");
+    const kept = keptUntil();
     const confirmToken = this.pendingConfirmToken ?? undefined;
     this.pendingConfirmToken = null;
     try {
@@ -422,19 +423,24 @@ export class AIPanelChatMode {
 
       typing.remove();
       const msgEl = this.createMsgEl("assistant");
-      saveMessage({ role: "user", text: prompt, historyScope });
+      // The server's name for a recorded turn: its messages are saved with it.
+      const turn = resp.headers.get("X-SciTeX-Turn");
+      saveMessage({ role: "user", text: prompt, historyScope, keptUntil: kept });
       void this.sessionsPanel?.saveMessage(
         "user",
         prompt,
         undefined,
         undefined,
         historyScope,
+        undefined,
+        turn,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
       const { answer, succeeded, openUrl, steps, contextUsage } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
+        keptUntil: kept,
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
         scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
@@ -452,6 +458,7 @@ export class AIPanelChatMode {
         undefined,
         succeeded ? historyScope : undefined,
         contextUsage,
+        turn,
       );
       keepSource(msgEl, answer);
       if (succeeded) appendCopyButton(msgEl, answer || msgEl.innerText);

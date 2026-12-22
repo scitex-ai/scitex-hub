@@ -12965,3 +12965,32 @@ msgstr "%(org)s のお支払いは管理者だけが見られますが、管理�
 #, python-format
 msgid "Back to %(org)s"
 msgstr "%(org)s に戻る"
+
+#: apps/infra/llm_app/assistant/record_history.py
+msgid ""
+"Earlier messages of this conversation are no longer available to this AI and "
+"were not sent. It only gets messages from its own records, which are deleted "
+"after their period."
+msgstr ""
+"この会話の以前のメッセージは、このAIではもう利用できないため送信していません。"
+"このAIに送るのは、このAIの記録に残っているメッセージだけです（記録は保管期間の"
+"終了後に削除されます）。"
+
+#: apps/infra/llm_app/views/chat_destination.py
+msgid ""
+"No AI can be used now: the list of AI models has a mistake that an "
+"administrator has to correct."
+msgstr ""
+"現在、AIを利用できません。AIモデルの一覧の設定に誤りがあり、管理者による修正が"
+"必要です。"
+
+#: apps/infra/llm_app/turn_retention.py
+#, python-format
+msgid ""
+"Your account may only use approved AI. A code made from your e-mail address, "
+"not the address itself, is kept for %(period)s, so that this also applies if "
+"you sign up again."
+msgstr ""
+"お使いのアカウントで利用できるのは、承認されたAIだけです。再登録したときも同じ"
+"制限がかかるように、メールアドレスから作成した符号（アドレスそのものではありま"
+"せん）を%(period)s保管します。"

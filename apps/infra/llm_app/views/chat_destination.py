@@ -5,8 +5,12 @@ user picks one in the pane and the request names it by id. Otherwise the
 destination is the user's own provider connection or the funded route.
 """
 
+import uuid
+from dataclasses import replace
+
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from scitex_sdk.app import chat as sdk_chat
 
 from apps.infra.llm_app.assistant import approval, destinations
@@ -39,6 +43,8 @@ def _chat_destination(service):
     if not isinstance(bases, dict) or not isinstance(bases.get(provider), str):
         raise ValueError("Missing approved AI endpoint")
     destination = sdk_chat.ChatDestination(provider, model, bases[provider].rstrip("/"))
+    if destinations.is_restricted(destination):
+        raise ValueError("This model is only reached through the managed list")
     return destination, config, use_connection
 
 
@@ -83,6 +89,7 @@ def managed_turn_entry(data: dict, user):
     if entry is not None and entry.record_turns:
         if data.get("record_notice_shown") is not True:
             return None, _refused(409, "record_notice", destinations.record_notice())
+        entry = replace(entry, turn_id=uuid.uuid4().hex)
     return entry, refused
 
 
@@ -92,6 +99,17 @@ def managed_listing(user=None) -> dict:
 
 
 def _destination_unavailable(*, status: int = 503):
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED and (
+        destinations.configuration_problem()
+    ):
+        return _refused(
+            status,
+            "configuration",
+            _(
+                "No AI can be used now: the list of AI models has a mistake "
+                "that an administrator has to correct."
+            ),
+        )
     detail = {"success": False, "error": "No approved AI destination is configured."}
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
         detail["error"] = (

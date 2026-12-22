@@ -70,6 +70,13 @@ def _record(ctx: ActionContext, entry, **fields):
     return step
 
 
+async def _still_allowed(entry) -> None:
+    """Before every request: a revoked approval ends the turn here."""
+    if entry.asked_by is not None:
+        if not await sync_to_async(entry.approved_for)(entry.asked_by):
+            raise transport.TransportError(category="approval_required")
+
+
 async def _complete(
     entry, conversation, ctx, *, tools=None, waits: asyncio.Queue | None = None
 ) -> dict:
@@ -91,6 +98,7 @@ async def _complete(
 
     sent = None
     try:
+        await _still_allowed(entry)
         sent = await turn_record.sending(entry, conversation, tools)
         message = await asyncio.to_thread(
             transport.complete,
@@ -176,6 +184,11 @@ def _count(value) -> int | None:
 async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator[dict]:
     if meter and (started := meter.started(messages, tools=False)):
         yield started
+    try:
+        await _still_allowed(entry)
+    except transport.TransportError as exc:
+        yield error_event(exc, language)
+        return
     # Last, so a browser that leaves at the estimate has no request on record.
     sent = await turn_record.sending(entry, messages, streamed=True)
     events = transport.stream(entry, messages)

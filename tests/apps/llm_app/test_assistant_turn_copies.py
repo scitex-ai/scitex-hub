@@ -16,10 +16,13 @@ from django.utils import timezone
 
 from apps.infra.llm_app.models import AssistantStep, ChatMessage, ChatSession
 from tests.apps.llm_app.restricted_destination import (
+    HeldProvider,
     destination,
+    post,
     signed_in,
     turn_records,
 )
+from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _stream
 
 pytestmark = pytest.mark.django_db
 BASE = "http://campus.example/v1"
@@ -67,10 +70,10 @@ def _saved(person, age, *, text="what was entered", session=None, recorded=True)
     return session
 
 
-def _add(client, session, role, text, scope=""):
+def _add(client, session, role, text, scope="", **extra):
     client.post(
         reverse("llm_app:api_session_add_message", args=[session.id]),
-        {"role": role, "text": text, "history_scope": scope},
+        {"role": role, "text": text, "history_scope": scope, **extra},
         content_type="application/json",
     )
 
@@ -118,6 +121,87 @@ def test_a_failed_answer_without_a_scope_follows_its_question(person):
         _add(client, session, "assistant", "half an ans")
     # Assert
     assert ChatMessage.objects.get(role="assistant").recorded_turn is True
+
+
+def _marks() -> list:
+    return list(
+        ChatMessage.objects.order_by("pk").values_list("recorded_turn", "turn_id")
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_message_is_marked_by_the_turn_the_server_named(person):
+    # Arrange: a real turn; its answer carries the name.
+    session = ChatSession.objects.create(user=person)
+    client = signed_in(person)
+    with HeldProvider("ok") as provider:
+        with destination(provider.base, record_turns=True, tools=False) as chosen:
+            answer = post(client, chosen, "a question")
+            _stream(answer)
+    # Act
+    _add(client, session, "error", "something else", turn=answer["X-SciTeX-Turn"])
+    # Assert
+    assert _marks() == [(True, turn_records().get().turn_id)]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_text_of_a_recorded_turn_is_marked_without_any_name(person):
+    # Arrange: the client names neither the turn nor the destination.
+    session = ChatSession.objects.create(user=person)
+    client = signed_in(person)
+    with HeldProvider("the answer") as provider:
+        with destination(provider.base, record_turns=True, tools=False) as chosen:
+            _stream(post(client, chosen, "a question"))
+    # Act
+    _add(client, session, "assistant", "the answer")
+    _add(client, session, "user", "a question")
+    # Assert
+    assert _marks() == [(True, turn_records().get().turn_id)] * 2
+
+
+@pytest.mark.parametrize("role", ["user", "assistant", "error"])
+def test_a_message_naming_no_turn_follows_its_conversation(person, role):
+    # Arrange: the conversation contains a recorded turn.
+    session = _saved(person, RECENT)
+    # Act
+    _add(signed_in(person), session, role, "no turn, no scope")
+    # Assert
+    assert _marks()[-1] == (True, None)
+
+
+def test_a_changed_configuration_does_not_unmark(person):
+    # Arrange: the scope names a destination the list no longer has.
+    session = _saved(person, RECENT)
+    # Act
+    with destination(BASE, record_turns=True):
+        _add(signed_in(person), session, "assistant", "late", json.dumps(["old", None]))
+    # Assert
+    assert _marks()[-1] == (True, None)
+
+
+@pytest.mark.parametrize("name", ["made-up", "of-another-person"])
+def test_a_name_the_server_did_not_give_this_person_marks_too(person, name):
+    # Arrange
+    if name == "of-another-person":
+        from apps.infra.llm_app.turn_copies import name_turn
+
+        name = name_turn(User.objects.create_user("other"), uuid.uuid4().hex)
+    session = ChatSession.objects.create(user=person)
+    # Act
+    _add(signed_in(person), session, "user", "hello", turn=name)
+    # Assert
+    assert _marks() == [(True, None)]
+
+
+def test_a_message_goes_with_its_own_turns_record(person):
+    # Arrange: saved after the turn; by its own age it would stay longer.
+    turn = _turn(person, OLD).turn_id
+    session = _saved(person, RECENT)
+    ChatMessage.objects.update(turn_id=turn)
+    # Act
+    _purge()
+    # Assert
+    assert ChatSession.objects.filter(pk=session.pk).exists() is False
 
 
 def test_an_ordinary_destinations_messages_are_not_marked(person):

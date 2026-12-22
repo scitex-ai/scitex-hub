@@ -115,12 +115,34 @@ def _gated(patterns):
         gated.append(
             URLPattern(
                 entry.pattern,
-                _with_mount_marker(login_required(entry.callback)),
+                _with_mount_marker(login_required(_without_chat(entry.callback))),
                 entry.default_args,
                 entry.name,
             )
         )
     return gated
+
+
+def _without_chat(view):
+    """Refuse the chat routes the package brings (``api/chat/...``).
+
+    They go to the SDK's own chat, past the Hub's destination list, approvals
+    and turn records. The AI pane beside the editor is the Hub's one chat.
+    """
+    from functools import wraps
+
+    from django.http import JsonResponse
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        endpoint = str(kwargs.get("endpoint") or "").strip("/")
+        if endpoint == "api/chat" or endpoint.startswith("api/chat/"):
+            return JsonResponse(
+                {"error": "This chat is closed. Use the AI pane."}, status=403
+            )
+        return view(request, *args, **kwargs)
+
+    return wrapper
 
 
 def _with_mount_marker(view):

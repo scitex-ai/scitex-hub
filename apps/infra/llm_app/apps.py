@@ -9,7 +9,16 @@ class LlmAppConfig(AppConfig):
     verbose_name = "LLM Integration"
 
     def ready(self):
-        """Pre-warm the provider/model cache in a background thread at startup."""
+        """Close the SDK's own chat, then pre-warm the provider/model cache."""
+        from apps.infra.llm_app import limited_emails
+        from apps.infra.llm_app.assistant.destinations import (
+            log_configuration_problem,
+        )
+        from apps.infra.llm_app.assistant.sdk_guard import close_sdk_chat
+
+        close_sdk_chat()
+        limited_emails.connect()
+        log_configuration_problem()
         thread = threading.Thread(
             target=self._prewarm_providers,
             daemon=True,

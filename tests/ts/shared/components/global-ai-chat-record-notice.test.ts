@@ -5,11 +5,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { postChatTurn } from "@/components/_global-ai-chat/chat-request";
 import { collectHistory } from "@/components/_global-ai-chat/embed-conversation";
 import { keepSource } from "@/components/_global-ai-chat/history-source";
+import { loadHistory, pushHistory } from "@/components/_global-ai-chat/history";
 import { refreshChatDestination } from "@/components/_global-ai-chat/model-badge";
+import { keptUntil } from "@/components/_global-ai-chat/record-notice";
+import { loadMessages, saveMessage } from "@/components/_global-ai-chat/storage";
+import { processStream } from "@/components/_global-ai-chat/stream-handler";
 
 const NOTICE = "このAIに送った内容と返答はすべて記録され、管理者が閲覧できます。";
 const OPEN = { id: "a", provider: "Groq", model: "m", api_base: "https://g/v1", record_notice: "" };
-const RECORDED = { id: "b", provider: "Campus", model: "q", api_base: "https://t/v1", record_notice: NOTICE };
+const RECORDED = { id: "b", provider: "Campus", model: "q", api_base: "https://t/v1", record_notice: NOTICE, record_days: 30 };
 
 /** The pane's status line, its destinations loaded; the request bodies sent. */
 async function pane(rows: object[]): Promise<Record<string, unknown>[]> {
@@ -140,11 +144,69 @@ describe("the conversation sent again", () => {
   });
 });
 
-describe("an account with no approved AI", () => {
-  it("is told why in the pane", async () => {
+describe("messages kept in the browser", () => {
+  const DAY = 86_400_000;
+
+  it("end with the recording AI's period", async () => {
+    // Arrange
+    await pane([RECORDED]);
+    // Act
+    const until = keptUntil(1000);
+    // Assert
+    expect(until).toBe(1000 + 30 * DAY);
+  });
+
+  it("have no end with any other AI", async () => {
+    // Arrange
+    await pane([OPEN]);
+    // Act
+    const until = keptUntil(1000);
+    // Assert
+    expect(until).toBeUndefined();
+  });
+
+  it("are dropped after the period, the others stay", () => {
+    // Arrange
+    saveMessage({ role: "user", text: "recorded", keptUntil: Date.now() + DAY });
+    saveMessage({ role: "user", text: "ordinary" });
+    // Act
+    const left = loadMessages(Date.now() + 2 * DAY).map((m) => m.text);
+    // Assert
+    expect([left, loadMessages().map((m) => m.text)]).toEqual([["ordinary"], ["ordinary"]]);
+  });
+
+  it("do not include a recorded prompt in the stored prompt list", () => {
+    // Arrange
+    const page = pushHistory([], "to the recording AI", false);
+    // Act
+    pushHistory(page, "to another AI");
+    // Assert
+    expect(loadHistory()).toEqual(["to another AI"]);
+  });
+});
+
+describe("earlier messages that were not sent", () => {
+  it("are mentioned in one line before the answer", async () => {
+    // Arrange
+    const text = "この会話の以前のメッセージは送信していません。";
+    const event = JSON.stringify({ type: "history_left_out", text });
+    const box = document.createElement("div");
+    const answer = document.createElement("div");
+    box.appendChild(answer);
+    // Act
+    await processStream(new Response(`data: ${event}\n\ndata: [DONE]\n\n`), answer, {
+      messagesEl: box, modelBadge: null, historyScope: "", speak: () => undefined, autoSpeak: false,
+    });
+    // Assert
+    expect(box.firstElementChild?.textContent).toBe(text);
+  });
+});
+
+describe("an account with no AI", () => {
+  it.each(["approval_required", "configuration"])("is told why in the pane (%s)", async (category) => {
     // Arrange
     document.body.innerHTML = `<div data-ai-status><span id="badge"></span></div>`;
-    const body = { success: false, category: "approval_required", message: "承認が必要です。" };
+    const body = { success: false, category, message: "承認が必要です。" };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body))));
     // Act
     await refreshChatDestination(document.getElementById("badge"));

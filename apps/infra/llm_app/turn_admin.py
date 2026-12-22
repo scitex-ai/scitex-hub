@@ -8,8 +8,10 @@ Django permissions decide who sees what (superusers have all):
 * records: ``view_assistantturnrecord`` to read,
   ``export_assistantturnrecord`` to export. Nobody can edit or delete them.
 
-Opening or exporting a record writes a Django admin log entry (``LogEntry``)
-naming the reader first; if that fails, the content is not given.
+Opening or exporting a record writes an ``AssistantRecordAccess`` row naming the
+reader first; if that fails, the content is not given. The row is plain values:
+it stays when the reader's account is deleted. The record list shows and can
+filter who, when and which AI, never what was written.
 """
 
 from __future__ import annotations
@@ -18,18 +20,17 @@ import json
 
 from django import forms
 from django.contrib import admin, messages
-from django.contrib.admin.models import CHANGE, LogEntry
-from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from .assistant.record_history import resolved
+from .assistant.record_history import referred_turns, resolved
 from .turn_models import (
     AssistantAccountRule,
     AssistantDestinationApproval,
+    AssistantRecordAccess,
     AssistantTurnRecord,
 )
 from .turn_retention import unexpired
@@ -161,19 +162,46 @@ class AssistantAccountRuleAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
-def _log_read(user, records, what: str) -> None:
-    content_type = ContentType.objects.get_for_model(AssistantTurnRecord)
-    LogEntry.objects.bulk_create(
-        LogEntry(
-            user_id=user.pk,
-            content_type=content_type,
-            object_id=str(record.pk),
-            object_repr=str(record)[:200],
-            action_flag=CHANGE,
-            change_message=what,
+def _log_read(user, records, action: str) -> None:
+    """Who reads which records, and which other turns' texts they show."""
+    read = {record.turn_id: (record.user_id, action) for record in records}
+    for record in records:
+        for turn_id in referred_turns(record.rounds):
+            read.setdefault(turn_id, (record.user_id, "shown"))
+    AssistantRecordAccess.objects.bulk_create(
+        AssistantRecordAccess(
+            reader_id=user.pk,
+            reader_name=user.get_username(),
+            action=what,
+            turn_id=turn_id,
+            person_id=person_id,
         )
-        for record in records
+        for turn_id, (person_id, what) in read.items()
     )
+
+
+def _own_texts(record) -> list[dict]:
+    """Every form of this turn's question and answer a later turn may refer to."""
+    return list(record.texts.order_by("pk").values("sha256", "text"))
+
+
+@admin.register(AssistantRecordAccess)
+class AssistantRecordAccessAdmin(admin.ModelAdmin):
+    """Who read which record; read-only."""
+
+    list_display = ["at", "reader_name", "reader_id", "action", "turn_id", "person_id"]
+    list_filter = ["action", "at"]
+    search_fields = ["reader_name", "=reader_id", "=turn_id", "=person_id"]
+    date_hierarchy = "at"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(AssistantTurnRecord)
@@ -213,9 +241,15 @@ class AssistantTurnRecordAdmin(admin.ModelAdmin):
         "reply",
         "rounds_text",
         "tool_calls_text",
+        "own_texts",
         "images_shown",
     ]
     actions = ["export"]
+
+    def lookup_allowed(self, lookup, value, request=None) -> bool:
+        # Django allows every field of the model here, the prompt included:
+        # a filter in the address would tell whether a record contains a text.
+        return lookup.split("__")[0] in self.list_filter
 
     def has_add_permission(self, request):
         return False
@@ -236,7 +270,7 @@ class AssistantTurnRecordAdmin(admin.ModelAdmin):
     def get_object(self, request, object_id, from_field=None):
         record = super().get_object(request, object_id, from_field)
         if record is not None and self.has_view_permission(request, record):
-            _log_read(request.user, [record], "Viewed.")
+            _log_read(request.user, [record], "viewed")
         return record
 
     @admin.display(description="Requests to the model and replies")
@@ -246,6 +280,10 @@ class AssistantTurnRecordAdmin(admin.ModelAdmin):
     @admin.display(description="Tool calls and results")
     def tool_calls_text(self, obj):
         return _pre(obj.tool_calls)
+
+    @admin.display(description="Texts of this turn that later turns refer to")
+    def own_texts(self, obj):
+        return _pre(_own_texts(obj))
 
     @admin.display(description="Attached images")
     def images_shown(self, obj):
@@ -261,15 +299,9 @@ class AssistantTurnRecordAdmin(admin.ModelAdmin):
     )
     def export(self, request, queryset):
         records = list(unexpired(queryset))
-        _log_read(request.user, records, "Exported.")
-        names = [field.name for field in AssistantTurnRecord._meta.fields]
+        _log_read(request.user, records, "exported")
         lines = (
-            json.dumps(
-                {name: getattr(record, name) for name in names},
-                ensure_ascii=False,
-                default=str,
-            )
-            + "\n"
+            json.dumps(_exported(record), ensure_ascii=False, default=str) + "\n"
             for record in records
         )
         response = HttpResponse(
@@ -281,6 +313,16 @@ class AssistantTurnRecordAdmin(admin.ModelAdmin):
         )
         response["Cache-Control"] = "no-store"
         return response
+
+
+def _exported(record) -> dict:
+    """The whole record: references to earlier turns as text, and its own texts."""
+    names = [field.name for field in AssistantTurnRecord._meta.fields]
+    return {
+        **{name: getattr(record, name) for name in names},
+        "rounds": resolved(record.rounds),
+        "texts": _own_texts(record),
+    }
 
 
 def _pre(value) -> str:

@@ -201,6 +201,7 @@ export class SessionsPanel {
     media?: Array<{ type: string; path: string; ext: string }>,
     historyScope?: string,
     contextUsage?: ContextUsage,
+    turn?: string | null,
   ): Promise<void> {
     if (!this.currentSessionId) return;
     try {
@@ -219,6 +220,7 @@ export class SessionsPanel {
             tools_used: toolsUsed || [],
             media: media || [],
             context_usage: contextUsage,
+            ...(turn && { turn }),
           }),
         },
       );

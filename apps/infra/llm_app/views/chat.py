@@ -18,6 +18,7 @@ from apps.infra.llm_app.funded_chat.errors import provider_error_payload
 from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatService
 from apps.infra.llm_app.services import UserLLMService
+from apps.infra.llm_app.turn_copies import TURN_HEADER, name_turn
 from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-exported)
     _chat_destination,
     _destination_changed,
@@ -298,6 +299,8 @@ async def api_chat_stream(request):
     response = StreamingHttpResponse(sse_generator(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
+    if entry is not None and entry.turn_id:
+        response[TURN_HEADER] = name_turn(request.user, entry.turn_id)
     return response
 
 
@@ -318,7 +321,10 @@ async def api_chat(request):
         entry, refused = await sync_to_async(managed_turn_entry)(data, request.user)
         if refused is not None:
             return refused
-        return await _managed_answer(request, data, entry)
+        response = await _managed_answer(request, data, entry)
+        if entry.turn_id:
+            response[TURN_HEADER] = name_turn(request.user, entry.turn_id)
+        return response
 
     refused = await sync_to_async(no_ai_refusal)(request.user)
     if refused is not None:

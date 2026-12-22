@@ -188,37 +188,83 @@ def test_every_round_of_a_tool_turn_refers_to_it(demo_app):
 # --- what matches ---------------------------------------------------------------------
 
 
-def test_a_changed_message_is_stored_whole_and_marked(person):
+def _left_out(person, history) -> tuple[list, list]:
+    """What the provider got of *history*, and the pane's notes about it."""
+    with HeldProvider("ok") as provider:
+        with destination(provider.base, record_turns=True, tools=False) as chosen:
+            events = _stream(
+                post(signed_in(person), chosen, "next", history=list(history))
+            )
+    sent = [m["content"] for m in provider.requests[0]["messages"][1:-1]]
+    return sent, [e["text"] for e in events if e["type"] == "history_left_out"]
+
+
+def test_a_text_is_not_stored_again_after_its_purge(person):
+    # Arrange: the browser still has the conversation when the year is over.
+    first, _sent = _turn(person, FIRST, reply=ANSWER)
+    _aged(first, 366)
+    _purge()
+    # Act
+    _turn(person, "next", history=HISTORY)
+    # Assert
+    stored = _everything_stored()
+    assert (FIRST in stored, ANSWER in stored) == (False, False)
+
+
+@pytest.mark.parametrize("purged", [True, False])
+def test_an_expired_message_is_not_sent_and_the_pane_says_so(person, purged):
+    # Arrange
+    first, _sent = _turn(person, FIRST, reply=ANSWER)
+    _aged(first, 366)
+    if purged:
+        _purge()
+    # Act
+    sent, notes = _left_out(person, HISTORY)
+    # Assert
+    assert (sent, len(notes)) == ([], 1)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [_said("user", "asked elsewhere"), _said("user", FIRST + " (edited)")],
+)
+def test_a_message_that_was_never_recorded_is_not_sent(person, message):
     # Arrange
     _turn(person, FIRST, reply=ANSWER)
-    changed = [_said("user", FIRST + " (edited)")]
     # Act
-    later, _sent = _turn(person, "next", history=changed)
+    sent, notes = _left_out(person, [message, HISTORY[1]])
     # Assert
-    assert _earlier(later) == {
-        "role": "user",
-        "content": FIRST + " (edited)",
-        "history": "unmatched",
-    }
-
-
-def test_an_unmatched_message_is_stored_only_once(person):
-    # Arrange: it came from an AI that records nothing.
-    history = [_said("user", "asked elsewhere")]
-    second, _sent = _turn(person, "one", history=history)
-    # Act
-    third, _sent = _turn(person, "two", history=history)
-    # Assert
-    assert _earlier(third)["history"]["turn_id"] == second.turn_id.hex
+    assert (sent, len(notes)) == ([ANSWER], 1)
 
 
 def test_another_persons_identical_text_is_not_a_match(person):
     # Arrange
     _turn(User.objects.create_user("someone-else"), FIRST, reply=ANSWER)
     # Act
-    later, _sent = _turn(person, "next", history=HISTORY)
+    sent, _notes = _left_out(person, HISTORY)
     # Assert
-    assert _earlier(later)["history"] == "unmatched"
+    assert sent == []
+
+
+def test_a_conversation_on_record_is_sent_without_a_note(person):
+    # Arrange
+    _turn(person, FIRST, reply=ANSWER)
+    # Act
+    sent, notes = _left_out(person, HISTORY)
+    # Assert
+    assert (sent, notes) == ([FIRST, ANSWER], [])
+
+
+def test_the_non_streaming_endpoint_says_so_too(person):
+    # Arrange
+    with HeldProvider("ok") as provider:
+        with destination(provider.base, record_turns=True, tools=False) as chosen:
+            # Act
+            answer = post(
+                signed_in(person), chosen, stream=False, history=list(HISTORY)
+            ).json()
+    # Assert
+    assert "no longer available" in answer["history_left_out"]
 
 
 def test_a_long_message_cut_by_the_browser_is_a_match(person):

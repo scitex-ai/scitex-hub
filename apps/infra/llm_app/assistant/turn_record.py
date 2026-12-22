@@ -15,7 +15,7 @@ retention period is over (``llm_app.turn_retention``).
   that arrives after that is still added.
 
 What is stored is what was sent, except for ``record_cleaning``: secrets are
-masked (``masked`` says so) and an image is kept once, apart from the messages.
+masked (``masked`` says so; length and place stay) and an image is kept once, apart from the messages.
 Earlier messages of the conversation are references to the turns that hold
 them (``record_history``).
 For any other entry every function here does nothing.
@@ -102,7 +102,7 @@ class TurnRecorder:
         cleaner = RecordCleaner()
         text = cleaner.text(prompt)
         row = AssistantTurnRecord(
-            turn_id=uuid.uuid4(),
+            turn_id=uuid.UUID(entry.turn_id) if entry.turn_id else uuid.uuid4(),
             user_id=user.pk,
             username=user.get_username(),
             destination_id=entry.id,

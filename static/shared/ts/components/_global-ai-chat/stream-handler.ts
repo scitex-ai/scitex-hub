@@ -42,6 +42,8 @@ export interface StreamContext {
   speak: (text: string) => void;
   autoSpeak: boolean;
   scrollIfNeeded?: () => void;
+  /** When the messages of this turn are no longer kept (record-notice.ts). */
+  keptUntil?: number;
   /** The message this answer is for, sent again by a Retry button. */
   prompt?: string;
 }
@@ -258,8 +260,9 @@ export async function processStream(
           appendOpenLink(msgEl, url, String(event.label ?? "page"));
           pendingOpen = url;
         }
-      } else if (event.type === "unavailable") {
-        // Tools left out of this turn, and why: one line, once per change.
+      } else if (event.type === "unavailable" || event.type === "history_left_out") {
+        // Tools, or earlier messages, left out of this turn, and why: one
+        // line, once per change.
         showUnavailable(
           ctx.messagesEl,
           msgEl,
@@ -321,7 +324,11 @@ export async function processStream(
           event as ChatErrorBody,
           `AI request failed: ${event.error as string}`,
         );
-        saveMessage({ role: "error", text: errEl.textContent ?? "" });
+        saveMessage({
+          role: "error",
+          text: errEl.textContent ?? "",
+          keptUntil: ctx.keptUntil,
+        });
         // The server's sentence is in the user's language; so is the label.
         if (event.retry && ctx.prompt && typeof event.retry_label === "string") {
           appendRetryButton(errEl, ctx.prompt, event.retry_label);
@@ -368,6 +375,7 @@ export async function processStream(
       historyScope: completed && !failed ? ctx.historyScope : undefined,
       media: mediaRefs.length > 0 ? mediaRefs : undefined,
       contextUsage,
+      keptUntil: ctx.keptUntil,
     } as StoredMessage);
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);

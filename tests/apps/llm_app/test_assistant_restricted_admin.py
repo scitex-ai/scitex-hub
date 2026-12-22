@@ -12,7 +12,6 @@ import pytest
 from django.apps import apps
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Permission, User
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core.exceptions import PermissionDenied
@@ -188,18 +187,6 @@ def test_records_are_found_by_person_destination_and_date(query):
     assert list(found) == [wanted]
 
 
-def test_opening_a_record_is_logged():
-    # Arrange
-    record = _record()
-    reader = _staff("view_assistantturnrecord")
-    # Act
-    _records_page().change_view(_request(reader), str(record.pk)).render()
-    # Assert
-    assert list(
-        LogEntry.objects.values_list("user", "object_id", "change_message")
-    ) == [(reader.pk, str(record.pk), "Viewed.")]
-
-
 def test_an_opened_record_shows_what_was_entered():
     # Arrange
     record = _record(rounds=[{"messages": [{"role": "user", "content": "<b>質問"}]}])
@@ -219,18 +206,6 @@ def test_the_export_holds_the_whole_record():
     # Assert
     row = json.loads(answer.content)
     assert (row["prompt"], row["reply"]) == ("a question", "an answer")
-
-
-def test_an_export_is_logged():
-    # Arrange
-    _record()
-    reader = _staff("view_assistantturnrecord", "export_assistantturnrecord")
-    # Act
-    _records_page().export(_request(reader), turn_records().all())
-    # Assert
-    assert list(LogEntry.objects.values_list("user", "change_message")) == [
-        (reader.pk, "Exported.")
-    ]
 
 
 def test_exporting_needs_its_own_permission():

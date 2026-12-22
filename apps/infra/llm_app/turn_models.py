@@ -6,6 +6,7 @@
 * :class:`AssistantDestinationApproval` - one person's permission to use a
   destination whose entry says ``"requires_approval": true``
   (``assistant.approval``).
+* :class:`AssistantRecordAccess` - who read which record (``turn_admin``).
 
 Operator guide: ``docs/ops/assistant-restricted-destinations.md``.
 """
@@ -104,6 +105,45 @@ class AssistantTurnText(models.Model):
                 fields=["user_id", "sha256"], name="assistant_turn_text_lookup"
             )
         ]
+
+
+class AssistantRecordAccess(models.Model):
+    """One reading of one turn record; plain values, so it outlives the reader's
+    account and the record. It holds nothing of the record's content."""
+
+    class Action(models.TextChoices):
+        VIEWED = "viewed", "Viewed"
+        EXPORTED = "exported", "Exported"
+        #: Shown inside another record, which refers to it.
+        SHOWN = "shown", "Shown with another record"
+
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+    reader_id = models.BigIntegerField(db_index=True)
+    reader_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=16, choices=Action.choices)
+    turn_id = models.UUIDField(db_index=True)
+    #: Whose record it is, by number.
+    person_id = models.BigIntegerField(db_index=True)
+
+    class Meta:
+        app_label = "llm_app"
+        ordering = ["-at", "-id"]
+        verbose_name_plural = "assistant record accesses"
+
+    def __str__(self) -> str:
+        return f"{self.action} turn {self.turn_id}"
+
+
+class AssistantLimitedEmail(models.Model):
+    """An address whose account was limited when it was deleted, as a keyed hash
+    (``limited_emails``): signing up again with it gives a limited account."""
+
+    email_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        app_label = "llm_app"
+        default_permissions = ()
 
 
 class AssistantAccountRule(models.Model):

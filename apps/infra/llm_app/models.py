@@ -229,6 +229,7 @@ class ChatMessage(models.Model):
     history_scope = models.CharField(max_length=512, blank=True, default="")
     # From a turn on a recording AI: deleted when its year is over (turn_copies).
     recorded_turn = models.BooleanField(default=False, db_index=True)
+    turn_id = models.UUIDField(null=True, blank=True, db_index=True)
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
     # The context the answer's turn used (assistant.context_usage); {} = unknown.
@@ -489,6 +490,8 @@ class AssistantStep(models.Model):
 from .turn_models import (  # noqa: E402,F401
     AssistantAccountRule,
     AssistantDestinationApproval,
+    AssistantLimitedEmail,
+    AssistantRecordAccess,
     AssistantTurnRecord,
     AssistantTurnText,
 )
