@@ -100,6 +100,8 @@ If a leak or similar incident occurs that may harm individuals' rights and inter
 | Access logs, sign-in history and API call records | 1 year as a rule (records under investigation for misuse are kept until the investigation ends) |
 | Enquiry records | 3 years after the enquiry is resolved |
 
+However, for an AI that is shown on screen as recording its use, we keep the records of input, output and the approval of that use for one year from each use, including after the account is deleted, and then delete them (deletion from backups takes some further days).
+
 ## 9. Requests for disclosure, correction and deletion {#requests}
 
 You may ask us to notify you of the purposes of use of, disclose (including records of provision to third parties), correct, add to or delete, stop using or erase, or stop providing to third parties, the retained personal data we hold about you (Articles 32 to 35 of the APPI). You can view, correct and delete much of it yourself in your account settings.

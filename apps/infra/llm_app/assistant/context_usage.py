@@ -15,7 +15,7 @@ one turn where they are assembled (turn.py, turn_rounds.py) and gives the
 * ``used`` is the provider's own ``prompt_tokens`` (``source: "provider"``)
   once it answered with one, else the sum of the estimates (``"estimate"``).
 * ``parts`` are always estimates; they are scaled so they add up to ``used``.
-* ``window`` is the destination's ``context_tokens``, and absent when that is
+* ``window`` is the destination's ``context_window()``, and absent when that is
   not configured: a limit is never guessed.
 * Of a turn's requests the largest is reported: the closing one carries no
   tool definitions and would hide what the turn really needed.
@@ -206,8 +206,9 @@ class ContextMeter:
                 "groups": _ranked(groups, parts["tools"]),
             },
         }
-        if self.entry.context_tokens > 0:
-            event["window"] = self.entry.context_tokens
+        window = self.entry.context_window()
+        if window > 0:
+            event["window"] = window
         return event
 
 

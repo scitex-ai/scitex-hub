@@ -118,6 +118,10 @@ class AssistantDestination:
     history_tokens: int = 0
     #: The model's context size in tokens (0: unknown).
     context_tokens: int = 0
+    #: The model's context size when it is only to be SHOWN (0: not set): a
+    #: provider with a small per-minute limit (Groq) must keep the small
+    #: budgets that ``context_tokens`` would enlarge.
+    shown_context_tokens: int = 0
     #: Seconds a down endpoint is waited for, on this same model ("switching"
     #: line), before the turn is refused (``assistant.serving``); 0 refuses at
     #: once. ``fallback_after_seconds`` is the old name of the key.
@@ -216,6 +220,10 @@ class AssistantDestination:
             )
         return (self.max_tools or default_count), tokens
 
+    def context_window(self) -> int:
+        """The model's context size to show the user (0: unknown)."""
+        return self.context_tokens or self.shown_context_tokens
+
     def visible_to(self, user) -> bool:
         """Listed for *user* and, when it needs approval, approved."""
         return self.listed_for(user) and self.approved_for(user)
@@ -242,11 +250,11 @@ class AssistantDestination:
     def as_dict(self) -> dict:
         """The public wire form: what the user is shown before sending.
 
-        ``context_tokens`` only when it is configured: the pane never shows a
-        guessed limit."""
-        window = {"context_tokens": self.context_tokens}
+        ``context_tokens`` only when a size is configured: the pane never
+        shows a guessed limit."""
+        window = self.context_window()
         return {
-            **(window if self.context_tokens > 0 else {}),
+            **({"context_tokens": window} if window > 0 else {}),
             **self.destination.as_dict(),
             "label": self.label,
             "tools": self.tools,
@@ -358,6 +366,7 @@ def _entry(raw) -> AssistantDestination:
         **{key: _flag(raw, key) for key in _FLAGS},
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
+        shown_context_tokens=_tokens(raw, "shown_context_tokens"),
         result_chars=_tokens(raw, "result_chars"),
         # The tool budget (``tool_budget``): count, then definition tokens.
         **{key: _tokens(raw, key) for key in ("max_tools", "tool_tokens")},
