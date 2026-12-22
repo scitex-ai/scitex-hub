@@ -20,9 +20,21 @@ SCITEX_HUB_PROJECT_RESET_ENABLED = (
 # overwritten, and a project runs on the version that was latest when it was
 # created (recorded in <project>/.scitex/agent/tools.yaml). This folder holds
 # those versions, each a sandbox directory or a <version>.sif. Empty: the
-# folder the shared image (SINGULARITY_IMAGE_PATH, e.g. current-sandbox)
-# resolves into. See apps/infra/project_app/services/agent_environment.py.
+# folder the shared image (SINGULARITY_IMAGE_PATH, a link such as
+# current-sandbox whose target is the latest version) resolves into. See
+# apps/infra/project_app/services/agent_environment.py.
+SINGULARITY_IMAGE_PATH = (
+    _getenv_alias("SCITEX_HUB_SINGULARITY_IMAGE_PATH", "")
+    or "/app/singularity/current-sandbox"
+)
 SCITEX_HUB_IMAGE_VERSIONS_DIR = _getenv_alias("SCITEX_HUB_IMAGE_VERSIONS_DIR", "") or ""
+# The same folder as the compute nodes see it (the shared link there is
+# SCITEX_HUB_SLURM_CONTAINER_PATH). Empty, with the link at different paths:
+# a Workspace can start on the shared image only. See
+# apps/workspace/console_app/services/workspace_image.py.
+SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR = (
+    _getenv_alias("SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR", "") or ""
+)
 
 # ── How long a SciTeX tool run waits for the Workspace it starts ────────
 # Operator ruling 2026-12-22 (uid 3403): an own project's SciTeX tools and

@@ -23,8 +23,10 @@ from apps.infra.project_app.services.agent_environment import (
     image_id,
     image_label,
     image_versions_dir,
+    kept_versions,
     project_image,
     record_environment,
+    recorded_image,
     run_note,
 )
 from apps.workspace.console_app.services.user_workspace import (
@@ -188,7 +190,7 @@ def test_the_failure_says_where_the_version_is_changed(images, tmp_path):
     # Act
     exc = _gone(tmp_path)
     # Assert
-    assert ".scitex/agent/tools.yaml" in exc.fix
+    assert "Settings" in exc.fix
 
 
 def test_the_ai_s_note_says_why_the_tools_cannot_run(images, tmp_path):
@@ -246,6 +248,58 @@ def test_a_user_without_an_own_container_gets_the_pinned_one(images, tmp_path):
 
 
 # --- the ID as shown ------------------------------------------------------
+
+
+@pytest.mark.parametrize("version", ["", None])
+def test_a_project_without_a_version_shows_the_shared_image_s_id(
+    images, tmp_path, version
+):
+    # Arrange
+    project = _project(tmp_path, version)
+    # Act
+    label = image_label(project_image(project))
+    # Assert
+    assert label == f"{NEW} (current)"
+
+
+def test_a_link_whose_target_is_not_here_still_names_the_version(images, tmp_path):
+    # Arrange: a link made on the compute node, to its own path
+    link = images / "current-sandbox"
+    link.unlink()
+    link.symlink_to("/node/images/sac-scitex-2026-1222-064419.sif")
+    # Act
+    image = project_image(_project(tmp_path, None))
+    # Assert
+    assert image["id"] == "sac-scitex-2026-1222-064419"
+
+
+def test_a_shared_image_that_cannot_be_seen_is_not_named_by_its_link(tmp_path):
+    # Arrange
+    missing = tmp_path / "current-sandbox"
+    # Act
+    with override_settings(SINGULARITY_IMAGE_PATH=str(missing)):
+        label = image_label(project_image(_project(tmp_path, None)))
+    # Assert
+    assert label == "unversioned (current)"
+
+
+def test_only_versions_are_listed_newest_first(images):
+    # Arrange: a build folder and a link beside them
+    (images / "build-scripts").mkdir()
+    # Act
+    ids = [image_id(path) for path in kept_versions()]
+    # Assert
+    assert ids == [NEW, OLD]
+
+
+def test_a_new_project_records_the_real_id(images, tmp_path):
+    # Arrange
+    root = tmp_path / "new-project"
+    root.mkdir()
+    # Act
+    record_environment(root)
+    # Assert
+    assert recorded_image(root)["version"] == NEW
 
 
 def test_a_sif_s_id_drops_the_suffix():

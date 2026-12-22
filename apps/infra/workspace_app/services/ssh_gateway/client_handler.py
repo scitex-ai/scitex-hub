@@ -194,19 +194,24 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
         _refuse(channel, "Terminal service not available.")
         return
 
+    from apps.workspace.console_app.services.workspace_image import (
+        terminal_start_path,
+    )
+
+    image_path, image_problem = terminal_start_path(project_dir, username=username)
     slurm_user_dir = owner_folder(SLURM_USER_DATA_ROOT, username)
     resp = broker_client.spawn(
         username=username,
         user_data_dir=str(slurm_user_dir),
         project_dir=str(slurm_user_dir / "proj" / project.slug),
-        container_path=SLURM_CONTAINER_PATH,
+        container_path=image_path,
         project_slug=project.slug,
         screen_session=f"ssh-{id(channel) % 10_000}",
     )
     if resp.get("status") != "ok":
         logger.error("Broker spawn failed for %s: %s", username, resp.get("error"))
         broker_client.close()
-        _refuse(channel, "Failed to start your terminal.")
+        _refuse(channel, image_problem or "Failed to start your terminal.")
         return
 
     broker_client.resize(server.pty_height, server.pty_width)

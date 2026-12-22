@@ -285,14 +285,16 @@
 
   .settings-nav {
     position: static;
+    /* Wrapped, not one scrolling row: an entry past the screen's edge was
+       hidden, and choosing it moved the page sideways. */
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
   }
 
   .settings-nav-section {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     margin-bottom: 0;
   }

@@ -121,8 +121,11 @@ services:
       # SCITEX_HUB_SLURM_USER_DATA_ROOT=<it>/users (the compute nodes' view).
       - ${SCITEX_HUB_HOST_DATA_DIR:-../../../data}:/app/data
 
-      # Singularity/Apptainer container images for secure PTY terminal
-      - ../../../deployment/singularity:/app/singularity:ro
+      # The Workspace images (the shared link and every kept version): set
+      # SCITEX_HUB_HOST_IMAGES_DIR to the host's folder of them, and
+      # SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR to it as the compute nodes see
+      # it. The link's target must be in this folder too.
+      - ${SCITEX_HUB_HOST_IMAGES_DIR:-../../../deployment/singularity}:/app/singularity:ro
 
       # SLURM access (connects to host SLURM for job scheduling)
       # Mount host's actual slurm.conf for consistency with munge auth
@@ -450,6 +453,7 @@ services:
     volumes:
       - ../../..:/app:cached
       - ${SCITEX_HUB_HOST_DATA_DIR:-../../../data}:/app/data # as django's
+      - ${SCITEX_HUB_HOST_IMAGES_DIR:-../../../deployment/singularity}:/app/singularity:ro # as django's
       - ${SCITEX_PYTHON_SOURCE_DIR:-../../../../scitex-python}:/scitex-python:cached
       - ../../../../scitex-core:/scitex-core:cached
       - ../../../../scitex-io:/scitex-io:cached

@@ -249,7 +249,7 @@ def test_a_mismatch_says_to_restart_on_the_project_s_image(base):
     # Act
     exc = _failure(base, workspace)
     # Assert
-    assert exc.fix == f"Restart the Workspace on {NEW}."
+    assert exc.fix.endswith(f"it starts on {NEW}.")
 
 
 def test_a_mismatch_gives_the_workspace_page(base):

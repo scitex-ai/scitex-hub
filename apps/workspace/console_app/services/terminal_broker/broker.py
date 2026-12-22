@@ -18,6 +18,7 @@ import socket
 import struct
 import sys
 import threading
+import time
 from typing import Dict, Optional
 
 from ._environment import HANDLERS as ENV_HANDLERS
@@ -180,6 +181,7 @@ class TerminalBroker:
                         spawned_pty_id
                     )
                 if owned is not None:
+                    self._detach(owned, client)
                     logger.info(f"PTY {owned.pty_id[:8]}: client detached")
                 else:
                     logger.info("Terminal client detached (PTY already closed)")
@@ -187,6 +189,18 @@ class TerminalBroker:
                 client.close()
             except Exception:
                 pass
+
+    def _detach(self, pty, client: socket.socket) -> None:
+        """The page of *pty* is gone (unless another page took it over).
+
+        A page being reloaded comes back within seconds, so its Workspace
+        counts as just used (``_environment._in_use``)."""
+        with self.lock:
+            if pty.client_socket is client:
+                pty.client_socket = None
+            alloc = self.allocations.get(getattr(pty, "allocation_id", ""))
+        if alloc is not None:
+            alloc.attached_at = time.time()
 
     def _send_message(self, sock: socket.socket, msg: dict):
         """Send a length-prefixed JSON message."""

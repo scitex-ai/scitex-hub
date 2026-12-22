@@ -57,6 +57,14 @@ async def _send_pipeline_failure(
     log(f"Pipeline failure: {pipeline.render_plain()}")
 
 
+def _page_language(consumer) -> str:
+    """The language chosen on the site (its cookie; English without one)."""
+    from django.conf import settings
+
+    cookies = getattr(consumer, "scope", {}).get("cookies") or {}
+    return str(cookies.get(settings.LANGUAGE_COOKIE_NAME) or "")
+
+
 async def _close_stopped(consumer) -> None:
     """The workspace is stopped: say so and close with 4409 (no reconnect;
     the page offers Start, the only way to start it again)."""
@@ -156,8 +164,8 @@ async def spawn_via_broker(consumer):
         await send_decline(consumer, stage, exc, code=4010)
         return
 
-    # The broker session runs the base image (SLURM_CONTAINER_PATH below), so
-    # availability is decided by that image alone.
+    # Whether this server has a terminal image at all is decided by the shared
+    # image alone; a start runs the project's own (terminal_start_path below).
     try:
         await asyncio.to_thread(require_base_container)
     except Exception as e:
@@ -181,6 +189,14 @@ async def spawn_via_broker(consumer):
             return
 
     pipeline.pass_stage("slurm")
+
+    from apps.workspace.console_app.services.workspace_image import (
+        terminal_start_path,
+    )
+
+    image_path, image_problem = await asyncio.to_thread(
+        terminal_start_path, project_dir, username=username
+    )
 
     try:
         from apps.workspace.console_app.services.terminal_client import (
@@ -220,11 +236,12 @@ async def spawn_via_broker(consumer):
             username=username,
             user_data_dir=slurm_user_dir,
             project_dir=slurm_project_dir,
-            container_path=SLURM_CONTAINER_PATH,
+            container_path=image_path,
             project_slug=project_slug,
             tmux_session=consumer.screen_session,
             provider=getattr(consumer, "provider", ""),
             start=getattr(consumer, "start_requested", False),
+            language=_page_language(consumer),
         )
 
         if not session_id and (
@@ -238,7 +255,8 @@ async def spawn_via_broker(consumer):
 
         if not session_id:
             broker_error = (
-                getattr(consumer.broker_client, "_last_spawn_error", None)
+                image_problem
+                or getattr(consumer.broker_client, "_last_spawn_error", None)
                 or "Failed to spawn terminal session"
             )
             pipeline.fail_stage("shell", broker_error)

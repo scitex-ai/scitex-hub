@@ -161,6 +161,12 @@ def handle_spawn_legacy(broker, msg: dict, client: socket.socket) -> dict:
     # No existing session — spawn new one (only on an explicit start)
     if not may_start:
         return stopped_answer()
+    from ..workspace_image import ImageRefused, admit
+
+    try:
+        image = admit(username, msg.get("container_path", ""))
+    except ImageRefused as exc:
+        return {"status": "error", "error": str(exc)}
     session_id = str(uuid.uuid4())
     try:
         session = TerminalSession(
@@ -168,7 +174,7 @@ def handle_spawn_legacy(broker, msg: dict, client: socket.socket) -> dict:
             username=username,
             user_data_dir=Path(msg["user_data_dir"]),
             project_dir=Path(msg["project_dir"]),
-            container_path=msg["container_path"],
+            container_path=image.node,
             project_slug=msg["project_slug"],
             screen_session=screen_session,
             provider=provider,

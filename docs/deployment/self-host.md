@@ -84,6 +84,40 @@ The prod image bakes the repo tree in (`Dockerfile.prod`, verified by
 rebuilding, not by editing files inside the container. User data lives in
 the volumes/bind-mounts above, so rebuilds do not touch it.
 
+## Workspace image versions
+
+A project runs on the image version it was created with. **Without the
+settings below, a project pinned to any version but the shared link's current
+one cannot start a terminal, a tool or a full compile**: it fails with "A SciTeX
+Workspace starts on <current> only; this project needs <version>". So set them
+before the shared link moves to a second version.
+
+Keep every version (`<version>.sif`) in one folder on the host that the compute
+nodes see too, with the shared link in it, relative
+(`current-sandbox -> <version>.sif`). For a host folder
+`/opt/scitex/singularity` that both the Hub's host and the nodes have at that
+path, in the Hub's environment file:
+
+```bash
+# as the compute nodes see them
+SCITEX_HUB_SLURM_CONTAINER_PATH=/opt/scitex/singularity/current-sandbox
+SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR=/opt/scitex/singularity
+# as the Hub's containers see them (these are the defaults of the mount below)
+SCITEX_HUB_SINGULARITY_IMAGE_PATH=/app/singularity/current-sandbox
+SCITEX_HUB_IMAGE_VERSIONS_DIR=/app/singularity
+```
+
+and the same folder mounted in `django` and the celery worker. The compose files
+mount the checkout's `deployment/singularity` there; replace that line, or the
+Hub sees no versions and records none for new projects:
+
+```yaml
+- /opt/scitex/singularity:/app/singularity:ro
+```
+
+Then recreate those containers (the terminal broker runs in `django`). Check:
+a project's Settings, Environment lists the versions by ID.
+
 ## 5. Confidential-project checklist
 
 1. `cloudflared` service removed or never started; no inbound exposure beyond your network.

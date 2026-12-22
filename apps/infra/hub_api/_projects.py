@@ -3,7 +3,7 @@
 * ``GET    /api/v1/hub/projects``                 projects the caller can see
 * ``GET    /api/v1/hub/projects/{project_id}``    one project
 * ``POST   /api/v1/hub/projects``                 create (201 + Location)
-* ``PATCH  /api/v1/hub/projects/{project_id}``    description / visibility
+* ``PATCH  /api/v1/hub/projects/{project_id}``    description / visibility / image version
 * ``DELETE /api/v1/hub/projects/{project_id}``    delete (owner, with confirm)
 * ``POST   /api/v1/hub/projects/validate``        is a name available? (read-only)
 
@@ -29,6 +29,7 @@ from apps.infra.project_app.services.project_scope import (
     project_lookup,
 )
 
+from . import _image_versions
 from ._common import is_internal_host, rfc3339, user_of
 
 _H = __name__
@@ -96,12 +97,16 @@ OPERATIONS = (
         "projects",
         "update",
         f"{_H}:update_project",
-        summary="Change a project's description or visibility",
+        summary="Change a project's description, visibility or image version",
         params=(
             ApiField("description", "string", False),
             ApiField("visibility", "string", False, "Owner only", VISIBILITIES),
+            _image_versions.FIELD,
         ),
-        errors=(ApiError("hub.owner_only", 403, "Only the owner may do this"),),
+        errors=(
+            ApiError("hub.owner_only", 403, "Only the owner may do this"),
+            *_image_versions.ERRORS,
+        ),
     ),
     ApiOperation(
         "hub",
@@ -313,9 +318,13 @@ def update_project(call) -> dict:
     if "description" in call.params:
         project.description = call.params["description"].strip()
         fields.append("description")
+    chosen = {}
+    if "image_version" in call.params:  # may be refused: before anything is saved
+        version = _image_versions.switch(project, call.params["image_version"])
+        chosen = {"image_version": version}
     if fields:
         project.save(update_fields=[*fields, "updated_at"])
-    return serialize(project, user)
+    return {**serialize(project, user), **chosen}
 
 
 def delete_project(call) -> None:

@@ -75,6 +75,8 @@ class Allocation:
         self.username = username
         self.project_slug = project_slug
         self.container_path = container_path
+        self.image_path = ""  # as the Hub sees it (workspace_image.admit)
+        self.attached_at = 0.0  # when a terminal last asked for a shell
         self.host_user_dir = host_user_dir
         self.host_project_dir = host_project_dir
         self.time_limit_seconds = time_limit_seconds

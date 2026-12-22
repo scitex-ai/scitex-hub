@@ -615,6 +615,11 @@ Operator decision, 2026-07-30.
                                 <strong>SciTeX:</strong> v{{ status_data.apptainer.scitex_version }}
                             </div>
                         {% endif %}
+                        {% if status_data.apptainer.image_id %}
+                            <div>
+                                <strong>Image:</strong> <code>{{ status_data.apptainer.image_id }}</code>
+                            </div>
+                        {% endif %}
                         {% if status_data.apptainer.sif_version %}
                             <div>
                                 <strong>Container:</strong> v{{ status_data.apptainer.sif_version }}

@@ -32,6 +32,9 @@
       {% elif state == "unavailable" %}{% trans "Not available" %}
       {% else %}{% trans "Stopped" %}{% endif %}
     </p>
+    {% if env.image_id %}
+      <p class="env-hint">{% trans "Apptainer image" %}: <code>{{ env.image_id }}</code></p>
+    {% endif %}
     {% if state == "unavailable" %}<p class="env-hint">{{ env.message }}</p>{% endif %}
     {% if state == "resuming" %}
       <p class="env-hint" data-env-resuming>

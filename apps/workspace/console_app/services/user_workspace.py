@@ -19,11 +19,16 @@ permission check; the owner's plan pays. On the project's image
 * **Not running:** start it the way the Workspace page does
   (``workspace_app.services.environment.request_start``: the spend gate, then
   the broker's ``env_start``), say so (``on_progress``), wait up to
-  ``SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS`` and run there. A Workspace
-  starts on the shared image only (``current_allocation_image``), so a
-  project pinned to another version cannot start one.
-* **Running on another image, or with no image record:** fail; a busy
-  Workspace is never restarted for a run.
+  ``SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS`` and run there. It starts on
+  the project's image as the compute nodes see it
+  (``workspace_image.node_path``); one they are not known to have fails.
+* **Running on another image, or with no image record:** an account has one
+  Workspace, so an unused one is restarted on the project's image, and says
+  so (``on_progress``). One in use (a terminal connected or used within 5
+  minutes, a run within the last minute, a compute job, any program but a
+  shell at its prompt, still starting) is never stopped: the run fails,
+  naming both images and what to do. The broker decides
+  (``terminal_broker._environment._in_use``).
 
 Every failure is one :class:`WorkspaceUnavailable` carrying the reason, the
 one action that fixes it and where to take it (the caller's own Workspace
@@ -122,6 +127,17 @@ def _start(user, project) -> None:
         raise WorkspaceUnavailable(exc.user_message, url=workspace_url()) from exc
 
 
+def _restart(user, project) -> dict:
+    """``request_restart``: the same gate, then an unused Workspace starts anew
+    on the project's image; ``busy`` says why it was left alone, if it was."""
+    from apps.infra.workspace_app.services import environment
+
+    try:
+        return environment.request_restart(user, project)
+    except environment.EnvironmentUnavailable as exc:
+        raise WorkspaceUnavailable(exc.user_message, url=workspace_url()) from exc
+
+
 def _find_jobs(username: str) -> list:
     from apps.workspace.console_app.services.terminal_broker.allocation import (
         Allocation,
@@ -136,10 +152,10 @@ def _recorded_image(job_id: str) -> Optional[str]:
     return recorded_allocation_image(job_id)
 
 
-def _startable_image() -> str:
-    from .apptainer_runner import current_allocation_image
+def _node_path(image: str, username: str) -> Optional[str]:
+    from .workspace_image import node_path
 
-    return current_allocation_image()
+    return node_path(image, username=username)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -151,44 +167,68 @@ class Parts:
     #: ``(account, project)``: the Workspace page's start (``request_start``);
     #: may raise ``gate.Refused`` (the account's plan refused it).
     start: Callable = _start
+    #: ``(account, project) -> {"busy": why, ...}``: the restart on the
+    #: project's image; may raise ``gate.Refused`` too.
+    restart: Callable = _restart
     #: ``username -> [job_id, ...]``: the user's allocation jobs (squeue).
     find_jobs: Callable = _find_jobs
     #: ``job_id -> path | None``: the image recorded at the job's start.
     recorded_image: Callable = _recorded_image
-    #: ``() -> path``: the image a Workspace started now runs.
-    startable_image: Callable = _startable_image
+    #: ``(image path, username) -> path | None``: where the compute nodes
+    #: have an image; ``None``: a Workspace cannot start on it.
+    node_path: Callable = _node_path
     sleep: Callable = time.sleep
     clock: Callable = time.monotonic
 
 
 def _same(a, b) -> bool:
-    return Path(str(a)).resolve() == Path(str(b)).resolve()
+    from .workspace_image import canonical
+
+    return canonical(a) == canonical(b)
 
 
 def _id(path) -> str:
-    from apps.infra.project_app.services.agent_environment import image_id
+    from apps.infra.project_app.services.agent_environment import version_name
 
-    return image_id(path)
-
-
-def _choose_version(startable: str) -> str:
-    """The fix when the project's image is not the one a Workspace starts on.
-
-    There is no version switch in the UI yet; the record is the project's
-    ``.scitex/agent/tools.yaml`` (``agent_environment.record_environment``).
-    """
-    return _(
-        "Choose %(current)s for this project in .scitex/agent/tools.yaml "
-        "(container: version)."
-    ) % {"current": startable}
+    return version_name(path) or "unversioned"
 
 
-def _not_startable(needed: str, startable: str) -> WorkspaceUnavailable:
+def _needed(image: dict) -> str:
+    return image.get("id") or _id(image["path"])
+
+
+def not_startable(image: dict) -> WorkspaceUnavailable:
+    """No Workspace can start on *image*: this server does not say where the
+    compute nodes have its kept versions, so only the shared one can."""
+    from apps.infra.project_app.services.agent_environment import shared_image
+
+    logger.error(
+        "No compute node path for image %s (SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR)",
+        image["path"],
+    )
+    current = _id(shared_image())
     return WorkspaceUnavailable(
         _("A SciTeX Workspace starts on %(current)s only; this project needs "
-          "%(needed)s.") % {"current": startable, "needed": needed},
-        _choose_version(startable),
+          "%(needed)s.") % {"current": current, "needed": _needed(image)},
+        _("Choose %(current)s for this project in its Settings, under Environment.")
+        % {"current": current},
     )  # fmt: skip
+
+
+def _use(use: dict) -> str:
+    """Why a Workspace is in use (``_environment._in_use``), in words."""
+    if use["busy"] == "program":
+        return _("a program is running in it: %(programs)s") % {
+            "programs": ", ".join(use.get("programs") or [])[:80]
+        }
+    return {
+        "terminal": _(
+            "a terminal is connected to it or was used within the last 5 minutes"
+        ),
+        "unchecked": _("it could not be checked whether a program is running in it"),
+        "job": _("a compute job is queued or running"),
+        "starting": _("it is still starting"),
+    }.get(use["busy"], _("it was started or used within the last minute"))
 
 
 class _Say:
@@ -234,6 +274,22 @@ class _Say:
             return _("Restart the Workspace on %(needed)s.") % {"needed": needed}
         return self.restart()
 
+    def in_use(self, use: dict, needed: str) -> str:
+        """The fix of a Workspace left on another image because it is in use."""
+        left = _("It is in use (%(why)s), so it was not restarted.") % {
+            "why": _use(use)
+        }
+        if use["busy"] in ("run", "starting"):
+            then = _("Try again in a minute: once unused, it restarts on %(needed)s.")
+        elif self.own:
+            then = _(
+                "Stop it on the Workspace page, then run this again: it starts on "
+                "%(needed)s."
+            )
+        else:
+            return f"{left} {self.restart()}"
+        return f"{left} {then % {'needed': needed}}"
+
     def not_started(self, reason: str) -> str:
         return self._of(_("Your SciTeX Workspace could not start: %(reason)s"),
                         _("%(owner)s's SciTeX Workspace could not start: %(reason)s"),
@@ -250,34 +306,25 @@ class _Say:
                           "%(seconds)d s."), seconds=seconds)  # fmt: skip
 
 
-def _matching_job(username: str, image: dict, parts: Parts, say: _Say) -> str:
-    """The running Workspace's job, when it runs the project's image."""
+def _running_job(username: str, parts: Parts, say: _Say) -> tuple:
+    """The running Workspace's job, and the image it is known to run or ``None``."""
+    from .workspace_image import named_version
+
     jobs = parts.find_jobs(username)
     if not jobs:
         raise WorkspaceUnavailable(say.no_job(), say.restart(), say.url)
-    job_id = jobs[0]
-    running = parts.recorded_image(job_id)
-    needed = image.get("id") or _id(image["path"])
-    startable = parts.startable_image()
-    restart = (
-        say.restart_on(needed)
-        if _same(image["path"], startable)
-        else _choose_version(_id(startable))
-    )
+    return jobs[0], named_version(parts.recorded_image(jobs[0]))
+
+
+def _mismatch(running, image: dict, fix: str, say: _Say) -> WorkspaceUnavailable:
     if running is None:
-        raise WorkspaceUnavailable(
-            _("The SciTeX Workspace was started before image recording; restart it."),
-            restart,
-            say.url,
+        reason = _(
+            "The SciTeX Workspace was started before image recording; restart it."
         )
-    if not _same(running, image["path"]):
-        raise WorkspaceUnavailable(
-            _("SciTeX Workspace runs %(running)s; this project needs %(needed)s.")
-            % {"running": _id(running), "needed": needed},
-            restart,
-            say.url,
-        )
-    return job_id
+    else:
+        reason = _("SciTeX Workspace runs %(running)s; this project needs %(needed)s.")
+        reason %= {"running": _id(running), "needed": _needed(image)}
+    return WorkspaceUnavailable(reason, fix, say.url)
 
 
 def _owner(owner):
@@ -295,12 +342,14 @@ def ensure_workspace(
     on_progress: Optional[Callable[[str], None]] = None,
     parts: Optional[Parts] = None,
 ) -> str:
-    """The job of *owner*'s SciTeX Workspace running ``image``; started if stopped.
+    """The job of *owner*'s SciTeX Workspace running ``image``; started if
+    stopped, restarted if it runs another image and is not in use.
 
     *owner* is a ``workspace_owner.Owner`` (a ``User`` means that person's
     own Workspace); *caller* the person the run is for (default: the owner's
     account). *image* is ``agent_environment.project_image``'s answer for the
-    project. *on_progress* gets :func:`starting_label` once, when a start
+    project. *on_progress* gets :func:`starting_label`, or
+    ``workspace_owner.restarting_label``, once, when a start
     begins. A start is billed to the owner's account (``request_start``);
     a refusal of its plan names the payer (``workspace_owner.payer_refused``).
     Raises :class:`WorkspaceUnavailable` with the reason for every case in
@@ -308,35 +357,54 @@ def ensure_workspace(
     """
     from apps.infra.spend_app.services import gate
 
-    from .workspace_owner import payer_refused
+    from .workspace_owner import payer_refused, restarting_label
 
     owner = _owner(owner)
     account = owner.account
     caller = caller if caller is not None else account
     say = _Say(owner, caller)
     parts = parts or Parts()
-    state = parts.status(account)
-    if state.get("state") == "running":
-        return _matching_job(account.username, image, parts, say)
-    if state.get("state") not in ("starting", "resuming"):
-        startable = parts.startable_image()
-        if not _same(image["path"], startable):
-            raise _not_startable(image.get("id") or _id(image["path"]), _id(startable))
-        if on_progress is not None:
-            on_progress(starting_label(owner, caller))
+    needed = _needed(image)
+    tell = on_progress or (lambda label: None)
+
+    def right(running) -> bool:
+        return running is not None and _same(running, image["path"])
+
+    def begin(start: Callable):
         try:
-            parts.start(account, project)
+            return start(account, project)
         except gate.Refused as refused:
             raise payer_refused(owner, caller, refused) from refused
-    elif on_progress is not None:
-        on_progress(starting_label(owner, caller))
+
+    state = parts.status(account)
+    if state.get("state") == "running":
+        job_id, running = _running_job(account.username, parts, say)
+        if right(running):
+            return job_id
+        if parts.node_path(image["path"], account.username) is None:
+            raise _mismatch(running, image, not_startable(image).fix, say)
+        use = begin(parts.restart)
+        if use.get("busy"):
+            raise _mismatch(running, image, say.in_use(use, needed), say)
+        ran = _id(running) if running else _("an unrecorded image")
+        tell(restarting_label(owner, caller, needed, ran))
+    else:
+        starting = state.get("state") in ("starting", "resuming")
+        if not starting and parts.node_path(image["path"], account.username) is None:
+            raise not_startable(image)
+        tell(starting_label(owner, caller))
+        if not starting:
+            begin(parts.start)
     limit = start_timeout_seconds()
     deadline = parts.clock() + limit
     while parts.clock() < deadline:
         parts.sleep(POLL_SECONDS)
         state = parts.status(account)
         if state.get("state") == "running":
-            return _matching_job(account.username, image, parts, say)
+            job_id, running = _running_job(account.username, parts, say)
+            if right(running):
+                return job_id
+            raise _mismatch(running, image, say.restart_on(needed), say)
         if state.get("state") == "stopped":
             reason = state.get("reason") or _("it was stopped while starting.")
             raise WorkspaceUnavailable(

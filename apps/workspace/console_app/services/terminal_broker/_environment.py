@@ -6,6 +6,9 @@ compute uid). The Workspace page manages it without a terminal open:
 
 * ``env_status``  -- ``stopped`` / ``starting`` / ``running`` (+ idle clock);
 * ``env_start``   -- start (or resume) it in the background and answer at once;
+* ``env_restart`` -- the same start on another image: stops the running one
+                     first, only when it is not in use, else ``state: busy``
+                     with ``busy`` saying why;
 * ``env_stop``    -- stop it: the job is cancelled, nothing keeps billing, the
                      files stay (resume starts a fresh one);
 * ``env_delete``  -- stop it and also cancel any job of this user the broker
@@ -25,13 +28,22 @@ import os
 import threading
 import time
 
+from ._running_programs import running_programs
 from .allocation import AllocationState
+from .session import SessionState
 
 logger = logging.getLogger(__name__)
 
 #: username -> {"since": float, "error": str} for background starts.
 _starts: dict[str, dict] = {}
 _starts_lock = threading.Lock()
+
+#: A Workspace started, attached to or running a tool within this time is in
+#: use. A run in progress is stamped at least every 20 s
+#: (``workspace_activity.heartbeat_seconds``), so two stamps may be lost.
+UNUSED_SECONDS = 60.0
+#: A terminal with input or output within this time is in use.
+TERMINAL_UNUSED_SECONDS = 300.0
 
 
 def _alloc_for(broker, username: str):
@@ -73,6 +85,7 @@ def handle_env_status(broker, msg: dict) -> dict:
             state="running",
             started_at=alloc.started_at,
             idle_seconds=int(max(0.0, time.time() - last)),
+            job_id=alloc.job_id or "",
         )
     elif (alloc is not None and alloc.state == AllocationState.STARTING) or (
         start and not start.get("error") and not start.get("done")
@@ -157,6 +170,88 @@ def handle_env_start(broker, msg: dict) -> dict:
     return {"status": "ok", "state": "starting"}
 
 
+def terminal_in_use(ptys) -> bool:
+    """Whether one of *ptys* has a page or SSH login connected, or had input
+    or output within :data:`TERMINAL_UNUSED_SECONDS`. One left at its prompt
+    is not in use; what still runs in it, :mod:`._running_programs` sees."""
+    recent = time.time() - TERMINAL_UNUSED_SECONDS
+    return any(
+        p.state != SessionState.DEAD
+        and (p.client_socket is not None or p.last_activity > recent)
+        for p in ptys
+    )
+
+
+def _in_use(broker, username: str, alloc) -> dict:
+    """``{"busy": <why>}`` when *alloc* may not be stopped for another image,
+    ``{"busy": ""}`` when it may.
+
+    ``starting``; ``terminal`` (:func:`terminal_in_use`); ``run``: started,
+    attached to, detached from or used by a run of the Hub within
+    :data:`UNUSED_SECONDS`; ``job``: a compute job of the user is queued or
+    running; ``program``: anything but a shell at its prompt runs in it, with
+    ``programs`` naming it; ``unchecked``: that could not be read.
+    """
+    from apps.workspace.console_app.models import WorkloadSession
+
+    from ..workspace_activity import last_activity
+
+    if alloc.state != AllocationState.READY:
+        return {"busy": "starting"}
+    with broker.lock:
+        ptys = [*broker.shells.values(), *broker.sessions.values()]
+    if terminal_in_use([p for p in ptys if p.username == username]):
+        return {"busy": "terminal"}
+    used = max(alloc.started_at or 0.0, alloc.attached_at, last_activity(username))
+    if time.time() - used < UNUSED_SECONDS:
+        return {"busy": "run"}
+    jobs = WorkloadSession.objects.filter(
+        user__username=username,
+        workload=WorkloadSession.WORKLOAD_JOB,
+        stopped_at__isnull=True,
+    )
+    if jobs.exists():
+        return {"busy": "job"}
+    programs = running_programs(alloc)  # last: a job step, seconds
+    if programs is None:
+        return {"busy": "unchecked"}
+    return {"busy": "program" if programs else "", "programs": sorted(set(programs))}
+
+
+def handle_env_restart(broker, msg: dict) -> dict:
+    """Start the environment on the image of ``msg``, replacing an unused one.
+
+    The image is checked before anything stops. An environment in use
+    (:func:`_in_use`) is left alone: ``{"state": "busy", "busy": <why>}``.
+    """
+    from django.db import close_old_connections
+
+    from ..workspace_image import ImageRefused, admit
+    from ._handlers_shared import handle_stop_allocation
+
+    username = msg["username"]
+    alloc = _alloc_for(broker, username)
+    if alloc is None or not _shared_mode():
+        return handle_env_start(broker, msg)
+    close_old_connections()
+    try:
+        admit(username, msg.get("container_path", ""))
+        use = _in_use(broker, username, alloc)
+        if not use["busy"]:
+            stopped = handle_stop_allocation(
+                broker, {"username": username}, reason="completed", unless_terminal=True
+            )
+            use = {"busy": "terminal" if stopped["status"] == "busy" else ""}
+    except ImageRefused as exc:
+        return {"status": "error", "error": str(exc)}
+    finally:
+        close_old_connections()
+    if use["busy"]:
+        return {"status": "ok", "state": "busy", **use}
+    logger.info("Workspace of %s stopped to start on another image", username)
+    return handle_env_start(broker, msg)
+
+
 def _cancel_lost_jobs(username: str) -> int:
     """Cancel this user's terminal jobs the broker does not hold (squeue)."""
     from . import _retiring
@@ -194,6 +289,7 @@ def handle_env_delete(broker, msg: dict) -> dict:
 HANDLERS = {
     "env_status": handle_env_status,
     "env_start": handle_env_start,
+    "env_restart": handle_env_restart,
     "env_stop": handle_env_stop,
     "env_delete": handle_env_delete,
 }

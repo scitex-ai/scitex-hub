@@ -20,14 +20,20 @@ project without a record. A recorded version that is no longer kept is a
 failure (``user_workspace.WorkspaceUnavailable``), never a silent run on
 another image (operator ruling 2026-12-22, uid 3403: "no odd fallbacks").
 Its ``id`` is the readable name shown wherever a run is reported
-(:func:`image_id`, :func:`image_label`).
+(:func:`image_id`, :func:`image_label`); the shared link's name is never
+one, its target decides. :func:`choose_image_version` switches a project to
+another kept version (:func:`kept_versions`). Where a compute node has an
+image: ``console_app.services.workspace_image``.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import stat
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -47,6 +53,9 @@ SITE_PACKAGES_GLOBS = (
     "usr/lib/python3*/site-packages",
     "usr/lib/python3*/dist-packages",
 )
+#: Names of links that move from version to version (``current-sandbox``).
+_MOVING = "current"
+_YAML_ERRORS = (yaml.YAMLError,) if HAS_YAML else ()
 _VERSION_LINE = re.compile(r"^Version:\s*(\S+)\s*$", re.MULTILINE)
 
 
@@ -75,19 +84,17 @@ def current_image(path: Optional[Path] = None) -> dict:
     """Describe the shared image without running it.
 
     Returns ``{"image", "version", "scitex"}``. ``version`` is the name of the
-    resolved sandbox directory (or the ``.sif`` file name without suffix).
+    resolved sandbox directory (or the ``.sif`` file name without suffix),
+    also when the shared link names a path that only the compute nodes have.
     Never raises because the image is missing: what is not knowable is "".
     """
     image = Path(path) if path is not None else configured_image_path()
     info = {"image": str(image), "version": "", "scitex": ""}
     try:
-        if image.suffix == ".sif":
-            info["version"] = image_id(image.resolve() if image.exists() else image)
-            return info
-        if not image.exists():
+        if image.suffix != ".sif" and not (image.exists() or image.is_symlink()):
             return info
         resolved = image.resolve()
-        info["version"] = image_id(resolved)
+        info["version"] = version_name(resolved)
         if resolved.is_dir():
             info["scitex"] = _scitex_version(resolved)
     except OSError as exc:
@@ -119,19 +126,9 @@ def record_environment(project_path: Path, *, image: Optional[dict] = None) -> P
     if data.get("container"):
         return target
     info = image if image is not None else current_image()
-    data["container"] = {
-        "image": info.get("image", ""),
-        "version": info.get("version", ""),
-        "scitex": info.get("scitex", ""),
-        "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }
+    data["container"] = _block(info)
     target.parent.mkdir(parents=True, exist_ok=True)
-    if HAS_YAML:
-        target.write_text(
-            yaml.safe_dump(data, default_flow_style=False, sort_keys=False)
-        )
-    else:
-        target.write_text(json.dumps(data, indent=2) + "\n")
+    target.write_text(_dump(data))
     return target
 
 
@@ -186,6 +183,13 @@ def image_id(image) -> str:
     return path.stem if path.suffix == ".sif" else path.name
 
 
+def version_name(image) -> str:
+    """:func:`image_id`, or "" for a name that moves (``current-sandbox``):
+    it says nothing about which version it is."""
+    name = image_id(image)
+    return "" if name.startswith(_MOVING) else name
+
+
 def image_label(image: dict) -> str:
     """``sandbox-20261222_101500 (pinned)``: the ID and where it came from."""
     return f"{image.get('id') or 'unversioned'} ({image.get('source') or 'current'})"
@@ -206,6 +210,39 @@ def image_versions_dir() -> Path:
     return configured_image_path().resolve().parent
 
 
+def _is_version(path: Path) -> bool:
+    """Whether *path* is a kept image: a ``.sif`` file or a sandbox folder,
+    not a link and not another folder beside them."""
+    if path.is_symlink() or path.name.startswith((".", _MOVING)):
+        return False
+    if path.suffix == ".sif":
+        return path.is_file()
+    return path.is_dir() and (
+        path.name.startswith("sandbox-") or (path / ".singularity.d").is_dir()
+    )
+
+
+def kept_versions(root: Optional[Path] = None) -> list[Path]:
+    """The kept official images under *root* (:func:`image_versions_dir`),
+    newest name first. Empty when this process cannot see the folder."""
+    root = Path(root) if root is not None else image_versions_dir()
+    try:
+        found = [path for path in root.iterdir() if _is_version(path)]
+    except OSError as exc:
+        logger.info("Image versions not readable in %s: %s", root, exc)
+        return []
+    return sorted(found, key=image_id, reverse=True)
+
+
+def shared_image() -> Path:
+    """The image the shared link points at: the kept version of that name, else
+    the link's target as it is (a server that keeps no versions, or cannot
+    see them)."""
+    configured = configured_image_path()
+    version = current_image(configured)["version"]
+    return find_image_version(version) or configured.resolve()
+
+
 def find_image_version(version: str, root: Optional[Path] = None) -> Optional[Path]:
     """The kept image of *version* under *root*: ``<version>/`` or ``<version>.sif``.
 
@@ -216,11 +253,7 @@ def find_image_version(version: str, root: Optional[Path] = None) -> Optional[Pa
         return None
     root = Path(root) if root is not None else image_versions_dir()
     folder, sif = root / version, root / f"{version}.sif"
-    if folder.is_dir():
-        return folder
-    if sif.is_file():
-        return sif
-    return None
+    return next((path for path in (folder, sif) if _is_version(path)), None)
 
 
 def _user_override(username: str) -> str:
@@ -244,7 +277,8 @@ def project_image(project_path, *, username: str = "") -> dict:
     * ``pinned``: the version recorded at creation, found among the kept
       versions (:func:`find_image_version`); the current image when it IS
       that version.
-    * ``current``: the project has no record; the shared image.
+    * ``current``: the project has no record, or an empty version (made
+      while the Hub could not see the images); the shared image.
 
     Raises ``user_workspace.WorkspaceUnavailable`` when the recorded version
     is gone from disk: the project runs on its version or not at all.
@@ -256,11 +290,10 @@ def project_image(project_path, *, username: str = "") -> dict:
             return _image(image_id(path), path, _scitex_of(path), "user")
     configured = configured_image_path()
     live = current_image(configured)
-    current_id = live["version"] or image_id(configured)
     record = recorded_image(Path(project_path)) if project_path else None
-    version = str((record or {}).get("version") or "")
+    version = version_name(str((record or {}).get("version") or ""))
     if not version:
-        return _image(current_id, configured, live["scitex"], "current")
+        return _image(live["version"], configured, live["scitex"], "current")
     found = find_image_version(version)
     if found is None and version == live["version"]:
         found = configured.resolve()
@@ -280,11 +313,125 @@ def _version_gone(version: str):
 
     return WorkspaceUnavailable(
         _("%(id)s is no longer kept; choose another version.") % {"id": version},
-        _(
-            "It can be changed in the project's .scitex/agent/tools.yaml "
-            "(container: version)."
-        ),
+        _("Choose it in the project's Settings, under Environment."),
     )
+
+
+# --- switching a project's version ------------------------------------------
+
+
+class ImageVersionRefused(ValueError):
+    """A project's image version could not be changed. ``code`` says why:
+    ``not_kept``, or ``record`` (the project's record cannot be written)."""
+
+    def __init__(self, code: str, message: str):
+        self.code = code
+        super().__init__(message)
+
+
+def _unwritable() -> ImageVersionRefused:
+    from django.utils.translation import gettext as _
+
+    return ImageVersionRefused(
+        "record", _("The project's .scitex/agent/tools.yaml cannot be written.")
+    )
+
+
+def _owned_record(project_path: Path) -> Path:
+    """The record's path inside the project. The folder is its users' to
+    change, so a link that leads out of the project is refused."""
+    from .filesystem.permissions import resolve_repository_path
+
+    root = Path(project_path)
+    relative = _record_file(root).relative_to(root).as_posix()
+    target = resolve_repository_path(root, relative)
+    if target is None or not root.is_dir():
+        raise _unwritable()
+    return target
+
+
+def choose_image_version(project_path, version: str) -> dict:
+    """Pin the project to kept *version*; the new ``container:`` block.
+
+    Other top-level keys are preserved. Raises :class:`ImageVersionRefused`
+    for a version that is not kept: the choice is an ID, never a path.
+    """
+    from django.utils.translation import gettext as _
+
+    found = find_image_version(version)
+    if found is None:
+        raise ImageVersionRefused(
+            "not_kept",
+            _("%(id)s is no longer kept; choose another version.") % {"id": version},
+        )
+    target = _owned_record(project_path)
+    try:
+        data = _load(target)
+        data["container"] = _block(
+            {"image": str(found), "version": image_id(found), "scitex": _scitex_of(found)}
+        )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _replace(target, _dump(data))
+    except (OSError, ValueError, *_YAML_ERRORS) as exc:
+        logger.error("Image version of %s not recorded: %s", project_path, exc)
+        raise _unwritable() from exc
+    return data["container"]
+
+
+def _block(info: dict) -> dict:
+    """The ``container:`` block of an image, recorded now."""
+    return {
+        "image": info.get("image", ""),
+        "version": info.get("version", ""),
+        "scitex": info.get("scitex", ""),
+        "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def _dump(data: dict) -> str:
+    if HAS_YAML:
+        return yaml.safe_dump(data, default_flow_style=False, sort_keys=False)
+    return json.dumps(data, indent=2) + "\n"
+
+
+def _replace(target: Path, text: str) -> None:
+    """*target* with *text*, whole or not at all.
+
+    An existing file keeps its owner, group and mode: the Workspace's compute
+    account may own it, and must still be able to edit it. A new one is for
+    the owner and the group only; in a migrated data folder that group is the
+    compute account's (setgid folders, ``user_data_access``)."""
+    old = target.stat() if target.exists() else None
+    fd, temp = tempfile.mkstemp(dir=target.parent, prefix=".write-")
+    try:
+        with os.fdopen(fd, "w") as out:
+            out.write(text)
+            new = os.fstat(out.fileno())
+            if old is None:
+                os.fchmod(out.fileno(), 0o660)
+            else:
+                if (old.st_uid, old.st_gid) != (new.st_uid, new.st_gid):
+                    os.fchown(out.fileno(), old.st_uid, old.st_gid)
+                os.fchmod(out.fileno(), stat.S_IMODE(old.st_mode) & 0o777)
+        os.replace(temp, target)
+    except BaseException:
+        os.unlink(temp)
+        raise
+
+
+def version_choices(project_path) -> list[dict]:
+    """``[{"id", "current", "selected"}]``: the kept versions, newest first.
+
+    ``current``: the shared image's version; ``selected``: the project's
+    recorded one (none for a project without a version).
+    """
+    current = current_image()["version"]
+    record = recorded_image(Path(project_path)) if project_path else None
+    mine = str((record or {}).get("version") or "")
+    return [
+        {"id": id_, "current": id_ == current, "selected": id_ == mine}
+        for id_ in map(image_id, kept_versions())
+    ]
 
 
 def _image(id_: str, path: Path, scitex: str, source: str) -> dict:

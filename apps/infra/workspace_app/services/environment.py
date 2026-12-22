@@ -102,6 +102,13 @@ def status(user, socket_path: str = "") -> dict:
 
         since_run = int(max(0.0, time.time() - last_activity(user.username)))
         answer["idle_seconds"] = min(answer["idle_seconds"], since_run)
+    job_id = answer.pop("job_id", "")
+    if job_id:
+        from apps.workspace.console_app.services.workspace_image import (
+            running_image_id,
+        )
+
+        answer["image_id"] = running_image_id(job_id)
     answer.pop("status", None)
     return answer
 
@@ -119,12 +126,28 @@ def request_start(user, project, socket_path: str = "") -> dict:
     account's ``UserWorkspace``. ``project`` must belong to ``user``
     (:func:`workspace_homes`).
     """
+    return _request(start, user, project, socket_path)
+
+
+def request_restart(user, project, socket_path: str = "") -> dict:
+    """:func:`request_start` when ``user``'s Workspace runs another image than
+    ``project`` needs: an unused one is stopped and started on it.
+
+    The spend gate comes before the stop, so a refusal stops nothing.
+    ``{"state": "busy", "busy": <why>}``: it is in use and was left alone
+    (``terminal_broker._environment._in_use``).
+    """
+    return _request(restart, user, project, socket_path)
+
+
+def _request(begin, user, project, socket_path: str) -> dict:
     from apps.infra.spend_app.services.enforcement import require_terminal
     from apps.infra.workspace_app.models import UserWorkspace
 
     require_terminal(user)
-    answer = start(user, project, socket_path)
-    UserWorkspace.objects.get_or_create(user=user)[0].mark_started()
+    answer = begin(user, project, socket_path)
+    if answer.get("state") != "busy":
+        UserWorkspace.objects.get_or_create(user=user)[0].mark_started()
     return answer
 
 
@@ -156,7 +179,29 @@ def workspace_homes(user, project) -> tuple[Path, Path]:
 
 def start(user, project, socket_path: str = "") -> dict:
     """Start (or resume) ``user``'s environment with ``project`` as its first
-    project. ``project`` must belong to ``user`` (:func:`workspace_homes`)."""
+    project, on that project's image (:func:`start_message`)."""
+    message = start_message(user, project)
+    return _ask("env_start", user.username, socket_path, **message)
+
+
+def restart(user, project, socket_path: str = "") -> dict:
+    """:func:`start`, replacing an unused environment on another image."""
+    message = start_message(user, project)
+    return _ask("env_restart", user.username, socket_path, **message)
+
+
+def start_message(user, project) -> dict:
+    """What the broker is asked to start for ``project``: its image and paths
+    as the compute nodes see them (``workspace_image.project_start_path``;
+    the broker checks the image again). ``project`` must belong to ``user``
+    (:func:`workspace_homes`). Raises :class:`EnvironmentUnavailable`, naming
+    the version, when the project's image cannot be started."""
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
+    )
+    from apps.workspace.console_app.services.workspace_image import (
+        project_start_path,
+    )
     from apps.workspace.console_app.views.terminal._runtime_preflight import (
         TerminalConfigurationError,
         validate_terminal_host_paths,
@@ -177,7 +222,11 @@ def start(user, project, socket_path: str = "") -> dict:
     try:
         validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(slurm_user_dir.parent))
         ensure_workspace_sync(home, username, slug)
-        container_path = require_base_container()
+        container_path = project_start_path(home / "proj" / slug, username=username)
+        if container_path == SLURM_CONTAINER_PATH:  # any other was found on disk
+            require_base_container()
+    except WorkspaceUnavailable as exc:
+        raise EnvironmentUnavailable(exc.message) from exc
     except (TerminalConfigurationError, ContainerNotFoundError, OSError) as exc:
         logger.error("Workspace start refused before the broker: %s", exc)
         raise EnvironmentUnavailable(
@@ -187,15 +236,12 @@ def start(user, project, socket_path: str = "") -> dict:
             ),
             detail=str(exc),
         ) from exc
-    return _ask(
-        "env_start",
-        username,
-        socket_path,
-        project_slug=slug,
-        container_path=str(container_path),
-        user_data_dir=str(slurm_user_dir),
-        project_dir=str(slurm_user_dir / "proj" / slug),
-    )
+    return {
+        "project_slug": slug,
+        "container_path": container_path,
+        "user_data_dir": str(slurm_user_dir),
+        "project_dir": str(slurm_user_dir / "proj" / slug),
+    }
 
 
 def stop(user, socket_path: str = "") -> dict:

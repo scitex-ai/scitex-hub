@@ -77,6 +77,7 @@ class TerminalBrokerClient:
         screen_session: str = "",
         provider: str = "",
         start: bool = False,
+        language: str = "",
     ) -> Optional[str]:
         """
         Spawn a new terminal session.
@@ -85,6 +86,8 @@ class TerminalBrokerClient:
         button). Without it the broker only attaches to a running
         environment and answers ``code="environment_stopped"`` otherwise
         (kept in ``_last_spawn_code``).
+
+        ``language`` is the page's, for a line the broker writes itself.
 
         ``provider`` is a model-provider id (see
         ``services.terminal_provider``); empty means the default
@@ -112,6 +115,7 @@ class TerminalBrokerClient:
                     "screen_session": resolved_session,
                     "provider": provider,
                     "start": bool(start),
+                    "language": language,
                 }
             )
 

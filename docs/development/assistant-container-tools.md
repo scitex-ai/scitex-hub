@@ -62,12 +62,33 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   3. `current`: no record; the shared image.
 
   A recorded version that is not on disk is a failure
-  (`WorkspaceUnavailable`: "<id> is no longer kept; choose another version",
-  changed in `.scitex/agent/tools.yaml` until there is a switch UI), never a
-  run on another image. The `id` is the version's name
+  (`WorkspaceUnavailable`: "<id> is no longer kept; choose another version"),
+  never a run on another image. The `id` is the version's name
   (`sandbox-20261222_101500`; a `.sif` without its suffix), derived only in
   `agent_environment.image_id`. The AI agent stays in the Hub; only the
   SciTeX tools run in the container.
+- **On the compute node.** The Hub and the nodes may have the images at
+  different paths, so the map is explicit (`console_app/services/workspace_image.py`):
+
+  | What | The Hub's view | The compute nodes' view |
+  |---|---|---|
+  | the shared image (a link) | `SCITEX_HUB_SINGULARITY_IMAGE_PATH` (default `/app/singularity/current-sandbox`) | `SCITEX_HUB_SLURM_CONTAINER_PATH` |
+  | the folder of kept versions | `SCITEX_HUB_IMAGE_VERSIONS_DIR` (empty: where the link leads) | `SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR` |
+  | a user's own container | in the user's data folder | in the user's data folder there |
+
+  Unset `SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR` (and different paths): only the
+  shared image can start, by its link; another version fails, saying so:
+  **a project pinned to another version then cannot start a terminal or run a
+  tool** (production settings:
+  [self-host.md](../deployment/self-host.md#workspace-image-versions)). The
+  dev compose mounts `${SCITEX_HUB_HOST_IMAGES_DIR:-../../../deployment/singularity}`
+  at `/app/singularity`. The broker admits a path only when it is the shared
+  image, a kept version or the user's own container (`workspace_image.admit`),
+  and uses its own values, never the message's.
+- **Switching.** The project's Settings, Environment, or the operation
+  `hub.projects.update` with `image_version` (`hub.image-versions.list` gives
+  the IDs). The choice is an ID of a kept version, never a path. A project with
+  an empty version runs on the shared image; nothing writes one into it.
 - **Where it runs (operator rulings 2026-12-22: uid 3403 "no stopgaps, no
   odd fallbacks; can't is can't, failure is failure"; uid 3401 an
   organisation gets an account with the same mechanism as a user; uid 3411
@@ -113,15 +134,28 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
      "Starting SciTeX Workspace…", or for another owner "<org> の SciTeX
      Workspace（作業環境）を起動中…" / "Starting <org>'s SciTeX Workspace…"
      (the pane step's `steps`; a compile log line), and waited for up to
-     `SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS` (300). It always starts on
-     the shared image, so a project pinned to another kept version cannot
-     start one ("choose <current> in tools.yaml").
-  3. On another image: "SciTeX Workspace runs <A>; this project needs <B>."
-     with the fix (own Workspace: "Restart the Workspace on <B>." plus the
-     Workspace page URL; a collaborator's owner can restart theirs; an
-     organisation's restarts on its own once it stops when idle); a busy
-     Workspace is never restarted. No image record (started before it was
-     kept): "started before image recording; restart it", never a guess.
+     `SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS` (300). It starts on the
+     project's image, whoever starts it (a run, the Workspace page, a
+     terminal's Start, an SSH login).
+  3. On another image, or without an image record (started before it was
+     kept, or recorded on the link itself while the Hub could not see the
+     images; never a guess): an account has one Workspace, so
+     - **unused**: it is stopped and started on the needed image (the spend
+       gate first), shown as "Restarting SciTeX Workspace on <B> (it ran
+       <A>)…";
+     - **in use**: never stopped; "SciTeX Workspace runs <A>; this project
+       needs <B>. It is in use (<why>), so it was not restarted." and what to
+       do. In use (`terminal_broker/_environment._in_use`) means a terminal
+       has a page or SSH login connected, or had input or output within 5
+       minutes; it was started, attached to, detached from or ran a tool
+       within the last minute; the user has a compute job queued or running;
+       it is still starting; or any program but a shell at its prompt runs in
+       it, a background one too (`_running_programs.py` lists the instance's
+       processes in a job step; if it cannot, nothing is stopped). A shell
+       left at its prompt with no page connected does not keep it.
+
+     A terminal attaches to a running Workspace whatever its image, and says
+     so in one line naming both images and how to change it.
 
   Every failure (permission, remote, the organisation's account, spend gate,
   broker, a failed start with its reason such as a full queue, a timeout, a
