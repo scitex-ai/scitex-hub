@@ -50,8 +50,20 @@ def _selected_project(request, path: str) -> str:
 
 
 def capability_context(request) -> dict:
+    """The page's actions (or, with none, the first apps), once per request.
+
+    The welcome screen and the pane's 「ここでできること」 tab both draw it.
+    """
     if request is None:
         return {"capability_actions": [], "capability_apps": []}
+    cached = getattr(request, "_page_capability_context", None)
+    if cached is None:
+        cached = _capability_context(request)
+        request._page_capability_context = cached
+    return cached
+
+
+def _capability_context(request) -> dict:
     path = str(request.GET.get("ctx_path") or request.path)[:200]
     from apps.infra.llm_app.assistant.app_operations import operation_starters
 
@@ -167,6 +179,18 @@ def pending_confirmations_json(context) -> str:
 )
 def page_capabilities(context):
     return capability_context(context.get("request"))
+
+
+@register.inclusion_tag(
+    "global_base_partials/page_capabilities.html", takes_context=True
+)
+def page_capabilities_tab(context):
+    """The same list in the pane's fixed 「ここでできること」 tab.
+
+    Always drawn, so the tab is never blank: a page with no registered
+    actions says so in one line instead of inventing any.
+    """
+    return {**capability_context(context.get("request")), "capabilities_tab": True}
 
 
 # EOF

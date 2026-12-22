@@ -11910,8 +11910,13 @@ msgid "Please do this for the selected project: %(task)s"
 msgstr "選択中のプロジェクトで次を実行してください: %(task)s"
 
 #: templates/global_base_partials/page_capabilities.html
+#: templates/global_base_partials/workspace_ai_pane.html
 msgid "What can I do here?"
 msgstr "ここでできること"
+
+#: templates/global_base_partials/page_capabilities.html
+msgid "Nothing on this page can be asked of the AI yet."
+msgstr "このページで AI に頼める操作はまだありません"
 
 #: apps/workspace/live_paper_app/i18n_strings.py
 msgid "Read the paper"

@@ -12,6 +12,13 @@
 
 import { describeChatMic, toggleChatMic } from "./_global-ai-chat/mic-toggle";
 import { VoiceRecorder } from "./_global-ai-chat/recorder";
+import {
+  capabilityPrompt,
+  initCapabilitiesTab,
+  sendToAiChat,
+} from "./_global-ai-chat/capabilities-tab";
+
+export { capabilityPrompt };
 
 function initChatWelcome(): void {
   const welcomePane = document.querySelector<HTMLElement>(".ws-chat-pane");
@@ -145,42 +152,6 @@ function initChatWelcome(): void {
     });
 }
 
-/** The question a tapped "What can I do here?" item asks, or null. */
-export function capabilityPrompt(target: EventTarget | null): string | null {
-  if (!(target instanceof Element)) return null;
-  const item = target.closest<HTMLElement>("[data-capability-prompt]");
-  const prompt = item?.dataset.capabilityPrompt?.trim();
-  return prompt ? prompt : null;
-}
-
-function sendToAiChat(message: string): void {
-  // Ensure AI panel is in chat mode
-  const chatModeBtn = document.querySelector<HTMLElement>(
-    '.stx-shell-ai-mode-btn[data-mode="chat"]',
-  );
-  if (chatModeBtn && !chatModeBtn.classList.contains("active")) {
-    chatModeBtn.click();
-  }
-
-  // Set message in the AI chat input and trigger send
-  const aiInput = document.getElementById(
-    "stx-shell-ai-input",
-  ) as HTMLTextAreaElement | null;
-  const aiSend = document.getElementById(
-    "stx-shell-ai-send",
-  ) as HTMLButtonElement | null;
-
-  if (aiInput) {
-    aiInput.value = message;
-    aiInput.dispatchEvent(new Event("input", { bubbles: true }));
-    setTimeout(() => {
-      if (aiSend) {
-        aiSend.click();
-      }
-    }, 100);
-  }
-}
-
 function hideWelcome(welcomePane: HTMLElement): void {
   welcomePane.classList.add("has-messages");
 }
@@ -292,6 +263,7 @@ function initShareButton(): void {
 // Auto-init
 function initAll(): void {
   initChatWelcome();
+  initCapabilitiesTab();
   // Streaming state managed by scitex-ui chat-mode.ts (adds .ai-streaming)
   initShareButton();
 }
