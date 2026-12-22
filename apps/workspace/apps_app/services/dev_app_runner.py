@@ -20,7 +20,7 @@ import stat
 import subprocess
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -96,6 +96,7 @@ def run_dev_context(
     from apps.workspace.console_app.services.terminal_broker.allocation import (
         Allocation,
     )
+    from apps.workspace.console_app.services.workspace_activity import tool_run
 
     project_dir = resolve_dev_project_dir(
         dev_install.source_owner, dev_install.source_repo
@@ -123,7 +124,9 @@ def run_dev_context(
             # metadata and credentials are initialized inside the sandbox.
             inner_cmd = ["python", f"/workspace/{runner_dest.name}"]
             job_ids = Allocation.find_existing_jobs(username)
+            activity = nullcontext()
             if job_ids:
+                activity = tool_run(job_ids[0], timeout=timeout)
                 cmd = as_job_owner(
                     username,
                     [
@@ -145,13 +148,14 @@ def run_dev_context(
                 )
 
             start = time.time()
-            proc = subprocess.run(
-                cmd,
-                input=json.dumps({"payload": payload, "app_env": app_env}),
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-            )
+            with activity:
+                proc = subprocess.run(
+                    cmd,
+                    input=json.dumps({"payload": payload, "app_env": app_env}),
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                )
             elapsed = time.time() - start
             if proc.returncode != 0:
                 logger.warning(

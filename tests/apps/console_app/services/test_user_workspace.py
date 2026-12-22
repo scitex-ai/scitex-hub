@@ -339,6 +339,89 @@ def test_an_own_project_s_result_says_it_ran_in_the_workspace(base):
     assert result["ran_on"] == f"ran in your SciTeX Workspace (job {JOB})"
 
 
+# --- the Workspace is stopped under a run -----------------------------------
+
+_STOPPED_IDLE = "The SciTeX Workspace was stopped while this ran: it had been idle."
+
+
+def _stopped_under(base, reason: str, stdout: str = "") -> dict:
+    """A failed run (exit 143); *reason* closed the job's record ("": open)."""
+    from apps.workspace.console_app.models import WorkloadSession
+    from apps.workspace.console_app.services.workload_sessions import (
+        close_workloads,
+    )
+
+    tmp_path, images = base
+    user, project, root = _own(tmp_path)
+    WorkloadSession.objects.create(
+        user=user, workload="terminal", scheduler_job_id=JOB, host="h"
+    )
+    workspace = Workspace([RUNNING], recorded=str(images / NEW))
+    failed = {"success": False, "returncode": 143, "stdout": stdout, "stderr": ""}
+
+    def runner(*args, **kwargs):
+        if reason:
+            close_workloads(user, workload="terminal", reason=reason)
+        return Runner(result=failed)(*args, **kwargs)
+
+    return uw.run_for_project(
+        user, project, root, ["true"], image=project_image(root), timeout=30,
+        runner=runner, workspace=workspace.ensure,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "reason, words",
+    [
+        ("idle", "it had been idle"),
+        ("user", "it was stopped on the Workspace page"),
+        ("spend_cap", "the monthly spend cap was reached"),
+        ("restricted", "the account is restricted"),
+        ("lost", "its job ended"),
+    ],
+)
+def test_a_run_ended_by_a_workspace_stop_says_so(base, reason, words):
+    # Arrange
+    said = f"The SciTeX Workspace was stopped while this ran: {words}."
+    # Act
+    result = _stopped_under(base, reason)
+    # Assert
+    assert result.get("error") == said
+
+
+def test_a_failed_run_in_a_live_workspace_says_nothing_of_a_stop(base):
+    # Arrange
+    still_open = ""
+    # Act
+    result = _stopped_under(base, still_open)
+    # Assert
+    assert "error" not in result
+
+
+def test_the_pane_s_error_is_the_stop_not_the_exit_code(base):
+    # Arrange
+    from apps.infra.llm_app.assistant.container_client import parse_output
+
+    result = _stopped_under(base, "idle", stdout="srun: error: node: Terminated")
+    # Act
+    _payload, error = parse_output(result)
+    # Assert
+    assert error == _STOPPED_IDLE
+
+
+def test_a_compile_s_error_is_the_stop_not_the_exit_code(base):
+    # Arrange
+    from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
+        build_final_result,
+    )
+
+    result = _stopped_under(base, "idle")
+    # Act
+    final = build_final_result(result, None)
+    # Assert
+    assert final["error"] == _STOPPED_IDLE
+
+
 # --- every own-project caller: srun into the Workspace, never a local exec --
 # The real runner with the fake SLURM toolkit on PATH: ``apptainer`` is not
 # installed here, so a local ``apptainer exec`` would never reach srun.

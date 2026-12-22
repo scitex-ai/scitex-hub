@@ -221,10 +221,14 @@ def parse_output(result: dict) -> tuple[object, str]:
     """``(payload, "")`` from a runner result, else ``(None, error)``.
 
     Only the last line holding :data:`MARK` counts. Without one, the error
-    names the exit code when it was not 0, and the end of the output.
+    is the result's own (``user_workspace.run_for_project``: the Workspace was
+    stopped under the run), else names the exit code when it was not 0, and
+    the end of the output.
     """
     stdout = str(result.get("stdout") or "")
     lines = [line for line in stdout.splitlines() if MARK in line]
+    if not lines and result.get("error"):
+        return None, str(result["error"])
     if not lines:
         code = result.get("returncode")
         tail = (stdout.strip() or str(result.get("stderr") or "").strip())[-300:]
