@@ -12084,6 +12084,55 @@ msgid ""
 msgstr ""
 "%(label)s は現在利用できません。ペインのモデル切り替えで別のモデルを選べます。"
 
+#: apps/infra/llm_app/turn_retention.py
+#, python-format
+msgid ""
+"What you send to this AI and what it returns are recorded, and SciTeX staff "
+"can read them. The records are kept for %(period)s from each use, even if "
+"you delete your account, and are then deleted together with those messages "
+"in your conversation. Files saved in your project are yours and are not part "
+"of this."
+msgstr ""
+"このAIに入力した内容とAIの出力は記録され、SciTeXのスタッフが閲覧できます。記録は"
+"利用ごとに%(period)s保管し、アカウントを削除してもその期間は残ります。その後、"
+"会話履歴の該当メッセージとともに自動的に削除します。プロジェクトに保存された"
+"ファイルはご自身のもので、この記録や削除の対象ではありません。"
+
+#: apps/infra/llm_app/turn_retention.py
+#, python-format
+msgid ""
+"Not deleted: the records of what you sent to, and received from, an AI that "
+"records its use. Each is kept for %(period)s from that use and then deleted "
+"automatically."
+msgstr ""
+"削除されないもの：利用を記録するAIに入力した内容とAIの出力の記録。それぞれ利用の"
+"時点から%(period)s保管した後、自動的に削除します。"
+
+#: apps/infra/llm_app/turn_retention.py
+msgid "one year"
+msgstr "1年間"
+
+#: apps/infra/llm_app/turn_retention.py
+#, python-format
+msgid "%(days)d days"
+msgstr "%(days)d日間"
+
+#: apps/infra/llm_app/assistant/errors.py
+msgid ""
+"This AI must keep a record of every message, and the record could not be "
+"written, so the turn was stopped. Try again later."
+msgstr ""
+"このAIではすべてのやり取りを記録する必要がありますが、記録を書き込めなかった"
+"ため、処理を中止しました。しばらくしてからもう一度お試しください。"
+
+#: apps/infra/llm_app/views/chat_destination.py
+msgid ""
+"This AI can only be used by people an administrator has approved, and your "
+"account has no valid approval. Contact the administrator."
+msgstr ""
+"このAIは、管理者が承認した方だけが利用できます。お使いのアカウントには有効な"
+"承認がありません。管理者にお問い合わせください。"
+
 #: templates/global_base_partials/global_footer.html
 #, python-format
 msgid "build %(build)s"

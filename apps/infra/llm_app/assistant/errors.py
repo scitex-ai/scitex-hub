@@ -32,6 +32,11 @@ def _sentence(category: str, retry_after: float | None) -> str:
         return _("The AI service did not answer in time. Try again.")
     if category == "unavailable":
         return _("The AI service is not reachable right now. Try again shortly.")
+    if category == "not_recorded":
+        return _(
+            "This AI must keep a record of every message, and the record could "
+            "not be written, so the turn was stopped. Try again later."
+        )
     return _("The AI service could not answer this request. Try again.")
 
 

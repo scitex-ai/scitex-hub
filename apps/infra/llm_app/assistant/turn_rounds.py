@@ -15,7 +15,7 @@ from typing import AsyncIterator
 from asgiref.sync import sync_to_async
 from django.conf import settings
 
-from . import transport
+from . import transport, turn_record
 from .actions import ActionContext
 from .errors import error_event, waiting_event
 
@@ -89,7 +89,9 @@ async def _complete(
         if waits is not None:
             loop.call_soon_threadsafe(waits.put_nowait, seconds)
 
+    sent = None
     try:
+        sent = await turn_record.sending(entry, conversation, tools)
         message = await asyncio.to_thread(
             transport.complete,
             entry,
@@ -98,11 +100,13 @@ async def _complete(
             on_wait=on_wait,
             max_tokens=reply_budget(),
         )
+        await turn_record.received(entry, sent, message)
         status = "ok"
         return message
     except transport.TransportError as exc:
         # rate_limited / too_large / timeout / unavailable / provider
         status = exc.category
+        await turn_record.failed(entry, sent, exc)
         raise
     finally:
         if waited[0]:
@@ -157,6 +161,7 @@ def _count(value) -> int | None:
 
 
 async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
+    await turn_record.sending(entry, messages, streamed=True)
     events = transport.stream(entry, messages)
     pending = None
     try:

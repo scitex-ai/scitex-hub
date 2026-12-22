@@ -479,3 +479,10 @@ class AssistantStep(models.Model):
 
     def __str__(self):
         return f"{self.kind}:{self.name} {self.status} ({self.duration_ms} ms)"
+
+
+# Restricted AI destinations: full turn records, per-person approvals.
+from .turn_models import (  # noqa: E402,F401
+    AssistantDestinationApproval,
+    AssistantTurnRecord,
+)

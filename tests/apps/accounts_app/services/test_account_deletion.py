@@ -29,6 +29,7 @@ from apps.infra.accounts_app.services.account_deletion import (
     delete_user_account,
     retry_account_deletion,
 )
+from apps.infra.llm_app.models import AssistantTurnRecord
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectStoreTenant
 
@@ -93,6 +94,7 @@ class CompletedDeletionTest(DeletionTestBase):
     def setUp(self):
         super().setUp()
         self.user_id = self.user.pk
+        AssistantTurnRecord.objects.create(user_id=self.user_id, username="leaver")
         self.record = delete_user_account(self.user, requested_by=self.user)
         self.record.refresh_from_db()
 
@@ -103,6 +105,14 @@ class CompletedDeletionTest(DeletionTestBase):
         exists = query.exists()
         # Assert
         assert not exists
+
+    def test_assistant_turn_records_are_kept(self):
+        # Arrange
+        query = AssistantTurnRecord.objects.filter(user_id=self.user_id)
+        # Act
+        count = query.count()
+        # Assert
+        assert count == 1
 
     def test_workspace_media_and_container_dirs_are_gone(self):
         # Arrange
@@ -170,6 +180,7 @@ class CompletedDeletionTest(DeletionTestBase):
             "gitea": "ok",
             "clew_store": "absent",
             "files": "ok",
+            "assistant_turn_records": "ok",
             "database": "ok",
             "files_final": "absent",
         }

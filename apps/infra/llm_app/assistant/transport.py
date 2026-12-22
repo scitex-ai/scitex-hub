@@ -208,6 +208,9 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Request:
+    if entry.record_turns and not getattr(entry.recorder, "round_open", False):
+        # The last guard, for any caller: this request is not on record.
+        raise TransportError(category="not_recorded")
     headers = {
         "Content-Type": "application/json",
         "Accept": accept,

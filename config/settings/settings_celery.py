@@ -234,6 +234,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=19, minute=30),
         "options": {"expire_seconds": 3_300},
     },
+    # Assistant turn records past their year, daily at 19:45 UTC = 04:45 JST
+    # (SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS, 365).
+    "assistant-turn-records-retention-purge": {
+        "task": "apps.infra.llm_app.tasks.purge_old_turn_records",
+        "schedule": crontab(hour=19, minute=45),
+        "options": {"expire_seconds": 3_300},
+    },
     # End-to-end queue-liveness beacons — the watchdog for wedged workers.
     #
     # Prod workers intermittently stop dispatching while every control-plane

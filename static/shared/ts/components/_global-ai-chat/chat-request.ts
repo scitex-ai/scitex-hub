@@ -2,6 +2,7 @@
 
 import { getCsrfToken } from "../../utils/csrf";
 import { parentPageControls } from "./page-controls";
+import { recordNoticeShown } from "./record-notice";
 
 export type ChatContext = Record<string, string | string[] | undefined>;
 
@@ -101,6 +102,7 @@ export function postChatTurn(turn: ChatTurn): Promise<Response> {
       history: turn.history,
       ...(turn.images.length > 0 && { attachments: turn.images }),
       ...(turn.modelSwitched && { model_switched: true }),
+      ...(recordNoticeShown() && { record_notice_shown: true }),
       ...(turn.confirmToken && { confirm_token: turn.confirmToken }),
     }),
   });

@@ -23,6 +23,7 @@ from apps.infra.llm_app.assistant.turn import (
     identity_line,
     model_switch_note,
 )
+from apps.infra.llm_app.assistant.turn_record import recorded_turn
 from apps.infra.llm_app.views.chat_prompt import (
     _build_system_prompt,
     _history_messages,
@@ -168,8 +169,11 @@ async def _managed_turn(request, data: dict, entry):
     While *entry*'s endpoint is down the turn waits for it ("switching" line)
     through a short gap; past it the turn ends with one error line saying the
     model is unavailable and another can be picked in the pane. No other
-    model is ever called in its place.
+    model is ever called in its place. A recording entry's turn is on record
+    before anything else happens (``assistant.turn_record``).
     """
+    if entry.record_turns:
+        return recorded_turn(request, data, entry, _turn_events, _action_context)
     return _turn_events(request, data, entry)
 
 
@@ -187,6 +191,8 @@ async def _turn_events(request, data: dict, entry):
     ctx = await sync_to_async(_action_context)(request, request_context(data))
     # The chosen entry's own clearance.
     ctx.clearance, ctx.destination = entry.clearance, entry.label
+    if entry.recorder is not None:
+        ctx.turn_id = entry.recorder.turn_id
     figures = ""
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is

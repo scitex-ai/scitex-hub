@@ -24,6 +24,7 @@ from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-export
     _destination_unavailable,
     managed_entry,
     managed_listing,
+    managed_turn_entry,
 )
 from apps.infra.llm_app.views.chat_managed import (  # noqa: E402,F401 (re-exported)
     CONFIRM_WINDOW_SECONDS,
@@ -201,7 +202,7 @@ async def api_chat_stream(request):
 
     entry = None
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entry, refused = managed_entry(data.get("destination_id"), request.user)
+        entry, refused = await sync_to_async(managed_turn_entry)(data, request.user)
         if refused is not None:
             return refused
         destination, funded_config, use_connection = entry.destination, None, False
@@ -307,7 +308,7 @@ async def api_chat(request):
     app_name = _derive_app_name(request_context(data))
 
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
-        entry, refused = managed_entry(data.get("destination_id"), request.user)
+        entry, refused = await sync_to_async(managed_turn_entry)(data, request.user)
         if refused is not None:
             return refused
         return await _managed_answer(request, data, entry)

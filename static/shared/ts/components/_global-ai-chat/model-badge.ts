@@ -9,6 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
+import { showRecordNotice } from "./record-notice";
 import { renderErrorBody } from "./request-error";
 
 export const DESTINATION_CHOICE_KEY = "stx-assistant-destination";
@@ -22,6 +23,8 @@ export interface ChatDestinationRow {
   tools?: boolean;
   /** The highest material grade it may receive (public, internal, confidential). */
   clearance?: string;
+  /** Its turns are recorded: the sentence shown before sending ("" = not). */
+  record_notice?: string;
 }
 
 export function setChatRequestState(
@@ -84,6 +87,7 @@ function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
   badge.dataset.destinationId = row.id;
   if (row.clearance) badge.dataset.clearance = row.clearance;
   else delete badge.dataset.clearance;
+  showRecordNotice(badge, row.record_notice);
 }
 
 /** The rows and handler the switchers use now (refreshed on every check). */
@@ -130,6 +134,7 @@ export async function refreshChatDestination(
     delete status.dataset.healthState;
   }
   delete badge.dataset.destinationId;
+  showRecordNotice(badge, "");
   badge.textContent = status ? "" : "Checking AI destination…";
   badge.style.overflowWrap = "anywhere";
   badge.title = "";

@@ -28,6 +28,14 @@ SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
 SCITEX_HUB_ASSISTANT_DESTINATIONS = (
     _getenv_alias("SCITEX_HUB_ASSISTANT_DESTINATIONS", "[]") or "[]"
 )
+# Days the turn records of destinations with "record_turns": true are kept
+# (operator, 2026-12-22: one year, account deletion included); deleted by the
+# daily beat task afterwards. docs/ops/assistant-restricted-destinations.md
+SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS", "365") or "365"
+)
+if SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS < 1:
+    raise ValueError("SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS must be >= 1")
 # The name the pane shows for the SDK's configured destination ("" = provider
 # · model), and whether that endpoint accepts tool calls (app actions).
 SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(

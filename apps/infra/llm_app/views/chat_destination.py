@@ -7,6 +7,7 @@ destination is the user's own provider connection or the funded route.
 
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from scitex_sdk.app import chat as sdk_chat
 
 from apps.infra.llm_app.assistant import destinations
@@ -44,6 +45,10 @@ def _chat_destination(service):
 
 def managed_entry(destination_id, user=None):
     """``(entry, None)`` for a destination listed for *user*, else ``(None, response)``."""
+    for entry in destinations.configured_entries():
+        if entry.destination.matches(destination_id) and entry.listed_for(user):
+            if not entry.approved_for(user):
+                return None, _approval_required()
     entries = destinations.catalog(user)
     if not entries:
         return None, _destination_unavailable()
@@ -51,6 +56,20 @@ def managed_entry(destination_id, user=None):
         if entry.destination.matches(destination_id):
             return entry, None
     return None, _destination_changed()
+
+
+def managed_turn_entry(data: dict, user):
+    """``managed_entry`` for one chat request.
+
+    A recording destination also needs ``record_notice_shown: true``: a page
+    opened before recording was switched on, or a direct API client, gets the
+    notice (409, the pane then reloads its destinations) and nothing is sent.
+    """
+    entry, refused = managed_entry(data.get("destination_id"), user)
+    if entry is not None and entry.record_turns:
+        if data.get("record_notice_shown") is not True:
+            return None, _refused(409, "record_notice", destinations.record_notice())
+    return entry, refused
 
 
 def managed_listing(user=None) -> dict:
@@ -71,6 +90,24 @@ def _destination_unavailable(*, status: int = 503):
     response = JsonResponse(detail, status=status)
     response["Cache-Control"] = "no-store"
     return response
+
+
+def _refused(status: int, category: str, message: str):
+    return JsonResponse(
+        {"success": False, "category": category, "error": message, "message": message},
+        status=status,
+    )
+
+
+def _approval_required():
+    return _refused(
+        403,
+        "approval_required",
+        _(
+            "This AI can only be used by people an administrator has approved, "
+            "and your account has no valid approval. Contact the administrator."
+        ),
+    )
 
 
 def _destination_changed():

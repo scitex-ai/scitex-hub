@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static vite i18n %}
+{% load static vite i18n turn_records %}
 
 {% block title %}{% trans "Profile" %} - {% trans "Settings" %} - SciTeX Hub{% endblock %}
 {% block extra_css %}
@@ -359,6 +359,8 @@
                         <strong>{{ username }}</strong>, all your projects, files, and data.
                     {% endblocktrans %}
                 </p>
+                {% kept_turn_records user as kept %}
+                {% if kept %}<p class="delete-account-warning-text" data-kept-turn-records>{{ kept }}</p>{% endif %}
             </div>
             <p class="delete-account-confirm-text">
                 {% blocktrans trimmed with username=user.username %}

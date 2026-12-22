@@ -42,6 +42,9 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 * `"staff_only": true` lists an entry only for staff and the usernames in its
   `"users"` list (test accounts); others neither see it nor can name it (409).
   For endpoints whose terms forbid third-party use (TSUBAME).
+* `"record_turns": true` keeps a full server-side record of every turn, and
+  `"requires_approval": true` closes the entry to everyone, staff included,
+  without a valid approval: `docs/ops/assistant-restricted-destinations.md`.
 * An entry that does not validate (scheme, host, credentials in the URL, a
   key variable outside `SCITEX_*API_KEY`) is left out and logged.
 * `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,

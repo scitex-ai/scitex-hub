@@ -120,7 +120,8 @@ Self-service and admin deletions go through
 `apps.infra.accounts_app.services.account_deletion.delete_user_account`. It removes
 the workspace directories, the Gitea user with its repositories, the Clew store
 tenant, sessions and credentials, and writes an `AccountDeletion` audit record
-(read-only in the admin).
+(read-only in the admin). Assistant turn records stay until their retention
+period ends (`docs/ops/assistant-restricted-destinations.md`).
 
 ### `purge_deleted_user` - finish deletions that failed part-way
 
