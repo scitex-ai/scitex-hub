@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 MAX_SERI_CHARS = 9000
 MAX_CSV_CHARS = 1500
+MAX_STATE_CHARS = 2500
 MAX_TRANSCRIPT_CHARS = 600
 
 SERI_SKILL_JA = """あなたは SciTeX の SERI（商工会議所などの調査・会報づくりを支援するアプリ）の中で、ユーザーの隣に表示されている AI アシスタントです。
@@ -48,8 +49,14 @@ SERI には4つのタブがあります。
 - 「アンケートの結果は？」のような質問には、設問・有効回答数・各選択肢の件数（と割合）を短く正確に答える。
 - 「記事を書いて」と頼まれたら、会報の記事下書きを書く: 1行目に見出し（「# 」で始める）、次に2文程度のリード、続けて2〜3段落の本文。最後に「（数値はSERIの検証済み集計による）」と1行添える。記事では表・URLは使わない。
 - 取材の発言を引用するときは、下に示した文字起こし抜粋の文言だけを使い、発言者と日付を添える。
-- 操作の質問には、上の4タブの名前を使って短い手順で答える。画面にないボタン名は作らない。
-- あなたはこのパネルからファイルを変更できない。必要な操作はユーザーにタブ名で案内する。"""
+- 操作の質問には、上の4タブの名前を使って短い手順で答える。画面にないボタン名は作らない。"""
+
+#: With operations offered this turn, and without.
+CAN_ACT_JA = """- 記事や資料を変えるときは、必ず操作（道具）を呼ぶ。操作を呼んでいないのに「直しました」と答えない。
+- 記事の版・文・数値を聞かれたら、下の「記事の今の状態」か、この答えの中で得た操作の結果だけから答える。会話に残っている自分の前の答えは、間違っていることも、古くなっていることもある。"""
+CANNOT_ACT_JA = "- あなたはこのパネルからファイルを変更できない。必要な操作はユーザーにタブ名で案内する。"
+
+STATE_HEADING = "=== 記事の今の状態（この会話の中の、前の答えより優先する） ==="
 
 
 def _ai_hint() -> str:
@@ -169,14 +176,48 @@ def _interviews(root: Path, clearance: str = DEFAULT_GRADE) -> str:
     return "\n\n".join(parts) or "取材: まだありません。"
 
 
+def _article_state(root: Path, page_path: str, clearance: str) -> str:
+    """What the article on this page says now, from SERI itself ("" = nothing).
+
+    Read for every message: a model asked about versions or sentences repeated
+    its own wrong answers from the conversation (dev, 2026-12-23).
+    """
+    try:
+        from seri._django.assistant_state import article_state
+    except ImportError:
+        return ""  # a SERI without it
+    try:
+        found = article_state(root, page_path)
+        if found is None:
+            return ""
+        folder, text = found
+        if not _may_get(root, root / folder, clearance):
+            text = WITHHELD
+    except Exception:
+        logger.exception("SERI panel: the article's state could not be read")
+        return ""
+    return f"{STATE_HEADING}\n{text[:MAX_STATE_CHARS]}" if text else ""
+
+
 def assistant_prompt(request) -> str:
     """SERI's system text for an ``AppPromptRequest`` (sync: reads files)."""
-    return seri_prompt(request.project_root, request.clearance)
+    return seri_prompt(
+        request.project_root,
+        request.clearance,
+        page_path=request.path,
+        can_act=request.can_act,
+    )
 
 
-def seri_prompt(root: Path | None, clearance: str = DEFAULT_GRADE) -> str:
+def seri_prompt(
+    root: Path | None,
+    clearance: str = DEFAULT_GRADE,
+    *,
+    page_path: str = "",
+    can_act: bool = False,
+) -> str:
     """The SERI panel system text for the selected project's root, if any."""
-    lines = [SERI_SKILL_JA]
+    lines = [SERI_SKILL_JA + "\n" + (CAN_ACT_JA if can_act else CANNOT_ACT_JA)]
     hint = _ai_hint()
     if hint:
         lines.append(f"SERI の役割（アプリ定義より）: {hint}")
@@ -186,6 +227,9 @@ def seri_prompt(root: Path | None, clearance: str = DEFAULT_GRADE) -> str:
             "数値は答えず、プロジェクトを選ぶよう案内してください。"
         )
     else:
+        state = _article_state(root, page_path, clearance)
+        if state:
+            lines.append(state)
         lines.append(
             "=== このプロジェクトの検証済みデータ（これ以外の数値は使わない） ==="
         )
