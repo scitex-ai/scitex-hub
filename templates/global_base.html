@@ -96,7 +96,7 @@
           data-session-role="{% if user.is_authenticated %}user{% else %}anonymous{% endif %}"
           data-user-type="{% if user.is_authenticated %}registered{% else %}anonymous{% endif %}"
           {% if user.is_authenticated %}data-current-username="{{ user.username }}" data-account-id="{{ user.pk }}"{% endif %}
-          {% if current_project %}data-active-project-id="{{ current_project.id }}" data-active-project-key="{{ current_project.owner.username }}/{{ current_project.slug }}"{% endif %}
+          {% if page_project %}data-active-project-id="{{ page_project.id }}" data-active-project-key="{{ page_project.owner.username }}/{{ page_project.slug }}"{% endif %}
           {% if active_module.version %}data-active-app-version="{{ active_module.version }}"{% endif %}
           data-track-module="{% if active_module %}{{ active_module.get_track_module }}{% elif '/server-status' in request.path %}server_status{% elif '/explore/' in request.path %}explore{% elif '/workspace/' in request.path %}files{% endif %}"
           {% if request.initial_pane %}data-initial-pane="{{ request.initial_pane }}"{% endif %}

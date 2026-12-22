@@ -16,6 +16,21 @@ from .registry import extract_module_from_path, get_all_modules, is_workspace_pa
 logger = logging.getLogger(__name__)
 
 
+def _linked_project(request):
+    """The project the address names (``?project=``: owner/name, name or number).
+
+    Pages without side panes (Writer, Scholar) do not select it, but the page
+    still says which project it shows, so that the chat beside it continues
+    that project's conversation.
+    """
+    key = request.GET.get("project")
+    if not key or not getattr(getattr(request, "user", None), "is_authenticated", False):
+        return None
+    from apps.infra.project_app.services.project_scope import find_accessible_project
+
+    return find_accessible_project(request.user, key)
+
+
 def workspace_context(request):
     """Provide workspace module info to all templates."""
     path = request.path
@@ -113,6 +128,7 @@ def workspace_context(request):
             pass
 
     return {
+        "page_project": current_project or _linked_project(request),
         "is_workspace_page": is_ws,
         "workspace_has_panes": has_panes,
         "stx_project_workspace_shell": (
