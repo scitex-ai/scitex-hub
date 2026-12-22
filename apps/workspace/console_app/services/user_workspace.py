@@ -389,9 +389,13 @@ def run_for_project(
 
     The result's ``ran_on`` says where and for whom; the log says it too.
     *runner* has ``run_in_user_allocation``'s signature and is given the
-    owner's username (the Workspace's instance) and its job.
+    owner's username (the Workspace's instance) and its job. A run that failed
+    because the Workspace was stopped under it says so in ``error``
+    (``workspace_activity.stopped_since``).
     """
-    from . import workspace_owner
+    from django.utils import timezone
+
+    from . import workspace_activity, workspace_owner
 
     workspace_owner.require_access(user, project)
     workspace_owner.require_in_home(project, Path(project_dir))
@@ -403,6 +407,7 @@ def run_for_project(
     logger.info(
         "SciTeX tools of project %s for %s: %s", project.pk, user.username, ran_on
     )
+    began = timezone.now()
     result = (runner or default_runner())(
         owner.username,
         inner_cmd,
@@ -414,6 +419,10 @@ def run_for_project(
     )
     result = dict(result)
     result["ran_on"] = ran_on
+    if result.get("success") is False:
+        stopped = workspace_activity.stopped_since(job_id, began)
+        if stopped:
+            result["error"] = stopped
     return result
 
 

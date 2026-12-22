@@ -27,6 +27,7 @@ from apps.workspace.console_app.services.terminal_broker.allocation import (
 )
 from apps.workspace.console_app.services.terminal_broker.broker import TerminalBroker
 from apps.workspace.console_app.services.terminal_broker.idle_reaper import IdleReaper
+from tests.apps.console_app.services.conftest import fake_slurm  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -159,6 +160,26 @@ def test_status_counts_idle_seconds_from_the_start(client, alice, served):
     body = client.get(STATUS).json()
     # Assert
     assert body["idle_seconds"] >= 120
+
+
+def test_status_counts_idle_seconds_from_the_last_tool_run(
+    client, alice, served, fake_slurm, tmp_path
+):
+    # Arrange: started two minutes ago; the Hub just ran a tool in it.
+    from apps.workspace.console_app.models import WorkloadSession
+    from apps.workspace.console_app.services.apptainer_runner import (
+        run_in_user_allocation,
+    )
+
+    served.run_environment_for(alice.username, started_at=time.time() - 120)
+    WorkloadSession.objects.create(
+        user=alice, workload="terminal", scheduler_job_id="4242", host="h"
+    )
+    run_in_user_allocation(alice.username, ["true"], tmp_path, job_id="4242")
+    # Act
+    body = client.get(STATUS).json()
+    # Assert
+    assert body["idle_seconds"] < 60
 
 
 # -- resuming: a start waiting for the previous session to be released -------

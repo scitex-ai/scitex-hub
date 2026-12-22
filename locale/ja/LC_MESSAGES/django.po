@@ -12545,6 +12545,35 @@ msgstr ""
 msgid "it was stopped while starting."
 msgstr "起動中に停止されました。"
 
+#: apps/workspace/console_app/services/workspace_activity.py
+#, python-format
+msgid "The SciTeX Workspace was stopped while this ran: %(why)s."
+msgstr "実行中に SciTeX Workspace（作業環境）が停止されました: %(why)s。"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "it had been idle"
+msgstr "操作のない状態が続いたため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "it was stopped on the Workspace page"
+msgstr "Workspace ページで停止されたため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "the monthly spend cap was reached"
+msgstr "月間の利用上限額に達したため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "the account is restricted"
+msgstr "アカウントが制限されているため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "its time limit was reached"
+msgstr "実行時間の上限に達したため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "its job ended"
+msgstr "ジョブが終了したため"
+
 #: apps/workspace/console_app/services/user_workspace.py
 #, python-format
 msgid "Your SciTeX Workspace could not start: %(reason)s"

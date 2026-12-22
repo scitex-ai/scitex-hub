@@ -265,8 +265,11 @@ def run_in_user_allocation(
         container_path: The project's image (checked against the
             Workspace's by ``ensure_workspace``; not used to run).
     """
+    from .workspace_activity import tool_run
+
     cmd = allocation_cmd(username, inner_cmd, project_dir, job_id)
-    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
+    with tool_run(job_id, timeout=timeout):  # activity for its idle stop
+        return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
 
 def allocation_cmd(

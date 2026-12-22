@@ -249,6 +249,8 @@ def build_final_result(result: dict, pdf_url) -> dict:
             "stderr": result.get("stderr"),
             "returncode": returncode,
             "message": f"Full compilation failed with exit code {returncode}",
+            # Set when the Workspace was stopped under the compile.
+            "error": result.get("error"),
         }
     )
     final_result["output_pdf"] = pdf_url

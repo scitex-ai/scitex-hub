@@ -7,11 +7,14 @@ SLURM allocations behind them. Every ``CHECK_INTERVAL`` seconds, per user:
    ``SPEND_CONTROLS["idle_stop_minutes"]`` (default 30), the allocation is
    stopped, after a warning ``idle_warning_minutes`` (default 5) before. A
    process that is still printing counts as busy, so a running computation is
-   not mistaken for an idle prompt. Idle terminals therefore stop billing
+   not mistaken for an idle prompt. A run of the Hub in the Workspace (a tool
+   of the AI pane, a compile) counts too, from whichever process it runs
+   (``services/workspace_activity``). Idle terminals therefore stop billing
    instead of billing silently (pricing decision #2).
 2. SPEND. ``spend_app.services.enforcement.terminal_verdict``: at 100 % of the
    cap the user is warned and the session keeps running through the grace
-   window; when it ends (or the account is restricted) the allocation stops.
+   window; when it ends (or the account is restricted) the allocation stops,
+   with or without a terminal, busy or not.
 3. BOOKKEEPING. An open terminal ``WorkloadSession`` with no live allocation or
    session left (expired, crashed, broker restarted) is closed, so its
    allocation clock stops.
@@ -154,7 +157,7 @@ class IdleReaper:
     # -- the check -----------------------------------------------------------
 
     def check_once(self) -> None:
-        from apps.infra.spend_app.services.policy import Run
+        from ..workspace_activity import last_activity
 
         cfg = _settings()
         idle_limit = cfg["idle_stop_minutes"] * 60
@@ -164,6 +167,9 @@ class IdleReaper:
         live = self._ptys_by_user()
         for username, ptys in live.items():
             idle = now - max(p.last_activity for p in ptys)
+            if idle_limit > 0 and idle >= warn_at:
+                # Read only now, and freshly: a run may just have started.
+                idle = min(idle, now - last_activity(username))
             if idle_limit > 0 and idle >= idle_limit:
                 self._say(
                     ptys,
@@ -184,53 +190,68 @@ class IdleReaper:
             elif idle < warn_at:
                 self._idle_warned.discard(username)
 
-            if now - self._last_spend_check.get(username, 0) < SPEND_CHECK_INTERVAL:
-                continue
-            self._last_spend_check[username] = now
-            verdict = self._verdict(username)
-            if verdict.verdict is Run.STOP:
-                self._say(
-                    ptys,
-                    "Session stopped: "
-                    + (
-                        "your account is restricted after a failed payment."
-                        if verdict.reason.startswith("account_")
-                        else "your monthly spend cap was reached and the grace period ended."
-                    )
-                    + " Nothing was deleted.",
-                )
-                self._stop_user(
-                    username,
-                    ptys,
-                    reason="restricted"
-                    if verdict.reason.startswith("account_")
-                    else "spend_cap",
-                )
-            elif verdict.verdict is Run.WARN and username not in self._spend_warned:
-                self._spend_warned.add(username)
-                when = (
-                    verdict.stop_at.strftime("%H:%M UTC") if verdict.stop_at else "soon"
-                )
-                self._say(
-                    ptys,
-                    f"Monthly spend cap reached: this session will be stopped at {when}. "
-                    "Save your work. Raise your cap in Settings > Spend controls.",
-                )
+            self._check_spend(username, ptys, now)
 
         self._stop_idle_shellless(set(live), now, idle_limit, cfg)
         self._close_orphans(set(live))
+
+    def _check_spend(self, username: str, ptys, now: float) -> None:
+        """Warn or stop ``username`` on their spend verdict, busy or not.
+
+        ``ptys`` is empty for a Workspace with no terminal: the Hub's runs can
+        keep it from ever being idle, so this is what stops it at the cap."""
+        from apps.infra.spend_app.services.policy import Run
+
+        if now - self._last_spend_check.get(username, 0) < SPEND_CHECK_INTERVAL:
+            return
+        self._last_spend_check[username] = now
+        verdict = self._verdict(username)
+        if verdict.verdict is Run.STOP:
+            self._say(
+                ptys,
+                "Session stopped: "
+                + (
+                    "your account is restricted after a failed payment."
+                    if verdict.reason.startswith("account_")
+                    else "your monthly spend cap was reached and the grace period ended."
+                )
+                + " Nothing was deleted.",
+            )
+            self._stop_user(
+                username,
+                ptys,
+                reason="restricted"
+                if verdict.reason.startswith("account_")
+                else "spend_cap",
+            )
+        elif (
+            verdict.verdict is Run.WARN
+            and ptys  # nobody to tell: a terminal opened later is told then
+            and username not in self._spend_warned
+        ):
+            self._spend_warned.add(username)
+            when = (
+                verdict.stop_at.strftime("%H:%M UTC") if verdict.stop_at else "soon"
+            )
+            self._say(
+                ptys,
+                f"Monthly spend cap reached: this session will be stopped at {when}. "
+                "Save your work. Raise your cap in Settings > Spend controls.",
+            )
 
     def _stop_idle_shellless(self, live_users, now, idle_limit, cfg) -> None:
         """Stop allocations with no shell attached once they are idle.
 
         The Workspace page starts an allocation without opening a terminal,
         and a user may close every terminal tab. Such an allocation has no
-        PTY to measure, so its idle clock runs from the later of its start
-        and the last time this reaper saw a shell of the user."""
+        PTY to measure, so its idle clock runs from the latest of its start,
+        the last time this reaper saw a shell of the user, and the last sign
+        of a run of the Hub in it (``workspace_activity``). One that is not
+        idle is still subject to the spend check."""
+        from ..workspace_activity import last_activity
+
         for username in live_users:
             self._last_live[username] = now
-        if idle_limit <= 0:
-            return
         with self.broker.lock:
             allocs = [
                 (key[0], self.broker.allocations.get(alloc_id))
@@ -243,9 +264,13 @@ class IdleReaper:
             if not started:
                 continue  # still starting
             idle = now - max(started, self._last_live.get(username, 0.0))
-            if idle >= idle_limit:
+            if idle_limit > 0 and idle >= idle_limit:
+                idle = min(idle, now - last_activity(username))
+            if idle_limit > 0 and idle >= idle_limit:
                 self._stop_user(username, [], reason="idle")
                 self._last_live.pop(username, None)
+                continue
+            self._check_spend(username, [], now)
 
     def _close_orphans(self, live_users: set) -> None:
         """Close open terminal rows this broker no longer runs anything for.
