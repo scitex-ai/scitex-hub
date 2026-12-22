@@ -11,8 +11,8 @@ cancel anytime, overage metered up to a user-set cap); prices are the
 pricing.json rows CLOUD_PLAN cites, and subscribing is "coming soon" while
 card payment is off.
 
-Every surface (landing, signup, pricing, Billing, Spend controls, the home
-welcome, both 特商法 pages and /api/me) is rendered through the real URLconf
+Every surface (landing, signup, pricing, Billing, Spend controls, both 特商法
+pages and /api/me; Home for old copy only) is rendered through the real URLconf
 and middleware and must (a) state the CLOUD_PLAN facts, (b) carry none of the
 retired paid-plan copy ("Pro", the academic coupon) and (c) state no storage
 figure other than the SSOT's. A second test changes CLOUD_PLAN, the catalogue
@@ -43,7 +43,8 @@ SIGNED_IN = {
     "spend": "/accounts/settings/spend/",
     "home": "/",
 }
-#: The pages that tell the whole two-plan story (home shows the storage only).
+#: The pages that tell the whole two-plan story. Home states no plan facts since
+#: it opens on the apps (operator 2026-12-18); it is still checked for old copy.
 STORY = ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
 
 #: Retired paid-plan copy. ``\bPro\b`` is word-bounded so "Professional
@@ -175,8 +176,6 @@ def _check(pages, facts) -> tuple:
     for value in _story_values(facts, lang="ja"):
         if value not in pages["tokushoho"]:
             missing.append(("tokushoho", value))
-    if f"{facts.storage_gb} GB" not in pages["home"]:
-        missing.append(("home", f"{facts.storage_gb} GB"))
     coming_soon = [
         name
         for name in ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
