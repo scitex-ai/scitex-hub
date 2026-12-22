@@ -165,12 +165,16 @@ def _new_user(username):
 
 
 class NewAccountHomeTest(TestCase):
-    """Home for a brand-new account: ONE onboarding surface, not two cards."""
+    """Home offers the project picker and the apps immediately."""
 
-    def test_home_keeps_project_choice_without_a_checklist(self):
+    def test_home_keeps_the_picker_without_onboarding_cards(self):
         self.client.force_login(_new_user("welcome-once"))
         html = self.client.get("/").content.decode()
-        assert 'data-first-login-welcome="true"' in html
+        assert "data-first-login-welcome" not in html
+        assert "first-login-welcome.css" not in html
+        assert "Start with a project" not in html
+        assert "launcher-active-project" in html
+        assert 'id="launcher-grid"' in html
         assert 'id="first-run-checklist"' not in html
         assert "first-login-checklist" not in html
 
