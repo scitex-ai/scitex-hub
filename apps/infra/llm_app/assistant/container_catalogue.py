@@ -43,11 +43,23 @@ NEVER_OFFERED = frozenset({
     "notification", "dev", "browser", "usage", "skills", "linter", "app",
 })
 # fmt: on
+#: Tool-name endings never offered, whatever the group: a package's own skill
+#: readers duplicate the pane's in-process ``skill_read`` (skill_reader.py),
+#: cost tool slots, and each call would start the user's Workspace.
+NEVER_OFFERED_SUFFIXES = ("_skills_list", "_skills_get")
 
 
 def tool_group(name: str) -> str:
     """``figrecipe`` for ``figrecipe_plt_plot``: the prefix before the first ``_``."""
     return name.split("_", 1)[0]
+
+
+def is_offered(name: str) -> bool:
+    """Whether a listed tool may be offered at all (:data:`NEVER_OFFERED`,
+    :data:`NEVER_OFFERED_SUFFIXES`)."""
+    return tool_group(name) not in NEVER_OFFERED and not name.endswith(
+        NEVER_OFFERED_SUFFIXES
+    )
 
 
 @dataclasses.dataclass(frozen=True)
@@ -100,15 +112,18 @@ def catalogue(version: str) -> list[ToolSpec] | None:
     stored = cache.get(_key(version))
     if not isinstance(stored, list):
         return None
+    # Filtered again: a catalogue stored before a filter was added keeps it.
     return [
         ToolSpec(t["name"], str(t.get("description") or ""), t.get("schema") or {})
         for t in stored
-        if isinstance(t, dict) and isinstance(t.get("name"), str)
+        if isinstance(t, dict)
+        and isinstance(t.get("name"), str)
+        and is_offered(t["name"])
     ]
 
 
 def store_catalogue(version: str, tools: Iterable[dict]) -> int:
-    """Keep ``list``'s tools for image *version* (never-offered groups dropped)."""
+    """Keep ``list``'s tools for image *version* (never-offered ones dropped)."""
     kept = [
         {
             "name": t["name"],
@@ -118,7 +133,7 @@ def store_catalogue(version: str, tools: Iterable[dict]) -> int:
         for t in tools
         if isinstance(t, dict)
         and isinstance(t.get("name"), str)
-        and tool_group(t["name"]) not in NEVER_OFFERED
+        and is_offered(t["name"])
     ]
     cache.set(_key(version), kept, timeout=CATALOGUE_TTL_SECONDS)
     return len(kept)

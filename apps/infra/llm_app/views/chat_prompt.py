@@ -2,8 +2,8 @@
 
 The agent panel (a ``ctx_path`` in the request context) gets the short page
 guide of ``page_context.guide_prompt``; an app that provides its own text
-gets it (``assistant.app_prompt``); every other chat the full prompt with skills and tool groups. An app that
-ships a SKILL adds its index after any of them (``assistant.app_skill``). The
+gets it (``assistant.app_prompt``); every other chat the full prompt with skills and tool groups. The
+SciTeX skills index follows any of them (``assistant.skill_reader``). The
 views in ``chat.py`` / ``chat_managed.py`` assemble the list.
 """
 
@@ -64,6 +64,7 @@ def _build_system_prompt(
     can_act: bool = True,
     language: str | None = None,
     tools_listed: bool = False,
+    skill_namespaces: list[str] | None = None,
 ) -> str:
     """Build system prompt with skill-aware context injection.
 
@@ -71,18 +72,19 @@ def _build_system_prompt(
     tool names, no paths. Every other chat uses the rich base prompt from
     export_chat_prompt() which includes web app structure, all skills, key
     patterns, and MCP tool groups — matching the depth that terminal agents
-    receive via SKILL.md.
+    receive via SKILL.md. *skill_namespaces* are those of the ``skill_read``
+    tool offered this turn (``assistant.skill_reader``).
     """
     from apps.infra.llm_app.assistant.app_prompt import (
-        app_skill_text,
         join_texts,
         provider_prompt,
+        skill_text,
     )
     from apps.infra.llm_app.page_context import guide_prompt
 
-    # The page app's SKILL index (scitex_dev.skills), after whichever text
-    # the page gets; the model reads its files with app_skill_read.
-    skill = app_skill_text(context, can_act=can_act)
+    # The SciTeX skills index (scitex_dev skills), after whichever text the
+    # page gets; the model reads the pages with skill_read.
+    skill = skill_text(context, namespaces=skill_namespaces)
 
     # An app that provides its own assistant text (manifest
     # "assistant_prompt") gets it instead of the generic guide (sync: the

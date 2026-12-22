@@ -16,6 +16,7 @@ from apps.infra.llm_app.assistant.availability import model_note, unavailable_ev
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
+from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
@@ -68,6 +69,8 @@ async def _chat_messages(
         # app's own steps replace the page's declared actions.
         tools_listed=entry is not None
         and any(a.operation and a.package != "hub" for a in actions),
+        # The index of the skills the offered skill_read reads.
+        skill_namespaces=reader_namespaces(actions),
     )
     if can_act:
         system_prompt = await _inject_project_root(
@@ -187,6 +190,8 @@ async def _turn_events(request, data: dict, entry):
     ctx = await sync_to_async(_action_context)(request, request_context(data))
     # The chosen entry's own clearance.
     ctx.clearance, ctx.destination = entry.clearance, entry.label
+    # A long read comes in parts the size this model reads (skill_reader).
+    ctx.result_budget = entry.result_budget()
     figures = ""
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is
@@ -200,6 +205,8 @@ async def _turn_events(request, data: dict, entry):
         actions = await sync_to_async(fit_toolset)(
             ctx, entry, usable, str(data.get("prompt") or "")
         )
+        # The skill reader reads FigRecipe's skill only beside figure tools sent.
+        actions = await sync_to_async(offered_reader)(ctx, actions)
         # Figures are asked for on any page: the model is told what it has.
         figures = await sync_to_async(figure_tools_note)(ctx, actions)
     confirmed = None

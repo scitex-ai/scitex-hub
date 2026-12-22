@@ -14,10 +14,10 @@ A provider that cannot be imported, raises, or returns something that is not
 a string is logged with its traceback and the generic guide is used, so one
 app's bug never takes the assistant down on its page.
 
-An app that ships a SKILL (``scitex_dev.skills`` entry point,
-:mod:`.app_skill`) gets its index too: after the provider's text, or, with no
-provider, as the app's text on its own (the chat views put it after the
-generic guide, :func:`app_skill_text`).
+The SciTeX skills index (:mod:`.skill_reader`: the page app's skill, and
+FigRecipe's when figure tools are offered) follows: after the provider's
+text, or, with no provider, as the app's text on its own (the chat views put
+it after the generic guide, :func:`skill_text`).
 
 Everything here is synchronous (the registry, ORM, files); the chat views
 build the system text through ``sync_to_async``.
@@ -96,16 +96,19 @@ def _import_provider(dotted: str) -> Callable:
     return import_string(dotted.replace(":", "."))
 
 
-def app_skill_text(
-    context: dict, *, can_act: bool = True, skill_finder=None
-) -> str:
-    """The page app's skill index as a system-text section ("" = none)."""
-    from .app_skill import page_skill_package, skill_section
+def skill_text(context: dict, *, namespaces: list[str] | None = None) -> str:
+    """The SciTeX skills section of the system text ("" = none).
 
-    package = page_skill_package(page_path(context), finder=skill_finder)
-    if not package:
-        return ""
-    return skill_section(package, can_act=can_act, finder=skill_finder)
+    *namespaces*: those of the ``skill_read`` tool offered this turn
+    (:func:`.skill_reader.reader_namespaces`); the index names the tool.
+    Without it, the page app's own line only, naming no tool.
+    """
+    from .skill_reader import page_namespace, skill_index
+
+    if namespaces:
+        return skill_index(namespaces)
+    namespace = page_namespace(page_path(context))
+    return skill_index([namespace], reader=False) if namespace else ""
 
 
 def join_texts(*parts: str) -> str:
@@ -120,21 +123,20 @@ def app_prompt(
     language: str | None = None,
     can_act: bool = True,
     resolve_root: Callable[[dict, Any], Path | None] | None = None,
-    skill_finder=None,
+    skill_namespaces: list[str] | None = None,
 ) -> str:
     """The current app's own system text; ``""`` when it provides none.
 
-    The provider's text, then the app's skill index (:func:`app_skill_text`)
-    when it ships one; without a provider, the skill index alone.
-    *resolve_root* finds the selected project's root (default: the asking
-    user's own project, from the database); *skill_finder* finds a package's
-    skill folder (default: the installed packages').
+    The provider's text, then the SciTeX skills section (:func:`skill_text`);
+    without a provider, that section alone. *resolve_root* finds the selected
+    project's root (default: the asking user's own project, from the
+    database); *skill_namespaces* are the offered reader's.
     """
     return join_texts(
         provider_prompt(
             context, user, language=language, can_act=can_act, resolve_root=resolve_root
         ),
-        app_skill_text(context, can_act=can_act, skill_finder=skill_finder),
+        skill_text(context, namespaces=skill_namespaces),
     )
 
 

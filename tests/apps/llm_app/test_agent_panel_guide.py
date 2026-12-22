@@ -9,7 +9,7 @@ listed every app with raw URL paths and internal tool names because the panel
 was given the full agent prompt. The panel now gets the page's registered
 actions (level-0 titles and sentences) and one line naming the other apps;
 the answer's shape is asked for in the system text. An app whose package
-ships a SKILL adds its index after the guide (``assistant.app_skill``).
+ships a SKILL adds its line after the guide (``assistant.skill_reader``).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
 
-from apps.infra.llm_app.assistant.app_prompt import app_skill_text, join_texts
+from apps.infra.llm_app.assistant.app_prompt import join_texts, skill_text
 from apps.infra.llm_app.page_context import MAX_GUIDE_CHARS, guide_prompt
 from apps.infra.llm_app.views.chat_prompt import (
     MAX_HISTORY_MESSAGES,
@@ -147,7 +147,7 @@ def _panel_text(context: dict, language: str | None = None) -> str:
     """The guide, then the page app's skill index when its package ships one."""
     return join_texts(
         guide_prompt(context, language=language),
-        app_skill_text(context, can_act=False),
+        skill_text(context),
     )
 
 
