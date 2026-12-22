@@ -11742,6 +11742,16 @@ msgstr "API キー"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
+msgid "searches"
+msgstr "検索"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "sources"
+msgstr "保存した資料"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
 msgid "uploads"
 msgstr "アップロード"
 
