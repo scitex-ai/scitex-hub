@@ -219,6 +219,8 @@ def _action(spec: ToolSpec, parts: Container, verbs: frozenset[str]) -> Assistan
         exposing=bool(confirm - DESTRUCTIVE_VERBS),
         summary=spec.description,
         package=spec.group,
+        # A deleting word first: it is the effect the confirm card must name.
+        verb=min(confirm & DESTRUCTIVE_VERBS or confirm, default=""),
         timeout_seconds=timeout_seconds(),
     )
 

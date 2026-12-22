@@ -11977,6 +11977,20 @@ msgstr "「%(task)s」を実行すると、結果がほかの人にも見える�
 msgid "Run: %(task)s"
 msgstr "実行する：%(task)s"
 
+#: apps/infra/llm_app/assistant/turn_texts.py
+#, python-format
+msgid "“%(task)s” changes a material's grade (public / internal / confidential). Run it?"
+msgstr "「%(task)s」で資料の扱い区分（公開・社内・機密）を変えます。実行しますか？"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+#, python-format
+msgid "Run “%(task)s”?"
+msgstr "「%(task)s」を実行します。よろしいですか？"
+
+#: apps/infra/llm_app/assistant/reply_check.py
+msgid "No operation was run in this reply (no tool was called). Ask again to run it."
+msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
 msgstr "プロジェクトが変わったため、ここから新しい会話です"
