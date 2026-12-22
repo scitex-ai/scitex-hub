@@ -177,18 +177,15 @@ def grade_under(rules, relative: str, *, folder: bool = False) -> str:
     return grade
 
 
-def _grade_in_record(path: Path) -> str | None:
-    """The grade a ``source.json`` states; ``None`` when there is none.
+def stated_grade(text: str) -> str | None:
+    """The grade a ``source.json``'s text states; ``None`` when it states none.
 
-    A record that cannot be read, or states something that is not a grade,
-    is :data:`FAIL_CLOSED_GRADE`.
+    Text that cannot be read, or states something that is not a grade, is
+    :data:`FAIL_CLOSED_GRADE`.
     """
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, NotADirectoryError):
-        return None
-    except (OSError, ValueError) as exc:
-        logger.warning("source record %s unreadable, failing closed: %s", path, exc)
+        record = json.loads(text)
+    except ValueError:
         return FAIL_CLOSED_GRADE
     if not isinstance(record, dict):
         return FAIL_CLOSED_GRADE
@@ -198,28 +195,54 @@ def _grade_in_record(path: Path) -> str | None:
     return stated if stated in GRADES else FAIL_CLOSED_GRADE
 
 
+def grade_in_record(path: Path) -> str | None:
+    """The grade the record at *path* states; ``None`` without one."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except (OSError, ValueError) as exc:
+        logger.warning("source record %s unreadable, failing closed: %s", path, exc)
+        return FAIL_CLOSED_GRADE
+    return stated_grade(text)
+
+
+def strictest(*grades: str | None) -> str | None:
+    """The highest of *grades*, ``None`` left out."""
+    return max((grade for grade in grades if grade), key=rank, default=None)
+
+
+def recorded_above(root: Path, folder: str) -> str | None:
+    """The strictest grade recorded in *folder* or a folder it lies in.
+
+    *folder* is project-relative and need not exist.
+    """
+    parts = PurePosixPath(_normal(folder)).parts
+    return strictest(
+        *(
+            grade_in_record(Path(root).joinpath(*parts[:depth]) / SOURCE_RECORD)
+            for depth in range(len(parts) + 1)
+        )
+    )
+
+
 def recorded_grade(root: Path, relative: str) -> str | None:
     """The strictest grade recorded for a path in ``source.json`` files.
 
     Those of the folders it lies in count, up to the project's root, and for
     a folder also those inside it. ``None``: nothing is recorded.
     """
-    root = Path(root)
-    target = root / _normal(relative)
-    folder = target if target.is_dir() else target.parent
-    found = []
-    while folder.is_relative_to(root):
-        found.append(_grade_in_record(folder / SOURCE_RECORD))
-        if folder == root:
-            break
-        folder = folder.parent
-    if target.is_dir():
-        for number, path in enumerate(target.rglob("*")):
-            if number >= MAX_RECORD_ENTRIES:
-                return FAIL_CLOSED_GRADE
-            if path.name == SOURCE_RECORD:
-                found.append(_grade_in_record(path))
-    return max((grade for grade in found if grade), key=rank, default=None)
+    relative = _normal(relative)
+    target = Path(root) / relative
+    if not target.is_dir():
+        return recorded_above(root, str(PurePosixPath(relative).parent))
+    found = [recorded_above(root, relative)]
+    for number, path in enumerate(target.rglob("*")):
+        if number >= MAX_RECORD_ENTRIES:
+            return FAIL_CLOSED_GRADE
+        if path.name == SOURCE_RECORD:
+            found.append(grade_in_record(path))
+    return strictest(*found)
 
 
 @dataclass(frozen=True)
@@ -256,9 +279,7 @@ def check(
     """
     target = Path(root) / _normal(relative)
     grade = grade_of(root, relative, folder=target.is_dir())
-    recorded = recorded_grade(root, relative)
-    if recorded is not None:
-        grade = max(grade, recorded, key=rank)
+    grade = strictest(grade, recorded_grade(root, relative))
     if may_receive(clearance, grade):
         return None
     return Refusal(_normal(relative), grade, clearance, destination)

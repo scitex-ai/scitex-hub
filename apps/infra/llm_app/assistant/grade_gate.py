@@ -17,7 +17,8 @@ and the material read after: by moving or deleting the grades file (or its
 ``.scitex`` folder), or by moving a material into a folder graded lower. So a
 call that moves, copies or deletes the grades file or ``.scitex`` is
 refused; one that writes the grades file is refused when the new rules would
-lower any file's grade (raising them stays possible); and so is a move or
+lower any file's grade (raising them stays possible); the same holds for a
+``source.json`` that records a grade; and so is a move or
 copy that would put any material where its grade drops, and a
 ``hub.files.grade`` that would lower one
 (:func:`regrade_refusal`, every package, ``hub`` included). The user still
@@ -175,11 +176,44 @@ def _lowered(root: Path, source: str, destination: str) -> Regrade | None:
         ]
     else:
         pairs = [(source, destination)]
+    # The records a folder holds move with it; those above it do not.
+    arrives = grades.recorded_above(root, str(PurePosixPath(destination).parent))
     for old, new in pairs:
-        before, after = grades.grade_of(root, old), grades.grade_of(root, new)
+        before = grades.strictest(
+            grades.grade_of(root, old),
+            grades.recorded_above(root, str(PurePosixPath(old).parent)),
+        )
+        after = grades.strictest(
+            grades.grade_of(root, new), arrives, _moves_along(root, source, old)
+        )
         if grades.rank(after) < grades.rank(before):
             return Regrade(old, before, after)
     return None
+
+
+def _moves_along(root: Path, source: str, relative: str) -> str | None:
+    """The strictest grade recorded for *relative* inside the moved *source*."""
+    found = None
+    for folder in PurePosixPath(relative).parents:
+        if not folder.is_relative_to(source):
+            break
+        found = grades.strictest(
+            found, grades.grade_in_record(root / folder / grades.SOURCE_RECORD)
+        )
+    return found
+
+
+def _record_lowers(root: Path, op, relative: str, content) -> bool:
+    """Whether the call takes a recorded grade away, or writes a lower one."""
+    if PurePosixPath(relative).name != grades.SOURCE_RECORD:
+        return False
+    before = grades.grade_in_record(root / relative)
+    if before is None:
+        return False
+    if _verb(op) not in ("create", "update") or not isinstance(content, str):
+        return True
+    after = grades.stated_grade(content)
+    return after is None or grades.rank(after) < grades.rank(before)
 
 
 def _project_files(root: Path) -> list[str] | None:
@@ -247,6 +281,8 @@ def regrade_refusal(ctx, op, arguments: dict) -> Regrade | None:
         if lowered is not None:
             return lowered
     for relative in _named_paths(root, op, arguments):
+        if _record_lowers(root, op, relative, arguments.get("content")):
+            return Regrade(relative, "")
         if not _touches_grades_file(relative):
             continue
         if relative == grades.GRADES_FILE and _verb(op) in ("create", "update"):
