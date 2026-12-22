@@ -1,0 +1,72 @@
+{% load i18n %}
+{% comment %}
+How much context the AI used, and what used it (operator, 2026-12-22, uid 3546).
+The server measures each turn (assistant/context_usage.py, the "context_usage"
+stream event); context-usage.ts fills in the numbers. Hidden until a turn ran.
+{% endcomment %}
+<div class="stx-context"
+     data-ai-context
+     data-text-short="{% trans '{used} tokens' %}"
+     data-text-exact="{% trans '{used} of {window} tokens ({percent})' %}"
+     data-text-label="{% trans 'Context used: {amount}. Show what uses it.' %}"
+     data-text-counted="{% trans 'The total was counted by the AI provider. The split is an estimate.' %}"
+     data-text-estimated="{% trans 'All figures are estimates: the AI provider has not reported a count.' %}"
+     data-text-no-window="{% trans 'The context limit is not known for this model, so only the amount used is shown.' %}"
+     data-text-switched="{% trans 'Measured with {model}. Your next message updates it for the model selected now.' %}"
+     data-text-images="{% trans 'Attached images are counted at a typical size.' %}"
+     data-text-tool-count="{% trans '{offered} of {available} tools sent' %}"
+     data-text-other-packages="{% trans 'Other packages' %}"
+     hidden>
+    <button type="button"
+            class="stx-context-meter"
+            data-context-toggle
+            aria-expanded="false"
+            aria-controls="stx-context-panel">
+        <span>{% trans "Context" %}</span>
+        <span class="stx-context-bar" data-context-bar><span></span></span>
+        <span data-context-amount></span>
+    </button>
+    <div id="stx-context-panel"
+         class="stx-context-panel"
+         data-context-panel
+         role="region"
+         tabindex="-1"
+         aria-label="{% trans 'What uses the context' %}"
+         hidden>
+        <div class="stx-context-title">{% trans "What uses the context" %}</div>
+        <div class="stx-context-total" data-context-total></div>
+        <table class="stx-context-table">
+            <tbody>
+                <tr data-context-part="instructions">
+                    <th scope="row">{% trans "Instructions (system prompt)" %}<span class="stx-context-bar"><span></span></span></th>
+                    <td data-context-tokens></td>
+                </tr>
+                <tr data-context-part="skill">
+                    <th scope="row">{% trans "Skill text" %}<span class="stx-context-bar"><span></span></span></th>
+                    <td data-context-tokens></td>
+                </tr>
+                <tr data-context-part="tools">
+                    <th scope="row">{% trans "Tool definitions" %} <small data-context-tool-count></small><span class="stx-context-bar"><span></span></span></th>
+                    <td data-context-tokens></td>
+                </tr>
+                <tr data-context-part="history">
+                    <th scope="row">{% trans "Earlier conversation" %}<span class="stx-context-bar"><span></span></span></th>
+                    <td data-context-tokens></td>
+                </tr>
+                <tr data-context-part="message">
+                    <th scope="row">{% trans "This message, page and attachments" %}<span class="stx-context-bar"><span></span></span></th>
+                    <td data-context-tokens></td>
+                </tr>
+                <tr data-context-part="tool_results">
+                    <th scope="row">{% trans "Tool calls and results" %}<span class="stx-context-bar"><span></span></span></th>
+                    <td data-context-tokens></td>
+                </tr>
+            </tbody>
+        </table>
+        <table class="stx-context-table" data-context-packages>
+            <caption>{% trans "Tool definitions by package" %}</caption>
+            <tbody data-context-groups></tbody>
+        </table>
+        <p class="stx-context-note" data-context-note></p>
+    </div>
+</div>

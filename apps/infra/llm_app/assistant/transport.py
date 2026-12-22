@@ -316,6 +316,8 @@ def stream(
 ) -> Iterator[dict[str, Any]]:
     """Stream text events: ``chunk`` ..., then ``done`` (or one ``error``).
 
+    A provider that counts the request adds ``usage`` before ``done``.
+
     A per-minute limit before the first chunk is waited out as in
     ``complete``; each wait is a ``waiting`` event (``seconds``) first.
     """
@@ -355,19 +357,32 @@ def stream(
             return
     try:
         with response:
-            for line in response:
-                if not line.startswith(b"data:"):
-                    continue
-                data = line[5:].strip()
-                if data == b"[DONE]":
-                    yield {"type": "done"}
-                    return
-                choices = json.loads(data).get("choices") or []
-                if choices and (text := (choices[0].get("delta") or {}).get("content")):
-                    yield {"type": "chunk", "text": text}
+            yield from read_events(response)
     except (URLError, OSError, ValueError, KeyError, TypeError, AttributeError):
         yield {"type": "error", "error": "The configured AI endpoint failed."}
-        return
+
+
+def read_events(lines) -> Iterator[dict[str, Any]]:
+    """The events of a streamed completion's lines.
+
+    The usage is the chunk's own ``usage``, or Groq's ``x_groq.usage``; the
+    last one counts (some servers repeat a running count in every chunk).
+    """
+    usage = None
+    for line in lines:
+        if not line.startswith(b"data:"):
+            continue
+        data = line[5:].strip()
+        if data == b"[DONE]":
+            if usage:
+                yield {"type": "usage", "usage": usage}
+            yield {"type": "done"}
+            return
+        body = json.loads(data)
+        usage = body.get("usage") or (body.get("x_groq") or {}).get("usage") or usage
+        choices = body.get("choices") or []
+        if choices and (text := (choices[0].get("delta") or {}).get("content")):
+            yield {"type": "chunk", "text": text}
     yield {
         "type": "error",
         "error": "The configured AI endpoint ended the stream early.",

@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("llm_app", "0012_chatmessage_recorded_turn"),
+        ("llm_app", "0013_chatmessage_recorded_turn"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

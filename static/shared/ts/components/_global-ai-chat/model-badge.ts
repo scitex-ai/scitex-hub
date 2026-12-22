@@ -10,6 +10,7 @@
 
 import { API_URLS } from "../../utils/api-urls";
 import { showAccessNotice, showRecordNotice } from "./record-notice";
+import { DESTINATION_EVENT } from "./context-usage";
 import { renderErrorBody } from "./request-error";
 
 export const DESTINATION_CHOICE_KEY = "stx-assistant-destination";
@@ -25,6 +26,8 @@ export interface ChatDestinationRow {
   clearance?: string;
   /** Its turns are recorded: the sentence shown before sending ("" = not). */
   record_notice?: string;
+  /** The model's context window; absent when it is not known. */
+  context_tokens?: number;
 }
 
 export function setChatRequestState(
@@ -88,6 +91,9 @@ function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
   if (row.clearance) badge.dataset.clearance = row.clearance;
   else delete badge.dataset.clearance;
   showRecordNotice(badge, row.record_notice);
+  badge.dataset.contextTokens = String(row.context_tokens ?? "");
+  // The context meter measures against the model selected now.
+  document.dispatchEvent(new Event(DESTINATION_EVENT));
 }
 
 /** The rows and handler the switchers use now (refreshed on every check). */

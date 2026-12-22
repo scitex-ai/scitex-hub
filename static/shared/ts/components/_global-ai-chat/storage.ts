@@ -2,6 +2,7 @@
  * sessionStorage helpers for AI Agent conversation persistence.
  */
 
+import type { ContextUsage } from "./context-usage";
 import type { ToolStep } from "./tool-tags";
 
 const STORAGE_KEY = "scitex_ai_conversation";
@@ -19,6 +20,7 @@ export interface StoredMessage {
   historyScope?: string;
   toolsUsed?: Array<string | ToolStep>;
   media?: MediaRef[];
+  contextUsage?: ContextUsage;
 }
 
 export function saveMessage(msg: StoredMessage): void {

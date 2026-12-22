@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('llm_app', '0010_assistantstep_result_text'),
+        ('llm_app', '0011_chatmessage_context_usage'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

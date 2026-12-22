@@ -43,6 +43,7 @@ import { keepSource } from "./history-source";
 import { recordNoticeShown } from "./record-notice";
 import { clearAttachments, composeMessage } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
+import { restoreContextUsage, showContextUsage } from "./context-usage";
 
 import type { AiContext, ChatModeRefs } from "./chat-mode-types";
 
@@ -163,6 +164,7 @@ export class AIPanelChatMode {
       );
       if (msg.role === "assistant") last = el;
     }
+    restoreContextUsage(messages);
     // A call that still waits for Confirm keeps its card across a reload.
     const pending = drawPendingConfirmations(this.messagesEl, last);
     if (pending) last = pending;
@@ -194,6 +196,7 @@ export class AIPanelChatMode {
 
   clearConversation(): void {
     clearMessages();
+    showContextUsage(null);
     if (this.messagesEl) {
       this.messagesEl.innerHTML = `
         <div class="stx-shell-ai-empty">
@@ -219,6 +222,7 @@ export class AIPanelChatMode {
         msg.media,
         msg.historyScope,
       );
+    restoreContextUsage(stored);
     this.scrollToBottom();
     keepAtBottom(this.messagesEl);
   }
@@ -427,7 +431,7 @@ export class AIPanelChatMode {
         historyScope,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      const { answer, succeeded, openUrl, steps } = await processStream(resp, msgEl, {
+      const { answer, succeeded, openUrl, steps, contextUsage } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
@@ -447,6 +451,7 @@ export class AIPanelChatMode {
         steps,
         undefined,
         succeeded ? historyScope : undefined,
+        contextUsage,
       );
       keepSource(msgEl, answer);
       if (succeeded) appendCopyButton(msgEl, answer || msgEl.innerText);

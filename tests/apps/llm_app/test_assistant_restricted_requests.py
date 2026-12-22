@@ -146,6 +146,21 @@ def test_a_flag_that_is_not_true_or_false_leaves_the_entry_out(person):
     assert "m" not in models
 
 
+# --- the context meter ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("tools", [True, False])
+def test_a_recorded_turn_still_reports_its_context_usage(demo_app, tools):
+    # Arrange: the meter and the recorder follow the same requests.
+    replies = _figure_replies()
+    # Act
+    with _Provider(replies) as provider:
+        events, _user = _tool_turn(demo_app, provider, "metered-owner", tools=tools)
+    # Assert
+    measured = [e["used"] > 0 for e in events if e["type"] == "context_usage"]
+    assert (any(measured), turn_records().get().status) == (True, "completed")
+
+
 # --- nothing the model server would log -----------------------------------------------
 
 

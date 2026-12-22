@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.llm_app.assistant.context_usage import clean_context_usage
 from apps.infra.llm_app.assistant.step_records import (
     clean_tool_steps,
     public_tool_steps,
@@ -109,7 +110,14 @@ def api_session_messages(request, session_id):
         return JsonResponse({"error": "Session not found"}, status=404)
 
     messages = session.messages.all().values(
-        "id", "role", "text", "history_scope", "tools_used", "media", "created_at"
+        "id",
+        "role",
+        "text",
+        "history_scope",
+        "tools_used",
+        "media",
+        "context_usage",
+        "created_at",
     )
     return JsonResponse(
         {
@@ -157,6 +165,7 @@ def api_session_add_message(request, session_id):
         # A tool name, or a step's tag with its outcome and bounded detail.
         tools_used=clean_tool_steps(body.get("tools_used", [])),
         media=body.get("media", []),
+        context_usage=clean_context_usage(body.get("context_usage")),
     )
 
     # Auto-title from first user message

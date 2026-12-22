@@ -15,6 +15,7 @@ from apps.infra.llm_app.assistant.actions import (
 from apps.infra.llm_app.assistant.availability import model_note, unavailable_event
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
+from apps.infra.llm_app.assistant.context_usage import turn_meter
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.turn import (
@@ -226,6 +227,10 @@ async def _turn_events(request, data: dict, entry):
         unavailable=unavailable,
         figures=figures,
     )
+    # How much context the turn uses, shown in the pane.
+    meter = await sync_to_async(turn_meter)(
+        entry, request_context(data), messages, actions, available=len(usable)
+    )
     events = assistant_events(
         entry,
         messages,
@@ -233,6 +238,7 @@ async def _turn_events(request, data: dict, entry):
         actions=actions,
         confirmed=confirmed,
         language=translation.get_language(),
+        meter=meter,
     )
     notice = await sync_to_async(unavailable_event)(
         unavailable, model=entry.label, language=translation.get_language()

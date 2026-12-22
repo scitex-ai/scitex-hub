@@ -231,6 +231,8 @@ class ChatMessage(models.Model):
     recorded_turn = models.BooleanField(default=False, db_index=True)
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
+    # The context the answer's turn used (assistant.context_usage); {} = unknown.
+    context_usage = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
