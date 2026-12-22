@@ -7,10 +7,9 @@ destination is the user's own provider connection or the funded route.
 
 from django.conf import settings
 from django.http import JsonResponse
-from django.utils.translation import gettext as _
 from scitex_sdk.app import chat as sdk_chat
 
-from apps.infra.llm_app.assistant import destinations
+from apps.infra.llm_app.assistant import approval, destinations
 from apps.infra.llm_app.funded_chat.config import load_funded_chat_config
 
 
@@ -49,6 +48,8 @@ def managed_entry(destination_id, user=None):
         if entry.destination.matches(destination_id) and entry.listed_for(user):
             if not entry.approved_for(user):
                 return None, _approval_required()
+    if (refused := no_ai_refusal(user)) is not None:
+        return None, refused
     entries = destinations.catalog(user)
     if not entries:
         return None, _destination_unavailable()
@@ -56,6 +57,19 @@ def managed_entry(destination_id, user=None):
         if entry.destination.matches(destination_id):
             return entry, None
     return None, _destination_changed()
+
+
+def no_ai_refusal(user, *, status: int = 403):
+    """The answer to an account limited to approved AI that has none, else None.
+
+    Without the managed list there is no destination to approve, so the
+    person's own key and the funded messages are closed to such an account.
+    """
+    if not approval.only_approved(user):
+        return None
+    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED and destinations.catalog(user):
+        return None
+    return _refused(status, "approval_required", approval.no_ai_message())
 
 
 def managed_turn_entry(data: dict, user):
@@ -100,14 +114,7 @@ def _refused(status: int, category: str, message: str):
 
 
 def _approval_required():
-    return _refused(
-        403,
-        "approval_required",
-        _(
-            "This AI can only be used by people an administrator has approved, "
-            "and your account has no valid approval. Contact the administrator."
-        ),
-    )
+    return _refused(403, "approval_required", approval.not_approved_message())
 
 
 def _destination_changed():

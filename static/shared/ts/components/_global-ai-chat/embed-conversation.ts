@@ -9,6 +9,7 @@
 
 import { EMBED_SENT_MESSAGE } from "../_site-dock/chat-float";
 import { pageName } from "../_site-dock/agent-panel-state";
+import { sourceText } from "./history-source";
 
 export { EMBED_SENT_MESSAGE };
 
@@ -136,10 +137,13 @@ export function parseHistoryScope(
  * The turns sent with a new question: those in the same project as
  * *historyScope*. A change of AI model keeps the conversation (the new model
  * gets the whole history); a change of project starts a new one.
+ * ``original``: the messages' own words instead of their visible text
+ * (history-source.ts), for an AI that records its use.
  */
 export function collectHistory(
   messagesEl: HTMLElement | null,
   historyScope: string,
+  original = false,
 ): HistoryTurn[] {
   if (!messagesEl) return [];
   const project = parseHistoryScope(historyScope)?.[1];
@@ -151,7 +155,8 @@ export function collectHistory(
     .forEach((el) => {
       const scope = parseHistoryScope(el.dataset.historyScope);
       if (!scope || project === undefined || scope[1] !== project) return;
-      const text = (el.innerText || el.textContent || "").trim();
+      const visible = el.innerText || el.textContent || "";
+      const text = ((original && sourceText(el)) || visible).trim();
       if (!text) return;
       const role = el.classList.contains("user") ? "user" : "assistant";
       turns.push({ role, text: text.slice(0, MAX_HISTORY_CHARS) });

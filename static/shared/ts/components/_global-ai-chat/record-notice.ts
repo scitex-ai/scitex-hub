@@ -8,20 +8,30 @@
  * nothing to such a destination without that.
  */
 
-const SELECTOR = "[data-ai-record-notice]";
+const RECORD = "data-ai-record-notice";
+const ACCESS = "data-ai-access-notice";
 
-/** Show *text* right after the destination badge; no text removes the line. */
-export function showRecordNotice(badge: HTMLElement, text?: string): void {
-  badge.parentElement?.querySelector(SELECTOR)?.remove();
+function showLine(badge: HTMLElement, marker: string, text?: string): void {
+  badge.parentElement?.querySelector(`[${marker}]`)?.remove();
   if (!text) return;
   const line = document.createElement("span");
   line.className = "stx-assistant-record-notice";
-  line.dataset.aiRecordNotice = "";
+  line.setAttribute(marker, "");
   line.textContent = text;
   badge.after(line);
 }
 
-/** Whether the page shows the notice now. */
+/** Show *text* right after the destination badge; no text removes the line. */
+export function showRecordNotice(badge: HTMLElement, text?: string): void {
+  showLine(badge, RECORD, text);
+}
+
+/** Why this account has no AI it may use; no text removes the line. */
+export function showAccessNotice(badge: HTMLElement, text?: string): void {
+  showLine(badge, ACCESS, text);
+}
+
+/** Whether the page shows the record notice now. */
 export function recordNoticeShown(doc: Document = document): boolean {
-  return doc.querySelector(SELECTOR) !== null;
+  return doc.querySelector(`[${RECORD}]`) !== null;
 }

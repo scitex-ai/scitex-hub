@@ -169,16 +169,23 @@ def _default_key_lookup(username: str, key_service: str) -> str:
     returned to the caller for env injection and NEVER logged.
     """
     from apps.infra.integrations_app.models import IntegrationConnection
+    from apps.infra.llm_app.assistant.approval import (
+        no_ai_message,
+        only_approved_id,
+    )
 
     conn = (
         IntegrationConnection.objects.filter(
             user__username=username, service=key_service
         )
-        .only("id", "api_key")
+        .only("id", "api_key", "user_id")
         .first()
     )
     if conn is None:
         return ""
+    if only_approved_id(conn.user_id):
+        # Limited to approved AI: its own key is not a way around (approval.py).
+        raise ProviderNotAllowedError(no_ai_message())
     return conn.get_api_key() or ""
 
 

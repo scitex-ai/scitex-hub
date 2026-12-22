@@ -53,7 +53,8 @@ class AssistantTurnRecord(models.Model):
     approved_at = models.DateTimeField(null=True, blank=True)
     #: What the user typed.
     prompt = models.TextField(blank=True, default="")
-    #: One item per request to the model: ``messages`` as sent, ``tools``
+    #: One item per request to the model: ``messages`` as sent (earlier ones
+    #: as references, ``assistant.record_history``), ``tools``
     #: (names offered), ``reply`` as received, ``error``, start and end.
     rounds = models.JSONField(default=list, blank=True)
     #: One item per tool call: name, arguments, status and the whole result
@@ -82,6 +83,57 @@ class AssistantTurnRecord(models.Model):
     def __str__(self) -> str:
         # No name: this text stays in the admin log after the record is gone.
         return f"turn {self.turn_id} of user {self.user_id}"
+
+
+class AssistantTurnText(models.Model):
+    """One text of a turn, by hash, for later turns to refer to; it goes with
+    the turn's record (``assistant.record_history``)."""
+
+    record = models.ForeignKey(
+        AssistantTurnRecord, on_delete=models.CASCADE, related_name="texts"
+    )
+    user_id = models.BigIntegerField()
+    sha256 = models.CharField(max_length=64)
+    text = models.TextField()
+
+    class Meta:
+        app_label = "llm_app"
+        default_permissions = ()
+        indexes = [
+            models.Index(
+                fields=["user_id", "sha256"], name="assistant_turn_text_lookup"
+            )
+        ]
+
+
+class AssistantAccountRule(models.Model):
+    """What one account may use, whatever the destinations say (``approval``).
+
+    Set for the accounts of outside people. An account without a row is an
+    ordinary one.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="assistant_account_rule",
+    )
+    only_approved_destinations = models.BooleanField(
+        default=True,
+        help_text="The account can use no AI except the destinations it holds a "
+        "valid approval for.",
+    )
+    updated_by_username = models.CharField(max_length=150, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = "llm_app"
+        # Whoever may approve may edit it (turn_admin.py).
+        default_permissions = ()
+
+    def __str__(self) -> str:
+        # A number, not the name: this text stays in the admin log.
+        return f"AI rule of user {self.user_id}"
 
 
 class AssistantDestinationApproval(models.Model):

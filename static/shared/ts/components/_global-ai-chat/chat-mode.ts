@@ -39,6 +39,8 @@ import {
   scrollToStart,
 } from "./embed-conversation";
 import { changeNote } from "./change-note";
+import { keepSource } from "./history-source";
+import { recordNoticeShown } from "./record-notice";
 import { clearAttachments, composeMessage } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 
@@ -237,6 +239,7 @@ export class AIPanelChatMode {
       media,
     );
     if (historyScope) message.dataset.historyScope = historyScope;
+    keepSource(message, text);
     if (role === "assistant") appendCopyButton(message, text);
     return message;
   }
@@ -326,7 +329,11 @@ export class AIPanelChatMode {
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
     const project = readActiveProjectSlug();
     const historyScope = JSON.stringify([destinationId, project]);
-    const history = collectHistory(this.messagesEl, historyScope);
+    const history = collectHistory(
+      this.messagesEl,
+      historyScope,
+      recordNoticeShown(),
+    );
     const { modelSwitched, text: noteText } = changeNote(
       this.messagesEl,
       destinationId,
@@ -347,6 +354,7 @@ export class AIPanelChatMode {
     this._userAtBottom = true;
     const userEl = this.createMsgEl("user");
     userEl.textContent = prompt;
+    keepSource(userEl, prompt);
     // The agent panel grows so the answer is visible (phone sheet).
     notifyParentSent();
     // Show inline thumbnails in the user message if images attached
@@ -386,6 +394,7 @@ export class AIPanelChatMode {
       clearAttachments();
       const resp = await postChatTurn({
         prompt: modelPrompt,
+        shownPrompt: prompt,
         destinationId,
         context: this.context,
         history,
@@ -439,6 +448,7 @@ export class AIPanelChatMode {
         undefined,
         succeeded ? historyScope : undefined,
       );
+      keepSource(msgEl, answer);
       if (succeeded) appendCopyButton(msgEl, answer || msgEl.innerText);
       this.showAnswerStart(msgEl);
       // Once the answer is saved: the page the assistant opened (Live Paper…).

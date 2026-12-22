@@ -25,6 +25,7 @@ from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-export
     managed_entry,
     managed_listing,
     managed_turn_entry,
+    no_ai_refusal,
 )
 from apps.infra.llm_app.views.chat_managed import (  # noqa: E402,F401 (re-exported)
     CONFIRM_WINDOW_SECONDS,
@@ -121,6 +122,9 @@ def api_current_model(request):
     On a managed deployment ``destinations`` lists every destination the user
     may switch to; ``destination`` is the default (the first).
     """
+    if (refused := no_ai_refusal(request.user, status=200)) is not None:
+        refused["Cache-Control"] = "no-store"
+        return refused
     try:
         destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
@@ -208,6 +212,9 @@ async def api_chat_stream(request):
         destination, funded_config, use_connection = entry.destination, None, False
         service = None
     else:
+        refused = await sync_to_async(no_ai_refusal)(request.user)
+        if refused is not None:
+            return refused
         service = await sync_to_async(_ULS)(user=request.user)
         try:
             destination, funded_config, use_connection = _chat_destination(service)
@@ -313,6 +320,9 @@ async def api_chat(request):
             return refused
         return await _managed_answer(request, data, entry)
 
+    refused = await sync_to_async(no_ai_refusal)(request.user)
+    if refused is not None:
+        return refused
     service = await sync_to_async(UserLLMService)(user=request.user)
     try:
         destination, funded_config, use_connection = _chat_destination(service)

@@ -16,6 +16,8 @@ retention period is over (``llm_app.turn_retention``).
 
 What is stored is what was sent, except for ``record_cleaning``: secrets are
 masked (``masked`` says so) and an image is kept once, apart from the messages.
+Earlier messages of the conversation are references to the turns that hold
+them (``record_history``).
 For any other entry every function here does nothing.
 """
 
@@ -29,11 +31,13 @@ import uuid
 from dataclasses import replace
 
 from asgiref.sync import sync_to_async
+from django.db import transaction
 from django.utils import timezone, translation
 
 from .approval import valid_approval
 from .errors import error_event
 from .record_cleaning import RecordCleaner
+from .record_history import earlier_messages, remember
 from .transport import TransportError
 
 logger = logging.getLogger(__name__)
@@ -66,21 +70,30 @@ class TurnRecorder:
         #: A request is on record and may leave (``transport`` asks this).
         self.round_open = False
         self.finished = False
+        #: How the messages before the turn's own question are stored.
+        self._earlier: dict[int, dict] | None = None
+        self._reply_kept = False
 
     @property
     def turn_id(self) -> str:
         return self._row.turn_id.hex
 
     @classmethod
-    def open(cls, user, entry, prompt: str, project_ref: str) -> TurnRecorder:
-        """The committed ``started`` row, before anything is sent."""
+    def open(
+        cls, user, entry, prompt: str, project_ref: str, shown_prompt: str = ""
+    ) -> TurnRecorder:
+        """The committed ``started`` row, before anything is sent.
+
+        ``shown_prompt``: the prompt as the pane shows it, when it differs
+        (attached files); later turns send that form.
+        """
         from apps.infra.llm_app.models import AssistantTurnRecord
 
         approved = {}
-        if entry.requires_approval:
-            approval = valid_approval(user, entry.id)
-            if approval is None:  # revoked since the request was admitted
-                raise RecordUnavailable()
+        approval = valid_approval(user, entry.id)
+        if approval is None and not entry.approved_for(user):
+            raise RecordUnavailable()  # revoked since the request was admitted
+        if approval is not None:
             approved = {
                 "approved_by_id": approval.reviewed_by_id,
                 "approved_by": approval.reviewed_by_username,
@@ -88,7 +101,7 @@ class TurnRecorder:
             }
         cleaner = RecordCleaner()
         text = cleaner.text(prompt)
-        row = AssistantTurnRecord.objects.create(
+        row = AssistantTurnRecord(
             turn_id=uuid.uuid4(),
             user_id=user.pk,
             username=user.get_username(),
@@ -102,6 +115,9 @@ class TurnRecorder:
             masked=cleaner.masked,
             **approved,
         )
+        with transaction.atomic():
+            row.save()
+            remember(row, cleaner, prompt, shown_prompt)
         return cls(row, cleaner)
 
     def _save(self, *names: str) -> None:
@@ -126,9 +142,12 @@ class TurnRecorder:
             self.round_open = False
             if self._broken:
                 raise RecordUnavailable()
+            stored = self._cleaner.clean(messages)
+            for position, message in self._earlier_messages(messages).items():
+                stored[position] = message
             sent = {
                 "started_at": timezone.now().isoformat(),
-                "messages": self._cleaner.clean(messages),
+                "messages": stored,
                 "tools": [t["function"]["name"] for t in tools or []],
                 "streamed": streamed,
             }
@@ -137,7 +156,19 @@ class TurnRecorder:
             self.round_open = True
             return sent
 
-    def answered(self, sent: dict, *, reply=None, error: str = "") -> None:
+    def _earlier_messages(self, messages: list) -> dict[int, dict]:
+        """The same in every round of the turn: found once, before the first."""
+        if self._earlier is None:
+            try:
+                with transaction.atomic():
+                    self._earlier = earlier_messages(self._row, self._cleaner, messages)
+            except Exception as exc:  # noqa: BLE001 - not recorded, not sent
+                self._broken = True
+                _log_failure(f"turn {self.turn_id}: history not recorded", exc)
+                raise RecordUnavailable() from exc
+        return self._earlier
+
+    def answered(self, sent: dict, *, reply=None, error="", detail="") -> None:
         with self._lock:
             self.round_open = False
             sent["ended_at"] = timezone.now().isoformat()
@@ -145,6 +176,9 @@ class TurnRecorder:
                 sent["reply"] = self._cleaner.clean(reply)
             if error:
                 sent["error"] = error
+            if detail:
+                # The provider's own words; the log has only their length.
+                sent["provider_message"] = self._cleaner.text(detail)
             self._save("rounds")
 
     def tool(self, name: str, arguments, status: str, result=None) -> dict:
@@ -206,7 +240,11 @@ class TurnRecorder:
             self._row.ended_at = timezone.now()
             try:
                 self._write_reply("status", "error", "ended_at")
-            except RecordUnavailable:
+                if not self._reply_kept:
+                    self._reply_kept = True
+                    remember(self._row, self._cleaner, self._row.reply)
+            except Exception as exc:  # noqa: BLE001 - the caller says so
+                _log_failure(f"turn {self.turn_id}: its end not recorded", exc)
                 return False
             return True
 
@@ -231,8 +269,10 @@ async def received(entry, sent, message: dict) -> None:
 async def failed(entry, sent, exc: TransportError) -> None:
     if sent is None or isinstance(exc, RecordUnavailable):
         return
-    detail = f"{exc.category} {exc.status or ''}".strip()
-    await sync_to_async(entry.recorder.answered)(sent, error=detail)
+    code = f"{exc.category} {exc.status or ''}".strip()
+    await sync_to_async(entry.recorder.answered)(
+        sent, error=code, detail=exc.detail
+    )
 
 
 async def tool_started(entry, name: str, arguments):
@@ -261,7 +301,11 @@ async def recorded_turn(request, data: dict, entry, run, make_context):
 
         ctx = make_context(request, request_context(data))
         return TurnRecorder.open(
-            request.user, entry, str(data.get("prompt") or ""), ctx.project_ref
+            request.user,
+            entry,
+            str(data.get("prompt") or ""),
+            ctx.project_ref,
+            str(data.get("shown_prompt") or ""),
         )
 
     try:

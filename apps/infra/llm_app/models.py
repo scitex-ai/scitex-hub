@@ -485,6 +485,8 @@ class AssistantStep(models.Model):
 
 # Restricted AI destinations: full turn records, per-person approvals.
 from .turn_models import (  # noqa: E402,F401
+    AssistantAccountRule,
     AssistantDestinationApproval,
     AssistantTurnRecord,
+    AssistantTurnText,
 )

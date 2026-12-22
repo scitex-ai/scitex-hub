@@ -19,6 +19,24 @@ entry in `SCITEX_HUB_ASSISTANT_DESTINATIONS`; both are off by default.
   default destination (`SCITEX_APP_LLM_*`). The same server under another
   address, or another model on it, is a separate entry and needs its own flags.
 
+## Accounts of outside people
+
+Before anything else, limit the account to its approved AI: Django admin,
+**Assistant account rules**, **Add**, choose the person, leave **Only approved
+destinations** ticked. The same permission as approving is needed.
+
+Such an account can use no destination without a valid approval, whatever the
+entry says, so a model added later is closed to it by default. This also closes
+its own provider key (chat, app builder, terminal), the SciTeX-funded messages
+and Writer's AI. With no valid approval it has no AI at all, and is told so. The
+rule is read on every request, and if it cannot be read the request is refused.
+
+Without this rule a person could switch models in the middle of a conversation,
+and the earlier messages would go to the new model.
+
+It cannot reach what the person runs in their own workspace: a terminal,
+notebook or job there has internet access, and no key of the Hub.
+
 ## Approving a person (`requires_approval`)
 
 Without a valid approval nobody sees the destination or can send to it. This
@@ -85,9 +103,15 @@ record cannot be listed, opened or exported in the admin, purged or not. The
 period is `SCITEX_HUB_ASSISTANT_TURN_RECORD_RETENTION_DAYS` (default `365`, at
 least 1); the notice in the pane and the account deletion pages use it.
 
-A turn's record holds the earlier messages that were sent with it. Something
-entered in one turn and sent again as history in a later one therefore stays
-until the later record's year is over.
+Earlier messages of a conversation are sent again with every question. A record
+stores such a message as a reference (turn id and SHA-256) to the turn that
+already holds it, so its text is deleted with that turn; after that the later
+record shows `[deleted with turn <id>]`. The admin page shows the text a
+reference stands for; an export contains the references, so export the earlier
+turns too. A message that matches nothing on record (it came from another AI, or
+was changed) is stored whole, marked `"history": "unmatched"`, and stays with
+that turn. The model's own new answer is its turn's text, even when it repeats
+something older.
 
 The same purge covers the Hub's other copies of the turn:
 
@@ -104,9 +128,10 @@ Not covered by it:
 * **Exports.** Whoever exports records must delete the file in time.
 * **Files the AI saved in the project** belong to the person.
 * The error store (deleted after 90 days) and the log files (rotated by size)
-  get no prompts or replies by design. A provider's error message, cut to 300
-  characters, is logged and could quote some of the input.
-* The replies kept for repeated API calls are a cache that expires by itself.
+  get no prompts or replies. Of a provider's error the log has only the status,
+  the code and the length; its words are on the turn's record.
+* The cache of repeated API calls holds the result of an app operation the AI
+  ran, never the prompt or the reply, for 24 hours.
 
 Deleting a conversation, a project or the account does not delete a record. The
 account deletion pages tell a person who has records that they stay, and for how

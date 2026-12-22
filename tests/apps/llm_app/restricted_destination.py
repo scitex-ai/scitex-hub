@@ -97,6 +97,7 @@ class HeldProvider:
 
     def __init__(self, reply="held reply", *, status=200, hold=False, on_request=None):
         self.reply, self.status, self.on_request = reply, status, on_request
+        self.error = {"error": {"message": "broken"}}
         self.requests, self.arrived, self.release = [], Event(), Event()
         if not hold:
             self.release.set()
@@ -116,7 +117,7 @@ class HeldProvider:
                 self.send_response(provider.status)
                 self.end_headers()
                 if provider.status != 200:
-                    self.wfile.write(b'{"error": {"message": "broken"}}')
+                    self.wfile.write(json.dumps(provider.error).encode())
                     return
                 if sent.get("stream"):
                     delta = {"choices": [{"delta": {"content": provider.reply}}]}

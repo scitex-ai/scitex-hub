@@ -18,7 +18,8 @@ ERROR_CATEGORIES: Final = {
 #: Kept apart from ERROR_CATEGORIES, which is the provider classifier's range.
 #: ``email_unverified``: the account has no free allowance until its email
 #: address is proven; telling that reader "you used today's messages" was wrong.
-POLICY_CATEGORIES: Final = {"email_unverified"}
+#: ``approval_required``: the account may use approved AI only.
+POLICY_CATEGORIES: Final = {"email_unverified", "approval_required"}
 
 DENIAL_CATEGORIES: Final = ERROR_CATEGORIES | POLICY_CATEGORIES
 

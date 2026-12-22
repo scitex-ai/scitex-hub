@@ -49,8 +49,15 @@ def ai_suggest(
     Returns:
         Dict with suggested_text, explanation, and changes
     """
+    from apps.infra.llm_app.assistant.approval import (
+        no_ai_message,
+        only_approved_id,
+    )
+
     from .services.ai_service import WriterAI
 
+    if only_approved_id(user_id):
+        return {"success": False, "error": no_ai_message()}
     logger.info(f"AI suggestion requested by user {user_id} for {section_type}")
 
     try:
@@ -111,8 +118,15 @@ def ai_generate(
     Returns:
         Dict with generated_text and metadata
     """
+    from apps.infra.llm_app.assistant.approval import (
+        no_ai_message,
+        only_approved_id,
+    )
+
     from .services.ai_service import WriterAI
 
+    if only_approved_id(user_id):
+        return {"success": False, "error": no_ai_message()}
     logger.info(f"AI generation requested by user {user_id} for {section_type}")
 
     try:

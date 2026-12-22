@@ -9,7 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
-import { showRecordNotice } from "./record-notice";
+import { showAccessNotice, showRecordNotice } from "./record-notice";
 import { renderErrorBody } from "./request-error";
 
 export const DESTINATION_CHOICE_KEY = "stx-assistant-destination";
@@ -135,6 +135,7 @@ export async function refreshChatDestination(
   }
   delete badge.dataset.destinationId;
   showRecordNotice(badge, "");
+  showAccessNotice(badge, "");
   badge.textContent = status ? "" : "Checking AI destination…";
   badge.style.overflowWrap = "anywhere";
   badge.title = "";
@@ -166,6 +167,8 @@ export async function refreshChatDestination(
     }
     if (status) {
       badge.textContent = "";
+      if (data.category === "approval_required")
+        showAccessNotice(badge, data.message);
     } else {
       renderErrorBody(badge, data, unavailable);
     }

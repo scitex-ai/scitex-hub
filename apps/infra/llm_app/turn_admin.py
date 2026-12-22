@@ -3,7 +3,8 @@
 Django permissions decide who sees what (superusers have all):
 
 * approvals: ``view`` / ``add`` / ``change`` to prepare one,
-  ``approve_assistantdestinationapproval`` to approve or revoke;
+  ``approve_assistantdestinationapproval`` to approve or revoke, and to
+  limit an account to its approved destinations;
 * records: ``view_assistantturnrecord`` to read,
   ``export_assistantturnrecord`` to export. Nobody can edit or delete them.
 
@@ -25,12 +26,18 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from .turn_models import AssistantDestinationApproval, AssistantTurnRecord
+from .assistant.record_history import resolved
+from .turn_models import (
+    AssistantAccountRule,
+    AssistantDestinationApproval,
+    AssistantTurnRecord,
+)
 from .turn_retention import unexpired
 
 
 class ApprovalForm(forms.ModelForm):
-    """Picks the destination from the configured ones that need approval."""
+    """Picks one of the configured destinations: a limited account needs an
+    approval for any of them (``AssistantAccountRule``)."""
 
     destination_id = forms.ChoiceField(label="Destination")
 
@@ -41,16 +48,16 @@ class ApprovalForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if "destination_id" in self.fields:
-            self.fields["destination_id"].choices = _closed_destinations().items()
+            self.fields["destination_id"].choices = _destinations().items()
 
 
-def _closed_destinations() -> dict[str, str]:
+def _destinations() -> dict[str, str]:
     from .assistant.destinations import configured_entries
 
     return {
         entry.id: f"{entry.label} ({entry.model}, {entry.api_base})"
+        + ("" if entry.requires_approval else " - open to ordinary accounts")
         for entry in configured_entries()
-        if entry.requires_approval
     }
 
 
@@ -126,6 +133,32 @@ class AssistantDestinationApprovalAdmin(admin.ModelAdmin):
     )
     def revoke(self, request, queryset):
         self._decide(request, queryset, "revoke")
+
+
+@admin.register(AssistantAccountRule)
+class AssistantAccountRuleAdmin(admin.ModelAdmin):
+    """Limits an account to its approved destinations; for whoever may approve."""
+
+    list_display = [
+        "user",
+        "only_approved_destinations",
+        "updated_by_username",
+        "updated_at",
+    ]
+    list_filter = ["only_approved_destinations"]
+    search_fields = ["user__username"]
+    autocomplete_fields = ["user"]
+    readonly_fields = ["updated_by_username", "updated_at"]
+
+    def _may(self, request, obj=None) -> bool:
+        return request.user.has_perm("llm_app.approve_assistantdestinationapproval")
+
+    has_view_permission = has_change_permission = has_delete_permission = _may
+    has_add_permission = has_module_permission = _may
+
+    def save_model(self, request, obj, form, change):
+        obj.updated_by_username = request.user.get_username()
+        super().save_model(request, obj, form, change)
 
 
 def _log_read(user, records, what: str) -> None:
@@ -208,7 +241,7 @@ class AssistantTurnRecordAdmin(admin.ModelAdmin):
 
     @admin.display(description="Requests to the model and replies")
     def rounds_text(self, obj):
-        return _pre(obj.rounds)
+        return _pre(resolved(obj.rounds))
 
     @admin.display(description="Tool calls and results")
     def tool_calls_text(self, obj):

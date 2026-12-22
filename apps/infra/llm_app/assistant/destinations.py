@@ -68,7 +68,7 @@ from scitex_sdk.app import chat as sdk_chat
 
 from apps.infra.llm_app.turn_retention import record_notice
 
-from .approval import is_approved
+from .approval import is_approved, only_approved
 
 logger = logging.getLogger(__name__)
 
@@ -212,8 +212,11 @@ class AssistantDestination:
         return self.listed_for(user) and self.approved_for(user)
 
     def approved_for(self, user) -> bool:
-        """No approval needed, or *user* holds a valid one (read each time)."""
-        return not self.requires_approval or is_approved(user, self.id)
+        """No approval needed, by the entry or by the account's own rule, or
+        *user* holds a valid one (read each time)."""
+        if not self.requires_approval and not only_approved(user):
+            return True
+        return is_approved(user, self.id)
 
     def listed_for(self, user) -> bool:
         """Unrestricted entries for everyone; staff-only ones for staff and ``users``."""

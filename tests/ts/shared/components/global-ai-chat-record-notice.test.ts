@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { postChatTurn } from "@/components/_global-ai-chat/chat-request";
+import { collectHistory } from "@/components/_global-ai-chat/embed-conversation";
+import { keepSource } from "@/components/_global-ai-chat/history-source";
 import { refreshChatDestination } from "@/components/_global-ai-chat/model-badge";
 
 const NOTICE = "このAIに送った内容と返答はすべて記録され、管理者が閲覧できます。";
@@ -89,5 +91,64 @@ describe("the record notice", () => {
     await send();
     // Assert
     expect("record_notice_shown" in sent[0]).toBe(false);
+  });
+});
+
+/** An answer's bubble: rendered text and a step tag, not what the AI wrote. */
+function answerBubble(): HTMLElement {
+  const box = document.createElement("div");
+  const el = document.createElement("div");
+  el.className = "stx-shell-ai-msg assistant";
+  el.dataset.historyScope = JSON.stringify(["b", null]);
+  el.textContent = "Bold answer. Plot ok 2.1 s";
+  keepSource(el, "**Bold** answer.\n");
+  box.appendChild(el);
+  return box;
+}
+
+describe("the conversation sent again", () => {
+  const scope = JSON.stringify(["b", null]);
+
+  it("goes to a recording AI in its original words", () => {
+    // Arrange
+    const box = answerBubble();
+    // Act
+    const turns = collectHistory(box, scope, true);
+    // Assert
+    expect(turns).toEqual([{ role: "assistant", text: "**Bold** answer." }]);
+  });
+
+  it("goes to any other AI as before", () => {
+    // Arrange
+    const box = answerBubble();
+    // Act
+    const turns = collectHistory(box, scope);
+    // Assert
+    expect(turns[0].text).toBe("Bold answer. Plot ok 2.1 s");
+  });
+
+  it("names the shown form of a prompt with attached files", async () => {
+    // Arrange
+    const sent = await pane([RECORDED]);
+    // Act
+    await postChatTurn({
+      prompt: "hi - /d/a.csv", shownPrompt: "hi a.csv",
+      destinationId: "b", context: {}, history: [], images: [],
+    });
+    // Assert
+    expect(sent[0].shown_prompt).toBe("hi a.csv");
+  });
+});
+
+describe("an account with no approved AI", () => {
+  it("is told why in the pane", async () => {
+    // Arrange
+    document.body.innerHTML = `<div data-ai-status><span id="badge"></span></div>`;
+    const body = { success: false, category: "approval_required", message: "承認が必要です。" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body))));
+    // Act
+    await refreshChatDestination(document.getElementById("badge"));
+    // Assert
+    expect(document.querySelector("[data-ai-access-notice]")?.textContent).toBe("承認が必要です。");
   });
 });

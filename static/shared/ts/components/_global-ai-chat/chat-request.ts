@@ -32,6 +32,8 @@ export function withPageContext(
 
 export interface ChatTurn {
   prompt: string;
+  /** The prompt as its bubble shows it (attached files by name only). */
+  shownPrompt?: string;
   destinationId: string;
   context: ChatContext;
   history: unknown[];
@@ -103,6 +105,9 @@ export function postChatTurn(turn: ChatTurn): Promise<Response> {
       ...(turn.images.length > 0 && { attachments: turn.images }),
       ...(turn.modelSwitched && { model_switched: true }),
       ...(recordNoticeShown() && { record_notice_shown: true }),
+      ...(recordNoticeShown() &&
+        turn.shownPrompt &&
+        turn.shownPrompt !== turn.prompt && { shown_prompt: turn.shownPrompt }),
       ...(turn.confirmToken && { confirm_token: turn.confirmToken }),
     }),
   });

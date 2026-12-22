@@ -12117,6 +12117,22 @@ msgstr "1年間"
 msgid "%(days)d days"
 msgstr "%(days)d日間"
 
+#: apps/infra/llm_app/assistant/approval.py
+msgid ""
+"Your account can only use AI that an administrator has approved for it, and "
+"it has no valid approval for this. Contact the administrator."
+msgstr ""
+"お使いのアカウントでは、管理者が承認したAIだけを利用できますが、有効な承認が"
+"ありません。管理者にお問い合わせください。"
+
+#: apps/infra/llm_app/chat_error_cards.py
+msgid "Your account can only use AI an administrator has approved"
+msgstr "お使いのアカウントでは、管理者が承認したAIだけを利用できます"
+
+#: apps/infra/llm_app/chat_error_cards.py
+msgid "Your draft is kept. Contact the administrator."
+msgstr "下書きは残っています。管理者にお問い合わせください。"
+
 #: apps/infra/llm_app/assistant/errors.py
 msgid ""
 "This AI must keep a record of every message, and the record could not be "
@@ -12125,7 +12141,7 @@ msgstr ""
 "このAIではすべてのやり取りを記録する必要がありますが、記録を書き込めなかった"
 "ため、処理を中止しました。しばらくしてからもう一度お試しください。"
 
-#: apps/infra/llm_app/views/chat_destination.py
+#: apps/infra/llm_app/assistant/approval.py
 msgid ""
 "This AI can only be used by people an administrator has approved, and your "
 "account has no valid approval. Contact the administrator."

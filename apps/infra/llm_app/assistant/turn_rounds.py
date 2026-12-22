@@ -161,7 +161,7 @@ def _count(value) -> int | None:
 
 
 async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
-    await turn_record.sending(entry, messages, streamed=True)
+    sent = await turn_record.sending(entry, messages, streamed=True)
     events = transport.stream(entry, messages)
     pending = None
     try:
@@ -175,13 +175,14 @@ async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
                 yield waiting_event(event.get("seconds") or 0, language)
                 continue
             if event["type"] == "error":
-                yield error_event(
-                    transport.TransportError(
-                        category=event.get("category") or "provider",
-                        retry_after=event.get("retry_after"),
-                    ),
-                    language,
+                failure = transport.TransportError(
+                    category=event.get("category") or "provider",
+                    status=event.get("status"),
+                    retry_after=event.get("retry_after"),
+                    detail=event.get("detail") or "",
                 )
+                await turn_record.failed(entry, sent, failure)
+                yield error_event(failure, language)
                 return
             yield event
             if event["type"] == "done":
