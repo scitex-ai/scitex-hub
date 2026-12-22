@@ -7,6 +7,8 @@ SciTeX skills index follows any of them (``assistant.skill_reader``). The
 views in ``chat.py`` / ``chat_managed.py`` assemble the list.
 """
 
+from apps.infra.llm_app.assistant.reply_check import without_step_lines
+
 #: Prior turns of the conversation sent back with a new message (agent panel).
 MAX_HISTORY_MESSAGES = 6
 MAX_HISTORY_CHARS_EACH = 1_500
@@ -64,7 +66,10 @@ def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
         if not isinstance(item, dict):
             continue
         role = item.get("role")
-        text = str(item.get("text") or "").strip()[:each]
+        text = str(item.get("text") or "").strip()
+        if role == "assistant":
+            text = without_step_lines(text)  # the pane's words, not the AI's
+        text = text[:each]
         if role in ("user", "assistant") and text:
             turns.append({"role": role, "content": text})
     if not budgeted:

@@ -60,9 +60,63 @@ _EN_CLAIM_SHAPES = re.compile(
 )
 
 
-def claims_done(text: str) -> bool:
-    """Whether ``text`` says an action was carried out (:data:`COMPLETION_CLAIMS`)."""
+#: The step-log name of a reply that says something was edited, with no tool
+#: called. It may be true: a sentence pasted into the chat needs no tool.
+NO_TOOL_EDIT = "no_tool_edit"
+
+#: The same when tools were called, but none that changes something succeeded:
+#: they only read, or the edit failed.
+NO_CHANGE_MADE = "no_change_made"
+
+#: The model ended its turn without a word (dev, 2026-12-23): the pane showed
+#: nothing at all, and the turn could not be saved.
+EMPTY_REPLY = "empty_reply"
+
+#: A step as the pane shows it ("記事を直す · done 4.4 s", tool-tags.ts). Only the
+#: pane writes one; in a reply it is copied from the history.
+_STEP_LINE = re.compile(
+    r"^.*·[ \t]*(?:done|failed|timed out|not run \(limit\)|skipped|running"
+    r"|waiting for your confirmation)(?:[ \t]+\d+(?:\.\d+)?[ \t]*s\b.*|[ \t]*)$",
+    re.MULTILINE,
+)
+#: "I edited it" in Japanese (dev, 2026-12-23: 「短くして直しました（新しい版は
+#: v4…）」, no tool called, no v4). Not a question (…ましたか).
+_EDIT_CLAIM = re.compile(
+    r"(?:直し|外し|並べ替え|並び替え|入れ替え|差し替え|置き換え|書き換え|書き加え"
+    r"|追加し|修正し|短くし|長くし|移し|移動し|変え|消し|加え|反映し|登録し|設定し"
+    r"|取り込み|仕上げ|整え|挿入し|適用し)ました(?!か)"
+)
+#: "I wrote it": usually the reply itself holds what was written, so it counts
+#: only in a short reply.
+_WRITE_CLAIM = re.compile(r"(?:作り|まとめ|書き|描き|生成し)ました(?!か)")
+_SHORT_REPLY = 200
+#: A saved version, which only a tool can make.
+_NEW_VERSION = re.compile(r"新しい版|(?<![A-Za-z0-9])v\d+|\bnew version\b", re.IGNORECASE)
+
+
+def without_step_lines(text: str) -> str:
+    """*text* without the pane's step lines (older saved answers carry some)."""
+    return _STEP_LINE.sub("", text or "").strip()
+
+
+def claims_edit(text: str) -> bool:
+    """Whether ``text`` says something was edited or written, truly or not."""
     text = text or ""
+    return bool(
+        _EDIT_CLAIM.search(text)
+        or (
+            _WRITE_CLAIM.search(text)
+            and (len(text) <= _SHORT_REPLY or _NEW_VERSION.search(text))
+        )
+    )
+
+
+def claims_done(text: str) -> bool:
+    """Whether ``text`` says an action was carried out (:data:`COMPLETION_CLAIMS`),
+    shows a step of its own, or an edit together with a saved version."""
+    text = text or ""
+    if _STEP_LINE.search(text) or (claims_edit(text) and _NEW_VERSION.search(text)):
+        return True
     if any(claim in text for claim in COMPLETION_CLAIMS["ja"]):
         return True
     return bool(_EN_CLAIM_SHAPES.search(text))
@@ -118,6 +172,26 @@ def no_tool_called_line(language: str | None) -> str:
             "No operation was run in this reply (no tool was called). "
             "Ask again to run it."
         )
+
+
+def nothing_changed_line(language: str | None) -> str:
+    """Shown over a reply that says it edited something when no step did."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        return _("Nothing was changed in this reply.")
+
+
+def empty_reply_line(language: str | None, *, changed: bool) -> str:
+    """Shown when the model wrote no reply; *changed*: a step may have changed something."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        if changed:
+            return _("The AI wrote no reply. The steps shown here were run.")
+        return _("The AI wrote no reply, and nothing was changed. Please ask again.")
 
 
 # EOF
