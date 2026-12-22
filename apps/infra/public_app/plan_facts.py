@@ -161,10 +161,22 @@ def credit_packs() -> tuple[CreditPackFact, ...]:
 COMPILE_OPERATION = "writer.compiles.create"
 
 
-def compile_fee_usd() -> Decimal | None:
+#: The operation a web search with OUR key is charged under (uid 3657).
+SEARCH_OPERATION = "web.searches.create"
+
+
+def _operation_fee_usd(operation: str) -> Decimal | None:
     fees = (getattr(settings, "CREDITS", {}) or {}).get("operation_fees_usd") or {}
-    fee = fees.get(COMPILE_OPERATION)
+    fee = fees.get(operation)
     return None if fee in (None, "") else Decimal(str(fee))
+
+
+def compile_fee_usd() -> Decimal | None:
+    return _operation_fee_usd(COMPILE_OPERATION)
+
+
+def search_fee_usd() -> Decimal | None:
+    return _operation_fee_usd(SEARCH_OPERATION)
 
 
 @dataclass(frozen=True)
@@ -180,6 +192,7 @@ class PlanFacts:
     plans: tuple[Plan, ...] = ()
     packs: tuple[CreditPackFact, ...] = ()
     compile_fee_usd: Decimal | None = None
+    search_fee_usd: Decimal | None = None
     #: Global monthly budget for ALL free usage (CREDITS["free_usage_cap_usd"],
     #: the figure the API admission gate enforces). None = not configured.
     free_usage_cap_usd: Decimal | None = None
@@ -194,6 +207,10 @@ class PlanFacts:
     @property
     def compile_fee_text(self) -> str:
         return "" if self.compile_fee_usd is None else usd_text(self.compile_fee_usd)
+
+    @property
+    def search_fee_text(self) -> str:
+        return "" if self.search_fee_usd is None else usd_text(self.search_fee_usd)
 
     @property
     def free(self) -> Plan:
@@ -427,6 +444,7 @@ def plan_facts(user=None) -> PlanFacts:
         plans=plans,
         packs=credit_packs(),
         compile_fee_usd=compile_fee_usd(),
+        search_fee_usd=search_fee_usd(),
         free_usage_cap_usd=free_usage_cap_usd(),
         anonymous_api_limits=anonymous_api_limits(),
     )

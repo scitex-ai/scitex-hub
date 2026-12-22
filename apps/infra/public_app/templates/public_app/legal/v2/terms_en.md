@@ -86,7 +86,7 @@ All prices are shown in US dollars{% if tax_included %}, tax included{% endif %}
 ### 8.3 Prepaid credit {#credit}
 
 1. You can buy usage credit in packs of {% for pack in packs %}{{ pack }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if tax_included %} (tax included){% endif %}.{% if packs_credit_equals_price %} Each pack gives credit equal to its price.{% endif %} Credit is added to your balance as soon as payment completes.
-2. Charges are taken from the free credit and the plan's included credit first, then from purchased credit.{% if compile_fee %} The PDF compile API uses {{ compile_fee }} of credit for each accepted compile.{% endif %}
+2. Charges are taken from the free credit and the plan's included credit first, then from purchased credit.{% if compile_fee %} The PDF compile API uses {{ compile_fee }} of credit for each accepted compile.{% endif %}{% if search_fee %} Web search: {{ search_fee }} of credit per successful search; failed searches are free. With your own Brave Search key there is no search fee.{% endif %}
 3. Purchased credit does not expire. It can be used only for charges of the Service and cannot be transferred to anyone else or exchanged for cash.
 4. Purchased credit is not refundable, except where the law requires a refund.
 5. Deleting your account forfeits any unused credit. Please check your balance before deleting your account.
@@ -107,6 +107,7 @@ Card payments are processed by our payment processor, Stripe. We do not store ca
 1. When you use the Service's AI features (chat, writing assistance, agents and similar), the content being processed is sent to the AI model provider configured for that feature (or, if you configured your own API key, to that provider). That provider's terms of use and privacy policy govern its processing.
 2. The terms of any external service connected to the Service (such as GitHub) apply to your use of that service.
 3. For highly confidential data, or data that must not be sent outside your organisation, do not use the AI features, or run the self-hosted edition of SciTeX in your own environment.
+4. Use the results of a web search only for the work they were shown for. You may not store them in bulk, redistribute or sell them, or use them to train AI models. Keep a page you need as a source instead.
 
 ## Article 11 (Changes, interruptions and ending the Service) {#service-availability}
 
