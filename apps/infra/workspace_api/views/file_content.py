@@ -130,7 +130,8 @@ def api_get_file_content(request, file_path):
             return _serve_raw_file(file_full_path, file_path, download)
 
         # Text mode: return as JSON for Monaco editor
-        with open(file_full_path, "r", encoding="utf-8") as f:
+        # newline="": the editor gets, and saves, the file's own line ends.
+        with open(file_full_path, "r", encoding="utf-8", newline="") as f:
             content = f.read()
 
         return JsonResponse(

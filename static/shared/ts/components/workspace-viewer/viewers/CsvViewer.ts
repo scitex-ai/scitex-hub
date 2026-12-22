@@ -2,6 +2,7 @@
  * CsvViewer - Uses the shared DataTableManager for rich spreadsheet rendering.
  */
 
+import { decodeText, noteEncoding, type DecodedText } from "../../../utils/decode-text";
 import { escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
@@ -16,7 +17,8 @@ export class CsvViewer implements Viewer {
     filePath: string,
     projectId: string,
   ): Promise<void> {
-    const apiUrl = getFileUrl(filePath, projectId, false);
+    // The bytes: the text address refuses a file that is not UTF-8.
+    const apiUrl = getFileUrl(filePath, projectId, true);
     const fileName = filePath.split("/").pop() || filePath;
 
     container.innerHTML = "";
@@ -29,6 +31,7 @@ export class CsvViewer implements Viewer {
     container.appendChild(content);
 
     let rawText = "";
+    let encoding: DecodedText["encoding"] = "UTF-8";
 
     try {
       const resp = await fetch(apiUrl, { signal: this.abortController.signal });
@@ -38,7 +41,7 @@ export class CsvViewer implements Viewer {
         const json = await resp.json();
         rawText = json.content ?? "";
       } else {
-        rawText = await resp.text();
+        ({ text: rawText, encoding } = decodeText(await resp.arrayBuffer()));
       }
     } catch (err: any) {
       if (err.name === "AbortError") return;
@@ -68,6 +71,7 @@ export class CsvViewer implements Viewer {
       content.innerHTML = "";
       renderFallbackTable(content, rawText);
     }
+    noteEncoding(container, encoding);
   }
 
   destroy(): void {

@@ -183,8 +183,9 @@ export class SessionsPanel {
       this.highlightActive();
       this.updateShareButton();
       // Auto-focus input after tab switch
+      const page = document; // the page may be gone when the timer fires
       setTimeout(() => {
-        const input = document.getElementById(
+        const input = page.getElementById(
           "stx-shell-ai-input",
         ) as HTMLTextAreaElement | null;
         input?.focus();
