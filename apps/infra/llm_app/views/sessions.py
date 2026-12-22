@@ -12,6 +12,7 @@ from apps.infra.llm_app.assistant.step_records import (
     public_tool_steps,
 )
 from apps.infra.llm_app.models import ChatMessage, ChatSession
+from apps.infra.llm_app.turn_copies import is_recorded_turn
 
 
 def _session_to_dict(session, include_count=True):
@@ -152,6 +153,7 @@ def api_session_add_message(request, session_id):
         role=role,
         text=text,
         history_scope=history_scope,
+        recorded_turn=is_recorded_turn(session, role, history_scope),
         # A tool name, or a step's tag with its outcome and bounded detail.
         tools_used=clean_tool_steps(body.get("tools_used", [])),
         media=body.get("media", []),

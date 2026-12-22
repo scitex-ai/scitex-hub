@@ -227,6 +227,8 @@ class ChatMessage(models.Model):
     role = models.CharField(max_length=10)  # user | assistant | error | note
     text = models.TextField()
     history_scope = models.CharField(max_length=512, blank=True, default="")
+    # From a turn on a recording AI: deleted when its year is over (turn_copies).
+    recorded_turn = models.BooleanField(default=False, db_index=True)
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

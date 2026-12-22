@@ -72,10 +72,12 @@ def purge_expired(now: datetime | None = None) -> int:
     """Delete the records whose period is over, with the Hub's other copies of
     the same turns (``turn_copies``), all or nothing; the number deleted."""
     from .models import AssistantTurnRecord
+    from .turn_copies import erase_copies
 
     limit = cutoff(now)
     with transaction.atomic():
         expired = AssistantTurnRecord.objects.filter(started_at__lte=limit)
+        erase_copies(expired, limit)
         count, _models = expired.delete()
     logger.info("deleted %d assistant turn records started by %s", count, limit)
     return count
