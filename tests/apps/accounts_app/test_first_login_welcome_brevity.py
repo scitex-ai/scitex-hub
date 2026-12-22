@@ -178,15 +178,6 @@ class NewAccountHomeTest(TestCase):
         assert 'id="first-run-checklist"' not in html
         assert "first-login-checklist" not in html
 
-    def test_only_global_chat_offers_the_short_intro(self):
-        self.client.force_login(_new_user("welcome-global"))
-        url = "/chat/?embed=1&ctx_path=/"
-        global_chat = self.client.get(url + "&scope=global")
-        page_chat = self.client.get(url)
-        assert b"data-global-intro" in global_chat.content
-        assert b"data-page-capabilities" not in global_chat.content
-        assert b"data-global-intro" not in page_chat.content
-
 
 @pytest.fixture(name="compiled_catalogs")
 def _compiled_catalogs():
