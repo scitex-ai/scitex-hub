@@ -31,9 +31,11 @@ uid can traverse to its own folder but cannot list who else has one, and
 cannot change a group it is not in and keeps its own model
 (``accounts_app.services.unix_user.ensure_user_data_dir``, the host helper).
 
-Applied by a root broker when it adopts the compute identity
-(``terminal_broker._alloc_identity``), so it is repaired, idempotently, on
-every Workspace start; migrated in bulk by ``manage.py migrate_user_data``.
+Migrated in bulk, once, by ``manage.py migrate_user_data`` (the full walk,
+:func:`relabel`). A root broker, when it adopts the compute identity
+(``terminal_broker._alloc_identity``), only checks and repairs the top of the
+owner's folder on every Workspace start and attach (:func:`check_owner_home`,
+O(1)); setgid and the Hub's umask keep everything below it right.
 
 Every step works on fds opened with ``O_NOFOLLOW`` and re-checked against
 the ``lstat`` it was planned from, as the host helper does
@@ -60,6 +62,18 @@ DIR_MODE = 0o2770
 HUB_UMASK = 0o002
 #: How many example changes a plan keeps (the counts are always complete).
 SAMPLE = 20
+#: A Workspace start relabels a folder that does not have the compute group
+#: yet only when it holds at most this many entries (a new owner's skeleton).
+START_WALK_LIMIT = 1000
+
+
+class TooLarge(RuntimeError):
+    """:func:`relabel` saw more entries than its *limit*."""
+
+
+class NotMigrated(RuntimeError):
+    """An owner's folder that ``manage.py migrate_user_data`` has not relabelled."""
+
 
 _DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
@@ -238,11 +252,18 @@ def _visit(report, dirfd, name, rel, lst, top_dev, uid, allowed, apply) -> str:
         os.close(fd)
 
 
-def relabel(home: Path, uid: int, gid: int, *, apply: bool) -> Relabel:
+def relabel(
+    home: Path, uid: int, gid: int, *, apply: bool, limit: int | None = None
+) -> Relabel:
     """Give *home* and everything in it the compute group (see the module doc).
 
-    With ``apply=False`` nothing changes: the result is the plan. Raises
-    ``OSError`` when *home* itself cannot be opened (missing, or a symlink).
+    The full walk: ``manage.py migrate_user_data`` runs it once per owner;
+    a Workspace start never does on a migrated folder (:func:`check_owner_home`).
+    With ``apply=False`` nothing changes: the result is the plan. With
+    *limit*, :class:`TooLarge` is raised as soon as more entries than that
+    are seen (use it with ``apply=False``, so nothing has changed yet).
+    Raises ``OSError`` when *home* itself cannot be opened (missing, or a
+    symlink).
     """
     report = Relabel(home=Path(home), gid=gid, applied=apply)
     allowed = {0, os.geteuid(), uid}
@@ -268,6 +289,9 @@ def relabel(home: Path, uid: int, gid: int, *, apply: bool) -> Relabel:
                 verdict = _visit(
                     report, dirfd, name, rel, lst, top.st_dev, uid, allowed, apply
                 )
+                seen = report.changed + report.unchanged + report.skipped
+                if limit is not None and seen > limit:
+                    raise TooLarge(f"{home} holds more than {limit} entries")
                 if verdict == "prune" and name in dirnames:
                     dirnames.remove(name)
     finally:
@@ -310,10 +334,53 @@ def close_to_others(home: Path) -> str:
         os.close(fd)
 
 
-def secure_owner_home(home: Path, uid: int, gid: int) -> Relabel:
-    """The Workspace-start repair: the root above *home*, then *home* itself."""
-    secure_root(Path(home).parent)
-    return relabel(home, uid, gid, apply=True)
+def check_owner_home(home: Path, uid: int, gid: int) -> list[str]:
+    """The Workspace start/attach repair; what changed.
+
+    O(1) on a migrated folder: the root above *home* to ``0711``, and *home*
+    and its ``proj/`` to :data:`DIR_MODE`, nothing below them. Once the
+    folder has the compute group, setgid and the Hub's umask keep what is
+    added below it right, so a walk on every start would only put unbounded
+    work in the path the user waits on.
+
+    A folder without the compute group yet was never migrated. A new
+    owner's (the Hub's skeleton, up to :data:`START_WALK_LIMIT` entries) is
+    relabelled whole here; anything bigger raises :class:`NotMigrated` and
+    is left to ``manage.py migrate_user_data``.
+    """
+    home = Path(home)
+    changes = [secure_root(home.parent)]
+    tops = [home] + ([home / "proj"] if os.path.lexists(home / "proj") else [])
+    stats = [os.lstat(p) for p in tops]
+    for path, lst in zip(tops, stats, strict=True):
+        if not stat.S_ISDIR(lst.st_mode):
+            raise PermissionError(f"{path} is not a folder")
+        if lst.st_uid not in {0, os.geteuid(), uid}:
+            raise PermissionError(f"{path} is owned by uid {lst.st_uid}")
+    if all(lst.st_gid == gid for lst in stats):
+        for path, lst in zip(tops, stats, strict=True):
+            if stat.S_IMODE(lst.st_mode) == DIR_MODE:
+                continue
+            fd = os.open(path, _DIR_FLAGS)
+            try:
+                if _label_fd(fd, lst, gid, DIR_MODE):
+                    changes.append(
+                        f"{path}: mode {stat.S_IMODE(lst.st_mode):04o} -> "
+                        f"{DIR_MODE:04o}"
+                    )
+            finally:
+                os.close(fd)
+        return [c for c in changes if c]
+    try:
+        relabel(home, uid, gid, apply=False, limit=START_WALK_LIMIT)
+    except TooLarge:
+        raise NotMigrated(
+            f"{home} was never given to compute uid {uid} and holds more than "
+            f"{START_WALK_LIMIT} entries: run `manage.py migrate_user_data` "
+            "(dry run), then `manage.py migrate_user_data --apply`"
+        ) from None
+    changes.append(relabel(home, uid, gid, apply=True).summary())
+    return [c for c in changes if c]
 
 
 def untraversable_ancestors(path: Path) -> list[Path]:

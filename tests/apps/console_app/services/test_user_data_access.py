@@ -21,10 +21,10 @@ from apps.workspace.console_app.services.user_data_access import (
     HUB_UMASK,
     ROOT_MODE,
     apply_hub_umask,
+    check_owner_home,
     close_to_others,
     file_mode,
     relabel,
-    secure_owner_home,
     secure_root,
     untraversable_ancestors,
 )
@@ -226,7 +226,7 @@ class TestRoots:
         # Arrange
         home = _tree(tmp_path)
         # Act
-        secure_owner_home(home, OTHER_UID, _gid())
+        check_owner_home(home, OTHER_UID, _gid())
         # Assert
         assert (_mode(home.parent), _mode(home)) == (ROOT_MODE, DIR_MODE)
 

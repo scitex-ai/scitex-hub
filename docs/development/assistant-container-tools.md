@@ -192,11 +192,19 @@ non-root Hub uses). A non-root Hub (the prod image runs as uid 1000) cannot
 give folders to other groups and keeps its own model
 (`unix_user.ensure_user_data_dir`, the host helper's project groups).
 
-**Where it is applied.** A root broker, when it adopts the compute identity
-(`terminal_broker/_alloc_identity.adopt_compute_identity`, on every Workspace
-start and attach), runs `secure_owner_home`: the root to `0711`, then
-`relabel` over the owner's folder, idempotent (only entries that differ are
-touched; counts are logged). A folder that cannot be secured stops the start.
+**Where it is applied.** `manage.py migrate_user_data --apply` walks every
+owner's folder once (`relabel`). After that, setgid and the Hub's umask `002`
+keep every new entry right, so a Workspace start or attach never walks the
+tree: a root broker, when it adopts the compute identity
+(`terminal_broker/_alloc_identity.adopt_compute_identity` ->
+`secure_data_folder` -> `check_owner_home`), checks and repairs only the root
+(`0711`), the owner's folder and its `proj/` (`2770`, compute group): O(1),
+whatever the folder holds (dev: 14 GB across 187 users; first start is
+already 34-47 s). A folder whose top does not have the compute group was never
+migrated: a new owner's (the Hub's skeleton, at most `START_WALK_LIMIT` =
+1000 entries, counted on a dry run that stops there) is relabelled whole; a
+bigger one refuses the start with a sentence naming `manage.py
+migrate_user_data`. A folder that cannot be secured stops the start too.
 The walk is fd-based with `O_NOFOLLOW` and re-checks each entry against its
 `lstat`, like the host helper's `projects.relabel`: symlinks are never
 followed, and devices, FIFOs, sockets, files with more than one hard link,
@@ -224,8 +232,10 @@ the new host folder first, e.g. `docker compose run --rm -v
 The source is never changed: each entry is copied through `.<name>.partial`
 and renamed when complete, so a re-run continues; symlinks are copied as
 links; nothing crosses into another filesystem. An owner without a compute
-identity is closed to others (`2770`) and gets its group at its first
-Workspace start. Then point the Hub at the copy: dev compose mounts
+identity is closed to others (`2770`); its first Workspace start gives it the
+group if it is small (see above), otherwise refuses until `migrate_user_data
+--apply` is run again (the owner has a compute identity by then; a re-run only
+touches what differs). Then point the Hub at the copy: dev compose mounts
 `${SCITEX_HUB_HOST_DATA_DIR:-../../../data}` at `/app/data` (django, celery
 worker and beat), so set `SCITEX_HUB_HOST_DATA_DIR=/srv/scitex-hub/data` and
 `SCITEX_HUB_SLURM_USER_DATA_ROOT=/srv/scitex-hub/data/users` (organisations

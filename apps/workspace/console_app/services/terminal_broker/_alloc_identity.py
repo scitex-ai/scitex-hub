@@ -11,9 +11,11 @@ Run12 on dev (2026-12-22) showed what a project folder inside the private
 home does: a figure "saved" at the project's root landed in
 ``<compute home>/proj/<slug>``, which the Hub never sees.
 
-A root broker also gives the owner's data folder to the compute uid's group
-(``services.user_data_access``, operator ruling uid 3522 1a) on every
-adoption, so the job can read and write it and no other compute uid can.
+The owner's data folder belongs to the compute uid's group
+(``services.user_data_access``, operator ruling uid 3522 1a), so the job can
+read and write it and no other compute uid can. ``manage.py
+migrate_user_data`` relabels it whole, once; on every adoption a root broker
+only checks and repairs its top (O(1)), and refuses a folder never migrated.
 """
 
 from __future__ import annotations
@@ -63,27 +65,29 @@ def adopt_compute_identity(alloc) -> None:
 
 
 def secure_data_folder(homes: OwnerHomes, uid: int, gid: int) -> None:
-    """Repair *homes*' folder for compute uid *uid* (idempotent; see
-    ``user_data_access``). A folder that cannot be secured stops the start:
-    the job would otherwise fail on every file the Hub wrote."""
-    from ..user_data_access import secure_owner_home
+    """Check and repair the top of *homes*' folder for compute uid *uid*
+    (:func:`user_data_access.check_owner_home`: O(1), no tree walk; the full
+    walk is ``manage.py migrate_user_data``). A folder that cannot be secured,
+    or was never migrated, stops the start: the job would otherwise fail on
+    every file the Hub wrote."""
+    from ..user_data_access import NotMigrated, check_owner_home
 
     began = time.monotonic()
     try:
-        report = secure_owner_home(homes.hub, uid, gid)
+        changes = check_owner_home(homes.hub, uid, gid)
+    except NotMigrated as exc:
+        raise RuntimeError(
+            f"{homes.username}'s data folder has not been migrated for "
+            f"compute uid {uid}: {exc}"
+        ) from exc
     except OSError as exc:
         raise RuntimeError(
             f"{homes.username}'s data folder {homes.hub} cannot be given to "
             f"compute uid {uid}: {exc}"
         ) from exc
-    logger.info(
-        "data folder for uid %d: %s in %.1fs",
-        uid,
-        report.summary(),
-        time.monotonic() - began,
-    )
-    for rel, why in report.skipped_examples:
-        logger.warning("data folder %s: left %s alone: %s", homes.hub, rel, why)
+    for change in changes:
+        logger.info("data folder for uid %d: %s", uid, change)
+    logger.debug("data folder check for uid %d in %.3fs", uid, time.monotonic() - began)
 
 
 def use_compute_paths(alloc, homes: OwnerHomes) -> None:
