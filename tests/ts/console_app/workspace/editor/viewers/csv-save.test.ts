@@ -1,6 +1,7 @@
 /** The console's table editor saves the file, or offers no saving at all. */
 import { describe, expect, it } from "vitest";
 import { DataTableManager } from "@/components/data-table/DataTableManager";
+import { fileUrl } from "@console_app/_workspace/editor/viewers/file-url";
 import { asFile, savesUnchanged } from "@console_app/_workspace/editor/viewers/csv-file";
 
 function load(text: string, path: string): DataTableManager {
@@ -31,5 +32,13 @@ describe("a table saved from the console", () => {
   ])("is not offered when saving would change more: %s", (_name, text) => {
     const table = load(text, "a.csv");
     expect(savesUnchanged(table, text, "a.csv")).toBe(false);
+  });
+});
+
+describe("the address of a file", () => {
+  it("keeps folders and allows any character in a name", () => {
+    expect(fileUrl("data/a #1?.csv", "7", { raw: "true" })).toBe(
+      "/api/workspace/file-content/data/a%20%231%3F.csv?project_id=7&raw=true",
+    );
   });
 });

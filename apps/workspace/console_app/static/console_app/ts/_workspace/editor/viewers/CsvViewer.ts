@@ -3,6 +3,7 @@
  * Handles CSV/TSV file display and editing using DataTableManager
  */
 
+import { fileUrl } from "./file-url.js";
 import { DataTableManager } from "@/components/data-table/index.js";
 import { LatexExporter } from "./LatexExporter.js";
 import { asFile, savesUnchanged } from "./csv-file.js";
@@ -88,7 +89,7 @@ export class CsvViewer {
     try {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      const url = `/api/workspace/file-content/${filePath}?project_id=${projectId}`;
+      const url = fileUrl(filePath, projectId);
 
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch CSV");
