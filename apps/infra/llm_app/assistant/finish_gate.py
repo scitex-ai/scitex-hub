@@ -8,8 +8,9 @@ shown, :meth:`FinishGate.unmet` checks:
 * :data:`NO_TOOL_CLAIM` - the reply says an action was done and no tool was
   called this turn (reply_check.py, #1703);
 * :data:`NO_FIGURE` - the user's message asks for a figure
-  (:data:`FIGURE_REQUEST`) and no SciTeX tool made one this turn: no writing
-  figure tool (``figrecipe_*``, ``plt_*``) succeeded, no app figure operation
+  (:data:`FIGURE_REQUEST`) and no SciTeX tool made one this turn: no figure
+  tool (``figrecipe_*``, ``plt_*``) left a figure file in the project (its
+  recorded file changes, not its own "ok": run12, 2026-12-22), no app figure operation
   (:func:`makes_app_figure`) succeeded, and no lint-clean code wrote a figure
   file (:data:`FIGURE_SUFFIXES`);
 * :data:`LINT_FINDINGS` - SciTeX lint findings of code written this turn
@@ -145,8 +146,10 @@ class FinishGate:
         self.called = True
         if action is None or status != "ok":
             return
-        if action.package in FIGURE_GROUPS and action.needs_edit:
-            self.figure_made = True  # a figure tool that writes succeeded
+        if action.package in FIGURE_GROUPS and _wrote_figure_file(result):
+            # A figure tool's "ok" is its claim; the figure file in the
+            # project after the step (file_changes.recorded) is the evidence.
+            self.figure_made = True
         if makes_app_figure(action, result):
             self.figure_made = True  # the Hub's own app figure operation
         for change in result.changed:
@@ -190,8 +193,9 @@ class FinishGate:
         if NO_FIGURE in unmet:
             tools = ", ".join(self.figure_tools) or "none is offered"
             reasons.append(
-                "the user asked for a figure and no FigRecipe tool made one in "
-                f"this answer (your figure tools: {tools})"
+                "the user asked for a figure and no FigRecipe tool left a figure "
+                "file in the project in this answer (a tool's ok is not a file; "
+                f"your figure tools: {tools})"
             )
         if LINT_FINDINGS in unmet:
             found = "; ".join(

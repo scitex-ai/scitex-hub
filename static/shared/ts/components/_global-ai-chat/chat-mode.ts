@@ -19,7 +19,13 @@ import type { SessionsPanel } from "./sessions-panel";
 import type { ImageInputManager } from "./image-input";
 import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
-import { appendCopyButton, onResend, openForUser } from "./message-actions";
+import {
+  appendCopyButton,
+  DECLINED_EVENT,
+  type DeclinedDetail,
+  onResend,
+  openForUser,
+} from "./message-actions";
 import { copyTranscript, printTranscript } from "./chat-transcript";
 import { postChatTurn, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
@@ -99,6 +105,14 @@ export class AIPanelChatMode {
       this.pendingConfirmToken = confirmToken ?? null;
       this.inputEl.value = prompt;
       void this.send();
+    });
+
+    // A confirm card's Cancel: the line stays in the conversation (the card
+    // itself is not redrawn after a reload once its call is declined).
+    this.messagesEl?.addEventListener(DECLINED_EVENT, (event) => {
+      const { text } = (event as CustomEvent<DeclinedDetail>).detail;
+      saveMessage({ role: "note", text });
+      void this.sessionsPanel?.saveMessage("note", text);
     });
 
     // Auto-scroll on new content only while the user is at the bottom.
@@ -211,7 +225,7 @@ export class AIPanelChatMode {
   private renderStored(
     role: StoredRole,
     text: string,
-    tools?: string[],
+    tools?: Parameters<typeof fillStoredMessage>[3],
     media?: StoredMedia,
     historyScope?: string,
   ): HTMLElement {
@@ -404,7 +418,7 @@ export class AIPanelChatMode {
         historyScope,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      const { answer, succeeded, openUrl } = await processStream(resp, msgEl, {
+      const { answer, succeeded, openUrl, steps } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
@@ -421,7 +435,7 @@ export class AIPanelChatMode {
       const saved = this.sessionsPanel?.saveMessage(
         "assistant",
         answer || msgEl.textContent || "",
-        undefined,
+        steps,
         undefined,
         succeeded ? historyScope : undefined,
       );

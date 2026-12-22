@@ -10,6 +10,7 @@ import {
   sameSiteTarget,
 } from "./markdown-render";
 import { postParentNavigation } from "../_site-dock/embed-navigation";
+import { type DeclineResult, declineConfirmation } from "./chat-request";
 
 /** Copy text; falls back to a selection copy where the Clipboard API is refused. */
 export async function copyText(text: string): Promise<boolean> {
@@ -128,9 +129,55 @@ export function appendRetryButton(
 }
 
 /**
- * A Confirm button for an action that deletes or overwrites data. The server
- * did not run it; clicking sends the next message with the call's token, and
- * the server runs exactly that call, once.
+ * The event a confirm card's Cancel sends up to the chat (chat-mode.ts) once
+ * the server answered: the line to keep in the conversation.
+ */
+export const DECLINED_EVENT = "stx-ai-declined";
+
+export interface DeclinedDetail {
+  text: string;
+  declined: boolean;
+}
+
+/**
+ * Cancel on a confirm card: the server declines the stored call (nothing
+ * runs), then the card says so and both its buttons stay disabled.
+ */
+async function cancelCard(box: HTMLElement, token: string): Promise<void> {
+  const buttons = [...box.querySelectorAll<HTMLButtonElement>("button")];
+  buttons.forEach((b) => (b.disabled = true));
+  let result: DeclineResult;
+  try {
+    result = await declineConfirmation(token);
+  } catch (err) {
+    // Nothing was decided: the user may press either button again.
+    buttons.forEach((b) => (b.disabled = false));
+    showCardStatus(box, `Network error: ${err}`);
+    return;
+  }
+  box.classList.add(result.declined ? "is-cancelled" : "is-stale");
+  showCardStatus(box, result.text);
+  box.dispatchEvent(
+    new CustomEvent<DeclinedDetail>(DECLINED_EVENT, { detail: result, bubbles: true }),
+  );
+}
+
+function showCardStatus(box: HTMLElement, text: string): void {
+  let status = box.querySelector<HTMLElement>(".stx-shell-ai-msg-confirm-status");
+  if (!status) {
+    status = document.createElement("span");
+    status.className = "stx-shell-ai-msg-confirm-status";
+    status.setAttribute("role", "status");
+    box.appendChild(status);
+  }
+  status.textContent = text;
+}
+
+/**
+ * A Confirm button for an action that deletes or overwrites data, and a
+ * Cancel beside it. The server did not run it; Confirm sends the next message
+ * with the call's token, and the server runs exactly that call, once. Cancel
+ * declines that call on the server (``cancelCard``); nothing runs.
  */
 export function appendConfirmButton(
   msgEl: HTMLElement,
@@ -138,6 +185,7 @@ export function appendConfirmButton(
   label: string,
   question?: string,
   buttonText?: string,
+  cancelText?: string,
 ): void {
   const box = document.createElement("div");
   box.className = "stx-shell-ai-msg-confirm";
@@ -148,10 +196,17 @@ export function appendConfirmButton(
   button.type = "button";
   button.dataset.confirmToken = token;
   button.textContent = buttonText || `Confirm: ${label}`;
-  button.addEventListener("click", () =>
-    resend(button, { prompt: buttonText || `Confirm: ${label}`, confirmToken: token }),
-  );
-  box.append(text, button);
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "stx-shell-ai-msg-confirm-cancel";
+  cancel.dataset.declineToken = token;
+  cancel.textContent = cancelText || "Cancel";
+  button.addEventListener("click", () => {
+    cancel.disabled = true;
+    resend(button, { prompt: buttonText || `Confirm: ${label}`, confirmToken: token });
+  });
+  cancel.addEventListener("click", () => void cancelCard(box, token));
+  box.append(text, button, cancel);
   msgEl.appendChild(box);
 }
 

@@ -16,6 +16,7 @@ from apps.infra.llm_app.assistant.availability import model_note, unavailable_ev
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
+from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
     assistant_events,
@@ -190,19 +191,26 @@ async def _turn_events(request, data: dict, entry):
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is
         # reported missing (the user knows why).
-        actions, unavailable = [], ()
+        usable, actions, unavailable = [], [], ()
     else:
         # Every tool a gate leaves out is reported to the model and the user.
-        actions, unavailable = await sync_to_async(toolset_for)(
-            ctx, tools=entry.tools
+        usable, unavailable = await sync_to_async(toolset_for)(ctx, tools=entry.tools)
+        # The tools this request carries: the page's own, then the container
+        # tools most relevant to the message, within the entry's budget.
+        actions = await sync_to_async(fit_toolset)(
+            ctx, entry, usable, str(data.get("prompt") or "")
         )
         # Figures are asked for on any page: the model is told what it has.
         figures = await sync_to_async(figure_tools_note)(ctx, actions)
     confirmed = None
     if actions and data.get("confirm_token"):
+        # Any usable action: the confirmed call need not rank this message.
         confirmed = await sync_to_async(_confirmed_call)(
-            ctx, data.get("confirm_token"), actions
+            ctx, data.get("confirm_token"), usable
         )
+        if confirmed is not None and confirmed[0] not in actions:
+            # The call the conversation now holds names a tool it defines.
+            actions = [*actions, confirmed[0]]
     messages = await _chat_messages(
         data,
         request.user,

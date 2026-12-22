@@ -143,8 +143,28 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   `apptainer_runner.run_in_user_allocation` (given the owner's Workspace's
   job; without one it refuses) for the selected project. The client changes
   into the project as the container sees it (`/home/<owner>/proj/<slug>`),
-  so relative output paths land in the project. The material-grade checks of 3b apply; a tool whose
+  so relative output paths land in the project: with a root broker the
+  Workspace runs as the owner's compute uid and binds the Hub's own folder,
+  `<owner's data folder>/proj`, at `/home/<owner>/proj`
+  (`terminal_broker/_alloc_identity.py`), which that uid may write ("Where
+  user data lives" below). Before that (Run12, dev 2026-12-22) a figure was
+  "saved" in `<compute home>/proj/<slug>`, a folder the Hub never reads;
+  the result checks below still keep the model and the user from being
+  told a file was saved when it was not. The material-grade checks
+  of 3b apply; a tool whose
   verb only reads needs view rights, any other edit rights.
+- **What a step left is stated, not claimed.** A writing container tool's
+  result gets `project_files` (the files the step created or changed in the
+  project, from the tree compare) and, for a reported `*path` that is no
+  file in the project, `not_in_project` and a `warning` the model reads
+  (`step_files.py`). A figure tool satisfies the finish gate's figure check
+  only with a figure file in those changes (`finish_gate.py`).
+- **A step keeps its result or error.** `AssistantStep.result_text` and the
+  `tool_end` event's `detail` hold the result as the model read it, secrets
+  masked, cut to 2 KB; a read's contents are not kept (`step_records.py`).
+  The tag opens to it, and the saved message keeps each tag's outcome and
+  detail so it opens after a reload too; a shared conversation shows names
+  only.
 
 ## Where user data lives, and who may write it
 

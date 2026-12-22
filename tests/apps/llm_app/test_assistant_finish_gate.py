@@ -40,7 +40,10 @@ pytestmark = pytest.mark.django_db(transaction=True)
 ASK_FIGURE = "Make a figure of the results."
 TEXT_ONLY = "Here is how the figure would look: a rising line."
 NO_FIGURE_LINE = "Not done in this reply: no figure was made with FigRecipe."
-SPEC = {"spec": {"plots": [{"type": "line", "x": [0, 1], "y": [1, 2]}]}}
+SPEC = {
+    "spec": {"plots": [{"type": "line", "x": [0, 1], "y": [1, 2]}]},
+    "output_path": "fig.png",
+}
 
 
 def _turn(default_destination, replies, prompt=ASK_FIGURE, *, tools=True):

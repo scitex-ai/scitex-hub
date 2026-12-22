@@ -224,6 +224,7 @@ def _action(spec: ToolSpec, parts: Container, verbs: frozenset[str]) -> Assistan
         timeout_seconds=timeout_seconds(),
         # The code it writes is linted where it ran (lint_feedback).
         workspace_lint=linter_for(parts),
+        container=True,
     )
 
 

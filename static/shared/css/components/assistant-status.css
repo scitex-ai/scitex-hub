@@ -169,6 +169,21 @@
   cursor: pointer;
 }
 
+/* Cancel declines the step: quieter than Run, never hidden. */
+.stx-shell-ai-msg-confirm .stx-shell-ai-msg-confirm-cancel {
+  border-color: var(--border-default, currentColor);
+  font-weight: 400;
+}
+
+.stx-shell-ai-msg-confirm.is-cancelled,
+.stx-shell-ai-msg-confirm.is-stale {
+  border-color: var(--border-default, currentColor);
+}
+
+.stx-shell-ai-msg-confirm-status {
+  flex-basis: 100%;
+}
+
 /* Retry a failed answer (message-actions.ts). */
 .stx-shell-ai-error-retry {
   margin-left: 0.25rem;
@@ -224,6 +239,24 @@
 .stx-shell-ai-substeps li[data-status="failed"],
 .stx-shell-ai-substeps li[data-status="timeout"] {
   color: var(--status-error, #b42318);
+}
+
+/* A step's result or error, opened from its tag (tool-tags.ts attachToolDetail). */
+.stx-shell-ai-tool-tag[data-detail] {
+  cursor: pointer;
+}
+
+.stx-shell-ai-tool-detail {
+  max-height: 16em;
+  overflow: auto;
+  margin: 2px 0 4px 1.2em;
+  padding: 4px 6px;
+  font-size: 0.8em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-secondary, #666);
+  background: var(--bg-secondary, rgba(127, 127, 127, 0.08));
+  border-radius: 4px;
 }
 
 /* Files attached to the next message (attachments.ts): name chips, no paths. */

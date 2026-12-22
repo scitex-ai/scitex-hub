@@ -452,7 +452,8 @@ class AssistantStep(models.Model):
     app = models.CharField(max_length=64, blank=True, default="")
     project_ref = models.CharField(max_length=300, blank=True, default="")
     destination = models.CharField(max_length=200, blank=True, default="")
-    # ok | failed | running | refused | needs_confirmation | confirmed
+    # ok | failed | running | refused | needs_confirmation | confirmed |
+    # declined (the user pressed Cancel on the card; nothing ran)
     # ("running": the pane stopped waiting; the real outcome replaces it)
     status = models.CharField(max_length=24)
     duration_ms = models.PositiveIntegerField(default=0)
@@ -460,6 +461,9 @@ class AssistantStep(models.Model):
     output_tokens = models.PositiveIntegerField(null=True, blank=True)
     arguments = models.JSONField(default=dict, blank=True)
     result_url = models.CharField(max_length=500, blank=True, default="")
+    # The step's result or error as the model read it, secrets masked and cut
+    # to 2 KB (assistant.step_records.step_detail); "" for a read's contents.
+    result_text = models.TextField(blank=True, default="")
     confirm_token = models.CharField(
         max_length=64, blank=True, default="", db_index=True
     )

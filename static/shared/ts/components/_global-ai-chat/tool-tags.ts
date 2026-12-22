@@ -56,6 +56,7 @@ export function markToolStatus(
   durationMs?: number,
   note?: string,
   image?: string,
+  detail?: string,
 ): void {
   const tags = Array.from(
     msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag"),
@@ -63,6 +64,7 @@ export function markToolStatus(
   const tag = tags[tags.length - 1];
   if (!tag || tag.dataset.status) return;
   tag.dataset.status = status;
+  if (detail) attachToolDetail(tag, detail);
   const ranOn = image ? ` · image: ${image}` : "";
   if (image) tag.dataset.image = image;
   if (note) {
@@ -75,6 +77,70 @@ export function markToolStatus(
       ? ` ${(durationMs / 1000).toFixed(1)} s`
       : "";
   tag.textContent = `${name} · ${text}${seconds}${ranOn}`;
+}
+
+/**
+ * The step's result or error (``tool_end.detail``, at most 2 KB, secrets
+ * masked by the server): the tag opens and closes it, by click or Enter.
+ * Run12 (2026-12-22): four failed figure calls showed only "failed 34.4 s".
+ */
+export function attachToolDetail(tag: HTMLElement, detail: string): void {
+  tag.dataset.detail = detail;
+  tag.setAttribute("role", "button");
+  tag.tabIndex = 0;
+  tag.setAttribute("aria-expanded", "false");
+  const toggle = (): void => {
+    const open = tag.nextElementSibling;
+    if (open?.classList.contains("stx-shell-ai-tool-detail")) {
+      open.remove();
+      tag.setAttribute("aria-expanded", "false");
+      return;
+    }
+    const pre = document.createElement("pre");
+    pre.className = "stx-shell-ai-tool-detail";
+    pre.textContent = detail;
+    tag.insertAdjacentElement("afterend", pre);
+    tag.setAttribute("aria-expanded", "true");
+  };
+  tag.addEventListener("click", toggle);
+  tag.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggle();
+    }
+  });
+}
+
+/** One step's tag as a saved message keeps it (``ChatMessage.tools_used``). */
+export interface ToolStep {
+  name: string;
+  status?: string;
+  duration_ms?: number;
+  note?: string;
+  image?: string;
+  detail?: string;
+}
+
+/** A saved message's tags: names, or steps with their outcome and detail. */
+export function appendSavedToolTags(
+  msgEl: HTMLElement,
+  tools: Array<string | ToolStep>,
+): void {
+  for (const tool of tools) {
+    const step = typeof tool === "string" ? { name: tool } : tool;
+    if (!step?.name) continue;
+    appendToolTags(msgEl, [step.name]);
+    if (step.status)
+      markToolStatus(
+        msgEl,
+        step.name,
+        step.status,
+        step.duration_ms,
+        step.note,
+        step.image,
+        step.detail,
+      );
+  }
 }
 
 /** One sub-step a composite operation reported (``tool_end.steps``). */
