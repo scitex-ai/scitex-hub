@@ -80,6 +80,7 @@ def project_actions(ctx: ActionContext) -> list[AssistantAction]:
                 summary=spec.title,
                 package=op.package,
                 operation=op.operation_id,
+                verb=op.verb,
             )
         )
     return actions

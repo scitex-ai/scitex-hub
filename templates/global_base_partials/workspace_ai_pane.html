@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n page_capabilities %}
 
 {% if user.is_authenticated %}
     <div class="ws-ai-pane"
@@ -41,6 +41,18 @@
                         <button class="stx-shell-ai-new-chat" title="New chat">
                             <i class="fas fa-plus"></i>
                         </button>
+                        {# Fixed tab: the page's "What can I do here?" list beside its #}
+                        {# conversations. Never closed; capabilities-tab.ts switches. #}
+                        <button type="button"
+                                class="stx-shell-ai-capabilities-tab"
+                                data-capabilities-tab
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="stx-shell-ai-capabilities"
+                                title="{% trans 'What can I do here?' %}">
+                            <i class="fas fa-lightbulb" aria-hidden="true"></i>
+                            <span class="stx-shell-ai-capabilities-tab-title">{% trans "What can I do here?" %}</span>
+                        </button>
                         <div id="stx-shell-ai-sessions-list" class="stx-shell-ai-sessions-list"></div>
                         <div class="stx-shell-ai-panel-actions">
                             <button class="stx-shell-ai-action-btn" id="stx-shell-ai-copy-chat" title="Copy chat">
@@ -57,6 +69,12 @@
                             <i class="fas fa-share-alt"></i>
                         </button>
                     </div>
+                    {# The page's actions (the host page's ctx_path in the agent panel). #}
+                    <div id="stx-shell-ai-capabilities"
+                         class="stx-shell-ai-capabilities"
+                         data-capabilities-panel
+                         role="tabpanel"
+                         hidden>{% page_capabilities_tab %}</div>
                     <div id="stx-shell-ai-messages" class="stx-shell-ai-messages">
                         <div class="stx-shell-ai-empty">
                             <i class="fas fa-robot"></i>

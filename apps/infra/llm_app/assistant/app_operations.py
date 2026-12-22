@@ -201,6 +201,7 @@ def plugin_actions(
                 summary=spec.title,
                 package=op.package,
                 operation=op.operation_id,
+                verb=op.verb,
                 timeout_seconds=operation_timeout(op),
             )
         )

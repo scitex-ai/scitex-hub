@@ -436,6 +436,9 @@ class AssistantStep(models.Model):
 
     KIND_MODEL = "model"
     KIND_ACTION = "action"
+    #: A server-side check of the turn's reply, such as a claim of a done
+    #: action with no tool called (reply_check.NO_TOOL_CLAIM); nothing ran.
+    KIND_CHECK = "check"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
