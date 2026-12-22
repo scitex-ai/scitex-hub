@@ -178,6 +178,27 @@ class NewAccountHomeTest(TestCase):
         assert 'id="first-run-checklist"' not in html
         assert "first-login-checklist" not in html
 
+    def test_home_panel_lists_the_available_apps_without_developer_hints(self):
+        self.client.force_login(_new_user("home-app-guide"))
+        home = self.client.get("/")
+        expected = {
+            tile["name"]
+            for tile in home.context["tiles"]
+            if tile.get("is_launchable")
+            and not tile.get("is_link")
+            and not tile.get("is_add_slot")
+            and tile["launch_url"].startswith("/")
+            and not tile["launch_url"].startswith("//")
+        }
+        panel = self.client.get("/chat/?embed=1&ctx_path=/", HTTP_ACCEPT_LANGUAGE="ja")
+        html = panel.content.decode()
+        assert len(expected) > 4
+        assert set(re.findall(r'data-capability-id="([^"]+)"', html)) == expected
+        guide = html.split("data-page-capabilities", 1)[1].split("</section>", 1)[0]
+        assert "sources.json" not in guide
+        assert "first-run-checklist" not in html
+        assert guide.count('target="_top"') == len(expected)
+
 
 @pytest.fixture(name="compiled_catalogs")
 def _compiled_catalogs():

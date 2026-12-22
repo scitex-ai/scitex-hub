@@ -1,13 +1,13 @@
 {% load i18n %}
 {% if capability_actions or capability_apps or capabilities_tab %}
     <section class="page-capabilities" data-page-capabilities aria-label="{% trans 'What can I do here?' %}">
-        <h2 class="page-capabilities-title">{% trans "What can I do here?" %}</h2>
-        {% if capabilities_tab and not capability_actions %}
+        <h2 class="page-capabilities-title">{% if launcher_guide %}{% trans "Apps you can open" %}{% else %}{% trans "What can I do here?" %}{% endif %}</h2>
+        {% if capabilities_tab and not capability_actions and not launcher_guide %}
             {# The pane's tab is always there; it never invents an action. #}
             <p class="page-capabilities-empty" data-page-capabilities-empty>{% trans "Nothing on this page can be asked of the AI yet." %}</p>
         {% endif %}
         {% if capability_actions or capability_apps %}
-        <ul class="page-capabilities-list">
+        <ul class="page-capabilities-list{% if launcher_guide %} page-capabilities-list--launcher{% endif %}">
             {% for item in capability_actions %}
                 <li>
                     <button type="button"
@@ -15,15 +15,15 @@
                             data-capability-id="{{ item.id }}"
                             data-capability-prompt="{{ item.prompt }}">
                         <span class="page-capabilities-item-title">{{ item.title }}</span>
-                        <span class="page-capabilities-item-text">{{ item.description }}</span>
+                        {% if item.description %}<span class="page-capabilities-item-text">{{ item.description }}</span>{% endif %}
                     </button>
                 </li>
             {% endfor %}
             {% for item in capability_apps %}
                 <li>
-                    <a class="page-capabilities-item" href="{{ item.page_url }}" data-capability-id="{{ item.id }}">
+                    <a class="page-capabilities-item" href="{{ item.page_url }}" {% if launcher_guide %}target="_top"{% endif %} data-capability-id="{{ item.id }}">
                         <span class="page-capabilities-item-title">{{ item.title }}</span>
-                        <span class="page-capabilities-item-text">{{ item.description }}</span>
+                        {% if item.description %}<span class="page-capabilities-item-text">{{ item.description }}</span>{% endif %}
                     </a>
                 </li>
             {% endfor %}
