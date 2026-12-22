@@ -1,7 +1,7 @@
 /** A file may be called anything; its name must stay text wherever a page shows it. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { escapeHtml } from "@/utils/escape-html";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 import { BinaryPlaceholder } from "@/components/media-viewer/_BinaryPlaceholder";
 import { ImageViewer } from "@/components/media-viewer/_ImageViewer";
 import { DataTableManager } from "@/components/data-table/DataTableManager";
@@ -35,6 +35,12 @@ describe("escapeHtml", () => {
     root.innerHTML = `<b title="${escapeHtml(name)}">${escapeHtml(name)}</b>`;
     const shown = root.firstElementChild!;
     expect([shown.getAttribute("title"), shown.innerHTML === "" ? "" : shown.textContent]).toEqual([name, name]);
+  });
+});
+
+describe("errorText", () => {
+  it.each([[new Error("a"), "a"], [{ str: "Parse error on line 2" }, "Parse error on line 2"], ["b", "b"], [null, "null"]])("%o reads %s", (error, text) => {
+    expect(errorText(error)).toBe(text);
   });
 });
 

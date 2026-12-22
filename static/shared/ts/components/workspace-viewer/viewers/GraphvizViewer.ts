@@ -4,7 +4,7 @@
  */
 
 import { appendSvgImage } from "@/utils/diagram-svg";
-import { escapeHtml } from "@/utils/escape-html";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 
@@ -60,7 +60,7 @@ export class GraphvizViewer implements Viewer {
       console.error("[GraphvizViewer] Render error:", err);
       container.innerHTML = `
         <div style="color:#e55; padding:10px;">
-          Failed to render diagram: ${escapeHtml(err instanceof Error ? err.message : String(err))}
+          Failed to render diagram: ${escapeHtml(errorText(err))}
         </div>
       `;
     }

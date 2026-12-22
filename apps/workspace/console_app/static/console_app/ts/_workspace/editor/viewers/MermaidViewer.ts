@@ -3,7 +3,7 @@
  * Renders .mmd / .mermaid files as Mermaid diagrams in the code workspace.
  */
 
-import { escapeHtml } from "@/utils/escape-html";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 
 export class MermaidViewer {
   /**
@@ -70,7 +70,7 @@ export class MermaidViewer {
       content.innerHTML = `
         <div class="media-viewer-placeholder">
           <i class="fas fa-exclamation-triangle"></i>
-          <p>Failed to render: ${escapeHtml(err instanceof Error ? err.message : String(err))}</p>
+          <p>Failed to render: ${escapeHtml(errorText(err))}</p>
         </div>
       `;
     }

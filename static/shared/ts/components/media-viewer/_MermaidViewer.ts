@@ -5,7 +5,7 @@
  * Reuses the mermaid library already bundled via package.json.
  */
 
-import { escapeHtml } from "@/utils/escape-html";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 import type { MediaViewerConfig } from "./types";
 
 export class MermaidViewer {
@@ -68,7 +68,7 @@ export class MermaidViewer {
       container.innerHTML = `
         <div class="media-viewer-placeholder">
           <i class="fas fa-exclamation-triangle"></i>
-          <p>Failed to render diagram: ${escapeHtml(err instanceof Error ? err.message : String(err))}</p>
+          <p>Failed to render diagram: ${escapeHtml(errorText(err))}</p>
         </div>
       `;
     }

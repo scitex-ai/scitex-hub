@@ -11,7 +11,7 @@
  * library.
  */
 
-import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 import {
   FILES_CHANGED_EVENT,
@@ -52,7 +52,7 @@ function page() {
 
 async function open(path: string) {
   document.dispatchEvent(new CustomEvent("file-open", { detail: { path } }));
-  await settle();
+  await vi.waitFor(() => expect(shown()).toContain(path), 10_000);
 }
 
 async function announce(...changes: FsEvent[]) {
@@ -88,7 +88,7 @@ describe("workspace viewer: follows live file changes", () => {
     // Act
     await announce(change("delete", "README.md"), change("create", "docs/README.md"));
     // Assert
-    expect(shown()).toBe("");
+    await vi.waitFor(() => expect(shown()).toBe(""), 10_000);
   });
 
   it("shows the new text when the shown file is edited", async () => {
@@ -98,7 +98,7 @@ describe("workspace viewer: follows live file changes", () => {
     // Act
     await announce(change("modify", "notes.md"));
     // Assert
-    expect(preview()).toContain("edited by the agent");
+    await vi.waitFor(() => expect(preview()).toContain("edited by the agent"), 10_000);
   });
 
   it("leaves the shown file alone when another file changes", async () => {

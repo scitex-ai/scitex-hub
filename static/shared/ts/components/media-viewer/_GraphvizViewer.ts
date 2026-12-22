@@ -5,7 +5,7 @@
  */
 
 import { appendSvgImage } from "@/utils/diagram-svg";
-import { escapeHtml } from "@/utils/escape-html";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 import type { MediaViewerConfig } from "./types";
 
 export class GraphvizViewer {
@@ -52,7 +52,7 @@ export class GraphvizViewer {
       container.innerHTML = `
         <div class="media-viewer-placeholder">
           <i class="fas fa-exclamation-triangle"></i>
-          <p>Failed to render diagram: ${escapeHtml(err instanceof Error ? err.message : String(err))}</p>
+          <p>Failed to render diagram: ${escapeHtml(errorText(err))}</p>
         </div>
       `;
     }

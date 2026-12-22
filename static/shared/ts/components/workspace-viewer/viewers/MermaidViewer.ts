@@ -3,7 +3,7 @@
  * Uses lazy import of mermaid to avoid bundling overhead in other entry points.
  */
 
-import { escapeHtml } from "@/utils/escape-html";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 
@@ -72,7 +72,7 @@ export class MermaidViewer implements Viewer {
       console.error("[MermaidViewer] Render error:", err);
       container.innerHTML = `
         <div style="color:#e55; padding:10px;">
-          Failed to render diagram: ${escapeHtml(err instanceof Error ? err.message : String(err))}
+          Failed to render diagram: ${escapeHtml(errorText(err))}
         </div>
       `;
     }
