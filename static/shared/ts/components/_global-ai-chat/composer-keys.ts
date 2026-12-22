@@ -12,7 +12,7 @@
  */
 
 import { uploadFiles } from "../../utils/file-upload";
-import { addAttachments } from "./attachments";
+import { beginUpload } from "./attachments";
 import { runHubCommand, setFileUploadHandler } from "../keyboard-shortcuts";
 import {
   EMBED_COLLAPSE_MESSAGE,
@@ -55,13 +55,6 @@ export function growComposer(input: HTMLTextAreaElement): void {
   input.style.height = `${Math.min(input.scrollHeight, cap)}px`;
 }
 
-/** Attach saved files to the next message: chips above the box, never a path
- * in the box (the path goes to the model with the message, attachments.ts). */
-export function addAttachedPaths(paths: string[], input: HTMLTextAreaElement): void {
-  addAttachments(paths, input);
-  input.focus();
-}
-
 function pickerInput(doc: Document): HTMLInputElement {
   const existing = doc.getElementById("stx-shell-ai-attach-file");
   if (existing instanceof HTMLInputElement) return existing;
@@ -83,15 +76,20 @@ function pickerInput(doc: Document): HTMLInputElement {
 export async function attachFiles(
   files: FileList,
   upload: (files: FileList) => Promise<string[]> = uploadFiles,
+  target: () => HTMLTextAreaElement | null = visibleComposer,
 ): Promise<string[]> {
+  const input = target();
+  if (!input) return [];
+  input.focus();
+  // The picker resets immediately after change, so snapshot the whole selection.
+  const names = Array.from(files, (file) => file.name);
+  const finish = beginUpload(input, names);
   try {
     const paths = await upload(files);
-    const input = visibleComposer();
-    if (input && paths.length > 0) addAttachedPaths(paths, input);
-    return paths;
+    return finish(paths, target() ?? input);
   } catch (err) {
     console.error("[AI Chat] File upload error:", err);
-    return [];
+    return finish([], target() ?? input);
   }
 }
 

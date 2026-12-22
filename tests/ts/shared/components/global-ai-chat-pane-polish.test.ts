@@ -229,12 +229,33 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
     expect(picker?.id).toBe("stx-shell-ai-attach-file");
   });
 
+  it("keeps typing in search when an attachment finishes uploading", async () => {
+    clearAttachments();
+    const search = document.createElement("input");
+    document.body.append(search);
+    const chat = visibleComposer()!;
+    chat.value = "下書き";
+    let finish!: (paths: string[]) => void;
+    const upload = new Promise<string[]>((resolve) => { finish = resolve; });
+
+    const pending = attachFiles([new File([], "sample.csv")] as unknown as FileList, () => upload);
+    expect(document.activeElement).toBe(chat);
+    search.focus();
+    finish(["/mock/sample.csv"]);
+    await pending;
+
+    expect(document.activeElement).toBe(search);
+    expect(chat.value).toBe("下書き");
+    expect(pendingAttachments()).toEqual(["/mock/sample.csv"]);
+    clearAttachments();
+  });
+
   it("shows the uploaded file as a name chip; only the model gets the path", async () => {
     // Arrange
     clearAttachments();
     document.body.insertAdjacentHTML("beforeend", "<span hidden data-ai-attached-label>添付</span>");
     const upload = vi.fn().mockResolvedValue(["/home/u/downloads/data.csv"]);
-    const files = {} as FileList;
+    const files = [new File([], "data.csv")] as unknown as FileList;
 
     // Act
     await attachFiles(files, upload);
@@ -256,7 +277,7 @@ describe("keyboard: Alt+A and Ctrl/Cmd+U", () => {
   it("removes a chip with its button and sends nothing for it", async () => {
     // Arrange
     clearAttachments();
-    await attachFiles({} as FileList, vi.fn().mockResolvedValue(["/x/a.txt", "/x/b.txt"]));
+    await attachFiles([new File([], "a.txt"), new File([], "b.txt")] as unknown as FileList, vi.fn().mockResolvedValue(["/x/a.txt", "/x/b.txt"]));
 
     // Act
     document.querySelector<HTMLButtonElement>(".stx-shell-ai-attach-remove")!.click();
