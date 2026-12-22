@@ -47,6 +47,9 @@ class _Endpoint:
         self.accepted_key = ""
         #: The next this-many probes answer 503 (a serving-window switch).
         self.down_probes = 0
+        #: Like Groq's Cloudflare: a Python-urllib agent gets 403 (error 1010).
+        self.refuse_python_agent = False
+        self.agents = []
 
     def __enter__(self):
         endpoint = self
@@ -58,7 +61,11 @@ class _Endpoint:
             def do_GET(self):
                 endpoint.probes += 1
                 endpoint.keys.append(self.headers.get("Authorization", ""))
+                agent = self.headers.get("User-Agent", "")
+                endpoint.agents.append(agent)
                 status = endpoint.models_status
+                if endpoint.refuse_python_agent and agent.startswith("Python-urllib"):
+                    status = 403
                 if endpoint.down_probes > 0:
                     endpoint.down_probes -= 1
                     status = 503
@@ -448,6 +455,30 @@ def test_a_key_file_rotated_in_place_is_used_and_a_refused_or_empty_key_is_down(
         0,
         ["Bearer window-1", "Bearer window-2"],
     )
+
+
+class TestProbeUserAgent:
+    """Groq's Cloudflare refuses "Python-urllib/*" with 403 (error 1010)."""
+
+    def test_an_endpoint_refusing_python_urllib_is_up(self):
+        from apps.infra.llm_app.assistant import serving
+
+        with _Endpoint() as endpoint:
+            endpoint.refuse_python_agent = True
+            entry = destinations._entry(
+                {"label": "Groq", "provider": "Groq", "model": "m", "api_base": endpoint.base}
+            )
+            assert serving._probe(entry) is True
+
+    def test_the_probe_names_the_hub(self):
+        from apps.infra.llm_app.assistant import serving
+
+        with _Endpoint() as endpoint:
+            entry = destinations._entry(
+                {"label": "Groq", "provider": "Groq", "model": "m", "api_base": endpoint.base}
+            )
+            serving._probe(entry)
+            assert endpoint.agents == [serving.PROBE_USER_AGENT]
 
 
 def _conversation(messages):

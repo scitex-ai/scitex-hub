@@ -11,7 +11,10 @@ current key (an ``api_key_file`` is read again for every probe and every
 request, so a key rotated in place is picked up). A connect error, a timeout, a
 5xx other than 501, a refused key (401/403) or an emptied key file counts as
 down; any other answer (501 included: the server answered, it only lacks the
-route) as up. An entry whose key variable is unset is probed without a key,
+route) as up. The probe names itself (``User-Agent: scitex-hub``): Groq's
+Cloudflare refuses Python's default ``Python-urllib`` agent with 403 (error
+1010) before the key is even read, which marked every Groq model as down.
+An entry whose key variable is unset is probed without a key,
 so a keyless local endpoint stays usable and a keyed one answers 401.
 
 Down, the turn fails honestly: one plain error line in the pane says that
@@ -44,6 +47,10 @@ from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
 
+#: Sent with every probe. Not Python's default agent: Cloudflare-fronted
+#: providers (Groq) refuse "Python-urllib/*" with 403 error 1010.
+PROBE_USER_AGENT = "scitex-hub (assistant destination probe)"
+
 
 def _setting(name: str, default: float) -> float:
     try:
@@ -53,7 +60,11 @@ def _setting(name: str, default: float) -> float:
 
 
 def _probe(entry) -> bool:
-    request = urllib.request.Request(f"{entry.api_base}/models", method="GET")
+    request = urllib.request.Request(
+        f"{entry.api_base}/models",
+        method="GET",
+        headers={"User-Agent": PROBE_USER_AGENT},
+    )
     key = entry.api_key()
     if entry.api_key_file and not key:
         return False  # a key file emptied between windows: down, not a crash
