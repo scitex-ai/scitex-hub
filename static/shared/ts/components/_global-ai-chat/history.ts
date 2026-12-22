@@ -24,3 +24,9 @@ export function pushHistory(history: string[], text: string): string[] {
   }
   return next;
 }
+
+/** Where a key moves in the history (newest first): Ctrl+P older, Ctrl+N newer. */
+export function recallStep(e: KeyboardEvent): 1 | -1 | null {
+  if (!e.ctrlKey) return null;
+  return e.key === "p" ? 1 : e.key === "n" ? -1 : null;
+}
