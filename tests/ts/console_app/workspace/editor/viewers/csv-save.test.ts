@@ -6,7 +6,7 @@ import { asFile, savesUnchanged } from "@console_app/_workspace/editor/viewers/c
 
 function load(text: string, path: string): DataTableManager {
   document.body.innerHTML = '<div id="t"></div>';
-  const table = new DataTableManager({ container: "#t" });
+  const table = new DataTableManager({ container: "#t", readOnly: true });
   table.loadFromCSVContent(text, path);
   return table;
 }
