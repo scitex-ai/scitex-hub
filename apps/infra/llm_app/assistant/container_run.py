@@ -85,7 +85,7 @@ def runner_for(spec: ToolSpec, parts: Container):
 
     def run(ctx: ActionContext, arguments: dict) -> ActionResult:
         from . import grade_gate
-        from .container_operations import default_runner, timeout_seconds
+        from .container_operations import timeout_seconds
 
         from apps.workspace.console_app.services.workspace_owner import (
             remote_unavailable,
@@ -106,33 +106,26 @@ def runner_for(spec: ToolSpec, parts: Container):
             return ActionResult(grade_gate.refused_result(refused))
         from apps.workspace.console_app.services.user_workspace import (
             WorkspaceUnavailable,
-            run_for_project,
         )
 
-        dirs = (parts.project_dirs or container_project_dirs)(ctx, Path(root))
-        timeout = timeout_seconds()
         progress = _Progress()
-        shown = ""
+        shown = [""]
         try:
-            image = project_image_of(ctx, Path(root))
-            shown = image_label(image)
-            result = run_for_project(
-                ctx.user,
-                ctx.project,
+            result = run_where_tools_run(
+                ctx,
+                parts,
                 Path(root),
-                call_command(spec.name, arguments, dirs, timeout),
-                image=image,
-                timeout=timeout,
+                lambda dirs, timeout: call_command(spec.name, arguments, dirs, timeout),
+                timeout=timeout_seconds(),
                 on_progress=progress,
-                runner=parts.runner or default_runner(),
-                workspace=parts.workspace,
+                shown=shown,
             )
         except WorkspaceUnavailable as exc:
             return ActionResult(
-                {"ok": False, **exc.as_result(), "image": shown,
+                {"ok": False, **exc.as_result(), "image": shown[0],
                  **progress.steps("failed")}
             )  # fmt: skip
-        where = {"image": shown, "ran_on": result["ran_on"], **progress.steps("ok")}
+        where = {"image": shown[0], "ran_on": result["ran_on"], **progress.steps("ok")}
         payload, error = parse_output(result)
         if not error and not isinstance(payload, dict):
             error = "The SciTeX tool's result was not an object."
@@ -147,6 +140,44 @@ def runner_for(spec: ToolSpec, parts: Container):
         )
 
     return run
+
+
+def run_where_tools_run(
+    ctx: ActionContext,
+    parts: Container,
+    root: Path,
+    command: Callable[[list[str], int], list[str]],
+    *,
+    timeout: int,
+    on_progress: Callable | None = None,
+    shown: list | None = None,
+) -> dict:
+    """Run ``command(dirs, timeout)`` where the project's tools run; the runner's result.
+
+    The one run path of every container command (a tool, its lint): the
+    project's image through ``user_workspace.run_for_project``. *shown*, a
+    one-item list, gets the image's label as soon as it is known. Raises
+    ``WorkspaceUnavailable``.
+    """
+    from apps.workspace.console_app.services.user_workspace import run_for_project
+
+    from .container_operations import default_runner
+
+    dirs = (parts.project_dirs or container_project_dirs)(ctx, root)
+    image = project_image_of(ctx, root)
+    if shown is not None:
+        shown[0] = image_label(image)
+    return run_for_project(
+        ctx.user,
+        ctx.project,
+        root,
+        command(dirs, timeout),
+        image=image,
+        timeout=timeout,
+        on_progress=on_progress,
+        runner=parts.runner or default_runner(),
+        workspace=parts.workspace,
+    )
 
 
 class _Progress:

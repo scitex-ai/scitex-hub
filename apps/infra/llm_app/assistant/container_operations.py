@@ -200,6 +200,7 @@ def only_reads(name: str, verbs: frozenset[str] = frozenset()) -> bool:
 
 def _action(spec: ToolSpec, parts: Container, verbs: frozenset[str]) -> AssistantAction:
     from .container_catalogue import DESCRIPTION_CHARS
+    from .lint_feedback import linter_for
 
     confirm = set(spec.name.split("_")[1:]) & verbs
     description = spec.description.strip()
@@ -221,6 +222,8 @@ def _action(spec: ToolSpec, parts: Container, verbs: frozenset[str]) -> Assistan
         # A deleting word first: it is the effect the confirm card must name.
         verb=min(confirm & DESTRUCTIVE_VERBS or confirm, default=""),
         timeout_seconds=timeout_seconds(),
+        # The code it writes is linted where it ran (lint_feedback).
+        workspace_lint=linter_for(parts),
     )
 
 
