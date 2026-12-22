@@ -8,9 +8,9 @@ import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 
 const PDFJS_CDN =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  "/static/vendor/libs/pdfjs/3-11-174/pdf.min.js";
 const PDFJS_WORKER =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  "/static/vendor/libs/pdfjs/3-11-174/pdf.worker.min.js";
 
 export class PdfViewer implements Viewer {
   private pdf: any = null;

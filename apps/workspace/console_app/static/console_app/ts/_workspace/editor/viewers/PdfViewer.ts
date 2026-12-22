@@ -148,12 +148,12 @@ export class PdfViewer {
       }
 
       const script = document.createElement("script");
-      script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      script.src = "/static/vendor/libs/pdfjs/3-11-174/pdf.min.js";
       script.onload = () => {
         const lib = (window as any).pdfjsLib;
         if (lib) {
           lib.GlobalWorkerOptions.workerSrc =
-            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            "/static/vendor/libs/pdfjs/3-11-174/pdf.worker.min.js";
         }
         resolve();
       };

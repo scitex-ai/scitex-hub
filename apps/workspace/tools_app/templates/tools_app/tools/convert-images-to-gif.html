@@ -1,4 +1,5 @@
 {% extends base_template|default:"global_base.html" %}
+{% load static %}
 {# html.stx-tool-split-page: tool-page.css lets split panels scroll (no html:has()) #}
 {% block html_class %}stx-tool-split-page{% endblock %}
 {% load i18n %}
@@ -12,7 +13,7 @@
 {% endblock %}
 {% block head_extra %}
 
-    <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js" defer integrity="sha384-4RMW82CWFobXY+HRHXe5go/V5acBhiIVGCT+2k7TEoxi7AiWKw8WoWb9qMU+FAFu" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/libs/gifjs/0-2-0/gif.js' %}" defer integrity="sha384-4RMW82CWFobXY+HRHXe5go/V5acBhiIVGCT+2k7TEoxi7AiWKw8WoWb9qMU+FAFu" crossorigin="anonymous"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -522,7 +523,7 @@
       const gif = new GIF({
         workers: 2,
         quality: quality,
-        workerScript: 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js',
+        workerScript: '/static/vendor/libs/gifjs/0-2-0/gif.worker.js',
         repeat: repeat,
         debug: false
       });

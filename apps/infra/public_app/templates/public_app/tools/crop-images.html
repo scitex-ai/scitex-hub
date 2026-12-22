@@ -1,5 +1,6 @@
 {% extends base_template|default:"global_base.html" %}
 
+{% load static %}
 {% block title %}Crop Images - Browser Tool | SciTeX{% endblock %}
 {% block meta_description %}Batch crop with same ROI for consistent figure panels.{% endblock %}
 {% block extra_css %}
@@ -354,7 +355,7 @@
             </div>
         </div>
     </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/libs/jszip/3-10-1/jszip.min.js' %}" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
     <script>
   const fileInput = document.getElementById('fileInput');
   const uploadZone = document.getElementById('uploadZone');
