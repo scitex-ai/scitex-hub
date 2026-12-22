@@ -1,14 +1,18 @@
-"""Where a project's SciTeX tools run: the owner's SciTeX Workspace, nowhere else.
+"""Where a project's SciTeX tools run: the OWNER's SciTeX Workspace, nowhere else.
 
 Operator ruling (2026-12-22, uid 3403): "no stopgaps, no odd fallbacks; can't
 is can't, failure is failure". Design:
 ``GITIGNORED/design-workspace-per-owner-no-fallback.md``.
 
-The SciTeX Workspace（作業環境）is the user's own Apptainer instance, running in
-one SLURM allocation (``terminal_broker``; the Workspace page starts and stops
-it). For a project in the caller's own home (``file_changes.in_user_home``)
-the pane's container tools, their catalogue refresh and Writer's full compile
-run ONLY there, on the project's image (``agent_environment.project_image``):
+The SciTeX Workspace（作業環境）is an account's own Apptainer instance, running
+in one SLURM allocation (``terminal_broker``; the Workspace page starts and
+stops a person's). The pane's container tools, their catalogue refresh and
+Writer's full compile run ONLY in the Workspace of the project's owner
+(:mod:`.workspace_owner`): a person's for their projects and their
+collaborators' calls, an organisation's (its service account's) for its
+projects and its members' calls. The caller first passes the Hub's project
+permission check; the owner's plan pays. On the project's image
+(``agent_environment.project_image``):
 
 * **Running on the project's image** (the image recorded when the allocation
   started, ``apptainer_runner.recorded_allocation_image``): run there.
@@ -22,12 +26,11 @@ run ONLY there, on the project's image (``agent_environment.project_image``):
   Workspace is never restarted for a run.
 
 Every failure is one :class:`WorkspaceUnavailable` carrying the reason, the
-one action that fixes it and the Workspace page.
+one action that fixes it and where to take it (the caller's own Workspace
+page; for another owner's Workspace, who can act, never the caller's page).
 
-Organisation, collaborator and remote projects have no Workspace yet (the
-org/owner Workspace is a later step of the design). They still run on the
-Hub server (``apptainer_runner.build_apptainer_exec_cmd``), and every result
-and log says so (:func:`hub_server_note`). THIS IS THE REMAINING STOPGAP.
+Nothing runs on the Hub server: a remote (SSHFS) project, whose mount is on
+this host only, fails with "remote projects can't run tools yet".
 """
 
 from __future__ import annotations
@@ -77,22 +80,11 @@ def workspace_url() -> str:
     return reverse("workspace_app:dashboard")
 
 
-def starting_label() -> str:
-    """The step line shown while a Workspace starts."""
-    return _("Starting SciTeX Workspace…")
+def starting_label(owner=None, caller=None) -> str:
+    """The step line shown while the owner's Workspace starts."""
+    from .workspace_owner import starting_label as label
 
-
-def workspace_note(job_id: str) -> str:
-    """Where an own project's run ran."""
-    return _("ran in your SciTeX Workspace (job %(job)s)") % {"job": job_id}
-
-
-def hub_server_note() -> str:
-    """Where a project without a Workspace ran (the stopgap, said every time)."""
-    return _(
-        "ran on the Hub server (organisation and shared projects don't have a "
-        "SciTeX Workspace yet)"
-    )
+    return label(owner, caller)
 
 
 def start_timeout_seconds() -> int:
@@ -119,13 +111,13 @@ def _status(user) -> dict:
 
 
 def _start(user, project) -> None:
-    from apps.infra.spend_app.services import gate
+    """``request_start``: the spend gate keyed to *user* (the Workspace's
+    account, its payer), then the broker. ``gate.Refused`` is raised as it is;
+    :func:`ensure_workspace` names the payer (``workspace_owner.payer_refused``)."""
     from apps.infra.workspace_app.services import environment
 
     try:
         environment.request_start(user, project)
-    except gate.Refused as refused:
-        raise WorkspaceUnavailable(refused.message, url=workspace_url()) from refused
     except environment.EnvironmentUnavailable as exc:
         raise WorkspaceUnavailable(exc.user_message, url=workspace_url()) from exc
 
@@ -156,7 +148,8 @@ class Parts:
 
     #: ``user -> {"state", "failed", "reason", ...}`` (``environment.status``).
     status: Callable = _status
-    #: ``(user, project)``: the Workspace page's start (``request_start``).
+    #: ``(account, project)``: the Workspace page's start (``request_start``);
+    #: may raise ``gate.Refused`` (the account's plan refused it).
     start: Callable = _start
     #: ``username -> [job_id, ...]``: the user's allocation jobs (squeue).
     find_jobs: Callable = _find_jobs
@@ -198,21 +191,76 @@ def _not_startable(needed: str, startable: str) -> WorkspaceUnavailable:
     )  # fmt: skip
 
 
-def _matching_job(username: str, image: dict, parts: Parts) -> str:
+class _Say:
+    """The failure wording of one owner's Workspace, for one caller.
+
+    The caller's own Workspace keeps the words of the own-project run (and
+    the Workspace page, where they can act). Another's (an organisation's,
+    a collaborator's owner's) is named, and its fix is one the caller can
+    take or name, never the caller's own Workspace page.
+    """
+
+    def __init__(self, owner, caller):
+        self.own = owner is None or owner.serves(caller)
+        self.owner = owner
+
+    @property
+    def url(self) -> str:
+        return workspace_url() if self.own else ""
+
+    def _of(self, own: str, other: str, **values) -> str:
+        if self.own:
+            return own % values if values else own
+        return other % {"owner": self.owner.name, **values}
+
+    def no_job(self) -> str:
+        return self._of(_("Your SciTeX Workspace has no running job."),
+                        _("%(owner)s's SciTeX Workspace has no running job."))  # fmt: skip
+
+    def restart(self) -> str:
+        if self.own:
+            return _("Restart the Workspace.")
+        if self.owner.organization is not None:
+            return _(
+                "%(owner)s's SciTeX Workspace restarts on its own once it stops "
+                "when idle; try again then."
+            ) % {"owner": self.owner.name}
+        return _("%(owner)s can restart it on their Workspace page.") % {
+            "owner": self.owner.name
+        }
+
+    def restart_on(self, needed: str) -> str:
+        if self.own:
+            return _("Restart the Workspace on %(needed)s.") % {"needed": needed}
+        return self.restart()
+
+    def not_started(self, reason: str) -> str:
+        return self._of(_("Your SciTeX Workspace could not start: %(reason)s"),
+                        _("%(owner)s's SciTeX Workspace could not start: %(reason)s"),
+                        reason=reason)  # fmt: skip
+
+    def start_again(self) -> str:
+        if self.own:
+            return _("Start it again on the Workspace page.")
+        return _("Try again shortly.")
+
+    def too_slow(self, seconds: int) -> str:
+        return self._of(_("Your SciTeX Workspace did not start within %(seconds)d s."),
+                        _("%(owner)s's SciTeX Workspace did not start within "
+                          "%(seconds)d s."), seconds=seconds)  # fmt: skip
+
+
+def _matching_job(username: str, image: dict, parts: Parts, say: _Say) -> str:
     """The running Workspace's job, when it runs the project's image."""
     jobs = parts.find_jobs(username)
     if not jobs:
-        raise WorkspaceUnavailable(
-            _("Your SciTeX Workspace has no running job."),
-            _("Restart the Workspace."),
-            workspace_url(),
-        )
+        raise WorkspaceUnavailable(say.no_job(), say.restart(), say.url)
     job_id = jobs[0]
     running = parts.recorded_image(job_id)
     needed = image.get("id") or _id(image["path"])
     startable = parts.startable_image()
     restart = (
-        _("Restart the Workspace on %(needed)s.") % {"needed": needed}
+        say.restart_on(needed)
         if _same(image["path"], startable)
         else _choose_version(_id(startable))
     )
@@ -220,66 +268,84 @@ def _matching_job(username: str, image: dict, parts: Parts) -> str:
         raise WorkspaceUnavailable(
             _("The SciTeX Workspace was started before image recording; restart it."),
             restart,
-            workspace_url(),
+            say.url,
         )
     if not _same(running, image["path"]):
         raise WorkspaceUnavailable(
             _("SciTeX Workspace runs %(running)s; this project needs %(needed)s.")
             % {"running": _id(running), "needed": needed},
             restart,
-            workspace_url(),
+            say.url,
         )
     return job_id
 
 
+def _owner(owner):
+    from .workspace_owner import Owner
+
+    return owner if isinstance(owner, Owner) else Owner.of_user(owner)
+
+
 def ensure_workspace(
-    user,
+    owner,
     project,
     image: dict,
     *,
+    caller=None,
     on_progress: Optional[Callable[[str], None]] = None,
     parts: Optional[Parts] = None,
 ) -> str:
-    """The job of ``user``'s SciTeX Workspace running ``image``; started if stopped.
+    """The job of *owner*'s SciTeX Workspace running ``image``; started if stopped.
 
-    *image* is ``agent_environment.project_image``'s answer for the project.
-    *on_progress* gets :func:`starting_label` once, when a start begins.
+    *owner* is a ``workspace_owner.Owner`` (a ``User`` means that person's
+    own Workspace); *caller* the person the run is for (default: the owner's
+    account). *image* is ``agent_environment.project_image``'s answer for the
+    project. *on_progress* gets :func:`starting_label` once, when a start
+    begins. A start is billed to the owner's account (``request_start``);
+    a refusal of its plan names the payer (``workspace_owner.payer_refused``).
     Raises :class:`WorkspaceUnavailable` with the reason for every case in
     which the run cannot happen there; nothing runs anywhere else.
     """
+    from apps.infra.spend_app.services import gate
+
+    from .workspace_owner import payer_refused
+
+    owner = _owner(owner)
+    account = owner.account
+    caller = caller if caller is not None else account
+    say = _Say(owner, caller)
     parts = parts or Parts()
-    state = parts.status(user)
+    state = parts.status(account)
     if state.get("state") == "running":
-        return _matching_job(user.username, image, parts)
+        return _matching_job(account.username, image, parts, say)
     if state.get("state") not in ("starting", "resuming"):
         startable = parts.startable_image()
         if not _same(image["path"], startable):
             raise _not_startable(image.get("id") or _id(image["path"]), _id(startable))
         if on_progress is not None:
-            on_progress(starting_label())
-        parts.start(user, project)
+            on_progress(starting_label(owner, caller))
+        try:
+            parts.start(account, project)
+        except gate.Refused as refused:
+            raise payer_refused(owner, caller, refused) from refused
     elif on_progress is not None:
-        on_progress(starting_label())
+        on_progress(starting_label(owner, caller))
     limit = start_timeout_seconds()
     deadline = parts.clock() + limit
     while parts.clock() < deadline:
         parts.sleep(POLL_SECONDS)
-        state = parts.status(user)
+        state = parts.status(account)
         if state.get("state") == "running":
-            return _matching_job(user.username, image, parts)
+            return _matching_job(account.username, image, parts, say)
         if state.get("state") == "stopped":
             reason = state.get("reason") or _("it was stopped while starting.")
             raise WorkspaceUnavailable(
-                _("Your SciTeX Workspace could not start: %(reason)s")
-                % {"reason": reason},
-                _("Start it again on the Workspace page."),
-                workspace_url(),
+                say.not_started(reason), say.start_again(), say.url
             )
     raise WorkspaceUnavailable(
-        _("Your SciTeX Workspace did not start within %(seconds)d s.")
-        % {"seconds": limit},
+        say.too_slow(limit),
         _("It may still be starting; try again shortly."),
-        workspace_url(),
+        say.url,
     )
 
 
@@ -305,32 +371,40 @@ def run_for_project(
     runner: Optional[Callable] = None,
     workspace: Optional[Callable] = None,
 ) -> dict:
-    """Run *inner_cmd* for *project* where its tools run; the runner's result.
+    """Run *inner_cmd* for *user* in *project*'s owner's Workspace; the runner's result.
 
-    An own project (``file_changes.in_user_home``): in the user's SciTeX
-    Workspace (:func:`ensure_workspace`, or *workspace* with its signature),
-    else :class:`WorkspaceUnavailable`. Any other project: on the Hub server.
-    The result's ``ran_on`` says which; *log_callback* gets it first for the
-    Hub server. *runner* has ``run_in_user_allocation``'s signature.
+    In order, each a :class:`WorkspaceUnavailable` when it fails, and then
+    nothing runs anywhere:
+
+    1. *user* passes the Hub's project permission check
+       (``workspace_owner.require_access``);
+    2. *project_dir* is the project's folder in its owner's home, which the
+       Workspace mounts (``workspace_owner.require_in_home``; a remote
+       project's mount is not);
+    3. the owner (``workspace_owner.owner_of``: the person, or the
+       organisation's service account, created on first need);
+    4. the owner's Workspace on the project's image (:func:`ensure_workspace`,
+       or *workspace* with its signature), started and billed to the owner
+       when stopped.
+
+    The result's ``ran_on`` says where and for whom; the log says it too.
+    *runner* has ``run_in_user_allocation``'s signature and is given the
+    owner's username (the Workspace's instance) and its job.
     """
-    from apps.infra.project_app.services.file_changes import in_user_home
+    from . import workspace_owner
 
-    runner = runner or default_runner()
-    if in_user_home(project, user, Path(project_dir)):
-        job_id = (workspace or ensure_workspace)(
-            user, project, image, on_progress=on_progress
-        )
-        ran_on = workspace_note(job_id)
-    else:
-        # STOPGAP: organisation, collaborator and remote projects have no
-        # SciTeX Workspace yet (the org/owner Workspace of
-        # GITIGNORED/design-workspace-per-owner-no-fallback.md). They run on
-        # the Hub server, and every result and log says so.
-        job_id, ran_on = None, hub_server_note()
-        if log_callback is not None:
-            log_callback(f"[{ran_on}]")
-    result = runner(
-        user.username,
+    workspace_owner.require_access(user, project)
+    workspace_owner.require_in_home(project, Path(project_dir))
+    owner = workspace_owner.owner_of(project)
+    job_id = (workspace or ensure_workspace)(
+        owner, project, image, caller=user, on_progress=on_progress
+    )
+    ran_on = workspace_owner.ran_note(owner, user, job_id)
+    logger.info(
+        "SciTeX tools of project %s for %s: %s", project.pk, user.username, ran_on
+    )
+    result = (runner or default_runner())(
+        owner.username,
         inner_cmd,
         Path(project_dir),
         timeout=timeout,

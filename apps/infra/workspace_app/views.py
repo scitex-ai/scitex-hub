@@ -36,7 +36,11 @@ COMPUTE_JOBS_OPERATION = "compute.jobs.create"
 def _own_projects(user):
     from apps.infra.project_app.models.repository.project import Project
 
-    return Project.objects.filter(owner=user).order_by("-updated_at")
+    # An organisation's project opens in the organisation's Workspace, never
+    # in its creator's (environment.workspace_homes).
+    return Project.objects.filter(owner=user, org_owner__isnull=True).order_by(
+        "-updated_at"
+    )
 
 
 def _compute_jobs_enabled() -> bool:

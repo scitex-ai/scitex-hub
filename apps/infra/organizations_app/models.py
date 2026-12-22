@@ -45,6 +45,20 @@ class Organization(models.Model):
     members = models.ManyToManyField(
         User, through="OrganizationMembership", related_name="organizations"
     )
+    #: The organisation's own account (operator uid 3401: an org gets an
+    #: account with the same mechanism as a user). A real ``User`` named after
+    #: the slug, created on first need by
+    #: ``organizations_app.service_account.service_account_for``; its SciTeX
+    #: Workspace runs the organisation's projects and its plan pays for them.
+    #: Nobody signs in as it.
+    service_account = models.OneToOneField(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="service_account_of",
+        help_text="The organisation's own account (its Workspace and plan)",
+    )
 
     class Meta:
         ordering = ["name"]

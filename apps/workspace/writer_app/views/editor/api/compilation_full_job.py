@@ -63,10 +63,10 @@ from apps.infra.project_app.services.writer_workspace_layout import (
     get_compiled_pdf_path,
 )
 from apps.workspace.console_app.services.apptainer_runner import (
-    LOCAL_PROJECT_ROOT,
     run_in_user_allocation,
 )
 from apps.workspace.console_app.services.user_workspace import run_for_project
+from apps.workspace.console_app.services.workspace_owner import owner_name
 from apps.workspace.writer_app.services.writer.compile_error import (
     _ensure_error_and_log,
 )
@@ -77,11 +77,12 @@ logger = logging.getLogger(__name__)
 # Format: {job_id: {'status': str, 'progress': int, 'step': str, 'log': list, 'result': dict}}
 COMPILATION_JOBS = {}
 
-# The project root is bound here inside the sandbox by
-# ``apptainer_runner.build_apptainer_exec_cmd`` (the Hub-server run of a
-# project without a Workspace). The user's SciTeX Workspace sees an own
-# project elsewhere: ``apptainer_runner.container_project_root``.
-CONTAINER_PROJECT_ROOT = LOCAL_PROJECT_ROOT
+# The default ``root`` of :func:`container_workspace` / :func:`build_inner_cmd`
+# when a caller gives none (their tests run the script against a real folder
+# by replacing it). A compile itself always runs in the owner's SciTeX
+# Workspace, which sees the project at ``/home/<owner>/proj/<slug>``
+# (``apptainer_runner.container_project_root``) and passes that root.
+CONTAINER_PROJECT_ROOT = "/workspace"
 
 
 def _resolve_project_dir(project):
@@ -186,9 +187,8 @@ def resolve_compile_script(project_dir, doc_type: str) -> Path:
 def container_workspace(project_dir, root: str = CONTAINER_PROJECT_ROOT) -> str:
     """The Writer workspace as seen from inside the sandbox.
 
-    ``root`` is where the sandbox sees ``project_dir``: the local runner
-    binds it at :data:`CONTAINER_PROJECT_ROOT`, an attached allocation has it
-    at ``/home/<user>/proj/<slug>``. The workspace tail comes from
+    ``root`` is where the sandbox sees ``project_dir``: the owner's
+    Workspace has it at ``/home/<owner>/proj/<slug>``. The workspace tail comes from
     scitex-writer, so the layout knowledge stays in the leaf package.
     """
     relpath = workspace_dir(Path(project_dir)).relative_to(Path(project_dir))
@@ -289,19 +289,19 @@ def run_compilation_async(
     """Run compilation in background thread — inside Apptainer sandbox.
 
     The project is compiled in its own folder (:func:`_resolve_project_dir`),
-    where its tools run (``user_workspace.run_for_project``): an own project
-    (``file_changes.in_user_home``) ONLY in the user's SciTeX Workspace on
-    the project's image, started first when stopped (the log says "Starting
-    SciTeX Workspace…"). When that cannot happen (a start that fails or
-    times out, a Workspace on another image or without an image record, a
-    pinned version no longer kept), the compile fails with that reason
-    (``WorkspaceUnavailable``) and nothing else runs. Any other project (a
-    collaborator's, an organisation's) has no Workspace yet and compiles on
-    the Hub server, which the log says (the remaining stopgap). The command
-    is a function of the project's root in the container
-    (``apptainer_runner.container_project_root``): the Workspace has an own
-    project at ``/home/<user>/proj/<slug>/...``, the Hub server at
-    :data:`CONTAINER_PROJECT_ROOT`. ``runner`` has
+    where its tools run (``user_workspace.run_for_project``): ONLY in the
+    SciTeX Workspace of the project's owner (the user's own; for a
+    collaborator, the owner's; for an organisation's project, the
+    organisation's), after the permission check, on the project's image,
+    started first when stopped and billed to the owner (the log says
+    "Starting SciTeX Workspace…" or "Starting <org>'s SciTeX Workspace…").
+    When that cannot happen (no access, a remote project, a start that fails,
+    times out or the owner's plan refuses, a Workspace on another image or
+    without an image record, a pinned version no longer kept), the compile
+    fails with that reason (``WorkspaceUnavailable``) and nothing else runs.
+    The command is a function of the project's root in the container
+    (``apptainer_runner.container_project_root``):
+    ``/home/<owner>/proj/<slug>/...``. ``runner`` has
     ``run_in_user_allocation``'s signature and ``workspace``
     ``user_workspace.ensure_workspace``'s (replaceable in tests).
 
@@ -319,6 +319,14 @@ def run_compilation_async(
         user = User.objects.get(id=user_id)
 
         comp_options = comp_options or {}
+
+        if project.project_type != "local":
+            # A remote project's mount is on this host only (no Workspace has it).
+            from apps.workspace.console_app.services.workspace_owner import (
+                remote_unavailable,
+            )
+
+            raise remote_unavailable()
 
         # Resolve host project directory
         project_dir = _resolve_project_dir(project)
@@ -348,7 +356,7 @@ def run_compilation_async(
             if job_id in COMPILATION_JOBS:
                 COMPILATION_JOBS[job_id]["step"] = label
 
-        image = project_image(project_dir, username=user.username)
+        image = project_image(project_dir, username=owner_name(project))
         on_log(f"Image: {image_label(image)}")
         result = run_for_project(
             user,

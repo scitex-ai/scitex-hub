@@ -101,11 +101,15 @@ def status(user, socket_path: str = "") -> dict:
 def request_start(user, project, socket_path: str = "") -> dict:
     """The one explicit start of ``user``'s Workspace (the page's Start, a run).
 
+    ``user`` is the Workspace's account, and so its payer: a person, or an
+    organisation's service account (``organizations_app.service_account``),
+    whose plan pays for its organisation's projects (operator 1a, uid 3411).
     Starting is new billable compute, so the spend gate of opening a terminal
-    comes first (monthly cap, restricted account, no credit:
-    ``spend_app.services.gate.Refused``); then :func:`start`
+    comes first, keyed to that account (monthly cap, restricted account, no
+    credit: ``spend_app.services.gate.Refused``); then :func:`start`
     (:class:`EnvironmentUnavailable`), and the start is recorded on the
-    user's ``UserWorkspace``. ``project`` must be owned by ``user``.
+    account's ``UserWorkspace``. ``project`` must belong to ``user``
+    (:func:`workspace_homes`).
     """
     from apps.infra.spend_app.services.enforcement import require_terminal
     from apps.infra.workspace_app.models import UserWorkspace
@@ -116,17 +120,44 @@ def request_start(user, project, socket_path: str = "") -> dict:
     return answer
 
 
+def workspace_homes(user, project) -> tuple[Path, Path]:
+    """``(home here, home on the compute nodes)`` of ``user``'s Workspace.
+
+    A person's home is ``data/users/<user>``; an organisation's service
+    account's is its organisation's ``data/organizations/<org>``. Either is
+    mounted at ``/home/<username>``, so a project is at
+    ``/home/<username>/proj/<slug>``. Raises ``PermissionError`` unless
+    ``project`` belongs to that home: a person's own (not an
+    organisation's) project, or the organisation's.
+    """
+    from apps.infra.organizations_app.service_account import organization_of
+    from apps.infra.project_app.services.filesystem.paths import get_org_base_path
+    from apps.workspace.console_app.views.terminal.config import (
+        SLURM_ORG_DATA_ROOT,
+        SLURM_USER_DATA_ROOT,
+        USER_DATA_ROOT,
+    )
+
+    org = organization_of(user)
+    if org is not None:
+        if project.org_owner_id != org.pk:
+            raise PermissionError("not the organisation's project")
+        # The folder its projects are in (data/organizations/<org>/proj/<slug>).
+        return get_org_base_path(org).parent, SLURM_ORG_DATA_ROOT / user.username
+    if project.owner_id != user.id or project.org_owner_id is not None:
+        raise PermissionError("not the project owner")
+    return Path(USER_DATA_ROOT) / user.username, SLURM_USER_DATA_ROOT / user.username
+
+
 def start(user, project, socket_path: str = "") -> dict:
     """Start (or resume) ``user``'s environment with ``project`` as its first
-    project. ``project`` must be owned by ``user`` (checked by the caller)."""
+    project. ``project`` must belong to ``user`` (:func:`workspace_homes`)."""
     from apps.workspace.console_app.views.terminal._runtime_preflight import (
         TerminalConfigurationError,
         validate_terminal_host_paths,
     )
     from apps.workspace.console_app.views.terminal.config import (
         SLURM_CONTAINER_PATH,
-        SLURM_USER_DATA_ROOT,
-        USER_DATA_ROOT,
     )
     from apps.workspace.console_app.views.terminal.execution import (
         ContainerNotFoundError,
@@ -136,12 +167,11 @@ def start(user, project, socket_path: str = "") -> dict:
         ensure_workspace_sync,
     )
 
-    if project.owner_id != user.id:
-        raise PermissionError("not the project owner")
+    home, slurm_user_dir = workspace_homes(user, project)
     username, slug = user.username, project.slug
     try:
-        validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(SLURM_USER_DATA_ROOT))
-        ensure_workspace_sync(Path(USER_DATA_ROOT) / username, username, slug)
+        validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(slurm_user_dir.parent))
+        ensure_workspace_sync(home, username, slug)
         container_path = require_base_container()
     except (TerminalConfigurationError, ContainerNotFoundError, OSError) as exc:
         logger.error("Workspace start refused before the broker: %s", exc)
@@ -152,7 +182,6 @@ def start(user, project, socket_path: str = "") -> dict:
             ),
             detail=str(exc),
         ) from exc
-    slurm_user_dir = Path(SLURM_USER_DATA_ROOT) / username
     return _ask(
         "env_start",
         username,

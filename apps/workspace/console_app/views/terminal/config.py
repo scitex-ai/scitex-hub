@@ -57,6 +57,13 @@ SLURM_CONTAINER_PATH = os.environ.get(
 SLURM_USER_DATA_ROOT = Path(
     os.environ.get("SCITEX_HUB_SLURM_USER_DATA_ROOT", "/opt/scitex/data/users")
 )
+# Organisation homes (data/organizations/<org>, beside data/users/<user>;
+# project_app.services.filesystem.paths.get_org_base_path) as the compute
+# nodes see them.
+SLURM_ORG_DATA_ROOT = Path(
+    os.environ.get("SCITEX_HUB_SLURM_ORG_DATA_ROOT")
+    or SLURM_USER_DATA_ROOT.parent / "organizations"
+)
 
 # =============================================================================
 # Dev Mode: Editable repo mounts
