@@ -98,11 +98,20 @@ SCITEX_SCHOLAR_USER_LIBRARY_ROOT = Path(
     )
 )
 
-# User data root for multi-user Django deployments
-# If set, user libraries will be at: {USER_DATA_ROOT}/users/{username}/.scitex/scholar/library/
+# Where the Hub keeps its users' and organisations' folders, as THIS process
+# sees them (the compute nodes' view is SCITEX_HUB_SLURM_USER_DATA_ROOT /
+# SCITEX_HUB_SLURM_ORG_DATA_ROOT). USER_DATA_ROOT is the folder holding
+# <username>/ (e.g. /app/data/users); ORG_DATA_ROOT the one holding <org-slug>/.
+# Unset: <BASE_DIR>/data/users and "organizations" beside it. Read them only
+# through config.data_roots (users_data_root / orgs_data_root).
 USER_DATA_ROOT = (
     Path(os.getenv("SCITEX_HUB_USER_DATA_ROOT", ""))
     if os.getenv("SCITEX_HUB_USER_DATA_ROOT")
+    else None
+)
+ORG_DATA_ROOT = (
+    Path(os.getenv("SCITEX_HUB_ORG_DATA_ROOT", ""))
+    if os.getenv("SCITEX_HUB_ORG_DATA_ROOT")
     else None
 )
 

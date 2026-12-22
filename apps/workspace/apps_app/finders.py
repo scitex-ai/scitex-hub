@@ -11,9 +11,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from django.conf import settings
 from django.contrib.staticfiles.finders import BaseFinder
 from django.core.files.storage import FileSystemStorage
+
+from config.data_roots import users_data_root
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class DevAppStaticFinder(BaseFinder):
         # Django's finders.find() passes find_all= as keyword arg
         all = all or kwargs.get("find_all", False)
         matches = []
-        users_dir = settings.BASE_DIR / "data" / "users"
+        users_dir = users_data_root()
         if not _is_dir_safe(users_dir):
             return []
 
@@ -92,7 +93,7 @@ class DevAppStaticFinder(BaseFinder):
         return matches
 
     def list(self, ignore_patterns):
-        users_dir = settings.BASE_DIR / "data" / "users"
+        users_dir = users_data_root()
         if not _is_dir_safe(users_dir):
             return
 

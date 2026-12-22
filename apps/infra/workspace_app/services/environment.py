@@ -131,22 +131,19 @@ def workspace_homes(user, project) -> tuple[Path, Path]:
     organisation's) project, or the organisation's.
     """
     from apps.infra.organizations_app.service_account import organization_of
-    from apps.infra.project_app.services.filesystem.paths import get_org_base_path
-    from apps.workspace.console_app.views.terminal.config import (
-        SLURM_ORG_DATA_ROOT,
-        SLURM_USER_DATA_ROOT,
-        USER_DATA_ROOT,
-    )
+    from apps.workspace.console_app.services.user_data_access import OwnerHomes
 
     org = organization_of(user)
     if org is not None:
         if project.org_owner_id != org.pk:
             raise PermissionError("not the organisation's project")
-        # The folder its projects are in (data/organizations/<org>/proj/<slug>).
-        return get_org_base_path(org).parent, SLURM_ORG_DATA_ROOT / user.username
+        # The folder its projects are in (<orgs root>/<org>/proj/<slug>).
+        homes = OwnerHomes.organisation(org.slug)
+        return homes.hub, homes.compute
     if project.owner_id != user.id or project.org_owner_id is not None:
         raise PermissionError("not the project owner")
-    return Path(USER_DATA_ROOT) / user.username, SLURM_USER_DATA_ROOT / user.username
+    homes = OwnerHomes.person(user.username)
+    return homes.hub, homes.compute
 
 
 def start(user, project, socket_path: str = "") -> dict:

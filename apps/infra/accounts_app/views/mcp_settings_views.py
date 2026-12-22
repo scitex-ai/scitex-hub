@@ -13,6 +13,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from apps.workspace.console_app.services.agents_config import DEFAULT_MCP_GROUPS
+from config.data_roots import owner_folder
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,11 @@ MCP_GROUP_INFO = {
         "icon": "fa-database",
         "desc": N_("Access research datasets"),
     },
-    "DEV": {"display": N_("Developer"), "icon": "fa-code", "desc": N_("Development tools")},
+    "DEV": {
+        "display": N_("Developer"),
+        "icon": "fa-code",
+        "desc": N_("Development tools"),
+    },
     "LINTER": {
         "display": N_("Code Quality"),
         "icon": "fa-check-circle",
@@ -215,7 +220,7 @@ def _regenerate_claude_config(user):
     from apps.workspace.console_app.views.terminal.config import USER_DATA_ROOT
 
     username = user.username
-    user_data_dir = USER_DATA_ROOT / username
+    user_data_dir = owner_folder(USER_DATA_ROOT, username)
     if not user_data_dir.exists():
         return False
 

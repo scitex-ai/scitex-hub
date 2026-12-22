@@ -11,8 +11,9 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.models import User
+
+from config.data_roots import user_data_dir
 
 
 class ProjectFilesystemManager:
@@ -53,7 +54,7 @@ class ProjectFilesystemManager:
         Returns:
             Path object representing the user's base directory
         """
-        return Path(settings.BASE_DIR) / "data" / "users" / self.user.username / "proj"
+        return user_data_dir(self.user.username) / "proj"
 
     def _ensure_directory(self, path: Path) -> bool:
         """
