@@ -27,6 +27,10 @@ from pathlib import Path
 from django.conf import settings
 
 
+class UnsafeOwnerName(ValueError):
+    """The name is not one folder below the data root, so it has no folder."""
+
+
 def users_data_root() -> Path:
     """The folder holding ``<username>/`` for every person, as this process sees it.
 

@@ -8,9 +8,11 @@ and a mount, never code.
 
 from pathlib import Path
 
+import pytest
 from django.test import override_settings
 
 from config.data_roots import (
+    UnsafeOwnerName,
     org_data_dir,
     orgs_data_root,
     user_data_dir,
@@ -78,3 +80,65 @@ def test_a_persons_folder_is_named_after_them(tmp_path):
         folder = user_data_dir("alice")
     # Assert
     assert folder == Path(tmp_path) / "alice"
+
+
+#: Names whose folder would be the shared root itself, or outside it.
+UNSAFE = ["", " ", ".", "..", "../bob", "alice/..", "/etc", "a\0b", " alice"]
+
+
+@pytest.mark.parametrize("name", UNSAFE)
+def test_a_name_that_is_not_one_folder_is_refused_for_a_person(tmp_path, name):
+    # Arrange
+    with override_settings(USER_DATA_ROOT=tmp_path):
+        # Act
+        # Assert
+        with pytest.raises(UnsafeOwnerName):
+            user_data_dir(name)
+
+
+@pytest.mark.parametrize("name", UNSAFE)
+def test_a_name_that_is_not_one_folder_is_refused_for_an_organisation(tmp_path, name):
+    # Arrange
+    with override_settings(ORG_DATA_ROOT=tmp_path):
+        # Act
+        # Assert
+        with pytest.raises(UnsafeOwnerName):
+            org_data_dir(name)
+
+
+@pytest.mark.parametrize("name", ["alice", "a.b-c_1", "x+y@z", "学生", "seri-01"])
+def test_a_usual_name_keeps_its_own_folder(tmp_path, name):
+    # Arrange
+    with override_settings(USER_DATA_ROOT=tmp_path):
+        # Act
+        folder = user_data_dir(name)
+    # Assert
+    assert folder.parent == tmp_path
+
+
+def test_the_file_jail_of_a_blank_account_is_not_everyones_folder(tmp_path):
+    # Arrange
+    from django.contrib.auth.models import User
+
+    from apps.infra.project_app.services.filesystem.permissions import (
+        get_user_data_root,
+    )
+
+    with override_settings(USER_DATA_ROOT=tmp_path):
+        # Act
+        # Assert
+        with pytest.raises(UnsafeOwnerName):
+            get_user_data_root(User(username=""))
+
+
+def test_no_data_folder_is_made_for_a_blank_account(tmp_path):
+    # Arrange
+    from django.contrib.auth.models import User
+
+    from apps.infra.accounts_app.services.unix_user import ensure_user_data_dir
+
+    with override_settings(USER_DATA_ROOT=tmp_path):
+        # Act
+        usable = ensure_user_data_dir(User(username=""))
+    # Assert
+    assert usable is False
