@@ -5,6 +5,8 @@ Split out of turn.py (size); turn.py re-exports every name here.
 
 from __future__ import annotations
 
+from django.utils.translation import gettext_noop
+
 from .actions import AssistantAction
 from .destinations import AssistantDestination
 
@@ -37,9 +39,7 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
     # The Hub's own project operations (project_operations.py) sit beside any
     # page's actions; they do not make an app page a several-app page.
     page_own = [a for a in actions if a.package != "hub"]
-    one_app = len({a.app for a in page_own}) == 1 and any(
-        a.operation for a in page_own
-    )
+    one_app = len({a.app for a in page_own}) == 1 and any(a.operation for a in page_own)
 
     def line(a: AssistantAction) -> str:
         # On an app page: the app's own plain step names, not "<App>: ...".
@@ -67,7 +67,9 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
 
 #: App-agnostic rules for every pane turn that has tools (rehearsal 2,
 #: 2026-12-17): no invented UI, look before saying "missing", verify numbers,
-#: do rather than instruct, and never act beyond what was asked.
+#: do rather than instruct, and never act beyond what was asked. Dev run
+#: 2026-12-22: asked 「アンケートを集計して」, a model called no tool and copied
+#: the earlier answer 「集計が完了しました…有効回答は5件」 from the history.
 ACTION_RULES = (
     "Rules:",
     "- Only run actions the user asked for or confirmed in this conversation. "
@@ -77,6 +79,12 @@ ACTION_RULES = (
     "submit, delete ...), call its tool at once: the pane then shows the "
     "Confirm button, which is the user's yes. Do not ask for a yes in text "
     "first; that asks twice.",
+    "- Report results, counts and that something is done only from a tool "
+    "result you got in THIS answer. Earlier answers in the conversation are "
+    "not results: never repeat one as if it were new. A request to do "
+    "something (do, make, run, tally, create, delete ...) is done only by "
+    "calling its tool now; if you did not call it in this answer, do not say "
+    "it is done.",
     "- Before saying that data, a file or a result is missing, call a tool "
     "that reads or looks it up, if one exists, and answer from its result.",
     "- Never accept a number, date or name the user states as fact without "
@@ -96,18 +104,65 @@ ACTION_RULES = (
 )
 
 
+_EXPOSES = gettext_noop("“%(task)s” makes the result visible to others. Run it?")
+_OVERWRITES = gettext_noop("“%(task)s” deletes or overwrites data. Run it?")
+_REGRADES = gettext_noop(
+    "“%(task)s” changes a material's grade (public / internal / confidential). Run it?"
+)
+#: The confirm card's question of an operation, by its verb
+#: (``AssistantAction.verb``: an app operation's own, a container tool's
+#: confirmed word). Dev 2026-12-22: ``set-grade`` was configured to confirm
+#: and its card said the result becomes visible to others, which a grade
+#: change does not do. A verb not listed asks :data:`CONFIRM_QUESTION_OTHER`,
+#: which claims no effect at all.
+CONFIRM_QUESTION_BY_VERB = {
+    **dict.fromkeys(
+        ("publish", "share", "send", "submit", "deploy", "release"), _EXPOSES
+    ),
+    **dict.fromkeys(
+        (
+            "delete",
+            "remove",
+            "purge",
+            "clean",
+            "archive",
+            "revoke",
+            "reset",
+            "restore",
+            "rollback",
+            "uninstall",
+            "overwrite",
+            "replace",
+            # The Hub dock's update replaces a file's content (hub_operations).
+            "update",
+        ),
+        _OVERWRITES,
+    ),
+    **dict.fromkeys(("set-grade", "grade"), _REGRADES),
+}
+CONFIRM_QUESTION_OTHER = gettext_noop("Run “%(task)s”?")
+
+
+def confirm_question(action) -> str:
+    """The untranslated question for ``action``'s confirm card.
+
+    By its verb; an action declared in Python with no verb but marked
+    ``destructive`` says so, as its declaration does.
+    """
+    verb = getattr(action, "verb", "") or ""
+    if not verb and action.destructive:
+        return _OVERWRITES
+    return CONFIRM_QUESTION_BY_VERB.get(verb, CONFIRM_QUESTION_OTHER)
+
+
 def confirm_texts(action, label: str, language: str | None) -> dict:
     """The confirm card's question and button, in the user's language."""
     from django.utils import translation
     from django.utils.translation import gettext as _
 
     with translation.override(language or translation.get_language()):
-        if action.destructive:
-            question = _("“%(task)s” deletes or overwrites data. Run it?")
-        else:
-            question = _("“%(task)s” makes the result visible to others. Run it?")
         return {
-            "question": question % {"task": label},
+            "question": _(confirm_question(action)) % {"task": label},
             "button": _("Run: %(task)s") % {"task": label},
         }
 

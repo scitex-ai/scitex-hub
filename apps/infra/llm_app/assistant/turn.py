@@ -18,7 +18,9 @@ provider usage), and a turn is bounded by ``SCITEX_HUB_ASSISTANT_MAX_STEPS``
 actions, ``SCITEX_HUB_ASSISTANT_STEP_TIMEOUT_SECONDS`` per action (longer for
 an action that declares ``timeout_seconds``, up to
 ``SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS``) and
-``SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS`` for the whole turn.
+``SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS`` for the whole turn. A reply
+that claims a done action on a turn that called no tool is not shown as done
+(reply_check.py).
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ from .actions import (
 )
 from .destinations import AssistantDestination
 from .errors import error_event, waiting_event
+from .reply_check import NO_TOOL_CLAIM, claims_done, no_tool_called_line
 from .step_events import (  # noqa: F401  (re-exported)
     MAX_RETURNED_URLS,
     _start_event,
@@ -341,6 +344,9 @@ async def assistant_events(
     # One Confirm card per turn: once the user is asked, the turn ends with text
     # (rehearsal 7: a model called publish six times in one turn).
     asked = False
+    # Whether any tool was called this turn: a reply claiming "done" without
+    # one is not shown as done (reply_check.py).
+    called = confirmed is not None
     try:
         if confirmed is not None:
             action, arguments = confirmed
@@ -385,9 +391,18 @@ async def assistant_events(
                     yield event
             calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
             if not calls:
-                yield {"type": "chunk", "text": message.get("content") or ""}
+                text = message.get("content") or ""
+                if not called and claims_done(text):
+                    # Replaced, not followed: a copied count would still read
+                    # as this turn's result (reply_check.py).
+                    await sync_to_async(_record)(
+                        ctx, entry, kind="check", name=NO_TOOL_CLAIM, status="replaced"
+                    )
+                    text = no_tool_called_line(language)
+                yield {"type": "chunk", "text": text}
                 yield {"type": "done"}
                 return
+            called = True
             conversation.append(
                 {
                     "role": "assistant",

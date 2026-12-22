@@ -184,6 +184,10 @@ class AssistantAction:
     #: The scitex.apis package and operation id an app operation runs ("" otherwise).
     package: str = ""
     operation: str = ""
+    #: What the operation does: an app operation's verb (``set-grade``), a
+    #: container tool's confirmed word. It picks the confirm card's question
+    #: (turn_texts.CONFIRM_QUESTION_BY_VERB); "" for an action declared in Python.
+    verb: str = ""
     #: How long the action may legitimately take (seconds); None = the Hub's
     #: step limit. Longer waits are capped by
     #: SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS (step_runner.step_limit).
