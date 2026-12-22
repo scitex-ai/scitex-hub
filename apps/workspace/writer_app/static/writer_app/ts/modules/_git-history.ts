@@ -143,7 +143,7 @@ export class GitHistoryManager {
       this.timelineContainer.innerHTML = `
         <div class="alert alert-danger">
           <i class="fas fa-exclamation-triangle me-2"></i>
-          Failed to load commit history: ${error.message}
+          Failed to load commit history: ${this.escapeHtml(error.message)}
         </div>
       `;
     }
@@ -341,7 +341,7 @@ export class GitHistoryManager {
       this.diffContent.innerHTML = `
         <div class="alert alert-danger">
           <i class="fas fa-exclamation-triangle me-2"></i>
-          Failed to load diff: ${error.message}
+          Failed to load diff: ${this.escapeHtml(error.message)}
         </div>
       `;
     }

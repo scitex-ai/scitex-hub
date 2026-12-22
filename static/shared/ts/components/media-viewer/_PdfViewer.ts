@@ -2,6 +2,7 @@
  * PdfViewer - Handles PDF file rendering using PDF.js
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { MediaViewerConfig } from './types';
 
 export class PdfViewer {
@@ -52,7 +53,7 @@ export class PdfViewer {
     toolbar.innerHTML = `
       <div class="media-viewer-toolbar-left">
         <i class="fas fa-file-pdf media-viewer-icon"></i>
-        <span class="media-viewer-filename" title="${filePath}">${fileName}</span>
+        <span class="media-viewer-filename" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
       </div>
       <div class="media-viewer-toolbar-center">
         <div class="media-viewer-pdf-controls">
@@ -144,7 +145,7 @@ export class PdfViewer {
           <div class="media-viewer-error">
             <i class="fas fa-exclamation-triangle"></i>
             <p>Failed to load PDF</p>
-            <small>${filePath}</small>
+            <small>${escapeHtml(filePath)}</small>
           </div>
         `;
       }

@@ -4,6 +4,8 @@
  * Includes file type icons for better visual identification
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 
 interface TreeItem {
   name: string;
@@ -176,7 +178,7 @@ export function buildCodeTreeHTML(items: TreeItem[], username: string, slug: str
 
     if (item.type === "directory") {
       // FOLDER ROW - clickable to expand/collapse
-      html += `<div class="file-tree-item file-tree-item--folder" style="padding-left: ${indent}px; display: flex; align-items: center;" onclick="toggleCodeFolder('${itemId}', event)">`;
+      html += `<div class="file-tree-item file-tree-item--folder" style="padding-left: ${indent}px; display: flex; align-items: center;" data-folder-id="${escapeHtml(itemId)}" onclick="toggleCodeFolder(this.dataset.folderId, event)">`;
 
       // FOLDER ICON BUTTON
       html += `<button type="button" class="folder-icon-button">`;
@@ -193,11 +195,11 @@ export function buildCodeTreeHTML(items: TreeItem[], username: string, slug: str
       html += `</button>`;
 
       // Folder NAME - just text, not a link (clicking the row toggles)
-      html += `<span class="file-tree-folder-name" style="flex: 1;">${item.name}`;
+      html += `<span class="file-tree-folder-name" style="flex: 1;">${escapeHtml(item.name)}`;
 
       // Add symlink indicator if it's a symlink
       if (item.is_symlink && item.symlink_target) {
-        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 12px;"> → ${item.symlink_target}</span>`;
+        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 12px;"> → ${escapeHtml(item.symlink_target)}</span>`;
       }
 
       // Add git status indicator for folders
@@ -207,10 +209,10 @@ export function buildCodeTreeHTML(items: TreeItem[], username: string, slug: str
 
       // Folder ACTION BUTTONS (appear on hover)
       html += `<span class="folder-actions">`;
-      html += `<button class="folder-action-btn" data-action="new-file" data-path="${item.path}" title="New file in ${item.name}" onclick="event.stopPropagation(); window.createFileInFolder('${item.path}')">`;
+      html += `<button class="folder-action-btn" data-action="new-file" data-path="${escapeHtml(item.path)}" title="New file in ${escapeHtml(item.name)}" onclick="event.stopPropagation(); window.createFileInFolder(this.dataset.path)">`;
       html += `<i class="fas fa-file"></i><i class="fas fa-plus" style="font-size: 8px; margin-left: -4px; margin-top: -2px;"></i>`;
       html += `</button>`;
-      html += `<button class="folder-action-btn" data-action="new-folder" data-path="${item.path}" title="New folder in ${item.name}" onclick="event.stopPropagation(); window.createFolderInFolder('${item.path}')">`;
+      html += `<button class="folder-action-btn" data-action="new-folder" data-path="${escapeHtml(item.path)}" title="New folder in ${escapeHtml(item.name)}" onclick="event.stopPropagation(); window.createFolderInFolder(this.dataset.path)">`;
       html += `<i class="fas fa-folder"></i><i class="fas fa-plus" style="font-size: 8px; margin-left: -4px; margin-top: -2px;"></i>`;
       html += `</button>`;
       html += `</span>`;
@@ -219,21 +221,21 @@ export function buildCodeTreeHTML(items: TreeItem[], username: string, slug: str
 
       // Children container - ALWAYS collapsed by default (never add 'expanded' class on initial render)
       if (hasChildren) {
-        html += `<div id="${itemId}" class="file-tree-children" style="display: none;">`;
+        html += `<div id="${escapeHtml(itemId)}" class="file-tree-children" style="display: none;">`;
         html += buildCodeTreeHTML(item.children || [], username, slug, level + 1);
         html += `</div>`;
       }
     } else {
       // FILE - clickable, but handled by JavaScript (not navigation)
       html += `<div class="file-tree-item file-tree-item--file" style="padding-left: ${indent}px;">`;
-      html += `<span class="file-tree-file" data-file-path="${item.path}" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">`;
+      html += `<span class="file-tree-file" data-file-path="${escapeHtml(item.path)}" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">`;
       html += `<span class="file-tree-spacer"></span>`;
       html += `<span class="file-tree-icon">${icon}</span>`;
-      html += `<span class="file-tree-file-name">${item.name}`;
+      html += `<span class="file-tree-file-name">${escapeHtml(item.name)}`;
 
       // Add symlink indicator for files if it's a symlink
       if (item.is_symlink && item.symlink_target) {
-        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 11px;"> → ${item.symlink_target}</span>`;
+        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 11px;"> → ${escapeHtml(item.symlink_target)}</span>`;
       }
 
       // Add git status indicator for files

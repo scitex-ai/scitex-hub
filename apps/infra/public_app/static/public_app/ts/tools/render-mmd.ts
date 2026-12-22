@@ -1,18 +1,17 @@
 /**
  * Mermaid Diagram Renderer — live editor with SVG/PNG export.
  *
- * Dynamically imports mermaid from CDN to avoid bundling the large library.
+ * Loads mermaid from our own build, only on this page.
  * Extracted from render-mmd.html inline <script type="module">.
  */
 
 async function initMermaidRenderer(): Promise<void> {
-  const { default: mermaid } =
-    await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+  const { default: mermaid } = await import("mermaid");
 
   mermaid.initialize({
     startOnLoad: false,
     theme: "dark",
-    securityLevel: "loose",
+    securityLevel: "strict",
   });
 
   const input = document.getElementById("mermaidInput") as HTMLTextAreaElement;
