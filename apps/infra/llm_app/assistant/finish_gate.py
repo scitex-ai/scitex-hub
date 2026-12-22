@@ -45,12 +45,14 @@ from .container_operations import FIGURE_GROUPS
 from .reply_check import (
     FOREIGN_IN_REPLY,
     NO_TOOL_CLAIM,
+    NO_CHANGE_MADE,
     NO_TOOL_EDIT,
     not_japanese,
     claims_done,
     claims_edit,
     is_japanese,
     no_tool_called_line,
+    nothing_changed_line,
 )
 from .skill_budget import is_read
 
@@ -159,6 +161,19 @@ def _wrote_figure_file(result) -> bool:
     )
 
 
+#: Verbs of app operations that change nothing.
+READING_VERBS = frozenset({"list", "get", "search", "find", "show", "read", "export"})
+
+
+def only_reads(action) -> bool:
+    """Whether a successful call of *action* leaves everything as it was."""
+    if action.needs_edit:
+        return False
+    if action.operation:
+        return action.operation.split(".")[-1] in READING_VERBS
+    return action.package in FIGURE_GROUPS or is_read(action)
+
+
 def makes_app_figure(action, result) -> bool:
     """Whether a successful app operation made a figure (a SciTeX tool too).
 
@@ -190,6 +205,8 @@ class FinishGate:
         self.rewrite_asked = False
         self.figure_tools = [a.name for a in actions if a.package in FIGURE_GROUPS]
         self.called = called
+        #: Whether a step that may change something succeeded.
+        self.changed = called
         self.figure_made = False
         #: path -> finding lines of code still unaddressed.
         self.findings: dict[str, list[str]] = {}
@@ -210,6 +227,8 @@ class FinishGate:
             self.given.update(not_japanese(data))
         if action is None or status != "ok":
             return
+        if not only_reads(action):
+            self.changed = True
         if action.package in FIGURE_GROUPS and _wrote_figure_file(result):
             # A figure tool's "ok" is its claim; the figure file in the
             # project after the step (file_changes.recorded) is the evidence.
@@ -244,6 +263,8 @@ class FinishGate:
             failed.append(NO_TOOL_CLAIM)
         elif not self.called and claims_edit(text):
             failed.append(NO_TOOL_EDIT)
+        elif self.called and not self.changed and claims_edit(text):
+            failed.append(NO_CHANGE_MADE)
         if self.figure_request and not self.figure_made:
             failed.append(NO_FIGURE)
         if self.findings:
@@ -259,7 +280,7 @@ class FinishGate:
 
     def may_refuse(self, unmet: list[str]) -> bool:
         asked = {FIGURE_WARNINGS} if self.warnings_asked else set()
-        asked |= {NO_TOOL_EDIT} if self.edit_asked else set()
+        asked |= {NO_TOOL_EDIT, NO_CHANGE_MADE} if self.edit_asked else set()
         if set(unmet) <= asked:
             return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
@@ -280,6 +301,13 @@ class FinishGate:
                 "no tool in this answer. If it is in the project, do it now with "
                 "the tool; if the whole new text stands in your reply, give the "
                 "reply again as it is"
+            )
+        if NO_CHANGE_MADE in unmet:
+            self.edit_asked = True
+            reasons.append(
+                "your reply says something was edited or written, but no step of "
+                "this answer changed anything: your tools only read, or failed. "
+                "Do it now with the tool, or say what failed and why"
             )
         if NO_FIGURE in unmet:
             tools = ", ".join(self.figure_tools) or "none is offered"
@@ -338,6 +366,8 @@ class FinishGate:
         if NO_TOOL_EDIT in unmet:
             # First: a reader who sees "I edited it" may stop there.
             lines.insert(0, no_tool_called_line(language))
+        if NO_CHANGE_MADE in unmet:
+            lines.insert(0, nothing_changed_line(language))
         with translation.override(language or translation.get_language()):
             if NO_FIGURE in unmet:
                 lines.append(_(_NO_FIGURE_LINE))

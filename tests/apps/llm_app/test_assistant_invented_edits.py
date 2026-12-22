@@ -7,8 +7,10 @@ step lines of its own.
 
 import pytest
 
+from apps.infra.llm_app.assistant.actions import ActionResult, AssistantAction
 from apps.infra.llm_app.assistant.finish_gate import FinishGate
 from apps.infra.llm_app.assistant.reply_check import (
+    NO_CHANGE_MADE,
     NO_TOOL_CLAIM,
     NO_TOOL_EDIT,
     without_step_lines,
@@ -134,3 +136,48 @@ def test_a_list_with_middle_dots_keeps_its_lines():
     kept = without_step_lines(text)
     # Assert
     assert kept == text
+
+
+def _after(verb, status):
+    """The gate of a turn that ran one operation of an app."""
+    gate = _gate()
+    action = AssistantAction(
+        name=f"demo_{verb}",
+        app="demo",
+        title=verb,
+        description="",
+        run=lambda ctx, arguments: ActionResult({}),
+        operation=f"demo.articles.{verb}",
+        needs_edit=verb == "revise",
+    )
+    gate.saw(action, ActionResult({"ok": status == "ok"}), status)
+    return gate
+
+
+@pytest.mark.guards(defect="a failed edit was reported as done")
+@pytest.mark.parametrize("verb, status", [("revise", "failed"), ("get", "ok")])
+def test_an_edit_claimed_after_a_failed_or_reading_step_is_caught(verb, status):
+    # Arrange
+    gate = _after(verb, status)
+    # Act
+    unmet = gate.unmet("短くして直しました（新しい版は v4）。")
+    # Assert
+    assert unmet == [NO_CHANGE_MADE]
+
+
+def test_an_edit_that_succeeded_may_be_told():
+    # Arrange
+    gate = _after("revise", "ok")
+    # Act
+    unmet = gate.unmet("短くして直しました（新しい版は v4）。")
+    # Assert
+    assert unmet == []
+
+
+def test_the_reader_sees_first_that_nothing_was_changed():
+    # Arrange
+    gate = _after("revise", "failed")
+    # Act
+    shown = gate.shown("直しました。", [NO_CHANGE_MADE], "en")
+    # Assert
+    assert shown == "Nothing was changed in this reply.\n\n直しました。"

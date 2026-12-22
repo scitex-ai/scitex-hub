@@ -64,6 +64,10 @@ _EN_CLAIM_SHAPES = re.compile(
 #: called. It may be true: a sentence pasted into the chat needs no tool.
 NO_TOOL_EDIT = "no_tool_edit"
 
+#: The same when tools were called, but none that changes something succeeded:
+#: they only read, or the edit failed.
+NO_CHANGE_MADE = "no_change_made"
+
 #: A step as the pane shows it ("記事を直す · done 4.4 s", tool-tags.ts). Only the
 #: pane writes one; in a reply it is copied from the history.
 _STEP_LINE = re.compile(
@@ -164,6 +168,15 @@ def no_tool_called_line(language: str | None) -> str:
             "No operation was run in this reply (no tool was called). "
             "Ask again to run it."
         )
+
+
+def nothing_changed_line(language: str | None) -> str:
+    """Shown over a reply that says it edited something when no step did."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        return _("Nothing was changed in this reply.")
 
 
 # EOF

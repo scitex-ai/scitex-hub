@@ -49,7 +49,7 @@ from .actions import (
 from .destinations import AssistantDestination
 from .errors import error_event
 from .finish_gate import FINISH_GATE, FinishGate
-from .reply_check import NO_TOOL_CLAIM
+from .reply_check import NO_TOOL_CLAIM, without_step_lines
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
 from .skill_budget import is_read, read_cap, read_limit_result
 from .step_events import (  # noqa: F401  (re-exported)
@@ -407,7 +407,11 @@ async def assistant_events(
 
 
 async def _shown(gate, text: str, unmet: list, ctx, entry, language) -> str:
-    """The reply as shown: as is, or with the honest lines of its unmet checks."""
+    """The reply as shown: as is, or with the honest lines of its unmet checks.
+
+    A step line in it is the model's invention; the pane shows the real steps.
+    """
+    text = without_step_lines(text) or text
     if not unmet:
         return text
     if NO_TOOL_CLAIM in unmet:
