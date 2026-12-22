@@ -8,7 +8,6 @@
 {#   * ONE primary button (Create project) and the other choices as links       #}
 {#   * at most three short workspace points, stated BEFORE the choice; storage  #}
 {#     is named by its tier, never by a device or host                          #}
-{#   * the Getting-started checklist lives INSIDE this card (one surface)        #}
 {#   * no data-active-project is rendered: nothing is preselected                #}
 <section class="first-login" data-first-login-welcome="true" aria-labelledby="first-login-title">
     <div class="first-login-panel">
@@ -49,11 +48,5 @@
                 {% endif %}
             {% endfor %}
         </div>
-
-        {% if first_run %}
-            <div class="first-login-checklist">
-                {% include "apps_app/partials/first_run_checklist.html" %}
-            </div>
-        {% endif %}
     </div>
 </section>

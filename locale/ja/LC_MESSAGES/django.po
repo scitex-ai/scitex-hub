@@ -12897,8 +12897,8 @@ msgstr "リポジトリの連結、QR コード、要素インスペクタ、プ
 
 #: apps/workspace/tools_app/i18n_strings.py
 msgctxt "app name"
-msgid "Media Tools"
-msgstr "メディアツール"
+msgid "Video and Audio"
+msgstr "動画・音声"
 
 #: apps/workspace/tools_app/i18n_strings.py
 msgid "Video editing, GIF making and audio transcription."
