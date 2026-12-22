@@ -23,14 +23,9 @@ FRAME_STYLESHEET = "shared/css/layouts/site-content-frame.css"
 LEAF_CHROME_STYLESHEET = "shared/css/layouts/leaf-host-chrome.css"
 PLATFORM_BACKDROP_STYLESHEET = "shared/css/layouts/platform-backdrop.css"
 LEAF_DEFAULT_FAVICON = "scitex_ui/img/scitex-favicon.svg"
-# Font Awesome ships from CDN on hub pages (global_head_styles.html); the
-# standalone shell brings none, and the header's hamburger/menu icons need it.
-FONT_AWESOME_HREF = (
-    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-)
-FONT_AWESOME_INTEGRITY = (
-    "sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg=="  # pragma: allowlist secret
-)
+# Our own copy (static/vendor/font-awesome-6.0.0/README.md); the standalone
+# shell brings none, and the header's hamburger/menu icons need it.
+FONT_AWESOME_STYLESHEET = "vendor/font-awesome-6.0.0/css/all.min.css"
 STANDALONE_SHELL_MARKER ='id="workspace-three-col"'
 # Marker of the hub header this middleware injects: the hamburger button is
 # unique to global_header.html, so its presence screens a second injection.
@@ -211,9 +206,7 @@ def inject_frame_stylesheet(request, response) -> None:
     if "font-awesome" not in body and "fontawesome" not in body:
         link += (
             '<link rel="stylesheet" '
-            f'href="{FONT_AWESOME_HREF}" '
-            f'integrity="{FONT_AWESOME_INTEGRITY}" '
-            'crossorigin="visitor" referrerpolicy="no-referrer" />'
+            f'href="{versioned_static(FONT_AWESOME_STYLESHEET)}" />'
         )
     body = body[:head_end] + link + body[head_end:]
     body = _hub_favicon(request, body)
