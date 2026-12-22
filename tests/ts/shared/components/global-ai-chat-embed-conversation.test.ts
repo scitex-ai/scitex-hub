@@ -1,5 +1,5 @@
 /**
- * The chat inside the agent panel: one conversation per page, prior turns
+ * The chat inside the agent panel: one conversation per project, prior turns
  * sent with a new message, the panel told when the user sends, the newest
  * answer shown from its start, and one tap on an action asks about it.
  */
@@ -10,7 +10,8 @@ import {
   EMBED_SENT_MESSAGE,
   collectHistory,
   embedPagePath,
-  embedPageTitle,
+  embedConversationPlace,
+  embedConversationTitle,
   notifyParentSent,
   pageConversationId,
   readPageSession,
@@ -71,8 +72,25 @@ describe("agent panel conversation", () => {
       pageConversationId(sessions, 3, "first-study"),
       pageConversationId(sessions, 77, "first-study"),
       pageConversationId(sessions, null, "Live Paper"),
-      embedPageTitle("?embed=1&ctx_path=%2Fu%2Fp%2F&ctx_title=first-study+%C2%B7+SciTeX"),
+      embedConversationTitle("?embed=1&ctx_path=%2Fu%2Fp%2F&ctx_title=first-study+%C2%B7+SciTeX"),
     ]).toEqual([3, 5, null, "first-study"]);
+  });
+
+  it("belongs to the project in every app, to the page without one", () => {
+    const writer = "?embed=1&ctx_path=%2Fapps%2Fwriter%2F&project=lab%2Fgenes";
+    const scholar = "?embed=1&ctx_path=%2Fapps%2Fscholar%2F&project=lab%2Fgenes";
+    const none = "?embed=1&ctx_path=%2Fapps%2Fscholar%2F";
+    expect([writer, scholar, none, "?project=lab%2Fgenes"].map(embedConversationPlace)).toEqual([
+      "@lab/genes",
+      "@lab/genes",
+      "/apps/scholar/",
+      null,
+    ]);
+  });
+
+  it("is named after the project, so another device finds it", () => {
+    const search = "?embed=1&ctx_path=%2Fapps%2Fwriter%2F&ctx_title=Writer&project=lab%2Fgenes";
+    expect(embedConversationTitle(search)).toBe("lab/genes");
   });
 
   it("sends the last turns of the project back, oldest first, across models", () => {
