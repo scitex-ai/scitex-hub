@@ -5,6 +5,7 @@
  * Modules can register custom handlers via window globals before DOMContentLoaded.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { ProjectSwitchedDetail } from "../../types/index";
 import type { TreeItem, WorkspaceMode } from "./types";
 import { WorkspaceFilesTree } from "./WorkspaceFilesTree";
@@ -265,7 +266,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
       for (const sel of titleSelectors) {
         const titleEl = worktreePane?.querySelector(sel) as HTMLElement;
         if (titleEl) {
-          titleEl.innerHTML = `<i class="fas fa-folder-open"></i> ${newOwnerUsername}/${newProjectSlug}`;
+          titleEl.innerHTML = `<i class="fas fa-folder-open"></i> ${escapeHtml(newOwnerUsername)}/${escapeHtml(newProjectSlug)}`;
         }
       }
       // Also update collapsed title

@@ -10,6 +10,7 @@
  * - Data state management
  */
 
+import { cellValue, csvCell } from "./_cell-value";
 import { Dataset, DataRow, TABLE_CONSTANTS } from './types';
 
 export class TableData {
@@ -179,13 +180,9 @@ export class TableData {
             const dataRows: DataRow[] = [];
             for (let i = 1; i < rows.length; i++) {
                 const values = rows[i];
-                const row: DataRow = {};
-                headers.forEach((header, index) => {
-                    const value = values[index]?.trim() || '';
-                    // Try to parse as number
-                    const numValue = parseFloat(value);
-                    row[header] = isNaN(numValue) || value === '' ? value : numValue;
-                });
+                const row: DataRow = Object.fromEntries(
+                    headers.map((header, index) => [header, cellValue(values[index]?.trim() || '')]),
+                );
                 dataRows.push(row);
             }
 
@@ -385,19 +382,14 @@ export class TableData {
         const lines: string[] = [];
 
         // Header row
-        lines.push(this.currentData.columns.join(','));
+        lines.push(this.currentData.columns.map(csvCell).join(','));
 
         // Data rows
         this.currentData.rows.forEach(row => {
             const values = this.currentData!.columns.map(col => {
                 const value = row[col];
                 if (value === undefined || value === null) return '';
-                const strValue = String(value);
-                // Quote if contains comma, newline, or quotes
-                if (strValue.includes(',') || strValue.includes('\n') || strValue.includes('"')) {
-                    return `"${strValue.replace(/"/g, '""')}"`;
-                }
-                return strValue;
+                return csvCell(value);
             });
             lines.push(values.join(','));
         });

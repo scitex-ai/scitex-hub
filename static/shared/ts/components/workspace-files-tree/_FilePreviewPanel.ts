@@ -3,6 +3,8 @@
  * Triggered on file click (not hover). Supports text, images, and fallback.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 const IMAGE_EXTS = new Set([
   "png",
   "jpg",
@@ -103,7 +105,7 @@ export class FilePreviewPanel {
 
   private showImage(path: string): void {
     const url = `/${this.username}/${this.slug}/blob/${path}?mode=raw`;
-    this.contentEl.innerHTML = `<img class="ws-preview-image" src="${url}" alt="${path}" />`;
+    this.contentEl.innerHTML = `<img class="ws-preview-image" src="${escapeHtml(url)}" alt="${escapeHtml(path)}" />`;
   }
 
   private showBinary(path: string, filename: string): void {
@@ -111,8 +113,8 @@ export class FilePreviewPanel {
     this.contentEl.innerHTML = `
       <div class="ws-preview-binary">
         <i class="fas fa-file"></i>
-        <span>${filename}</span>
-        <a href="${url}" download class="ws-preview-download">
+        <span>${escapeHtml(filename)}</span>
+        <a href="${escapeHtml(url)}" download class="ws-preview-download">
           <i class="fas fa-download"></i> Download
         </a>
       </div>`;

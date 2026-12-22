@@ -4,6 +4,7 @@
  * Provides full control over scrollbars, themes, and rendering
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { PDFLoader } from "./_pdf-viewer/PDFLoader";
 import { PDFRenderer } from "./_pdf-viewer/PDFRenderer";
 import { PDFNavigation } from "./_pdf-viewer/PDFNavigation";
@@ -121,7 +122,7 @@ export class PDFJSViewer {
             <div>
               <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
               <h5>Error Loading PDF</h5>
-              <p>${error instanceof Error ? error.message : "Unknown error"}</p>
+              <p>${escapeHtml(error instanceof Error ? error.message : "Unknown error")}</p>
             </div>
           </div>
         `;

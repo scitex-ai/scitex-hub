@@ -55,9 +55,14 @@ body.stx-embed #pane-chat .stx-shell-ai-sessions-bar .stx-shell-ai-share-btn {
 }
 
 body.stx-embed #pane-chat .stx-shell-ai-new-chat {
-  width: 26px !important;
+  width: auto !important;
+  color: var(--text-primary, #e6edf3) !important;
+  border: 1px solid var(--border-default, #586576) !important;
+  border-radius: 6px;
+  flex: none;
+  white-space: nowrap;
   height: 26px !important;
-  padding: 0 !important;
+  padding: 0 6px !important;
   font-size: 13px !important;
 }
 

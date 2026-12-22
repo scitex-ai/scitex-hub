@@ -9,6 +9,7 @@
  * - F2 to toggle edit mode
  */
 
+import { cellValue } from "./_cell-value";
 import { Dataset, DataRow } from "./types";
 
 export interface TableEditingCallbacks {
@@ -117,9 +118,7 @@ export class TableEditing {
       const cIdx = parseInt(colIndex);
       if (rIdx < currentData.rows.length && cIdx < currentData.columns.length) {
         const colName = currentData.columns[cIdx];
-        const numValue = parseFloat(value);
-        currentData.rows[rIdx][colName] =
-          isNaN(numValue) || value === "" ? value : numValue;
+        currentData.rows[rIdx][colName] = cellValue(value);
         console.log(`[TableEditing] Cell updated [${rIdx},${cIdx}]:`, value);
       }
     }
