@@ -34,11 +34,11 @@ export interface TerminalInstance {
 // document.scrollWidth to 50000px on every page with a terminal
 // (the workspace-wide horizontal-overflow bug).
 const XTERM_JS_URL =
-  "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js";
+  "/static/vendor/libs/xterm-xterm/5-5-0/xterm.js";
 const XTERM_CSS_URL =
-  "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css";
+  "/static/vendor/libs/xterm-xterm/5-5-0/xterm.css";
 const FIT_ADDON_URL =
-  "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js";
+  "/static/vendor/libs/xterm-addon-fit/0-10-0/addon-fit.js";
 
 let cachedTerminal: any = null;
 let cachedFitAddon: any = null;

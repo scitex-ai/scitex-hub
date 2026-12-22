@@ -34,7 +34,7 @@ function loadHtml2Canvas(): Promise<any> {
     }
     const script = document.createElement("script");
     script.src =
-      "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+      "/static/vendor/libs/html2canvas/1-4-1/html2canvas.min.js";
     script.onload = () => resolve((window as any).html2canvas);
     script.onerror = () => reject(new Error("Failed to load html2canvas"));
     document.head.appendChild(script);

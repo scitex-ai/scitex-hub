@@ -10,7 +10,7 @@
 {% block head_extra %}
     {% load static %}
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/libs/pdfjs/3-11-174/pdf.min.js' %}" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -238,7 +238,7 @@
         </div>
     </div>
     <script>
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/static/vendor/libs/pdfjs/3-11-174/pdf.worker.min.js';
   let extractedImages = [];
 
   document.getElementById('uploadZone').addEventListener('click', () => document.getElementById('fileInput').click());

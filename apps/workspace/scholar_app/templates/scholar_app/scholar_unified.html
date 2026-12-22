@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="{% static 'scholar_app/css/library/library.css' %}" />
     <link rel="stylesheet"
           href="{% static 'scholar_app/css/library/library-details.css' %}" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.css"
+    <link href="{% static 'vendor/libs/noUiSlider/15-7-1/nouislider.min.css' %}"
           rel="stylesheet" />
     <link rel="stylesheet"
           href="{% static 'scholar_app/css/common/08-scholar-controls.css' %}" />
@@ -368,7 +368,7 @@
     <!-- Common Scripts -->
     {% vite_script 'scholar_app/common/project-selector' %}
     <!-- External Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.js" integrity="sha384-/gBUOLHADjY2rp6bHB0IyW9AC28q4OsnirJScje4l1crgYW7Qarx3dH8zcqcUgmy" crossorigin="anonymous"></script>
+    <script src="{% static 'vendor/libs/noUiSlider/15-7-1/nouislider.min.js' %}" integrity="sha384-/gBUOLHADjY2rp6bHB0IyW9AC28q4OsnirJScje4l1crgYW7Qarx3dH8zcqcUgmy" crossorigin="anonymous"></script>
     {% vite_script 'scholar_app/init/plotly-init' %}
     <!-- Search Scripts -->
     {% vite_script 'scholar_app/search/nouislider-init' %}

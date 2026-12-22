@@ -65,7 +65,7 @@
 <link rel="stylesheet"
       href="{% static 'console_app/css/workspace/14-monaco-editor.css' %}" />
 <!-- xterm.js CDN CSS — must load before xterm.open() or helpers div is visible -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
+<link rel="stylesheet" href="{% static 'vendor/libs/xterm-xterm/5-5-0/xterm.css' %}" />
 <link rel="stylesheet" href="{% static 'console_app/css/workspace/15-xterm.css' %}" />
 <link rel="stylesheet"
       href="{% static 'console_app/css/workspace/16-welcome-screen.css' %}" />
@@ -97,7 +97,7 @@
 <link rel="stylesheet"
       href="{% static 'shared/css/components/data-table/data-table.css' %}" />
 <!-- Monaco CSS bundled locally via Vite (imported by monaco-init.ts) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
+<link rel="stylesheet" href="{% static 'vendor/libs/xterm-xterm/5-5-0/xterm.css' %}" />
 <!-- Unified-workspace layout overrides: hide the module's own sidebar -->
 <style>
     /* The unified workspace provides its own file tree sidebar */
@@ -619,9 +619,9 @@
     </div>
 </div>
 <!-- xterm.js for real PTY terminal with addons -->
-<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" integrity="sha384-M169f14mRZOXm3hD/v2Ti0ThIT/RnAQagXA9nlE15yHAtrW19gdePJh/HaTzUOe/" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" integrity="sha384-iF+jqbuti4XlB64clWgFWYEscb+UnSRv3VgVikGYZu+otNFnSHr7y7NcKfBnGizn" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-image@0.8.0/lib/addon-image.js" integrity="sha384-c8cp6ttBbOCWdIK+9ah6WF5Z9Kl9UMfuRUneie8t3tsEPIBD3TkSP3e5CyNT22kI" crossorigin="anonymous"></script>
+<script src="{% static 'vendor/libs/xterm-xterm/5-5-0/xterm.js' %}" integrity="sha384-M169f14mRZOXm3hD/v2Ti0ThIT/RnAQagXA9nlE15yHAtrW19gdePJh/HaTzUOe/" crossorigin="anonymous"></script>
+<script src="{% static 'vendor/libs/xterm-addon-fit/0-10-0/addon-fit.js' %}" integrity="sha384-iF+jqbuti4XlB64clWgFWYEscb+UnSRv3VgVikGYZu+otNFnSHr7y7NcKfBnGizn" crossorigin="anonymous"></script>
+<script src="{% static 'vendor/libs/xterm-addon-image/0-8-0/addon-image.js' %}" integrity="sha384-c8cp6ttBbOCWdIK+9ah6WF5Z9Kl9UMfuRUneie8t3tsEPIBD3TkSP3e5CyNT22kI" crossorigin="anonymous"></script>
 <!-- Monaco loaded locally via Vite bundle (workspace-inline.ts imports monaco-init.ts) -->
 <!-- Tree preseed for file tree population -->
 {% tree_preseed_script current_project %}

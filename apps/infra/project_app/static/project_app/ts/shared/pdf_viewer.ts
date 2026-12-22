@@ -8,7 +8,7 @@
   // Load PDF.js from CDN
   const script = document.createElement("script");
   script.src =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    "/static/vendor/libs/pdfjs/3-11-174/pdf.min.js";
 
   let pdfDoc: any = null;
   let currentScale = 1.5;
@@ -248,7 +248,7 @@
     }
 
     pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      "/static/vendor/libs/pdfjs/3-11-174/pdf.worker.min.js";
 
     const projectData = (window as any).SCITEX_PROJECT_DATA;
     const filePath = (window as any).SCITEX_FILE_PATH;
