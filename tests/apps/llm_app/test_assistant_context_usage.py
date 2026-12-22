@@ -231,6 +231,36 @@ def test_a_known_window_is_sent():
     assert event["window"] == 131072
 
 
+def test_a_window_that_is_only_shown_is_sent():
+    # Arrange
+    entry = _destination(**{"shown_context_tokens": 131072})
+    meter = cu.ContextMeter(entry, _messages(), ACTIONS)
+    # Act
+    event = meter.started(_messages(), tools=True)
+    # Assert
+    assert event["window"] == 131072
+
+
+def test_a_window_that_is_only_shown_is_listed():
+    # Arrange
+    entry = _destination(**{"shown_context_tokens": 131072})
+    # Act
+    listed = entry.as_dict()
+    # Assert
+    assert listed["context_tokens"] == 131072
+
+
+@pytest.mark.parametrize("budget", ["history_budget", "result_budget", "tool_budget"])
+def test_a_window_that_is_only_shown_changes_no_budget(budget):
+    # Arrange
+    shown = _destination(**{"shown_context_tokens": 131072})
+    plain = _destination()
+    # Act
+    budgets = [getattr(entry, budget)() for entry in (shown, plain)]
+    # Assert
+    assert budgets[0] == budgets[1]
+
+
 def test_an_unknown_window_is_not_invented():
     # Arrange
     entry = _destination()
@@ -311,6 +341,18 @@ with_tools = override_settings(
     SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=True,
     SCITEX_HUB_ASSISTANT_ACTION_MODULES=TEST_ACTIONS,
 )
+
+
+@pytest.mark.django_db(transaction=True)
+@with_tools
+def test_a_real_turn_counts_the_skill_text_it_sent(default_destination):
+    # Arrange: the Writer page offers the skill reader, whose index is sent.
+    replies = [{"content": "Three."}]
+    # Act
+    with _GroqLike(replies) as provider:
+        events = _pane_events(provider.base, default_destination, "ctx-usage-skill")
+    # Assert
+    assert _usage(events)[0]["parts"]["skill"] > 0
 
 
 @pytest.mark.django_db(transaction=True)

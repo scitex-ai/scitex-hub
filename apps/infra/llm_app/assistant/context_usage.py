@@ -15,7 +15,7 @@ one turn where they are assembled (turn.py, turn_rounds.py) and gives the
 * ``used`` is the provider's own ``prompt_tokens`` (``source: "provider"``)
   once it answered with one, else the sum of the estimates (``"estimate"``).
 * ``parts`` are always estimates; they are scaled so they add up to ``used``.
-* ``window`` is the destination's ``context_tokens``, and absent when that is
+* ``window`` is the destination's ``context_window()``, and absent when that is
   not configured: a limit is never guessed.
 * Of a turn's requests the largest is reported: the closing one carries no
   tool definitions and would hide what the turn really needed.
@@ -206,8 +206,9 @@ class ContextMeter:
                 "groups": _ranked(groups, parts["tools"]),
             },
         }
-        if self.entry.context_tokens > 0:
-            event["window"] = self.entry.context_tokens
+        window = self.entry.context_window()
+        if window > 0:
+            event["window"] = window
         return event
 
 
@@ -228,10 +229,16 @@ def _ranked(groups: dict[str, list[int]], total: int) -> list[dict]:
 @_never_breaks_the_turn
 def turn_meter(entry, context: dict, messages, actions, *, available: int):
     """The meter of one pane turn (sync: the page's skill is read from disk)."""
-    from .app_prompt import app_skill_text
+    from .app_prompt import skill_text
+    from .skill_budget import small_budget
+    from .skill_reader import reader_namespaces
 
     # The text the system prompt was built with (chat_managed._chat_messages).
-    skill = app_skill_text(context, can_act=bool(actions))
+    skill = skill_text(
+        context,
+        namespaces=reader_namespaces(actions),
+        compact=small_budget(entry),
+    )
     return ContextMeter(entry, messages, actions, available=available, skill=skill)
 
 

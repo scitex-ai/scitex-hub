@@ -29,7 +29,10 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   (`figrecipe_plt_plot` is `figrecipe`). `hub`, `cloud` and the fleet and ops
   groups (`agent`, `cards`, `hpc`, `container`, `tunnel`, `notification`,
   `dev`, `browser`, `usage`, `skills`, `linter`, `app`) are never offered,
-  even when configured.
+  even when configured. Nor are any group's `<group>_skills_list` /
+  `<group>_skills_get` (`container_catalogue.is_offered`, by suffix): they
+  duplicate the pane's in-process `skill_read` (3e of assistant-actions.md),
+  cost tool slots, and each call would start the Workspace.
 - A group the user switched off on the MCP Tools page is off here too: the
   switch is the group in upper case (`STATS` is `stats_*`), and `PLT` also
   covers `figrecipe_*`.

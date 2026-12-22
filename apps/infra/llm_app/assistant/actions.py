@@ -53,6 +53,12 @@ class ActionContext:
     clearance: str = "internal"
     #: That AI's label, named when a material is refused.
     destination: str = ""
+    #: Characters of one tool result the serving AI reads
+    #: (``AssistantDestination.result_budget``); None = the deployment's
+    #: default. A long read (``skill_reader``) comes in parts of this size.
+    result_budget: int | None = None
+    #: That AI's context size in tokens (0 = unknown; skill_budget.py).
+    context_tokens: int = 0
 
     @property
     def project_ref(self) -> str:
@@ -77,18 +83,22 @@ class ActionResult:
     #: The SciTeX lint of the code files it changed, where it ran
     #: (lint_feedback.LintReport); None = not linted.
     lint: Any = None
+    #: This result's own allowance in characters (a skill page,
+    #: skill_budget.page_budget); None = the destination's.
+    result_chars: int | None = None
 
     @property
     def ok(self) -> bool:
         return self.data.get("ok") is not False
 
     def for_model(self, budget: int | None = None) -> str:
-        """The result as the model reads it, within *budget* characters (the
-        serving destination's, else SCITEX_HUB_ASSISTANT_RESULT_CHARS)."""
+        """The result as the model reads it, within its own allowance, else
+        *budget* characters (the serving destination's, else
+        SCITEX_HUB_ASSISTANT_RESULT_CHARS)."""
         payload = dict(self.data)
         if self.open_url:
             payload["opened_for_user"] = self.open_label or self.open_url
-        return compact_json(payload, budget or max_result_chars())
+        return compact_json(payload, self.result_chars or budget or max_result_chars())
 
 
 def max_result_chars() -> int:
@@ -257,24 +267,27 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     Hub serves itself keeps its name. Deleting a file and resetting the project come
     from :mod:`.project_operations` first (the first of a name wins): their
     gates, and the user's Confirm that fills the reset's ``confirm``, are
-    theirs, and :mod:`.hub_operations` never offers them. On an app page
-    whose package ships a SKILL, ``app_skill_read`` (:mod:`.app_skill`).
+    theirs, and :mod:`.hub_operations` never offers them. ``skill_read``
+    (:mod:`.skill_reader`) on a page whose app ships a SKILL, or where figure
+    tools are offered (then FigRecipe's skill is read too).
     """
     from .app_operations import operation_actions
-    from .app_skill import skill_actions
-    from .container_operations import container_actions
+    from .container_operations import FIGURE_GROUPS, container_actions
     from .hub_operations import hub_actions
     from .project_operations import project_actions
     from .shared_operations import shared_actions
+    from .skill_reader import skill_actions
 
+    containers = container_actions(ctx)
+    figures = any(a.package in FIGURE_GROUPS for a in containers)
     found: dict[str, AssistantAction] = {}
     for action in [
         *project_actions(ctx),
         *(operation_actions(ctx) or registered_actions()),
         *hub_actions(ctx),
         *shared_actions(ctx),
-        *skill_actions(ctx),
-        *container_actions(ctx),
+        *skill_actions(ctx, figures=figures),
+        *containers,
     ]:
         found.setdefault(action.name, action)
     return list(found.values())

@@ -43,7 +43,8 @@ line saying why (for example "scitex-dev is not installed in this image").
 Before the final reply is shown, deterministic checks:
 
 * `no_tool_claim` - the reply says something was done and no tool was called
-  (`reply_check.py`);
+  (`reply_check.py`); a `skill_read` call does not count, since reading a
+  skill page does nothing (`skill_budget.py`);
 * `no_figure` - the user's message asks to make a figure (`FIGURE_REQUEST`: a
   making verb with a figure word, 図を作って, グラフにして, 可視化 ...) and no
   SciTeX tool made one: no writing figure tool (`figrecipe_*`, `plt_*`), no

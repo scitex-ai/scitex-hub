@@ -37,6 +37,20 @@ RATE_LIMIT_BACKOFF_MAX_SECONDS = 20.0
 #: Smallest reply budget worth asking for when the request is shrunk to fit.
 MIN_REPLY_TOKENS = 256
 
+#: Sent with the one repeat after the model wrote a tool call its provider
+#: could not parse (dev, 2026-12-22: Groq's ``tool_use_failed`` on "a smooth
+#: sine curve"). A long list of numbers that ran out of the reply budget breaks
+#: off mid-JSON, so the same request again would mostly fail again.
+MALFORMED_CALL_NOTE = {
+    "role": "system",
+    "content": (
+        "Your last tool call was not valid JSON and was not run; it may have been "
+        "cut off because it was too long. Call the tool again with complete, valid "
+        "JSON and short arguments: at most about 40 numbers in a list, rounded to "
+        "3 significant digits."
+    ),
+}
+
 logger = logging.getLogger(__name__)
 
 
@@ -89,6 +103,10 @@ class ProviderError(Exception):
 
     def message(self) -> str:
         return str(self.error.get("message") or "")
+
+    def is_malformed_tool_call(self) -> bool:
+        """The model answered, but with a tool call the provider cannot parse."""
+        return self.status == 400 and self.error.get("code") == "tool_use_failed"
 
 
 _ORG = re.compile(r"organization `[^`]*`")
@@ -244,7 +262,8 @@ def complete(
     the limit) is waited out within ``wait_budget()`` seconds: the provider's
     retry-after when given, else an exponential backoff, with the reply
     budget shrunk to fit the limit when that helps. ``on_wait(seconds)`` is
-    told before each wait, so the pane can say so.
+    told before each wait, so the pane can say so. A malformed tool call is
+    asked for once more, with ``MALFORMED_CALL_NOTE``.
     """
     payload: dict[str, Any] = {
         "messages": messages,
@@ -255,13 +274,19 @@ def complete(
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
     waited = 0.0
+    asked_again = False
     for attempt in range(RATE_LIMIT_ATTEMPTS):
+        last = attempt == RATE_LIMIT_ATTEMPTS - 1
         try:
             body = _post(entry, payload)
             break
         except ProviderError as exc:
+            if exc.is_malformed_tool_call() and not (asked_again or last):
+                asked_again = True
+                payload["messages"] = [*messages, MALFORMED_CALL_NOTE]
+                continue
             retry = _rate_limit_retry(exc, payload, waited, attempt)
-            if retry is None or attempt == RATE_LIMIT_ATTEMPTS - 1:
+            if retry is None or last:
                 raise exc.as_transport_error() from exc
             waited += retry
             if on_wait is not None:

@@ -34,6 +34,7 @@ from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
 from .reply_check import NO_TOOL_CLAIM, claims_done, no_tool_called_line
+from .skill_budget import is_read
 
 #: The step-log name of a refusal (``status="refused"``) and of a reply shown
 #: after the cap with its checks unmet (``status="unmet"``).
@@ -143,7 +144,10 @@ class FinishGate:
 
     def saw(self, action, result, status: str) -> None:
         """One tool call of this turn and its result."""
-        self.called = True
+        # Reading a skill page does nothing: it is not a tool behind a
+        # "done" claim (skill_budget.py).
+        if not is_read(action):
+            self.called = True
         if action is None or status != "ok":
             return
         if action.package in FIGURE_GROUPS and _wrote_figure_file(result):
