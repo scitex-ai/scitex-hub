@@ -26,6 +26,7 @@ from apps.workspace.console_app.services.terminal_broker._start_intent import (
 from apps.workspace.console_app.views.terminal.pty_children import (
     register_pty_child,
 )
+from config.data_roots import owner_folder
 
 from ._runtime_preflight import TerminalConfigurationError, validate_terminal_host_paths
 from .config import USER_DATA_ROOT
@@ -124,9 +125,9 @@ async def spawn_via_broker(consumer):
 
     username = consumer.project.owner.username
     project_slug = consumer.project.slug
-    user_data_dir = USER_DATA_ROOT / username
+    user_data_dir = owner_folder(USER_DATA_ROOT, username)
     project_dir = user_data_dir / "proj" / project_slug
-    slurm_user_dir = SLURM_USER_DATA_ROOT / username
+    slurm_user_dir = owner_folder(SLURM_USER_DATA_ROOT, username)
     slurm_project_dir = slurm_user_dir / "proj" / project_slug
 
     stage = "runtime configuration"
@@ -286,7 +287,7 @@ async def spawn_direct(consumer):
 
     username = consumer.project.owner.username
     project_slug = consumer.project.slug
-    user_data_dir = USER_DATA_ROOT / username
+    user_data_dir = owner_folder(USER_DATA_ROOT, username)
     project_dir = user_data_dir / "proj" / project_slug
 
     stage = "workspace setup"
