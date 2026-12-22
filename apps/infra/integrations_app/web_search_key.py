@@ -8,8 +8,10 @@ for their searches only and at no charge, whether the AI pane or an API key of t
 
 from __future__ import annotations
 
+import os
 import re
 
+import requests
 from django.contrib.auth import get_user_model
 
 from .models import IntegrationConnection
@@ -42,6 +44,27 @@ def user_id_has_key(user_id) -> bool:
 
 def is_key(text: str) -> bool:
     return bool(_KEY.fullmatch(text or ""))
+
+
+def try_key(key: str) -> str:
+    """One real search with *key*: "works", "refused", or "silent" (no usable answer)."""
+    from scitex_web import search
+
+    try:
+        answer = requests.get(
+            os.environ.get(search.ENDPOINT_ENV) or search.ENDPOINT,
+            params={"q": "SciTeX", "count": 1},
+            headers={"X-Subscription-Token": key, "Accept": "application/json"},
+            timeout=search.SECONDS,
+            allow_redirects=False,
+        )
+    except requests.RequestException:
+        return "silent"
+    # 429: the service knows the key, its allowance is used up or asked too fast.
+    if answer.status_code in (200, 429):
+        return "works"
+    # The query above is always valid, so 422 is the service's word for a bad key.
+    return "refused" if answer.status_code in (401, 403, 422) else "silent"
 
 
 def save_key(user, key: str) -> None:

@@ -215,7 +215,7 @@ def _build_categories_context(prefs: dict) -> list[dict]:
 @login_required
 @require_http_methods(["POST"])
 def web_search_key(request):
-    """Keep or remove the user's own web search key. It is never sent back."""
+    """Try and keep, or remove, the user's own web search key. It is never sent back."""
     from apps.infra.integrations_app import web_search_key as keys
 
     if request.POST.get("remove"):
@@ -223,11 +223,28 @@ def web_search_key(request):
         messages.success(request, _("Your web search key was removed."))
         return redirect("accounts_app:mcp_tools")
     given = request.POST.get("key", "").strip()
-    if keys.is_key(given):
-        keys.save_key(request.user, given)
-        messages.success(request, _("Your web search key was saved."))
-    else:
+    if not keys.is_key(given):
         messages.error(request, _("This does not look like a key. Copy it again."))
+        return redirect("accounts_app:mcp_tools")
+    state = keys.try_key(given)
+    if state == "refused":
+        messages.error(
+            request,
+            _("Brave refused this key, so it was not saved. Copy it again."),
+        )
+        return redirect("accounts_app:mcp_tools")
+    keys.save_key(request.user, given)
+    if state == "works":
+        messages.success(
+            request,
+            _("Your web search key works and was saved. The AI can search now."),
+            extra_tags="sticky",  # other success messages are not shown
+        )
+    else:
+        messages.warning(
+            request,
+            _("Your key was saved, but Brave did not answer, so it is not tested."),
+        )
     return redirect("accounts_app:mcp_tools")
 
 
