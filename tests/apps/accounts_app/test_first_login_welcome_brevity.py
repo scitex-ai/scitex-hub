@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.template.loader import render_to_string
 from django.test import TestCase
 from django.utils import translation
@@ -177,6 +178,59 @@ class NewAccountHomeTest(TestCase):
         assert 'id="launcher-grid"' in html
         assert 'id="first-run-checklist"' not in html
         assert "first-login-checklist" not in html
+
+    @pytest.mark.usefixtures("compiled_catalogs")
+    def test_home_panel_lists_the_available_apps_without_developer_hints(self):
+        self.client.force_login(_new_user("home-app-guide"))
+        home = self.client.get("/")
+        expected = {
+            tile["name"]
+            for tile in home.context["tiles"]
+            if tile.get("is_launchable")
+            and not tile.get("is_link")
+            and not tile.get("is_add_slot")
+            and tile["launch_url"].startswith("/")
+            and not tile["launch_url"].startswith("//")
+        }
+        assert len(expected) > 4
+        for language, label, description in (
+            ("en", "Live Paper", "Trace claims in a paper to the data and code"),
+            ("ja", "Live Paper", "論文の主張から根拠のデータやコードをたどる"),
+        ):
+            self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+            for path in ("/", "/apps/", "/?project=home-app-guide%2Firis"):
+                with self.subTest(language=language, path=path):
+                    panel = self.client.get(
+                        "/chat/",
+                        {"embed": "1", "ctx_path": path},
+                        HTTP_ACCEPT_LANGUAGE=language,
+                    )
+                    html = panel.content.decode()
+                    guide = html.split("data-page-capabilities", 1)[1].split(
+                        "</section>", 1
+                    )[0]
+                    assert (
+                        set(re.findall(r'data-capability-id="([^"]+)"', guide))
+                        == expected
+                    )
+                    assert "sources.json" not in guide
+                    assert "first-run-checklist" not in html
+                    assert guide.count('target="_top"') == len(expected)
+                    assert guide.count('class="page-capabilities-item-text"') == len(
+                        expected
+                    )
+                    if "live-paper" in expected:
+                        assert label in guide and description in guide
+
+    @pytest.mark.usefixtures("compiled_catalogs")
+    def test_japanese_home_localizes_tile_names_without_changing_edit_data(self):
+        self.client.force_login(_new_user("home-tile-labels"))
+        for language, label in (("ja", "画像ツール"), ("en", "Image Tools")):
+            self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+            html = self.client.get("/", HTTP_ACCEPT_LANGUAGE=language).content.decode()
+            assert 'data-label="Image Tools"' in html
+            assert f'title="{label}' in html
+            assert f'class="launcher-tile-name">{label}<' in html
 
 
 @pytest.fixture(name="compiled_catalogs")

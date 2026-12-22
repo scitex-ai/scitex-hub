@@ -204,6 +204,10 @@ body.workspace-page.app-home.has-app-launcher .workspace-layout {
   appearance: none;
 }
 
+.launcher-page-arrow > span {
+  font: 600 30px/1 system-ui, sans-serif;
+}
+
 .launcher-page-arrow:hover {
   background: rgba(128, 128, 128, 0.14);
   color: var(--workspace-text-primary, var(--text-primary, currentColor));

@@ -74,7 +74,7 @@
                     aria-label="{% trans 'Previous page' %}"
                     title="{% trans 'Previous page' %}"
                     hidden>
-                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                <span aria-hidden="true">‹</span>
             </button>
             <div class="launcher-grid" id="launcher-grid">
                 {% if favorite_tiles or not project_choice_pending %}
@@ -116,7 +116,7 @@
                     aria-label="{% trans 'Next page' %}"
                     title="{% trans 'Next page' %}"
                     hidden>
-                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                <span aria-hidden="true">›</span>
             </button>
         </div>
         {# Page dots (launcher/pager.ts fills these in: one per page, the current #}

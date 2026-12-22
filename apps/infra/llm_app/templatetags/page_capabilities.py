@@ -14,8 +14,10 @@ import logging
 
 from django import template
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop, pgettext
 
 from apps.infra.workspace_app import capabilities
+from apps.workspace.apps_app.planned_apps import canonical_app_id
 
 register = template.Library()
 
@@ -49,6 +51,66 @@ def _selected_project(request, path: str) -> str:
     return f"{project.owner.username}/{project.slug}" if project else ""
 
 
+# Manifest hints are written for the assistant and may contain internal
+# instructions. Keep the Home guide short and translate at request time.
+_HOME_GUIDE = {
+    "my-projects": gettext_noop("Open and manage your projects"),
+    "agent-container": gettext_noop("Check the status of your agents"),
+    "cards": gettext_noop("Track tasks and their dependencies"),
+    "storage": gettext_noop("Browse and transfer project files"),
+    "scholar": gettext_noop("Search papers and manage references"),
+    "stats": gettext_noop("Run statistical tests on your data"),
+    "figrecipe": gettext_noop("Create figures for publication"),
+    "writer": gettext_noop("Write and edit a manuscript"),
+    "dataset": gettext_noop("Find and use research datasets"),
+    "public-projects": gettext_noop("Explore public research projects"),
+    "live-paper": gettext_noop("Trace claims in a paper to the data and code"),
+    "agentic-journal": gettext_noop("Review submissions and check reproducibility"),
+    "docs": gettext_noop("Read guides and API references"),
+    "store": gettext_noop("Find and install apps"),
+    "tools-image": gettext_noop("Crop, resize and convert images"),
+    "tools-pdf": gettext_noop("Merge, split and compress PDFs"),
+    "tools-text": gettext_noop("Compare text and convert document formats"),
+    "tools-developer": gettext_noop("Inspect code and generate QR codes"),
+    "tools-media": gettext_noop("Edit video and transcribe audio"),
+    "seri-demo": gettext_noop("Explore the SERI demonstration"),
+    "grant-writer": gettext_noop("Draft a grant proposal"),
+}
+
+
+def _home_description(name: str) -> str:
+    text = _HOME_GUIDE.get(canonical_app_id(name))
+    return _(text) if text else _("Open this app")
+
+
+def launcher_apps(request):
+    """Use Home's audience and availability rules, without developer-facing hints."""
+    from apps.infra.llm_app.assistant.actions import resolve_project
+    from apps.workspace.apps_app.views.launcher import (
+        _build_tiles,
+        apply_active_project,
+    )
+
+    tiles = _build_tiles(request)
+    ref = request.GET.get("project", "").strip()
+    if ref:
+        apply_active_project(tiles, resolve_project(request.user, ref))
+    return [
+        {
+            "id": tile["name"],
+            "title": pgettext("app name", tile["label"]),
+            "page_url": tile["launch_url"],
+            "description": _home_description(tile["name"]),
+        }
+        for tile in tiles
+        if tile.get("is_launchable")
+        and not tile.get("is_add_slot")
+        and not tile.get("is_link")
+        and tile["launch_url"].startswith("/")
+        and not tile["launch_url"].startswith("//")
+    ]
+
+
 def capability_context(request) -> dict:
     """The page's actions (or, with none, the first apps), once per request.
 
@@ -66,6 +128,15 @@ def capability_context(request) -> dict:
 def _capability_context(request) -> dict:
     path = str(request.GET.get("ctx_path") or request.path)[:200]
     from apps.infra.llm_app.assistant.app_operations import operation_starters
+
+    if path.partition("?")[0] in {"/", "/apps/"} and getattr(
+        getattr(request, "user", None), "is_authenticated", False
+    ):
+        return {
+            "capability_actions": [],
+            "capability_apps": launcher_apps(request),
+            "launcher_guide": True,
+        }
 
     # An opted-in app page offers its own operations as cards the AI runs.
     try:
