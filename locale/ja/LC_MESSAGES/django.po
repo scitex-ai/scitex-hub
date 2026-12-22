@@ -12113,6 +12113,15 @@ msgstr "「%(task)s」を実行します。よろしいですか？"
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
 
+#: apps/infra/llm_app/assistant/finish_gate.py
+msgid "Not done in this reply: no figure was made with FigRecipe."
+msgstr "この返事では、FigRecipe で図を作れていません。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+#, python-format
+msgid "Not done in this reply: SciTeX lint findings remain in %(files)s."
+msgstr "この返事では、SciTeX のリント指摘が残ったままです: %(files)s"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
 msgstr "プロジェクトが変わったため、ここから新しい会話です"

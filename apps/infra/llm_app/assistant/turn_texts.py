@@ -85,6 +85,11 @@ ACTION_RULES = (
     "something (do, make, run, tally, create, delete ...) is done only by "
     "calling its tool now; if you did not call it in this answer, do not say "
     "it is done.",
+    # The SciTeX way (operator 2026-12-22, uids 3492/3495; the capsule's
+    # AGENTS.scitex.md). Code that breaks it is refused (scitex_way.py).
+    "- Work the SciTeX way: make figures with the FigRecipe tools "
+    "(figrecipe_*), never with raw matplotlib, seaborn or savefig; read and "
+    "write data with stx.io; report only what the tools returned.",
     "- Before saying that data, a file or a result is missing, call a tool "
     "that reads or looks it up, if one exists, and answer from its result.",
     "- Never accept a number, date or name the user states as fact without "
