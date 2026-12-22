@@ -12304,6 +12304,10 @@ msgstr "この操作はもう確認待ちではないため、キャンセルし
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
 
+#: templates/chat/partials/answer_note.html
+msgid "Answers from SciTeX's AI may contain errors. Check the source of important numbers."
+msgstr "SciTeX の AI の回答には誤りが含まれることがあります。大事な数値は根拠を確かめてください。"
+
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "Nothing was changed in this reply."
 msgstr "この返事では、何も変更していません。"
