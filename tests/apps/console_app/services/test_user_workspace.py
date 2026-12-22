@@ -5,8 +5,8 @@ is can't, failure is failure" (design:
 ``GITIGNORED/design-workspace-per-owner-no-fallback.md``). A run attaches to
 the Workspace running the project's image, starts a stopped one first, and
 otherwise fails with the reason; it never falls back to the Hub server's
-``apptainer exec``. Organisation and collaborator projects have no Workspace
-yet: they run on the Hub server and say so.
+``apptainer exec``. Organisation, collaborator and remote projects:
+``test_owner_workspace.py``.
 
 Real users, projects and folders under tmp_path (kept image versions and
 ``current-sandbox``); the Workspace is a recording stand-in with the parts of
@@ -28,8 +28,7 @@ from django.contrib.auth.models import User
 from django.test import override_settings
 from django.utils import translation
 
-from apps.infra.organizations_app.models import Organization
-from apps.infra.project_app.models import Project, ProjectMembership
+from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.agent_environment import (
     project_image,
     record_environment,
@@ -338,79 +337,6 @@ def test_an_own_project_s_result_says_it_ran_in_the_workspace(base):
     )  # fmt: skip
     # Assert
     assert result["ran_on"] == f"ran in your SciTeX Workspace (job {JOB})"
-
-
-# --- organisation and collaborator projects: the Hub server, said so --------
-
-HUB = (
-    "ran on the Hub server (organisation and shared projects don't have a "
-    "SciTeX Workspace yet)"
-)
-
-
-def _org_project(tmp_path: Path):
-    user = User.objects.create_user(f"org-{uuid.uuid4().hex[:10]}")
-    org = Organization.objects.create(name="Lab", slug=f"lab-{uuid.uuid4().hex[:6]}")
-    project = Project.objects.create(name="lab", slug="lab", owner=user, org_owner=org)
-    root = tmp_path / "data" / "organizations" / org.slug / "proj" / "lab"
-    root.mkdir(parents=True)
-    return user, project, root
-
-
-def _collaborator_project(tmp_path: Path):
-    _owner, project, root = _own(tmp_path, None)
-    member = User.objects.create_user(f"mem-{uuid.uuid4().hex[:10]}")
-    ProjectMembership.objects.create(
-        project=project, user=member, permission_level="write"
-    )
-    return member, project, root
-
-
-def _hub_run(make, tmp_path, log=None):
-    user, project, root = make(tmp_path)
-    runner = Runner()
-    result = uw.run_for_project(
-        user, project, root, ["true"], image=project_image(root), timeout=30,
-        log_callback=log, runner=runner,
-    )  # fmt: skip
-    return result, runner
-
-
-def test_an_organisation_s_result_says_it_ran_on_the_hub_server(base):
-    # Arrange
-    tmp_path, _images = base
-    # Act
-    result, _runner = _hub_run(_org_project, tmp_path)
-    # Assert
-    assert result["ran_on"] == HUB
-
-
-def test_a_collaborator_s_result_says_it_ran_on_the_hub_server(base):
-    # Arrange
-    tmp_path, _images = base
-    # Act
-    result, _runner = _hub_run(_collaborator_project, tmp_path)
-    # Assert
-    assert result["ran_on"] == HUB
-
-
-def test_a_hub_server_run_says_so_in_its_log_first(base):
-    # Arrange
-    tmp_path, _images = base
-    log = []
-    # Act
-    _hub_run(_org_project, tmp_path, log.append)
-    # Assert
-    assert log == [f"[{HUB}]"]
-
-
-def test_a_hub_server_run_is_not_given_a_workspace_job(base):
-    # Arrange
-    tmp_path, _images = base
-    # Act
-    _result, runner = _hub_run(_org_project, tmp_path)
-    # Assert
-    assert runner.events == [("run", None)]
 
 
 # --- every own-project caller: srun into the Workspace, never a local exec --

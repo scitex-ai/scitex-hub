@@ -1,13 +1,12 @@
 """Which container ``run_in_user_allocation`` runs a command in.
 
 WHY THIS TEST EXISTS. Operator ruling 2026-12-22 (uid 3403): no fallbacks.
-The runner no longer looks a job up and falls back to a local ``apptainer
-exec`` when it finds none: the caller states the SciTeX Workspace's job
-(``user_workspace.ensure_workspace``), or ``job_id=None`` for a project that
-has no Workspace yet, which runs on the Hub server and binds the project at
-``/workspace``.
+The runner runs only in the SciTeX Workspace of the project's owner: the
+caller states its job (``user_workspace.ensure_workspace``); without one
+nothing runs (there is no Hub-server ``apptainer exec`` for a project's
+tools any more).
 
-No mocks: the command builder is a pure function of the job list.
+No mocks: the command builder is a pure function of the job.
 """
 
 from __future__ import annotations
@@ -62,11 +61,11 @@ def test_the_runner_no_longer_takes_attach():
     assert "attach" not in names
 
 
-def test_with_a_job_the_command_attaches_to_the_user_s_instance():
+def test_with_a_job_the_command_attaches_to_the_owner_s_instance():
     # Arrange
-    jobs = ["4242"]
+    job = "4242"
     # Act
-    cmd = allocation_cmd("alice", _INNER, _PROJECT, jobs)
+    cmd = allocation_cmd("alice", _INNER, _PROJECT, job)
     # Assert
     assert cmd == [
         "srun", "--overlap", "--jobid=4242",
@@ -74,67 +73,40 @@ def test_with_a_job_the_command_attaches_to_the_user_s_instance():
     ]  # fmt: skip
 
 
-def test_without_a_job_the_project_is_bound_at_workspace():
+def test_without_a_job_nothing_is_built_to_run():
     # Arrange
-    jobs: list[str] = []
-    # Act
-    cmd = allocation_cmd("alice", _INNER, _PROJECT, jobs)
-    # Assert
-    assert cmd[cmd.index("--bind") + 1] == f"{_PROJECT}:/workspace:rw"
+    job = ""
+    # Act / Assert
+    with pytest.raises(ValueError, match="only in its owner's Workspace"):
+        allocation_cmd("alice", _INNER, _PROJECT, job)
 
 
-def test_without_a_job_the_container_sees_no_home():
+def test_the_project_root_is_in_the_owner_s_home():
     # Arrange
-    jobs: list[str] = []
+    username = "alice"
     # Act
-    cmd = allocation_cmd("alice", _INNER, _PROJECT, jobs)
-    # Assert
-    assert {"--contain", "--cleanenv", "--no-home"} <= set(cmd)
-
-
-def test_without_a_job_only_the_project_is_bound():
-    # Arrange
-    jobs: list[str] = []
-    # Act
-    cmd = allocation_cmd("alice", _INNER, _PROJECT, jobs)
-    # Assert
-    assert cmd.count("--bind") == 1
-
-
-def test_with_a_job_the_project_root_is_in_the_user_s_home():
-    # Arrange
-    jobs = ["4242"]
-    # Act
-    root = container_project_root("alice", _PROJECT, jobs)
+    root = container_project_root(username, _PROJECT)
     # Assert
     assert root == "/home/alice/proj/lab"
 
 
-def test_without_a_job_the_project_root_is_workspace():
+def test_an_organisation_s_project_root_is_in_its_home():
     # Arrange
-    jobs: list[str] = []
+    project = Path("/srv/data/organizations/lab-org/proj/lab")
     # Act
-    root = container_project_root("alice", _PROJECT, jobs)
+    root = container_project_root("lab-org", project)
     # Assert
-    assert root == "/workspace"
+    assert root == "/home/lab-org/proj/lab"
 
 
-def test_with_a_job_a_callable_command_gets_the_home_root():
+def test_a_callable_command_gets_the_home_root():
     # Arrange
-    jobs = ["4242"]
+    job = "4242"
     # Act
-    cmd = allocation_cmd("alice", _at_root, _PROJECT, jobs)
+    cmd = allocation_cmd("alice", _at_root, _PROJECT, job)
     # Assert
     assert cmd[-2:] == ["ls", "/home/alice/proj/lab"]
 
-
-def test_without_a_job_a_callable_command_gets_workspace():
-    # Arrange
-    jobs: list[str] = []
-    # Act
-    cmd = allocation_cmd("alice", _at_root, _PROJECT, jobs)
-    # Assert
-    assert cmd[-2:] == ["ls", "/workspace"]
 
 
 # --- a root Hub steps into the user's job as the job's owner --------------

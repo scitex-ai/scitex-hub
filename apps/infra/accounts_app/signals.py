@@ -53,8 +53,14 @@ def create_user_profile(sender, instance, created, **kwargs):
 
 
 def should_provision_external_accounts(profile) -> bool:
-    """Gitea/Linux accounts are for full accounts only, never for guests."""
-    return profile.account_type != UserProfile.ACCOUNT_GUEST
+    """Gitea/Linux accounts are for full accounts only, never for guests,
+    nor for an organisation's service account (nobody signs in as it; the
+    organisation already is a Gitea organisation of that name)."""
+    if profile.account_type == UserProfile.ACCOUNT_GUEST:
+        return False
+    from apps.infra.organizations_app.service_account import is_service_account
+
+    return not is_service_account(profile.user)
 
 
 def provision_external_accounts(user):
