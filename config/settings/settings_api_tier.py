@@ -117,6 +117,11 @@ SCITEX_API_ENABLED_OPERATIONS = (
     "stats.power-analyses.run",
     "stats.corrections.run",
     "stats.bootstrap-cis.run",
+    # web pages kept as sources, and web search (scitex-web; a search
+    # runs on the user's own key, SCITEX_WEB_SEARCH_KEY_HOOK below)
+    "web.searches.create",
+    "web.sources.create",
+    "web.sources.get",
     # manuscript compile (scitex-writer)
     "writer.compiles.create",
     "writer.compiles.get",
@@ -127,6 +132,9 @@ SCITEX_API_ENABLED_OPERATIONS = (
         if name.strip()
     ),
 )
+
+# Whose key pays for a web search: the asking user's own (scitex-web).
+SCITEX_WEB_SEARCH_KEY_HOOK = "apps.infra.integrations_app.web_search_key.key_of"
 
 SCITEX_API_PUBLIC_TIER = {
     # dataset search and describe (decision 11) join when that leaf declares

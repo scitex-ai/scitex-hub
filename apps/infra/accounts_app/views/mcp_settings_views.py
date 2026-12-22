@@ -12,6 +12,7 @@ from django.utils.translation import gettext_noop as N_
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.integrations_app.web_search_key import has_key
 from apps.workspace.console_app.services.agents_config import DEFAULT_MCP_GROUPS
 from config.data_roots import owner_folder
 
@@ -211,6 +212,25 @@ def _build_categories_context(prefs: dict) -> list[dict]:
     return categories
 
 
+@login_required
+@require_http_methods(["POST"])
+def web_search_key(request):
+    """Keep or remove the user's own web search key. It is never sent back."""
+    from apps.infra.integrations_app import web_search_key as keys
+
+    if request.POST.get("remove"):
+        keys.remove_key(request.user)
+        messages.success(request, _("Your web search key was removed."))
+        return redirect("accounts_app:mcp_tools")
+    given = request.POST.get("key", "").strip()
+    if keys.is_key(given):
+        keys.save_key(request.user, given)
+        messages.success(request, _("Your web search key was saved."))
+    else:
+        messages.error(request, _("This does not look like a key. Copy it again."))
+    return redirect("accounts_app:mcp_tools")
+
+
 def _regenerate_claude_config(user):
     """Regenerate .mcp.json and .agents/agents.json with updated MCP preferences."""
     from apps.workspace.console_app.services.agents_config import (
@@ -281,7 +301,11 @@ def mcp_settings(request):
     return render(
         request,
         "accounts_app/mcp_settings.html",
-        {"categories": categories, "mcp_status": mcp_status},
+        {
+            "categories": categories,
+            "mcp_status": mcp_status,
+            "has_web_search_key": has_key(request.user),
+        },
     )
 
 

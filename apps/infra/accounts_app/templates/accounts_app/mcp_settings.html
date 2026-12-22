@@ -83,6 +83,21 @@
                         {% blocktrans trimmed %}The <code>scitex</code> MCP server runs locally in your container via <code>scitex mcp start</code>.{% endblocktrans %}
                     </p>
                 </form>
+                <section class="mcp-category" id="web-search">
+                    <h3 class="mcp-category-title">{% trans "Web search" %}</h3>
+                    <p class="mcp-toggle-desc">
+                        {% trans "With your own Brave Search key, the AI's web searches cost no SciTeX credit. Brave gives every account a free amount each month; you set the limit there. The key is stored encrypted, used only for your searches, and never shown again." %}
+                        <a href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener">{% trans "Get a key" %}</a>
+                    </p>
+                    <form method="POST" action="{% url 'accounts_app:web_search_key' %}" class="mcp-actions" autocomplete="off">
+                        {% csrf_token %}
+                        {% if has_web_search_key %}<span data-web-search-key="saved">{% trans "A key is saved." %}</span>{% endif %}
+                        <input type="password" name="key" class="form-control" maxlength="200" autocomplete="new-password"
+                               aria-label="{% trans "Brave Search API key" %}" placeholder="{% trans "Brave Search API key" %}" />
+                        <button type="submit" class="btn btn-primary">{% trans "Save key" %}</button>
+                        {% if has_web_search_key %}<button type="submit" name="remove" value="1" class="btn btn-outline-secondary">{% trans "Remove key" %}</button>{% endif %}
+                    </form>
+                </section>
             </main>
         </div>
     </div>

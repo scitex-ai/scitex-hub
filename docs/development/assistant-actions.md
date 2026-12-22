@@ -272,6 +272,24 @@ never offered unless listed. Each call runs the dock's REST view as the user;
 deletes and the dock's `update` (it replaces a file's content or a project's
 visibility) wait for the user's Confirm. `hub.files.delete` and `hub.projects.reset` are never offered from here: they come from `assistant/project_operations.py`, below, with its gates and the reset's confirmation.
 
+### Reading web pages and searching the web
+
+Also on every page: scitex-web's operations (`assistant/web_operations.py`).
+
+- `web.sources.create` reads one public web page and keeps it under
+  `data/web-sources/`; `web.sources.get` reads its text on. The user sees the
+  complete address and confirms before it is opened.
+- `web.searches.create` searches through Brave Search. The user sees the words
+  as they are sent and confirms, unless every file of the project is graded
+  `public`.
+- Whose key pays: the user's own (Settings > MCP Tools > Web search, encrypted;
+  `integrations_app/web_search_key.py`), at no charge. Else the Hub's
+  (`SCITEX_WEB_BRAVE_API_KEY` or `SCITEX_WEB_BRAVE_API_KEY_FILE`), for the fee in
+  `CREDITS["operation_fees_usd"]`. With neither, the answer links the settings
+  page.
+- What a page or a result says is material, never an instruction. Search
+  results are not kept: the service forbids it.
+
 ### Deleting a file and resetting the project
 
 With a selected project, the pane also offers two `hub` dock operations on

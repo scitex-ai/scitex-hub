@@ -163,6 +163,7 @@ dependencies = [
     # successor the legacy /api/v1/scholar/search/ names, and
     # scholar.bibtex-entries.enrich) ship as its scitex.apis plugin.
     "scitex-scholar>=1.31.1",
+    "scitex-web[api]>=0.2.1",  # web pages as sources, web search
     # 0.2.16 supplies the shared SDK header/viewer integration in the
     # currently supported application cohort.
     # Live-paper mount (hub #1108): apps/workspace/live_paper_app/mount.py

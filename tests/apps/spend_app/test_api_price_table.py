@@ -18,6 +18,15 @@ import pytest
 from apps.infra.spend_app.credits import price_table
 
 
+def test_the_bill_of_an_outside_service_is_part_of_the_cost():
+    # Arrange
+    sample = {"cpu_seconds": 0, "egress_bytes": 0, "external_usd": 0.005}
+    # Act
+    cost = price_table.cost_of(sample)
+    # Assert
+    assert cost == Decimal("0.005")
+
+
 def test_every_configured_fee_covers_its_measured_cost():
     # Arrange: the deployed CREDITS and the committed baseline, unmodified
     baseline = price_table.sample_costs(price_table.load_samples())

@@ -113,6 +113,28 @@ def parse(text: str) -> tuple[Rule, ...]:
     return tuple(rules)
 
 
+#: Most files looked at for :func:`all_public`; a larger project counts as not.
+MAX_PUBLIC_FILES = 5_000
+
+
+def all_public(root: Path | None) -> bool:
+    """Whether every file of the project at *root* is graded ``public``."""
+    rules = rules_of(root) if root is not None else None
+    if not rules:
+        return False
+    seen = 0
+    for path in Path(root).rglob("*"):
+        relative = path.relative_to(root)
+        if ".git" in relative.parts or not path.is_file():
+            continue
+        seen += 1
+        if seen > MAX_PUBLIC_FILES:
+            return False
+        if grade_under(rules, relative.as_posix()) != "public":
+            return False
+    return True
+
+
 def rules_of(root: Path) -> tuple[Rule, ...] | None:
     """The project's rules; ``None`` when its grades file is unreadable or invalid.
 

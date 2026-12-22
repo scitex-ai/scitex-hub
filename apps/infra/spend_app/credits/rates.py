@@ -52,13 +52,17 @@ def operation_fee_for(event: dict) -> Decimal:
       promotion budget, which pays for compute, not for list prices;
     * when the call succeeded (2xx): a refused or failed call costs nothing;
     * on the call event, not on the job-finished event of the same request
-      (that one carries a ``job_id`` and books the job's compute only).
+      (that one carries a ``job_id`` and books the job's compute only);
+    * not when the call ran on the caller's own key to an outside service.
     """
     if event.get("payer") == "promotion" or event.get("job_id"):
         return Decimal("0")
     if not _succeeded(event.get("status")):
         return Decimal("0")
-    return config.operation_fee_usd(event.get("operation_id") or "")
+    operation = event.get("operation_id") or ""
+    if config.uses_own_key(operation, event.get("user_id")):
+        return Decimal("0")
+    return config.operation_fee_usd(operation)
 
 
 def resource_cost_usd(measurement: dict) -> tuple[Decimal, Decimal, Decimal]:

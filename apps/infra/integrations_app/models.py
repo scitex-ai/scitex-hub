@@ -31,6 +31,7 @@ class IntegrationConnection(models.Model):
         ("openrouter", "OpenRouter"),
         ("ollama", "Ollama (local)"),
         ("local_llm", "Local LLM (Ollama/LM Studio)"),
+        ("brave_search", "Brave Search"),
     ]
 
     STATUS_CHOICES = [
