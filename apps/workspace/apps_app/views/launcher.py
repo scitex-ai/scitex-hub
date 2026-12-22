@@ -29,7 +29,6 @@ from apps.infra.workspace_app.registry import get_all_modules
 from ..models import AppsModule, ModuleInstallation, PlannedAppInterest
 from ..planned_apps import visible_planned_apps
 from ..services.app_audience import hidden_app_names
-from ..services.first_run import checklist_context, should_show_checklist
 from ..services.launcher_display import get_display_overrides, get_favorites
 from ..services.launcher_dock import get_dock_apps
 from ..services.launcher_links import get_launcher_links, get_link_tile_orders
@@ -566,11 +565,6 @@ def launcher_context(request) -> dict:
             alias["can_uninstall"] = False
             favorite_tiles.append(alias)
     return {
-        "first_run": (
-            checklist_context(request.user)
-            if request.user.is_authenticated and should_show_checklist(request.user)
-            else None
-        ),
         # A signed-in user who has never chosen a project gets the welcome that
         # asks, instead of being dropped into a project chosen for them
         # (card hub-first-login-project-workspace-onboarding-20260917).

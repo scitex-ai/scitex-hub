@@ -65,10 +65,7 @@
         {% endif %}
         {% if first_login %}
             {# Ask which project to open — never open one for a new account. #}
-            {# One onboarding surface: the welcome carries the checklist itself. #}
             {% include "onboarding/first_login_welcome.html" with actions=first_login.actions storage_tier=first_login.storage_tier workspace_gb=first_login.workspace_gb active_project=first_login.active_project %}
-        {% elif first_run %}
-            {% include "apps_app/partials/first_run_checklist.html" %}
         {% endif %}
         <div class="launcher-section-head">
             <h2>{% trans "All apps" %}</h2>
