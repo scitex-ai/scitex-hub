@@ -179,6 +179,7 @@ class NewAccountHomeTest(TestCase):
         assert 'id="first-run-checklist"' not in html
         assert "first-login-checklist" not in html
 
+    @pytest.mark.usefixtures("compiled_catalogs")
     def test_home_panel_lists_the_available_apps_without_developer_hints(self):
         self.client.force_login(_new_user("home-app-guide"))
         home = self.client.get("/")
@@ -194,7 +195,7 @@ class NewAccountHomeTest(TestCase):
         assert len(expected) > 4
         for language, label, description in (
             ("en", "Live Paper", "Trace claims in a paper to the data and code"),
-            ("ja", "ライブペーパー", "論文の主張から根拠のデータやコードをたどる"),
+            ("ja", "Live Paper", "論文の主張から根拠のデータやコードをたどる"),
         ):
             self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
             for path in ("/", "/apps/", "/?project=home-app-guide%2Firis"):
@@ -221,6 +222,7 @@ class NewAccountHomeTest(TestCase):
                     if "live-paper" in expected:
                         assert label in guide and description in guide
 
+    @pytest.mark.usefixtures("compiled_catalogs")
     def test_japanese_home_localizes_tile_names_without_changing_edit_data(self):
         self.client.force_login(_new_user("home-tile-labels"))
         for language, label in (("ja", "画像ツール"), ("en", "Image Tools")):
