@@ -108,6 +108,14 @@ def operation_fee_usd(operation_id: str) -> Decimal:
     return operation_fees().get(operation_id or "", Decimal("0"))
 
 
+def uses_own_key(operation_id: str, user_id) -> bool:
+    """Whether this user's call ran on their own key to an outside service."""
+    from django.utils.module_loading import import_string
+
+    lookup = (_raw().get("own_key_operations") or {}).get(operation_id or "")
+    return bool(lookup and user_id and import_string(lookup)(user_id))
+
+
 def purchases_enabled() -> bool:
     """Feature flag (default OFF) AND a Stripe TEST key: never a live charge."""
     if not _raw().get("purchases_enabled"):

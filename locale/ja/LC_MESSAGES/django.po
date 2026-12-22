@@ -11742,6 +11742,16 @@ msgstr "API キー"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
+msgid "searches"
+msgstr "検索"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
+msgid "sources"
+msgstr "保存した資料"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
 msgid "uploads"
 msgstr "アップロード"
 
@@ -12174,6 +12184,65 @@ msgstr "ビルド %(build)s"
 #, python-format
 msgid "“%(task)s” deletes or overwrites data. Run it?"
 msgstr "「%(task)s」はデータを削除または上書きします。実行しますか？"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+#, python-format
+msgid ""
+"Open this address on the internet and keep the page in the project?\n"
+"%(sent)s"
+msgstr ""
+"インターネット上の次のアドレスを開き、ページをプロジェクトに保存しますか？\n"
+"%(sent)s"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+#, python-format
+msgid ""
+"Search the web with these words? They are sent to a search service outside "
+"the Hub.\n"
+"%(sent)s"
+msgstr ""
+"次の言葉でウェブ検索をしますか？ この言葉は Hub の外の検索サービスに送られます。\n"
+"%(sent)s"
+
+#: apps/infra/accounts_app
+msgid "Web search"
+msgstr "ウェブ検索"
+
+#: apps/infra/accounts_app
+msgid "With your own Brave Search key, the AI's web searches cost no SciTeX credit. Brave gives every account a free amount each month; you set the limit there. The key is stored encrypted, used only for your searches, and never shown again."
+msgstr "ご自身の Brave Search のキーを入れると、AI のウェブ検索に SciTeX のクレジットはかかりません。Brave には毎月の無料分があり、上限は Brave の画面で決められます。キーは暗号化して保存し、あなたの検索だけに使い、画面には二度と表示しません。"
+
+#: apps/infra/accounts_app
+msgid "Get a key"
+msgstr "キーを取得する"
+
+#: apps/infra/accounts_app
+msgid "A key is saved."
+msgstr "キーは保存済みです。"
+
+#: apps/infra/accounts_app
+msgid "Brave Search API key"
+msgstr "Brave Search の API キー"
+
+#: apps/infra/accounts_app
+msgid "Save key"
+msgstr "キーを保存"
+
+#: apps/infra/accounts_app
+msgid "Remove key"
+msgstr "キーを削除"
+
+#: apps/infra/accounts_app
+msgid "Your web search key was removed."
+msgstr "ウェブ検索のキーを削除しました。"
+
+#: apps/infra/accounts_app
+msgid "Your web search key was saved."
+msgstr "ウェブ検索のキーを保存しました。"
+
+#: apps/infra/accounts_app
+msgid "This does not look like a key. Copy it again."
+msgstr "キーの形になっていません。もう一度コピーしてください。"
 
 #: apps/infra/llm_app/assistant/turn.py
 #, python-format

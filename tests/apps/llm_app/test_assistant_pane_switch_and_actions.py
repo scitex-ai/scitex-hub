@@ -278,8 +278,9 @@ def test_assistant_runs_an_action_and_asks_the_pane_to_open_a_page(default_desti
     tool_names = [
         t["function"]["name"]
         for t in first["body"]["tools"]
-        # The Hub's own operations sit beside every page's (ADR-0005).
-        if not t["function"]["name"].startswith("hub_")
+        # The Hub's own operations sit beside every page's (ADR-0005), and so
+        # do the web's.
+        if not t["function"]["name"].startswith(("hub_", "web_"))
     ]
     tool_reply = [m for m in second["body"]["messages"] if m["role"] == "tool"][-1]
     # No project is selected: the project-only actions are named, not dropped.
@@ -365,7 +366,7 @@ def test_project_actions_need_a_selected_project():
     ]
 
     # Act
-    offered = [a.name for a in actions_for(ctx) if a.package != "hub"]
+    offered = [a.name for a in actions_for(ctx) if a.package not in ("hub", "web")]
     refused = run_action(project_only, ctx, {})
 
     # Assert

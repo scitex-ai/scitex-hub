@@ -386,8 +386,18 @@ CREDITS = {
     # Pages state it through plan_facts.compile_fee_usd(), never restated.
     "operation_fees_usd": _credits_json(
         "SCITEX_HUB_CREDITS_OPERATION_FEES_USD",
-        {"writer.compiles.create": "0.10"},
+        # A web search on the Hub's own search key (operator 2026-12-22 uid 3657).
+        {"writer.compiles.create": "0.10", "web.searches.create": "0.01"},
     ),
+    # Operations whose fee is only for the Hub's own key to an outside service:
+    # {operation_id: dotted function (user_id) -> True when the user has an own
+    # key, which is then used and nothing is charged}. uid 3658: "bring your own
+    # key" works everywhere.
+    "own_key_operations": {
+        "web.searches.create": (
+            "apps.infra.integrations_app.web_search_key.user_id_has_key"
+        ),
+    },
     # Credit-pack purchase through Stripe Checkout (one-time payment, TEST
     # keys only). OFF by default: the UI says "payments coming soon".
     "purchases_enabled": _credits_flag("SCITEX_HUB_CREDITS_PURCHASES_ENABLED"),

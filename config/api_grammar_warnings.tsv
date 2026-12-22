@@ -23,3 +23,7 @@ API-V006	stats.corrections.run	keep: as stats.tests.run
 API-V006	stats.bootstrap-cis.run	keep: as stats.tests.run
 API-R009	stats.bootstrap-cis.run	rename to stats.bootstrap-confidence-intervals.run with a deprecated alias (scitex-stats release)
 API-R008	sdk.skills.list	rename to hub.skills.list with a deprecated alias (sdk is not a product name)
+API-F006	web.searches.create	rename query to q, query kept as a deprecated alias (next scitex-web release)
+API-R008	web.searches.create	keep: scitex-web is new; add web to the SDK's product names
+API-R008	web.sources.create	keep: scitex-web is new; add web to the SDK's product names
+API-R008	web.sources.get	keep: scitex-web is new; add web to the SDK's product names

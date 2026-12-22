@@ -263,7 +263,8 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     (Writer, Live Paper), and users should meet the app's own steps, not its
     components (CEO, 2026-12-17). Elsewhere, the listed modules' actions. On
     every page, the Hub's own operations, exactly as hosted MCP serves them
-    (:mod:`.hub_operations`), and the shared SciTeX operations the page's app
+    (:mod:`.hub_operations`), reading and searching the web
+    (:mod:`.web_operations`), and the shared SciTeX operations the page's app
     may use (:mod:`.shared_operations`). Last, the SciTeX tools the page's
     app may use run in the user's Apptainer container for the selected
     project (:mod:`.container_operations`; off unless
@@ -281,6 +282,7 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
     from .project_operations import project_actions
     from .shared_operations import shared_actions
     from .skill_reader import skill_actions
+    from .web_operations import web_actions
 
     containers = container_actions(ctx)
     figures = any(a.package in FIGURE_GROUPS for a in containers)
@@ -289,6 +291,7 @@ def candidate_actions(ctx: ActionContext) -> list[AssistantAction]:
         *project_actions(ctx),
         *(operation_actions(ctx) or registered_actions()),
         *hub_actions(ctx),
+        *web_actions(ctx),
         *shared_actions(ctx),
         *skill_actions(ctx, figures=figures),
         *containers,

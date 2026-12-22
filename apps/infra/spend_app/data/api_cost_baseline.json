@@ -1,6 +1,6 @@
 {
  "generated_at": "2026-12-04T13:36:52+00:00",
- "source": "representative workloads on one host (scratch benchmark): scitex-compute-02, 32 CPUs, python 3.12.13. writer.compiles.create: latexmk -pdf (2 passes) of a 19-page lipsum article in texlive.sif; stats.tests.run: scitex_stats.test_ttest_ind on 2x200 normals; figrecipe.figures.render: one line plot saved at 300 dpi. Single-process timings, no HTTP/queue overhead.",
+ "source": "representative workloads on one host (scratch benchmark): scitex-compute-02, 32 CPUs, python 3.12.13. writer.compiles.create: latexmk -pdf (2 passes) of a 19-page lipsum article in texlive.sif; stats.tests.run: scitex_stats.test_ttest_ind on 2x200 normals; figrecipe.figures.render: one line plot saved at 300 dpi. Single-process timings, no HTTP/queue overhead. web.searches.create (2026-12-22, scitex-compute-02): scitex_web.search of 20 results from a local stand-in, plus external_usd, Brave Search's list price of USD 5 per 1,000 requests.",
  "operations": {
   "writer.compiles.create": [
    {
@@ -204,6 +204,78 @@
     "wall_seconds": 0.740645,
     "memory_gib_seconds": 0.176756,
     "egress_bytes": 33204
+   }
+  ],
+  "web.searches.create": [
+   {
+    "cpu_seconds": 0.0013,
+    "wall_seconds": 0.0012,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0013,
+    "wall_seconds": 0.0011,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0013,
+    "wall_seconds": 0.0011,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0012,
+    "wall_seconds": 0.0011,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0012,
+    "wall_seconds": 0.0011,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0012,
+    "wall_seconds": 0.001,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0019,
+    "wall_seconds": 0.0017,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0023,
+    "wall_seconds": 0.0021,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0019,
+    "wall_seconds": 0.0018,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
+   },
+   {
+    "cpu_seconds": 0.0017,
+    "wall_seconds": 0.0015,
+    "memory_gib_seconds": 0.0,
+    "egress_bytes": 5970,
+    "external_usd": 0.005
    }
   ]
  }

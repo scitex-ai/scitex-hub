@@ -148,6 +148,25 @@ CONFIRM_QUESTION_BY_VERB = {
     **dict.fromkeys(("set-grade", "grade"), _REGRADES),
 }
 CONFIRM_QUESTION_OTHER = gettext_noop("Run “%(task)s”?")
+#: Steps that send something out of the Hub show it exactly as it is sent, and
+#: the user decides about just that (web_operations): operation -> the argument
+#: that leaves, and the question.
+CONFIRM_QUESTION_SENDS = {
+    "web.sources.create": (
+        "url",
+        gettext_noop(
+            "Open this address on the internet and keep the page in the project?\n"
+            "%(sent)s"
+        ),
+    ),
+    "web.searches.create": (
+        "query",
+        gettext_noop(
+            "Search the web with these words? They are sent to a search service "
+            "outside the Hub.\n%(sent)s"
+        ),
+    ),
+}
 
 
 def confirm_question(action) -> str:
@@ -162,14 +181,28 @@ def confirm_question(action) -> str:
     return CONFIRM_QUESTION_BY_VERB.get(verb, CONFIRM_QUESTION_OTHER)
 
 
-def confirm_texts(action, label: str, language: str | None) -> dict:
+def _sent_question(action, arguments: object) -> tuple[str, dict]:
+    """The question of a step that sends something out, with what it sends."""
+    name, question = CONFIRM_QUESTION_SENDS.get(
+        getattr(action, "operation", ""), ("", "")
+    )
+    given = arguments if isinstance(arguments, dict) else {}
+    return question, {"sent": " ".join(str(given.get(name, "")).split())}
+
+
+def confirm_texts(
+    action, label: str, language: str | None, arguments: object = None
+) -> dict:
     """The confirm card's question and button, in the user's language."""
     from django.utils import translation
     from django.utils.translation import gettext as _
 
+    question, sent = _sent_question(action, arguments)
+    if not question:
+        question, sent = confirm_question(action), {"task": label}
     with translation.override(language or translation.get_language()):
         return {
-            "question": _(confirm_question(action)) % {"task": label},
+            "question": _(question) % sent,
             "button": _("Run: %(task)s") % {"task": label},
             # Dev 2026-12-22: the card had no way out but leaving it.
             "cancel": _("Cancel"),

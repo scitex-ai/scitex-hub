@@ -87,7 +87,10 @@ def quantile(values: list[Decimal], q: float) -> Decimal:
 
 
 def cost_of(measurement: dict) -> Decimal:
-    return sum(rates.resource_cost_usd(measurement), Decimal("0"))
+    """Compute and traffic, plus what an outside service bills us for the call
+    (``external_usd`` of a baseline sample; the ledger does not know it)."""
+    external = Decimal(str(measurement.get("external_usd") or 0))
+    return sum(rates.resource_cost_usd(measurement), external)
 
 
 def propose(
