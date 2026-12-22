@@ -79,7 +79,7 @@ describe("a table shown from a CSV file", () => {
   });
 
   it("gives back the same file", () => {
-    const csv = `${CELLS.map((_, i) => `c${i}`).join(",")},"Dose, mg"\n${CELLS.join(",")},"say ""a"""`;
+    const csv = `${CELLS.map((_, i) => `c${i}`).join(",")},"Dose, mg",__proto__\n${CELLS.join(",")},"say ""a""",9`;
     document.body.innerHTML = '<div id="t"></div>';
     const table = new DataTableManager({ container: "#t" });
     table.loadFromCSVContent(csv, "a.csv");

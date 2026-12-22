@@ -180,11 +180,9 @@ export class TableData {
             const dataRows: DataRow[] = [];
             for (let i = 1; i < rows.length; i++) {
                 const values = rows[i];
-                const row: DataRow = {};
-                headers.forEach((header, index) => {
-                    const value = values[index]?.trim() || '';
-                    row[header] = cellValue(value);
-                });
+                const row: DataRow = Object.fromEntries(
+                    headers.map((header, index) => [header, cellValue(values[index]?.trim() || '')]),
+                );
                 dataRows.push(row);
             }
 

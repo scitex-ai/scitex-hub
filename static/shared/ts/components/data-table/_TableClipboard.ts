@@ -210,11 +210,9 @@ export class TableClipboard {
         const dataRows: DataRow[] = [];
         for (let i = startRow; i < startRow + maxDataRows; i++) {
             if (i >= rows.length) break;
-            const row: DataRow = {};
-            columns.forEach((col, colIndex) => {
-                const value = rows[i][colIndex]?.trim() || '';
-                row[col] = cellValue(value);
-            });
+            const row: DataRow = Object.fromEntries(
+                columns.map((col, colIndex) => [col, cellValue(rows[i][colIndex]?.trim() || '')]),
+            );
             dataRows.push(row);
         }
 

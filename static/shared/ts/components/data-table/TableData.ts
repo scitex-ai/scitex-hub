@@ -153,11 +153,9 @@ export class TableData {
             const dataRows = [];
             for (let i = 1; i < rows.length; i++) {
                 const values = rows[i];
-                const row = {};
-                headers.forEach((header, index) => {
-                    const value = values[index]?.trim() || '';
-                    row[header] = cellValue(value);
-                });
+                const row = Object.fromEntries(
+                    headers.map((header, index) => [header, cellValue(values[index]?.trim() || '')]),
+                );
                 dataRows.push(row);
             }
             this.currentData = { columns: headers, rows: dataRows };
