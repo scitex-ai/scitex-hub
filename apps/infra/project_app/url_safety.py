@@ -36,12 +36,13 @@ _DEFAULT_TIMEOUT = 30
 def _ip_is_public(ip_str: str) -> bool:
     """True iff ``ip_str`` is a routable public address.
 
-    Rejects private, loopback, link-local (169.254/16 cloud metadata),
-    reserved, multicast and unspecified addresses, in both IPv4 and IPv6.
+    Rejects private, loopback, link-local (169.254/16 cloud metadata), shared
+    (100.64/10: carrier and VPN networks), reserved, multicast and unspecified
+    addresses, in both IPv4 and IPv6.
     Raises ``ValueError`` if ``ip_str`` is not a valid address literal.
     """
     ip = ipaddress.ip_address(ip_str)
-    return not (
+    return ip.is_global and not (
         ip.is_private
         or ip.is_loopback
         or ip.is_link_local
