@@ -37,6 +37,11 @@ GITIGNORED_GENERATED_FILES = (
 )
 
 
+#: Seconds one package's tools may take to load (scitex: 8). A package that
+#: takes longer is missing for the whole session, which happens on a cold start.
+MCP_PEER_TIMEOUT = "60"
+
+
 def _credential_env_names() -> tuple[str, ...]:
     from scitex_hub._mcp_tools.api import (
         ONSITE_KEY_ENV,
@@ -116,6 +121,7 @@ def _build_agents_json(
     # Disable local capture inside containers (no X11 display);
     # agents use cloud_on_site_capture_page instead (via CLOUD group)
     env["SCITEX_MCP_USE_CAPTURE"] = "0"
+    env["SCITEX_MCP_PEER_TIMEOUT"] = MCP_PEER_TIMEOUT
 
     # On-site MCP settings (non-secret; the key comes from the session env)
     from scitex_hub._mcp_tools.api import get_on_site_env
@@ -301,6 +307,7 @@ def _build_mcp_json(mcp_env: dict[str, str] | None = None, username: str = "") -
     # Disable local capture inside containers (no X11 display);
     # agents use cloud_on_site_capture_page instead (via CLOUD group)
     env["SCITEX_MCP_USE_CAPTURE"] = "0"
+    env["SCITEX_MCP_PEER_TIMEOUT"] = MCP_PEER_TIMEOUT
 
     # On-site MCP settings (non-secret; the key comes from the session env)
     from scitex_hub._mcp_tools.api import get_on_site_env

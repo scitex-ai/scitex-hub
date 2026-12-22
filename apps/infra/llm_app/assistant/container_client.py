@@ -149,6 +149,9 @@ def bounded(work, seconds):
 
 
 def session_run(op, name, args, timeout):
+    # A package that loads slower than this is left out of the session; the
+    # default (8 s) is too short for a cold start.
+    os.environ.setdefault("SCITEX_MCP_PEER_TIMEOUT", "60")
     env = dict(os.environ)
     end = None if timeout is None else time.monotonic() + timeout
     out = bounded(lambda: in_process_run(op, name, args), timeout)
