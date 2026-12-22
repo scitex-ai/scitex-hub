@@ -175,7 +175,7 @@ def test_a_delete_runs_only_after_the_user_confirms_and_only_once(
         {"figure_id": "fig-1"},
         [("tool_end", "ok")],
         False,
-        ["context", "chunk", "done"],
+        ["context", "context_usage", "chunk", "done"],
         [(DELETE, "confirmed"), (DELETE, "ok")],
     )
 
@@ -215,7 +215,7 @@ def test_another_users_confirmation_token_runs_nothing(demo_app, default_destina
         figure.read_text(),
         [e["type"] for e in events],
         AssistantStep.objects.get(confirm_token=confirm["token"]).status,
-    ) == ("keep", ["context", "chunk", "done"], "needs_confirmation")
+    ) == ("keep", ["context", "context_usage", "chunk", "done"], "needs_confirmation")
 
 
 @pytest.mark.django_db(transaction=True)

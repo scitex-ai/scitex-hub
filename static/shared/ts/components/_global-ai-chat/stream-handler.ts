@@ -25,6 +25,11 @@ import {
 import { appendReturnedFiles } from "./returned-files";
 import { showUnavailable } from "./unavailable-note";
 import {
+  asContextUsage,
+  type ContextUsage,
+  showContextUsage,
+} from "./context-usage";
+import {
   appendConfirmButton,
   appendOpenLink,
   appendRetryButton,
@@ -70,6 +75,7 @@ export async function processStream(
   succeeded: boolean;
   openUrl: string | null;
   steps: ToolStep[];
+  contextUsage?: ContextUsage;
 }> {
   const toolsUsed: string[] = [];
   // Each step's tag as it ended, saved with the answer (opens after a reload).
@@ -128,6 +134,7 @@ export async function processStream(
   let failed = false;
   let completed = false;
   let pendingOpen: string | null = null;
+  let contextUsage: ContextUsage | undefined;
   const returnedUrls = new Set<string>();
 
   while (true) {
@@ -258,6 +265,10 @@ export async function processStream(
           msgEl,
           typeof event.text === "string" ? event.text : "",
         );
+      } else if (event.type === "context_usage") {
+        // How much context the turn uses, measured by the server.
+        contextUsage = asContextUsage(event) ?? contextUsage;
+        if (contextUsage) showContextUsage(contextUsage);
       } else if (event.type === "context") {
         contextUser = event.username as string;
         contextSlug = event.slug as string;
@@ -356,6 +367,7 @@ export async function processStream(
       toolsUsed: toolSteps,
       historyScope: completed && !failed ? ctx.historyScope : undefined,
       media: mediaRefs.length > 0 ? mediaRefs : undefined,
+      contextUsage,
     } as StoredMessage);
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);
@@ -367,6 +379,7 @@ export async function processStream(
     succeeded: completed && !failed,
     openUrl: pendingOpen,
     steps: toolSteps,
+    contextUsage,
   };
 }
 

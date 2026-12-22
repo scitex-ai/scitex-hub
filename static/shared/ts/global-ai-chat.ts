@@ -4,6 +4,7 @@ export {}; // Make this a module so declare global augmentation is valid
 
 import { readActiveProjectSlug } from "./components/_global-ai-chat/context";
 import { initChatShell } from "./components/_global-ai-chat/chat-shell";
+import { initContextMeter } from "./components/_global-ai-chat/context-usage";
 import { AIPanelChatMode } from "./components/_global-ai-chat/chat-mode";
 import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
 import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
@@ -130,6 +131,7 @@ class GlobalAIChat {
     if (!this.panel) return;
     initEmbedNavigationBridge();
     initChatShell();
+    initContextMeter();
 
     // File drop support — attach to entire chat view for a bigger drop target
     const chatView = document.getElementById("stx-shell-ai-chat-view");
