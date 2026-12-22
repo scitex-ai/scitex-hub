@@ -20,6 +20,7 @@ from django.urls import reverse
 from django.utils import translation
 
 from apps.infra.llm_app.assistant import destinations
+from apps.infra.llm_app.assistant.history_clearance import WITHHELD_NOTE
 from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _stream
 
 USER = "serving-owner"
@@ -481,6 +482,14 @@ class TestProbeUserAgent:
             assert endpoint.agents == [serving.PROBE_USER_AGENT]
 
 
+def _said_to(destination_id, history, clearance="internal"):
+    """*history* as the pane sends it: each message with the AI it was said to."""
+    return [
+        {**item, "destination_id": destination_id, "clearance": clearance}
+        for item in history
+    ]
+
+
 def _conversation(messages):
     return [(m["role"], m["content"]) for m in messages if m["role"] != "system"]
 
@@ -499,7 +508,8 @@ def test_a_model_switched_by_hand_gets_the_history_and_one_note(keys):
             SCITEX_HUB_ASSISTANT_DESTINATIONS=_destinations(keys, own.base, groq.base),
         ):
             client = _client()
-            own_id = _ids(client)["Own AI"]
+            ids = _ids(client)
+            own_id, history = ids["Own AI"], _said_to(ids["Groq"], history)
 
             # Act
             with translation.override("en"):
@@ -545,6 +555,7 @@ def test_a_large_model_gets_the_whole_history_a_small_one_its_tail(keys):
         ):
             client = _client()
             ids = _ids(client)
+            history = _said_to(ids["Own AI"], history)
 
             # Act
             with translation.override("en"):
@@ -572,6 +583,39 @@ def test_a_large_model_gets_the_whole_history_a_small_one_its_tail(keys):
         ["The user switched the AI model to Own AI; continue the conversation."],
         ["The user switched the AI model to Groq; continue the conversation."],
     )
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True)
+def test_what_was_said_to_an_in_house_ai_does_not_reach_an_outside_one(keys):
+    # Arrange
+    secret = "the mayor will resign"
+    history = [
+        {"role": "user", "text": "summarize the recording"},
+        {"role": "assistant", "text": secret},
+    ]
+    with _Endpoint("from groq") as groq, _Endpoint("from own") as own:
+        listed = _destinations(keys, own.base, groq.base, clearance="confidential")
+        with override_settings(
+            SCITEX_HUB_ASSISTANT_KEY_DIR=str(keys),
+            SCITEX_HUB_ASSISTANT_DESTINATIONS=listed,
+        ):
+            client = _client()
+            ids = _ids(client)
+            history = _said_to(ids["Own AI"], history, "confidential")
+
+            # Act
+            with translation.override("en"):
+                _post(client, ids["Groq"], "go on", history, model_switched=True)
+                _post(client, ids["Own AI"], "go on", history)
+
+    # Assert
+    received = [json.dumps(e.messages[0]) for e in (groq, own)]
+    assert (
+        [secret in text for text in received],
+        [WITHHELD_NOTE in text for text in received],
+        _conversation(groq.messages[0]),
+    ) == ([False, True], [True, False], [("user", "go on")])
 
 
 # EOF

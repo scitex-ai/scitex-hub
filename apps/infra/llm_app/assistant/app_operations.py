@@ -67,9 +67,15 @@ DEFAULT_EXPOSING_VERBS = frozenset(
 )
 
 
+#: Verbs that decide which AI may receive a material. The user is always asked;
+#: no setting turns this off.
+GRADING_VERBS = frozenset({"set-grade"})
+
+
 def exposing_verbs() -> frozenset[str]:
     configured = getattr(settings, "SCITEX_HUB_ASSISTANT_EXPOSING_VERBS", ())
-    return frozenset(configured) if configured else DEFAULT_EXPOSING_VERBS
+    chosen = frozenset(configured) if configured else DEFAULT_EXPOSING_VERBS
+    return chosen | GRADING_VERBS
 
 
 def confirm_verbs() -> frozenset[str]:

@@ -7,6 +7,7 @@ from asgiref.sync import sync_to_async
 from django.http import JsonResponse
 from django.utils import translation
 
+from apps.infra.llm_app.assistant import destinations
 from apps.infra.llm_app.assistant.actions import (
     ActionContext,
     resolve_project,
@@ -16,6 +17,10 @@ from apps.infra.llm_app.assistant.availability import model_note, unavailable_ev
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.context_usage import turn_meter
+from apps.infra.llm_app.assistant.history_clearance import (
+    WITHHELD_NOTE,
+    allowed_history,
+)
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.skill_budget import small_budget
 from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
@@ -94,19 +99,24 @@ async def _chat_messages(
             if part
         )
     log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
-    # The user switched the AI model mid-conversation: the history is kept and
-    # the new model is told so once, before the new message.
+    # Only what was exchanged with an AI cleared for no more than this one.
+    entries = await sync_to_async(destinations.catalog)(user) if entry else []
+    history, withheld = allowed_history(data.get("history"), entry, entries)
+    # The user switched the AI model mid-conversation: the new model is told so
+    # once, before the new message.
     switched = (
         [{"role": "system", "content": model_switch_note(entry)}]
         if entry is not None and data.get("model_switched") is True
         else []
     )
+    if withheld:
+        switched = [*switched, {"role": "system", "content": WITHHELD_NOTE}]
     return [
         {"role": "system", "content": system_prompt},
         # Trimmed (oldest first) to the budget of the destination serving
         # this turn: a smaller model trims, a larger one gets everything.
         *_history_messages(
-            data.get("history"),
+            history,
             budget_tokens=entry.history_budget() if entry is not None else None,
         ),
         *switched,

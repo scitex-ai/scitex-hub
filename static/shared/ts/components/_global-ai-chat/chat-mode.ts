@@ -38,7 +38,7 @@ import {
   notifyParentSent,
   scrollToStart,
 } from "./embed-conversation";
-import { changeNote } from "./change-note";
+import { changeNote, clearanceNow, isWithheld } from "./change-note";
 import { clearAttachments, composeMessage } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 import { restoreContextUsage, showContextUsage } from "./context-usage";
@@ -329,7 +329,12 @@ export class AIPanelChatMode {
     this.currentAudio = null;
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
     const project = readActiveProjectSlug();
-    const historyScope = JSON.stringify([destinationId, project]);
+    // Kept with each message: its AI, its project and the AI's clearance now.
+    const historyScope = JSON.stringify([
+      destinationId,
+      project,
+      clearanceNow(destinationId),
+    ]);
     const history = collectHistory(this.messagesEl, historyScope);
     const { modelSwitched, text: noteText } = changeNote(
       this.messagesEl,
@@ -337,13 +342,14 @@ export class AIPanelChatMode {
       project,
       history.length,
       this.notedScope,
+      isWithheld(history, destinationId),
     );
     if (noteText) {
       // A neutral line (not an error) in the user's language, once per change.
       const notice = this.createMsgEl("note");
       notice.setAttribute("role", "status");
       notice.textContent = noteText;
-      this.notedScope = historyScope;
+      this.notedScope = JSON.stringify([destinationId, project]);
       saveMessage({ role: "note", text: noteText });
       void this.sessionsPanel?.saveMessage("note", noteText);
     }
