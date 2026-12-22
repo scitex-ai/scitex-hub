@@ -274,14 +274,26 @@
 }
 
 /* Files attached to the next message (attachments.ts): name chips, no paths. */
-.stx-shell-ai-attachments {
+.stx-shell-ai-attachments:not([hidden]) {
   display: flex;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  max-height: clamp(48px, 25dvh, 144px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   flex-wrap: wrap;
   gap: 4px;
   margin: 0 0 4px;
 }
 
+.stx-shell-ai-input-wrap > .stx-shell-ai-attachments {
+  flex-basis: 100%;
+}
+
 .stx-shell-ai-attach-chip {
+  box-sizing: border-box;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -295,10 +307,26 @@
   white-space: nowrap;
 }
 
+.stx-shell-ai-attach-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stx-shell-ai-attach-remove {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
   border: 0;
   background: transparent;
   color: inherit;
   cursor: pointer;
   padding: 0 2px;
+}
+
+@media (max-width: 480px), (pointer: coarse) {
+  .stx-shell-ai-attach-remove {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

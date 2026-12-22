@@ -11,7 +11,7 @@
  * library.
  */
 
-import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 import {
   FILES_CHANGED_EVENT,
@@ -36,7 +36,9 @@ function change(event: FsEvent["event"], path: string): FsEvent {
   return { type: "fs_event", event, path, timestamp: "2026-12-21T09:40:21" };
 }
 
+/** Time for something that must NOT happen; what must happen is waited for. */
 const settle = () => new Promise((r) => setTimeout(r, 30));
+const until = (check: () => void) => vi.waitFor(check, { timeout: 4000 });
 
 function page() {
   document.body.innerHTML = `
@@ -52,14 +54,14 @@ function page() {
 
 async function open(path: string) {
   document.dispatchEvent(new CustomEvent("file-open", { detail: { path } }));
-  await settle();
+  const text = files[path].trim().split("\n").pop()!.replace("# ", "");
+  await until(() => expect(preview()).toContain(text));
 }
 
 async function announce(...changes: FsEvent[]) {
   document.dispatchEvent(
     new CustomEvent(FILES_CHANGED_EVENT, { detail: { changes } }),
   );
-  await settle();
 }
 
 const shown = () =>
@@ -88,7 +90,7 @@ describe("workspace viewer: follows live file changes", () => {
     // Act
     await announce(change("delete", "README.md"), change("create", "docs/README.md"));
     // Assert
-    expect(shown()).toBe("");
+    await until(() => expect(shown()).toBe(""));
   });
 
   it("shows the new text when the shown file is edited", async () => {
@@ -98,7 +100,7 @@ describe("workspace viewer: follows live file changes", () => {
     // Act
     await announce(change("modify", "notes.md"));
     // Assert
-    expect(preview()).toContain("edited by the agent");
+    await until(() => expect(preview()).toContain("edited by the agent"));
   });
 
   it("leaves the shown file alone when another file changes", async () => {
@@ -106,6 +108,7 @@ describe("workspace viewer: follows live file changes", () => {
     await open("notes.md");
     // Act
     await announce(change("delete", "README.md"));
+    await settle();
     // Assert
     expect(shown()).toContain("notes.md");
   });

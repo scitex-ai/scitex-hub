@@ -78,6 +78,24 @@ def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
     return _mark_unanswered(kept[::-1])
 
 
+def history_left_out(raw, kept: list[dict]) -> int:
+    """How many turns of *raw* are not among the *kept* ones (the oldest ones).
+
+    Said in the pane: a conversation that outgrew the model must not just
+    seem forgetful.
+    """
+    turns = [
+        item
+        for item in (raw if isinstance(raw, list) else [])
+        if isinstance(item, dict)
+        and item.get("role") in ("user", "assistant")
+        and str(item.get("text") or "").strip()
+    ]
+    # The note after an unanswered question is ours, not a turn.
+    own = sum(turn["content"] == UNANSWERED_NOTE for turn in kept)
+    return max(0, len(turns) - (len(kept) - own))
+
+
 def _build_system_prompt(
     context: dict,
     user,

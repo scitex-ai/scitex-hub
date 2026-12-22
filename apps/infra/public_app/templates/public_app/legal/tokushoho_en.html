@@ -84,6 +84,7 @@
                                     {% if cloud_plan.packs_credit_equals_price %}{% trans "(tax included), giving the same amount of credit." %}{% else %}{% trans "(tax included)." %}{% endif %}
                                     {% trans "Charged in US dollars; the amount in yen or your currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}
                                     {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}PDF compile API: {{ fee }} of credit per accepted compile; failed or refused calls are free.{% endblocktrans %}{% endif %}
+                                    {% if cloud_plan.search_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.search_fee_text %}Web search: {{ fee }} of credit per successful search; failed searches are free. With your own Brave Search key there is no search fee.{% endblocktrans %}{% endif %}
                                     {% trans "The free plan's monthly credit is used first." %}</p>
                             </td>
                         </tr>

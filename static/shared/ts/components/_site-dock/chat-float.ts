@@ -59,3 +59,18 @@ export function embedUrl(
   if (project !== undefined) qs.set("project", project);
   return `${CHAT_URL}?${qs.toString()}`;
 }
+
+/**
+ * The page's project as "owner/project". A link may name it shorter (its slug
+ * or its number); the page's own project then gives the full name, so the
+ * panel's conversation is the same one on every page of the project.
+ */
+export function fullProjectName(
+  named: string | null,
+  page: { activeProjectKey?: string; activeProjectId?: string },
+): string | undefined {
+  const key = page.activeProjectKey;
+  if (!named) return key;
+  const same = named === page.activeProjectId || key?.endsWith(`/${named}`);
+  return key && same ? key : named;
+}

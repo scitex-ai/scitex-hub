@@ -1,6 +1,8 @@
 /**
  * The chat inside the agent panel (/chat/?embed=1&ctx_path=…): one
- * conversation per page, prior turns sent with a new message, the panel told
+ * conversation per project, whichever app is open beside it (operator
+ * 2026-12-18: per research project, not per app); without a project, one per
+ * page. Prior turns are sent with a new message, the panel is told
  * when the user sends, and the newest answer shown from its start.
  *
  * Pure helpers plus small DOM reads; wiring in chat-mode.ts and
@@ -12,7 +14,7 @@ import { pageName } from "../_site-dock/agent-panel-state";
 
 export { EMBED_SENT_MESSAGE };
 
-/** localStorage key prefix: the conversation kept for one page. */
+/** localStorage key prefix: the conversation kept for one project or page. */
 export const PAGE_SESSION_PREFIX = "stx-agent-conversation:";
 
 /** Prior turns sent back with a new message. */
@@ -38,17 +40,36 @@ export function embedPagePath(search: string): string | null {
   return path && path.startsWith("/") ? path.slice(0, 200) : null;
 }
 
-/** The name of the page's conversation: the page's own name. */
-export function embedPageTitle(search: string): string | null {
+/** The project the panel was opened for ("owner/project"), or null. */
+function embedProject(search: string): string | null {
+  return new URLSearchParams(search).get("project")?.trim() || null;
+}
+
+/**
+ * What the panel's conversation belongs to, or null outside the panel: the
+ * project, so it goes on when the user moves from Scholar to Writer; the page
+ * where no project is selected. "@" keeps a project apart from a page's path.
+ */
+export function embedConversationPlace(search: string): string | null {
   const path = embedPagePath(search);
   if (!path) return null;
+  const project = embedProject(search);
+  return project ? `@${project}` : path;
+}
+
+/** The name of the panel's conversation: the project, else the page's name. */
+export function embedConversationTitle(search: string): string | null {
+  const path = embedPagePath(search);
+  if (!path) return null;
+  const project = embedProject(search);
+  if (project) return project;
   return pageName(new URLSearchParams(search).get("ctx_title") ?? "", path);
 }
 
 /**
- * The page's conversation among the user's sessions (newest first): the one
- * this browser kept for the page, else the newest one named after the page
- * (the same page on another device), else none.
+ * The panel's conversation among the user's sessions (newest first): the one
+ * this browser kept for the project or page, else the newest one named after it
+ * (the same project on another device), else none.
  */
 export function pageConversationId(
   sessions: Array<{ id: number; title: string }>,

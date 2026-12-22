@@ -256,7 +256,7 @@
                     <h2 id="prepaid-credit">{% trans "Prepaid Credit" %}</h2>
                     <ol data-terms-prepaid-credit>
                         <li>{% trans "You may buy prepaid credit (hereafter Credit) by the method we provide. Credit pays only for the paid features of the SciTeX platform." %}</li>
-                        <li>{% trans "Fees are deducted from free credit first, then from purchased Credit." %}{% if cloud_plan.compile_fee_usd is not None %} {% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}The PDF compile API is charged {{ fee }} of Credit per accepted call.{% endblocktrans %}{% endif %}</li>
+                        <li>{% trans "Fees are deducted from free credit first, then from purchased Credit." %}{% if cloud_plan.compile_fee_usd is not None %} {% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}The PDF compile API is charged {{ fee }} of Credit per accepted call.{% endblocktrans %}{% endif %} {% if cloud_plan.search_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.search_fee_text %}Web search: {{ fee }} of credit per successful search; failed searches are free. With your own Brave Search key there is no search fee.{% endblocktrans %}{% endif %}</li>
                         <li>{% trans "Credit does not expire while the service is provided. It cannot be transferred to anyone else or exchanged for cash or other property." %}</li>
                         <li>{% trans "Purchased Credit is not refundable, except where a refund is required by law." %}</li>
                         <li>{% trans "Payments are processed by Stripe; we do not store card numbers. On suspected fraud or a chargeback we may suspend or cancel the Credit concerned." %}</li>
@@ -336,6 +336,9 @@
                     </p>
                     <p>
                         {% trans "If you connect your own account or API key for an external service, your agreement with that provider also governs that use." %}
+                    </p>
+                    <p data-terms-web-search>
+                        {% trans "Use the results of a web search only for the work they were shown for. You may not store them in bulk, redistribute or sell them, or use them to train AI models. Keep a page you need as a source instead." %}
                     </p>
                     <h2 id="confidential-data">{% trans "Confidential Data" %}</h2>
                     <p>

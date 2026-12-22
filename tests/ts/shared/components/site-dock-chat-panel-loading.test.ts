@@ -76,3 +76,53 @@ describe("agent panel loading state", () => {
     expect(ui.loading.hidden).toBe(true);
   });
 });
+
+describe("a project switched without a page load", () => {
+  const switchTo = (slug: string, projectId: number) =>
+    window.dispatchEvent(
+      new CustomEvent("scitex:project-switched", {
+        detail: { ownerUsername: "lab", projectSlug: slug, projectId },
+      }),
+    );
+  const project = (frame: HTMLIFrameElement) =>
+    new URL(frame.src, "http://hub.test").searchParams.get("project");
+
+  /** The panel, open on project "genes" with its conversation loaded. */
+  function openPanel(search = "") {
+    window.history.replaceState(null, "", `/apps/writer/${search}`);
+    const ui = mountPanel();
+    document.body.dataset.activeProjectKey = "lab/genes";
+    document.body.dataset.activeProjectId = "17";
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.launcher.click();
+    ui.frame.dispatchEvent(new Event("load"));
+    return ui;
+  }
+
+  it("moves the open panel to the new project", () => {
+    const ui = openPanel();
+    switchTo("cells", 18);
+    expect(project(ui.frame)).toBe("lab/cells");
+  });
+
+  it("takes no input for the old project while the new one loads", () => {
+    const ui = openPanel();
+    switchTo("cells", 18);
+    const during = ui.frame.inert;
+    ui.frame.dispatchEvent(new Event("load"));
+    expect([during, ui.frame.inert]).toEqual([true, false]);
+  });
+
+  it("does not reload the conversation when the project stays the same", () => {
+    const ui = openPanel();
+    const before = ui.frame.src;
+    switchTo("genes", 17);
+    expect([ui.frame.src, ui.frame.inert]).toEqual([before, false]);
+  });
+
+  it("keeps the project the page's address names", () => {
+    const ui = openPanel("?project=lab%2Fgenes");
+    switchTo("cells", 18);
+    expect(project(ui.frame)).toBe("lab/genes");
+  });
+});
