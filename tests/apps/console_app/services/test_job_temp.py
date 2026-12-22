@@ -328,6 +328,68 @@ def test_compiled_files_of_an_earlier_jobs_tmp_are_removed(job):
 # --- every Python of the Workspace is told ----------------------------------
 
 
+# --- matplotlib's list of fonts ----------------------------------------------
+
+
+def _font_list(job: Job) -> Path:
+    """The list matplotlib keeps in the home, as some earlier job wrote it."""
+    fonts = job.home / ".cache" / "matplotlib" / "fontlist-v3.11.0.json"
+    fonts.parent.mkdir(parents=True, exist_ok=True)
+    fonts.write_text("{}")
+    return fonts
+
+
+def test_a_font_list_of_an_unknown_image_is_dropped(job):
+    # Arrange: dev's homes, 2026-12-22, had one from an image without CJK fonts.
+    fonts = _font_list(job)
+    # Act
+    job.run()
+    # Assert
+    assert not fonts.exists()
+
+
+def test_the_font_list_of_the_same_image_is_kept(job, tmp_path):
+    # Arrange
+    job.run()
+    fonts = _font_list(job)
+    # Act
+    Job(tmp_path, tag="222222222222").run()
+    # Assert
+    assert fonts.exists()
+
+
+def test_the_font_list_is_dropped_when_the_image_changes(job, tmp_path):
+    # Arrange
+    job.run()
+    fonts = _font_list(job)
+    # Act
+    Job(tmp_path, tag="222222222222", image="sandbox-2").run()
+    # Assert
+    assert not fonts.exists()
+
+
+def test_other_matplotlib_files_are_kept_when_the_image_changes(job):
+    # Arrange
+    other = _font_list(job).with_name("tex.cache")
+    other.write_text("kept")
+    # Act
+    job.run()
+    # Assert
+    assert other.exists()
+
+
+def test_a_home_where_the_font_list_cannot_be_removed_still_starts(job):
+    # Arrange: a folder in the list's place.
+    _font_list(job).unlink()
+    (job.home / ".cache" / "matplotlib" / "fontlist-v3.11.0.json" / "x").mkdir(
+        parents=True
+    )
+    # Act
+    job.run()
+    # Assert
+    assert (job.fake / "started").exists()
+
+
 def test_a_tool_run_in_the_workspace_uses_the_cache():
     # Arrange
     project = Path("/srv/data/users/alice/proj/lab")
