@@ -1,0 +1,66 @@
+"""Which earlier messages an AI gets when the user changed the AI on the way.
+
+An answer may repeat what a graded material says, a user may paste one, and
+an operation may read files it does not name. So a conversation is not
+searched for grades: a message goes only to an AI whose clearance is at least
+that of the AI it was exchanged with. From an in-house AI (``confidential``)
+to an outside one (``public``) nothing goes along; between equal ones
+everything does.
+
+An AI's clearance may change. A message carries the one in force when it was
+exchanged, and the stricter of that and today's counts. A message that states
+none, or whose AI is unknown (none stated, or no longer offered), counts as
+exchanged with one cleared for the highest grade: before this rule an outside
+AI could be given everything, and its answers may repeat it. The very AI a
+message was exchanged with may always have it again.
+
+``change-note.ts`` tells the user by the same rule.
+"""
+
+from __future__ import annotations
+
+from apps.infra.project_app.services.grades import GRADES, may_receive, rank
+
+#: Said to the AI in place of the messages it does not get.
+WITHHELD_NOTE = (
+    "Earlier messages of this conversation were exchanged with an AI that may "
+    "receive materials you may not, so they are not shown to you. If the user "
+    "refers to them, say so and ask for what you need."
+)
+
+
+def clearance_of(destination_id, entries) -> str:
+    """The clearance of the AI *destination_id* names; the highest if unknown."""
+    if isinstance(destination_id, str) and destination_id:
+        for entry in entries:
+            if entry.destination.matches(destination_id):
+                return entry.clearance
+    return GRADES[-1]
+
+
+def _may_get(entry, item: dict, entries) -> bool:
+    """Whether *entry* may get this message."""
+    writer = item.get("destination_id")
+    if isinstance(writer, str) and writer and entry.destination.matches(writer):
+        return True
+    then = item.get("clearance")
+    then = then if then in GRADES else GRADES[-1]
+    return may_receive(
+        entry.clearance, max(then, clearance_of(writer, entries), key=rank)
+    )
+
+
+def allowed_history(raw, entry, entries) -> tuple[object, bool]:
+    """*raw* without the messages *entry* may not get, and whether any was left out."""
+    if entry is None or not isinstance(raw, list):
+        return raw, False
+    kept = [
+        item
+        for item in raw
+        if not isinstance(item, dict)
+        or _may_get(entry, item, entries)
+    ]
+    return kept, len(kept) < len(raw)
+
+
+# EOF

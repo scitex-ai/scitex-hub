@@ -179,12 +179,13 @@ def _project_names(project) -> set[str]:
 
 
 def _scoped_to(history_scope: str, names: set[str]) -> bool:
-    """Whether a message's ``[destination, project]`` scope names the project."""
+    """Whether a message's ``[destination, project, clearance]`` scope names the
+    project (older messages have no clearance)."""
     try:
         scope = json.loads(history_scope)
     except (TypeError, ValueError):
         return False
-    return isinstance(scope, list) and len(scope) == 2 and scope[1] in names
+    return isinstance(scope, list) and len(scope) in (2, 3) and scope[1] in names
 
 
 def _conversations(project, users):

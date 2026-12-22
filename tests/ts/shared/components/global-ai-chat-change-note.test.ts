@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { changeNote } from "@/components/_global-ai-chat/change-note";
+import { changeNote, isWithheld } from "@/components/_global-ai-chat/change-note";
 import { collectHistory } from "@/components/_global-ai-chat/embed-conversation";
 import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
 
@@ -50,6 +50,33 @@ describe("the change line", () => {
       [true, null],
       [false, "The project changed, so a new conversation starts here."],
       [false, null],
+    ]);
+  });
+
+  it("says so when the new AI may receive less than the one before", () => {
+    // Arrange: an in-house AI and an outside one.
+    const box = document.createElement("div");
+    answered(box, "inside", "demo/seri");
+    const select = document.createElement("select");
+    select.setAttribute("data-ai-destination-select", "");
+    for (const [id, clearance] of [["inside", "confidential"], ["outside", "public"]]) {
+      const option = document.createElement("option");
+      option.value = id;
+      option.dataset.clearance = clearance;
+      select.append(option);
+    }
+    document.body.append(select);
+    const history = collectHistory(box, JSON.stringify(["outside", "demo/seri"]));
+
+    // Act
+    const verdicts = ["outside", "inside"].map((id) => isWithheld(history, id));
+    const note = changeNote(box, "outside", "demo/seri", history.length, null, true);
+    select.remove();
+
+    // Assert
+    expect([verdicts, note.text]).toEqual([
+      [true, false],
+      "Switched the AI model to outside. It may receive less than the AI before, so the earlier messages are not passed on.",
     ]);
   });
 

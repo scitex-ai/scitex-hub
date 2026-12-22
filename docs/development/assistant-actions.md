@@ -325,6 +325,10 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   Give an endpoint inside the deployment `confidential`; give a public API
   `public` when only public material may leave. The pane shows it after the
   name: `Qwen · TSUBAME [confidential]`.
+* **Switching the AI** (`assistant/history_clearance.py`). An AI gets an
+  earlier message only if it was exchanged with an AI cleared for no more than
+  itself; one whose AI is unknown counts as `confidential`. The pane tells the
+  user when messages are not passed on.
 * **The pane's check** (`assistant/grade_gate.py`). Before an app operation
   runs, every argument naming an existing file or folder of the selected
   project is checked against the clearance of the destination serving the

@@ -24,6 +24,10 @@ export const MAX_HISTORY_CHARS = 8000;
 export interface HistoryTurn {
   role: "user" | "assistant";
   text: string;
+  /** The AI it was exchanged with; the server decides by it who may get it. */
+  destination_id?: string;
+  /** That AI's clearance then (a grade); "" when the message states none. */
+  clearance?: string;
 }
 
 /** The page the embedded chat answers about, or null outside the panel. */
@@ -123,7 +127,7 @@ export function parseHistoryScope(
 ): [string, string] | null {
   try {
     const parsed: unknown = JSON.parse(scope ?? "");
-    if (Array.isArray(parsed) && parsed.length === 2) {
+    if (Array.isArray(parsed) && (parsed.length === 2 || parsed.length === 3)) {
       return [String(parsed[0] ?? ""), String(parsed[1] ?? "")];
     }
   } catch {
@@ -132,10 +136,22 @@ export function parseHistoryScope(
   return null;
 }
 
+/** The AI's clearance when the message was exchanged; "" on older messages. */
+function scopeClearance(scope: string | undefined): string {
+  try {
+    const parsed: unknown = JSON.parse(scope ?? "");
+    if (Array.isArray(parsed) && typeof parsed[2] === "string") return parsed[2];
+  } catch {
+    /* not a scope */
+  }
+  return "";
+}
+
 /**
  * The turns sent with a new question: those in the same project as
- * *historyScope*. A change of AI model keeps the conversation (the new model
- * gets the whole history); a change of project starts a new one.
+ * *historyScope*, each with the AI it was exchanged with. The server leaves out
+ * what the new AI may not receive (assistant/history_clearance.py). A change of
+ * project starts a new conversation.
  */
 export function collectHistory(
   messagesEl: HTMLElement | null,
@@ -154,7 +170,12 @@ export function collectHistory(
       const text = (el.innerText || el.textContent || "").trim();
       if (!text) return;
       const role = el.classList.contains("user") ? "user" : "assistant";
-      turns.push({ role, text: text.slice(0, MAX_HISTORY_CHARS) });
+      turns.push({
+        role,
+        text: text.slice(0, MAX_HISTORY_CHARS),
+        destination_id: scope[0],
+        clearance: scopeClearance(el.dataset.historyScope),
+      });
     });
   return turns.slice(-MAX_HISTORY);
 }

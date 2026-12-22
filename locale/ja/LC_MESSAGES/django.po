@@ -12238,6 +12238,10 @@ msgstr "プロジェクトが変わったため、ここから新しい会話で
 
 #: templates/chat/partials/assistant_status.html
 #, python-format
+msgid "Switched the AI model to %(label)s. It may receive less than the AI before, so the earlier messages are not passed on."
+msgstr "AI モデルを %(label)s に切り替えました。この AI が受け取れる資料は前の AI より少ないため、これまでのやり取りは渡しません"
+
+#: templates/chat/partials/assistant_status.html
 msgid "Switched the AI model to %(label)s (the conversation continues)."
 msgstr "AI モデルを %(label)s に切り替えました（会話は続いています）"
 

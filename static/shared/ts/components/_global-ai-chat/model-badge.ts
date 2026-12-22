@@ -111,6 +111,7 @@ function fillSelects(
         const option = document.createElement("option");
         option.value = row.id;
         option.textContent = rowLabel(row);
+        if (row.clearance) option.dataset.clearance = row.clearance;
         option.title = `${row.provider} · ${row.model} · ${row.api_base}${clearanceNote(row)}`;
         return option;
       }),
