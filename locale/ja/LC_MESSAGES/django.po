@@ -11919,6 +11919,82 @@ msgstr "AI サービスがこの依頼に応答できませんでした。もう
 msgid "Please do this for the selected project: %(task)s"
 msgstr "選択中のプロジェクトで次を実行してください: %(task)s"
 
+#: templates/chat/partials/context_usage.html
+msgid "{used} tokens"
+msgstr "{used} トークン"
+
+#: templates/chat/partials/context_usage.html
+msgid "{used} of {window} tokens ({percent})"
+msgstr "{window} トークン中 {used} トークン（{percent}）"
+
+#: templates/chat/partials/context_usage.html
+msgid "Context used: {amount}. Show what uses it."
+msgstr "コンテキスト使用量: {amount}。内訳を表示します。"
+
+#: templates/chat/partials/context_usage.html
+msgid "The total was counted by the AI provider. The split is an estimate."
+msgstr "合計は AI の提供元が数えた値です。内訳は推定です。"
+
+#: templates/chat/partials/context_usage.html
+msgid "All figures are estimates: the AI provider has not reported a count."
+msgstr "すべて推定値です（AI の提供元から値が届いていません）。"
+
+#: templates/chat/partials/context_usage.html
+msgid "The context limit is not known for this model, so only the amount used is shown."
+msgstr "このモデルのコンテキスト上限は不明なため、使用量だけを表示しています。"
+
+#: templates/chat/partials/context_usage.html
+msgid "Measured with {model}. Your next message updates it for the model selected now."
+msgstr "{model} で測った値です。次のメッセージで、今選んでいるモデルの値に変わります。"
+
+#: templates/chat/partials/context_usage.html
+msgid "Attached images are counted at a typical size."
+msgstr "添付画像は標準的な大きさとして数えています。"
+
+#: templates/chat/partials/context_usage.html
+msgid "{offered} of {available} tools sent"
+msgstr "{available} 個中 {offered} 個のツールを送信"
+
+#: templates/chat/partials/context_usage.html
+msgid "Other packages"
+msgstr "その他のパッケージ"
+
+#: templates/chat/partials/context_usage.html
+msgid "Context"
+msgstr "コンテキスト"
+
+#: templates/chat/partials/context_usage.html
+msgid "What uses the context"
+msgstr "コンテキストの内訳"
+
+#: templates/chat/partials/context_usage.html
+msgid "Instructions (system prompt)"
+msgstr "指示（システムプロンプト）"
+
+#: templates/chat/partials/context_usage.html
+msgid "Skill text"
+msgstr "スキルの文章"
+
+#: templates/chat/partials/context_usage.html
+msgid "Tool definitions"
+msgstr "ツール定義"
+
+#: templates/chat/partials/context_usage.html
+msgid "Earlier conversation"
+msgstr "これまでの会話"
+
+#: templates/chat/partials/context_usage.html
+msgid "This message, page and attachments"
+msgstr "今回のメッセージ・ページ情報・添付"
+
+#: templates/chat/partials/context_usage.html
+msgid "Tool calls and results"
+msgstr "ツールの呼び出しと結果"
+
+#: templates/chat/partials/context_usage.html
+msgid "Tool definitions by package"
+msgstr "パッケージ別のツール定義"
+
 #: templates/global_base_partials/page_capabilities.html
 #: templates/global_base_partials/workspace_ai_pane.html
 msgid "What can I do here?"
@@ -12588,6 +12664,32 @@ msgstr "まだ起動中の可能性があります。しばらくしてからも
 msgid "%(id)s is no longer kept; choose another version."
 msgstr "%(id)s は保持されていません。別のバージョンを選んでください。"
 
+#: templates/global_base_partials/global_header.html
+#: templates/keeper/not_connected.html
+msgid "Keeper approvals"
+msgstr "キーパー承認"
+
+#: templates/keeper/not_connected.html
+msgid "Keeper not connected."
+msgstr "キーパーに接続されていません。"
+
+#: templates/keeper/not_connected.html
+msgid ""
+"This site has no way to reach the keeper yet, so no request can be listed, "
+"approved or refused here."
+msgstr ""
+"このサイトはまだキーパーに接続できないため、ここでは申請の一覧表示・承認・拒否が"
+"できません。"
+
+#: templates/keeper/not_connected.html
+msgid ""
+"Set SCITEX_SECURITY_KEEPER_REVIEW_RELAY for the web service (for example: ssh "
+"-T scitex-keeper-review) after the review account exists on the keeper host."
+msgstr ""
+"キーパーのホストに審査用アカウントを作成した後、Web サービスに "
+"SCITEX_SECURITY_KEEPER_REVIEW_RELAY を設定してください（例: ssh -T "
+"scitex-keeper-review）。"
+
 #: apps/workspace/my_projects_app/i18n_strings.py
 msgid "User dashboard: profile, projects, and current project workspace."
 msgstr "ユーザーのダッシュボード：プロフィール、プロジェクト、現在のプロジェクトの作業環境。"
@@ -12816,8 +12918,8 @@ msgid "Choose %(current)s for this project in its Settings, under Environment."
 msgstr "このプロジェクトの設定の「実行環境」で %(current)s を選んでください。"
 
 #: apps/workspace/console_app/services/user_workspace.py
-msgid "a terminal is open in it"
-msgstr "ターミナルが開いています"
+msgid "a terminal is connected to it or was used within the last 5 minutes"
+msgstr "ターミナルが接続中か、5 分以内に使われました"
 
 #: apps/workspace/console_app/services/user_workspace.py
 msgid "a compute job is queued or running"
@@ -12828,8 +12930,8 @@ msgid "it is still starting"
 msgstr "まだ起動中です"
 
 #: apps/workspace/console_app/services/user_workspace.py
-msgid "it was started or ran a tool within the last minute"
-msgstr "1 分以内に起動またはツールの実行がありました"
+msgid "it was started or used within the last minute"
+msgstr "1 分以内に起動または使用されました"
 
 #: apps/workspace/console_app/services/user_workspace.py
 #, python-format
@@ -12904,3 +13006,22 @@ msgstr "変更は、次にこのプロジェクトで SciTeX Workspace（作業�
 #: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
 msgid "This server lists no kept versions, so there is nothing to choose."
 msgstr "このサーバーには保持されているバージョンの一覧がないため、選べるものがありません。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "a program is running in it: %(programs)s"
+msgstr "プログラムが実行中です: %(programs)s"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "it could not be checked whether a program is running in it"
+msgstr "プログラムが実行中かどうかを確認できませんでした"
+
+#: apps/workspace/console_app/services/workspace_image.py
+#, python-format
+msgid "This terminal runs on %(running)s; this project uses %(needed)s. To change it, stop your SciTeX Workspace on its page, then press Start here."
+msgstr "このターミナルは %(running)s で動いています。このプロジェクトのイメージは %(needed)s です。切り替えるには、Workspace ページで SciTeX Workspace（作業環境）を停止してから、ここで Start を押してください。"
+
+#: apps/workspace/console_app/services/workspace_image.py
+#, python-format
+msgid "This terminal runs on %(running)s."
+msgstr "このターミナルは %(running)s で動いています。"

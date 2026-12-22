@@ -300,9 +300,12 @@ def test_assistant_runs_an_action_and_asks_the_pane_to_open_a_page(default_desti
         "do not tell the user to click" in first["body"]["messages"][0]["content"],
     ) == (
         [
+            ("context_usage", None),
             ("tool_start", "Open the test page"),
             ("tool_end", "Open the test page"),
             ("open", "/apps/live-paper/?project=a/b"),
+            # The second request also carries the tool's result.
+            ("context_usage", None),
             ("chunk", "Opened."),
             ("done", None),
         ],
@@ -347,7 +350,7 @@ def test_no_tools_are_sent_to_a_destination_without_tool_support(default_destina
     assert ("tools" in body, body["stream"], [e["type"] for e in events]) == (
         False,
         True,
-        ["unavailable", "chunk", "done"],
+        ["unavailable", "context_usage", "chunk", "done"],
     )
 
 

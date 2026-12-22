@@ -16,6 +16,8 @@ import time
 
 import paramiko
 
+from config.data_roots import owner_folder
+
 from .broker_client import SyncBrokerClient
 from .io_forwarding import forward_io_broker
 from .server_interface import SSHGateway, log_auth_event
@@ -157,7 +159,7 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
         _refuse(channel, "No projects found. Create one in the Hub first.")
         return
 
-    user_data_dir = USER_DATA_ROOT / username
+    user_data_dir = owner_folder(USER_DATA_ROOT, username)
     project_dir = user_data_dir / "proj" / project.slug
     try:
         validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(SLURM_USER_DATA_ROOT))
@@ -197,7 +199,7 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
     )
 
     image_path, image_problem = terminal_start_path(project_dir, username=username)
-    slurm_user_dir = SLURM_USER_DATA_ROOT / username
+    slurm_user_dir = owner_folder(SLURM_USER_DATA_ROOT, username)
     resp = broker_client.spawn(
         username=username,
         user_data_dir=str(slurm_user_dir),

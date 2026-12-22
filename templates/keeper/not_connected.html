@@ -1,0 +1,16 @@
+{% extends 'global_base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Keeper approvals" %} - SciTeX{% endblock %}
+{% block extra_css %}
+<style>
+  .keeper-not-connected { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+</style>
+{% endblock %}
+{% block content %}
+<main class="keeper-not-connected" data-keeper-state="not-connected">
+  <h1>{% trans "Keeper approvals" %}</h1>
+  <p role="status"><strong>{% trans "Keeper not connected." %}</strong>
+    {% trans "This site has no way to reach the keeper yet, so no request can be listed, approved or refused here." %}</p>
+  <p>{% trans "Set SCITEX_SECURITY_KEEPER_REVIEW_RELAY for the web service (for example: ssh -T scitex-keeper-review) after the review account exists on the keeper host." %}</p>
+</main>
+{% endblock %}

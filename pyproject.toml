@@ -206,6 +206,10 @@ dependencies = [
     "scitex-decorators>=0.1.12",
     "scitex-sh>=0.2.0",
     "scitex-template>=0.7.8",
+    # Keeper approval page mounted at /security/keeper/: 0.10.0 added the
+    # one-tap review and SCITEX_SECURITY_KEEPER_REVIEW_RELAY; 0.10.1 fixes
+    # serve-proxy leaving its key file in /tmp.
+    "scitex-security>=0.10.1",
     # 0.16.1 is the first release where `audit_all_for_package`
     # honours the HYPHENATED rule-id format that tests/develop/
     # test_audit.py uses (`[PA-307 …]` <- skip_rules=("PA-307",)).

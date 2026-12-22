@@ -245,4 +245,15 @@ SCITEX_HUB_PUBLISHED_PAPERS = (
 ).strip()
 
 
+# ---------------------------------------
+# Keeper console (scitex-security, /security/keeper/)
+# ---------------------------------------
+# Read under the PACKAGE's name; parsing and the reasons: _keeper_console.py.
+from ._keeper_console import keeper_review_relay as _keeper_review_relay  # noqa: E402
+
+SCITEX_SECURITY_KEEPER_REVIEW_RELAY = _keeper_review_relay(
+    os.getenv("SCITEX_SECURITY_KEEPER_REVIEW_RELAY")
+)
+
+
 # EOF
