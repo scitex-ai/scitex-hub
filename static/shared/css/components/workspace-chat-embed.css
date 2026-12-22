@@ -61,9 +61,14 @@ body.stx-embed #pane-chat .stx-shell-ai-new-chat {
   font-size: 13px !important;
 }
 
-body.stx-embed #pane-chat .stx-shell-ai-session-item {
+body.stx-embed #pane-chat .stx-shell-ai-session-item,
+body.stx-embed #pane-chat .stx-shell-ai-capabilities-tab {
   font-size: 12px !important;
   padding: 2px 8px !important;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-capabilities {
+  padding: 8px 12px;
 }
 
 body.stx-embed #pane-chat .stx-shell-ai-session-close {

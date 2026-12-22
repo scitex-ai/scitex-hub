@@ -1,7 +1,12 @@
 {% load i18n %}
-{% if capability_actions or capability_apps %}
+{% if capability_actions or capability_apps or capabilities_tab %}
     <section class="page-capabilities" data-page-capabilities aria-label="{% trans 'What can I do here?' %}">
         <h2 class="page-capabilities-title">{% trans "What can I do here?" %}</h2>
+        {% if capabilities_tab and not capability_actions %}
+            {# The pane's tab is always there; it never invents an action. #}
+            <p class="page-capabilities-empty" data-page-capabilities-empty>{% trans "Nothing on this page can be asked of the AI yet." %}</p>
+        {% endif %}
+        {% if capability_actions or capability_apps %}
         <ul class="page-capabilities-list">
             {% for item in capability_actions %}
                 <li>
@@ -23,5 +28,6 @@
                 </li>
             {% endfor %}
         </ul>
+        {% endif %}
     </section>
 {% endif %}

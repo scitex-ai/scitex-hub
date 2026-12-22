@@ -38,8 +38,9 @@
   color: var(--text-primary, #f0f6fc) !important;
 }
 
-/* ── Tab items (session chips / terminal tabs) ── */
+/* ── Tab items (session chips / terminal tabs / "What can I do here?") ── */
 #pane-chat .stx-shell-ai-session-item,
+#pane-chat .stx-shell-ai-capabilities-tab,
 #pane-console .stx-shell-ai-console-tab-item {
   font-size: 14px !important;
   padding: 6px 14px !important;
@@ -53,16 +54,33 @@
 }
 
 #pane-chat .stx-shell-ai-session-item:not(.active):hover,
+#pane-chat .stx-shell-ai-capabilities-tab:not(.active):hover,
 #pane-console .stx-shell-ai-console-tab-item:not(.active):hover {
   background: rgba(177, 186, 196, 0.06) !important;
 }
 
 /* ── Active tab ── */
 #pane-chat .stx-shell-ai-session-item.active,
+#pane-chat .stx-shell-ai-capabilities-tab.active,
 #pane-console .stx-shell-ai-console-tab-item.active {
   background: rgba(56, 139, 253, 0.12) !important;
   border-color: rgba(56, 139, 253, 0.4) !important;
   color: var(--text-primary, #f0f6fc) !important;
+}
+
+/* While the list is shown, its tab is the active one, not the conversation's. */
+#pane-chat
+  .stx-shell-ai-sessions-bar.capabilities-open
+  .stx-shell-ai-session-item.active {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--text-muted, #8b949e) !important;
+}
+
+/* The fixed tab never shrinks away and has no close button. */
+#pane-chat .stx-shell-ai-capabilities-tab {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ── Multi-select state (Ctrl+Click) ── */
