@@ -261,6 +261,17 @@ LOGGING = {
             "level": "DEBUG",
             "propagate": False,
         },
+        # The AI pane (and the rest of llm_app). Under root alone its
+        # warnings reached no stream: root's handlers start at ERROR, so a
+        # provider refusing a request ("assistant provider ... answered 413
+        # ...", transport._provider_error) was logged nowhere (dev,
+        # 2026-12-22). WARNING and up go to the container log; errors keep
+        # root's errors.log and the rail.
+        "apps.infra.llm_app": {
+            "handlers": ["console", "error_file", "error_store"],
+            "level": "WARNING",
+            "propagate": False,
+        },
     },
     # Root catches every logger nobody enumerated -- e.g. apps.infra.spend_app,
     # which propagates. It is on the rail now that the rail groups instead of
