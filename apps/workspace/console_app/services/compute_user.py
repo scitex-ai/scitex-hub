@@ -127,28 +127,38 @@ def is_within(path: str, root: Path) -> bool:
         return False
 
 
-def foreign_user_data_binds(script: str, uid: int) -> list[str]:
-    """Bind sources under the shared users root that are not this uid's home."""
+def foreign_user_data_binds(
+    script: str,
+    uid: int,
+    username: str = "",
+    data_root: Path | None = None,
+) -> list[str]:
+    """Bind sources that are another user's: under the compute homes root but
+    not this uid's home, or under the Hub's users root (*data_root*) but not
+    *username*'s own folder there."""
     home = compute_home(uid)
-    return [
-        src
-        for src in instance_bind_sources(script)
-        if is_within(src, COMPUTE_HOME_ROOT) and not is_within(src, home)
-    ]
+    own = data_root / username if data_root is not None and username else None
+
+    def foreign(src: str) -> bool:
+        if is_within(src, COMPUTE_HOME_ROOT) and not is_within(src, home):
+            return True
+        if data_root is None or not is_within(src, data_root):
+            return False
+        return own is None or not is_within(src, own)
+
+    return [src for src in instance_bind_sources(script) if foreign(src)]
 
 
 def wrap_script_with_scratch(script: str, scratch_dir: Path) -> str:
     """Create the per-job scratch before the instance starts; remove it on exit."""
     q = shlex.quote(str(scratch_dir))
-    setup = (
-        f"mkdir -m 700 {q}\n"
-        f"trap 'rm -rf -- {q}' EXIT\n"
-        f"trap 'exit 143' TERM INT\n"
-    )
+    setup = f"mkdir -m 700 {q}\ntrap 'rm -rf -- {q}' EXIT\ntrap 'exit 143' TERM INT\n"
     return script.replace("set -e\n", "set -e\n" + setup, 1)
 
 
-def wrap_script_with_dirs(script: str, dirs: list[Path], home: Path | None = None) -> str:
+def wrap_script_with_dirs(
+    script: str, dirs: list[Path], home: Path | None = None
+) -> str:
     """Point HOME at the private compute home and create the user's own bind
     sources (as the job's uid) before the instance starts.
 
@@ -183,13 +193,13 @@ def provision_commands(
     node_script = (
         "set -e; "
         f"u=$(getent passwd {uid} | cut -d: -f1,5); "
-        f"if [ -n \"$u\" ] && [ \"$u\" != {expected} ]; "
-        f"then echo \"uid {uid} is taken: $u\" >&2; exit 3; fi; "
+        f'if [ -n "$u" ] && [ "$u" != {expected} ]; '
+        f'then echo "uid {uid} is taken: $u" >&2; exit 3; fi; '
         f"g=$(getent group {gid} | cut -d: -f1); "
-        f"if [ -n \"$g\" ] && [ \"$g\" != {name} ]; "
-        f"then echo \"gid {gid} is taken: $g\" >&2; exit 3; fi; "
-        f"[ -n \"$g\" ] || sudo groupadd --system -g {gid} {name}; "
-        f"[ -n \"$u\" ] || sudo useradd --system -u {uid} -g {gid} -M "
+        f'if [ -n "$g" ] && [ "$g" != {name} ]; '
+        f'then echo "gid {gid} is taken: $g" >&2; exit 3; fi; '
+        f'[ -n "$g" ] || sudo groupadd --system -g {gid} {name}; '
+        f'[ -n "$u" ] || sudo useradd --system -u {uid} -g {gid} -M '
         f"-d /nonexistent -s /usr/sbin/nologin -c {shlex.quote(comment)} {name}; "
         f"sudo passwd -l {name} >/dev/null"
     )

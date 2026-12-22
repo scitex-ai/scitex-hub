@@ -209,31 +209,13 @@ class Allocation:
 
             # 1. Generate instance start script
             from apps.workspace.console_app.views.terminal._command_builder import (
-                build_instance_start_script_cmd,
                 build_sbatch_cmd,
             )
 
-            from ._alloc_identity import adopt_compute_identity, foreign_bind_error
+            from ._alloc_identity import adopt_compute_identity, instance_script
 
             adopt_compute_identity(self)
-            script_content = build_instance_start_script_cmd(
-                container_path=self.container_path,
-                username=self.username,
-                host_user_dir=self.host_user_dir,
-                host_project_dir=self.host_project_dir,
-                project_slug=self.project_slug,
-                instance_name=self.instance_name,
-                scratch_dir=self.scratch_dir,
-            )
-            bind_error = foreign_bind_error(self, script_content)
-            if bind_error:
-                raise RuntimeError(bind_error)
-            if self.uid is not None:
-                from ..compute_user import wrap_script_with_dirs
-
-                script_content = wrap_script_with_dirs(
-                    script_content, [self.host_project_dir], home=self.host_user_dir
-                )
+            script_content = instance_script(self)
 
             # 2. Write script to shared volume (accessible by both Docker and host)
             # Docker writes here; sbatch reads from here (Docker path).
