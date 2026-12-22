@@ -193,15 +193,21 @@ def _sent_question(action, arguments: object) -> tuple[str, dict]:
 def _what_is_exposed(action, arguments: object) -> str:
     """The values of an exposing step's required arguments, as they are sent.
 
-    In the order its declaration lists them, one per line: the user decides
-    about one piece (SERI: issue, title, version), not about "publishing". The
-    app must refuse values that do not name exactly one.
+    In the order its declaration lists them, one per line and after the
+    field's label when it has one (``title`` of the JSON Schema): the user
+    decides about one piece (SERI: issue, title, version), not about
+    "publishing". The app must refuse values that do not name exactly one.
     """
     if not getattr(action, "exposing", False) or not isinstance(arguments, dict):
         return ""
-    required = (getattr(action, "parameters", None) or {}).get("required") or []
-    values = (" ".join(str(arguments.get(name, "")).split()) for name in required)
-    return "\n".join(value for value in values if value)
+    declared = getattr(action, "parameters", None) or {}
+    lines = []
+    for name in declared.get("required") or []:
+        value = " ".join(str(arguments.get(name, "")).split())
+        label = (declared.get("properties") or {}).get(name, {}).get("title") or ""
+        if value:
+            lines.append(f"{label}: {value}" if label else value)
+    return "\n".join(lines)
 
 
 def confirm_texts(

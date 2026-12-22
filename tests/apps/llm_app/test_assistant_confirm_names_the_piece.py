@@ -8,14 +8,20 @@ from apps.infra.llm_app.assistant.turn_texts import confirm_texts
 PIECE = {"version": "v1", "title": "熱海市  100% の\n経済構造", "issue": "2027-01"}
 
 
-def _action(verb="publish", exposing=True, required=("issue", "title", "version")):
+def _action(
+    verb="publish", exposing=True, required=("issue", "title", "version"), labels=()
+):
     return AssistantAction(
         name="articles_publish",
         app="SERI",
         title="記事を公開する",
         description="",
         run=lambda ctx, arguments: ActionResult({"ok": True}),
-        parameters={"type": "object", "properties": {}, "required": list(required)},
+        parameters={
+            "type": "object",
+            "properties": {name: {"title": label} for name, label in labels},
+            "required": list(required),
+        },
         exposing=exposing,
         destructive=not exposing,
         verb=verb,
@@ -29,6 +35,19 @@ def test_the_card_shows_the_piece_in_the_declared_order():
     question = confirm_texts(action, action.title, "en", PIECE)["question"]
     # Assert
     assert question.splitlines()[1:] == ["2027-01", "熱海市 100% の 経済構造", "v1"]
+
+
+def test_a_declared_label_stands_before_its_value():
+    # Arrange
+    action = _action(labels=(("issue", "号"), ("version", "版")))
+    # Act
+    question = confirm_texts(action, action.title, "en", PIECE)["question"]
+    # Assert
+    assert question.splitlines()[1:] == [
+        "号: 2027-01",
+        "熱海市 100% の 経済構造",
+        "版: v1",
+    ]
 
 
 @pytest.mark.parametrize(
