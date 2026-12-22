@@ -229,6 +229,10 @@ def test_enrolment_page_itself_is_reachable(client, django_user_model):
 
     # Assert
     assert response.status_code == 200
+    assert b"one-time-code" in response.content
+    assert b"<details>" in response.content
+    assert b"data:image" in response.content
+    assert b"SciTeX Hub" in response.content
 
 
 @pytest.mark.django_db
@@ -577,3 +581,30 @@ def test_a_page_load_is_still_sent_to_enrolment(client, django_user_model):
         302,
         reverse("mfa_activate_totp"),
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("at_qr", [False, True])
+def test_staff_can_exit_setup_before_or_after_password(
+    client, django_user_model, at_qr
+):
+    _make_user(django_user_model, "mfa-staff-exit", staff=True)
+    _sign_in(client, "mfa-staff-exit")
+    if at_qr:
+        _reauthenticate_with_password(client)
+    page = client.get(reverse("mfa_activate_totp"), follow=True)
+    assert page.status_code == 200
+    markup = page.content.decode()
+    signout = reverse("auth_app:logout")
+    assert f'<form method="post" action="{signout}">' in markup
+    assert (
+        "csrfmiddlewaretoken"
+        in markup.split(f'action="{signout}">')[1].split("</form>")[0]
+    )
+    if not at_qr:
+        assert "1 of 3" in markup or "1 / 3" in markup
+    response = client.post(signout)
+    assert response.status_code == 302
+    assert response["Location"] == "/"
+    assert "_auth_user_id" not in client.session
+    assert SECRET_SESSION_KEY not in client.session

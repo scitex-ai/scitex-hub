@@ -1,0 +1,28 @@
+{% extends "mfa/totp/base.html" %}
+{% load i18n %}
+{% block content %}
+{% get_current_language as lang %}
+{% if lang == "ja" %}
+<h1>認証アプリの登録</h1>
+<ol><li>スマートフォンの認証アプリでアカウントを追加し、下のQRコードを読み取ります。</li>
+<li>アプリでこのアカウントの最新のコードを確認し、下に入力します。メールの確認リンクとは別です。</li></ol>
+{% else %}
+<h1>Set up your authenticator app</h1>
+<ol><li>Add an account in your authenticator app and scan the QR code below.</li>
+<li>Enter the current code from that app. The email confirmation link is a separate step.</li></ol>
+{% endif %}
+{% if form.errors %}
+<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}
+{% if lang == "ja" %}この画面を開き直した場合は、新しいQRコードを読み取ってください。{% else %}If you reopened this page, scan the new QR code before trying again.{% endif %}</div>
+{% endif %}
+<form method="post" action="{% url 'mfa_activate_totp' %}">
+{% csrf_token %}
+<img src="{{ totp_svg_data_uri }}" width="210" alt="{% translate 'Authenticator app QR code' %}">
+<details><summary>{% if lang == "ja" %}読み取れない場合は手動で登録{% else %}Enter a setup key manually{% endif %}</summary>
+<code dir="ltr">{{ form.secret }}</code></details>
+<small>{% if lang == "ja" %}QRコード、登録キー、認証コードを他人に送らないでください。{% else %}Keep the QR code, setup key and authenticator codes private.{% endif %}</small>
+<label for="{{ form.code.id_for_label }}">{% if lang == "ja" %}認証アプリのコード{% else %}Authenticator code{% endif %}</label>
+<input id="{{ form.code.id_for_label }}" name="{{ form.code.html_name }}" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+<button type="submit">{% if lang == "ja" %}登録する{% else %}Activate authenticator{% endif %}</button>
+</form>
+{% endblock %}

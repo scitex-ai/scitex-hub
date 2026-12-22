@@ -280,6 +280,7 @@
                             <button id="downloadBtn" class="btn btn-primary" disabled>Download</button>
                             <button id="resetBtn" class="btn">Reset</button>
                         </div>
+                    {% include "tools/scitex_cv_recipe.html" with operation="resize" %}
                         <div id="statusMessage"></div>
                     </div>
                 </div>
@@ -387,7 +388,7 @@
     const width = parseInt(document.getElementById('widthInput').value);
     const height = parseInt(document.getElementById('heightInput').value);
 
-    if (width <= 0 || height <= 0) return;
+    if (![width, height].every(n => Number.isSafeInteger(n) && n > 0)) return;
 
     canvas.width = width;
     canvas.height = height;
@@ -397,6 +398,9 @@
 
     previewPlaceholder.style.display = 'none';
     canvas.style.display = 'block';
+    document.getElementById('cv-transform').textContent =
+      `result = cv.resize(image, size=(${canvas.width}, ${canvas.height}))`;
+    document.getElementById('cv-recipe').hidden = false;
     downloadBtn.disabled = false;
 
     showStatus(`Preview: ${width}×${height}px`, 'info');
@@ -425,6 +429,7 @@
     controls.style.display = 'none';
     canvas.style.display = 'none';
     previewPlaceholder.style.display = 'flex';
+    document.getElementById('cv-recipe').hidden = true;
     downloadBtn.disabled = true;
     statusMessage.innerHTML = '';
   });

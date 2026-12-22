@@ -13296,3 +13296,7 @@ msgstr "このターミナルは %(running)s で動いています。このプ�
 #, python-format
 msgid "This terminal runs on %(running)s."
 msgstr "このターミナルは %(running)s で動いています。"
+
+#: templates/tools/scitex_cv_recipe.html
+msgid "Use the last preview settings on a local file. The original stays unchanged."
+msgstr "直前のプレビュー設定を手元のファイルに適用します。元の画像は変更しません。"

@@ -330,6 +330,7 @@
                         <button id="downloadBtn" class="btn-small" style="flex: 1;" disabled>Download</button>
                         <button id="downloadAllBtn" class="btn-small" style="flex: 1;" disabled>Download All</button>
                     </div>
+                    {% include "tools/scitex_cv_recipe.html" with operation="crop" %}
                 </div>
             </div>
             <div class="preview-panel">
@@ -577,6 +578,14 @@
     });
 
     cropOverlay.style.display = 'none';
+    document.getElementById('cv-transform').textContent =
+      `x, y, width, height = ${x}, ${y}, ${w}, ${h}
+if x < 0 or y < 0 or x + width > image.shape[1] or y + height > image.shape[0]:
+    raise ValueError("Crop must fit inside the image")
+result = cv.crop(image, x, y, width, height)`;
+    document.getElementById('cv-recipe').hidden = !originalImages.every(
+      item => x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= item.img.width && y + h <= item.img.height
+    );
     downloadBtn.disabled = false;
     downloadAllBtn.disabled = false;
 
@@ -640,6 +649,7 @@
     emptyState.style.display = 'block';
     cropOverlay.style.display = 'none';
     cropBtn.disabled = true;
+    document.getElementById('cv-recipe').hidden = true;
     downloadBtn.disabled = true;
     downloadAllBtn.disabled = true;
     selectAllBtn.disabled = true;

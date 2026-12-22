@@ -241,18 +241,10 @@ def dock_rows(path: str, user=None) -> tuple[list[DockItem], list[DockItem]]:
     return mark(favorites), mark(apps)
 
 
-_NO_DOCK_PATHS = ("/landing/",)
-
-
 def should_render_dock(request) -> bool:
     """The dock is for signed-in top-level documents only."""
     if is_embedded_request(request):
         return False  # no recursive Hub chrome inside a frame
-    if (
-        request is not None
-        and getattr(request, "path", "").rstrip("/") + "/" in _NO_DOCK_PATHS
-    ):
-        return False  # marketing page: no app access before sign-in
     user = getattr(request, "user", None)
     if not getattr(user, "is_authenticated", False):
         return False
