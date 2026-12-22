@@ -12301,6 +12301,23 @@ msgstr "この返事では、FigRecipe で図を作れていません。"
 msgid "Not done in this reply: SciTeX lint findings remain in %(files)s."
 msgstr "この返事では、SciTeX のリント指摘が残ったままです: %(files)s"
 
+#: apps/infra/public_app/templates/public_app/legal/privacy_policy.html
+msgid "A web search service (Brave Search), which receives the words of a search when you let the AI search the web"
+msgstr "ウェブ検索サービス（Brave Search）。AI にウェブ検索をさせると、検索の言葉がこのサービスに送られます"
+
+#: apps/infra/public_app/templates/public_app/legal/privacy_policy.html
+msgid "We show you the words of a web search and ask before they are sent, unless every file of your project is marked public. We do not store the search results."
+msgstr "検索の言葉は、送る前に画面に表示し、確認していただきます（プロジェクトのファイルをすべて「公開」にしている場合を除きます）。検索結果は保存しません。"
+
+#: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
+msgid "Use the results of a web search only for the work they were shown for. You may not store them in bulk, redistribute or sell them, or use them to train AI models. Keep a page you need as a source instead."
+msgstr "ウェブ検索の結果は、表示された作業のためにだけ使えます。結果をまとめて保存すること、第三者に再配布・販売すること、AI の学習に使うことはできません。必要なページは、出典として保存してください。"
+
+#: apps/infra/public_app/templates/public_app/legal/terms_of_use.html
+#, python-format
+msgid "Web search: %(fee)s of credit per successful search; failed searches are free. With your own Brave Search key there is no search fee."
+msgstr "ウェブ検索：成功した検索 1 回につき %(fee)s 分のクレジットを残高から差し引きます（失敗した検索には課金しません）。ご自身の Brave Search のキーを登録した場合、検索の料金はかかりません。"
+
 #: apps/infra/llm_app/assistant/web_operations.py
 msgid "Search the web"
 msgstr "ウェブを検索する"
