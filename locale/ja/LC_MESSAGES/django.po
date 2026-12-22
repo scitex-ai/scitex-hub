@@ -12440,7 +12440,6 @@ msgstr "研究費の申請書を作成する"
 msgid "Open this app"
 msgstr "このアプリを開く"
 
-<<<<<<< HEAD
 #: apps/infra/public_app/templates/public_app/legal/privacy_policy.html
 msgid "A web search service (Brave Search), which receives the words of a search when you let the AI search the web"
 msgstr "ウェブ検索サービス（Brave Search）。AI にウェブ検索をさせると、検索の言葉がこのサービスに送られます"
@@ -13297,8 +13296,7 @@ msgstr "このターミナルは %(running)s で動いています。このプ�
 #, python-format
 msgid "This terminal runs on %(running)s."
 msgstr "このターミナルは %(running)s で動いています。"
-=======
+
 #: templates/tools/scitex_cv_recipe.html
 msgid "Use the last preview settings on a local file. The original stays unchanged."
 msgstr "直前のプレビュー設定を手元のファイルに適用します。元の画像は変更しません。"
->>>>>>> 3f870bad8 (Export local scitex-cv scripts from still-image crop and resize previews)
