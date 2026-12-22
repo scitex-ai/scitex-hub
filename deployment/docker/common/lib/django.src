@@ -33,10 +33,10 @@ run_tenant_store_migrations() {
 
 collect_static_files() {
     if type run_timed &>/dev/null; then
-        run_timed "Collecting static files" python manage.py collectstatic --noinput
+        run_timed "Collecting static files" python manage.py collectstatic_if_changed
     else
         echo -e "📦 Collecting static files..."
-        python manage.py collectstatic --noinput
+        python manage.py collectstatic_if_changed
         echo -e "✅ Static files collected!"
     fi
 }
