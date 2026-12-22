@@ -381,7 +381,7 @@ def _start_msg(username: str) -> dict:
         "action": "env_start",
         "username": username,
         "project_slug": "p",
-        "container_path": "/nonexistent/image.sif",
+        "container_path": "/opt/scitex/singularity/current-sandbox",
         "user_data_dir": f"/nonexistent/{username}",
         "project_dir": f"/nonexistent/{username}/proj/p",
     }

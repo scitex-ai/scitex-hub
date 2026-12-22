@@ -98,19 +98,15 @@ ALLOCATION_IMAGE_TAG = "scitex.image"
 
 
 def current_allocation_image() -> str:
-    """The image an allocation started now runs, as the Hub sees it.
+    """The shared image as the Hub sees it, resolved, so a later move of the
+    link (``current-sandbox``) does not change what is recorded.
 
-    The instance is started from the shared image, never a profile override
-    or a kept older version: ``environment.start`` and ``broker_spawn`` pass
-    ``SLURM_CONTAINER_PATH``, the compute nodes' side of
-    ``SINGULARITY_IMAGE_PATH`` (``current-sandbox``). This is the latter,
-    resolved, so a later move of the link does not change it.
+    What an allocation records when it was not told its image
+    (``Allocation.image_path``, from ``workspace_image.admit``).
     """
-    from apps.infra.project_app.services.agent_environment import (
-        configured_image_path,
-    )
+    from apps.infra.project_app.services.agent_environment import shared_image
 
-    return str(configured_image_path().resolve())
+    return str(shared_image())
 
 
 def recorded_allocation_image(job_id: str) -> Optional[str]:

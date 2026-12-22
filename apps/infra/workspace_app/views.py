@@ -161,6 +161,8 @@ def workspace_status_api(request):
     }
     if "idle_seconds" in env:
         body["idle_seconds"] = env["idle_seconds"]
+    if env.get("image_id"):
+        body["image_id"] = env["image_id"]
     if env.get("failed"):
         body["failed"] = True
     if "message" in env:

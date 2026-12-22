@@ -56,6 +56,46 @@ def _rename(request, project, new_name):
     return None
 
 
+def _update_environment(request, project) -> None:
+    """Switch the project's image version (Settings, Environment)."""
+    from apps.infra.project_app.services import agent_environment
+    from apps.infra.project_app.services.file_changes import project_root
+
+    version = request.POST.get("image_version", "")
+    if not version:  # the shared image of a project without a version: as it was
+        messages.info(request, _("The image version was not changed."))
+        return
+    try:
+        agent_environment.choose_image_version(project_root(project) or "", version)
+    except agent_environment.ImageVersionRefused as exc:
+        messages.error(request, str(exc))
+        return
+    messages.success(
+        request, _("This project now runs on %(id)s.") % {"id": version}
+    )
+
+
+def _environment_context(project) -> dict:
+    """The Environment section: the kept versions and what the project runs on."""
+    from apps.infra.project_app.services import agent_environment
+    from apps.infra.project_app.services.file_changes import project_root
+    from apps.workspace.console_app.services.user_workspace import (
+        WorkspaceUnavailable,
+    )
+
+    root = project_root(project)
+    versions = agent_environment.version_choices(root)
+    try:
+        shown = agent_environment.image_label(agent_environment.project_image(root))
+    except WorkspaceUnavailable as exc:
+        shown = exc.reason
+    return {
+        "image_versions": versions,
+        "image_selected": any(v["selected"] for v in versions),
+        "image_shown": shown,
+    }
+
+
 @login_required
 def project_settings(request, username, slug):
     """GitHub-style repository settings page"""
@@ -119,6 +159,9 @@ def project_settings(request, username, slug):
                     request,
                     f"Repository visibility updated to {new_visibility}",
                 )
+
+        elif action == "update_environment":
+            _update_environment(request, project)
 
         elif action == "add_collaborator":
             # Send invitation to collaborator
@@ -287,6 +330,7 @@ def project_settings(request, username, slug):
         "guest_days_default": DEFAULT_ACCESS_DAYS,
         "guest_days_min": MIN_ACCESS_DAYS,
         "guest_days_max": MAX_ACCESS_DAYS,
+        **_environment_context(project),
     }
     return render(request, "project_app/projects/settings.html", context)
 

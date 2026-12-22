@@ -20,6 +20,7 @@ from pathlib import Path
 
 from apps.workspace.console_app.views.terminal.config import SLURM_TIME_LIMIT_SECONDS
 
+from ..workspace_image import ImageRefused, admit
 from . import _retiring
 from ._alloc_cooldown import _get_cooldown, _hard_fail_info
 from ._handler_utils import send_state
@@ -156,6 +157,7 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
     alloc, error = ensure_allocation(broker, msg, client)
     if error is not None:
         return error
+    alloc.attached_at = time.time()  # in use before its shell is registered
 
     # 3. Spawn shell inside allocation. Resolve broker-visible project_dir so
     # BasePTY chdirs to the project root before fork (falls back to HOME → /tmp
@@ -294,14 +296,20 @@ def ensure_allocation(broker, msg: dict, client, on_wait=None):
                 "error": f"{last_reason} (retrying in {wait}s)",
             }
 
+    try:
+        image = admit(username, msg.get("container_path", ""))
+    except ImageRefused as exc:
+        return None, {"status": "error", "error": str(exc)}
+
     alloc = Allocation(
         username=username,
         project_slug=project_slug,
-        container_path=msg["container_path"],
+        container_path=image.node,
         host_user_dir=Path(msg["user_data_dir"]),
         host_project_dir=Path(msg["project_dir"]),
         time_limit_seconds=SLURM_TIME_LIMIT_SECONDS,
     )
+    alloc.image_path = image.hub
     alloc.state = AllocationState.STARTING
     with broker.lock:
         racing_id = broker.alloc_index.get(alloc_key)
@@ -384,13 +392,22 @@ def ensure_allocation(broker, msg: dict, client, on_wait=None):
     return alloc, None
 
 
-def handle_stop_allocation(broker, msg: dict) -> dict:
-    """Stop a shared allocation and all its shells."""
+def handle_stop_allocation(
+    broker, msg: dict, *, reason: str = "user", unless_terminal: bool = False
+) -> dict:
+    """Stop a shared allocation and all its shells, recording *reason*.
+
+    ``unless_terminal``: answer ``busy`` and stop nothing when a terminal of
+    the user is open, checked under the lock that takes the allocation away."""
     username = msg.get("username", "")
     alloc_key = (username,)  # matches per-user key in handle_spawn_shared
 
     closed = []
     with broker.lock:
+        if unless_terminal and any(
+            s.username == username for s in broker.shells.values()
+        ):
+            return {"status": "busy"}
         alloc_id = broker.alloc_index.pop(alloc_key, None)
         alloc = broker.allocations.pop(alloc_id, None) if alloc_id else None
         if alloc:
@@ -413,7 +430,7 @@ def handle_stop_allocation(broker, msg: dict) -> dict:
         # Record the reason BEFORE stopping: alloc.stop() closes a still-open
         # row as a plain completion. A reason written earlier (the idle
         # reaper's) is kept, because only open rows change.
-        _close_terminal_workloads(username, reason="user")
+        _close_terminal_workloads(username, reason=reason)
         # Retire the job now (a start meanwhile waits for it) and cancel it in
         # the background: on a slow controller each scancel takes up to 10 s,
         # and Stop/Delete answer the page, which gives up after 15 s.

@@ -60,7 +60,7 @@ def _spawn_msg(username: str, **extra) -> dict:
         "username": username,
         "user_data_dir": "/nonexistent/user",
         "project_dir": "/nonexistent/user/proj/p",
-        "container_path": "/nonexistent/base.sif",
+        "container_path": "/opt/scitex/singularity/current-sandbox",
         "project_slug": "p",
         "screen_session": "scitex-0",
         "provider": "",

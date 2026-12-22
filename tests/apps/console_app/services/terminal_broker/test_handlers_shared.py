@@ -98,7 +98,7 @@ class TestAllocationKeyPerUser:
         msg1 = {
             "username": "alice",
             "project_slug": "proj-a",
-            "container_path": "/opt/container.sif",
+            "container_path": "/opt/scitex/singularity/current-sandbox",
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/proj-a",
             "screen_session": "scitex-0",
@@ -115,7 +115,7 @@ class TestAllocationKeyPerUser:
         msg2 = {
             "username": "alice",
             "project_slug": "proj-b",
-            "container_path": "/opt/container.sif",
+            "container_path": "/opt/scitex/singularity/current-sandbox",
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/proj-b",
             "screen_session": "scitex-1",
@@ -155,7 +155,7 @@ class TestShellReattachment:
         msg = {
             "username": "alice",
             "project_slug": "myproj",
-            "container_path": "/opt/container.sif",
+            "container_path": "/opt/scitex/singularity/current-sandbox",
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/myproj",
             "screen_session": "scitex-0",
@@ -184,7 +184,7 @@ class TestShellReattachment:
         msg = {
             "username": "alice",
             "project_slug": "new-proj",
-            "container_path": "/opt/container.sif",
+            "container_path": "/opt/scitex/singularity/current-sandbox",
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/new-proj",
             "screen_session": "scitex-0",
@@ -291,7 +291,7 @@ class TestAllocationCooldown:
         msg = {
             "username": "alice",
             "project_slug": "myproj",
-            "container_path": "/opt/container.sif",
+            "container_path": "/opt/scitex/singularity/current-sandbox",
             "user_data_dir": "/data/alice",
             "project_dir": "/data/alice/proj/myproj",
             "screen_session": "scitex-0",

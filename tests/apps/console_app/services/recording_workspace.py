@@ -21,7 +21,10 @@ STARTING = {"state": "starting"}
 class Workspace:
     """A SciTeX Workspace answering *states* in order, then the last one."""
 
-    def __init__(self, states, *, recorded="", jobs=(JOB,), events=None):
+    def __init__(
+        self, states, *, recorded="", jobs=(JOB,), events=None, busy="terminal",
+        restarts_on="",
+    ):  # fmt: skip
         self.states = list(states)
         self.events = events if events is not None else []
         self.recorded, self.jobs, self.now = recorded, list(jobs), 0.0
@@ -29,6 +32,9 @@ class Workspace:
         self.accounts, self.started = [], []
         #: ``start`` replaced: e.g. the real ``user_workspace._start``.
         self.start_with = None
+        #: Why it may not be restarted ("": unused), and the image recorded
+        #: by a restart.
+        self.busy, self.restarts_on = busy, restarts_on
 
     def status(self, user):
         self.accounts.append(user.username)
@@ -38,15 +44,22 @@ class Workspace:
         self.events.append("start")
         self.started.append(user.username)
 
+    def restart(self, user, project):
+        if not self.busy:
+            self.events.append("restart")
+            self.recorded = self.restarts_on
+        return self.busy
+
     def sleep(self, seconds):
         self.now += seconds
 
     def parts(self) -> uw.Parts:
-        """These parts; the image a start would run is the real answer
-        (``current_allocation_image``: where ``current-sandbox`` points)."""
+        """These parts; whether an image can be started is the real answer
+        (``workspace_image.node_path``)."""
         return uw.Parts(
             status=self.status,
             start=self.start_with or self.start,
+            restart=self.restart,
             find_jobs=lambda username: list(self.jobs),
             recorded_image=lambda job_id: self.recorded or None,
             sleep=self.sleep,

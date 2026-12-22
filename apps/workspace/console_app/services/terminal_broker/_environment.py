@@ -6,6 +6,9 @@ compute uid). The Workspace page manages it without a terminal open:
 
 * ``env_status``  -- ``stopped`` / ``starting`` / ``running`` (+ idle clock);
 * ``env_start``   -- start (or resume) it in the background and answer at once;
+* ``env_restart`` -- the same start on another image: stops the running one
+                     first, only when it is not in use, else ``state: busy``
+                     with ``busy`` saying why;
 * ``env_stop``    -- stop it: the job is cancelled, nothing keeps billing, the
                      files stay (resume starts a fresh one);
 * ``env_delete``  -- stop it and also cancel any job of this user the broker
@@ -32,6 +35,11 @@ logger = logging.getLogger(__name__)
 #: username -> {"since": float, "error": str} for background starts.
 _starts: dict[str, dict] = {}
 _starts_lock = threading.Lock()
+
+#: A Workspace started, attached to or running a tool within this time is in
+#: use. A run in progress is stamped at least every 20 s
+#: (``workspace_activity.heartbeat_seconds``), so two stamps may be lost.
+UNUSED_SECONDS = 60.0
 
 
 def _alloc_for(broker, username: str):
@@ -73,6 +81,7 @@ def handle_env_status(broker, msg: dict) -> dict:
             state="running",
             started_at=alloc.started_at,
             idle_seconds=int(max(0.0, time.time() - last)),
+            job_id=alloc.job_id or "",
         )
     elif (alloc is not None and alloc.state == AllocationState.STARTING) or (
         start and not start.get("error") and not start.get("done")
@@ -157,6 +166,69 @@ def handle_env_start(broker, msg: dict) -> dict:
     return {"status": "ok", "state": "starting"}
 
 
+def _in_use(broker, username: str, alloc) -> str:
+    """Why *alloc* may not be stopped for another image, or ``""``.
+
+    ``starting``; ``terminal``: any terminal of the user, also one whose page
+    is closed (its processes still run); ``run``: started, attached to or used
+    by a run of the Hub within :data:`UNUSED_SECONDS`; ``job``: a compute job
+    of the user is queued or running.
+    """
+    from apps.workspace.console_app.models import WorkloadSession
+
+    from ..workspace_activity import last_activity
+
+    if alloc.state != AllocationState.READY:
+        return "starting"
+    with broker.lock:
+        ptys = [*broker.shells.values(), *broker.sessions.values()]
+    if any(p.username == username for p in ptys):
+        return "terminal"
+    used = max(alloc.started_at or 0.0, alloc.attached_at, last_activity(username))
+    if time.time() - used < UNUSED_SECONDS:
+        return "run"
+    jobs = WorkloadSession.objects.filter(
+        user__username=username,
+        workload=WorkloadSession.WORKLOAD_JOB,
+        stopped_at__isnull=True,
+    )
+    return "job" if jobs.exists() else ""
+
+
+def handle_env_restart(broker, msg: dict) -> dict:
+    """Start the environment on the image of ``msg``, replacing an unused one.
+
+    The image is checked before anything stops. An environment in use
+    (:func:`_in_use`) is left alone: ``{"state": "busy", "busy": <why>}``.
+    """
+    from django.db import close_old_connections
+
+    from ..workspace_image import ImageRefused, admit
+    from ._handlers_shared import handle_stop_allocation
+
+    username = msg["username"]
+    alloc = _alloc_for(broker, username)
+    if alloc is None or not _shared_mode():
+        return handle_env_start(broker, msg)
+    close_old_connections()
+    try:
+        admit(username, msg.get("container_path", ""))
+        busy = _in_use(broker, username, alloc)
+        if not busy:
+            stopped = handle_stop_allocation(
+                broker, {"username": username}, reason="completed", unless_terminal=True
+            )
+            busy = "terminal" if stopped["status"] == "busy" else ""
+    except ImageRefused as exc:
+        return {"status": "error", "error": str(exc)}
+    finally:
+        close_old_connections()
+    if busy:
+        return {"status": "ok", "state": "busy", "busy": busy}
+    logger.info("Workspace of %s stopped to start on another image", username)
+    return handle_env_start(broker, msg)
+
+
 def _cancel_lost_jobs(username: str) -> int:
     """Cancel this user's terminal jobs the broker does not hold (squeue)."""
     from . import _retiring
@@ -194,6 +266,7 @@ def handle_env_delete(broker, msg: dict) -> dict:
 HANDLERS = {
     "env_status": handle_env_status,
     "env_start": handle_env_start,
+    "env_restart": handle_env_restart,
     "env_stop": handle_env_stop,
     "env_delete": handle_env_delete,
 }

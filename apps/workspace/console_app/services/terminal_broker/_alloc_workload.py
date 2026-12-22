@@ -22,7 +22,7 @@ def begin(alloc) -> SlurmTags:
     Raises if the user/project cannot be resolved or the row cannot be
     written, so the allocation never submits an unrecorded job. The row
     also records the image the instance starts on, resolved now
-    (``apptainer_runner.allocation_runs`` reads it), so a later move of
+    (``apptainer_runner.recorded_allocation_image``), so a later move of
     ``current-sandbox`` does not change what the job is known to run.
     """
     from ..apptainer_runner import ALLOCATION_IMAGE_TAG, current_allocation_image
@@ -33,7 +33,7 @@ def begin(alloc) -> SlurmTags:
         alloc.project_slug,
         extra_tags={
             "scitex.allocation": alloc.allocation_id,
-            ALLOCATION_IMAGE_TAG: current_allocation_image(),
+            ALLOCATION_IMAGE_TAG: alloc.image_path or current_allocation_image(),
         },
     )
     return tags

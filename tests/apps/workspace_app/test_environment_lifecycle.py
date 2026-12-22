@@ -418,7 +418,7 @@ def test_a_start_that_fails_in_the_broker_is_reported_without_detail(
         "env_start",
         alice.username,
         project_slug="p",
-        container_path="unused.sif",
+        container_path="/opt/scitex/singularity/current-sandbox",
         user_data_dir="unused",
         project_dir="unused/proj/p",
     )

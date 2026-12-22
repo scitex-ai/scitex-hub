@@ -12501,15 +12501,6 @@ msgstr "名前 %(slug)s は個人のアカウントが使っています。"
 
 #: apps/workspace/console_app/services/user_workspace.py
 #, python-format
-msgid ""
-"Choose %(current)s for this project in .scitex/agent/tools.yaml (container: "
-"version)."
-msgstr ""
-"このプロジェクトの .scitex/agent/tools.yaml（container: version）で "
-"%(current)s を選んでください。"
-
-#: apps/workspace/console_app/services/user_workspace.py
-#, python-format
 msgid "A SciTeX Workspace starts on %(current)s only; this project needs %(needed)s."
 msgstr ""
 "SciTeX Workspace（作業環境）は %(current)s でのみ起動します。このプロジェクト"
@@ -12596,13 +12587,6 @@ msgstr "まだ起動中の可能性があります。しばらくしてからも
 #, python-format
 msgid "%(id)s is no longer kept; choose another version."
 msgstr "%(id)s は保持されていません。別のバージョンを選んでください。"
-
-#: apps/infra/project_app/services/agent_environment.py
-msgid ""
-"It can be changed in the project's .scitex/agent/tools.yaml (container: "
-"version)."
-msgstr ""
-"プロジェクトの .scitex/agent/tools.yaml（container: version）で変更できます。"
 
 #: apps/workspace/my_projects_app/i18n_strings.py
 msgid "User dashboard: profile, projects, and current project workspace."
@@ -12824,3 +12808,99 @@ msgstr "%(org)s のお支払いは管理者だけが見られますが、管理�
 #, python-format
 msgid "Back to %(org)s"
 msgstr "%(org)s に戻る"
+
+# A project runs on its own image version (operator, 2026-12-22).
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "Choose %(current)s for this project in its Settings, under Environment."
+msgstr "このプロジェクトの設定の「実行環境」で %(current)s を選んでください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "a terminal is open in it"
+msgstr "ターミナルが開いています"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "a compute job is queued or running"
+msgstr "計算ジョブが待機中または実行中です"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "it is still starting"
+msgstr "まだ起動中です"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "it was started or ran a tool within the last minute"
+msgstr "1 分以内に起動またはツールの実行がありました"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "It is in use (%(why)s), so it was not restarted."
+msgstr "使用中のため（%(why)s）、再起動しませんでした。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "Try again in a minute: once unused, it restarts on %(needed)s."
+msgstr "1 分ほどしてからもう一度お試しください。使用中でなければ %(needed)s で再起動します。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "Stop it on the Workspace page, then run this again: it starts on %(needed)s."
+msgstr "Workspace ページで停止してから、もう一度実行してください。%(needed)s で起動します。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "an unrecorded image"
+msgstr "記録のないイメージ"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "Restarting SciTeX Workspace on %(needed)s (it ran %(ran)s)…"
+msgstr "SciTeX Workspace（作業環境）を %(needed)s で再起動中（これまでは %(ran)s）…"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "Restarting %(owner)s's SciTeX Workspace on %(needed)s (it ran %(ran)s)…"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）を %(needed)s で再起動中（これまでは %(ran)s）…"
+
+#: apps/infra/project_app/services/agent_environment.py
+msgid "Choose it in the project's Settings, under Environment."
+msgstr "プロジェクトの設定の「実行環境」で選べます。"
+
+#: apps/infra/project_app/services/agent_environment.py
+msgid "The project's .scitex/agent/tools.yaml cannot be written."
+msgstr "プロジェクトの .scitex/agent/tools.yaml に書き込めません。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "The image version was not changed."
+msgstr "イメージのバージョンは変更されていません。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "This project now runs on %(id)s."
+msgstr "このプロジェクトは %(id)s で動くようになりました。"
+
+#: apps/infra/workspace_app/templates/workspace_app/dashboard.html
+msgid "Apptainer image"
+msgstr "Apptainer イメージ"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
+msgid "Environment"
+msgstr "実行環境"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
+msgid "The Apptainer image this project's terminal and SciTeX tools run on. A project keeps its version until you change it here."
+msgstr "このプロジェクトのターミナルと SciTeX ツールが動く Apptainer イメージです。ここで変更するまで、プロジェクトのバージョンは変わりません。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
+msgid "Image version"
+msgstr "イメージのバージョン"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
+msgid "latest"
+msgstr "最新"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
+msgid "The change applies the next time your SciTeX Workspace starts on this project."
+msgstr "変更は、次にこのプロジェクトで SciTeX Workspace（作業環境）が起動したときに反映されます。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_environment.html
+msgid "This server lists no kept versions, so there is nothing to choose."
+msgstr "このサーバーには保持されているバージョンの一覧がないため、選べるものがありません。"

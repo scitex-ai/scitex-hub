@@ -181,6 +181,17 @@ def starting_label(owner: Optional[Owner] = None, caller=None) -> str:
     return _("Starting %(owner)s's SciTeX Workspace…") % {"owner": owner.name}
 
 
+def restarting_label(owner: Owner, caller, needed: str, ran: str) -> str:
+    """The step line shown while an unused Workspace changes its image."""
+    if owner.serves(caller):
+        text = _("Restarting SciTeX Workspace on %(needed)s (it ran %(ran)s)…")
+    else:
+        text = _(
+            "Restarting %(owner)s's SciTeX Workspace on %(needed)s (it ran %(ran)s)…"
+        )
+    return text % {"owner": owner.name, "needed": needed, "ran": ran}
+
+
 def ran_note(owner: Owner, caller, job_id: str) -> str:
     """Where a run ran, and for whom."""
     if owner.serves(caller):
