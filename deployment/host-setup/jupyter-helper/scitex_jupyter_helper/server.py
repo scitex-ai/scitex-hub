@@ -150,11 +150,15 @@ def serve(cfg: Config, socket_path: str) -> None:
     except FileNotFoundError:
         pass
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    srv.bind(unready)
+    # 0660 from the start: a member of the group connects by writing to it.
+    before = os.umask(0o117)
+    try:
+        srv.bind(unready)
+    finally:
+        os.umask(before)
     # Two layers: only the hub's group may connect (0660, group hub_gid), and
     # SO_PEERCRED then admits only hub_uid.
     os.chown(unready, -1, cfg.hub_gid)
-    os.chmod(unready, 0o660)
     srv.listen(16)
     os.replace(unready, socket_path)
     logger.info("listening on %s (hub uid %s)", socket_path, cfg.hub_uid)
