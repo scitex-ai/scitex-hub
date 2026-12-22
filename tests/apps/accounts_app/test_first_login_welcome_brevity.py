@@ -6,7 +6,7 @@ Operator onboarding review (2026-12-05, new account on prod): the welcome was
 far too wordy and showed an internal device name next to the storage size.
 Contract: a short headline, at most three very short points, ONE primary button
 (Create project), Import as a secondary link, storage as "<GB> GB <tier>
-storage" and the Getting-started checklist inside the same card.
+storage". Global chat handles short guidance on demand.
 """
 
 from __future__ import annotations
@@ -148,24 +148,10 @@ def test_the_welcome_names_no_storage_device():
     assert device is None
 
 
-def test_the_checklist_renders_inside_the_welcome_once():
-    # Arrange
+def test_legacy_progress_does_not_add_a_checklist_to_the_project_choice():
     _context, html = _render(_checklist())
-    # Act
-    count = html.count('id="first-run-checklist"')
-    # Assert
-    assert count == 1
-
-
-def test_the_checklist_follows_the_primary_button():
-    # Arrange
-    _context, html = _render(_checklist())
-    # Act
-    order = html.index("first-login-action--primary") < html.index(
-        'id="first-run-checklist"'
-    )
-    # Assert
-    assert order is True
+    assert "first-login-action--primary" in html
+    assert 'id="first-run-checklist"' not in html
 
 
 def _new_user(username):
@@ -179,27 +165,18 @@ def _new_user(username):
 
 
 class NewAccountHomeTest(TestCase):
-    """Home for a brand-new account: ONE onboarding surface, not two cards."""
+    """Home offers the project picker and the apps immediately."""
 
-    def test_home_shows_the_checklist_exactly_once(self):
-        # Arrange
+    def test_home_keeps_the_picker_without_onboarding_cards(self):
         self.client.force_login(_new_user("welcome-once"))
-        # Act
         html = self.client.get("/").content.decode()
-        # Assert
-        assert html.count('id="first-run-checklist"') == 1
-
-    def test_home_puts_the_checklist_inside_the_welcome(self):
-        # Arrange
-        self.client.force_login(_new_user("welcome-inside"))
-        # Act
-        html = self.client.get("/").content.decode()
-        # Assert
-        assert re.search(
-            r'data-first-login-welcome="true".*?first-login-checklist.*?id="first-run-checklist"',
-            html,
-            flags=re.S,
-        )
+        assert "data-first-login-welcome" not in html
+        assert "first-login-welcome.css" not in html
+        assert "Start with a project" not in html
+        assert "launcher-active-project" in html
+        assert 'id="launcher-grid"' in html
+        assert 'id="first-run-checklist"' not in html
+        assert "first-login-checklist" not in html
 
 
 @pytest.fixture(name="compiled_catalogs")

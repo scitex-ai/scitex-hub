@@ -237,14 +237,16 @@ class TestNewVerifiedUserOwnsNothingYet(TestCase):
         )
         assert user.profile.last_active_repository is None
 
-    def test_the_root_route_asks_instead_of_landing_them_in_a_project(self):
+    def test_root_shows_the_picker_without_a_project_prompt(self):
         user = self._verified_user("first-login-root")
         self.client.force_login(user)
 
         response = self.client.get("/")
 
         assert response.status_code == 200
-        assert b'data-first-login-welcome="true"' in response.content
+        assert b'data-first-login-welcome="true"' not in response.content
+        assert b'data-project-choice-pending' in response.content
+        assert b'launcher-active-project' in response.content
 
 
 # EOF

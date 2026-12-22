@@ -133,23 +133,6 @@
   color: var(--text-primary, #e6edf3);
 }
 
-/* The checklist sits inside the welcome: one surface, no second card. */
-.first-login-checklist {
-  margin-top: var(--spacing-md, 16px);
-  padding-top: var(--spacing-md, 16px);
-  border-top: 1px solid var(--border-default, #30363d);
-}
-
-.first-login-checklist .first-run-shell {
-  margin: 0;
-}
-
-.first-login-checklist .first-run {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 @media (max-width: 480px) {
   .first-login {
     padding: var(--spacing-md, 16px) 0;

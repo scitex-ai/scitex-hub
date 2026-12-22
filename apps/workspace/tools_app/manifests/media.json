@@ -2,7 +2,7 @@
   "$schema": "scitex-app-manifest",
   "$schema_version": "2.0.0",
   "name": "tools-media",
-  "label": "Media Tools",
+  "label": "Video and Audio",
   "app_name": "tools_app",
   "icon": "fas fa-photo-film",
   "description": "Video editing, GIF making and audio transcription.",

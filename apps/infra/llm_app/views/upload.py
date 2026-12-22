@@ -6,7 +6,11 @@ Returns the server-side paths so the AI agent can reference them.
 
 import json
 import logging
+import shutil
+from os import link
+from os.path import samestat
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -28,6 +32,41 @@ def _get_downloads_dir(user) -> Path:
     return downloads
 
 
+def _publish_download(staged: Path, original: Path) -> Path:
+    """Expose only complete files, without replacing a concurrent download."""
+    # The temporary directory is inside downloads, on the same filesystem.
+    dest = original
+    counter = 0
+    while True:
+        try:
+            link(staged, dest)
+            return dest
+        except FileExistsError:
+            counter += 1
+            dest = original.with_name(f"{original.stem}_{counter}{original.suffix}")
+
+
+def _publish_batch(files: list[tuple[Path, Path]]) -> list[str]:
+    """Link only fully staged batches. On failure undo our own links."""
+    published: list[tuple[Path, Path]] = []
+    try:
+        for staged, original in files:
+            dest = _publish_download(staged, original)
+            published.append((staged, dest))
+    except OSError:
+        for staged, dest in reversed(published):
+            try:
+                # A concurrent rename may have replaced this directory entry.
+                if samestat(staged.stat(), dest.lstat()):
+                    dest.unlink()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                logger.exception("Could not roll back a chat download")
+        raise
+    return [str(dest) for _, dest in published]
+
+
 @login_required
 @require_POST
 @storage_write
@@ -43,23 +82,15 @@ def api_upload_files(request):
         return JsonResponse({"error": "No files provided"}, status=400)
 
     downloads_dir = _get_downloads_dir(request.user)
-    saved_paths = []
-
-    for f in files:
-        dest = downloads_dir / f.name
-        # Avoid overwriting: append suffix if file exists
-        if dest.exists():
-            stem = dest.stem
-            suffix = dest.suffix
-            counter = 1
-            while dest.exists():
-                dest = downloads_dir / f"{stem}_{counter}{suffix}"
-                counter += 1
-
-        with open(dest, "wb") as out:
-            for chunk in f.chunks():
-                out.write(chunk)
-        saved_paths.append(str(dest))
+    with TemporaryDirectory(dir=downloads_dir, prefix=".upload-") as staging:
+        batch = []
+        for index, f in enumerate(files):
+            staged = Path(staging) / str(index)
+            with staged.open("xb") as out:
+                for chunk in f.chunks():
+                    out.write(chunk)
+            batch.append((staged, downloads_dir / f.name))
+        saved_paths = _publish_batch(batch)
 
     return JsonResponse({"paths": saved_paths})
 
@@ -85,7 +116,7 @@ def api_copy_project_files(request):
 
     downloads_dir = _get_downloads_dir(request.user)
     user_base = user_data_dir(request.user.username)
-    saved_paths = []
+    sources = []
 
     for rel_path in paths:
         # Resolve relative to user base (proj/ or downloads/)
@@ -96,7 +127,7 @@ def api_copy_project_files(request):
         # it is simultaneously the containment check AND the tenant-ownership
         # check. A prefix match here was a genuine cross-USER hole: user
         # "alice" string-prefix-matches sibling "alice2", and the sink below
-        # (shutil.copy2) lands the victim's file in the ATTACKER's downloads.
+        # could copy another user's file into the requester's downloads.
         #
         # BEHAVIOUR CHANGE (deliberate): the previous code silently
         # `continue`d past a rejected path. Silent fallbacks are forbidden in
@@ -112,23 +143,17 @@ def api_copy_project_files(request):
                 status=400,
             )
         if not src.is_file():
-            continue
+            return JsonResponse({"error": "Project file unavailable"}, status=400)
+        sources.append(src)
 
-        dest = downloads_dir / src.name
-        if dest.exists():
-            stem = dest.stem
-            suffix = dest.suffix
-            counter = 1
-            while dest.exists():
-                dest = downloads_dir / f"{stem}_{counter}{suffix}"
-                counter += 1
-
-        import shutil
-
-        shutil.copy2(src, dest)
-        saved_paths.append(str(dest))
-
-    if not saved_paths:
-        return JsonResponse({"error": "No valid files found"}, status=400)
+    with TemporaryDirectory(dir=downloads_dir, prefix=".copy-") as staging:
+        batch = []
+        for index, src in enumerate(sources):
+            staged = Path(staging) / str(index)
+            with src.open("rb") as source, staged.open("xb") as out:
+                shutil.copyfileobj(source, out)
+            shutil.copystat(src, staged)
+            batch.append((staged, downloads_dir / src.name))
+        saved_paths = _publish_batch(batch)
 
     return JsonResponse({"paths": saved_paths})

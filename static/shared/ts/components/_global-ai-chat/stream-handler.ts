@@ -29,6 +29,7 @@ import { showUnavailable } from "./unavailable-note";
 import {
   asContextUsage,
   type ContextUsage,
+  showContextText,
   showContextUsage,
 } from "./context-usage";
 import {
@@ -237,7 +238,7 @@ export async function processStream(
         const resultUrl = event.url;
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
           finalizeTextSegment();
-          appendOpenLink(msgEl, resultUrl, String(event.name));
+          appendOpenLink(msgEl, resultUrl, String(event.title || event.name));
         }
         // A finished app operation: let the app page beside the pane refresh.
         if (event.status === "ok" && typeof event.operation === "string") {
@@ -280,6 +281,9 @@ export async function processStream(
         // How much context the turn uses, measured by the server.
         contextUsage = asContextUsage(event) ?? contextUsage;
         if (contextUsage) showContextUsage(contextUsage);
+      } else if (event.type === "context_text") {
+        // The text itself, for the user to read; kept in this page only.
+        showContextText(event.sections);
       } else if (event.type === "context") {
         contextUser = event.username as string;
         contextSlug = event.slug as string;

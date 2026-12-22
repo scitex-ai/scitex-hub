@@ -29,6 +29,6 @@ APP_STRINGS = (
     gettext_noop(
         "Repository concatenation, QR codes, element inspector and plot tester."
     ),
-    pgettext_noop("app name", "Media Tools"),
+    pgettext_noop("app name", "Video and Audio"),
     gettext_noop("Video editing, GIF making and audio transcription."),
 )

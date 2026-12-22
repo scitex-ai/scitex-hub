@@ -152,7 +152,7 @@ def _step_events(
         yield {
             "type": "open",
             "url": result.open_url,
-            "label": result.open_label or label,
+            "label": result.open_label or title or label,
         }
 
 

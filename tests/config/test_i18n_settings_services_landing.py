@@ -212,7 +212,7 @@ def test_billing_unavailable_under_english_points_users_to_contact(signed_in_cli
 def test_billing_unavailable_under_japanese_has_no_english_sentences(signed_in_client):
     # Arrange — product names, units and acronyms read the same in both
     # languages (the same rule as the Billing page's own Japanese test).
-    brands = re.compile(r"\b(Stripe|SciTeX|Cloud|Hub|API|PDF|GB|USD)\b")
+    brands = re.compile(r"\b(Stripe|Brave Search|SciTeX|Cloud|Hub|API|PDF|GB|USD)\b")
     # The account's own email domain (the eligibility check) is data, not copy.
     domains = re.compile(r"\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b")
     # Act

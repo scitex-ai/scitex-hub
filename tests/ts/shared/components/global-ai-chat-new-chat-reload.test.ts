@@ -87,6 +87,28 @@ describe("a new conversation in the agent panel", () => {
     ]);
   });
 
+  it("goes on in another app of the project, not in another project", async () => {
+    // Arrange
+    serveSessions();
+    const at = (app: string, project: string) =>
+      window.history.replaceState(
+        {},
+        "",
+        `/chat/?embed=1&ctx_path=%2Fapps%2F${app}%2F&project=lab%2F${project}`,
+      );
+    window.localStorage.setItem("stx-agent-conversation:@lab/genes", String(OLD.id));
+    const opened: number[][] = [];
+
+    // Act
+    for (const [app, project] of [["scholar", "genes"], ["writer", "genes"], ["writer", "cells"]]) {
+      at(app, project);
+      opened.push((await openPanel()).opened);
+    }
+
+    // Assert
+    expect(opened).toEqual([[OLD.id], [OLD.id], []]);
+  });
+
   it("stays new and empty after 「新しい会話」 and a reload", async () => {
     // Arrange
     serveSessions();

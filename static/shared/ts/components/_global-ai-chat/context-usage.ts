@@ -27,6 +27,8 @@ export interface ContextUsage {
   destination?: string;
   label?: string;
   images?: number;
+  /** Oldest messages of the conversation that did not fit; absent when none. */
+  history_left_out?: number;
   parts: Record<ContextPart, number>;
   tools: {
     offered: number;
@@ -44,6 +46,68 @@ const WARN_PERCENT = 70;
 const HIGH_PERCENT = 90;
 
 let current: ContextUsage | null = null;
+
+/** One piece of what the AI was given (assistant/context_text.py). */
+export interface ContextSection {
+  part: "instructions" | "tools" | "history" | "note" | "message";
+  role?: string;
+  text: string;
+  count?: number;
+  /** Characters sent but not listed here. */
+  cut?: number;
+}
+
+/** Of the newest turn, in this page only: it is never stored. */
+let given: ContextSection[] = [];
+
+function sectionLabel(host: HTMLElement, section: ContextSection): string {
+  const texts = host.dataset;
+  switch (section.part) {
+    case "instructions":
+      return texts.textInstructions ?? "";
+    case "tools":
+      return `${texts.textTools ?? ""} (${section.count ?? 0})`;
+    case "note":
+      return texts.textNote ?? "";
+    case "message":
+      return texts.textMessage ?? "";
+    default:
+      return (
+        (section.role === "assistant"
+          ? texts.textHistoryAssistant
+          : texts.textHistoryUser) ?? ""
+      );
+  }
+}
+
+function sectionItem(host: HTMLElement, section: ContextSection): HTMLElement {
+  const item = document.createElement("li");
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = sectionLabel(host, section);
+  const text = document.createElement("pre");
+  text.tabIndex = 0;
+  text.textContent = section.text;
+  details.append(summary, text);
+  if (section.cut) {
+    const cut = document.createElement("p");
+    cut.textContent = fill(host.dataset.textCut, { count: exact(section.cut) });
+    details.append(cut);
+  }
+  item.append(details);
+  return item;
+}
+
+/** List what the AI was given, in the order it was sent; the text on demand. */
+export function showContextText(sections: unknown): void {
+  given = Array.isArray(sections) ? (sections as ContextSection[]) : [];
+  const host = document.querySelector<HTMLElement>("[data-context-text]");
+  if (!host) return;
+  host.hidden = given.length === 0;
+  host
+    .querySelector("[data-context-sections]")!
+    .replaceChildren(...given.map((section) => sectionItem(host, section)));
+}
 
 /** *value* (an event or a saved record) as a usage, or null when it is none. */
 export function asContextUsage(value: unknown): ContextUsage | null {
@@ -129,6 +193,14 @@ function drawBreakdown(root: HTMLElement, usage: ContextUsage): void {
   root.querySelector<HTMLElement>("[data-context-packages]")!.hidden = !groups.length;
 }
 
+/** Always in sight, not only in the breakdown: the AI is not forgetful. */
+function drawLeftOut(root: HTMLElement, count: number): void {
+  const line = root.querySelector<HTMLElement>("[data-context-left-out]");
+  if (!line) return;
+  line.hidden = count === 0;
+  line.textContent = count ? fill(root.dataset.textLeftOut, { count: exact(count) }) : "";
+}
+
 function draw(): void {
   const root = document.querySelector<HTMLElement>("[data-ai-context]");
   if (!root) return;
@@ -162,6 +234,7 @@ function draw(): void {
   toggle.setAttribute("aria-label", fill(root.dataset.textLabel, { amount: total }));
   root.querySelector("[data-context-total]")!.textContent = total;
   drawBreakdown(root, usage);
+  drawLeftOut(root, usage.history_left_out ?? 0);
   root.querySelector("[data-context-note]")!.textContent = notes(root, usage, limit);
 }
 
@@ -175,6 +248,7 @@ function setOpen(root: HTMLElement, open: boolean): void {
 /** Show *usage* (null: no turn has run in this conversation). */
 export function showContextUsage(usage: ContextUsage | null): void {
   current = usage;
+  if (usage === null) showContextText([]);
   draw();
 }
 
@@ -185,6 +259,8 @@ export function restoreContextUsage(
   const saved = messages
     .map((m) => asContextUsage(m.context_usage ?? m.contextUsage))
     .filter((usage) => usage !== null);
+  // The text belongs to the turn it was sent with, not to another conversation.
+  showContextText([]);
   showContextUsage(saved[saved.length - 1] ?? null);
 }
 

@@ -21,6 +21,7 @@ import {
   panelMode,
   panelSide,
   projectLabel,
+  opensOnFirstVisit,
   parseState,
   sheetAfterDrag,
   sheetHeight,
@@ -32,6 +33,7 @@ import {
   EMBED_THEME_MESSAGE,
   effectiveTheme,
   embedUrl,
+  fullProjectName,
 } from "./chat-float";
 import { isAppPagePath, trustedParentNavigationPath } from "./embed-navigation";
 import { bindFocusShortcut } from "./agent-panel-keys";
@@ -48,10 +50,14 @@ export interface ChatPanelOptions {
   navigate?: (path: string) => void;
 }
 
-function readState(): PanelState {
+function readState(signedIn = false): PanelState {
   try {
-    return parseState(window.localStorage.getItem(PANEL_STATE_KEY));
+    const raw = window.localStorage.getItem(PANEL_STATE_KEY);
+    const state = parseState(raw);
+    if (opensOnFirstVisit(raw, signedIn)) state.open = true;
+    return state;
   } catch {
+    // Storage unavailable: a close could not be kept, so it never opens itself.
     return parseState(null);
   }
 }
@@ -114,7 +120,7 @@ export function initChatPanel(
   if (launcher) launcher.dataset.side = edge;
   root.setAttribute(SIDE_ATTR, edge);
 
-  const state = readState();
+  const state = readState(panel.dataset.firstOpen !== undefined);
   let mode: PanelMode = panelMode(window.innerWidth);
 
   const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -133,6 +139,9 @@ export function initChatPanel(
   const loading = panel.querySelector<HTMLElement>("[data-dock-chat-loading]");
   const showLoading = (shown: boolean) => {
     if (loading) loading.hidden = !shown;
+    // The conversation being left takes no more input: it may be another project's.
+    frame.inert = shown;
+    frame.style.visibility = shown ? "hidden" : "";
   };
   frame.addEventListener("load", () => {
     if (frame.getAttribute("src")) showLoading(false);
@@ -150,8 +159,10 @@ export function initChatPanel(
   };
 
   const activeProject = () =>
-    new URLSearchParams(window.location.search).get("project") ??
-    document.body.dataset.activeProjectKey;
+    fullProjectName(
+      new URLSearchParams(window.location.search).get("project"),
+      document.body.dataset,
+    );
 
   /** True when the kept frame no longer shows Chat for the page under it. */
   const frameIsStale = (): boolean => {
@@ -290,6 +301,21 @@ export function initChatPanel(
   window.addEventListener("pageshow", () => {
     navigationPending = false;
     if (panel.hidden) resetFrame();
+  });
+
+  // The project can change without a page load (My Projects; the header while a
+  // terminal is open). A panel left on the old project would send questions, and
+  // changes, there. A project named by the page's own address stays.
+  window.addEventListener("scitex:project-switched", (event) => {
+    if (!panel.isConnected) return;
+    if (new URLSearchParams(window.location.search).get("project")) return;
+    const { ownerUsername, projectSlug, projectId } =
+      (event as CustomEvent).detail ?? {};
+    if (!ownerUsername || !projectSlug) return;
+    document.body.dataset.activeProjectKey = `${ownerUsername}/${projectSlug}`;
+    document.body.dataset.activeProjectId = String(projectId ?? "");
+    if (state.open) setOpen(true);
+    else if (frame.hasAttribute("src") && frameIsStale()) resetFrame();
   });
 
   toggle.addEventListener("click", (e) => {

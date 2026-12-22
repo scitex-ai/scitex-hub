@@ -7,8 +7,8 @@
 
 import { API_URLS } from "../../utils/api-urls";
 import {
-  embedPagePath,
-  embedPageTitle,
+  embedConversationPlace,
+  embedConversationTitle,
   pageConversationId,
   readPageSession,
   startNewPageConversation,
@@ -27,7 +27,7 @@ export class SessionsPanel {
   private contextMenu: HTMLElement | null = null;
   private _pendingToken: string | null = null;
   /** Agent panel: the page whose one conversation this chat shows. */
-  private pagePath: string | null = null;
+  private place: string | null = null;
   private pageRestored = false;
   private selectedIds: Set<number> = new Set();
   private onSwitch:
@@ -62,10 +62,10 @@ export class SessionsPanel {
       /^\/chat\/([0-9a-f-]{36})\//,
     );
     this._pendingToken = urlPathMatch?.[1] || urlToken || null;
-    // In the agent panel the conversation belongs to the page under it.
-    this.pagePath = embedPagePath(window.location.search);
+    // In the agent panel the conversation belongs to the project (or page).
+    this.place = embedConversationPlace(window.location.search);
     const savedId = sessionStorage.getItem("scitex_ai_session_id");
-    if (savedId && !this._pendingToken && !this.pagePath) {
+    if (savedId && !this._pendingToken && !this.place) {
       this.currentSessionId = parseInt(savedId, 10);
     }
 
@@ -101,7 +101,7 @@ export class SessionsPanel {
       const data = (await resp.json()) as { sessions: Session[] };
       this.sessions = data.sessions;
       this.render(data.sessions);
-      if (this.pagePath) {
+      if (this.place) {
         this.restorePageConversation(data.sessions);
       } else if (data.sessions.length === 0) {
         // Auto-create C1 if no sessions exist (like T1 for console). Not in
@@ -124,20 +124,20 @@ export class SessionsPanel {
   }
 
   /**
-   * Reopen the page's conversation once: the one kept for it, else none.
-   * After 「新しい会話」 the page's conversation is the new, empty one: no
+   * Reopen the project's (or page's) conversation once: the one kept for it,
+   * else none. After 「新しい会話」 that is the new, empty one: no
    * older session is reopened until its first message creates it.
    */
   private restorePageConversation(sessions: Session[]): void {
-    if (this.pageRestored || !this.pagePath) return;
+    if (this.pageRestored || !this.place) return;
     this.pageRestored = true;
-    if (startedNewPageConversation(window.localStorage, this.pagePath)) return;
+    if (startedNewPageConversation(window.localStorage, this.place)) return;
     const id = pageConversationId(
       sessions,
-      readPageSession(window.localStorage, this.pagePath),
-      embedPageTitle(window.location.search),
+      readPageSession(window.localStorage, this.place),
+      embedConversationTitle(window.location.search),
     );
-    writePageSession(window.localStorage, this.pagePath, id);
+    writePageSession(window.localStorage, this.place, id);
     if (id) void this.switchSession(id);
   }
 
@@ -155,8 +155,8 @@ export class SessionsPanel {
       const session = (await resp.json()) as Session;
       this.currentSessionId = session.id;
       sessionStorage.setItem("scitex_ai_session_id", String(session.id));
-      if (this.pagePath)
-        writePageSession(window.localStorage, this.pagePath, session.id);
+      if (this.place)
+        writePageSession(window.localStorage, this.place, session.id);
       this.updateChatUrl(session.share_token);
       void this.loadSessions();
       return session.id;
@@ -232,10 +232,10 @@ export class SessionsPanel {
   newChat(): void {
     this.currentSessionId = null;
     sessionStorage.removeItem("scitex_ai_session_id");
-    // "+" in the agent panel: the page's conversation is now a new one, which
-    // its next message creates; a reload keeps it (not the page's older one).
-    if (this.pagePath)
-      startNewPageConversation(window.localStorage, this.pagePath);
+    // "+" in the agent panel: the project's conversation is now a new one, which
+    // its next message creates; a reload keeps it (not the older one).
+    if (this.place)
+      startNewPageConversation(window.localStorage, this.place);
     this.onClear?.();
     this.highlightActive();
     this.updateShareButton();
