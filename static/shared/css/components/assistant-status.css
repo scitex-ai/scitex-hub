@@ -123,6 +123,12 @@
   }
 }
 
+/* A link in an answer is seen as one (dev 2026-12-23: it looked like text). */
+.stx-shell-ai-msg a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* A page the assistant opened for the user (stream-handler.ts). */
 .stx-shell-ai-msg-open {
   display: inline-block;
