@@ -123,14 +123,13 @@ def ensure_user_data_dir(user: User) -> bool:
     and traverse it; False, with an ERROR naming the path and both uids, when
     it cannot. Safe to call repeatedly.
     """
-    data_root = user_data_dir(user.username)
-
     from apps.infra.accounts_app.services.home_guard import home_refusal_reason
 
     reason = home_refusal_reason(user.username)
     if reason:
-        logger.warning("Not creating %s for %s: %s", data_root, user.username, reason)
+        logger.warning("Not creating a data folder for %r: %s", user.username, reason)
         return False
+    data_root = user_data_dir(user.username)
 
     try:
         data_root.mkdir(parents=True, exist_ok=True)

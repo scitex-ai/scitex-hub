@@ -45,7 +45,7 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 * An entry that does not validate (scheme, host, credentials in the URL, a
   key variable outside `SCITEX_*API_KEY`) is left out and logged.
 * `GET /apps/llm/api/model/` returns `destinations` (id, label, provider,
-  model, api_base, tools, clearance). The browser sends the chosen `destination_id`; the
+  model, api_base, tools, clearance, and `context_tokens` when set). The browser sends the chosen `destination_id`; the
   server refuses an id it does not list (409). Nothing else changes for
   metering: requests are made exactly as before, per destination.
 * **No automatic switching** (operator, 2026-12-22: "Making it a fallback is
@@ -180,6 +180,18 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Log.** Every model round (with the provider's token usage) and every
   action is a `llm_app.AssistantStep` row (`turn_id` groups one message), for
   time and cost measurement.
+* **Context meter.** A turn sends `context_usage` events
+  (`assistant/context_usage.py`): the prompt tokens of its largest request,
+  split into instructions, skill text, tool definitions, earlier conversation,
+  this message (with the page and attachments) and tool results, plus the
+  tools sent of those available and the costliest packages. The total is the
+  provider's count when it reports one; the split is always an estimate,
+  scaled to that total. The limit shown is the destination's
+  `context_tokens`; without it the pane shows the amount only. That key also
+  sizes the budgets, so an entry with a small per-minute limit sets
+  `history_tokens`, `tool_tokens` and `result_chars` beside it. The browser
+  saves the event with the answer (`ChatMessage.context_usage`), so a reload
+  shows it again; a shared conversation does not carry it.
 * **Limits.** Past the step or turn limit the model is asked, without tools,
   to say what was done and what is left. A timed-out action's worker thread
   is not killed; the pane stops waiting for it.
@@ -430,3 +442,7 @@ already exports for terminal agents, for every app alike:
   pane's check.
 * `templates/chat/partials/assistant_status.html`,
   `static/shared/ts/components/_global-ai-chat/model-badge.ts` - the switcher.
+* `apps/infra/llm_app/assistant/context_usage.py`,
+  `templates/chat/partials/context_usage.html`,
+  `static/shared/ts/components/_global-ai-chat/context-usage.ts` - the context
+  meter.

@@ -97,7 +97,7 @@ class TestInstanceBinds:
     def test_only_the_users_home_and_job_scratch_are_bound(self):
         # Arrange
         home = compute_home(20001)
-        scratch = str(job_scratch_dir("alice", "0123abcd-ffff"))
+        scratch = job_scratch_dir("alice", "0123abcd-ffff")
         # Act
         outside_home = {
             src
@@ -105,7 +105,9 @@ class TestInstanceBinds:
             if not is_within(src, home)
         }
         # Assert
-        assert outside_home == {scratch}
+        assert outside_home == {
+            str(scratch / name) for name in ("scratch", "tmp", "var_tmp")
+        }
 
     def test_home_is_keyed_by_the_compute_account_not_the_username(self):
         # Arrange

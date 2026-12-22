@@ -229,6 +229,8 @@ class ChatMessage(models.Model):
     history_scope = models.CharField(max_length=512, blank=True, default="")
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
+    # The context the answer's turn used (assistant.context_usage); {} = unknown.
+    context_usage = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

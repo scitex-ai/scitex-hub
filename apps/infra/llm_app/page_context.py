@@ -36,6 +36,9 @@ _TITLE_SEPARATORS = (" · ", " | ", " — ", " – ", " - ")
 _SITE_NAMES = {"scitex", "scitex cloud", "scitex hub"}
 _ENVIRONMENT_TAGS = ("(dev)", "(staging)", "(local)")
 
+#: How the guide starts to say where the user is.
+USER_IS_ON = "The user is on: "
+
 GUIDE_RULES = """How to answer:
 - Answer in the language the user writes in. Keep names as written above (the page, apps and actions); never translate them.
 - If they ask what they can do, where they are, or how to start: at most 60 words. One line saying where they are. Then at most three things from the list above, by their titles as written there, each on its own line starting with "- ". Then an empty line and one short question offering to help with the first one.
@@ -155,7 +158,7 @@ def guide_prompt(
     lines = [
         "You are SciTeX Cloud Agent, in a small side panel next to the page "
         "the user is looking at. Be brief and friendly.",
-        f"The user is on: {where}.",
+        f"{USER_IS_ON}{where}.",
     ]
     if language_line(language):
         lines.append(language_line(language))

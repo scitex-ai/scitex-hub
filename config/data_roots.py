@@ -27,6 +27,10 @@ from pathlib import Path
 from django.conf import settings
 
 
+class UnsafeOwnerName(ValueError):
+    """The name is not one folder below the data root, so it has no folder."""
+
+
 def users_data_root() -> Path:
     """The folder holding ``<username>/`` for every person, as this process sees it.
 
@@ -50,14 +54,37 @@ def orgs_data_root() -> Path:
     return users_data_root().parent / "organizations"
 
 
+def owner_folder(root: Path, name: str) -> Path:
+    """``root/name``, refusing a name that is not exactly one folder below it.
+
+    ``root / ""`` and ``root / "."`` are the root itself, which holds
+    everyone's data, and ``..`` or an absolute name leaves it. Dev had an
+    account with an empty username (found 2026-12-22), whose own folder was
+    therefore everyone's.
+    """
+    if (
+        not isinstance(name, str)
+        or name in {"", ".", ".."}
+        or name != name.strip()
+        or "/" in name
+        or "\0" in name
+    ):
+        raise UnsafeOwnerName(f"{name!r} cannot name an owner's data folder")
+    return root / name
+
+
 def user_data_dir(username: str) -> Path:
-    """A person's own folder (``/home/<user>`` in their Workspace)."""
-    return users_data_root() / username
+    """A person's own folder (``/home/<user>`` in their Workspace).
+
+    Raises :class:`UnsafeOwnerName` for a name that is not one folder."""
+    return owner_folder(users_data_root(), username)
 
 
 def org_data_dir(slug: str) -> Path:
-    """An organisation's own folder (``/home/<org>`` in its Workspace)."""
-    return orgs_data_root() / slug
+    """An organisation's own folder (``/home/<org>`` in its Workspace).
+
+    Raises :class:`UnsafeOwnerName` for a name that is not one folder."""
+    return owner_folder(orgs_data_root(), slug)
 
 
 # EOF

@@ -20,6 +20,8 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+from config.data_roots import owner_folder
+
 logger = logging.getLogger(__name__)
 
 MAX_RESPAWNS = 15
@@ -413,7 +415,7 @@ class TerminalSession(BasePTY):
                 SLURM_USER_DATA_ROOT,
             )
 
-            host_user_dir = SLURM_USER_DATA_ROOT / self.username
+            host_user_dir = owner_folder(SLURM_USER_DATA_ROOT, self.username)
             host_project_dir = host_user_dir / "proj" / self.project_slug
 
             cmd = build_srun_cmd(

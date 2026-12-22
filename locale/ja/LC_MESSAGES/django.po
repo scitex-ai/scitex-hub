@@ -11919,6 +11919,82 @@ msgstr "AI サービスがこの依頼に応答できませんでした。もう
 msgid "Please do this for the selected project: %(task)s"
 msgstr "選択中のプロジェクトで次を実行してください: %(task)s"
 
+#: templates/chat/partials/context_usage.html
+msgid "{used} tokens"
+msgstr "{used} トークン"
+
+#: templates/chat/partials/context_usage.html
+msgid "{used} of {window} tokens ({percent})"
+msgstr "{window} トークン中 {used} トークン（{percent}）"
+
+#: templates/chat/partials/context_usage.html
+msgid "Context used: {amount}. Show what uses it."
+msgstr "コンテキスト使用量: {amount}。内訳を表示します。"
+
+#: templates/chat/partials/context_usage.html
+msgid "The total was counted by the AI provider. The split is an estimate."
+msgstr "合計は AI の提供元が数えた値です。内訳は推定です。"
+
+#: templates/chat/partials/context_usage.html
+msgid "All figures are estimates: the AI provider has not reported a count."
+msgstr "すべて推定値です（AI の提供元から値が届いていません）。"
+
+#: templates/chat/partials/context_usage.html
+msgid "The context limit is not known for this model, so only the amount used is shown."
+msgstr "このモデルのコンテキスト上限は不明なため、使用量だけを表示しています。"
+
+#: templates/chat/partials/context_usage.html
+msgid "Measured with {model}. Your next message updates it for the model selected now."
+msgstr "{model} で測った値です。次のメッセージで、今選んでいるモデルの値に変わります。"
+
+#: templates/chat/partials/context_usage.html
+msgid "Attached images are counted at a typical size."
+msgstr "添付画像は標準的な大きさとして数えています。"
+
+#: templates/chat/partials/context_usage.html
+msgid "{offered} of {available} tools sent"
+msgstr "{available} 個中 {offered} 個のツールを送信"
+
+#: templates/chat/partials/context_usage.html
+msgid "Other packages"
+msgstr "その他のパッケージ"
+
+#: templates/chat/partials/context_usage.html
+msgid "Context"
+msgstr "コンテキスト"
+
+#: templates/chat/partials/context_usage.html
+msgid "What uses the context"
+msgstr "コンテキストの内訳"
+
+#: templates/chat/partials/context_usage.html
+msgid "Instructions (system prompt)"
+msgstr "指示（システムプロンプト）"
+
+#: templates/chat/partials/context_usage.html
+msgid "Skill text"
+msgstr "スキルの文章"
+
+#: templates/chat/partials/context_usage.html
+msgid "Tool definitions"
+msgstr "ツール定義"
+
+#: templates/chat/partials/context_usage.html
+msgid "Earlier conversation"
+msgstr "これまでの会話"
+
+#: templates/chat/partials/context_usage.html
+msgid "This message, page and attachments"
+msgstr "今回のメッセージ・ページ情報・添付"
+
+#: templates/chat/partials/context_usage.html
+msgid "Tool calls and results"
+msgstr "ツールの呼び出しと結果"
+
+#: templates/chat/partials/context_usage.html
+msgid "Tool definitions by package"
+msgstr "パッケージ別のツール定義"
+
 #: templates/global_base_partials/page_capabilities.html
 #: templates/global_base_partials/workspace_ai_pane.html
 msgid "What can I do here?"
@@ -12544,6 +12620,35 @@ msgstr ""
 #: apps/workspace/console_app/services/user_workspace.py
 msgid "it was stopped while starting."
 msgstr "起動中に停止されました。"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+#, python-format
+msgid "The SciTeX Workspace was stopped while this ran: %(why)s."
+msgstr "実行中に SciTeX Workspace（作業環境）が停止されました: %(why)s。"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "it had been idle"
+msgstr "操作のない状態が続いたため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "it was stopped on the Workspace page"
+msgstr "Workspace ページで停止されたため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "the monthly spend cap was reached"
+msgstr "月間の利用上限額に達したため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "the account is restricted"
+msgstr "アカウントが制限されているため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "its time limit was reached"
+msgstr "実行時間の上限に達したため"
+
+#: apps/workspace/console_app/services/workspace_activity.py
+msgid "its job ended"
+msgstr "ジョブが終了したため"
 
 #: apps/workspace/console_app/services/user_workspace.py
 #, python-format

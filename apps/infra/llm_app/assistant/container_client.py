@@ -30,6 +30,7 @@ peer's wedged import, a tool's worker) cannot hold the exit.
 from __future__ import annotations
 
 import json
+import re
 
 #: The prefix of the client's one result line.
 MARK = "@@SCITEX_MCP_RESULT@@"
@@ -37,7 +38,13 @@ MARK = "@@SCITEX_MCP_RESULT@@"
 CLIENT_MARGIN_SECONDS = 10
 
 CLIENT_SOURCE = r"""
-import asyncio, json, os, shutil, sys, threading, time
+import os, sys
+
+# -I ignores PYTHONPYCACHEPREFIX; without it the .pyc files fill the
+# instance's small tmpfs. Subprocesses inherit the variable itself.
+sys.pycache_prefix = os.environ.get("PYTHONPYCACHEPREFIX") or None
+
+import asyncio, json, shutil, threading, time
 
 MARK = "@@SCITEX_MCP_RESULT@@"
 
@@ -221,19 +228,40 @@ def parse_output(result: dict) -> tuple[object, str]:
     """``(payload, "")`` from a runner result, else ``(None, error)``.
 
     Only the last line holding :data:`MARK` counts. Without one, the error
-    names the exit code when it was not 0, and the end of the output.
+    is the result's own (``user_workspace.run_for_project``: the Workspace was
+    stopped under the run), else names the exit code when it was not 0, and
+    the end of the output.
     """
     stdout = str(result.get("stdout") or "")
     lines = [line for line in stdout.splitlines() if MARK in line]
+    if not lines and result.get("error"):
+        return None, str(result["error"])
     if not lines:
         code = result.get("returncode")
         tail = (stdout.strip() or str(result.get("stderr") or "").strip())[-300:]
         why = f"exited with code {code}" if code not in (0, None) else "gave no result"
-        return None, f"The SciTeX tool {why}." + (f" {tail}" if tail else "")
+        error = f"The SciTeX tool {why}." + (f" {tail}" if tail else "")
+        return None, explain_disk_full(error)
     try:
         return json.loads(lines[-1].split(MARK, 1)[1]), ""
     except ValueError:
         return None, "The SciTeX tool's result could not be read."
+
+
+#: ENOSPC, with the path Python names after it (if any).
+_DISK_FULL = re.compile(r"No space left on device(?::\s*['\"]([^'\"]*))?")
+
+
+def explain_disk_full(error: str) -> str:
+    """*error*, first saying the Workspace is out of temporary space when it
+    is ENOSPC (unless it names a file in the home, which is other storage)."""
+    full = _DISK_FULL.search(error)
+    if not full or (full.group(1) or "").startswith("/home/"):
+        return error
+    return (
+        "The SciTeX Workspace is out of temporary space. Delete files in /tmp, "
+        f"or stop and start the Workspace to clear it. ({error})"
+    )
 
 
 def content_of(items) -> object:
@@ -253,7 +281,7 @@ def first_text(items) -> str:
     """The first text of a tool's content (its error message)."""
     for item in items if isinstance(items, list) else [items]:
         if isinstance(item, str) and item.strip():
-            return item.strip()[:500]
+            return explain_disk_full(item.strip()[:500])
     return "The SciTeX tool reported an error."
 
 

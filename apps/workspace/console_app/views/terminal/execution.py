@@ -17,6 +17,8 @@ import signal
 import subprocess
 from pathlib import Path
 
+from config.data_roots import owner_folder
+
 from .config import (
     SLURM_CONTAINER_PATH,
     SLURM_PARTITION,
@@ -191,7 +193,7 @@ def exec_slurm_shell(
     """
     # Convert Docker paths to host paths for SLURM
     # SLURM jobs run on compute nodes, not inside Docker
-    host_user_dir = SLURM_USER_DATA_ROOT / username
+    host_user_dir = owner_folder(SLURM_USER_DATA_ROOT, username)
     host_project_dir = host_user_dir / "proj" / project_slug
 
     from ._command_builder import build_srun_cmd

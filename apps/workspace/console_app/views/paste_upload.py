@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project
 from apps.infra.spend_app.decorators import storage_write
-from config.data_roots import users_data_root
+from config.data_roots import owner_folder, users_data_root
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ def api_paste_upload(request):
         return JsonResponse({"error": "No files provided"}, status=400)
 
     username = project.owner.username
-    project_dir = USER_DATA_ROOT / username / "proj" / project.slug
+    project_dir = owner_folder(USER_DATA_ROOT, username) / "proj" / project.slug
     downloads_dir = project_dir / "scitex" / "downloads"
     downloads_dir.mkdir(parents=True, exist_ok=True)
 
