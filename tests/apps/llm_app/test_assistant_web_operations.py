@@ -61,7 +61,7 @@ def test_without_a_key_the_search_names_the_settings_page(lab):
     request._dont_enforce_csrf_checks = True  # as Django's own test client
     ctx = ActionContext(request=request, user=lab["owner"], project=lab["project"])
     # Act
-    result = action.run(ctx, {"query": "消費者物価"})
+    result = action.run(ctx, {"q": "消費者物価"})
     # Assert
     assert (action.needs_confirmation, returned_urls(result.data)) == (
         False,
@@ -134,7 +134,7 @@ def test_a_search_is_asked_about_unless_everything_is_public(lab, rules, asks):
     "operation, name, sent",
     [
         ("web.sources.create", "url", "https://stats.example/?q=" + "a" * 500),
-        ("web.searches.create", "query", "消費者物価 11月"),
+        ("web.searches.create", "q", "消費者物価 11月"),
     ],
 )
 def test_the_card_shows_exactly_what_is_sent(lab, language, operation, name, sent):
