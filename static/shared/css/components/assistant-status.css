@@ -123,8 +123,9 @@
   }
 }
 
-/* A link in an answer is seen as one (dev 2026-12-23: it looked like text). */
-.stx-shell-ai-msg a {
+/* A link in an answer is seen as one (dev 2026-12-23: it looked like text).
+   scitex-ui's own rule, loaded later, takes the underline away: hence the id. */
+#pane-chat .stx-shell-ai-msg a {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
