@@ -268,9 +268,10 @@ LOGGING = {
         # 2026-12-22). WARNING and up go to the container log; errors keep
         # root's errors.log and the rail.
         "apps.infra.llm_app": {
-            "handlers": ["console", "error_file", "error_store"],
-            "level": "WARNING",
-            "propagate": False,
+            # Level unset: it follows root (WARNING), and it propagates, so
+            # errors.log and the rail still come from root's handlers and a
+            # test's caplog still sees every record.
+            "handlers": ["console"],
         },
     },
     # Root catches every logger nobody enumerated -- e.g. apps.infra.spend_app,
