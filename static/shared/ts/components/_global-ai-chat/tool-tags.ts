@@ -31,6 +31,35 @@ export function appendToolTags(
   }
 }
 
+/** A running step shows its seconds from here on (short steps stay calm). */
+export const CLOCK_AFTER_MS = 3000;
+
+/**
+ * Tick the seconds of the newest tag of a step until it ends or leaves the
+ * page: "Write the issue · 12 s". ``markToolStatus`` replaces the text.
+ */
+export function startToolClock(msgEl: HTMLElement, name: string): void {
+  const tag = newestTag(msgEl, name);
+  if (!tag || tag.dataset.status) return;
+  const began = Date.now();
+  const timer = window.setInterval(() => {
+    if (tag.dataset.status || !tag.isConnected) {
+      window.clearInterval(timer);
+      return;
+    }
+    const passed = Date.now() - began;
+    if (passed >= CLOCK_AFTER_MS)
+      tag.textContent = `${name} · ${Math.floor(passed / 1000)} s`;
+  }, 1000);
+}
+
+function newestTag(msgEl: HTMLElement, name: string): HTMLElement | undefined {
+  const tags = Array.from(
+    msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag"),
+  ).filter((tag) => tag.dataset.toolName === name);
+  return tags[tags.length - 1];
+}
+
 const STEP_STATUS_TEXT: Record<string, string> = {
   ok: "done",
   failed: "failed",
@@ -165,6 +194,9 @@ export function appendSubSteps(
   const tag = tags[tags.length - 1];
   const rows = steps.filter((s) => typeof s?.label === "string" && s.label);
   if (!tag || !rows.length) return null;
+  // What the step reported while it ran gives way to the newer list.
+  const shown = tag.nextElementSibling;
+  if (shown?.classList.contains("stx-shell-ai-substeps")) shown.remove();
   const list = document.createElement("ol");
   list.className = "stx-shell-ai-substeps";
   for (const step of rows) {
@@ -178,4 +210,22 @@ export function appendSubSteps(
   }
   tag.insertAdjacentElement("afterend", list);
   return list;
+}
+
+/**
+ * A step ended without its own list: what it reported last ended with it.
+ * A step the pane stopped waiting for ("running") keeps its line as it is.
+ */
+export function settleSubSteps(msgEl: HTMLElement, name: string, status: string): void {
+  if (status === "running") return;
+  const list = newestTag(msgEl, name)?.nextElementSibling;
+  if (!list?.classList.contains("stx-shell-ai-substeps")) return;
+  const last = list.querySelector<HTMLElement>('li[data-status="running"]');
+  if (!last) return;
+  const running = ` · ${STEP_STATUS_TEXT.running}`;
+  last.dataset.status = status;
+  last.textContent = (last.textContent ?? "").replace(
+    running,
+    ` · ${STEP_STATUS_TEXT[status] ?? status}`,
+  );
 }

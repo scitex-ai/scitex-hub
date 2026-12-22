@@ -41,6 +41,7 @@ from django.http import QueryDict
 
 from . import grade_gate
 from .actions import ActionContext, ActionResult, AssistantAction, is_safe_open_url
+from .step_progress import REQUEST_ATTRIBUTE
 
 #: Verbs that delete or overwrite data: the user confirms before they run.
 DEFAULT_CONFIRM_VERBS = frozenset(
@@ -426,6 +427,7 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
 
     request = copy.copy(ctx.request)
     request.META = ctx.request.META.copy()
+    setattr(request, REQUEST_ATTRIBUTE, ctx.report_step)
     request.method = op.method
     # The operation's own path, so host hooks that read it (app visibility,
     # metering) see the REST call, not the chat endpoint.

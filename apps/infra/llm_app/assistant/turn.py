@@ -111,10 +111,17 @@ def _arguments(call: dict) -> object:
         return None
 
 
+#: How often a running step is looked at for what it does now.
+PROGRESS_SECONDS = 0.5
+
+
 async def _run_step(
     action, ctx, entry, arguments, language: str | None = None
-) -> tuple[ActionResult, str, int]:
+) -> AsyncIterator[dict | tuple[ActionResult, str, int]]:
     """Run one action within its time limit (step_runner.step_limit); log it.
+
+    Yields ``tool_progress`` events while it runs, whenever it says it does
+    something else (step_progress), then ``(result, status, elapsed_ms)``.
 
     A step still working at the limit is ``running``, not failed: the pane
     stops waiting, and the worker writes its real outcome to the log entry.
@@ -122,7 +129,15 @@ async def _run_step(
     limit = step_limit(action)
     run = StepRun(action, ctx, arguments)
     worker = asyncio.ensure_future(sync_to_async(run.work, thread_sensitive=False)())
-    done, _pending = await asyncio.wait({worker}, timeout=limit)
+    done, shown = set(), []
+    while not done and (left := run.started + limit - time.monotonic()) > 0:
+        done, _pending = await asyncio.wait(
+            {worker}, timeout=min(left, PROGRESS_SECONDS)
+        )
+        steps = run.progress.steps()
+        if not done and steps != shown:
+            shown = steps
+            yield {"type": "tool_progress", "name": action.title, "steps": steps}
     if worker in done:
         result = worker.result()
         status = status_of(result)
@@ -144,7 +159,7 @@ async def _run_step(
     )
     if status == "running":
         await sync_to_async(run.gave_up)(logged)
-    return result, status, elapsed
+    yield result, status, elapsed
 
 
 async def _ask_confirmation(action, ctx, entry, arguments) -> str:
@@ -203,9 +218,11 @@ async def assistant_events(
         if confirmed is not None:
             action, arguments = confirmed
             yield _start_event(action.title, action)
-            result, status, elapsed = await _run_step(
-                action, ctx, entry, arguments, language
-            )
+            async for event in _run_step(action, ctx, entry, arguments, language):
+                if isinstance(event, tuple):
+                    result, status, elapsed = event
+                else:
+                    yield event
             steps += 1
             gate.saw(action, result, status)
             for event in _step_events(
@@ -325,9 +342,13 @@ async def assistant_events(
                     )
                     status, elapsed = "needs_confirmation", 0
                 else:
-                    result, status, elapsed = await _run_step(
+                    async for event in _run_step(
                         action, ctx, entry, arguments, language
-                    )
+                    ):
+                        if isinstance(event, tuple):
+                            result, status, elapsed = event
+                        else:
+                            yield event
                     # A skill read is not one of the turn's actions.
                     if is_read(action):
                         reads += 1

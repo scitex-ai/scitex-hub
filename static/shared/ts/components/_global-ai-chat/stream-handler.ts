@@ -5,9 +5,11 @@
 
 import { clearWaiting, showWaiting } from "./waiting-note";
 import {
+  appendSubSteps,
   appendToolTags,
   markToolStatus,
-  appendSubSteps,
+  settleSubSteps,
+  startToolClock,
   type SubStep,
   type ToolStep,
 } from "./tool-tags";
@@ -180,6 +182,7 @@ export async function processStream(
           [event.name as string],
           typeof event.summary === "string" ? event.summary : undefined,
         );
+        startToolClock(msgEl, event.name as string);
         if (event.name === "audio_speak" && event.args) {
           try {
             const a = JSON.parse(event.args as string) as Record<
@@ -197,6 +200,11 @@ export async function processStream(
           } catch {
             /**/
           }
+        }
+      } else if (event.type === "tool_progress") {
+        // What the running step does now, under its tag.
+        if (Array.isArray(event.steps)) {
+          appendSubSteps(msgEl, String(event.name), event.steps as SubStep[]);
         }
       } else if (event.type === "tool_end") {
         if (Array.isArray(event.urls)) {
@@ -222,6 +230,8 @@ export async function processStream(
         // A composite operation's own sub-steps, under the step's tag.
         if (Array.isArray(event.steps)) {
           appendSubSteps(msgEl, String(event.name), event.steps as SubStep[]);
+        } else {
+          settleSubSteps(msgEl, String(event.name), String(event.status ?? ""));
         }
         const resultUrl = event.url;
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
