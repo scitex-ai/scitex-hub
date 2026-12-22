@@ -14,6 +14,7 @@
  *                  a new conversation (the project's old ones are archived).
  */
 
+import { accountKey } from "../../utils/account-storage";
 import { getCsrfToken } from "../../utils/csrf";
 
 export const RESET_URL = "/api/v1/hub/projects/reset";
@@ -65,7 +66,7 @@ export function forgetPaneConversations(storage: Storage = localStorage): void {
     if (key && key.startsWith(PANE_CONVERSATION_PREFIX)) keys.push(key);
   }
   keys.forEach((key) => storage.removeItem(key));
-  storage.removeItem("scitex_ai_conversation");
+  storage.removeItem(accountKey("scitex_ai_conversation"));
   try {
     sessionStorage.removeItem("scitex_ai_session_id");
   } catch {

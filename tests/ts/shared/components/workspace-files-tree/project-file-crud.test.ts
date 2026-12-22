@@ -194,7 +194,7 @@ describe("reset to initial state", () => {
 
   it("forgets only the pane's conversations", () => {
     localStorage.setItem(`${PANE_CONVERSATION_PREFIX}/alice/lab/`, "7");
-    localStorage.setItem("scitex_ai_conversation", "[]");
+    localStorage.setItem("scitex_ai_conversation@none", "[]");
     localStorage.setItem("unrelated", "keep");
 
     forgetPaneConversations();

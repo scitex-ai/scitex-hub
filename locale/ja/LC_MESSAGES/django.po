@@ -12318,6 +12318,27 @@ msgstr "ウェブ検索の結果は、表示された作業のためにだけ使
 msgid "Web search: %(fee)s of credit per successful search; failed searches are free. With your own Brave Search key there is no search fee."
 msgstr "ウェブ検索：成功した検索 1 回につき %(fee)s 分のクレジットを残高から差し引きます（失敗した検索には課金しません）。ご自身の Brave Search のキーを登録した場合、検索の料金はかかりません。"
 
+#: apps/infra/llm_app/assistant/web_operations.py
+msgid "Search the web"
+msgstr "ウェブを検索する"
+
+#: apps/infra/llm_app/assistant/web_operations.py
+msgid "Read a web page and keep it as a source"
+msgstr "ウェブページを読み、資料として保存する"
+
+#: apps/infra/llm_app/assistant/web_operations.py
+msgid "Read on in a kept web page"
+msgstr "保存したウェブページの続きを読む"
+
+#: apps/infra/llm_app/assistant/web_operations.py
+#, python-format
+msgid "Web search needs a Brave Search key. [Add your key in the settings](%(page)s): your searches then cost no SciTeX credit."
+msgstr "ウェブ検索には Brave Search のキーが必要です。[設定でご自身のキーを入れてください](%(page)s)。ご自身のキーなら、検索に SciTeX のクレジットはかかりません。"
+
+#: apps/infra/llm_app/views/chat.py
+msgid "Another account has signed in since this page was opened. Copy your text, then reload the page."
+msgstr "このページを開いたあとに、別のアカウントでログインされました。入力した文章を控えてから、ページを再読み込みしてください。"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
 msgstr "プロジェクトが変わったため、ここから新しい会話です"
