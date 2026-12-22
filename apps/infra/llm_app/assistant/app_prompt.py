@@ -96,17 +96,20 @@ def _import_provider(dotted: str) -> Callable:
     return import_string(dotted.replace(":", "."))
 
 
-def skill_text(context: dict, *, namespaces: list[str] | None = None) -> str:
+def skill_text(
+    context: dict, *, namespaces: list[str] | None = None, compact: bool = False
+) -> str:
     """The SciTeX skills section of the system text ("" = none).
 
     *namespaces*: those of the ``skill_read`` tool offered this turn
     (:func:`.skill_reader.reader_namespaces`); the index names the tool.
-    Without it, the page app's own line only, naming no tool.
+    Without it, the page app's own line only, naming no tool. *compact*: a
+    destination with a small budget (``skill_budget.small_budget``).
     """
     from .skill_reader import page_namespace, skill_index
 
     if namespaces:
-        return skill_index(namespaces)
+        return skill_index(namespaces, compact=compact)
     namespace = page_namespace(page_path(context))
     return skill_index([namespace], reader=False) if namespace else ""
 

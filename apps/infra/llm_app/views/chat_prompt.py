@@ -65,6 +65,7 @@ def _build_system_prompt(
     language: str | None = None,
     tools_listed: bool = False,
     skill_namespaces: list[str] | None = None,
+    skill_compact: bool = False,
 ) -> str:
     """Build system prompt with skill-aware context injection.
 
@@ -73,7 +74,8 @@ def _build_system_prompt(
     export_chat_prompt() which includes web app structure, all skills, key
     patterns, and MCP tool groups — matching the depth that terminal agents
     receive via SKILL.md. *skill_namespaces* are those of the ``skill_read``
-    tool offered this turn (``assistant.skill_reader``).
+    tool offered this turn (``assistant.skill_reader``); *skill_compact* asks
+    for the compact index (``assistant.skill_budget.small_budget``).
     """
     from apps.infra.llm_app.assistant.app_prompt import (
         join_texts,
@@ -84,7 +86,7 @@ def _build_system_prompt(
 
     # The SciTeX skills index (scitex_dev skills), after whichever text the
     # page gets; the model reads the pages with skill_read.
-    skill = skill_text(context, namespaces=skill_namespaces)
+    skill = skill_text(context, namespaces=skill_namespaces, compact=skill_compact)
 
     # An app that provides its own assistant text (manifest
     # "assistant_prompt") gets it instead of the generic guide (sync: the

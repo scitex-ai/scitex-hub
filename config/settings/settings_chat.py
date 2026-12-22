@@ -114,6 +114,14 @@ SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS = tuple(
 SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS = int(
     _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS", "3200") or "3200"
 )
+# Skill reads per turn (outside SCITEX_HUB_ASSISTANT_MAX_STEPS) and the
+# characters of one skill page's result (assistant/skill_budget.py).
+SCITEX_HUB_ASSISTANT_SKILL_READS_PER_TURN = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_READS_PER_TURN", "4") or "4"
+)
+SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS = int(
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS", "6500") or "6500"
+)
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
 # operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists

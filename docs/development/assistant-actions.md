@@ -405,11 +405,20 @@ scitex-app / scitex-ui namespaces):
   `list_skills` lists is read (nested `dir/page` names allowed; no `..`, no
   absolute path, so `get_skill`'s fuzzy match never picks another file;
   scitex-dev refuses a path that leaves the tree too). Each result carries
-  `version` (`<distribution> <version>` the page came from). A page longer
-  than one tool result (the serving model's result budget, else
-  `SCITEX_HUB_ASSISTANT_RESULT_CHARS`) comes in parts with `next_offset`.
-  Read-only, no project, no Confirm; a Hub action, not a container tool, so
-  it never starts the user's SciTeX Workspace and is not billed.
+  `version` (`<distribution> <version>` the page came from). A skill page
+  has its own result allowance, `SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS`
+  (default 6500, so FigRecipe's SKILL.md and `12_mcp-tools` each come in one
+  call), never below the serving model's result budget and, for a known
+  context, never above it in characters; a longer page comes in parts with
+  `next_offset`. Read-only, no project, no Confirm; a Hub action, not a
+  container tool, so it never starts the user's SciTeX Workspace and is not
+  billed.
+- **Not the turn's actions** (`assistant/skill_budget.py`). A `skill_read`
+  call does not count towards `SCITEX_HUB_ASSISTANT_MAX_STEPS`; a turn runs
+  at most `SCITEX_HUB_ASSISTANT_SKILL_READS_PER_TURN` reads (default 4), and
+  a read past them runs nothing and tells the model to go on with the task.
+  A turn whose only calls were reads has done nothing: they do not count as
+  a tool behind a "done" claim ([assistant-gates.md](assistant-gates.md)).
 - **System text.** A short index under `## SciTeX skills`, not a SKILL.md:
   the rule "read the package's SKILL.md first, then the page it names for
   MCP use" (no package's frontmatter names agent entry pages, so the rule is
@@ -421,6 +430,13 @@ scitex-app / scitex-ui namespaces):
   MCP pages. Bounded by `SCITEX_HUB_ASSISTANT_SKILL_INDEX_CHARS` (default
   3200); pages that do not fit are counted. Without the reader (the panel
   guide, chat only) only the page app's line is given, naming no tool.
+- **Small budget.** A destination with neither `context_tokens` nor
+  `result_chars` runs on the deployment's small defaults (sized for a
+  per-minute token limit, e.g. Groq on-demand 8,000 TPM). It gets the compact
+  index (about 800 characters: no page list) and the figure rule asks for
+  FigRecipe's MCP page only, not SKILL.md as well: one read of about 1,300
+  tokens instead of two of about 2,800, which would push a figure turn's next
+  round over 8,000.
 - The gates of [assistant-gates.md](assistant-gates.md) are unchanged: a
   skill read is not a figure and is never linted.
 - The packages' own container tools `<group>_skills_list` /
@@ -442,7 +458,7 @@ scitex-app / scitex-ui namespaces):
   `container_client.py`, `container_catalogue.py`) - SciTeX tools in the
   user's container.
 * `apps/infra/llm_app/assistant/skill_reader.py` - the SciTeX skills index
-  and `skill_read`.
+  and `skill_read`; `skill_budget.py` - what reading may cost a turn.
 * `apps/infra/llm_app/assistant/availability.py` - the "not available, and
   why" texts for the model and the user.
 * `apps/infra/llm_app/assistant/turn.py` - one turn: tools, then text

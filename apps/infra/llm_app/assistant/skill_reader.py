@@ -38,12 +38,10 @@ import re
 
 from django.conf import settings
 
-from .actions import ActionContext, ActionResult, AssistantAction, max_result_chars
+from .actions import ActionContext, ActionResult, AssistantAction
+from .skill_budget import TOOL_NAME, page_budget
 
 logger = logging.getLogger(__name__)
-
-#: The pane's one skill reader.
-TOOL_NAME = "skill_read"
 #: The name ``list_skills`` gives a namespace's index (``SKILL.md``).
 INDEX = "SKILL"
 #: Read when figure tools are offered: FigRecipe's skill (its pages are
@@ -204,17 +202,34 @@ def _namespace_line(namespace: str) -> str:
     return f"{line} MCP pages: {', '.join(mcp)}." if mcp else line
 
 
-def _rules(namespaces: list[str], reader: bool) -> list[str]:
+def _rules(namespaces: list[str], reader: bool, compact: bool) -> list[str]:
     if not reader:
         return ["How these SciTeX packages are used is in their skills:"]
-    lines = [
-        f"Each SciTeX package's skill pages say how to use it; read them with "
-        f"{TOOL_NAME}. Before using a package, read its SKILL.md first (no "
-        "name), then its page for MCP use (its MCP pages below, or the one "
-        "SKILL.md names).",
-    ]
-    if FIGURE_NAMESPACES[0] in namespaces:
-        first = FIGURE_NAMESPACES[0]
+    if compact:
+        lines = [
+            f"Each SciTeX package's skill pages say how to use it; read them "
+            f"with {TOOL_NAME}. Before using a package, read its MCP page "
+            "(named on its line below); its SKILL.md (no name) only if that "
+            "is not enough.",
+        ]
+    else:
+        lines = [
+            f"Each SciTeX package's skill pages say how to use it; read them "
+            f"with {TOOL_NAME}. Before using a package, read its SKILL.md first "
+            "(no name), then its page for MCP use (its MCP pages below, or the "
+            "one SKILL.md names).",
+        ]
+    first = FIGURE_NAMESPACES[0]
+    if first not in namespaces:
+        return lines
+    mcp = mcp_pages(first)
+    if compact and mcp:
+        # A small budget (skill_budget.small_budget): one page, not two.
+        lines.append(
+            f"Before your first figure tool call in this answer, read the "
+            f"{first} MCP page {mcp[0]} with {TOOL_NAME}, and follow it."
+        )
+    else:
         lines.append(
             f"Before your first figure tool call in this answer, read the "
             f"{first} SKILL.md and its MCP pages with {TOOL_NAME}; follow "
@@ -224,13 +239,19 @@ def _rules(namespaces: list[str], reader: bool) -> list[str]:
 
 
 def skill_index(
-    namespaces: list[str], *, reader: bool = True, max_chars: int | None = None
+    namespaces: list[str],
+    *,
+    reader: bool = True,
+    max_chars: int | None = None,
+    compact: bool = False,
 ) -> str:
     """The system-text section on the SciTeX skills of this turn ("" = none).
 
     The heading, the rules and one line per namespace always; then the pages
     of the figure namespace (``name: what``) while they fit *max_chars*
-    (default :func:`index_chars`), with a note when some do not.
+    (default :func:`index_chars`), with a note when some do not. *compact*
+    (a destination with a small budget, ``skill_budget.small_budget``): no
+    page list, and the figure rule asks for the MCP page only.
     """
     namespaces = [ns for ns in namespaces if ns and pages(ns)]
     if not namespaces:
@@ -238,12 +259,12 @@ def skill_index(
     limit = index_chars() if max_chars is None else max_chars
     head = [
         "## SciTeX skills",
-        *_rules(namespaces, reader),
+        *_rules(namespaces, reader, compact),
         *(_namespace_line(ns) for ns in namespaces),
     ]
     text = _whole_lines("\n".join(head), limit)
     listed = FIGURE_NAMESPACES[0]
-    if not reader or listed not in namespaces:
+    if compact or not reader or listed not in namespaces:
         return text
     entries = [e for e in pages(listed) if e.get("name") != INDEX]
     lines, used = [], len(text) + len(f"\nPages of {listed}:")
@@ -337,14 +358,16 @@ def _read(namespaces: tuple, ctx: ActionContext, args: dict) -> ActionResult:
         "name": name or INDEX,
         "version": version_of(package),
     }
-    budget = getattr(ctx, "result_budget", None) or max_result_chars()
+    # A skill page's own allowance, larger than an ordinary result's
+    # (skill_budget.py), so a page comes back in one call.
+    budget = page_budget(ctx)
     # The text's room in one result: the budget less the rest of the JSON.
     room = max(200, budget - len(json.dumps(data, ensure_ascii=False)) - 40)
     part, following = _chunk(text, offset, room)
     data["text"] = part
     if following is not None:
         data["next_offset"] = following
-    return ActionResult(data)
+    return ActionResult(data, result_chars=budget)
 
 
 def skill_actions(ctx: ActionContext, *, figures: bool) -> list[AssistantAction]:

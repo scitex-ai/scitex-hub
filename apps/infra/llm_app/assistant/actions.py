@@ -57,6 +57,8 @@ class ActionContext:
     #: (``AssistantDestination.result_budget``); None = the deployment's
     #: default. A long read (``skill_reader``) comes in parts of this size.
     result_budget: int | None = None
+    #: That AI's context size in tokens (0 = unknown; skill_budget.py).
+    context_tokens: int = 0
 
     @property
     def project_ref(self) -> str:
@@ -81,18 +83,22 @@ class ActionResult:
     #: The SciTeX lint of the code files it changed, where it ran
     #: (lint_feedback.LintReport); None = not linted.
     lint: Any = None
+    #: This result's own allowance in characters (a skill page,
+    #: skill_budget.page_budget); None = the destination's.
+    result_chars: int | None = None
 
     @property
     def ok(self) -> bool:
         return self.data.get("ok") is not False
 
     def for_model(self, budget: int | None = None) -> str:
-        """The result as the model reads it, within *budget* characters (the
-        serving destination's, else SCITEX_HUB_ASSISTANT_RESULT_CHARS)."""
+        """The result as the model reads it, within its own allowance, else
+        *budget* characters (the serving destination's, else
+        SCITEX_HUB_ASSISTANT_RESULT_CHARS)."""
         payload = dict(self.data)
         if self.open_url:
             payload["opened_for_user"] = self.open_label or self.open_url
-        return compact_json(payload, budget or max_result_chars())
+        return compact_json(payload, self.result_chars or budget or max_result_chars())
 
 
 def max_result_chars() -> int:

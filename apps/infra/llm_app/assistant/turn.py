@@ -48,6 +48,7 @@ from .errors import error_event
 from .finish_gate import FINISH_GATE, FinishGate
 from .reply_check import NO_TOOL_CLAIM
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
+from .skill_budget import is_read, read_cap, read_limit_result
 from .step_events import (  # noqa: F401  (re-exported)
     MAX_RETURNED_URLS,
     _start_event,
@@ -228,9 +229,13 @@ async def assistant_events(
                     "content": result.for_model(entry.result_budget()),
                 },
             ]
-        rounds = 0
-        # Rounds are bounded too: unknown or unconfirmed calls run no step.
-        while steps < max_steps and rounds <= max_steps and time.monotonic() < deadline:
+        rounds, reads, read_limit = 0, 0, read_cap()
+        # Rounds are bounded too: unknown or unconfirmed calls run no step;
+        # skill reads get rounds of their own (skill_budget.py).
+        max_rounds = max_steps + read_limit
+        while (
+            steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
+        ):
             rounds += 1
             async for event in _round(entry, conversation, ctx, language, tools=tools):
                 if isinstance(event, tuple):
@@ -265,7 +270,16 @@ async def assistant_events(
                 if action is None:
                     result = ActionResult({"ok": False, "error": "Unknown action."})
                     status, elapsed = "failed", 0
-                elif steps >= max_steps or time.monotonic() >= deadline:
+                elif is_read(action) and reads >= read_limit:
+                    # Skill reads have their own cap (skill_budget.py).
+                    result, status, elapsed = (
+                        read_limit_result(read_limit),
+                        "refused",
+                        0,
+                    )
+                elif (
+                    not is_read(action) and steps >= max_steps
+                ) or time.monotonic() >= deadline:
                     result = ActionResult(
                         {"ok": False, "error": "Not run: this turn's step limit."}
                     )
@@ -308,7 +322,11 @@ async def assistant_events(
                     result, status, elapsed = await _run_step(
                         action, ctx, entry, arguments, language
                     )
-                    steps += 1
+                    # A skill read is not one of the turn's actions.
+                    if is_read(action):
+                        reads += 1
+                    else:
+                        steps += 1
                 gate.saw(action, result, status)
                 for event in _step_events(label, result, status, elapsed, action, ctx):
                     yield event

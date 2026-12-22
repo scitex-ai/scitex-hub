@@ -49,6 +49,9 @@ APP = "scitex-cv"
 PLAIN_PAGE = "/project/alice/eeg/"
 #: A result budget that holds any page whole (a large-context model).
 LARGE = 40_000
+#: Results, skill pages included (skill_budget.py), of 600 characters.
+PARTS = {"SCITEX_HUB_ASSISTANT_RESULT_CHARS": 600}
+PARTS["SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS"] = 600
 #: The cap of the SKILL.md dump the index replaces.
 OLD_SKILL_DUMP_CHARS = 4_000
 _users = itertools.count()
@@ -369,7 +372,7 @@ def test_a_long_page_comes_in_parts_that_rebuild_it():
     # Arrange
     expected = get_skill(FIGURES)
     # Act
-    with override_settings(SCITEX_HUB_ASSISTANT_RESULT_CHARS=600):
+    with override_settings(**PARTS):
         parts = _read_whole(FIGURES, None)
     # Assert
     assert (len(parts) > 1, "".join(p["text"] for p in parts)) == (True, expected)
@@ -379,7 +382,7 @@ def test_each_part_fits_one_tool_result():
     # Arrange
     budget = 600
     # Act
-    with override_settings(SCITEX_HUB_ASSISTANT_RESULT_CHARS=budget):
+    with override_settings(**PARTS):
         sizes = [len(ActionResult(p).for_model()) for p in _read_whole(FIGURES, None)]
     # Assert
     assert max(sizes) <= budget

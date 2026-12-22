@@ -16,6 +16,7 @@ from apps.infra.llm_app.assistant.availability import model_note, unavailable_ev
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
+from apps.infra.llm_app.assistant.skill_budget import small_budget
 from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.turn import (
@@ -71,6 +72,8 @@ async def _chat_messages(
         and any(a.operation and a.package != "hub" for a in actions),
         # The index of the skills the offered skill_read reads.
         skill_namespaces=reader_namespaces(actions),
+        # A small budget (Groq's 8,000 TPM): the compact index.
+        skill_compact=small_budget(entry),
     )
     if can_act:
         system_prompt = await _inject_project_root(
@@ -192,6 +195,7 @@ async def _turn_events(request, data: dict, entry):
     ctx.clearance, ctx.destination = entry.clearance, entry.label
     # A long read comes in parts the size this model reads (skill_reader).
     ctx.result_budget = entry.result_budget()
+    ctx.context_tokens = entry.context_tokens
     figures = ""
     if await sync_to_async(chat_only)(request.user):
         # The user chose chat only: nothing is offered, and nothing is
