@@ -16,7 +16,9 @@ stream event); context-usage.ts fills in the numbers. Hidden until a turn ran.
      data-text-images="{% trans 'Attached images are counted at a typical size.' %}"
      data-text-tool-count="{% trans '{offered} of {available} tools sent' %}"
      data-text-other-packages="{% trans 'Other packages' %}"
+     data-text-left-out="{% trans 'The AI no longer sees the {count} oldest messages of this conversation: they do not fit any more. For a new topic, start a new conversation.' %}"
      hidden>
+    <p class="stx-context-left-out" data-context-left-out role="status" hidden></p>
     <button type="button"
             class="stx-context-meter"
             data-context-toggle
@@ -67,6 +69,18 @@ stream event); context-usage.ts fills in the numbers. Hidden until a turn ran.
             <caption>{% trans "Tool definitions by package" %}</caption>
             <tbody data-context-groups></tbody>
         </table>
+        <div data-context-text
+             data-text-instructions="{% trans 'Instructions (system prompt)' %}"
+             data-text-tools="{% trans 'Tool definitions' %}"
+             data-text-history-user="{% trans 'Earlier question' %}"
+             data-text-history-assistant="{% trans 'Earlier answer' %}"
+             data-text-note="{% trans 'Note to the AI' %}"
+             data-text-message="{% trans 'Your message' %}"
+             data-text-cut="{% trans '{count} more characters were sent and are not shown here.' %}"
+             hidden>
+            <div class="stx-context-title">{% trans "What the AI was given, in this order" %}</div>
+            <ol class="stx-context-sections" data-context-sections></ol>
+        </div>
         <p class="stx-context-note" data-context-note></p>
     </div>
 </div>
