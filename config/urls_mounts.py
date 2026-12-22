@@ -11,6 +11,31 @@ from __future__ import annotations
 from django.urls import include, path
 
 
+def _keeper_patterns():
+    """URL patterns for scitex-security's keeper console, login-gated.
+
+    The package's own urlconf (history at ``/security/keeper/``, review at
+    ``review/``, JSON at ``api/``), every route login-wrapped so a visitor is
+    sent to sign in; the package views themselves answer 403 to anyone who is
+    not an active superuser. The HTML ``review`` route is swapped for the
+    hub's wrapper (config/keeper_review.py), which says "not connected" when
+    no relay or socket is configured, under the package's own name so its
+    templates' ``{% url %}`` still resolve. [] when the package is absent.
+    """
+    try:
+        from scitex_security._django import urls as keeper_urls
+    except ImportError:
+        return []
+    from apps.workspace.apps_app.services.plugin_apps import _wrap_login
+    from config.keeper_review import review
+
+    patterns = [
+        path("review/", review, name="review") if p.name == "review" else p
+        for p in keeper_urls.urlpatterns
+    ]
+    return [_wrap_login(p) for p in patterns]
+
+
 def _sdk_creator_patterns():
     """URL patterns for the SDK App Creator wizard, login-gated.
 

@@ -19,6 +19,7 @@ from config._env import (
 )
 from config.release_stage import normalize_stage as _normalize_release_stage
 
+from ._keeper_console import keeper_console_apps
 from ._optional_apps import (
     _with_host_plugin_apps,
     optional_sdk_ui_template_dirs,
@@ -209,6 +210,8 @@ THIRD_PARTY_APPS.append("scitex_ui")
 # lives in _optional_apps.py — including the scitex-cards rename-window
 # shim and the reason it exists. Extracted 2026-08-16.
 THIRD_PARTY_APPS.extend(optional_upstream_apps())
+# scitex-security's keeper console (/security/keeper/; _keeper_console.py).
+THIRD_PARTY_APPS.extend(keeper_console_apps())
 # Request-scoped plugin credentials never replace the ambient host store.
 PLUGIN_STORE_ROUTE_SECRET_BINDINGS = plugin_store_route_bindings()
 # Existing host apps keep their labels and ordering when plugins are discovered.

@@ -390,6 +390,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     jq \
     git \
     gosu \
+    # Keeper approval page (/security/keeper/) reaches the secret keeper with ssh;
+    # git only Recommends the client, so --no-install-recommends leaves it out.
+    openssh-client \
     # Fast file finder (Storage page scan needs fd or fdfind on PATH)
     fd-find \
     rsync \
@@ -785,6 +788,9 @@ RUN uv pip install --system --no-cache \
     # 0.10.2 (2026-12-17, release 14): Grid Engine reports a qdel'd job as
     # cancelled, not failed.
     "scitex-hpc[all]==0.10.2" \
+    # 0.10.1 (2026-12-22): keeper approval page (scitex_security._django) and
+    # its relay setting; matches the pyproject floor.
+    "scitex-security==0.10.1" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.
