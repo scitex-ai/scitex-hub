@@ -221,6 +221,7 @@ export async function processStream(
             ended.note,
             ended.image,
             ended.detail,
+            ended.title,
           );
           const open = [...toolSteps]
             .reverse()
@@ -405,5 +406,6 @@ function endedStep(event: Record<string, unknown>): ToolStep {
     note: text(event.note),
     image: text(event.image),
     detail: text(event.detail),
+    title: text(event.title),
   };
 }
