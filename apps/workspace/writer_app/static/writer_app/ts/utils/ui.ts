@@ -3,6 +3,7 @@
  * Basic helper functions for UI interactions
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getWriterConfig } from "../_helpers";
 
 /**
@@ -89,7 +90,7 @@ export function updateSectionTitleLabel(sectionId: string): void {
       : "";
 
   if (fileLink) {
-    titleElement.innerHTML = `${formattedName} Source <a href="${fileLink}" target="_blank" style="font-size: 0.8em; opacity: 0.7;">📁</a>`;
+    titleElement.innerHTML = `${escapeHtml(formattedName)} Source <a href="${escapeHtml(fileLink)}" target="_blank" style="font-size: 0.8em; opacity: 0.7;">📁</a>`;
   } else {
     titleElement.textContent = `${formattedName} Source`;
   }
@@ -141,7 +142,7 @@ export function updatePDFPreviewTitle(sectionId: string): void {
 
   // Add link if available
   if (pdfLink) {
-    titleElement.innerHTML = `${titleText} <a href="${pdfLink}" target="_blank" style="font-size: 0.8em; opacity: 0.7;">📁</a>`;
+    titleElement.innerHTML = `${escapeHtml(titleText)} <a href="${escapeHtml(pdfLink)}" target="_blank" style="font-size: 0.8em; opacity: 0.7;">📁</a>`;
   } else {
     titleElement.textContent = titleText;
   }

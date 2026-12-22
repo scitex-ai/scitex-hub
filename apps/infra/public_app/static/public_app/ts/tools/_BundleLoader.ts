@@ -59,12 +59,12 @@ export function loadZipBundle(
         <div class="bundle-figure-card" style="grid-column: 1 / -1;">
             <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
                 <div style="font-size: 64px; margin-bottom: 16px;">📦</div>
-                <h4 style="color: var(--text-primary); margin-bottom: 12px;">${file.name}</h4>
+                <h4 style="color: var(--text-primary); margin-bottom: 12px;">${escapeHtml(file.name)}</h4>
                 <p>ZIP bundle uploaded. Metadata shown in the panel.</p>
                 <p style="font-size: 12px; margin-top: 12px;">
                     💡 For full figure preview, extract and upload as folder:<br>
                     <code style="background: var(--bg-primary); padding: 4px 8px; border-radius: 4px;">
-                        unzip ${file.name} -d ${file.name.replace(/\.(pltz|figz|statsz)$/i, '')}.${bundleTypeShort}.d
+                        unzip ${escapeHtml(file.name)} -d ${escapeHtml(file.name.replace(/\.(pltz|figz|statsz)$/i, ''))}.${bundleTypeShort}.d
                     </code>
                 </p>
             </div>

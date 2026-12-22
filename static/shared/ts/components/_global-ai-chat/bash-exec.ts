@@ -52,7 +52,10 @@ export async function runBashInto(
   try {
     const { text } = await execBashCommand(command, projectSlug, csrfToken);
     const outEl = createMsgEl("assistant");
-    outEl.innerHTML = `<pre style="margin:0;white-space:pre-wrap;font-family:monospace">${text}</pre>`;
+    const pre = document.createElement("pre");
+    pre.style.cssText = "margin:0;white-space:pre-wrap;font-family:monospace";
+    pre.textContent = text;
+    outEl.replaceChildren(pre);
     return text;
   } catch (err) {
     createMsgEl("error").textContent = `Bash error: ${err}`;

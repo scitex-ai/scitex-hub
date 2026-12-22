@@ -3,6 +3,8 @@
  * Handles import/export UI logic for library_import_export.html
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 function getCSRF(): string {
   const el = document.querySelector<HTMLInputElement>(
     "[name=csrfmiddlewaretoken]",
@@ -64,7 +66,7 @@ async function checkCPStatus(): Promise<void> {
       el.innerHTML =
         '<span class="mig-card__hint mig-status--success"><i class="fas fa-check-circle"></i> Connected Papers available</span>';
     } else {
-      el.innerHTML = `<span class="mig-card__hint"><i class="fas fa-times-circle"></i> ${data.error || "Not available"}</span>`;
+      el.innerHTML = `<span class="mig-card__hint"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error || "Not available")}</span>`;
       document
         .getElementById("cp-import-btn")
         ?.setAttribute("disabled", "true");
@@ -115,13 +117,13 @@ async function scholarZoteroImport(): Promise<void> {
     const data = await r.json();
     result.hidden = false;
     if (data.error) {
-      result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${data.error}</span>`;
+      result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error)}</span>`;
     } else {
       result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Imported ${data.imported} / ${data.total} papers</span>`;
     }
   } catch (err) {
     result.hidden = false;
-    result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${(err as Error).message}</span>`;
+    result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml((err as Error).message)}</span>`;
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="fas fa-download"></i> Import from Zotero';
@@ -175,14 +177,14 @@ async function scholarZoteroExport(): Promise<void> {
       const data = await r.json();
       result.hidden = false;
       if (data.error) {
-        result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${data.error}</span>`;
+        result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error)}</span>`;
       } else {
         result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Exported ${data.exported} papers</span>`;
       }
     }
   } catch (err) {
     result.hidden = false;
-    result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${(err as Error).message}</span>`;
+    result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml((err as Error).message)}</span>`;
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="fas fa-upload"></i> Export to Zotero (BibTeX)';
@@ -225,14 +227,14 @@ async function scholarCPImport(): Promise<void> {
     const data = await r.json();
     result.hidden = false;
     if (data.error) {
-      result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${data.error}</span>`;
+      result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error)}</span>`;
     } else {
       const stats = data.stats || {};
       result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Imported ${data.imported || 0} papers (${stats.node_count || 0} in graph)</span>`;
     }
   } catch (err) {
     result.hidden = false;
-    result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${(err as Error).message}</span>`;
+    result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml((err as Error).message)}</span>`;
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="fas fa-download"></i> Import Graph';

@@ -3,6 +3,8 @@
  * Common UI interaction helpers
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 export type ToastType = "success" | "error" | "warning" | "info";
 
 export interface ToastOptions {
@@ -72,7 +74,7 @@ export function showToast(
     `;
 
   toast.innerHTML = `
-        ${message}
+        ${escapeHtml(message)}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
 
