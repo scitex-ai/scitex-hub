@@ -88,6 +88,7 @@
                                     {% if cloud_plan.packs_credit_equals_price %}{% trans "購入額と同額のクレジットが付与されます。" %}{% endif %}
                                     {% trans "米ドル建てで決済され、円換算額は決済時にカード会社が定めるレートによって決まり、カード会社所定の手数料がかかる場合があります。" %}
                                     {% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}PDF コンパイル API: 受付に成功したコンパイル 1 回につき {{ fee }} 分のクレジットを残高から差し引きます（失敗・拒否された呼び出しには課金しません）。{% endblocktrans %}{% endif %}
+                                    {% if cloud_plan.search_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.search_fee_text %}ウェブ検索：成功した検索 1 回につき {{ fee }} 分のクレジットを残高から差し引きます（失敗した検索には課金しません）。ご自身の Brave Search のキーを登録した場合、検索の料金はかかりません。{% endblocktrans %}{% endif %}
                                     {% trans "無料プランの毎月の無料クレジットが先に使われます。" %}</p>
                             </td>
                         </tr>

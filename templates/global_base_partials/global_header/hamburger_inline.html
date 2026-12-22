@@ -28,6 +28,7 @@
     }
     function setState(open) {
         menu.classList.toggle('open', open);
+        document.documentElement.classList.toggle('stx-header-menu-open', open);
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         btn.setAttribute('aria-label', open ? labelClose : labelOpen);
         var icon = btn.querySelector('i');

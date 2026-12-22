@@ -38,7 +38,7 @@ from typing import AsyncIterator
 from asgiref.sync import sync_to_async
 from django.conf import settings
 
-from . import transport
+from . import transport, user_notes
 from .actions import (
     ActionContext,
     ActionResult,
@@ -214,6 +214,8 @@ async def assistant_events(
     asked = False
     # What this turn did: the final reply is checked against it (finish_gate).
     gate = FinishGate(messages, actions, called=confirmed is not None)
+    # What the pane itself says after the answer (user_notes.py).
+    notes: list[str] = []
     try:
         if confirmed is not None:
             action, arguments = confirmed
@@ -225,6 +227,7 @@ async def assistant_events(
                     yield event
             steps += 1
             gate.saw(action, result, status)
+            user_notes.collect(notes, result.data)
             for event in _step_events(
                 action.title, result, status, elapsed, action, ctx
             ):
@@ -274,7 +277,8 @@ async def assistant_events(
                     await _check(ctx, entry, FINISH_GATE, "refused", unmet)
                     conversation += gate.continuation(text, unmet)
                     continue
-                yield {"type": "chunk", "text": await _shown(gate, text, unmet, ctx, entry, language)}  # fmt: skip
+                shown = await _shown(gate, text, unmet, ctx, entry, language)
+                yield {"type": "chunk", "text": user_notes.followed_by(shown, notes)}
                 yield {"type": "done"}
                 return
             conversation.append(
@@ -355,6 +359,7 @@ async def assistant_events(
                     else:
                         steps += 1
                 gate.saw(action, result, status)
+                user_notes.collect(notes, result.data)
                 for event in _step_events(label, result, status, elapsed, action, ctx):
                     yield event
                 conversation.append(
@@ -388,7 +393,8 @@ async def assistant_events(
         text = message.get("content") or ""
         # No tools are left to fix an unmet check: it is said (finish_gate).
         unmet = [] if asked else gate.unmet(text)
-        yield {"type": "chunk", "text": await _shown(gate, text, unmet, ctx, entry, language)}  # fmt: skip
+        shown = await _shown(gate, text, unmet, ctx, entry, language)
+        yield {"type": "chunk", "text": user_notes.followed_by(shown, notes)}
         yield {"type": "done"}
     except transport.TransportError as exc:
         yield error_event(exc, language)

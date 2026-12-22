@@ -25,6 +25,7 @@ from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.skill_budget import small_budget
 from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
+from apps.infra.llm_app.assistant.context_text import context_text_event
 from apps.infra.llm_app.assistant.turn import (
     actions_prompt,
     assistant_events,
@@ -269,6 +270,10 @@ async def _turn_events(request, data: dict, entry):
         language=translation.get_language(),
         meter=meter,
     )
+    # The text the AI gets, for the user to read (context_text.py); not stored.
+    given = context_text_event(messages, actions)
+    if given is not None:
+        events = _prefixed(given, events)
     notice = await sync_to_async(unavailable_event)(
         unavailable, model=entry.label, language=translation.get_language()
     )

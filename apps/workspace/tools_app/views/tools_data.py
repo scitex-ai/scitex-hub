@@ -42,7 +42,7 @@ TOOL_CATEGORIES = {
     "pdf": {"label": "PDF Tools", "domains": ("pdf",)},
     "text": {"label": "Text Tools", "domains": ("text", "research")},
     "developer": {"label": "Developer Tools", "domains": ("development",)},
-    "media": {"label": "Media Tools", "domains": ("video", "audio")},
+    "media": {"label": "Video and Audio", "domains": ("video", "audio")},
 }
 
 

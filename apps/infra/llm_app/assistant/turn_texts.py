@@ -277,7 +277,9 @@ def results_note(language: str | None) -> str:
         "(give links exactly as returned) and anything they could not do. "
         f"Every ordinary word is in {name}; only names, file names and quoted "
         "text keep their own language. "
-        "Do not list what else this page or app offers unless the user asked."
+        "Do not list what else this page or app offers unless the user asked. "
+        "If the user only asked a question, end with the answer: no offer to "
+        "publish or to do anything else."
     )
 
 

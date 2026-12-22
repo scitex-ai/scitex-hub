@@ -18,13 +18,12 @@
     <link rel="stylesheet" href="{% static 'apps_app/css/launcher/planned.css' %}?v={{ build_id }}" />
     <link rel="stylesheet" href="{% static 'apps_app/css/launcher/mobile.css' %}?v={{ build_id }}" />
     <link rel="stylesheet" href="{% static 'apps_app/css/launcher/edit-mode.css' %}?v={{ build_id }}" />
-    {# First-login welcome (card hub-first-login-project-workspace-onboarding-20260917) #}
-    <link rel="stylesheet" href="{% static 'shared/css/components/first-login-welcome.css' %}?v={{ build_id }}" />
 {% endblock %}
 {% block content %}
     <div class="launcher"
          id="app-launcher"
          data-max-pins="{{ max_pins }}"
+         {% if project_choice_pending %}data-project-choice-pending{% endif %}
          {% if current_project %}
              data-active-project-id="{{ current_project.id }}"
              data-active-project-key="{{ current_project.owner.username }}/{{ current_project.slug }}"
@@ -63,13 +62,6 @@
                 </div>
             </div>
         {% endif %}
-        {% if first_login %}
-            {# Ask which project to open — never open one for a new account. #}
-            {# One onboarding surface: the welcome carries the checklist itself. #}
-            {% include "onboarding/first_login_welcome.html" with actions=first_login.actions storage_tier=first_login.storage_tier workspace_gb=first_login.workspace_gb active_project=first_login.active_project %}
-        {% elif first_run %}
-            {% include "apps_app/partials/first_run_checklist.html" %}
-        {% endif %}
         <div class="launcher-section-head">
             <h2>{% trans "All apps" %}</h2>
         </div>
@@ -85,10 +77,7 @@
                 <i class="fas fa-chevron-left" aria-hidden="true"></i>
             </button>
             <div class="launcher-grid" id="launcher-grid">
-                {# While the first-login welcome is shown, an EMPTY favorites page #}
-                {# is left out: on a phone it was a screen-tall "No favorites yet" #}
-                {# under the welcome (operator onboarding review, 2026-12-05).     #}
-                {% if favorite_tiles or not first_login %}
+                {% if favorite_tiles or not project_choice_pending %}
                 <div class="launcher-page launcher-page--favorites" data-launcher-fixed-page="favorites" aria-label="{% trans 'Favorites' %}">
                     {% if favorite_tiles %}
                         <div class="launcher-group launcher-favorites-grid" role="group" aria-label="{% trans 'Favorites' %}">

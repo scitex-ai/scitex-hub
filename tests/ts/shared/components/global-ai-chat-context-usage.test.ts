@@ -15,6 +15,7 @@ import {
   type ContextUsage,
   initContextMeter,
   restoreContextUsage,
+  showContextText,
   showContextUsage,
 } from "@/components/_global-ai-chat/context-usage";
 import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
@@ -450,5 +451,49 @@ describe("older messages that no longer fit", () => {
     showContextUsage({ ...USAGE, history_left_out: 14 });
     showContextUsage(USAGE);
     expect([line().hidden, line().textContent]).toEqual([true, ""]);
+  });
+});
+
+describe("the text the AI was given", () => {
+  const SECTIONS = [
+    { part: "instructions", text: "Fixed <b>instructions</b>." },
+    { part: "tools", text: "plot: draws", count: 1 },
+    { part: "history", role: "assistant", text: "first answer", cut: 1200 },
+    { part: "message", role: "user", text: "now" },
+  ];
+  const summaries = (): string[] =>
+    [...document.querySelectorAll("[data-context-sections] summary")].map(
+      (el) => el.textContent ?? "",
+    );
+
+  beforeEach(() => {
+    document.body.innerHTML = TEMPLATE;
+  });
+
+  it("is listed in the order it was sent", async () => {
+    await streamed({ type: "context_text", sections: SECTIONS }, { type: "chunk", text: "ok" });
+    expect(summaries()).toEqual([
+      "Instructions (system prompt)",
+      "Tool definitions (1)",
+      "Earlier answer",
+      "Your message",
+    ]);
+  });
+
+  it("is shown as text, never as markup", () => {
+    showContextText(SECTIONS);
+    const first = q("[data-context-sections] pre");
+    expect([first.textContent, first.children.length]).toEqual(["Fixed <b>instructions</b>.", 0]);
+  });
+
+  it("says how much is not listed", () => {
+    showContextText(SECTIONS);
+    expect(q("[data-context-sections] p").textContent).toContain("1,200 more characters");
+  });
+
+  it("goes when another conversation opens", () => {
+    showContextText(SECTIONS);
+    restoreContextUsage([{ context_usage: USAGE }]);
+    expect([q("[data-context-text]").hidden, summaries()]).toEqual([true, []]);
   });
 });

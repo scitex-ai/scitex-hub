@@ -98,14 +98,14 @@ def test_launcher_keeps_project_picker_without_repeating_get_started(created):
 
 
 @pytest.mark.django_db
-def test_home_without_a_chosen_project_keeps_the_welcome(client):
+def test_home_without_a_chosen_project_shows_apps_without_a_card(client):
     # Arrange
     user = User.objects.create_user("m2-new", password=PASSWORD)
     client.force_login(user)
     # Act
     html = client.get("/").content.decode()
     # Assert
-    assert (
-        'data-first-login-welcome="true"' in html,
-        'data-project-next-steps="continue"' in html,
-    ) == (True, False)
+    assert 'data-first-login-welcome="true"' not in html
+    assert 'data-project-next-steps="continue"' not in html
+    assert "data-project-choice-pending" in html
+    assert 'id="launcher-grid"' in html

@@ -77,6 +77,8 @@ As required by Article 28(3) of the APPI, at least once a year we check, through
 
 On request to the contact in section 14, we will tell you the name and country of the AI model provider used by an AI feature. Sending content to a provider for which you configured your own API key is done on your own instruction.
 
+We use a web search service (Brave Search), which receives the words of a search when you let the AI search the web. We show you the words of a web search and ask before they are sent, unless every file of your project is marked public. We do not store the search results.
+
 ## 7. Security measures {#security}
 
 To prevent leakage, loss or damage of personal data, we take the following measures:

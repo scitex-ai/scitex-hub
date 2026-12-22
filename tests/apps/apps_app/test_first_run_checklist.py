@@ -32,13 +32,13 @@ def _new_user(username):
 
 
 class FirstRunChecklistTest(TestCase):
-    def test_new_user_sees_the_checklist_on_home(self):
+    def test_new_user_home_omits_the_checklist(self):
         # Arrange
         self.client.force_login(_new_user("first-run-new"))
         # Act
         response = self.client.get("/")
         # Assert
-        assert b'id="first-run-checklist"' in response.content
+        assert b'id="first-run-checklist"' not in response.content
 
     def test_following_step_one_after_a_project_exists_shows_it_done(self):
         # Arrange
@@ -60,7 +60,8 @@ class FirstRunChecklistTest(TestCase):
         # Act
         response = self.client.get("/")
         # Assert
-        assert response.context["first_run"]["is_collapsed"] is True
+        assert checklist_context(user)["is_collapsed"] is True
+        assert b"first-run-checklist" not in response.content
 
     def test_owning_a_project_completes_step_one_without_following_it(self):
         # Arrange
@@ -92,13 +93,13 @@ class FirstRunChecklistTest(TestCase):
         # Assert
         assert steps["ask_agent"] is True
 
-    def test_home_renders_the_phone_collapsible_card(self):
+    def test_home_omits_the_phone_collapsible_card(self):
         # Arrange
         self.client.force_login(_new_user("first-run-phone"))
         # Act
         response = self.client.get("/")
         # Assert
-        assert b"first-run--phone-collapsible" in response.content
+        assert b"first-run--phone-collapsible" not in response.content
 
     def test_dont_show_again_keeps_the_card_off_home(self):
         # Arrange
@@ -139,7 +140,7 @@ class FirstRunChecklistTest(TestCase):
         # Assert
         assert achievements == []
 
-    def test_acknowledgement_reaches_the_launcher_page_once(self):
+    def test_launcher_does_not_display_achievement_toasts(self):
         # Arrange
         user = _new_user("first-run-ack-page")
         Project.objects.create(name="First", slug="first-ack-page", owner=user)
@@ -151,7 +152,7 @@ class FirstRunChecklistTest(TestCase):
         assert (
             b"First project created" in first,
             b"First project created" in second,
-        ) == (True, False)
+        ) == (False, False)
 
     def test_progress_of_another_user_is_isolated(self):
         # Arrange

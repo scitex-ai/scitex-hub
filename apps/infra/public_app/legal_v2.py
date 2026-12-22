@@ -45,7 +45,7 @@ DEFAULT_LANGUAGE = "en"
 PAID_PLAN_IDS = ("subscription-student", "subscription-general")
 
 #: The date the current text was last changed. Move it with every text change.
-LAST_UPDATED = date(2026, 12, 15)
+LAST_UPDATED = date(2026, 12, 23)
 
 #: The date the current text takes effect (the documents' supplementary
 #: provision). Registered users are notified in advance by the official notice
@@ -123,6 +123,7 @@ def legal_facts(catalog: dict | None = None) -> dict:
         "packs": [pack.price_text for pack in facts.packs],
         "packs_credit_equals_price": facts.packs_credit_equals_price,
         "compile_fee": facts.compile_fee_text,
+        "search_fee": facts.search_fee_text,
         "payment_grace_days": spend.get("payment_grace_days"),
         "running_grace_minutes": spend.get("running_grace_minutes"),
         "updated_iso": LAST_UPDATED.isoformat(),
