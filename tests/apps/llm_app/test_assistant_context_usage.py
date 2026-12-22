@@ -249,6 +249,27 @@ def test_the_listing_names_a_known_window():
     assert listed == [131072, None]
 
 
+def test_a_fault_in_the_meter_gives_no_event_instead_of_an_error():
+    # Arrange
+    meter = _meter()
+    unreadable = [object()]
+    # Act
+    event = meter.started(unreadable, tools=True)
+    # Assert
+    assert event is None
+
+
+def test_a_fault_in_the_meter_is_logged(caplog):
+    # Arrange
+    meter = _meter()
+    unreadable = [object()]
+    # Act
+    with caplog.at_level("ERROR", logger=cu.logger.name):
+        meter.finished(unreadable, tools=True)
+    # Assert
+    assert "could not be measured" in caplog.text
+
+
 def test_a_smaller_last_request_does_not_hide_the_turn_s_largest():
     # Arrange: the closing round of a turn carries no tool definitions.
     meter = _meter()

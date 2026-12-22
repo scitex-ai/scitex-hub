@@ -26,7 +26,11 @@ bounded by :func:`clean_context_usage`), so a reload shows it again.
 
 from __future__ import annotations
 
+import functools
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 #: The stream event's type.
 CONTEXT_USAGE = "context_usage"
@@ -98,6 +102,20 @@ def _scaled(sizes: list[int], total: int) -> list[int]:
     return scaled
 
 
+def _never_breaks_the_turn(measure):
+    """The meter only displays: a fault in it is logged, never the user's error."""
+
+    @functools.wraps(measure)
+    def guarded(*args, **kwargs):
+        try:
+            return measure(*args, **kwargs)
+        except Exception:
+            logger.exception("the context usage of a turn could not be measured")
+            return None
+
+    return guarded
+
+
 class ContextMeter:
     """Measures the requests of one turn to *entry*.
 
@@ -122,6 +140,7 @@ class ContextMeter:
         self._peak = 0
         self._sent: dict = {}
 
+    @_never_breaks_the_turn
     def started(self, conversation: list[dict], *, tools: bool) -> dict | None:
         """The estimate shown while the turn's first request is answered."""
         if self._peak:
@@ -129,6 +148,7 @@ class ContextMeter:
         self._sent = self._event(conversation, tools, None)
         return self._sent
 
+    @_never_breaks_the_turn
     def finished(
         self, conversation: list[dict], *, tools: bool, usage: dict | None = None
     ) -> dict | None:
@@ -205,6 +225,7 @@ def _ranked(groups: dict[str, list[int]], total: int) -> list[dict]:
     ]
 
 
+@_never_breaks_the_turn
 def turn_meter(entry, context: dict, messages, actions, *, available: int):
     """The meter of one pane turn (sync: the page's skill is read from disk)."""
     from .app_prompt import app_skill_text
