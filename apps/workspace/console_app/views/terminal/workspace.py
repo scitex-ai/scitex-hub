@@ -66,27 +66,22 @@ def ensure_workspace_sync(user_data_dir: Path, username: str, project_slug: str)
     # not read — satisfied it and was left un-widened, unlistable and silent.
     # Bits are only ever ADDED here: narrowing a directory as a side effect of
     # a repair is the mechanism this whole change is about.
-    for d in [
+    #
+    # A ROOT Hub is the exception (operator ruling uid 3522 1a): there a
+    # person's or an organisation's folder is reachable by its own compute
+    # uid only, so it never gets "other" bits; the broker gives it to the
+    # compute group on the Workspace start (services/user_data_access).
+    # Root lists data/users whatever the modes, so the badge is unaffected.
+    skeleton = [
         user_data_dir,
         user_data_dir / "proj",
         user_data_dir / ".singularity",
         project_dir,
-    ]:
-        try:
-            current = stat.S_IMODE(d.stat().st_mode)
-            if current & WORKSPACE_DIR_MODE != WORKSPACE_DIR_MODE:
-                os.chmod(d, current | WORKSPACE_DIR_MODE)
-        except OSError as exc:
-            # Not fatal here — an ordinary terminal spawn must not be blocked
-            # by a directory somebody else owns — but never silent either: the
-            # consequence is a page that cannot read its own workspace and a
-            # degraded site badge, and this used to be a bare `pass`.
-            logger.error(
-                f"Could not pin mode {WORKSPACE_DIR_MODE:04o} on {d} for "
-                f"{username}: {exc}. If the app cannot list it, the workspace "
-                f"is unreadable AND the site-wide health badge reports "
-                f"degraded until it is fixed."
-            )
+    ]
+    if os.geteuid() == 0:
+        _pin_private(skeleton)
+    else:
+        _pin_open(skeleton, username)
 
     # Create ~/proj/dotfiles as git repo (visible in project list)
     dotfiles_dir = user_data_dir / "proj" / "dotfiles"
@@ -111,6 +106,41 @@ def ensure_workspace_sync(user_data_dir: Path, username: str, project_slug: str)
         home_link.unlink()
 
     logger.info(f"Workspace ready: {user_data_dir}")
+
+
+def _pin_private(dirs: list[Path]) -> None:
+    """A root Hub's skeleton: ``user_data_access.DIR_MODE`` (setgid, owner and
+    group rwx, nothing for others), exactly. Raises: a folder left open to
+    every compute uid must not start."""
+    from apps.workspace.console_app.services.user_data_access import DIR_MODE
+
+    for d in dirs:
+        if stat.S_IMODE(d.stat(follow_symlinks=False).st_mode) != DIR_MODE:
+            fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fchmod(fd, DIR_MODE)
+            finally:
+                os.close(fd)
+
+
+def _pin_open(dirs: list[Path], username: str) -> None:
+    """A non-root Hub's skeleton: at least :data:`WORKSPACE_DIR_MODE`."""
+    for d in dirs:
+        try:
+            current = stat.S_IMODE(d.stat().st_mode)
+            if current & WORKSPACE_DIR_MODE != WORKSPACE_DIR_MODE:
+                os.chmod(d, current | WORKSPACE_DIR_MODE)
+        except OSError as exc:
+            # Not fatal here — an ordinary terminal spawn must not be blocked
+            # by a directory somebody else owns — but never silent either: the
+            # consequence is a page that cannot read its own workspace and a
+            # degraded site badge, and this used to be a bare `pass`.
+            logger.error(
+                f"Could not pin mode {WORKSPACE_DIR_MODE:04o} on {d} for "
+                f"{username}: {exc}. If the app cannot list it, the workspace "
+                f"is unreadable AND the site-wide health badge reports "
+                f"degraded until it is fixed."
+            )
 
 
 async def ensure_workspace(user_data_dir: Path, username: str, project_slug: str):

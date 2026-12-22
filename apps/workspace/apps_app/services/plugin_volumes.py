@@ -18,6 +18,8 @@ from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
 
+from config.data_roots import users_data_root
+
 
 def _user_home_name(value):
     from django.core.exceptions import PermissionDenied
@@ -51,7 +53,6 @@ def _checked_user_home(base: Path, home: Path, username: str) -> Path:
 
 def user_home(request) -> Path | None:
     """Trusted persistent user home for leaf plugins; no browser path input."""
-    from django.conf import settings
 
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
@@ -62,7 +63,7 @@ def user_home(request) -> Path | None:
     )
 
     return _checked_user_home(
-        Path(settings.BASE_DIR) / "data" / "users", get_user_data_root(user), username
+        users_data_root(), get_user_data_root(user), username
     )
 
 

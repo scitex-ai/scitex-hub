@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -12,10 +11,11 @@ from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project
 from apps.infra.spend_app.decorators import storage_write
+from config.data_roots import users_data_root
 
 logger = logging.getLogger(__name__)
 
-USER_DATA_ROOT = Path("/app/data/users")
+USER_DATA_ROOT = users_data_root()
 
 
 @login_required

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import os
 
+from config.data_roots import users_data_root
+
 __FILE__ = "./apps/public_app/views/status/health_checks.py"
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
@@ -549,7 +551,7 @@ def check_user_data_permissions(status_data):
         - broken_dirs: list of directories with permission issues
         - message: human-readable status
     """
-    user_data_path = Path("/app/data/users")
+    user_data_path = users_data_root()
     broken_dirs = []
 
     try:
