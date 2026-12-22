@@ -12301,6 +12301,23 @@ msgstr "この返事では、FigRecipe で図を作れていません。"
 msgid "Not done in this reply: SciTeX lint findings remain in %(files)s."
 msgstr "この返事では、SciTeX のリント指摘が残ったままです: %(files)s"
 
+#: apps/infra/llm_app/assistant/web_operations.py
+msgid "Search the web"
+msgstr "ウェブを検索する"
+
+#: apps/infra/llm_app/assistant/web_operations.py
+msgid "Read a web page and keep it as a source"
+msgstr "ウェブページを読み、資料として保存する"
+
+#: apps/infra/llm_app/assistant/web_operations.py
+msgid "Read on in a kept web page"
+msgstr "保存したウェブページの続きを読む"
+
+#: apps/infra/llm_app/assistant/web_operations.py
+#, python-format
+msgid "Web search needs a Brave Search key. [Add your key in the settings](%(page)s): your searches then cost no SciTeX credit."
+msgstr "ウェブ検索には Brave Search のキーが必要です。[設定でご自身のキーを入れてください](%(page)s)。ご自身のキーなら、検索に SciTeX のクレジットはかかりません。"
+
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
 msgstr "プロジェクトが変わったため、ここから新しい会話です"

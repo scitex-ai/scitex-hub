@@ -9,12 +9,14 @@ import json
 import pytest
 from django.contrib.auth.models import User
 from django.test import Client, RequestFactory, override_settings
+from django.utils import translation
 
 from apps.infra.accounts_app.models.api_key import APIKey
 from apps.infra.integrations_app.web_search_key import remove_key, save_key
 from apps.infra.llm_app.assistant import turn_texts
 from apps.infra.llm_app.assistant.actions import ActionContext
 from apps.infra.llm_app.assistant.step_events import returned_urls
+from apps.infra.llm_app.assistant.user_notes import USER_NOTE
 from apps.infra.llm_app.assistant.web_operations import web_actions
 from apps.infra.project_app.models import Project
 
@@ -64,6 +66,29 @@ def test_without_a_key_the_search_names_the_settings_page(lab):
     assert (action.needs_confirmation, returned_urls(result.data)) == (
         False,
         ["http://testserver/accounts/settings/mcp-tools/#web-search"],
+    )
+
+
+@pytest.mark.parametrize(
+    "language, words", [("en", "Add your key"), ("ja", "設定でご自身のキーを")]
+)
+def test_without_a_key_the_user_is_told_where_to_put_one(lab, language, words):
+    # Arrange
+    remove_key(lab["owner"])
+    request = RequestFactory().get("/")
+    request.user = lab["owner"]
+    request.session = {}
+    request._dont_enforce_csrf_checks = True  # as Django's own test client
+    ctx = ActionContext(request=request, user=lab["owner"], project=lab["project"])
+    # Act
+    with translation.override(language):
+        note = _offered(lab)["web.searches.create"].run(ctx, {"q": "x"}).data.get(
+            USER_NOTE, ""
+        )
+    # Assert
+    assert (words in note, "/accounts/settings/mcp-tools/#web-search" in note) == (
+        True,
+        True,
     )
 
 
