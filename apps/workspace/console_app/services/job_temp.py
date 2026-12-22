@@ -24,6 +24,10 @@ the container is given the constant :data:`PYCACHE_PREFIX`, a symlink in
 user owns every folder of the source path, and a bind through a symlink they
 planted would show them the host's files. The image id is read on the node
 when the job starts, so a moved ``current-sandbox`` cannot mix two images.
+
+**matplotlib's font list** (``~/.cache/matplotlib/fontlist-*.json``) is dropped
+when the image changes: matplotlib never checks it again, so the list of an
+image without Japanese fonts kept hiding those of the next one.
 """
 
 from __future__ import annotations
@@ -40,6 +44,8 @@ PYCACHE_ENV = {"PYTHONPYCACHEPREFIX": PYCACHE_PREFIX}
 PYCACHE_HOME_DIR = ".cache/scitex/pycache"
 #: Images whose cache is kept: the running one and the last used before it.
 PYCACHE_IMAGES_KEPT = 3
+#: Names the image whose fonts matplotlib's list in the home was made from.
+FONT_LIST_IMAGE_FILE = ".cache/scitex/matplotlib-fonts-image"
 #: Folder in the job's directory -> where the container has it.
 JOB_DIRS = {
     "scratch": SCRATCH_CONTAINER_PATH,
@@ -103,6 +109,13 @@ pycache=@PYCACHE@
 if mkdir -p -m 700 -- "$pycache/$image" && touch -- "$pycache/$image"; then
     ln -s -- @PYCACHE_IN_CONTAINER@/"$image" "$job_dir/scratch/.pycache"
 fi
+# matplotlib's list of fonts is the image's: another image's list hides the
+# fonts this one has (Japanese labels became boxes).
+if [ "$(cat -- @FONT_MARK@ 2>/dev/null)" != "$image" ]; then
+    rm -f -- @MPL_CACHE@/fontlist-*.json 2>/dev/null || true
+    printf '%s' "$image" 2>/dev/null > @FONT_MARK@ || true
+fi
+
 # Compiled files whose sources went with an earlier job, and old images' caches
 (
     [ ! -L "$pycache" ] && [ ! -L "$pycache/$image" ] || exit 0
@@ -139,6 +152,8 @@ def with_job_temp(
         "@PYCACHE@": q(str(Path(home) / PYCACHE_HOME_DIR)),
         "@PYCACHE_IN_CONTAINER@": q(f"/home/{username}/{PYCACHE_HOME_DIR}"),
         "@FIRST_DROPPED@": str(PYCACHE_IMAGES_KEPT + 1),
+        "@MPL_CACHE@": q(str(Path(home) / ".cache/matplotlib")),
+        "@FONT_MARK@": q(str(Path(home) / FONT_LIST_IMAGE_FILE)),
     }
     setup = _SETUP
     for name, value in values.items():
