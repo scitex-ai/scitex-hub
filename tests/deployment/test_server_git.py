@@ -554,6 +554,16 @@ def test_nothing_is_left_behind(project, run):
     assert left == []
 
 
+def _runs(pid: str) -> bool:
+    """Whether the process still runs. One that has ended keeps its entry in
+    /proc until it is collected, which not every container's first process does."""
+    try:
+        status = Path("/proc", pid, "stat").read_text()
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return status.rpartition(")")[2].split()[0] not in "ZX"
+
+
 @pytest.mark.parametrize("command", ["status", "fetch"])
 def test_a_stopped_call_stops_git_itself(command, server_git, project, run, tmp_path):
     """The Hub stops a call after a time limit. Nothing may run on after that."""
@@ -580,14 +590,15 @@ def test_a_stopped_call_stops_git_itself(command, server_git, project, run, tmp_
     while not (pid.exists() and pid.read_text().strip()):
         assert time.monotonic() < deadline, "the slow program never started"
         time.sleep(0.02)
-    parent = Path("/proc", pid.read_text().strip())
+    parent = pid.read_text().strip()
+    assert _runs(parent)
     # Act
     call.kill()
     call.wait()
-    while parent.exists() and time.monotonic() < deadline:
+    while _runs(parent) and time.monotonic() < deadline:
         time.sleep(0.02)
     # Assert
-    assert not parent.exists()
+    assert not _runs(parent)
 
 
 def test_an_incomplete_installation_refuses_to_run(project, run):
