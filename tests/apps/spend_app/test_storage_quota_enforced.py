@@ -70,6 +70,23 @@ def test_files_in_projects_and_home_count(user, root):
     assert counted == 1_200
 
 
+def test_an_organisation_s_account_owns_the_organisation_s_tree(settings, tmp_path):
+    # Arrange: what its plan pays for is its projects, not data/users/<slug>
+    from apps.infra.organizations_app.models import Organization
+    from apps.infra.organizations_app.service_account import service_account_for
+    from apps.infra.spend_app.services.storage_scan import user_storage_bytes
+
+    settings.BASE_DIR = tmp_path
+    org = Organization.objects.create(name="Lab", slug="storagelab")
+    account = service_account_for(org)
+    _write(tmp_path / "data" / "organizations" / org.slug / "proj" / "a" / "x", 700)
+    _write(tmp_path / "data" / "users" / org.slug / "stray.bin", 50)
+    # Act
+    counted = user_storage_bytes(account)
+    # Assert
+    assert counted == 700
+
+
 def test_a_symlink_to_a_shared_image_does_not_count(user, root, tmp_path):
     # Arrange
     from apps.infra.spend_app.services.storage_scan import user_storage_bytes

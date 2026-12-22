@@ -116,8 +116,8 @@ def check_checkout_rate(user, client_ip: str = "") -> None:
         )
 
 
-def _metadata(user, pack: config.CreditPack) -> dict:
-    return {
+def _metadata(user, pack: config.CreditPack, buyer) -> dict:
+    metadata = {
         "kind": KIND,
         "user_pk": str(user.pk),
         "pack_id": pack.id,
@@ -125,12 +125,27 @@ def _metadata(user, pack: config.CreditPack) -> dict:
         "currency": pack.currency,
         "unit_amount": str(pack.unit_amount),
     }
+    if buyer.pk != user.pk:
+        # Who paid, when the credit goes to another account (an organisation's
+        # administrator buying for its service account).
+        metadata["buyer_pk"] = str(buyer.pk)
+    return metadata
 
 
 def session_parameters(
-    user, pack: config.CreditPack, *, success_url: str, cancel_url: str
+    user,
+    pack: config.CreditPack,
+    *,
+    success_url: str,
+    cancel_url: str,
+    buyer=None,
 ) -> dict:
-    """The Checkout Session we ask Stripe for (pure, so it is testable offline)."""
+    """The Checkout Session we ask Stripe for (pure, so it is testable offline).
+
+    ``user`` is the account credited; ``buyer`` (default ``user``) the person
+    paying, to whose email Stripe sends the receipt.
+    """
+    buyer = buyer or user
     return {
         "mode": "payment",
         # Card only: completion is synchronous (payment_status "paid"), with no
@@ -159,11 +174,11 @@ def session_parameters(
         "expires_at": int(time.time()) + SESSION_LIFETIME_SECONDS,
         # A receipt and an invoice the customer can open later.
         "invoice_creation": {"enabled": True},
-        "customer_email": getattr(user, "email", "") or None,
+        "customer_email": getattr(buyer, "email", "") or None,
         "client_reference_id": str(user.pk),
-        "metadata": _metadata(user, pack),
+        "metadata": _metadata(user, pack, buyer),
         # Copied to the PaymentIntent so a refund or dispute maps back to the pack.
-        "payment_intent_data": {"metadata": _metadata(user, pack)},
+        "payment_intent_data": {"metadata": _metadata(user, pack, buyer)},
         "success_url": success_url,
         "cancel_url": cancel_url,
     }
@@ -177,19 +192,27 @@ def start_checkout(
     success_url: str,
     cancel_url: str,
     client_ip: str = "",
+    buyer=None,
 ) -> str:
-    """Create the hosted payment page for ``pack_id`` and return its URL."""
+    """Create the hosted payment page for ``pack_id`` and return its URL.
+
+    The credit goes to ``user``. ``buyer`` (default ``user``) is the signed-in
+    person paying: their email must be verified and the payment-page limits
+    count them, so an organisation's administrator can buy for the
+    organisation's service account, which has no email and never signs in.
+    """
+    buyer = buyer or user
     if not config.purchases_enabled():
         raise PurchaseUnavailable("Credit purchases are not open yet.")
     pack = config.pack(pack_id)
     if pack is None:
         raise PurchaseUnavailable(f"Unknown credit pack {pack_id!r}.")
-    if not grants.is_email_verified(user):
+    if not grants.is_email_verified(buyer):
         raise PurchaseUnavailable("Verify your email address before buying credit.")
-    check_checkout_rate(user, client_ip)
+    check_checkout_rate(buyer, client_ip)
     session = stripe_client.checkout.Session.create(
         **session_parameters(
-            user, pack, success_url=success_url, cancel_url=cancel_url
+            user, pack, success_url=success_url, cancel_url=cancel_url, buyer=buyer
         ),
         # One session per click; only a PAID session ever credits anything.
         idempotency_key=f"scitex-pack-{user.pk}-{pack.id}-{uuid.uuid4().hex}",

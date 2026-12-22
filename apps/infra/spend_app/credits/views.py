@@ -33,15 +33,20 @@ def _stripe_client():
     return build_stripe_client(getattr(settings, "STRIPE_SECRET_KEY", ""))
 
 
-def _complete_returned_purchase(request) -> None:
-    """Credit a pack the browser just paid for, read back from Stripe (webhook backup)."""
+def complete_returned_purchase(request, account=None) -> None:
+    """Credit a pack the browser just paid for, read back from Stripe (webhook backup).
+
+    ``account`` is the account the pack credits (default: the signed-in user;
+    an organisation's billing page passes its service account).
+    """
+    account = account or request.user
     if (
         request.GET.get("purchase") or ""
     ) != "complete" or not config.purchases_enabled():
         return
     try:
         entry = purchase.complete_from_return(
-            request.user,
+            account,
             (request.GET.get("session_id") or "").strip(),
             stripe_client=_stripe_client(),
         )
@@ -49,7 +54,7 @@ def _complete_returned_purchase(request) -> None:
         messages.error(request, str(exc))
         return
     except Exception as exc:  # noqa: BLE001 - the provider's answer is shown, never swallowed
-        logger.exception("credit-pack return read-back failed for %s", request.user.pk)
+        logger.exception("credit-pack return read-back failed for %s", account.pk)
         messages.error(
             request,
             _(
@@ -201,7 +206,7 @@ def _receipts(request) -> tuple[list, str]:
 
 @login_required
 def credits_billing(request):
-    _complete_returned_purchase(request)
+    complete_returned_purchase(request)
     _complete_returned_subscription(request)
     grants.ensure_monthly_grant(request.user)
     receipts, receipts_error = _receipts(request)
@@ -230,20 +235,33 @@ def credits_billing(request):
 @login_required
 @require_POST
 def buy_credits(request):
-    billing = reverse("accounts_app:billing")
+    return open_pack_checkout(
+        request, lambda: request.user, reverse("accounts_app:billing")
+    )
+
+
+def open_pack_checkout(request, account_fn, billing: str):
+    """Send the browser to Stripe for the posted pack; back to ``billing`` after.
+
+    ``account_fn()`` returns the account the pack credits (called only once
+    purchases are open, so a closed switch creates nothing); the signed-in
+    user is the buyer. While purchases are off nothing is charged and the
+    page says so.
+    """
     if not config.purchases_enabled():
         messages.info(request, _("Payments are coming soon. Nothing was charged."))
         return redirect(billing)
     base = request.build_absolute_uri(billing)
     try:
         url = purchase.start_checkout(
-            request.user,
+            account_fn(),
             request.POST.get("pack", ""),
             stripe_client=_stripe_client(),
             # Stripe substitutes the session id; braces must stay unescaped.
             success_url=f"{base}?purchase=complete&session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{base}?purchase=cancelled",
             client_ip=get_client_ip(request),
+            buyer=request.user,
         )
     except purchase.PurchaseUnavailable as exc:
         messages.error(request, str(exc))
@@ -259,4 +277,9 @@ def buy_credits(request):
     return redirect(url)
 
 
-__all__ = ["buy_credits", "credits_billing"]
+__all__ = [
+    "buy_credits",
+    "complete_returned_purchase",
+    "credits_billing",
+    "open_pack_checkout",
+]

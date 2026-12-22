@@ -30,6 +30,7 @@ The main config/urls.py includes this at: path('<str:username>/', include('apps.
 
 from django.urls import include, path
 
+from apps.infra.organizations_app import billing as org_billing
 from apps.infra.organizations_app import views as org_views
 
 from .. import views
@@ -145,6 +146,13 @@ urlpatterns = [
     ),
     path("settings/api/delete/", org_views.api_delete_org, name="org_api_delete"),
     path("settings/", org_views.org_settings, name="org_settings"),
+    # Before "settings/<section>/": the organisation's Billing page.
+    path("settings/billing/", org_billing.org_billing, name="org_billing"),
+    path(
+        "settings/billing/buy/",
+        org_billing.org_buy_credits,
+        name="org_buy_credits",
+    ),
     path(
         "settings/<str:section>/",
         org_views.org_settings_section,

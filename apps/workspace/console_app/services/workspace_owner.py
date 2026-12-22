@@ -193,15 +193,13 @@ def ran_note(owner: Owner, caller, job_id: str) -> str:
 
 
 def _admins(org) -> str:
-    names = list(
-        org.memberships.filter(role="admin")
-        .order_by("user__username")
-        .values_list("user__username", flat=True)
-    )
+    names = org.admin_usernames()
     return ", ".join(names) if names else _("none yet")
 
 
-def _why(code: str) -> str:
+def payer_refusal_why(code: str) -> str:
+    """Why a payer's plan refuses new compute (a ``gate.Refused`` code), as
+    the end of a sentence about the payer ("its ...")."""
     if code == "spend_cap_reached":
         return _("its monthly spend cap is reached.")
     if code == "account_restricted":
@@ -222,7 +220,7 @@ def payer_refused(owner: Owner, caller, refused):
         return WorkspaceUnavailable(refused.message, url=workspace_url())
     reason = _("%(owner)s's plan cannot pay for this run: %(why)s") % {
         "owner": owner.name,
-        "why": _why(refused.code),
+        "why": payer_refusal_why(refused.code),
     }
     org = owner.organization
     if org is not None:
@@ -233,7 +231,9 @@ def payer_refused(owner: Owner, caller, refused):
                 "its spend cap; the run is never charged to you."
             )
             % {"org": owner.name, "admins": _admins(org)},
-            org.get_absolute_url(),
+            # Its Billing page: an administrator adds credit there; anyone
+            # else is told there who can.
+            org.get_billing_url(),
         )
     return WorkspaceUnavailable(
         reason,

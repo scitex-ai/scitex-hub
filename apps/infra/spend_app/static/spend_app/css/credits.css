@@ -1,0 +1,8 @@
+/* Credit balance, credit packs and credit history: Settings > Billing and an
+   organisation's Billing page (spend_app/partials/credit_*.html). */
+.credits-total { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.credits-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.credits-table th, .credits-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-muted, #d8dee4); vertical-align: top; }
+.credits-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.credits-note { color: var(--color-fg-muted, #57606a); font-size: 0.85rem; }
+.credits-packs { display: flex; gap: 8px; flex-wrap: wrap; }
