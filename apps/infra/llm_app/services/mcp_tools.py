@@ -1,4 +1,4 @@
-"""MCP tools in-process: definitions, conversion, execution.
+"""The tools of a chat turn: definitions, conversion, execution.
 
 FastMCP's Client(mcp_instance) uses in-memory transport: zero network overhead.
 """
@@ -105,38 +105,40 @@ _UI_ACTION_TOOL: dict[str, Any] = {
 }
 
 
+#: Tools of the umbrella server that the browser carries out; the server never
+#: runs them (``mcp_tool_loop_streaming``).
+BROWSER_TOOLS = frozenset({"audio_speak"})
+
+
 async def load_openai_tools(project_tools=None) -> list[dict[str, Any]]:
-    """Fetch tool definitions from the in-process scitex MCP server (OpenAI format)."""
+    """The tools a chat turn may use (OpenAI format).
+
+    The umbrella MCP server runs in this process and its tools take any path the
+    process can open, so only superusers reach it (``/mcp``, ``/api/v1/tools``).
+    A chat turn gets the project's own tools, which act as the signed-in user,
+    and the tools the browser carries out.
+    """
     from fastmcp import Client
 
     async with Client(_get_mcp()) as client:
         mcp_tools = await client.list_tools()
-    tools = [_mcp_tool_to_openai(t) for t in mcp_tools]
+    tools = [_mcp_tool_to_openai(t) for t in mcp_tools if t.name in BROWSER_TOOLS]
     if project_tools is not None:
         tools.extend(project_tools.definitions())
     tools.append(_UI_ACTION_TOOL)
     return tools
 
 
-async def execute_tool_call(name: str, arguments: dict[str, Any], project_tools=None) -> str:
-    """Execute a single tool call in-process, return text result."""
-    if project_tools is not None and name in project_tools.entries:
-        from asgiref.sync import sync_to_async
+async def execute_tool_call(
+    name: str, arguments: dict[str, Any], project_tools=None
+) -> str:
+    """Run one of the project's tools; any other name is refused."""
+    if project_tools is None or name not in project_tools.entries:
+        logger.warning("Refused a tool that is not one of the project's: %s", name)
+        return f"Error: the tool {name!r} is not available in this conversation."
+    from asgiref.sync import sync_to_async
 
-        return await sync_to_async(project_tools.execute)(name, arguments)
-    from fastmcp import Client
-
-    async with Client(_get_mcp()) as client:
-        result = await client.call_tool(name, arguments)
-
-    # Flatten CallToolResult content list into a single string
-    parts = []
-    for item in result.content:
-        if hasattr(item, "text"):
-            parts.append(item.text)
-        else:
-            parts.append(str(item))
-    return "\n".join(parts)
+    return await sync_to_async(project_tools.execute)(name, arguments)
 
 
 def build_tool_result_message(tool_call, result_text: str) -> dict[str, Any]:

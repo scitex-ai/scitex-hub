@@ -1,0 +1,449 @@
+#!/usr/bin/python3 -IS
+"""``git`` for the Hub's own processes: a project's settings never start a program.
+
+A project belongs to its user, and so do its ``.git/config`` and ``.git/hooks``.
+Git starts programs named there (``core.fsmonitor``, filters, external diffs,
+merge drivers, ``core.sshCommand``, credential helpers, hooks, ...) even for
+``git status``. In the web and worker containers those programs would run as the
+server. This file is installed as the first ``git`` on PATH, so every caller is
+covered: the Hub's own code, GitPython, and the packages it loads.
+
+How it works. Git reads the repository's settings from its *common directory*.
+For each call this wrapper makes a private common directory that holds
+
+* a ``config`` written here, with only the settings in ``_KEEP``;
+* links to the repository's objects, refs, logs and packed refs;
+* no hooks and no attributes file,
+
+and runs the real git with ``GIT_COMMON_DIR`` pointing to it. The project's own
+config is read once, by ``git config --file``, which starts nothing. Editing it
+while git runs changes nothing. Settings that git itself changes (an added
+remote, an upstream branch) are copied back afterwards.
+
+Settings from the environment, the command line, and the system and global config
+belong to the server and work as before, e.g. the Gitea authentication.
+
+``GIT_EXEC_PATH`` points to a directory where ``git`` is this file, so the git
+that git starts for a submodule goes through it as well.
+
+Pages of the Hub call git once per listed file, so this file loads no module
+that Python has not loaded already (``re`` or ``subprocess`` alone would double
+its time).
+"""
+
+import os
+import sys
+
+REAL_GIT = "/usr/bin/git"
+SAFE_EXEC_PATH = os.environ.get("SCITEX_GIT_EXEC_PATH", "/usr/local/libexec/scitex-git")
+_MARK = "SCITEX_GIT_COMMON_DIR"
+
+#: Settings a project may bring along: ``section.name``, or ``section.*.name``
+#: for those of one remote, branch or submodule. Everything else is left out, so
+#: a new program-starting setting in a later git is left out too.
+_KEEP = frozenset(
+    """
+    core.repositoryformatversion core.filemode core.bare core.logallrefupdates
+    core.ignorecase core.precomposeunicode core.symlinks core.autocrlf core.eol
+    core.safecrlf core.quotepath core.abbrev core.sharedrepository
+    core.compression core.sparsecheckout core.sparsecheckoutcone
+    extensions.objectformat user.name user.email init.defaultbranch
+    pull.rebase pull.ff push.default push.autosetupremote push.followtags
+    merge.ff merge.conflictstyle
+    remote.*.url remote.*.pushurl remote.*.fetch remote.*.push remote.*.tagopt
+    remote.*.prune remote.*.mirror
+    branch.*.remote branch.*.merge branch.*.rebase branch.*.pushremote
+    branch.*.description
+    submodule.*.url submodule.*.active
+    """.split()
+)
+
+#: Added to every private config. A remote may not be a folder on the server
+#: (pushing into one runs that folder's hooks), and no housekeeping may go on in
+#: the background after the private directory is gone.
+_ALWAYS = (
+    ("protocol.file.allow", "never"),
+    ("protocol.ext.allow", "never"),
+    ("gc.auto", "0"),
+    ("maintenance.auto", "false"),
+)
+
+#: Commands that leave the settings alone. The wrapper turns into the real git for
+#: them; for any other it waits, and copies changed settings back.
+_KEEP_SETTINGS = frozenset(
+    """
+    add archive blame cat-file check-attr check-ignore clean commit describe diff
+    diff-files diff-index diff-tree for-each-ref fsck grep log ls-files ls-tree
+    merge merge-base merge-tree mv name-rev pack-refs reflog reset rev-list rm
+    shortlog show show-ref stash status symbolic-ref tag write-tree
+    """.split()
+)
+_LISTING = {
+    "branch": ("-a", "-r", "-v", "-vv", "--all", "--list", "--remotes",
+               "--show-current", "--format", "--sort", "--no-color"),
+    "remote": ("-v", "--verbose"),
+}  # fmt: skip
+
+#: Commands that run no hook, filter or helper named by the project.
+_DIRECT = frozenset({"config", "rev-parse", "version", "help", "check-ref-format"})
+#: Commands that work where there is no repository yet.
+_NO_REPOSITORY = frozenset({"init", "clone", "ls-remote"})
+
+_POINTS_ELSEWHERE = (
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES",
+    "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_OBJECT_DIRECTORY",
+)  # fmt: skip
+
+_TAKES_VALUE = frozenset(
+    {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
+     "--super-prefix", "--config-env", "--attr-source"}
+)  # fmt: skip
+
+
+def split_arguments(argv):
+    """``(global options, command or None)``."""
+    i = 0
+    while i < len(argv):
+        word = argv[i]
+        if word in _TAKES_VALUE:
+            i += 2
+        elif word.startswith("-"):
+            i += 1
+        else:
+            return argv[:i], word
+    return argv, None
+
+
+def run_real(argv):
+    os.execv(REAL_GIT, ["git", *argv])
+
+
+def fail(text):
+    sys.stderr.write(f"fatal: {text}\n")
+    sys.exit(128)
+
+
+def spawn(argv, output, errors=None):
+    """Start the real git; ``output`` and ``errors`` are file descriptors."""
+    actions = []
+    for descriptor, number in ((output, 1), (errors, 2)):
+        if descriptor is not None:
+            actions.append((os.POSIX_SPAWN_DUP2, descriptor, number))
+    return os.posix_spawn(
+        REAL_GIT, ["git", *argv], os.environ, file_actions=actions
+    )
+
+
+def ask(argv, errors=None):
+    """``(exit code, output)`` of a git command that starts nothing."""
+    read, write = os.pipe()
+    child = spawn(argv, output=write, errors=errors)
+    os.close(write)
+    with os.fdopen(read, "rb") as stream:
+        output = stream.read()
+    return os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]), output
+
+
+def read_config(path):
+    """``[(key, value)]`` of one file, without its includes; starts nothing."""
+    if not os.path.exists(path):
+        return []
+    # From "/", so the repository around the current folder is not looked at.
+    code, output = ask(
+        ["-C", "/", "config", "--file", path, "--no-includes", "--null", "--list"]
+    )
+    if code != 0:
+        fail("this repository's config could not be read")
+    entries = []
+    for item in output.decode("utf-8", "surrogateescape").split("\0"):
+        if item:
+            key, _, value = item.partition("\n")
+            # "[core] bare" without "=" means true.
+            entries.append((key, value if "\n" in item else "true"))
+    return entries
+
+
+def _quoted(text):
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def config_text(entries):
+    lines = []
+    for key, value in entries:
+        section, _, rest = key.partition(".")
+        subsection, _, name = rest.rpartition(".")
+        head = f'[{section} "{_quoted(subsection)}"]' if subsection else f"[{section}]"
+        safe = _quoted(value).replace("\n", "\\n").replace("\t", "\\t")
+        lines.append(f'{head}\n\t{name} = "{safe}"\n')
+    return "".join(lines)
+
+
+def is_kept(key):
+    section, _, rest = key.partition(".")
+    subsection, _, name = rest.rpartition(".")
+    return (f"{section}.*.{name}" if subsection else key) in _KEEP
+
+
+def kept(entries):
+    for key, value in entries:
+        # A repository in a format this file does not know is not opened as if
+        # it were an ordinary one.
+        if key.startswith("extensions.") and key not in (
+            "extensions.objectformat",
+            "extensions.worktreeconfig",
+            "extensions.noop",
+        ):
+            fail(f"repository setting {key} is not supported on this server")
+    return [entry for entry in entries if is_kept(entry[0])]
+
+
+def ordinary_repository():
+    """The answer of ``locate`` without asking git, or None when unsure.
+
+    Only for a ``.git`` folder of our own in the current folder or above it, with
+    nothing in the environment that points elsewhere.
+    """
+    if any(name in os.environ for name in _POINTS_ELSEWHERE):
+        return None
+    here = os.getcwd()
+    if ".git" in here.split("/"):
+        return None
+    while True:
+        git_dir = os.path.join(here, ".git")
+        if os.path.lexists(git_dir):
+            break
+        if here == "/" or os.path.exists(os.path.join(here, "HEAD")):
+            return None  # none found, or possibly a bare repository
+        here = os.path.dirname(here)
+    owner = os.geteuid()
+    if (
+        os.path.islink(git_dir)
+        or not os.path.isdir(git_dir)
+        or os.path.lexists(os.path.join(git_dir, "commondir"))
+        or not os.path.isfile(os.path.join(git_dir, "HEAD"))
+        or not os.path.isdir(os.path.join(git_dir, "objects"))
+        or os.stat(git_dir).st_uid != owner
+        or os.stat(here).st_uid != owner
+    ):
+        return None  # git decides, with its own check of who owns the folder
+    return git_dir, git_dir, here
+
+
+def locate(global_options):
+    """``(git dir, common dir, work tree or None)``; None if git finds none."""
+    if not any(
+        o == "-C" or o.startswith(("--git-dir", "--work-tree", "--bare", "-c"))
+        for o in global_options
+    ):
+        found = ordinary_repository()
+        if found is not None:
+            return found
+    code, output = ask(
+        [*global_options, "rev-parse", "--is-bare-repository", "--absolute-git-dir",
+         "--git-common-dir"],
+        errors=os.open(os.devnull, os.O_WRONLY),
+    )  # fmt: skip
+    if code != 0:
+        return None
+    bare, git_dir, common = (
+        output.decode("utf-8", "surrogateescape").rstrip("\n").split("\n")
+    )
+    start = os.getcwd()
+    options = iter(global_options)
+    for option in options:
+        if option == "-C":
+            start = os.path.join(start, next(options, ""))
+    # rev-parse answers relative to the directory git changed to.
+    common = os.path.realpath(os.path.join(start, common))
+    if bare == "true":
+        return git_dir, common, None
+    explicit = os.environ.get("GIT_WORK_TREE")
+    if explicit or any(o.startswith("--work-tree") for o in global_options):
+        return git_dir, common, explicit and os.path.join(start, explicit)
+    # Not --show-toplevel: core.worktree in the project's config could name any
+    # folder on the server.
+    if os.path.basename(git_dir) == ".git":
+        return git_dir, common, os.path.dirname(git_dir)
+    here = os.path.realpath(start)
+    while not os.path.lexists(os.path.join(here, ".git")):
+        if here == "/":
+            return git_dir, common, os.path.realpath(start)
+        here = os.path.dirname(here)
+    return git_dir, common, here
+
+
+def build_common_dir(private, common, entries):
+    with open(
+        os.path.join(private, "config"), "w", encoding="utf-8", errors="surrogateescape"
+    ) as out:
+        out.write(config_text([*entries, *_ALWAYS]))
+    logs = os.path.join(common, "logs")
+    try:
+        os.makedirs(logs, exist_ok=True)
+    except OSError:
+        pass  # a read-only repository keeps no log either way
+    for name in ("objects", "refs", "logs", "packed-refs", "shallow", "modules",
+                 "worktrees", "rr-cache"):  # fmt: skip
+        source = os.path.join(common, name)
+        if name in ("packed-refs",) or os.path.lexists(source):
+            os.symlink(source, os.path.join(private, name))
+    os.mkdir(os.path.join(private, "info"))
+    exclude = os.path.join(common, "info", "exclude")
+    if os.path.exists(exclude):
+        os.symlink(exclude, os.path.join(private, "info", "exclude"))
+
+
+def copy_back(private, common, before):
+    """Write to the project's config what git changed in the private one."""
+    added = {key for key, _ in _ALWAYS}
+    after = [e for e in read_config(os.path.join(private, "config")) if e[0] not in added]
+    if after == before:
+        return
+    target = os.path.join(common, "config")
+
+    def edit(*arguments):
+        return ask(["-C", "/", "config", "--file", target, *arguments])[0]
+
+    old, new = {}, {}
+    for entries, table in ((before, old), (after, new)):
+        for key, value in entries:
+            table.setdefault(key, []).append(value)
+    for key in [*old, *(k for k in new if k not in old)]:
+        if old.get(key) == new.get(key):
+            continue
+        if key in old:
+            edit("--unset-all", key)
+        for value in new.get(key, ()):
+            if edit("--add", key, value) != 0:
+                fail(f"could not save the repository setting {key}")
+
+
+def remove(path):
+    """Delete one of our private directories; links are removed, not followed."""
+    try:
+        with os.scandir(path) as entries:
+            for entry in entries:
+                if entry.is_dir(follow_symlinks=False):
+                    remove(entry.path)
+                else:
+                    os.unlink(entry.path)
+        os.rmdir(path)
+    except OSError:
+        pass
+
+
+def private_root():
+    """This user's folder for private directories, clear of day-old leftovers."""
+    root = os.path.join(os.environ.get("TMPDIR") or "/tmp", f"scitex-git-{os.geteuid()}")
+    try:
+        os.mkdir(root, 0o700)
+    except FileExistsError:
+        pass
+    info = os.lstat(root)
+    if info.st_uid != os.geteuid() or info.st_mode & 0o170077 != 0o040000:
+        fail(f"{root} is not a private folder of this process's user")
+    clock = os.stat("/proc/self").st_mtime
+    with os.scandir(root) as entries:
+        for entry in entries:
+            try:
+                if clock - entry.stat(follow_symlinks=False).st_mtime > 86400:
+                    remove(entry.path)
+            except OSError:
+                pass  # another call has just removed its own
+    return root
+
+
+def keeps_settings(command, arguments):
+    if command in _KEEP_SETTINGS:
+        return True
+    if command == "remote" and arguments[:1] == ["get-url"]:
+        return True
+    listing = _LISTING.get(command)
+    return listing is not None and all(
+        argument.partition("=")[0] in listing for argument in arguments
+    )
+
+
+def turn_into_git(argv, environment, private):
+    """Become the real git, so signals, timeouts and the exit code are its own.
+
+    A helper process deletes the private directory once git and everything it
+    started have ended: only then is the other end of the pipe closed.
+    """
+    read, write = os.pipe()
+    if os.fork() == 0:
+        try:
+            os.setsid()
+            os.dup2(os.open(os.devnull, os.O_RDWR), 0)
+            os.dup2(0, 1)
+            os.dup2(0, 2)
+            os.dup2(read, 3)
+            os.closerange(4, 1024)
+            os.read(3, 1)
+            remove(private)
+        finally:
+            os._exit(0)
+    os.close(read)
+    os.set_inheritable(write, True)
+    os.execve(REAL_GIT, ["git", *argv], environment)
+
+
+def wait_for_git(argv, environment):
+    """Run the real git and return its exit code; it dies with this process."""
+    import ctypes
+
+    parent = os.getpid()
+    child = os.fork()
+    if child == 0:
+        try:
+            ctypes.CDLL(None).prctl(1, 9)  # PR_SET_PDEATHSIG, SIGKILL
+            if os.getppid() == parent:
+                os.execve(REAL_GIT, ["git", *argv], environment)
+        finally:
+            os._exit(127)
+    code = os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
+    return code if code >= 0 else 128 - code
+
+
+def main(argv):
+    if os.environ.get(_MARK) and os.environ.get(_MARK) == os.environ.get(
+        "GIT_COMMON_DIR"
+    ):
+        run_real(argv)  # started by a git that already uses the private directory
+    options, command = split_arguments(argv)
+    if command is None or command in _DIRECT:
+        run_real(argv)
+    if not os.path.exists(os.path.join(SAFE_EXEC_PATH, "git")):
+        fail("the server's git is not installed completely")
+    place = locate(options)
+    if place is None:
+        # git itself says what is wrong, without having opened a repository.
+        if command in _NO_REPOSITORY or "--no-index" in argv:
+            run_real(argv)
+        run_real([*options, "rev-parse", "--git-dir"])
+    if command in ("init", "clone"):
+        run_real(argv)
+    git_dir, common, work_tree = place
+    entries = kept(read_config(os.path.join(common, "config")))
+    private = os.path.join(private_root(), os.urandom(12).hex())
+    os.mkdir(private, 0o700)
+    try:
+        build_common_dir(private, common, entries)
+        environment = dict(os.environ)
+        environment.update(
+            GIT_DIR=git_dir, GIT_COMMON_DIR=private, GIT_EXEC_PATH=SAFE_EXEC_PATH
+        )
+        environment[_MARK] = private
+        if work_tree:
+            environment["GIT_WORK_TREE"] = work_tree
+        if keeps_settings(command, argv[len(options) + 1 :]):
+            turn_into_git(argv, environment, private)
+        code = wait_for_git(argv, environment)
+        copy_back(private, common, entries)
+    finally:
+        remove(private)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

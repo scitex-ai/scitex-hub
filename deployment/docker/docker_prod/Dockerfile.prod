@@ -864,6 +864,11 @@ RUN chmod 755 /opt/scitex-frontend /opt/scitex-frontend-tools && \
     chmod 644 /opt/scitex-frontend-tools/_frontend_artifact.py
 ENV SCITEX_HUB_FRONTEND_MODE=baked SCITEX_APPS_PYTHON_MODE=image-only
 
+# The git of the web and worker processes: settings and hooks of a user's
+# project never start a program (deployment/docker/common/git/git).
+COPY deployment/docker/common/git /opt/scitex-git
+RUN sh /opt/scitex-git/install.sh && [ "$(command -v git)" = /usr/local/bin/git ] && git --version
+
 # Entrypoint scripts
 COPY --chmod=755 deployment/docker/common/scripts/root-init.sh /root-init.sh
 COPY --chmod=755 deployment/docker/common/scripts/image-runtime.sh /image-runtime.sh

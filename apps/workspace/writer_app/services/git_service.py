@@ -133,7 +133,11 @@ Thumbs.db
             )
 
             # Commit
-            commit = self.repo.index.commit(message, author=author, committer=author)
+            # GitPython runs the repository's hooks itself. They belong to the
+            # project's user, and this process is the server.
+            commit = self.repo.index.commit(
+                message, author=author, committer=author, skip_hooks=True
+            )
             logger.info(f"[Git] Created commit {commit.hexsha[:8]}: {message}")
 
             return commit.hexsha
