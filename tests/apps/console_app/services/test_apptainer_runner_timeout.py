@@ -21,12 +21,15 @@ import pytest
 from apps.workspace.console_app.services.apptainer_runner import _run_streaming_cmd
 
 _TIMEOUT_S = 2
+#: Far below the 120 s the processes would sleep, so passing proves the kill;
+#: far above the timeout, because a loaded CI machine needed 7 s.
+_KILLED_WITHIN_S = 40
 
 
 @pytest.fixture(scope="module")
 def silent_run(tmp_path_factory):
     cwd = tmp_path_factory.mktemp("silent")
-    cmd = [sys.executable, "-c", "import time; time.sleep(30)"]
+    cmd = [sys.executable, "-c", "import time; time.sleep(120)"]
     start = time.monotonic()
     result = _run_streaming_cmd(cmd, cwd, _TIMEOUT_S, None)
     return result, time.monotonic() - start
@@ -35,7 +38,7 @@ def silent_run(tmp_path_factory):
 @pytest.fixture(scope="module")
 def print_then_sleep_run(tmp_path_factory):
     cwd = tmp_path_factory.mktemp("print_then_sleep")
-    code = "import time; print('started', flush=True); time.sleep(30)"
+    code = "import time; print('started', flush=True); time.sleep(120)"
     return _run_streaming_cmd([sys.executable, "-c", code], cwd, _TIMEOUT_S, None)
 
 
@@ -46,8 +49,8 @@ def child_holds_stdout_run(tmp_path_factory):
     cwd = tmp_path_factory.mktemp("child_holds_stdout")
     code = (
         "import subprocess, sys, time; "
-        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
-        "time.sleep(30)"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)']); "
+        "time.sleep(120)"
     )
     start = time.monotonic()
     _run_streaming_cmd([sys.executable, "-c", code], cwd, _TIMEOUT_S, None)
@@ -58,7 +61,7 @@ def test_children_holding_stdout_are_killed_too(child_holds_stdout_run):
     # Arrange
     elapsed = child_holds_stdout_run
     # Act
-    returned_in_time = elapsed < 5
+    returned_in_time = elapsed < _KILLED_WITHIN_S
     # Assert
     assert returned_in_time, f"returned after {elapsed:.1f}s"
 
@@ -67,7 +70,7 @@ def test_silent_process_is_killed_near_the_deadline(silent_run):
     # Arrange
     _, elapsed = silent_run
     # Act
-    returned_in_time = elapsed < 5
+    returned_in_time = elapsed < _KILLED_WITHIN_S
     # Assert
     assert returned_in_time, f"returned after {elapsed:.1f}s"
 
