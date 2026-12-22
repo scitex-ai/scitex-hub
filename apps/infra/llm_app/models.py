@@ -460,6 +460,9 @@ class AssistantStep(models.Model):
     output_tokens = models.PositiveIntegerField(null=True, blank=True)
     arguments = models.JSONField(default=dict, blank=True)
     result_url = models.CharField(max_length=500, blank=True, default="")
+    # The step's result or error as the model read it, secrets masked and cut
+    # to 2 KB (assistant.step_records.step_detail); "" for a read's contents.
+    result_text = models.TextField(blank=True, default="")
     confirm_token = models.CharField(
         max_length=64, blank=True, default="", db_index=True
     )

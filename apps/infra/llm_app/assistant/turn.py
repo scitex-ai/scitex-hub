@@ -54,6 +54,7 @@ from .step_events import (  # noqa: F401  (re-exported)
     _step_events,
     returned_urls,
 )
+from .step_records import step_detail
 from .step_runner import (  # noqa: F401  (re-exported)
     DEFAULT_STEP_MAX_TIMEOUT_SECONDS,
     DEFAULT_STEP_TIMEOUT_SECONDS,
@@ -136,6 +137,7 @@ async def _run_step(
         duration_ms=elapsed,
         arguments=arguments if isinstance(arguments, dict) else {},
         result_url=link[:500],
+        result_text=step_detail(action, result, status),
     )
     if status == "running":
         await sync_to_async(run.gave_up)(logged)

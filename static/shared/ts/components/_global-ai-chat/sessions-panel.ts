@@ -196,7 +196,7 @@ export class SessionsPanel {
   async saveMessage(
     role: string,
     text: string,
-    toolsUsed?: string[],
+    toolsUsed?: SessionMessage["tools_used"],
     media?: Array<{ type: string; path: string; ext: string }>,
     historyScope?: string,
   ): Promise<void> {

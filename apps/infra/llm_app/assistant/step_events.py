@@ -6,6 +6,7 @@ Split out of turn.py (size); turn.py re-exports every name here.
 from __future__ import annotations
 
 from .actions import ActionContext, ActionResult, AssistantAction, is_safe_open_url
+from .step_records import step_detail
 
 #: Most addresses one step's result passes to the pane.
 MAX_RETURNED_URLS = 50
@@ -107,6 +108,12 @@ def _step_events(
     image = result.data.get("image")
     if isinstance(image, str) and image:
         end["image"] = image[:MAX_IMAGE_LABEL]
+    # The result or error the tag opens to (step_records.step_detail); kept
+    # with the saved message so it opens after a reload too.
+    if status != "running":
+        detail = step_detail(action, result, status)
+        if detail:
+            end["detail"] = detail
     if result.link_url and is_safe_open_url(result.link_url):
         end["url"] = result.link_url
     # The addresses the step really returned: the only foreign links the

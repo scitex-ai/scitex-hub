@@ -2,8 +2,11 @@
 
 ``WorkspaceRunner`` has ``run_in_user_allocation``'s signature. A tool call
 (the MCP client's argv) does what the tool would do in the Workspace: it
-writes the files its arguments name into the project and answers in the
-client's output format. Every other command (the lint) runs for real, as a
+writes the files its arguments name into the project (a figure tool's
+``output_path`` too, reported back as ``image_path``, as FigRecipe does) and
+answers in the client's output format. With ``elsewhere``, the figure lands
+in that folder instead: a Workspace that does not see the project (run12 on
+dev, 2026-12-22: the private compute home). Every other command (the lint) runs for real, as a
 subprocess in the project's folder, with this interpreter in place of the
 container's ``python``: so the lint is the real ``scitex-dev`` installed
 beside it. No mocks: the real ``ensure_workspace``, run path, tree compare,
@@ -40,6 +43,8 @@ TEMPLATES = {
         'if __name__ == "__main__":\n    main()\n'
     ),
 }
+#: The bytes a figure tool writes (a PNG signature is enough here).
+PNG = b"\x89PNG\r\n\x1a\n"
 WRITE = "session_script_write"
 FIGURE = "figrecipe_plt_plot"
 TOOLS = [
@@ -58,7 +63,13 @@ TOOLS = [
     co.ToolSpec(
         FIGURE,
         "Create a figure from a spec.",
-        {"type": "object", "properties": {"spec": {"type": "object"}}},
+        {
+            "type": "object",
+            "properties": {
+                "spec": {"type": "object"},
+                "output_path": {"type": "string"},
+            },
+        },
     ),
 ]
 
@@ -87,8 +98,17 @@ def way_pane(tmp_path):
 class WorkspaceRunner:
     """The user's Workspace: runs a tool's effect, or a command for real."""
 
-    def __init__(self, python: str = sys.executable, env: dict | None = None):
+    def __init__(
+        self,
+        python: str = sys.executable,
+        env: dict | None = None,
+        elsewhere: Path | None = None,
+        error: str = "",
+    ):
         self.python, self.env, self.calls = python, env, []
+        self.elsewhere = elsewhere
+        #: A tool call answers this error instead (the MCP ``isError``).
+        self.error = error
 
     def __call__(
         self, username, inner_cmd, project_dir, timeout=300, log_callback=None,
@@ -112,6 +132,9 @@ class WorkspaceRunner:
         return [c for c in self.calls if c[3] == co.CLIENT_SOURCE]
 
     def _tool(self, arguments: dict, root: Path) -> dict:
+        if self.error:
+            payload = {"is_error": True, "content": [self.error]}
+            return {"stdout": co.MARK + json.dumps(payload), "returncode": 0}
         written = []
         if arguments.get("path"):
             code = arguments.get("code") or TEMPLATES[arguments.get("template", "")]
@@ -119,7 +142,16 @@ class WorkspaceRunner:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(code)
             written.append(arguments["path"])
-        payload = {"is_error": False, "content": [json.dumps({"written": written})]}
+        reported = {}
+        if arguments.get("output_path"):
+            target = (self.elsewhere or root) / arguments["output_path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(PNG)
+            reported = {"image_path": arguments["output_path"], "success": True}
+        payload = {
+            "is_error": False,
+            "content": [json.dumps({"written": written, **reported})],
+        }
         return {"stdout": co.MARK + json.dumps(payload), "returncode": 0}
 
 
