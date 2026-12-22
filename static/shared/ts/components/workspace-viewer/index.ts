@@ -18,6 +18,7 @@
  */
 
 import { fetchTextFile, showLoadFailure, type FetchLike } from "./_file-state";
+import { noteEncoding } from "../../utils/decode-text";
 import { MarkdownPreviewPanel } from "./_MarkdownPreview";
 import { loadMonaco } from "./_monaco-loader";
 import { TabManager } from "./_TabManager";
@@ -308,6 +309,7 @@ export class WorkspaceViewer {
     } else {
       this.showFallbackPre(content);
     }
+    noteEncoding(this.monacoContainer, load.encoding);
     return true;
   }
 

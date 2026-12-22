@@ -90,8 +90,13 @@ def api_dev_file_read(request, owner, repo, project_slug):
         return JsonResponse({"success": False, "error": "File too large"}, status=413)
 
     try:
-        content = safe_path.read_text(encoding="utf-8", errors="replace")
+        content = safe_path.read_bytes().decode("utf-8")
         return JsonResponse({"success": True, "content": content, "path": rel_path})
+    except UnicodeDecodeError:
+        # Replaced characters would be written back by an app that saves.
+        return JsonResponse(
+            {"success": False, "error": "Not UTF-8 text"}, status=415
+        )
     except OSError:
         logger.exception("Failed to read dev project file %s", safe_log_field(rel_path))
         return JsonResponse(

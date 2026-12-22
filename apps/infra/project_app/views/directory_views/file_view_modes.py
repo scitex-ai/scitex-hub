@@ -23,6 +23,12 @@ from apps.user_content import user_file_response
 
 from .file_view_utils import build_breadcrumbs
 
+from apps.infra.project_app.services.editable_text import (
+    NotEditable,
+    read_editable,
+    save_edited,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -228,8 +234,7 @@ def handle_edit_mode(
     if request.method == "POST":
         new_content = request.POST.get("content", "")
         try:
-            with open(full_file_path, "w", encoding="utf-8") as f:
-                f.write(new_content)
+            save_edited(full_file_path, new_content)
             messages.success(request, f"File '{file_name}' saved successfully!")
             return redirect(
                 "project_app:file_view",
@@ -241,8 +246,12 @@ def handle_edit_mode(
             messages.error(request, f"Error saving file: {e}")
 
     try:
-        with open(full_file_path, "r", encoding="utf-8", errors="ignore") as f:
-            file_content = f.read()
+        file_content = read_editable(full_file_path)
+    except NotEditable as e:
+        messages.error(request, str(e))
+        return redirect(
+            "project_app:file_view", username=username, slug=slug, file_path=file_path
+        )
     except Exception as e:
         messages.error(request, f"Error reading file: {e}")
         return redirect("project_app:detail", username=username, slug=slug)
