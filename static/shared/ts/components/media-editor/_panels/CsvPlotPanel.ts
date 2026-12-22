@@ -5,6 +5,7 @@
  * Extracted from CsvEditor.ts for single responsibility.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Dataset, DataRow } from '../../data-table/types';
 
 /** Plot configuration for figrecipe_app integration */
@@ -175,7 +176,7 @@ export class CsvPlotPanel {
         <div class="plot-error">
           <i class="fas fa-exclamation-triangle"></i>
           <p>Failed to generate plot</p>
-          <small>${error instanceof Error ? error.message : 'Unknown error'}</small>
+          <small>${escapeHtml(error instanceof Error ? error.message : 'Unknown error')}</small>
         </div>
       `;
     }

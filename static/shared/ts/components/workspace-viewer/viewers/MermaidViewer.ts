@@ -3,6 +3,7 @@
  * Uses lazy import of mermaid to avoid bundling overhead in other entry points.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 
@@ -33,7 +34,7 @@ export class MermaidViewer implements Viewer {
       }
     } catch (err: any) {
       if (err.name === "AbortError") return;
-      container.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${filePath}</div>`;
+      container.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${escapeHtml(filePath)}</div>`;
       return;
     }
 
@@ -51,23 +52,27 @@ export class MermaidViewer implements Viewer {
           document.documentElement.getAttribute("data-theme") === "dark"
             ? "dark"
             : "default",
-        securityLevel: "loose",
+        securityLevel: "strict",
       });
 
       const id = `mmd-${Date.now()}`;
       const wrapper = document.createElement("div");
       wrapper.style.cssText = "padding:16px; overflow:auto; height:100%;";
-      wrapper.innerHTML = `<div class="mermaid" id="${id}">${code}</div>`;
+      const diagram = document.createElement("div");
+      diagram.className = "mermaid";
+      diagram.id = id;
+      diagram.textContent = code;
+      wrapper.appendChild(diagram);
 
       container.innerHTML = "";
       container.appendChild(wrapper);
 
-      await mermaid.run({ nodes: [wrapper.querySelector(".mermaid")!] });
+      await mermaid.run({ nodes: [diagram] });
     } catch (err) {
       console.error("[MermaidViewer] Render error:", err);
       container.innerHTML = `
         <div style="color:#e55; padding:10px;">
-          Failed to render diagram: ${err instanceof Error ? err.message : String(err)}
+          Failed to render diagram: ${escapeHtml(err instanceof Error ? err.message : String(err))}
         </div>
       `;
     }

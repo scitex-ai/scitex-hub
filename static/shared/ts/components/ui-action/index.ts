@@ -7,6 +7,7 @@
  *   open-file | flash-file | write-scratch | append-scratch
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { clearHighlights, highlightElement } from "../_product-tour/ui";
 
 export interface UIStep {
@@ -58,7 +59,7 @@ function showTooltip(
   activeTooltip.style.zIndex = "10002";
   activeTooltip.innerHTML = `
     <div class="product-tour-tooltip-content">
-      <p class="product-tour-description" style="margin:0">${message}</p>
+      <p class="product-tour-description" style="margin:0">${escapeHtml(message)}</p>
     </div>
     <div class="product-tour-arrow"></div>
   `;

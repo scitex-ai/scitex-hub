@@ -3,6 +3,8 @@
  * Renders .mmd / .mermaid files as Mermaid diagrams in the code workspace.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 export class MermaidViewer {
   /**
    * Display a Mermaid diagram file.
@@ -51,7 +53,7 @@ export class MermaidViewer {
           document.documentElement.getAttribute("data-theme") === "dark"
             ? "dark"
             : "default",
-        securityLevel: "loose",
+        securityLevel: "strict",
       });
 
       const id = `mmd-${Date.now()}`;
@@ -68,7 +70,7 @@ export class MermaidViewer {
       content.innerHTML = `
         <div class="media-viewer-placeholder">
           <i class="fas fa-exclamation-triangle"></i>
-          <p>Failed to render: ${err instanceof Error ? err.message : String(err)}</p>
+          <p>Failed to render: ${escapeHtml(err instanceof Error ? err.message : String(err))}</p>
         </div>
       `;
     }

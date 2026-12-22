@@ -3,6 +3,7 @@
  * State is stored as instance properties (not on window).
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 
@@ -58,7 +59,7 @@ export class PdfViewer implements Viewer {
       "display:flex; align-items:center; gap:6px; padding:6px 10px; border-bottom:1px solid #333; flex-shrink:0; font-size:0.85em; flex-wrap:wrap;";
 
     toolbar.innerHTML = `
-      <span style="color:#888; margin-right:auto;" title="${fileName}">${fileName}</span>
+      <span style="color:#888; margin-right:auto;" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</span>
       <button class="pdf-prev" title="Previous page" style="cursor:pointer;">&#8249;</button>
       <input class="pdf-page-input" type="number" min="1" value="1"
         style="width:3em; text-align:center; background:#1a1a1a; color:#ccc; border:1px solid #444; border-radius:3px; padding:2px;">
@@ -181,7 +182,7 @@ export class PdfViewer implements Viewer {
 
   private showError(message: string): void {
     if (this.pdfContainer) {
-      this.pdfContainer.innerHTML = `<div style="padding:20px; color:#e55; text-align:center;">${message}</div>`;
+      this.pdfContainer.innerHTML = `<div style="padding:20px; color:#e55; text-align:center;">${escapeHtml(message)}</div>`;
     }
   }
 
