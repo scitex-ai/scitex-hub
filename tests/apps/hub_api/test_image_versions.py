@@ -143,6 +143,34 @@ class ImageVersionsTest(TestCase):
         # Assert
         assert self._recorded()["tools"] == ["plt"]
 
+    def _mode(self):
+        return (self.root / RECORD).stat().st_mode & 0o777
+
+    def test_a_switch_keeps_the_record_s_mode(self):
+        # Arrange
+        self._record(NEW)
+        (self.root / RECORD).chmod(0o640)
+        # Act
+        self._switch(OLD)
+        # Assert
+        assert self._mode() == 0o640
+
+    def test_a_new_record_is_for_the_owner_and_the_group_only(self):
+        # Arrange
+        assert_absent = not (self.root / RECORD).exists()
+        # Act
+        self._switch(OLD)
+        # Assert
+        assert (assert_absent, self._mode()) == (True, 0o660)
+
+    def test_a_new_record_is_in_the_folder_s_group(self):
+        # Arrange: as a migrated data folder is (2770)
+        self.root.chmod(0o2770)
+        # Act
+        self._switch(OLD)
+        # Assert
+        assert (self.root / RECORD).stat().st_gid == self.root.stat().st_gid
+
     def test_a_version_that_is_not_kept_is_refused(self):
         # Arrange
         self._record(NEW)

@@ -32,6 +32,7 @@ import json
 import logging
 import os
 import re
+import stat
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -394,14 +395,24 @@ def _dump(data: dict) -> str:
 
 
 def _replace(target: Path, text: str) -> None:
-    """*target* with *text*, whole or not at all, keeping its mode (a new
-    file is group-writable: the Workspace's account edits it too)."""
-    mode = target.stat().st_mode & 0o777 if target.exists() else 0o664
+    """*target* with *text*, whole or not at all.
+
+    An existing file keeps its owner, group and mode: the Workspace's compute
+    account may own it, and must still be able to edit it. A new one is for
+    the owner and the group only; in a migrated data folder that group is the
+    compute account's (setgid folders, ``user_data_access``)."""
+    old = target.stat() if target.exists() else None
     fd, temp = tempfile.mkstemp(dir=target.parent, prefix=".write-")
     try:
         with os.fdopen(fd, "w") as out:
             out.write(text)
-        os.chmod(temp, mode)
+            new = os.fstat(out.fileno())
+            if old is None:
+                os.fchmod(out.fileno(), 0o660)
+            else:
+                if (old.st_uid, old.st_gid) != (new.st_uid, new.st_gid):
+                    os.fchown(out.fileno(), old.st_uid, old.st_gid)
+                os.fchmod(out.fileno(), stat.S_IMODE(old.st_mode) & 0o777)
         os.replace(temp, target)
     except BaseException:
         os.unlink(temp)

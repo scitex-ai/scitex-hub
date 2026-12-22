@@ -11662,6 +11662,11 @@ msgstr "プロジェクトファイル"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
+msgid "image versions"
+msgstr "作業環境の版"
+
+#: apps/infra/accounts_app/services/api_key_scope_choices.py
+msgctxt "API resource"
 msgid "jobs"
 msgstr "ジョブ"
 
