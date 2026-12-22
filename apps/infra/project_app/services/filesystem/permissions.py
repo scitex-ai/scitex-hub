@@ -4,6 +4,7 @@ Permission checks for project filesystem operations.
 This module handles all permission-related validation.
 """
 
+import errno
 import posixpath
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
@@ -56,6 +57,12 @@ def resolve_repository_path(project_path: Path, value: str) -> Path | None:
         resolved_relative = target.relative_to(root)
     except (OSError, RuntimeError, ValueError):
         return None
+    try:
+        target.lstat()
+    except OSError as exc:
+        # A sentence, not a path: no file can have this name.
+        if exc.errno == errno.ENAMETOOLONG:
+            return None
     if any(
         part.casefold() in VCS_METADATA_COMPONENTS for part in resolved_relative.parts
     ):
