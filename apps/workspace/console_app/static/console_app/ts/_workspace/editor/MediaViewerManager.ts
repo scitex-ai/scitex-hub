@@ -224,7 +224,7 @@ export class MediaViewerManager {
   private downloadFile(filePath: string): void {
     const projectData = document.getElementById("project-data");
     const projectId = projectData?.dataset.projectId || "";
-    const url = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true&download=true`;
+    const url = `/api/workspace/file-content/${filePath}?project_id=${projectId}&raw=true&download=true`;
 
     const a = document.createElement("a");
     a.href = url;
@@ -240,7 +240,7 @@ export class MediaViewerManager {
   private openInNewTab(filePath: string): void {
     const projectData = document.getElementById("project-data");
     const projectId = projectData?.dataset.projectId || "";
-    const url = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+    const url = `/api/workspace/file-content/${filePath}?project_id=${projectId}&raw=true`;
     window.open(url, "_blank");
   }
 

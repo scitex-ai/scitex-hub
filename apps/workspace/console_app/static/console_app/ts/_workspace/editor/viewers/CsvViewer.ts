@@ -3,8 +3,9 @@
  * Handles CSV/TSV file display and editing using DataTableManager
  */
 
-import { DataTableManager, Dataset } from "@/components/data-table/index.js";
+import { DataTableManager } from "@/components/data-table/index.js";
 import { LatexExporter } from "./LatexExporter.js";
+import { asFile, savesUnchanged } from "./csv-file.js";
 
 export class CsvViewer {
   private dataTableManager: DataTableManager | null = null;
@@ -87,7 +88,7 @@ export class CsvViewer {
     try {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      const url = `/code/api/file-content/${filePath}?project_id=${projectId}`;
+      const url = `/api/workspace/file-content/${filePath}?project_id=${projectId}`;
 
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch CSV");
@@ -105,11 +106,7 @@ export class CsvViewer {
         },
       });
 
-      // First initialize a large blank table
-      this.dataTableManager.initializeBlankTable();
-
-      // Then load the CSV data
-      this.loadCsvIntoBlankTable(content, filePath);
+      this.dataTableManager.loadFromCSVContent(content, filePath);
 
       this.dataTableManager.renderEditableDataTable();
       this.dataTableManager.setupColumnResizing();
@@ -127,48 +124,6 @@ export class CsvViewer {
         </div>
       `;
     }
-  }
-
-  /**
-   * Load CSV content into an already-initialized blank table
-   */
-  private loadCsvIntoBlankTable(content: string, filename: string): void {
-    if (!this.dataTableManager) return;
-
-    const currentData = this.dataTableManager.getCurrentData();
-    if (!currentData) return;
-
-    const delimiter = filename.toLowerCase().endsWith(".tsv") ? "\t" : ",";
-    const lines = content.trim().split("\n");
-    if (lines.length === 0) return;
-
-    const firstRow = this.parseCSVLine(lines[0], delimiter);
-    const colCount = firstRow.length;
-
-    // Parse and place ALL rows as data (no header row detection)
-    for (
-      let rowIndex = 0;
-      rowIndex < lines.length && rowIndex < currentData.rows.length;
-      rowIndex++
-    ) {
-      const csvRow = this.parseCSVLine(lines[rowIndex], delimiter);
-      const dataRow = currentData.rows[rowIndex];
-
-      csvRow.forEach((value, colIndex) => {
-        const colName = currentData.columns[colIndex];
-        if (colName) {
-          const trimmedValue = value.trim();
-          const numValue = parseFloat(trimmedValue);
-          dataRow[colName] =
-            isNaN(numValue) || trimmedValue === "" ? trimmedValue : numValue;
-        }
-      });
-    }
-
-    this.dataTableManager.setCurrentData(currentData);
-    console.log(
-      `[CsvViewer] CSV loaded: ${lines.length} rows × ${colCount} columns`,
-    );
   }
 
   /**
@@ -218,11 +173,19 @@ export class CsvViewer {
 
     // Save button
     const saveBtn = document.getElementById("csv-save-btn");
-    saveBtn?.addEventListener("click", async () => {
-      if (!this.dataTableManager) return;
-      const csvContent = this.dataTableManager.exportToCSV();
-      await this.saveCsvFile(filePath, csvContent);
-    });
+    const table = this.dataTableManager;
+    if (!table || !savesUnchanged(table, content, filePath)) {
+      // Saving would change more than the user edits: offer the text editor.
+      if (saveBtn) {
+        (saveBtn as HTMLButtonElement).disabled = true;
+        saveBtn.title =
+          "This table cannot be saved here without changing its format. Edit the file as text.";
+      }
+      return;
+    }
+    saveBtn?.addEventListener("click", () =>
+      this.saveCsvFile(filePath, asFile(table, content, filePath)),
+    );
   }
 
   /**
@@ -234,14 +197,14 @@ export class CsvViewer {
       const projectId = projectData?.dataset.projectId || "";
 
       const response = await fetch(
-        `/code/api/file-content/${filePath}?project_id=${projectId}`,
+        "/apps/console/api/save/",
         {
-          method: "PUT",
+          method: "POST",
           headers: {
             "Content-Type": "application/json",
             "X-CSRFToken": this.getCsrfToken(),
           },
-          body: JSON.stringify({ content }),
+          body: JSON.stringify({ project_id: projectId, path: filePath, content }),
         },
       );
 
@@ -261,43 +224,6 @@ export class CsvViewer {
       console.error("[CsvViewer] Error saving CSV:", error);
       alert("Failed to save CSV file");
     }
-  }
-
-  /**
-   * Parse a single CSV line handling quoted fields
-   */
-  private parseCSVLine(line: string, delimiter: string): string[] {
-    const result: string[] = [];
-    let currentValue = "";
-    let inQuotes = false;
-
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      const nextChar = line[i + 1];
-
-      if (inQuotes) {
-        if (char === '"' && nextChar === '"') {
-          currentValue += '"';
-          i++;
-        } else if (char === '"') {
-          inQuotes = false;
-        } else {
-          currentValue += char;
-        }
-      } else {
-        if (char === '"') {
-          inQuotes = true;
-        } else if (char === delimiter) {
-          result.push(currentValue);
-          currentValue = "";
-        } else {
-          currentValue += char;
-        }
-      }
-    }
-    result.push(currentValue);
-
-    return result;
   }
 
   /**

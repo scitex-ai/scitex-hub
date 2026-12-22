@@ -22,7 +22,7 @@ export class FileOperations {
     try {
       const projectId = this.config.currentProject?.id;
       const response = await fetch(
-        `/code/api/file-content/${encodeURIComponent(filePath)}?project_id=${projectId}`,
+        `/api/workspace/file-content/${encodeURIComponent(filePath)}?project_id=${projectId}`,
         {
           method: "GET",
           headers: {
@@ -65,7 +65,7 @@ export class FileOperations {
     if (!this.config.currentProject) return false;
 
     try {
-      const response = await fetch(`/code/api/save/`, {
+      const response = await fetch(`/apps/console/api/save/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -97,7 +97,7 @@ export class FileOperations {
     if (!this.config.currentProject) return false;
 
     try {
-      const response = await fetch(`/code/api/delete/`, {
+      const response = await fetch(`/apps/console/api/delete/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -134,7 +134,7 @@ export class FileOperations {
 
     try {
       // Use command API to create folder via mkdir
-      const response = await fetch(`/code/api/command/`, {
+      const response = await fetch(`/apps/console/api/command/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -166,7 +166,7 @@ export class FileOperations {
 
     try {
       // Use command API to rename via mv
-      const response = await fetch(`/code/api/command/`, {
+      const response = await fetch(`/apps/console/api/command/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

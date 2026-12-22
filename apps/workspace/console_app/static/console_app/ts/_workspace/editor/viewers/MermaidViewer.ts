@@ -33,7 +33,7 @@ export class MermaidViewer {
       // Fetch raw file text from the console API
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      const url = `/code/api/file-content/${filePath}?project_id=${projectId}`;
+      const url = `/api/workspace/file-content/${filePath}?project_id=${projectId}`;
       const response = await fetch(url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();

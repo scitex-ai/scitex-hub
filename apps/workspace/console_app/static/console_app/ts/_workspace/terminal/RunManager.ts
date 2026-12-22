@@ -31,7 +31,7 @@ export class RunManager {
 
   /**
    * Run scratch buffer by saving to temp file first
-   * Uses /code/api/create-file/ and /code/api/save/ endpoints
+   * Uses /apps/console/api/create-file/ and /apps/console/api/save/ endpoints
    */
   async runScratchBuffer(
     content: string,
@@ -47,7 +47,7 @@ export class RunManager {
 
     try {
       // First try to create the file
-      let response = await fetch(`/code/api/create-file/`, {
+      let response = await fetch(`/apps/console/api/create-file/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -63,7 +63,7 @@ export class RunManager {
       // If create fails (file already exists), try save instead
       if (!response.ok) {
         console.log("[RunManager] Create failed, trying save...");
-        response = await fetch(`/code/api/save/`, {
+        response = await fetch(`/apps/console/api/save/`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

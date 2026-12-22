@@ -98,7 +98,7 @@ export class PdfViewer {
     } else {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      pdfUrl = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+      pdfUrl = `/api/workspace/file-content/${filePath}?project_id=${projectId}&raw=true`;
     }
 
     try {

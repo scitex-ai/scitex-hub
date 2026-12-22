@@ -35,7 +35,7 @@ export class ImageViewer {
     } else {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      img.src = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+      img.src = `/api/workspace/file-content/${filePath}?project_id=${projectId}&raw=true`;
     }
 
     img.onerror = () => {
