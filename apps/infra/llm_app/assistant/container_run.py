@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from . import tool_paths
 from .actions import ActionContext, ActionResult
 from .container_catalogue import ToolSpec, image_label
 from .container_client import call_command, content_of, first_text, parse_output
@@ -98,6 +99,10 @@ def runner_for(spec: ToolSpec, parts: Container):
             return ActionResult(
                 {"ok": False, "error": "The project has no folder here."}
             )
+        dirs = (parts.project_dirs or container_project_dirs)(ctx, Path(root))
+        outside = tool_paths.refusal(arguments, dirs)
+        if outside:
+            return ActionResult({"ok": False, "error": outside})
         op = _GateOp(package=spec.group, verb=spec.name.rsplit("_", 1)[-1])
         refused = grade_gate.regrade_refusal(ctx, op, arguments) or grade_gate.refusal(
             ctx, op, arguments

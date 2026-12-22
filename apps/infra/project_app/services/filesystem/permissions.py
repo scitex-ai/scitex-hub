@@ -8,8 +8,9 @@ import posixpath
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
-from django.conf import settings
 from django.contrib.auth.models import User
+
+from config.data_roots import user_data_dir
 
 from ...models import Project
 
@@ -86,7 +87,7 @@ def is_project_member(user, project: Project) -> bool:
 
 def get_user_data_root(user: User) -> Path:
     """Return the root data directory for a user (their filesystem jail)."""
-    return Path(settings.BASE_DIR) / "data" / "users" / str(user.username)
+    return user_data_dir(str(user.username))
 
 
 def can_access_project(user: User, project: Project) -> bool:

@@ -7,8 +7,9 @@ This module handles path resolution and directory structure management.
 from pathlib import Path
 from typing import Optional
 
-from django.conf import settings
 from django.contrib.auth.models import User
+
+from config.data_roots import org_data_dir, user_data_dir
 
 from ...models import Project
 
@@ -17,18 +18,18 @@ def get_user_base_path(user: User) -> Path:
     """
     Get the base directory path for the user.
 
-    Structure: ./data/users/{username}/proj/
+    Structure: <users root>/{username}/proj/ (``config.data_roots``).
     All projects go under the proj subdirectory.
     """
-    return Path(settings.BASE_DIR) / "data" / "users" / user.username / "proj"
+    return user_data_dir(user.username) / "proj"
 
 
 def get_org_base_path(org) -> Path:
     """Get base directory for an organization's projects.
 
-    Structure: ./data/organizations/{org-slug}/proj/
+    Structure: <orgs root>/{org-slug}/proj/ (``config.data_roots``).
     """
-    return Path(settings.BASE_DIR) / "data" / "organizations" / org.slug / "proj"
+    return org_data_dir(org.slug) / "proj"
 
 
 def get_project_base_path(project: Project) -> Path:

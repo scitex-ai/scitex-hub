@@ -28,6 +28,8 @@ from typing import Optional
 
 from django.conf import settings
 
+from config.data_roots import user_data_dir
+
 from ..models import Project
 
 logger = logging.getLogger(__name__)
@@ -37,7 +39,7 @@ LEFTOVERS_DIRNAME = ".project-leftovers"
 
 def user_project_path(user, slug: str) -> Path:
     """Where a user-owned project's working tree lives (see paths.py)."""
-    return Path(settings.BASE_DIR) / "data" / "users" / user.username / "proj" / slug
+    return user_data_dir(user.username) / "proj" / slug
 
 
 def find_leftover(user, slug: str) -> Optional[Path]:

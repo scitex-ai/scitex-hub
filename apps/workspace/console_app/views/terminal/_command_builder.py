@@ -114,16 +114,28 @@ def build_instance_start_script_cmd(
     project_slug: str,
     instance_name: str,
     scratch_dir: Path | None = None,
+    projects_dir: Path | None = None,
 ) -> str:
     """Build instance start script, injecting Django config automatically.
 
     Prepends a stale-instance cleanup step so that leftover instances
     from cancelled jobs or restarts don't block new allocations. With
     ``scratch_dir``, a private per-job directory is bound at ``/scratch``.
+    With ``projects_dir`` (the Hub's folder of the user's projects, when the
+    home is the private compute home), it is bound read-write at
+    ``/home/<user>/proj``, so every own project is the Hub's own folder.
     """
     import shlex
 
     host_mounts = list(HOST_MOUNTS)
+    if projects_dir is not None:
+        host_mounts.append(
+            {
+                "host_path": str(projects_dir),
+                "container_path": f"/home/{username}/proj",
+                "mode": "rw",
+            }
+        )
     if scratch_dir is not None:
         host_mounts.append(
             {

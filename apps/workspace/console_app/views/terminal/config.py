@@ -8,6 +8,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+from config.data_roots import users_data_root
+
 # =============================================================================
 # Terminal MOTD (Message of the Day)
 # =============================================================================
@@ -29,7 +31,7 @@ BASE_CONTAINER_PATH = getattr(
 )
 
 # User data directory (inside Docker container)
-USER_DATA_ROOT = Path(getattr(settings, "USER_DATA_ROOT", None) or "/app/data/users")
+USER_DATA_ROOT = users_data_root()  # config.data_roots: the one source
 
 
 # =============================================================================

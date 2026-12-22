@@ -8,22 +8,22 @@ import json
 import logging
 from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-from apps.infra.spend_app.decorators import storage_write
 
 from apps.infra.project_app.services.filesystem.permissions import (
     validate_path_in_user_jail,
 )
+from apps.infra.spend_app.decorators import storage_write
+from config.data_roots import user_data_dir
 
 logger = logging.getLogger(__name__)
 
 
 def _get_downloads_dir(user) -> Path:
     """Get (and create) the user's downloads directory."""
-    downloads = Path(settings.BASE_DIR) / "data" / "users" / user.username / "downloads"
+    downloads = user_data_dir(user.username) / "downloads"
     downloads.mkdir(parents=True, exist_ok=True)
     return downloads
 
@@ -84,7 +84,7 @@ def api_copy_project_files(request):
         return JsonResponse({"error": "No paths provided"}, status=400)
 
     downloads_dir = _get_downloads_dir(request.user)
-    user_base = Path(settings.BASE_DIR) / "data" / "users" / request.user.username
+    user_base = user_data_dir(request.user.username)
     saved_paths = []
 
     for rel_path in paths:
