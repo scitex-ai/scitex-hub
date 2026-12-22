@@ -12561,3 +12561,185 @@ msgid ""
 "version)."
 msgstr ""
 "プロジェクトの .scitex/agent/tools.yaml（container: version）で変更できます。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "User dashboard: profile, projects, and current project workspace."
+msgstr "ユーザーのダッシュボード：プロフィール、プロジェクト、現在のプロジェクトの作業環境。"
+
+#: apps/workspace/public_projects_app/i18n_strings.py
+msgid "Discover public repositories, researchers, and organizations."
+msgstr "公開されているリポジトリ、研究者、組織を探せます。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid ""
+"Browse and manage files across the user's whole workspace (Downloads, "
+"Recordings, proj/<project>)."
+msgstr "作業環境全体のファイルを閲覧・管理します（Downloads、Recordings、proj/<project>）。"
+
+#: apps/workspace/scholar_app/i18n_strings.py
+msgctxt "app name"
+msgid "Scholar"
+msgstr "Scholar"
+
+#: apps/workspace/scholar_app/i18n_strings.py
+msgid ""
+"Literature management: search papers (CrossRef/OpenAlex/Semantic Scholar), "
+"manage bibliography, explore citation graphs, download PDFs."
+msgstr "文献管理：論文の検索（CrossRef/OpenAlex/Semantic Scholar）、参考文献の管理、引用グラフの探索、PDF のダウンロード。"
+
+#: apps/workspace/figrecipe_app/i18n_strings.py
+msgctxt "app name"
+msgid "FigRecipe"
+msgstr "FigRecipe"
+
+#: apps/workspace/figrecipe_app/i18n_strings.py
+msgid "Publication-ready figure creation."
+msgstr "論文にそのまま使える図の作成。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgctxt "app name"
+msgid "Writer"
+msgstr "Writer"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Scientific writing."
+msgstr "学術論文の執筆。"
+
+#: apps/workspace/journal_app/i18n_strings.py
+msgctxt "app name"
+msgid "Agentic Journal"
+msgstr "Agentic Journal"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid ""
+"Research utility tools: image processing, PDF manipulation, text formatting,"
+" citation scraping, and more."
+msgstr "研究に役立つツール：画像処理、PDF の操作、テキストの整形、引用情報の取得など。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Image Tools"
+msgstr "画像ツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Crop, resize, convert and combine figures; color picker and CSV plot viewer."
+msgstr "図の切り抜き・リサイズ・変換・結合、カラーピッカー、CSV のプロットビューア。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "PDF Tools"
+msgstr "PDF ツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Merge, split, compress and convert PDFs; extract text and figures."
+msgstr "PDF の結合・分割・圧縮・変換、テキストと図の抽出。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Text Tools"
+msgstr "テキストツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "DOCX to LaTeX, JSON, diff, Markdown and Mermaid rendering, citation scraping."
+msgstr "DOCX から LaTeX への変換、JSON、差分、Markdown と Mermaid の表示、引用情報の取得。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Developer Tools"
+msgstr "開発者ツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Repository concatenation, QR codes, element inspector and plot tester."
+msgstr "リポジトリの連結、QR コード、要素インスペクタ、プロットのテスト。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Media Tools"
+msgstr "メディアツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Video editing, GIF making and audio transcription."
+msgstr "動画の編集、GIF の作成、音声の文字起こし。"
+
+#: apps/workspace/console_app/i18n_strings.py
+msgid ""
+"Integrated development environment: code editor, terminal, job execution, "
+"notebook management, and data analysis."
+msgstr "統合開発環境：コードエディタ、ターミナル、ジョブの実行、ノートブックの管理、データ解析。"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgctxt "app name"
+msgid "Live Paper"
+msgstr "Live Paper"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid ""
+"Read your compiled paper with each claim traced to its source data and code "
+"(provenance)."
+msgstr "コンパイルした論文を、各主張の元になったデータとコード（来歴）をたどりながら読めます。"
+
+#: apps/workspace/docs_app/i18n_strings.py
+msgid ""
+"Documentation: Python packages, MCP tools, SSH access, API reference, self-"
+"hosting guide, licensing."
+msgstr "ドキュメント：Python パッケージ、MCP ツール、SSH 接続、API リファレンス、セルフホスティングの手引き、ライセンス。"
+
+#: apps/workspace/comms_app/i18n_strings.py
+msgid "Real-time messaging: channels, direct messages, and agent communication."
+msgstr "リアルタイムのメッセージ：チャンネル、ダイレクトメッセージ、エージェントとのやり取り。"
+
+#: apps/workspace/apps_app/i18n_strings.py
+msgid "Browse, install, and publish community modules."
+msgstr "コミュニティのモジュールを探して、インストール・公開できます。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Dataset"
+msgstr "データセット"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid ""
+"Dataset app: search public datasets, see licence/citation/snippet, record a "
+"dataset in a project (sources.json) and fetch it via the shared cache, list "
+"the project's public datasets and which scripts read them, inspect curated "
+"AI-for-science datasets."
+msgstr ""
+"データセットアプリ：公開データセットの検索、ライセンス・引用・コード例の確認、プロジェクトへのデータセットの記録（sources.json）と共有キャッシュからの取得、プロジェクトの公開データセットとそれを読むスクリプトの一覧、厳選された"
+" AI for Science 向けデータセットの確認。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Stats"
+msgstr "統計"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid ""
+"Stats app: run statistical tests (t-test, Mann-Whitney, ANOVA, Kruskal-"
+"Wallis, correlations, chi-square) with effect sizes and APA-style output."
+msgstr ""
+"統計アプリ：統計検定（t 検定、Mann-Whitney、ANOVA、Kruskal-Wallis、相関、カイ二乗）を、効果量と APA "
+"形式の出力つきで実行します。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Clew"
+msgstr "Clew"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid ""
+"Verification system: trace manuscript claims (statistics, figures, tables) "
+"back through computational chains to source data."
+msgstr "検証システム：論文の主張（統計値・図・表）を、計算の流れをさかのぼって元データまでたどります。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Agent Container"
+msgstr "エージェントコンテナ"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid "Scoped fleet status for SciTeX agents"
+msgstr "SciTeX エージェントの稼働状況を、見てよい範囲で表示します。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid "Dependency-graph view of the scitex-cards task store"
+msgstr "scitex-cards のタスクを依存関係のグラフで表示します。"
