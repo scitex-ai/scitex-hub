@@ -158,7 +158,7 @@ CONFIRM_QUESTION_SENDS = {
         ),
     ),
     "web.searches.create": (
-        "query",
+        "q",
         gettext_noop(
             "Search the web with these words? They are sent to a search service "
             "outside the Hub.\n%(sent)s"
