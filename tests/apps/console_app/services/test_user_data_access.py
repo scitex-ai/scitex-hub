@@ -43,11 +43,11 @@ def _tree(tmp_path: Path) -> Path:
     home = tmp_path / "users" / "alice"
     (home / "proj" / "demo" / "figures").mkdir(parents=True)
     for d in (home, home / "proj", home / "proj" / "demo"):
-        os.chmod(d, 0o755)
+        Path(d).chmod(0o755)
     (home / "proj" / "demo" / "main.tex").write_text("x")
-    os.chmod(home / "proj" / "demo" / "main.tex", 0o644)
+    Path(home / "proj" / "demo" / "main.tex").chmod(0o644)
     (home / "proj" / "demo" / "run.sh").write_text("#!/bin/sh\n")
-    os.chmod(home / "proj" / "demo" / "run.sh", 0o755)
+    Path(home / "proj" / "demo" / "run.sh").chmod(0o755)
     return home
 
 
@@ -138,7 +138,7 @@ class TestRelabel:
         home = _tree(tmp_path)
         outside = tmp_path / "outside.txt"
         outside.write_text("secret")
-        os.chmod(outside, 0o644)
+        Path(outside).chmod(0o644)
         (home / "proj" / "link").symlink_to(outside)
         # Act
         relabel(home, OTHER_UID, _gid(), apply=True)
@@ -150,7 +150,7 @@ class TestRelabel:
         home = _tree(tmp_path)
         elsewhere = tmp_path / "elsewhere"
         elsewhere.mkdir()
-        os.chmod(elsewhere, 0o755)
+        Path(elsewhere).chmod(0o755)
         (home / "proj" / "dirlink").symlink_to(elsewhere)
         # Act
         relabel(home, OTHER_UID, _gid(), apply=True)
@@ -162,7 +162,7 @@ class TestRelabel:
         home = _tree(tmp_path)
         outside = tmp_path / "outside.txt"
         outside.write_text("secret")
-        os.chmod(outside, 0o644)
+        Path(outside).chmod(0o644)
         os.link(outside, home / "proj" / "linked.txt")
         # Act
         report = relabel(home, OTHER_UID, _gid(), apply=True)
@@ -206,7 +206,7 @@ class TestRelabel:
         home = _tree(tmp_path)
         key = home / "proj" / "id_ed25519"
         key.write_text("k")
-        os.chmod(key, 0o600)
+        Path(key).chmod(0o600)
         # Act (this process is the "compute uid": it owns the key)
         relabel(home, os.geteuid(), _gid(), apply=True)
         # Assert
@@ -241,12 +241,12 @@ class TestRoots:
     def test_a_home_0750_above_the_data_is_reported(self, tmp_path):
         # Arrange (the dev host's /home/ywatanabe, 0750)
         home = _tree(tmp_path)
-        os.chmod(tmp_path, 0o750)
+        Path(tmp_path).chmod(0o750)
         try:
             # Act
             blocked = untraversable_ancestors(home)
         finally:
-            os.chmod(tmp_path, 0o755)
+            Path(tmp_path).chmod(0o755)
         # Assert
         assert tmp_path.resolve() in blocked
 

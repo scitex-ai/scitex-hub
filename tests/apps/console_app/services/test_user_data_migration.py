@@ -118,12 +118,12 @@ class TestPlan:
     def test_the_plan_reports_a_home_no_compute_uid_can_traverse(self, tmp_path):
         # Arrange
         data = _data(tmp_path)
-        os.chmod(tmp_path, 0o750)
+        Path(tmp_path).chmod(0o750)
         try:
             # Act
             p = _plan(data)
         finally:
-            os.chmod(tmp_path, 0o755)
+            Path(tmp_path).chmod(0o755)
         # Assert
         assert any(str(tmp_path.resolve()) in w for w in p.warnings)
 

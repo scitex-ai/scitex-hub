@@ -59,7 +59,7 @@ class TestMigratedFolder:
         # Arrange
         homes = _migrated(tmp_path)
         deep = homes.hub / "proj" / "demo" / "a" / "b" / "deep.txt"
-        os.chmod(deep, 0o644)
+        Path(deep).chmod(0o644)
         # Act
         secure_data_folder(homes, UID, os.getgid())
         # Assert
@@ -69,7 +69,7 @@ class TestMigratedFolder:
         # Arrange
         homes = _migrated(tmp_path)
         deep = homes.hub / "proj" / "demo" / "a"
-        os.chmod(deep, 0o755)
+        Path(deep).chmod(0o755)
         # Act
         secure_data_folder(homes, UID, os.getgid())
         # Assert
@@ -78,7 +78,7 @@ class TestMigratedFolder:
     def test_the_owner_folder_is_repaired(self, tmp_path):
         # Arrange
         homes = _migrated(tmp_path)
-        os.chmod(homes.hub, 0o770)
+        Path(homes.hub).chmod(0o770)
         # Act
         secure_data_folder(homes, UID, os.getgid())
         # Assert
@@ -87,7 +87,7 @@ class TestMigratedFolder:
     def test_its_proj_folder_is_repaired(self, tmp_path):
         # Arrange
         homes = _migrated(tmp_path)
-        os.chmod(homes.hub / "proj", 0o755)
+        Path(homes.hub / "proj").chmod(0o755)
         # Act
         secure_data_folder(homes, UID, os.getgid())
         # Assert
@@ -96,7 +96,7 @@ class TestMigratedFolder:
     def test_the_root_above_is_traversable_not_listable(self, tmp_path):
         # Arrange
         homes = _migrated(tmp_path)
-        os.chmod(homes.hub.parent, 0o755)
+        Path(homes.hub.parent).chmod(0o755)
         # Act
         secure_data_folder(homes, UID, os.getgid())
         # Assert
@@ -125,7 +125,7 @@ class TestNeverMigratedFolder:
     def test_a_big_one_is_not_changed(self, tmp_path):
         # Arrange
         homes = _big_unmigrated(tmp_path)
-        os.chmod(homes.hub, 0o755)
+        Path(homes.hub).chmod(0o755)
         # Act
         try:
             secure_data_folder(homes, UID, FOREIGN_GID)
