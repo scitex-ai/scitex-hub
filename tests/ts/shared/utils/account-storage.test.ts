@@ -54,6 +54,26 @@ describe("text kept in the browser", () => {
     expect(recalled).toEqual(["", "salary of the mayor"]);
   });
 
+  it("searched for in Scholar stays with the one who searched", async () => {
+    // Arrange
+    localStorage.setItem("scitex_search_history", '["old words"]');
+    const { SearchHistoryManager } = await import(
+      "../../../../apps/workspace/scholar_app/static/scholar_app/ts/search/_SearchHistoryManager"
+    );
+    signIn("1");
+    new SearchHistoryManager().addQuery("a rare disease");
+    // Act
+    const kept = ["2", "1"].map((account) => {
+      signIn(account);
+      return JSON.parse(localStorage.getItem(`scitex_search_history@${account}`) ?? "[]");
+    });
+    // Assert
+    expect([kept, localStorage.getItem("scitex_search_history")]).toEqual([
+      [[], ["a rare disease"]],
+      null,
+    ]);
+  });
+
   it("from before, without an owner, is removed", async () => {
     // Arrange
     const old = ["scitex_ai_conversation", "scitex_ai_history", "scitex:input-history:chat-input"];

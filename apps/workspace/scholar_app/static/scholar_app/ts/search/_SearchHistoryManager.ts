@@ -5,12 +5,18 @@
  * and arrow key navigation in input fields.
  */
 
+import { accountKey, forgetUnowned } from "@/utils/account-storage";
+
+const HISTORY_KEY = "scitex_search_history";
+forgetUnowned((key) => key === HISTORY_KEY);
+
 export class SearchHistoryManager {
   private history: string[] = [];
   private historyIndex: number = -1;
   private currentInput: string = "";
   private maxHistory: number = 50;
-  private storageKey: string = "scitex_search_history";
+  // Of this page's account: the browser may be shared (account-storage.ts).
+  private storageKey: string = accountKey(HISTORY_KEY);
   private inputElement: HTMLInputElement | null = null;
 
   constructor() {
