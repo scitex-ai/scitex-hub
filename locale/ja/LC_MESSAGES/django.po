@@ -12208,6 +12208,22 @@ msgid "No operation was run in this reply (no tool was called). Ask again to run
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
 
 #: apps/infra/llm_app/assistant/finish_gate.py
+msgid "About the figure: the bars' axis does not start at 0, so differences look larger than they are."
+msgstr "図について：棒グラフの軸が 0 から始まっていないため、差が実際より大きく見えます。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+msgid "About the figure: some marks are drawn outside the axes."
+msgstr "図について：軸の枠の外にはみ出して描かれている部分があります。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+msgid "About the figure: some axis labels overlap."
+msgstr "図について：軸の文字が重なっている所があります。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+msgid "About the figure: some characters are shown as empty boxes."
+msgstr "図について：表示できず、四角になっている文字があります。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
 msgid "Not done in this reply: no figure was made with FigRecipe."
 msgstr "この返事では、FigRecipe で図を作れていません。"
 

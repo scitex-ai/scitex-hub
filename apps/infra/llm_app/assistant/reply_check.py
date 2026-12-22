@@ -68,11 +68,14 @@ def claims_done(text: str) -> bool:
     return bool(_EN_CLAIM_SHAPES.search(text))
 
 
-#: The step-log name of a reply to a Japanese question that holds Chinese.
-CHINESE_IN_REPLY = "chinese_in_reply"
+#: The step-log name of a reply to a Japanese question that holds characters
+#: Japanese does not use (Chinese or Korean ones).
+FOREIGN_IN_REPLY = "foreign_in_reply"
 
 _KANA = re.compile(r"[\u3041-\u3096\u30a1-\u30fa]")
-_KANJI = re.compile(r"[\u4e00-\u9fff]")
+_KANJI_OR_HANGUL = re.compile(
+    r"[\u4e00-\u9fff\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f]"
+)
 
 
 def _encodes(character: str, codec: str) -> bool:
@@ -83,10 +86,10 @@ def _encodes(character: str, codec: str) -> bool:
     return True
 
 
-def chinese_only(text: str) -> list[str]:
-    """The characters of *text* that Chinese writes and Japanese does not.
+def not_japanese(text: str) -> list[str]:
+    """The Chinese and Korean characters of *text* that Japanese does not use.
 
-    A kanji of the Chinese standard set (GB 2312) that the Japanese one (code
+    Hangul (dev, 2026-12-22: 「…探し始める까요？」), or a kanji of the Chinese standard set (GB 2312) that the Japanese one (code
     page 932) lacks, such as 这 or 样; in order, each once. Traditional Chinese
     and words made of characters both languages have (填入) are not found.
     Checked by the SERI team on 2026-12-22: 7 hits in 26,575 kanji of saved
@@ -94,8 +97,9 @@ def chinese_only(text: str) -> list[str]:
     """
     return [
         c
-        for c in dict.fromkeys(_KANJI.findall(text or ""))
-        if _encodes(c, "gb2312") and not _encodes(c, "cp932")
+        for c in dict.fromkeys(_KANJI_OR_HANGUL.findall(text or ""))
+        if not _encodes(c, "cp932")
+        and (not "\u4e00" <= c <= "\u9fff" or _encodes(c, "gb2312"))
     ]
 
 

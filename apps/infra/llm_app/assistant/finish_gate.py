@@ -15,8 +15,12 @@ shown, :meth:`FinishGate.unmet` checks:
   file (:data:`FIGURE_SUFFIXES`);
 * :data:`LINT_FINDINGS` - SciTeX lint findings of code written this turn
   (lint_feedback.py) that no later rewrite or deletion cleared;
-* :data:`CHINESE_IN_REPLY` - the user wrote Japanese and the reply holds
-  Chinese characters (dev, 2026-12-22: 「…は这样です：」) that are neither in
+* :data:`FIGURE_WARNINGS` - FigRecipe found something wrong with a figure of
+  this turn (its result's ``warnings``, by stable code) and no later figure at
+  the same path is free of it. Asked for once: a chart may be meant that way.
+  If it stays, a line under the reply says what it is;
+* :data:`FOREIGN_IN_REPLY` - the user wrote Japanese and the reply holds
+  Chinese or Korean characters (dev, 2026-12-22: 「…は这样です：」) that are neither in
   the conversation nor in a tool's result, where they would be a name or a
   quotation. Asked for once; after that the reply is shown as it is.
 
@@ -39,9 +43,9 @@ from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
 from .reply_check import (
-    CHINESE_IN_REPLY,
+    FOREIGN_IN_REPLY,
     NO_TOOL_CLAIM,
-    chinese_only,
+    not_japanese,
     claims_done,
     is_japanese,
     no_tool_called_line,
@@ -53,6 +57,7 @@ from .skill_budget import is_read
 FINISH_GATE = "finish_gate"
 NO_FIGURE = "no_figure"
 LINT_FINDINGS = "lint_findings"
+FIGURE_WARNINGS = "figure_warnings"
 DEFAULT_ROUNDS = 2
 
 #: A user's message that asks to MAKE a figure: a making verb before the
@@ -85,6 +90,35 @@ _NO_FIGURE_LINE = gettext_noop(
 _LINT_LINE = gettext_noop(
     "Not done in this reply: SciTeX lint findings remain in %(files)s."
 )
+
+#: FigRecipe's warning codes (``figrecipe._quality._figure_warnings.CODES``, a
+#: stable interface) and what the user reads when one stays. A code this Hub
+#: does not know is passed to the model only.
+_FIGURE_WARNING_LINES = {
+    "bar_axis_not_zero": gettext_noop(
+        "About the figure: the bars' axis does not start at 0, so differences "
+        "look larger than they are."
+    ),
+    "marks_outside_axes": gettext_noop(
+        "About the figure: some marks are drawn outside the axes."
+    ),
+    "tick_labels_overlap": gettext_noop(
+        "About the figure: some axis labels overlap."
+    ),
+    "missing_glyphs": gettext_noop(
+        "About the figure: some characters are shown as empty boxes."
+    ),
+}
+
+
+def warnings_of(result) -> tuple[str, list[dict]] | None:
+    """``(the figure's path, its warnings)`` of a figure tool's result, or None
+    when the tool reports none (FigRecipe before 0.55)."""
+    report = result.data.get("result")
+    if not isinstance(report, dict) or not isinstance(report.get("warnings"), list):
+        return None
+    found = [w for w in report["warnings"] if isinstance(w, dict) and w.get("code")]
+    return str(report.get("image_path") or ""), found
 
 
 def finish_rounds() -> int:
@@ -149,14 +183,17 @@ class FinishGate:
         request = request_text(messages)
         self.figure_request = asks_for_figure(request)
         self.japanese = is_japanese(request)
-        #: Chinese characters the reply may repeat: they were given to it.
-        self.given = set(chinese_only(json.dumps(messages, ensure_ascii=False)))
+        #: Chinese and Korean characters the reply may repeat: they were given to it.
+        self.given = set(not_japanese(json.dumps(messages, ensure_ascii=False)))
         self.rewrite_asked = False
         self.figure_tools = [a.name for a in actions if a.package in FIGURE_GROUPS]
         self.called = called
         self.figure_made = False
         #: path -> finding lines of code still unaddressed.
         self.findings: dict[str, list[str]] = {}
+        #: figure path -> FigRecipe's warnings about the figure now there.
+        self.warnings: dict[str, list[dict]] = {}
+        self.warnings_asked = False
         self.refusals = 0
 
     def saw(self, action, result, status: str) -> None:
@@ -167,18 +204,24 @@ class FinishGate:
             self.called = True
         if self.japanese and result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
-            self.given.update(chinese_only(data))
+            self.given.update(not_japanese(data))
         if action is None or status != "ok":
             return
         if action.package in FIGURE_GROUPS and _wrote_figure_file(result):
             # A figure tool's "ok" is its claim; the figure file in the
             # project after the step (file_changes.recorded) is the evidence.
             self.figure_made = True
+        if action.package in FIGURE_GROUPS and (report := warnings_of(result)):
+            path, found = report
+            self.warnings.pop(path, None)
+            if found:
+                self.warnings[path] = found
         if makes_app_figure(action, result):
             self.figure_made = True  # the Hub's own app figure operation
         for change in result.changed:
             if change.event == "delete":
                 self.findings.pop(change.path, None)
+                self.warnings.pop(change.path, None)
         report = result.lint
         if report is None or report.error:
             return
@@ -200,14 +243,18 @@ class FinishGate:
             failed.append(NO_FIGURE)
         if self.findings:
             failed.append(LINT_FINDINGS)
-        if self.japanese and not self.rewrite_asked and self._chinese(text):
-            failed.append(CHINESE_IN_REPLY)
+        if self.warnings:
+            failed.append(FIGURE_WARNINGS)
+        if self.japanese and not self.rewrite_asked and self._foreign(text):
+            failed.append(FOREIGN_IN_REPLY)
         return failed
 
-    def _chinese(self, text: str) -> list[str]:
-        return [c for c in chinese_only(text) if c not in self.given]
+    def _foreign(self, text: str) -> list[str]:
+        return [c for c in not_japanese(text) if c not in self.given]
 
-    def may_refuse(self) -> bool:
+    def may_refuse(self, unmet: list[str]) -> bool:
+        if self.warnings_asked and set(unmet) == {FIGURE_WARNINGS}:
+            return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
 
     def continuation(self, text: str, unmet: list[str]) -> list[dict]:
@@ -231,19 +278,31 @@ class FinishGate:
                 line for lines in self.findings.values() for line in lines
             )
             reasons.append(f"SciTeX lint findings remain unaddressed: {found}")
-        remedy = "Fix it with the tools, or say plainly what you could not do."
-        if CHINESE_IN_REPLY in unmet:
-            self.rewrite_asked = True
-            characters = "".join(self._chinese(text))
+        if FIGURE_WARNINGS in unmet:
+            self.warnings_asked = True
+            found = "; ".join(
+                f"{path}: {w.get('message') or w['code']}"
+                for path, warnings in self.warnings.items()
+                for w in warnings
+            )
             reasons.append(
-                "the user wrote in Japanese and your reply holds Chinese "
+                f"FigRecipe warns about your figure: {found} Draw it again "
+                "without the problem at the same path; if the user asked for it "
+                "to be so, keep it and tell the user"
+            )
+        remedy = "Fix it with the tools, or say plainly what you could not do."
+        if FOREIGN_IN_REPLY in unmet:
+            self.rewrite_asked = True
+            characters = "".join(self._foreign(text))
+            reasons.append(
+                "the user wrote in Japanese and your reply holds "
                 f"characters that Japanese does not use ({characters})"
             )
             rewrite = (
                 "Write the whole reply again in natural Japanese, with the same "
                 "facts, numbers and links."
             )
-            only = unmet == [CHINESE_IN_REPLY]
+            only = unmet == [FOREIGN_IN_REPLY]
             remedy = f"{rewrite} Call no tool." if only else f"{remedy} {rewrite}"
         return [
             {"role": "assistant", "content": text},
@@ -267,6 +326,13 @@ class FinishGate:
             if LINT_FINDINGS in unmet:
                 files = ", ".join(sorted(self.findings))
                 lines.append(_(_LINT_LINE) % {"files": files})
+            if FIGURE_WARNINGS in unmet:
+                codes = {w["code"] for found in self.warnings.values() for w in found}
+                lines += [
+                    _(line)
+                    for code, line in _FIGURE_WARNING_LINES.items()
+                    if code in codes
+                ]
         return "\n\n".join(line for line in lines if line)
 
 
