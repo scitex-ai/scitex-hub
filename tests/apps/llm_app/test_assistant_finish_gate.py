@@ -12,7 +12,7 @@ server standing in for the AI provider (scitex_way_workspace.py).
 """
 
 import pytest
-from django.test import override_settings
+from django.test import Client, override_settings
 
 from apps.infra.llm_app.assistant.destinations import configured_default
 from apps.infra.llm_app.assistant.finish_gate import FINISH_GATE, asks_for_figure
@@ -27,6 +27,12 @@ from tests.apps.llm_app.scitex_way_workspace import (
     project_context,
     workspace_actions,
 )
+from tests.apps.llm_app.test_assistant_app_operations import (
+    GENERATE,
+    _send,
+    _user_project,
+)
+from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _Provider
 from tests.apps.llm_app.test_assistant_tool_turns import _GroqLike
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -181,6 +187,46 @@ def test_a_turn_without_tools_is_untouched(way_pane, default_destination):
 
     # Assert
     assert chunks(events) == [TEXT_ONLY]
+
+
+def test_a_hub_app_figure_operation_satisfies_a_figure_request(
+    demo_app, default_destination
+):
+    # Arrange: the demo app's own figures.generate (a Hub app operation).
+    user, _project, _root = _user_project(demo_app, "gate-app-figure")
+    replies = [
+        {"content": None, "tool_calls": [call("c1", GENERATE, {"title": "CPI"})]},
+        {"content": "Figure generated."},
+    ]
+    with _Provider(replies) as provider:
+        default_destination(provider.base)
+        client = Client()
+        client.force_login(user)
+
+        # Act
+        events = _send(
+            client, "Make a figure of this month's CPI", "gate-app-figure/survey"
+        )
+
+    # Assert
+    assert [e["text"] for e in events if e["type"] == "chunk"] == ["Figure generated."]
+
+
+def test_raw_plt_code_without_figrecipe_still_fails_a_figure_request(
+    way_pane, default_destination
+):
+    # Arrange: the code is refused before it runs; the model then answers in text.
+    raw = {"path": "scripts/plot.py", "code": "plt.plot([1, 2])\n"}
+    replies = [
+        {"content": None, "tool_calls": [call("c1", WRITE, raw)]},
+        *[{"content": TEXT_ONLY}] * 3,
+    ]
+
+    # Act
+    events, _provider, _ctx = _turn(default_destination, replies)
+
+    # Assert
+    assert chunks(events) == [f"{TEXT_ONLY}\n\n{NO_FIGURE_LINE}"]
 
 
 # --- lint findings left behind ---------------------------------------------------

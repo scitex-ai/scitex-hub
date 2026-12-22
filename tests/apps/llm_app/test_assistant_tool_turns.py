@@ -609,8 +609,7 @@ def test_a_busy_provider_is_waited_out_with_a_note_and_no_retry_button(
         client.cookies["django_language"] = "ja"
 
         # Act
-        # Not a figure request (the finish gate's figure check is its own test).
-        events = _turn(client, "今月の分を生成して", "turn-busy/survey")
+        events = _turn(client, "図を作って", "turn-busy/survey")
 
     # Assert
     waits = [e for e in events if e["type"] == "waiting"]

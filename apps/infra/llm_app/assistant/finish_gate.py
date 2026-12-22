@@ -8,9 +8,10 @@ shown, :meth:`FinishGate.unmet` checks:
 * :data:`NO_TOOL_CLAIM` - the reply says an action was done and no tool was
   called this turn (reply_check.py, #1703);
 * :data:`NO_FIGURE` - the user's message asks for a figure
-  (:data:`FIGURE_REQUEST`) and no FigRecipe output was made this turn: no
-  figure tool (``figrecipe_*``, ``plt_*``) succeeded, and no lint-clean code
-  wrote a figure file (:data:`FIGURE_SUFFIXES`);
+  (:data:`FIGURE_REQUEST`) and no SciTeX tool made one this turn: no writing
+  figure tool (``figrecipe_*``, ``plt_*``) succeeded, no app figure operation
+  (:func:`makes_app_figure`) succeeded, and no lint-clean code wrote a figure
+  file (:data:`FIGURE_SUFFIXES`);
 * :data:`LINT_FINDINGS` - SciTeX lint findings of code written this turn
   (lint_feedback.py) that no later rewrite or deletion cleared.
 
@@ -54,8 +55,15 @@ FIGURE_REQUEST = re.compile(
     r"|プロットして|作図|可視化",
     re.IGNORECASE,
 )
-#: Files that are a figure when lint-clean code wrote them.
+#: Files that are a figure when lint-clean code (or an app operation) wrote them.
 FIGURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".svg", ".pdf", ".tif", ".tiff")
+#: Resources of an app operation (``<package>.<resource>.<verb>``) that are
+#: figures: the Hub's own app operations are SciTeX tools, and one that
+#: writes such a resource satisfies a figure request (coordinator decision,
+#: 2026-12-22). What the check stops is raw plotting code and claims.
+FIGURE_RESOURCES = frozenset(
+    {"figure", "figures", "plot", "plots", "chart", "charts", "graph", "graphs"}
+)
 
 _NO_FIGURE_LINE = gettext_noop(
     "Not done in this reply: no figure was made with FigRecipe."
@@ -94,6 +102,32 @@ def asks_for_figure(text: str) -> bool:
     return bool(FIGURE_REQUEST.search(text or ""))
 
 
+def _wrote_figure_file(result) -> bool:
+    return any(
+        c.event != "delete" and c.path.lower().endswith(FIGURE_SUFFIXES)
+        for c in result.changed
+    )
+
+
+def makes_app_figure(action, result) -> bool:
+    """Whether a successful app operation made a figure (a SciTeX tool too).
+
+    App operation results carry no standard output-file field
+    (``app_operations.run_operation`` returns the handler's own ``data``), so
+    the operation decides by its own id, ``<package>.<resource>.<verb>``: a
+    resource of :data:`FIGURE_RESOURCES` with a verb that writes and does
+    not delete (``needs_edit`` and not ``destructive``). One that wrote a
+    figure file (:data:`FIGURE_SUFFIXES`) counts too.
+    """
+    if not action.operation:
+        return False
+    parts = action.operation.split(".")
+    resource = parts[-2].lower() if len(parts) >= 2 else ""
+    if resource in FIGURE_RESOURCES and action.needs_edit and not action.destructive:
+        return True
+    return _wrote_figure_file(result)
+
+
 class FinishGate:
     """What one turn did, and whether its reply may be shown."""
 
@@ -113,6 +147,8 @@ class FinishGate:
             return
         if action.package in FIGURE_GROUPS and action.needs_edit:
             self.figure_made = True  # a figure tool that writes succeeded
+        if makes_app_figure(action, result):
+            self.figure_made = True  # the Hub's own app figure operation
         for change in result.changed:
             if change.event == "delete":
                 self.findings.pop(change.path, None)
@@ -125,10 +161,7 @@ class FinishGate:
                 self.findings[path] = lines
             else:
                 self.findings.pop(path, None)
-        if not report.findings and any(
-            c.event != "delete" and c.path.lower().endswith(FIGURE_SUFFIXES)
-            for c in result.changed
-        ):
+        if not report.findings and _wrote_figure_file(result):
             self.figure_made = True  # lint-clean code wrote a figure file
 
     def unmet(self, text: str) -> list[str]:

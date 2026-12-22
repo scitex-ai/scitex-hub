@@ -46,8 +46,12 @@ Before the final reply is shown, deterministic checks:
   (`reply_check.py`);
 * `no_figure` - the user's message asks to make a figure (`FIGURE_REQUEST`: a
   making verb with a figure word, 図を作って, グラフにして, 可視化 ...) and no
-  writing figure tool (`figrecipe_*`, `plt_*`) succeeded, nor did lint-clean
-  code write a figure file;
+  SciTeX tool made one: no writing figure tool (`figrecipe_*`, `plt_*`), no
+  Hub app figure operation (its id's resource is a figure, `figures`,
+  `plots`, `charts`, `graphs`, with a writing, non-deleting verb, or it wrote
+  a figure file: app results carry no standard output field), and no
+  lint-clean code that wrote a figure file. Raw plotting code is refused
+  before it runs, so it never satisfies this;
 * `lint_findings` - findings from step 3 that no later clean rewrite or
   deletion cleared.
 
