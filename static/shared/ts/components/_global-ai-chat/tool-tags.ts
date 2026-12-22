@@ -77,6 +77,7 @@ const STEP_STATUS_TEXT: Record<string, string> = {
  * running: 「まだ処理中です（120 秒経過）…」); it replaces the status text.
  * ``image`` is the Apptainer image a SciTeX container tool ran on
  * ("sandbox-20261222_101500 (pinned)"); it is added as "· image: …".
+ * ``title`` is what the step made, in its own words; it takes the name's place.
  */
 export function markToolStatus(
   msgEl: HTMLElement,
@@ -86,6 +87,7 @@ export function markToolStatus(
   note?: string,
   image?: string,
   detail?: string,
+  title?: string,
 ): void {
   const tags = Array.from(
     msgEl.querySelectorAll<HTMLElement>(".stx-shell-ai-tool-tag"),
@@ -94,10 +96,11 @@ export function markToolStatus(
   if (!tag || tag.dataset.status) return;
   tag.dataset.status = status;
   if (detail) attachToolDetail(tag, detail);
+  const shown = title || name;
   const ranOn = image ? ` · image: ${image}` : "";
   if (image) tag.dataset.image = image;
   if (note) {
-    tag.textContent = `${name} · ${note}${ranOn}`;
+    tag.textContent = `${shown} · ${note}${ranOn}`;
     return;
   }
   const text = STEP_STATUS_TEXT[status] ?? status;
@@ -105,7 +108,7 @@ export function markToolStatus(
     typeof durationMs === "number" && durationMs > 0
       ? ` ${(durationMs / 1000).toFixed(1)} s`
       : "";
-  tag.textContent = `${name} · ${text}${seconds}${ranOn}`;
+  tag.textContent = `${shown} · ${text}${seconds}${ranOn}`;
 }
 
 /**
@@ -148,6 +151,7 @@ export interface ToolStep {
   note?: string;
   image?: string;
   detail?: string;
+  title?: string;
 }
 
 /** A saved message's tags: names, or steps with their outcome and detail. */
@@ -168,6 +172,7 @@ export function appendSavedToolTags(
         step.note,
         step.image,
         step.detail,
+        step.title,
       );
   }
 }

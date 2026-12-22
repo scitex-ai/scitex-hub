@@ -67,4 +67,19 @@ describe("a running step", () => {
     settleSubSteps(msgEl, NAME, "failed");
     expect(rows(msgEl)).toEqual(["draw · failed"]);
   });
+
+  it("shows what it made in its own words at the end", () => {
+    const msgEl = runningStep();
+    markToolStatus(
+      msgEl,
+      NAME,
+      "ok",
+      5200,
+      undefined,
+      undefined,
+      undefined,
+      "The year in review",
+    );
+    expect(tagText(msgEl)).toBe("The year in review · done 5.2 s");
+  });
 });

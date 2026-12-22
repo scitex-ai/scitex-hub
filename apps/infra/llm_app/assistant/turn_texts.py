@@ -74,7 +74,9 @@ ACTION_RULES = (
     "Rules:",
     "- Only run actions the user asked for or confirmed in this conversation. "
     "Never publish, submit, send or share anything on your own initiative; "
-    "offer it and wait for the user's yes.",
+    "wait for the user's yes. You may offer it once, in the answer that "
+    "reports a finished piece; not after a question or a small change, and "
+    "not again once you have offered it in this conversation.",
     "- When the user asks for an action that needs confirming (publish, "
     "submit, delete ...), call its tool at once: the pane then shows the "
     "Confirm button, which is the user's yes. Do not ask for a yes in text "
@@ -218,6 +220,8 @@ def results_note(language: str | None) -> str:
         f"Now answer the user in {name}: say what the steps above produced, "
         "taken from their results: the files, links and numbers they made "
         "(give links exactly as returned) and anything they could not do. "
+        f"Every ordinary word is in {name}; only names, file names and quoted "
+        "text keep their own language. "
         "Do not list what else this page or app offers unless the user asked."
     )
 
