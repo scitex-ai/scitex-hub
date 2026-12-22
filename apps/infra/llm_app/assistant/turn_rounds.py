@@ -130,9 +130,15 @@ async def _complete(
             )
 
 
-async def _round(entry, conversation, ctx, language, *, tools=None):
+async def _round(entry, conversation, ctx, language, *, tools=None, meter=None):
     """One model round as events: ``waiting`` while the provider's limit is
-    waited out, then ``("message", message)``; a TransportError is raised."""
+    waited out, then ``("message", message)``; a TransportError is raised.
+
+    *meter* (context_usage.ContextMeter) adds the round's ``context_usage``:
+    estimated while it runs, then as the provider counted it."""
+    measured = bool(tools)
+    if meter and (event := meter.started(conversation, tools=measured)):
+        yield event
     waits: asyncio.Queue = asyncio.Queue()
     task = asyncio.create_task(
         _complete(entry, conversation, ctx, tools=tools, waits=waits)
@@ -148,6 +154,13 @@ async def _round(entry, conversation, ctx, language, *, tools=None):
         getter.cancel()
         while not waits.empty():
             yield waiting_event(waits.get_nowait(), language)
+        # A refused round is measured too: its size may be why.
+        message = {} if task.exception() else task.result()
+        usage = message.get("usage")
+        if meter and (
+            event := meter.finished(conversation, tools=measured, usage=usage)
+        ):
+            yield event
         yield ("message", task.result())
         return
 
@@ -156,7 +169,9 @@ def _count(value) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
 
-async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
+async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator[dict]:
+    if meter and (started := meter.started(messages, tools=False)):
+        yield started
     events = transport.stream(entry, messages)
     pending = None
     try:
@@ -168,6 +183,13 @@ async def _streamed(entry, messages, language=None) -> AsyncIterator[dict]:
                 return
             if event["type"] == "waiting":
                 yield waiting_event(event.get("seconds") or 0, language)
+                continue
+            if event["type"] == "usage":
+                usage = event["usage"]
+                if meter and (
+                    counted := meter.finished(messages, tools=False, usage=usage)
+                ):
+                    yield counted
                 continue
             if event["type"] == "error":
                 yield error_event(

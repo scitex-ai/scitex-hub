@@ -19,6 +19,8 @@ export interface SessionMessage {
   history_scope?: string;
   tools_used: Array<string | ToolStep>;
   media: Array<{ type: string; path: string; ext: string }>;
+  /** The context the answer's turn used ({} when it was not measured). */
+  context_usage?: unknown;
 }
 
 export function getCsrf(): string {

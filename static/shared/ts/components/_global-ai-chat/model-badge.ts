@@ -9,6 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
+import { DESTINATION_EVENT } from "./context-usage";
 import { renderErrorBody } from "./request-error";
 
 export const DESTINATION_CHOICE_KEY = "stx-assistant-destination";
@@ -22,6 +23,8 @@ export interface ChatDestinationRow {
   tools?: boolean;
   /** The highest material grade it may receive (public, internal, confidential). */
   clearance?: string;
+  /** The model's context window; absent when it is not known. */
+  context_tokens?: number;
 }
 
 export function setChatRequestState(
@@ -84,6 +87,9 @@ function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
   badge.dataset.destinationId = row.id;
   if (row.clearance) badge.dataset.clearance = row.clearance;
   else delete badge.dataset.clearance;
+  badge.dataset.contextTokens = String(row.context_tokens ?? "");
+  // The context meter measures against the model selected now.
+  document.dispatchEvent(new Event(DESTINATION_EVENT));
 }
 
 /** The rows and handler the switchers use now (refreshed on every check). */
