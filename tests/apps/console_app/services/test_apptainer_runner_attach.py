@@ -19,6 +19,7 @@ import pytest
 
 from apps.workspace.console_app.services.apptainer_runner import (
     allocation_cmd,
+    as_job_owner,
     container_project_root,
     run_in_user_allocation,
 )
@@ -134,3 +135,45 @@ def test_without_a_job_a_callable_command_gets_workspace():
     cmd = allocation_cmd("alice", _at_root, _PROJECT, jobs)
     # Assert
     assert cmd[-2:] == ["ls", "/workspace"]
+
+
+# --- a root Hub steps into the user's job as the job's owner --------------
+# SLURM refuses a step root creates in another user's job ("Unable to create
+# step ... Access/permission denied", dev 2026-12-22), so the pane's tool runs
+# and the catalogue listing failed. The terminal broker drops to the owner.
+
+_SRUN = ["srun", "--overlap", "--jobid=4242", "apptainer", "instance", "exec", "i"]
+
+
+def _owner_cmd(django_user_model):
+    django_user_model.objects.create_user(username="stepowner", password="x")
+    return as_job_owner("stepowner", _SRUN, as_root=True)
+
+
+def test_a_root_hub_drops_to_the_owner_before_srun(django_user_model):
+    assert _owner_cmd(django_user_model)[0] == "setpriv"
+
+
+def test_the_drop_names_the_owners_compute_uid(django_user_model):
+    from apps.workspace.console_app.services.compute_identity import (
+        compute_identity_for_username,
+    )
+
+    cmd = _owner_cmd(django_user_model)
+    uid = compute_identity_for_username("stepowner").uid
+    assert f"--reuid={uid}" in cmd
+
+
+def test_the_step_starts_in_the_owners_compute_home(django_user_model):
+    from apps.workspace.console_app.services.compute_identity import (
+        compute_identity_for_username,
+    )
+    from apps.workspace.console_app.services.compute_user import compute_home
+
+    cmd = _owner_cmd(django_user_model)
+    home = compute_home(compute_identity_for_username("stepowner").uid)
+    assert f"--chdir={home}" in cmd
+
+
+def test_a_non_root_hub_runs_srun_as_itself():
+    assert as_job_owner("anyone", _SRUN, as_root=False) == _SRUN

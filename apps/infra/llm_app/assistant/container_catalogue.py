@@ -182,8 +182,8 @@ def refresh_failure(username: str, version: str) -> str:
 def request_refresh(user, project, project_dir: Path) -> bool:
     """Start one :func:`refresh_catalogue` in a daemon thread (False: one runs).
 
-    A refresh that cannot run in the user's Workspace (``WorkspaceUnavailable``)
-    keeps its reason for :data:`FAILURE_SECONDS` (:func:`refresh_failure`),
+    A refresh that fails (the user's Workspace is unavailable, or the listing
+    itself fails, e.g. SLURM refuses the step) keeps its reason for :data:`FAILURE_SECONDS` (:func:`refresh_failure`),
     so the pane says it instead of "still being listed".
     """
     from apps.workspace.console_app.services.user_workspace import (
@@ -209,8 +209,13 @@ def request_refresh(user, project, project_dir: Path) -> bool:
             cache.set(
                 _failure_key(user.username, version), exc.message, FAILURE_SECONDS
             )
-        except Exception:  # noqa: BLE001 - a background refresh only logs
+        except Exception as exc:  # noqa: BLE001 - recorded, said in the pane
             logger.exception("container tools could not be listed")
+            cache.set(
+                _failure_key(user.username, version),
+                str(exc) or type(exc).__name__,
+                FAILURE_SECONDS,
+            )
         finally:
             cache.delete(lock)
             close_old_connections()

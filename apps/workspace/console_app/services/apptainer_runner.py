@@ -302,16 +302,19 @@ def allocation_cmd(
             instance,
             username,
         )
-        return [
-            "srun",
-            "--overlap",
-            f"--jobid={job_id}",
-            "apptainer",
-            "instance",
-            "exec",
-            instance,
-            *inner_cmd,
-        ]
+        return as_job_owner(
+            username,
+            [
+                "srun",
+                "--overlap",
+                f"--jobid={job_id}",
+                "apptainer",
+                "instance",
+                "exec",
+                instance,
+                *inner_cmd,
+            ],
+        )
     logger.info(
         "[apptainer_runner] %s: no SciTeX Workspace for this project; "
         "running on the Hub server (local apptainer exec)",
@@ -321,6 +324,31 @@ def allocation_cmd(
         inner_cmd,
         project_dir,
         container_path=container_path or get_container_for_user(username),
+    )
+
+
+def as_job_owner(
+    username: str, cmd: List[str], *, as_root: Optional[bool] = None
+) -> List[str]:
+    """*cmd* (an ``srun --overlap`` into *username*'s job) as the job's owner.
+
+    SLURM refuses a step that root creates in another user's job ("Unable to
+    create step ... Access/permission denied"), and apptainer instances are
+    per uid. A root Hub drops to the user's compute account first, exactly as
+    the terminal broker does (``terminal_broker._alloc_identity`` and
+    ``compute_user.as_compute_user``); a non-root Hub submitted the job as
+    itself, so the command is unchanged. *as_root* overrides the check of the
+    Hub's own uid.
+    """
+    from .compute_user import as_compute_user, broker_is_root, compute_home
+
+    if not (broker_is_root() if as_root is None else as_root):
+        return list(cmd)
+    from .compute_identity import compute_identity_for_username
+
+    identity = compute_identity_for_username(username)
+    return as_compute_user(
+        cmd, identity.uid, identity.gid, compute_home(identity.uid)
     )
 
 
