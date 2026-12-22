@@ -70,6 +70,8 @@ services:
       # (Writer API compiles). django only stages jobs and reads results here;
       # TeX never runs in this container.
       - writer_compile_spool:/var/spool/scitex-writer-compiles
+      # Project compiles run in the writer_slot_1 container (see there).
+      - writer_slot_1:/var/spool/scitex-writer-slots/1
 
       # User workspace data directory (must match SCITEX_SLURM_USER_DATA_ROOT for terminal passwd files)
       - ${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}:/app/data/users
@@ -184,6 +186,7 @@ services:
       # `useradd -u 1000 scitex`), the same uid as the workers, so no chown
       # happens; the setting makes the writer refuse loudly if they ever differ.
       - SCITEX_WRITER_COMPILE_SPOOL_OWNER=1000:1000
+      - SCITEX_WRITER_COMPILE_SLOTS=/var/spool/scitex-writer-slots/1
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -901,6 +904,55 @@ services:
     <<: *writer_compile
     command: ["--spool", "/spool", "--pool", "member"]
 
+  # ------------------------------------------------------------------
+  # Project compiles from the Writer app. The web process copies a project
+  # into a slot, one worker compiles it there with the engine of the Hub's own
+  # image, and the web process takes the new files back
+  # (scitex_writer/_compile/_slots.py, _slot_worker.py).
+  #
+  # The worker starts as uid 0 with nothing but the right to become another
+  # user: the engine runs as uid 2000, which can reach neither the worker nor
+  # the slot's answers. The worker ends after every project; `restart: always`
+  # gives the next one a new /tmp and no process of the last. Each slot has
+  # its own volume, so a slot never holds two projects.
+  # ------------------------------------------------------------------
+  writer_slot_init:
+    image: ${SCITEX_HUB_RESOLVED_APP_IMAGE:-scitex-hub-prod-django:latest}
+    pull_policy: never
+    init: true
+    entrypoint: ["sh", "-c", "mkdir -p /slots/1/in /slots/1/out && chown 0:0 /slots/1 /slots/1/out && chown 1000:1000 /slots/1/in && chmod 0755 /slots/1 /slots/1/in /slots/1/out"]
+    command: []
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - writer_slot_1:/slots/1
+    restart: "no"
+
+  writer_slot_1:
+    image: ${SCITEX_HUB_RESOLVED_APP_IMAGE:-scitex-hub-prod-django:latest}
+    pull_policy: never
+    init: true
+    entrypoint: ["python3", "-I", "-c", "import runpy, importlib.util as u; runpy.run_path(u.find_spec('scitex_writer').submodule_search_locations[0] + '/_compile/_slot_worker.py', run_name='__main__')"]
+    command: ["--slot", "/slot"]
+    depends_on:
+      writer_slot_init:
+        condition: service_completed_successfully
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    user: "0:0"
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    cpu_shares: 512
+    volumes:
+      - writer_slot_1:/slot
+    restart: always
+
   # Gitea - Git server (core feature)
   gitea:
     image: gitea/gitea:1.25.2@sha256:534428e78fc00d3ac8647f3467a3f91252acf23a46ea0c872f03191e3c878f7d
@@ -1208,6 +1260,8 @@ volumes:
     driver: local
   # Writer compile spool (django <-> writer_compile_* workers). Transient jobs
   # only, so auto-created.
+  writer_slot_1:
+    driver: local
   writer_compile_spool:
     driver: local
 
