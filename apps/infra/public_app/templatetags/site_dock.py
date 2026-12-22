@@ -24,6 +24,8 @@ def dock_context(request) -> dict:
         "site_dock_items": items,
         "site_dock_capacity": DOCK_CAPACITY,
         "site_dock_enabled": True,
+        # The chat starts open for signed-in users (agent-panel-state.ts).
+        "site_dock_signed_in": request.user.is_authenticated,
     }
 
 

@@ -21,6 +21,7 @@ import {
   panelMode,
   panelSide,
   projectLabel,
+  opensOnFirstVisit,
   parseState,
   sheetAfterDrag,
   sheetHeight,
@@ -48,10 +49,14 @@ export interface ChatPanelOptions {
   navigate?: (path: string) => void;
 }
 
-function readState(): PanelState {
+function readState(signedIn = false): PanelState {
   try {
-    return parseState(window.localStorage.getItem(PANEL_STATE_KEY));
+    const raw = window.localStorage.getItem(PANEL_STATE_KEY);
+    const state = parseState(raw);
+    if (opensOnFirstVisit(raw, signedIn)) state.open = true;
+    return state;
   } catch {
+    // Storage unavailable: a close could not be kept, so it never opens itself.
     return parseState(null);
   }
 }
@@ -114,7 +119,7 @@ export function initChatPanel(
   if (launcher) launcher.dataset.side = edge;
   root.setAttribute(SIDE_ATTR, edge);
 
-  const state = readState();
+  const state = readState(panel.dataset.firstOpen !== undefined);
   let mode: PanelMode = panelMode(window.innerWidth);
 
   const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
