@@ -10,9 +10,11 @@ their home, where the owner's project is absent.
 And an owner attached to a live allocation had the engine pointed at
 ``/workspace/...``, where only the Hub server's ``apptainer exec`` binds the
 project; the allocation's instance has it at ``/home/<user>/proj/<slug>``.
-Since the operator's ruling of 2026-12-22 (no fallbacks) an owner compiles
-ONLY in their SciTeX Workspace; collaborators and organisations, which have
-no Workspace yet, compile on the Hub server and the log says so.
+Since the operator's rulings of 2026-12-22 (no fallbacks; an organisation
+gets its own account) every compile runs ONLY in the SciTeX Workspace of the
+project's OWNER: the owner's own, also for a collaborator; an
+organisation's, run by its service account, for its projects. The log says
+where and for whom.
 
 Real users, projects and folders; the runner is a plain recording function
 with ``run_in_user_allocation``'s signature that resolves the command as the
@@ -35,7 +37,6 @@ from apps.infra.project_app.models import Project, ProjectMembership
 from apps.workspace.console_app.services.apptainer_runner import resolve_inner_cmd
 from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
     COMPILATION_JOBS,
-    CONTAINER_PROJECT_ROOT,
     _resolve_project_dir,
     run_compilation_async,
 )
@@ -70,8 +71,7 @@ class Recorder:
         job_id,
         container_path=None,
     ):
-        jobs = [job_id] if job_id else []
-        argv = resolve_inner_cmd(username, inner_cmd, project_dir, jobs)
+        argv = resolve_inner_cmd(username, inner_cmd, project_dir)
         self.calls.append(
             {"username": username, "inner_cmd": argv,
              "project_dir": project_dir, "job_id": job_id,
@@ -138,7 +138,7 @@ def _log(project, user) -> list:
     return COMPILATION_JOBS.pop(job_id)["log"]
 
 
-def _container_workspace_of(root: Path, container_root=CONTAINER_PROJECT_ROOT) -> str:
+def _container_workspace_of(root: Path, container_root: str) -> str:
     return f"{container_root}/{workspace_dir(root).relative_to(root).as_posix()}"
 
 
@@ -191,28 +191,33 @@ def test_a_collaborator_s_compile_runs_in_the_owner_s_folder(base):
     assert call["project_dir"] == owner_root
 
 
-def test_a_collaborator_s_compile_runs_on_the_hub_server(base):
+def test_a_collaborator_s_compile_runs_in_the_owner_s_workspace(base):
     # Arrange
     project, _root, member = _shared_project(base)
     # Act
     call = _compile(project, member)
     # Assert
-    assert call["job_id"] is None
+    assert (call["username"], call["job_id"]) == (project.owner.username, JOB)
 
 
-def test_a_collaborator_s_compile_log_says_it_ran_on_the_hub_server(base):
+def test_a_collaborator_s_compile_log_says_whose_workspace_and_for_whom(base):
     # Arrange
     project, _root, member = _shared_project(base)
     # Act
     log = _log(project, member)
     # Assert
-    assert any(line.startswith("[ran on the Hub server") for line in log)
+    assert (
+        f"Ran: ran in {project.owner.username}'s SciTeX Workspace for "
+        f"{member.username} (job {JOB})"
+    ) in log
 
 
-def test_a_collaborator_s_compile_points_the_engine_at_workspace(base):
+def test_a_collaborator_s_compile_points_the_engine_at_the_owner_s_home(base):
     # Arrange
     project, owner_root, member = _shared_project(base)
-    expected = _container_workspace_of(owner_root)
+    expected = _container_workspace_of(
+        owner_root, f"/home/{project.owner.username}/proj/paper"
+    )
     # Act
     call = _compile(project, member)
     # Assert
@@ -222,8 +227,8 @@ def test_a_collaborator_s_compile_points_the_engine_at_workspace(base):
 def _org_project(base: Path):
     """``paper`` of an organisation, owned by the requester, with a workspace.
 
-    Its folder is ``data/organizations/<org>/proj/paper``: outside the
-    requester's home, so their allocation's instance cannot see it.
+    Its folder is ``data/organizations/<org>/proj/paper``: the organisation's
+    home, which its own Workspace mounts at ``/home/<org>``.
     """
     owner = _user()
     org = Organization.objects.create(
@@ -246,31 +251,33 @@ def test_an_organisation_s_compile_runs_in_the_organisation_s_folder(base):
     assert call["project_dir"] == root
 
 
-def test_an_organisation_s_compile_runs_on_the_hub_server_even_for_its_owner(base):
+def test_an_organisation_s_compile_runs_in_the_organisation_s_workspace(base):
     # Arrange
     project, _root, owner = _org_project(base)
     # Act
     call = _compile(project, owner)
     # Assert
-    assert call["job_id"] is None
+    assert (call["username"], call["job_id"]) == (project.org_owner.slug, JOB)
 
 
-def test_an_organisation_s_compile_log_says_it_ran_on_the_hub_server(base):
+def test_an_organisation_s_compile_log_says_whose_workspace_and_for_whom(base):
     # Arrange
     project, _root, owner = _org_project(base)
     # Act
     log = _log(project, owner)
     # Assert
     assert (
-        "Ran: ran on the Hub server (organisation and shared projects don't "
-        "have a SciTeX Workspace yet)"
+        f"Ran: ran in {project.org_owner.slug}'s SciTeX Workspace for "
+        f"{owner.username} (job {JOB})"
     ) in log
 
 
-def test_an_organisation_s_compile_points_the_engine_at_workspace(base):
+def test_an_organisation_s_compile_points_the_engine_at_its_home(base):
     # Arrange
     project, root, owner = _org_project(base)
-    expected = _container_workspace_of(root)
+    expected = _container_workspace_of(
+        root, f"/home/{project.org_owner.slug}/proj/paper"
+    )
     # Act
     call = _compile(project, owner)
     # Assert

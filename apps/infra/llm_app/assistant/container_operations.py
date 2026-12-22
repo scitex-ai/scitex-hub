@@ -33,12 +33,13 @@ keeps its history in the project (Live Paper). The Hub's own
   this server, switched off by the user, not listed yet), never a guess.
 * **How one runs.** For the selected project, after the material-grade
   checks of :mod:`.grade_gate`, through ``user_workspace.run_for_project``:
-  an own project (:func:`in_user_home`) ONLY in the user's SciTeX Workspace
-  on the project's image, started first when it is stopped (a sub-step line
-  "Starting SciTeX Workspace…"); every reason it cannot is the tool's
-  failure (``WorkspaceUnavailable``), never another run path. Any other
-  project has no Workspace yet and runs on the Hub server, said in
-  ``ran_on`` (the remaining stopgap). Bounded by
+  ONLY in the SciTeX Workspace of the project's owner (the user's own, a
+  collaborator's owner's, an organisation's), after the Hub's permission
+  check, on the project's image, started first when it is stopped (a
+  sub-step line "Starting SciTeX Workspace…" / "Starting <org>'s SciTeX
+  Workspace…") and billed to the owner; every reason it cannot is the
+  tool's failure (``WorkspaceUnavailable``), never another run path;
+  ``ran_on`` says where and for whom. Bounded by
   ``SCITEX_HUB_ASSISTANT_CONTAINER_TIMEOUT_SECONDS``. A tool whose verb only
   reads (:func:`only_reads`) needs view rights, any other edit
   rights. A name with a verb of ``SCITEX_HUB_ASSISTANT_CONTAINER_CONFIRM_VERBS``
@@ -79,11 +80,9 @@ from .container_client import (  # noqa: F401 - re-exported
     parse_output,
 )
 from .container_run import (  # noqa: F401 - re-exported
-    HUB_SERVER_PROJECT_DIR,
     Container,
     _default_project_root,
     container_project_dirs,
-    in_user_home,
     project_image_of,
     runner_for,
 )
@@ -267,6 +266,7 @@ def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
     from apps.workspace.console_app.services.user_workspace import (
         WorkspaceUnavailable,
     )
+    from apps.workspace.console_app.services.workspace_owner import owner_name
 
     from . import container_catalogue
 
@@ -276,7 +276,7 @@ def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
             root = (parts.project_root or _default_project_root)(ctx.project)
             if root is not None:
                 version = container_catalogue.project_version(
-                    ctx.user.username, Path(root)
+                    owner_name(ctx.project), Path(root)
                 )
         except WorkspaceUnavailable:
             return []
@@ -373,6 +373,8 @@ def _why_unrunnable(ctx: ActionContext, parts: Container) -> str:
 
 def _refresh_failure(ctx: ActionContext, parts: Container) -> str:
     """Why the last listing of the project's image could not run, or ""."""
+    from apps.workspace.console_app.services.workspace_owner import owner_name
+
     from . import container_catalogue
 
     if ctx.project is None:
@@ -381,7 +383,9 @@ def _refresh_failure(ctx: ActionContext, parts: Container) -> str:
         root = (parts.project_root or _default_project_root)(ctx.project)
         if root is None:
             return ""
-        version = container_catalogue.project_version(ctx.user.username, Path(root))
+        version = container_catalogue.project_version(
+            owner_name(ctx.project), Path(root)
+        )
         return container_catalogue.refresh_failure(ctx.user.username, version)
     except Exception:  # noqa: BLE001 - a turn never fails for the note
         logger.exception("the last refresh's outcome could not be read")

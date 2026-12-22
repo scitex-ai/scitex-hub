@@ -12218,13 +12218,123 @@ msgstr "SciTeX Workspace（作業環境）を起動中…"
 msgid "ran in your SciTeX Workspace (job %(job)s)"
 msgstr "SciTeX Workspace（作業環境）で実行しました（ジョブ %(job)s）"
 
+# The OWNER's SciTeX Workspace: an organisation's (its own account, uid 3401)
+# or a collaborator's owner's; the owner's plan pays (uid 3411 1a).
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "Starting %(owner)s's SciTeX Workspace…"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）を起動中…"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "ran in %(owner)s's SciTeX Workspace for %(member)s (job %(job)s)"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）で %(member)s さんのために実行しました（ジョブ %(job)s）"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "You are not a member of %(project)s, so its tools can't run for you."
+msgstr "%(project)s のメンバーではないため、このプロジェクトのツールは実行できません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "Ask the project's owner to add you as a collaborator."
+msgstr "プロジェクトのオーナーに共同作業者として追加してもらってください。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "This project's folder is not in %(owner)s's home, which the SciTeX Workspace mounts."
+msgstr "このプロジェクトのフォルダーは、SciTeX Workspace（作業環境）がマウントする %(owner)s のホームにありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "SciTeX support has to move the project into its owner's home."
+msgstr "SciTeX サポートがプロジェクトをオーナーのホームへ移す必要があります。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "SciTeX support has to rename the organisation or the account."
+msgstr "SciTeX サポートが組織またはアカウントの名前を変更する必要があります。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "Remote projects can't run tools yet: their folder is mounted on the Hub only, not in a SciTeX Workspace."
+msgstr "リモートプロジェクトではまだツールを実行できません。フォルダーは Hub にのみマウントされ、SciTeX Workspace（作業環境）にはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "Run the tool on the remote machine, from the project's terminal."
+msgstr "プロジェクトのターミナルから、リモートマシン上でツールを実行してください。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "%(owner)s's plan cannot pay for this run: %(why)s"
+msgstr "%(owner)s のプランではこの実行の料金を支払えません: %(why)s"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "its monthly spend cap is reached."
+msgstr "月間の利用上限に達しています。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "its account is restricted because a payment did not go through."
+msgstr "支払いが完了しなかったため、アカウントが制限されています。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "it may not start new compute right now (%(code)s)."
+msgstr "現在、新しい計算を開始できません（%(code)s）。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "An administrator of %(org)s (%(admins)s) can add credit or raise its spend cap; the run is never charged to you."
+msgstr "%(org)s の管理者（%(admins)s）がクレジットを追加するか利用上限を引き上げられます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "%(owner)s, the project's owner, can add credit or raise their spend cap; the run is never charged to you."
+msgstr "プロジェクトのオーナーである %(owner)s さんがクレジットを追加するか利用上限を引き上げられます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "none yet"
+msgstr "まだいません"
+
 #: apps/workspace/console_app/services/user_workspace.py
-msgid ""
-"ran on the Hub server (organisation and shared projects don't have a SciTeX "
-"Workspace yet)"
-msgstr ""
-"Hub サーバーで実行しました（組織・共有プロジェクトにはまだ SciTeX Workspace"
-"（作業環境）がありません）"
+#, python-format
+msgid "%(owner)s's SciTeX Workspace has no running job."
+msgstr "%(owner)s の SciTeX Workspace（作業環境）に実行中のジョブがありません。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s's SciTeX Workspace restarts on its own once it stops when idle; try again then."
+msgstr "%(owner)s の SciTeX Workspace（作業環境）はアイドルで停止したあと自動で再起動します。そのあとでもう一度お試しください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s can restart it on their Workspace page."
+msgstr "%(owner)s さんが Workspace ページで再起動できます。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s's SciTeX Workspace could not start: %(reason)s"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）を起動できませんでした: %(reason)s"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "Try again shortly."
+msgstr "しばらくしてからもう一度お試しください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s's SciTeX Workspace did not start within %(seconds)d s."
+msgstr "%(owner)s の SciTeX Workspace（作業環境）が %(seconds)d 秒以内に起動しませんでした。"
+
+#: apps/infra/organizations_app/service_account.py
+#, python-format
+msgid "%(org)s cannot have its own account: %(why)s"
+msgstr "%(org)s は自身のアカウントを持てません: %(why)s"
+
+#: apps/infra/organizations_app/service_account.py
+#, python-format
+msgid "its name %(slug)s is not a valid account name."
+msgstr "名前 %(slug)s はアカウント名として使えません。"
+
+#: apps/infra/organizations_app/service_account.py
+#, python-format
+msgid "the name %(slug)s belongs to a person's account."
+msgstr "名前 %(slug)s は個人のアカウントが使っています。"
 
 #: apps/workspace/console_app/services/user_workspace.py
 #, python-format

@@ -1,8 +1,8 @@
 """A recording SciTeX Workspace and runner for tests of where tools run.
 
 ``Workspace`` supplies the parts of ``user_workspace.Parts`` (its states in
-order, its job, the image recorded at its start) and
-records ``"start"``; ``Runner`` has ``run_in_user_allocation``'s signature and
+order, its job, the image recorded at its start), records ``"start"`` and
+whose Workspace was read and started (``accounts``, ``started``); ``Runner`` has ``run_in_user_allocation``'s signature and
 records ``("run", job_id)`` in the same list, so the order of start and run
 is visible. Plain objects, no mocks: the real ``ensure_workspace`` runs
 against them.
@@ -25,12 +25,18 @@ class Workspace:
         self.states = list(states)
         self.events = events if events is not None else []
         self.recorded, self.jobs, self.now = recorded, list(jobs), 0.0
+        #: The accounts whose Workspace was read, and started (usernames).
+        self.accounts, self.started = [], []
+        #: ``start`` replaced: e.g. the real ``user_workspace._start``.
+        self.start_with = None
 
     def status(self, user):
+        self.accounts.append(user.username)
         return self.states.pop(0) if len(self.states) > 1 else self.states[0]
 
     def start(self, user, project):
         self.events.append("start")
+        self.started.append(user.username)
 
     def sleep(self, seconds):
         self.now += seconds
@@ -40,18 +46,19 @@ class Workspace:
         (``current_allocation_image``: where ``current-sandbox`` points)."""
         return uw.Parts(
             status=self.status,
-            start=self.start,
+            start=self.start_with or self.start,
             find_jobs=lambda username: list(self.jobs),
             recorded_image=lambda job_id: self.recorded or None,
             sleep=self.sleep,
             clock=lambda: self.now,
         )
 
-    def ensure(self, user, project, image, *, on_progress=None):
+    def ensure(self, owner, project, image, *, caller=None, on_progress=None):
         """``ensure_workspace``'s signature: the real one, on these parts."""
         return uw.ensure_workspace(
-            user, project, image, on_progress=on_progress, parts=self.parts()
-        )
+            owner, project, image, caller=caller, on_progress=on_progress,
+            parts=self.parts(),
+        )  # fmt: skip
 
 
 class Runner:

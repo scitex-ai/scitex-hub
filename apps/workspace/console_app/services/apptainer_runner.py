@@ -3,15 +3,16 @@
 """
 Apptainer sandbox runner.
 
-A run happens where its caller says (``user_workspace.run_for_project``):
+A project's SciTeX tools and Writer's compile run in exactly one place
+(``user_workspace.run_for_project``): the SciTeX Workspace of the project's
+owner, by ``srun --overlap`` into its allocation's running instance
+(:func:`run_in_user_allocation`, which requires the job). Operator
+2026-12-22 (uid 3403): no fallbacks; there is no Hub-server run for them.
 
-* **In the user's SciTeX Workspace** (``job_id`` given): ``srun --overlap``
-  into the allocation's running instance. Every own project's SciTeX tools
-  and Writer compile run only here (operator 2026-12-22: no fallbacks).
-* **On the Hub server** (``job_id=None``): a local ``apptainer exec``. Only
-  for projects that have no Workspace yet (organisation, collaborator,
-  remote), and said so in every result and log; the remaining stopgap of
-  ``GITIGNORED/design-workspace-per-owner-no-fallback.md``.
+:func:`build_apptainer_exec_cmd` (a local ``apptainer exec``) stays only
+where the local sandbox IS the product: the dev-app runner
+(``apps_app.services.dev_app_runner``), which sandboxes a developer app's
+context builder while a page renders, and :func:`run_in_apptainer`.
 """
 
 from __future__ import annotations
@@ -41,28 +42,23 @@ LOCAL_HOME = "/tmp"
 InnerCmd = Union[List[str], Callable[[str], List[str]]]
 
 
-def container_project_root(username: str, project_dir: Path, job_ids: List[str]) -> str:
-    """Where the project is inside the container that runs for *job_ids*.
+def container_project_root(username: str, project_dir: Path) -> str:
+    """Where the project is inside the Workspace of *username*.
 
-    With a job, the allocation's instance: it mounts the user's home
-    (``data/users/<user>``) at ``/home/<user>``, so the project folder
-    ``<slug>`` is ``/home/<user>/proj/<slug>``
-    (``scitex_container.apptainer.build_exec_args``). That holds only for a
-    project in the user's home, the only one run in the Workspace
-    (``file_changes.in_user_home``). Without a job, the Hub server's local
-    ``apptainer exec``, which binds the project at :data:`LOCAL_PROJECT_ROOT`.
+    The allocation's instance mounts the owner's home (a person's
+    ``data/users/<user>``, an organisation's ``data/organizations/<org>``)
+    at ``/home/<username>``, so the project folder ``<slug>`` is
+    ``/home/<username>/proj/<slug>``
+    (``scitex_container.apptainer.build_exec_args``;
+    ``workspace_owner.require_in_home`` checked the folder is there).
     """
-    if job_ids:
-        return f"/home/{username}/proj/{Path(project_dir).name}"
-    return LOCAL_PROJECT_ROOT
+    return f"/home/{username}/proj/{Path(project_dir).name}"
 
 
-def resolve_inner_cmd(
-    username: str, inner_cmd: InnerCmd, project_dir: Path, job_ids: List[str]
-) -> List[str]:
-    """*inner_cmd* as run for *job_ids*: a callable gets the project's root."""
+def resolve_inner_cmd(username: str, inner_cmd: InnerCmd, project_dir: Path) -> List[str]:
+    """*inner_cmd* as run: a callable gets the project's root in the Workspace."""
     if callable(inner_cmd):
-        return list(inner_cmd(container_project_root(username, project_dir, job_ids)))
+        return list(inner_cmd(container_project_root(username, project_dir)))
     return inner_cmd
 
 
@@ -248,13 +244,14 @@ def run_in_user_allocation(
     timeout: int = 300,
     log_callback: Optional[Callable[[str], None]] = None,
     *,
-    job_id: Optional[str],
+    job_id: str,
     container_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Run ``inner_cmd`` in the user's SciTeX Workspace, or on the Hub server.
+    """Run ``inner_cmd`` in the SciTeX Workspace of *username*, nowhere else.
 
     Args:
-        username: Django username (names the Workspace's instance).
+        username: The Workspace's account (names its instance): the
+            project's owner, or an organisation's service account.
         inner_cmd: Command to run inside the container, or a function of
             the project's root there (:func:`container_project_root`).
         project_dir: Host path of the project directory.
@@ -263,65 +260,45 @@ def run_in_user_allocation(
         job_id: The Workspace's SLURM job, from
             ``user_workspace.ensure_workspace`` (which checked that its
             instance runs the project's image): ``srun --overlap`` into it.
-            ``None``, stated by the caller: the local ``apptainer exec`` of
-            *container_path* on the Hub server, which binds ``project_dir``
-            at ``/workspace``; only for a project without a Workspace yet.
-        container_path: The image of the Hub-server run (the project's,
-            ``agent_environment.project_image``).
+            Required: without one nothing runs (``ValueError``).
+        container_path: The project's image (checked against the
+            Workspace's by ``ensure_workspace``; not used to run).
     """
-    job_ids = [job_id] if job_id else []
-    cmd = allocation_cmd(
-        username, inner_cmd, project_dir, job_ids, container_path=container_path
-    )
+    cmd = allocation_cmd(username, inner_cmd, project_dir, job_id)
     return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
 
 def allocation_cmd(
-    username: str,
-    inner_cmd: InnerCmd,
-    project_dir: Path,
-    job_ids: List[str],
-    *,
-    container_path: Optional[str] = None,
+    username: str, inner_cmd: InnerCmd, project_dir: Path, job_id: str
 ) -> List[str]:
-    """The command :func:`run_in_user_allocation` runs, for *job_ids*.
-
-    The first job's instance via ``srun --overlap``; with no job, the local
-    ``apptainer exec`` of :func:`build_apptainer_exec_cmd` in
-    *container_path* (default: the user's container) on the Hub server. A callable
-    *inner_cmd* is given the project's root in that
-    container (:func:`resolve_inner_cmd`).
+    """The command :func:`run_in_user_allocation` runs: ``srun --overlap``
+    into job *job_id*'s instance. A callable *inner_cmd* is given the
+    project's root in that container (:func:`resolve_inner_cmd`). Raises
+    ``ValueError`` without a job: there is no other place to run.
     """
-    inner_cmd = resolve_inner_cmd(username, inner_cmd, project_dir, job_ids)
-    if job_ids:
-        job_id = job_ids[0]
-        instance = _instance_name(username)
-        logger.info(
-            "[apptainer_runner] reusing allocation job=%s instance=%s for %s",
-            job_id,
-            instance,
-            username,
+    if not job_id:
+        raise ValueError(
+            "No SciTeX Workspace job: a project's tools run only in its "
+            "owner's Workspace (user_workspace.run_for_project)."
         )
-        return [
-            "srun",
-            "--overlap",
-            f"--jobid={job_id}",
-            "apptainer",
-            "instance",
-            "exec",
-            instance,
-            *inner_cmd,
-        ]
+    inner_cmd = resolve_inner_cmd(username, inner_cmd, project_dir)
+    instance = _instance_name(username)
     logger.info(
-        "[apptainer_runner] %s: no SciTeX Workspace for this project; "
-        "running on the Hub server (local apptainer exec)",
+        "[apptainer_runner] reusing allocation job=%s instance=%s for %s",
+        job_id,
+        instance,
         username,
     )
-    return build_apptainer_exec_cmd(
-        inner_cmd,
-        project_dir,
-        container_path=container_path or get_container_for_user(username),
-    )
+    return [
+        "srun",
+        "--overlap",
+        f"--jobid={job_id}",
+        "apptainer",
+        "instance",
+        "exec",
+        instance,
+        *inner_cmd,
+    ]
 
 
 def build_apptainer_exec_cmd(
@@ -333,12 +310,12 @@ def build_apptainer_exec_cmd(
 ) -> List[str]:
     """Build a local ``apptainer exec`` command on the Hub server.
 
-    The run of a project without a SciTeX Workspace (the stopgap of
-    :func:`run_in_user_allocation`), and the dev-app runner's own.
+    Only the dev-app runner's own sandbox (``dev_app_runner``), where the
+    local sandbox is the product; never a run path for a project's SciTeX
+    tools or compile (:func:`run_in_user_allocation`).
 
     The host home is never bound (``--no-home``): the user's personal
-    config is deliberately not visible to these runs (a collaborator's,
-    an organisation's, a remote project). HOME is :data:`LOCAL_HOME`
+    config is deliberately not visible to these runs. HOME is :data:`LOCAL_HOME`
     instead, so tools that write under ``~`` (scitex, matplotlib,
     fontconfig, TeX caches) work; with ``--no-home``, ``--home`` only sets
     it and binds nothing. Apptainer refuses ``--env HOME=...``, so a

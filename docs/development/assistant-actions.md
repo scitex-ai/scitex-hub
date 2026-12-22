@@ -438,34 +438,71 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   (`sandbox-20261222_101500`; a `.sif` without its suffix), derived only in
   `agent_environment.image_id`. The AI agent stays in the Hub; only the
   SciTeX tools run in the container.
-- **Where it runs (operator ruling 2026-12-22, uid 3403: "no stopgaps, no odd
-  fallbacks; can't is can't, failure is failure").** An own project's
-  (`file_changes.in_user_home`) tools, catalogue refresh and Writer full
-  compile run ONLY in the caller's SciTeX Workspace（作業環境）on the
-  project's image (`console_app/services/user_workspace.py`):
+- **Where it runs (operator rulings 2026-12-22: uid 3403 "no stopgaps, no
+  odd fallbacks; can't is can't, failure is failure"; uid 3401 an
+  organisation gets an account with the same mechanism as a user; uid 3411
+  1a the organisation's plan pays; uid 3423 payment and management belong to
+  the payer).** A project's tools, catalogue refresh and Writer full compile
+  run ONLY in the SciTeX Workspace（作業環境）of the project's OWNER, on the
+  project's image (`console_app/services/user_workspace.py`,
+  `workspace_owner.py`):
+  - **Owner.** A person's project: the person's Workspace (it mounts
+    `data/users/<user>` at `/home/<user>`), also for a collaborator's call.
+    An organisation's project: the organisation's own Workspace, run by its
+    **service account**, a real `User` named after the organisation's slug
+    and linked as `Organization.service_account`
+    (`organizations_app/service_account.py`, created on first need; no
+    usable password, no Gitea or Linux account). It mounts
+    `data/organizations/<org>` at `/home/<org>`
+    (`environment.workspace_homes`) through the same start, image record,
+    idle rule and paths as a person's. Either way the project is at
+    `/home/<owner>/proj/<slug>`.
+  - **Before anything runs or starts:** the caller passes the Hub's project
+    permission check (`filesystem.permissions.is_project_member`: the owner
+    or a collaborator whose access has not expired; anyone else, another
+    organisation member not on the project included, is refused), and the
+    folder must be `<owner's home>/proj/<slug>`. A remote (SSHFS) project's
+    mount is on the Hub only: "Remote projects can't run tools yet", no local
+    exec.
+  - **Billing.** A start is new compute billed to the Workspace's account:
+    the spend gate of `environment.request_start` is keyed to the owner (the
+    organisation's service account, or the project's owner), and the
+    allocation's `WorkloadSession` row is the owner's
+    (`workload_sessions.resolve_terminal_owner`). The caller is never
+    charged. A refusal names the payer and who can fix it: "<org>'s plan
+    cannot pay for this run: ...", "An administrator of <org> (<admins>) can
+    add credit or raise its spend cap; the run is never charged to you." with
+    the organisation's page, or "<owner>, the project's owner, can add
+    credit ...". (The organisation has no billing page of its own yet.)
   1. Running on the project's image (recorded at the allocation's start,
      `WorkloadSession.tags["scitex.image"]`): `srun --overlap` into it.
   2. Not running: started through the Workspace page's own start
      (`environment.request_start`: spend gate, then the broker's
      `env_start`), shown as "SciTeX Workspace（作業環境）を起動中…" /
-     "Starting SciTeX Workspace…" (the pane step's `steps`; a compile log
-     line), and waited for up to `SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS`
-     (300). It always starts on the shared image, so a project pinned to
-     another kept version cannot start one ("choose <current> in tools.yaml").
-  3. On another image: "SciTeX Workspace runs <A>; this project needs <B>.
-     Restart the Workspace on <B>." plus the Workspace page URL; a busy
+     "Starting SciTeX Workspace…", or for another owner "<org> の SciTeX
+     Workspace（作業環境）を起動中…" / "Starting <org>'s SciTeX Workspace…"
+     (the pane step's `steps`; a compile log line), and waited for up to
+     `SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS` (300). It always starts on
+     the shared image, so a project pinned to another kept version cannot
+     start one ("choose <current> in tools.yaml").
+  3. On another image: "SciTeX Workspace runs <A>; this project needs <B>."
+     with the fix (own Workspace: "Restart the Workspace on <B>." plus the
+     Workspace page URL; a collaborator's owner can restart theirs; an
+     organisation's restarts on its own once it stops when idle); a busy
      Workspace is never restarted. No image record (started before it was
      kept): "started before image recording; restart it", never a guess.
 
-  Every failure (spend gate, broker, a failed start with its reason such as
-  a full queue, a timeout, a mismatch) is one `WorkspaceUnavailable(reason,
-  fix, url)`: the tool's result (`ok: false`, `error`, `reason`, `fix`,
-  `url`) or the compile's error; nothing else runs. **Remaining stopgap:**
-  organisation, collaborator and remote projects have no Workspace yet (a
-  later step of `GITIGNORED/design-workspace-per-owner-no-fallback.md`); they
-  run on the Hub server (`build_apptainer_exec_cmd`, `/workspace`) and every
-  result (`ran_on`) and log says "ran on the Hub server (organisation and
-  shared projects don't have a SciTeX Workspace yet)".
+  Every failure (permission, remote, the organisation's account, spend gate,
+  broker, a failed start with its reason such as a full queue, a timeout, a
+  mismatch) is one `WorkspaceUnavailable(reason, fix, url)`: the tool's
+  result (`ok: false`, `error`, `reason`, `fix`, `url`) or the compile's
+  error; nothing else runs. `ran_on` and the log say where and for whom:
+  "ran in your SciTeX Workspace (job <id>)", "ran in <org>'s SciTeX
+  Workspace for <member> (job <id>)".
+  `apptainer_runner.build_apptainer_exec_cmd` (a local `apptainer exec`) is
+  no run path for any of these; it stays only in the dev-app runner
+  (`apps_app/services/dev_app_runner.py`), whose local sandbox of a
+  developer app's context builder is the product.
 - **The image is shown.** Every container tool result carries
   `"image": "<id> (<source>)"`, read by the model and sent on the step's
   `tool_end` event, so the step's tag reads `figrecipe_plt_plot · done 1.5 s
@@ -475,12 +512,10 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   `Image: <id> (<source>)` and says where it ran (`Ran: ...`). Every result
   also carries `"ran_on"`.
 - A call runs `python -I -c <client> call <tool> <json>` through
-  `apptainer_runner.run_in_user_allocation` (given the Workspace's job, or
-  `job_id=None` for the Hub server) for the selected project. The client
-  changes into the project as the container sees it
-  (`/home/<user>/proj/<slug>` in the user's Workspace, for their own project;
-  `/workspace` on the Hub server), so relative output paths land in the
-  project. The material-grade checks of 3b apply; a tool whose
+  `apptainer_runner.run_in_user_allocation` (given the owner's Workspace's
+  job; without one it refuses) for the selected project. The client changes
+  into the project as the container sees it (`/home/<owner>/proj/<slug>`),
+  so relative output paths land in the project. The material-grade checks of 3b apply; a tool whose
   verb only reads needs view rights, any other edit rights.
 
 ## 3e. The open app's SKILL
