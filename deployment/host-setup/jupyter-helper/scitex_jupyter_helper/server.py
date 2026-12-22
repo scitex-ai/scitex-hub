@@ -143,17 +143,20 @@ def handle(cfg: Config, state: State, conn: socket.socket) -> None:
 
 def serve(cfg: Config, socket_path: str) -> None:
     state = State(cfg.state_dir)
+    # Made under another name: a caller finds it only once it is complete.
+    unready = f"{socket_path}~"
     try:
-        os.unlink(socket_path)
+        os.unlink(unready)
     except FileNotFoundError:
         pass
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    srv.bind(socket_path)
+    srv.bind(unready)
     # Two layers: only the hub's group may connect (0660, group hub_gid), and
     # SO_PEERCRED then admits only hub_uid.
-    os.chown(socket_path, -1, cfg.hub_gid)
-    os.chmod(socket_path, 0o660)
+    os.chown(unready, -1, cfg.hub_gid)
+    os.chmod(unready, 0o660)
     srv.listen(16)
+    os.replace(unready, socket_path)
     logger.info("listening on %s (hub uid %s)", socket_path, cfg.hub_uid)
     # One thread per connection, at most MAX_CONCURRENT at once, so a slow or
     # idle caller (or a long relabel) never stalls a cancel (review M4).
