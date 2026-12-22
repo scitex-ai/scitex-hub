@@ -77,6 +77,10 @@ def get_reserved_paths():
             "trending",
             "discover",
             "social",
+            # Kept free for the public pages of project snapshots, whose
+            # addresses must never change (card hub-snapshot-ids-and-dois).
+            "snapshots",
+            "publications",
         ]
     )
 

@@ -98,7 +98,11 @@ class SignupForm(forms.Form):
             "system",
             "scitex",
         ]
-        if username.lower() in reserved_usernames:
+        # And every first path segment of the site: a user of that name would
+        # have no reachable profile.
+        from .validators import get_reserved_usernames
+
+        if username.lower() in {*reserved_usernames, *get_reserved_usernames()}:
             raise forms.ValidationError("This username is reserved.")
 
         # NO UNIQUENESS CHECK HERE, deliberately (hub auth lifecycle P0).
