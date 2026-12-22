@@ -187,8 +187,10 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
   tools sent of those available and the costliest packages. The total is the
   provider's count when it reports one; the split is always an estimate,
   scaled to that total. The limit shown is the destination's
-  `context_tokens`; without it the pane shows the amount only. That key also
-  sizes the budgets, so an entry with a small per-minute limit sets
+  `context_tokens`; without it the pane shows the amount only. For a provider whose per-minute
+  limit needs the small budgets (Groq), set `shown_context_tokens` instead: it
+  only gives the meter its limit. `context_tokens`
+  also sizes the budgets, so an entry with a small per-minute limit sets
   `history_tokens`, `tool_tokens` and `result_chars` beside it. The browser
   saves the event with the answer (`ChatMessage.context_usage`), so a reload
   shows it again; a shared conversation does not carry it.
