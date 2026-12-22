@@ -36,6 +36,12 @@ entry (``assistant.serving``).
 deployment ``confidential``, and a public external API ``public`` when only
 public material may leave.
 
+``max_tools`` and ``tool_tokens`` bound the tool definitions one request
+carries (their count, their estimated tokens); without them a known
+``context_tokens`` gives a quarter of it, else the deployment's defaults
+(``SCITEX_HUB_ASSISTANT_MAX_TOOLS`` / ``_TOOL_TOKENS``), sized for a
+per-minute token limit. Which tools fill it: ``assistant.tool_budget``.
+
 Every entry is still disclosed before a prompt is sent: the browser names the
 destination it was shown (its ``id``), and a request naming an id that is not
 in this list is refused, exactly as for the single destination before.
@@ -58,6 +64,25 @@ logger = logging.getLogger(__name__)
 _KEY_ENV = re.compile(r"^SCITEX_[A-Z0-9_]*API_KEY$")
 _MAX_LABEL = 60
 DEFAULT_KEY_ENV = "SCITEX_APP_LLM_API_KEY"
+#: Tool definitions per request when neither the entry nor the settings say:
+#: the most an OpenAI-compatible API accepts (Groq: 128) ...
+DEFAULT_MAX_TOOLS = 128
+#: ... and their estimated tokens (``chat_prompt.estimate_tokens``, a byte in
+#: three: tool JSON counts about 2.7 times its provider tokens, dev
+#: 2026-12-22: 128 tools, about 195 KB, were 24230 prompt tokens on Groq).
+#: 6000 is about 2300 provider tokens, what is left of an 8000 tokens-per-
+#: minute limit (Groq on_demand) after the system text, the history and a
+#: 2048-token reply; it holds the page's own actions (about 3700) and a few
+#: container tools.
+DEFAULT_TOOL_TOKENS = 6000
+
+
+def _positive_setting(name: str, default: int) -> int:
+    try:
+        value = int(getattr(settings, name, default))
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default
 
 
 @dataclass(frozen=True)
@@ -88,6 +113,10 @@ class AssistantDestination:
     #: Characters of one tool result this destination reads (0: derived from
     #: ``context_tokens``, else SCITEX_HUB_ASSISTANT_RESULT_CHARS).
     result_chars: int = 0
+    #: The most tool definitions one request carries, and their estimated
+    #: tokens (0: derived, :meth:`tool_budget`).
+    max_tools: int = 0
+    tool_tokens: int = 0
 
     @property
     def id(self) -> str:
@@ -136,6 +165,28 @@ class AssistantDestination:
         if self.context_tokens > 0:
             return max(2400, min(32000, self.context_tokens // 4))
         return None
+
+    def tool_budget(self) -> tuple[int, int]:
+        """``(max tools, tool-definition tokens)`` one request may carry.
+
+        The entry's own ``max_tools`` / ``tool_tokens``; else, for a known
+        context, a quarter of it for the definitions; else the deployment
+        defaults (SCITEX_HUB_ASSISTANT_MAX_TOOLS / _TOOL_TOKENS), sized for a
+        provider's per-minute token limit (dev, 2026-12-22: 228 tools were
+        refused for their count, 128 for 26278 tokens over a limit of 8000).
+        """
+        default_count = _positive_setting(
+            "SCITEX_HUB_ASSISTANT_MAX_TOOLS", DEFAULT_MAX_TOOLS
+        )
+        if self.tool_tokens > 0:
+            tokens = self.tool_tokens
+        elif self.context_tokens > 0:
+            tokens = self.context_tokens // 4
+        else:
+            tokens = _positive_setting(
+                "SCITEX_HUB_ASSISTANT_TOOL_TOKENS", DEFAULT_TOOL_TOKENS
+            )
+        return (self.max_tools or default_count), tokens
 
     def visible_to(self, user) -> bool:
         """Unrestricted entries for everyone; staff-only ones for staff and ``users``."""
@@ -251,6 +302,8 @@ def _entry(raw) -> AssistantDestination:
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
         result_chars=_tokens(raw, "result_chars"),
+        # The tool budget (``tool_budget``): count, then definition tokens.
+        **{key: _tokens(raw, key) for key in ("max_tools", "tool_tokens")},
         wait_through_gap_seconds=_gap_seconds(raw),
     )
 

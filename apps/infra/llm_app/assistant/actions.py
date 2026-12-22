@@ -203,6 +203,10 @@ class AssistantAction:
     #: presence marks a tool that runs code in the user's SciTeX Workspace,
     #: so code in its arguments is checked before it runs (scitex_way).
     workspace_lint: Callable | None = None
+    #: A SciTeX tool run in the user's container (:mod:`.container_operations`):
+    #: offered by relevance within the destination's budget (:mod:`.tool_budget`),
+    #: unlike the page's own actions.
+    container: bool = False
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
