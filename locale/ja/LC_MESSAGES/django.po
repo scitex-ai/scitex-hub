@@ -12304,6 +12304,11 @@ msgstr "この操作はもう確認待ちではないため、キャンセルし
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
 
+#: apps/infra/llm_app/assistant/finish_gate.py
+#, python-format
+msgid "Numbers without a source found: %(numbers)s"
+msgstr "根拠が見つからない数値：%(numbers)s"
+
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "Nothing was changed in this reply."
 msgstr "この返事では、何も変更していません。"
