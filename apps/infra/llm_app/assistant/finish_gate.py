@@ -14,7 +14,11 @@ shown, :meth:`FinishGate.unmet` checks:
   (:func:`makes_app_figure`) succeeded, and no lint-clean code wrote a figure
   file (:data:`FIGURE_SUFFIXES`);
 * :data:`LINT_FINDINGS` - SciTeX lint findings of code written this turn
-  (lint_feedback.py) that no later rewrite or deletion cleared.
+  (lint_feedback.py) that no later rewrite or deletion cleared;
+* :data:`CHINESE_IN_REPLY` - the user wrote Japanese and the reply holds
+  Chinese characters (dev, 2026-12-22: 「…は这样です：」) that are neither in
+  the conversation nor in a tool's result, where they would be a name or a
+  quotation. Asked for once; after that the reply is shown as it is.
 
 On a failure the reply is not shown: the SAME model gets one continuation
 message (:meth:`FinishGate.continuation`, "FINISH REFUSED: ..."), at most
@@ -27,13 +31,21 @@ that the reply is shown with an honest line per unmet check
 
 from __future__ import annotations
 
+import json
 import re
 
 from django.conf import settings
 from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
-from .reply_check import NO_TOOL_CLAIM, claims_done, no_tool_called_line
+from .reply_check import (
+    CHINESE_IN_REPLY,
+    NO_TOOL_CLAIM,
+    chinese_only,
+    claims_done,
+    is_japanese,
+    no_tool_called_line,
+)
 from .skill_budget import is_read
 
 #: The step-log name of a refusal (``status="refused"``) and of a reply shown
@@ -134,7 +146,12 @@ class FinishGate:
     """What one turn did, and whether its reply may be shown."""
 
     def __init__(self, messages: list[dict], actions, *, called: bool = False):
-        self.figure_request = asks_for_figure(request_text(messages))
+        request = request_text(messages)
+        self.figure_request = asks_for_figure(request)
+        self.japanese = is_japanese(request)
+        #: Chinese characters the reply may repeat: they were given to it.
+        self.given = set(chinese_only(json.dumps(messages, ensure_ascii=False)))
+        self.rewrite_asked = False
         self.figure_tools = [a.name for a in actions if a.package in FIGURE_GROUPS]
         self.called = called
         self.figure_made = False
@@ -148,6 +165,9 @@ class FinishGate:
         # "done" claim (skill_budget.py).
         if not is_read(action):
             self.called = True
+        if self.japanese and result is not None:
+            data = json.dumps(result.data, ensure_ascii=False, default=str)
+            self.given.update(chinese_only(data))
         if action is None or status != "ok":
             return
         if action.package in FIGURE_GROUPS and _wrote_figure_file(result):
@@ -180,7 +200,12 @@ class FinishGate:
             failed.append(NO_FIGURE)
         if self.findings:
             failed.append(LINT_FINDINGS)
+        if self.japanese and not self.rewrite_asked and self._chinese(text):
+            failed.append(CHINESE_IN_REPLY)
         return failed
+
+    def _chinese(self, text: str) -> list[str]:
+        return [c for c in chinese_only(text) if c not in self.given]
 
     def may_refuse(self) -> bool:
         return self.refusals < finish_rounds()
@@ -206,13 +231,27 @@ class FinishGate:
                 line for lines in self.findings.values() for line in lines
             )
             reasons.append(f"SciTeX lint findings remain unaddressed: {found}")
+        remedy = "Fix it with the tools, or say plainly what you could not do."
+        if CHINESE_IN_REPLY in unmet:
+            self.rewrite_asked = True
+            characters = "".join(self._chinese(text))
+            reasons.append(
+                "the user wrote in Japanese and your reply holds Chinese "
+                f"characters that Japanese does not use ({characters})"
+            )
+            rewrite = (
+                "Write the whole reply again in natural Japanese, with the same "
+                "facts, numbers and links."
+            )
+            only = unmet == [CHINESE_IN_REPLY]
+            remedy = f"{rewrite} Call no tool." if only else f"{remedy} {rewrite}"
         return [
             {"role": "assistant", "content": text},
             {
                 "role": "system",
                 "content": "FINISH REFUSED: "
                 + "; ".join(reasons)
-                + ". Fix it with the tools, or say plainly what you could not do.",
+                + f". {remedy}",
             },
         ]
 

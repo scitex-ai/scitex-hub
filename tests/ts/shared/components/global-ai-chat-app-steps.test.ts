@@ -352,6 +352,18 @@ describe("links leave the panel's frame", () => {
       "noopener",
     ]);
   });
+
+  it("names the file once when the label is already the file's name", async () => {
+    // Arrange
+    const { appendOpenLink } = await import("@/components/_global-ai-chat/message-actions");
+    const msgEl = document.createElement("div");
+
+    // Act
+    appendOpenLink(msgEl, "/a/b/blob/data/shihyo202612.xlsx", "shihyo202612.xlsx");
+
+    // Assert
+    expect(msgEl.querySelector("a")?.textContent).toBe("shihyo202612.xlsx ↗");
+  });
 });
 
 
