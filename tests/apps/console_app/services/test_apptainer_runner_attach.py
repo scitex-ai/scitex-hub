@@ -70,7 +70,7 @@ def test_with_a_job_the_command_attaches_to_the_user_s_instance():
     # Assert
     assert cmd == [
         "srun", "--overlap", "--jobid=4242",
-        "apptainer", "instance", "exec", "scitex-alice", *_INNER,
+        "apptainer", "exec", "instance://scitex-alice", *_INNER,
     ]  # fmt: skip
 
 
@@ -142,7 +142,7 @@ def test_without_a_job_a_callable_command_gets_workspace():
 # step ... Access/permission denied", dev 2026-12-22), so the pane's tool runs
 # and the catalogue listing failed. The terminal broker drops to the owner.
 
-_SRUN = ["srun", "--overlap", "--jobid=4242", "apptainer", "instance", "exec", "i"]
+_SRUN = ["srun", "--overlap", "--jobid=4242", "apptainer", "exec", "instance://i"]
 
 
 def _owner_cmd(django_user_model):
@@ -177,3 +177,21 @@ def test_the_step_starts_in_the_owners_compute_home(django_user_model):
 
 def test_a_non_root_hub_runs_srun_as_itself():
     assert as_job_owner("anyone", _SRUN, as_root=False) == _SRUN
+
+
+# --- the step uses `apptainer exec instance://NAME` ------------------------
+# Apptainer has no `instance exec` (its instance commands are list, run,
+# start, stats, stop): dev 2026-12-22, every Workspace tool and the catalogue
+# listing exited 1 with apptainer's usage text.
+
+
+def test_the_step_execs_into_the_instance_by_uri():
+    cmd = allocation_cmd("alice", _INNER, _PROJECT, ["4242"])
+    at = cmd.index("apptainer")
+    assert cmd[at : at + 3] == ["apptainer", "exec", "instance://scitex-alice"]
+
+
+def test_no_step_uses_instance_exec():
+    cmd = allocation_cmd("alice", _INNER, _PROJECT, ["4242"])
+    pairs = list(zip(cmd, cmd[1:]))
+    assert ("instance", "exec") not in pairs

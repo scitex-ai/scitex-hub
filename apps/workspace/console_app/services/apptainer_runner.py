@@ -309,9 +309,8 @@ def allocation_cmd(
                 "--overlap",
                 f"--jobid={job_id}",
                 "apptainer",
-                "instance",
                 "exec",
-                instance,
+                f"instance://{instance}",
                 *inner_cmd,
             ],
         )
