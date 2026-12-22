@@ -24,6 +24,25 @@ def estimate_tokens(text: str) -> int:
     return -(-len(text.encode("utf-8")) // 3)
 
 
+#: Stands after a question that got no answer (the AI service failed, or the
+#: user stopped it), so the model does not take it for the one to answer now.
+UNANSWERED_NOTE = (
+    "(That message got no answer: the AI service failed or was stopped. "
+    "I will not act on it unless you ask again.)"
+)
+
+
+def _mark_unanswered(turns: list[dict]) -> list[dict]:
+    """*turns* with :data:`UNANSWERED_NOTE` after each question left open."""
+    marked = []
+    for turn, following in zip(turns, [*turns[1:], None], strict=True):
+        marked.append(turn)
+        answered = following is not None and following["role"] == "assistant"
+        if turn["role"] == "user" and not answered:
+            marked.append({"role": "assistant", "content": UNANSWERED_NOTE})
+    return marked
+
+
 def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
     """The user/assistant turns the browser sent, as chat messages.
 
@@ -31,6 +50,7 @@ def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
     the last few turns, each cut to a bounded length. With *budget_tokens* (a
     managed destination's history budget), the newest turns that fit in it:
     a large-context model gets the whole conversation, a small one its tail.
+    A question that got no answer is marked as such.
     """
     if not isinstance(raw, list):
         return []
@@ -46,14 +66,14 @@ def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
         if role in ("user", "assistant") and text:
             turns.append({"role": role, "content": text})
     if not budgeted:
-        return turns
+        return _mark_unanswered(turns)
     kept, used = [], 0
     for turn in reversed(turns):
         used += estimate_tokens(turn["content"])
         if used > budget_tokens:
             break
         kept.append(turn)
-    return kept[::-1]
+    return _mark_unanswered(kept[::-1])
 
 
 def _build_system_prompt(
