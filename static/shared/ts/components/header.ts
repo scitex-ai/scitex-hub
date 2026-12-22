@@ -51,6 +51,7 @@ export function initializeHeaderMenu(): void {
   const labelClose = btn.getAttribute("data-label-close") || "Close menu";
   const setState = (open: boolean): void => {
     menu.classList.toggle("open", open);
+    document.documentElement.classList.toggle("stx-header-menu-open", open);
     btn.setAttribute("aria-expanded", open ? "true" : "false");
     btn.setAttribute("aria-label", open ? labelClose : labelOpen);
     const icon = btn.querySelector("i");

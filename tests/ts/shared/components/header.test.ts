@@ -29,9 +29,11 @@ describe('header', () => {
 
   it("closes when a link is chosen", () => {
     const { menu } = open();
+    expect(document.documentElement.classList.contains("stx-header-menu-open")).toBe(true);
     (document.querySelector("a.mobile-menu-item") as HTMLElement).addEventListener("click", (e) => e.preventDefault());
     (document.querySelector("a.mobile-menu-item") as HTMLElement).click();
     expect(menu.classList.contains("open")).toBe(false);
+    expect(document.documentElement.classList.contains("stx-header-menu-open")).toBe(false);
   });
 
   it("closes after an in-page action and returns focus to the hamburger", () => {

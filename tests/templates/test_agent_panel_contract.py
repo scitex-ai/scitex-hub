@@ -147,6 +147,18 @@ def test_side_panel_resizes_the_centred_content_frame():
     )
 
 
+def test_open_header_menu_clears_the_panel_and_the_bottom_dock():
+    css = _css(PANEL_CSS)
+    menu = _rule(css, "html.stx-agent-side .mobile-header-menu")
+    assert "right: calc(var(--stx-agent-panel-width) + 12px)" in menu
+    overlay = _rule(
+        css,
+        "html.stx-header-menu-open .site-dock,\n"
+        "html.stx-agent-sheet.stx-header-menu-open .site-dock-chat",
+    )
+    assert "visibility: hidden" in overlay
+
+
 def test_sheet_keeps_the_dock_off_the_composer():
     # Arrange
     css = _css(PANEL_CSS)

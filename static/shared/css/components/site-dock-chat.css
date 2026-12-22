@@ -68,6 +68,18 @@ html.stx-agent-side[data-agent-side="right"] body {
   margin-right: var(--stx-agent-panel-width);
 }
 
+/* The header menu is fixed to the viewport, outside the narrowed flow. */
+html.stx-agent-side .mobile-header-menu {
+  right: calc(var(--stx-agent-panel-width) + 12px);
+}
+
+/* The menu needs the full height on narrow screens. Keep the chat frame
+   mounted so closing the menu restores the draft and scroll position. */
+html.stx-header-menu-open .site-dock,
+html.stx-agent-sheet.stx-header-menu-open .site-dock-chat {
+  visibility: hidden;
+}
+
 /* The bottom-docked dock stays centred on the narrowed page. */
 html.stx-agent-side .site-dock:not(.site-dock--floating) {
   left: calc(var(--stx-agent-inset-left) + (100vw - var(--stx-agent-panel-width)) / 2);
