@@ -12756,3 +12756,42 @@ msgstr "SciTeX エージェントの稼働状況を、見てよい範囲で表�
 #: apps/infra/workspace_app/i18n_strings.py
 msgid "Dependency-graph view of the scitex-cards task store"
 msgstr "scitex-cards のタスクを依存関係のグラフで表示します。"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "%(org)s's plan pays for the runs of its projects in its SciTeX Workspace; the members who start them are never charged. Only administrators of %(org)s see this page."
+msgstr "%(org)s のプランが、SciTeX Workspace（作業環境）でのプロジェクトの実行料金を支払います。実行したメンバーに請求されることはありません。このページは %(org)s の管理者だけが見られます。"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "%(org)s has not run anything yet. Its account is created with the first run of one of its projects; until then there is no credit or usage to show."
+msgstr "%(org)s はまだ何も実行していません。アカウントはプロジェクトを初めて実行したときに作成されます。それまでは表示するクレジットや利用量はありません。"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "New runs of %(org)s's projects are refused: %(why)s"
+msgstr "%(org)s のプロジェクトを新しく実行することはできません: %(why)s"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "Monthly spend cap: %(cap)s. Used this month: %(spend)s"
+msgstr "月額の利用上限: %(cap)s。今月の利用額: %(spend)s"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+msgid "Nothing is charged on the free plan beyond its credit, so it has no spend cap."
+msgstr "無料プランではクレジットを超えて請求されることはないため、利用上限はありません。"
+
+#: apps/infra/organizations_app/templates/organizations_app/billing_refused.html
+#, python-format
+msgid "Only administrators of %(org)s can see its billing. Ask one of them: %(admins)s."
+msgstr "%(org)s のお支払いは管理者だけが見られます。管理者にお問い合わせください: %(admins)s。"
+
+#: apps/infra/organizations_app/templates/organizations_app/billing_refused.html
+#, python-format
+msgid "Only administrators of %(org)s can see its billing, and it has none yet."
+msgstr "%(org)s のお支払いは管理者だけが見られますが、管理者はまだいません。"
+
+#: apps/infra/organizations_app/templates/organizations_app/billing_refused.html
+#, python-format
+msgid "Back to %(org)s"
+msgstr "%(org)s に戻る"

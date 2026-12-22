@@ -84,6 +84,18 @@ class Organization(models.Model):
         """Get URL for this organization's profile page"""
         return f"/{self.slug}/"
 
+    def get_billing_url(self):
+        """Its Billing page: plan, credit and usage, for its administrators."""
+        return f"/{self.slug}/settings/billing/"
+
+    def admin_usernames(self) -> list[str]:
+        """Usernames of its administrators, alphabetically."""
+        return list(
+            self.memberships.filter(role="admin")
+            .order_by("user__username")
+            .values_list("user__username", flat=True)
+        )
+
     def can_edit(self, user):
         """Check if user can edit this organization"""
         if not user.is_authenticated:

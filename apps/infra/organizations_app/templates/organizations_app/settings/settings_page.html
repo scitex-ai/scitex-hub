@@ -4,13 +4,14 @@
 Organization settings page — GitHub-style settings with sidebar nav.
 Loaded via /<org-slug>/settings/ or /<org-slug>/settings/<section>/
 {% endcomment %}
-{% load static vite %}
+{% load static vite i18n %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'my_projects_app/css/hub.css' %}" />
     <link rel="stylesheet" href="{% static 'shared/css/layouts/settings-layout.css' %}" />
     <link rel="stylesheet" href="{% static 'organizations_app/css/org-profile.css' %}" />
     <link rel="stylesheet" href="{% static 'organizations_app/css/org-settings.css' %}" />
+    <link rel="stylesheet" href="{% static 'spend_app/css/credits.css' %}" />
 {% endblock %}
 {% block content %}
     <!-- Org Mode Switcher — reuses hub-mode classes for visual consistency -->
@@ -19,8 +20,11 @@ Loaded via /<org-slug>/settings/ or /<org-slug>/settings/<section>/
             <a href="/{{ organization.slug }}/" class="hub-mode">
                 <i class="fas fa-th-large"></i> Overview
             </a>
-            <a href="/{{ organization.slug }}/settings/" class="hub-mode hub-mode-active">
+            <a href="/{{ organization.slug }}/settings/" class="hub-mode {% if active_section != 'billing' %}hub-mode-active{% endif %}">
                 <i class="fas fa-cog"></i> Settings
+            </a>
+            <a href="{{ organization.get_billing_url }}" class="hub-mode {% if active_section == 'billing' %}hub-mode-active{% endif %}">
+                <i class="fas fa-credit-card"></i> {% trans "Billing" %}
             </a>
         </div>
     </div>

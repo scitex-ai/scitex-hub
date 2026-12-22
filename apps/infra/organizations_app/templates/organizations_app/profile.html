@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static vite %}
+{% load static vite i18n %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'my_projects_app/css/hub.css' %}" />
@@ -17,6 +17,9 @@
             {% if is_admin %}
                 <a href="/{{ organization.slug }}/settings/" class="hub-mode">
                     <i class="fas fa-cog"></i> Settings
+                </a>
+                <a href="{{ organization.get_billing_url }}" class="hub-mode" data-org-billing-link>
+                    <i class="fas fa-credit-card"></i> {% trans "Billing" %}
                 </a>
             {% endif %}
         </div>

@@ -344,13 +344,13 @@ def test_the_fix_names_the_organisation_s_administrators(base):
     )
 
 
-def test_the_fix_links_the_organisation_s_page(base):
+def test_the_fix_links_the_organisation_s_billing_page(base):
     # Arrange
     org, member, project, root, workspace = _org_without_credit(base)
     # Act
     _result, exc, _runner = _call(member, project, root, workspace)
     # Assert
-    assert exc.url == f"/{org.slug}/"
+    assert exc.url == f"/{org.slug}/settings/billing/"
 
 
 def test_an_organisation_without_credit_runs_nothing(base):

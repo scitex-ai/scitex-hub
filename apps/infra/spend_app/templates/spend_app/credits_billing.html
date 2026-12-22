@@ -6,14 +6,7 @@
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'shared/css/layouts/settings-layout.css' %}" />
     <link rel="stylesheet" href="{% static 'public_app/css/academic-eligibility.css' %}" />
-    <style>
-        .credits-total { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-        .credits-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        .credits-table th, .credits-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-muted, #d8dee4); vertical-align: top; }
-        .credits-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-        .credits-note { color: var(--color-fg-muted, #57606a); font-size: 0.85rem; }
-        .credits-packs { display: flex; gap: 8px; flex-wrap: wrap; }
-    </style>
+    <link rel="stylesheet" href="{% static 'spend_app/css/credits.css' %}" />
 {% endblock %}
 {% block content %}
     {% get_cloud_plan as cloud_plan %}
@@ -99,45 +92,10 @@
                     {% endif %}
                 </div>
 
-                <div class="settings-card" data-billing-section="balance">
-                    <h2>{% trans "Credit balance" %}</h2>
-                    <p class="credits-total" data-credit-total="{{ balance.total_usd|floatformat:4 }}">{{ balance.total_usd|usd }}</p>
-                    <table class="credits-table">
-                        <tr><td>{% trans "Free monthly credit left" %}</td><td class="num" data-credit-grant>{{ balance.grant_usd|usd }}</td></tr>
-                        <tr><td>{% trans "Credit you added" %}</td><td class="num" data-credit-paid>{{ balance.paid_usd|usd }}</td></tr>
-                    </table>
-                    <p class="credits-note">{% trans "Free credit is used first. When credit runs out, metered calls are refused with a link back here; nothing already saved is affected." %}</p>
-                </div>
+                {% include "spend_app/partials/credit_balance_card.html" %}
 
-                <div class="settings-card" data-billing-section="add-credit">
-                    <h2>{% trans "Add credit" %}</h2>
-                    <p data-billing-packs>{% include "public_app/pricing_partials/credit_packs_story.html" %}</p>
-                    {% if purchases_enabled %}
-                        <div class="alert-banner alert-banner-warning mb-3" data-billing-mode="test">
-                            {% trans "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves." %}
-                        </div>
-                        {% if purchase_result == 'cancelled' %}
-                            <p data-billing-purchase="cancelled">{% trans "You left the payment page before paying. Nothing was charged." %}</p>
-                        {% endif %}
-                        <p>{% trans "A one-time payment on Stripe's page. SciTeX never sees your card, and nothing is charged again." %}</p>
-                        <div class="credits-packs">
-                            {% for pack in packs %}
-                                <form method="post" action="{% url 'spend_app:buy_credits' %}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="pack" value="{{ pack.id }}">
-                                    <button type="submit" class="btn btn-primary" data-credit-pack="{{ pack.id }}" data-funnel-event="credit_purchase_started">
-                                        {% blocktrans with credit=pack.credit_usd price=pack.price_text %}${{ credit }} credit — pay {{ price }} (tax included){% endblocktrans %}
-                                    </button>
-                                </form>
-                            {% endfor %}
-                        </div>
-                        {% if usd_packs %}
-                            <p class="credits-note" data-billing-currency-note="usd">{% trans "Charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}</p>
-                        {% endif %}
-                    {% else %}
-                        <p data-billing-purchases="coming-soon"><strong>{% trans "Card payment is coming soon." %}</strong> {% blocktrans trimmed with contact=cloud_plan.contact_url %}For now every account runs on the free plan and its monthly credit; the monthly plan opens with card payment. If you need more, <a href="{{ contact }}">contact us</a>.{% endblocktrans %}</p>
-                    {% endif %}
-                </div>
+                {% url 'spend_app:buy_credits' as buy_url %}
+                {% include "spend_app/partials/add_credit_card.html" with buy_url=buy_url %}
 
                 <div class="settings-card" data-billing-section="credits-faq">
                     <h2>{% trans "Credits FAQ" %}</h2>
@@ -166,27 +124,7 @@
                     <p class="credits-note">{% blocktrans trimmed %}Resource usage and quotas are on <a href="{{ spend_href }}">Spend controls</a>.{% endblocktrans %}</p>
                 </div>
 
-                <div class="settings-card" data-billing-section="history">
-                    <h2>{% trans "Credit history" %}</h2>
-                    {% if history %}
-                        <table class="credits-table">
-                            <thead><tr><th>{% trans "Date" %}</th><th>{% trans "What" %}</th><th>{% trans "Key" %}</th><th class="num">{% trans "Change" %}</th><th class="num">{% trans "Balance" %}</th></tr></thead>
-                            <tbody>
-                                {% for entry in history %}
-                                    <tr data-credit-entry="{{ entry.kind }}">
-                                        <td>{{ entry.created_at|date:"Y-m-d H:i" }}</td>
-                                        <td>{{ entry.get_kind_display }}{% if entry.operation_id %} · <code>{{ entry.operation_id }}</code>{% endif %}</td>
-                                        <td>{% if entry.token_id %}<code>{{ entry.token_id }}…</code>{% endif %}</td>
-                                        <td class="num">{{ entry.delta_usd|usd }}</td>
-                                        <td class="num">{{ entry.balance_after_usd|usd }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    {% else %}
-                        <p data-credit-history="none">{% trans "No credit movements yet." %}</p>
-                    {% endif %}
-                </div>
+                {% include "spend_app/partials/credit_history_card.html" %}
 
                 {% if overage_charges %}
                     <div class="settings-card" data-billing-section="overage">
