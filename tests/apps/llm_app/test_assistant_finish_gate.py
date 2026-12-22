@@ -14,8 +14,14 @@ server standing in for the AI provider (scitex_way_workspace.py).
 import pytest
 from django.test import Client, override_settings
 
+from apps.infra.llm_app.assistant.actions import ActionResult
 from apps.infra.llm_app.assistant.destinations import configured_default
-from apps.infra.llm_app.assistant.finish_gate import FINISH_GATE, asks_for_figure
+from apps.infra.llm_app.assistant.finish_gate import (
+    FINISH_GATE,
+    FinishGate,
+    asks_for_figure,
+)
+from apps.infra.llm_app.assistant.reply_check import chinese_only
 from apps.infra.llm_app.models import AssistantStep
 from tests.apps.llm_app.scitex_way_workspace import (
     FIGURE,
@@ -316,6 +322,98 @@ def test_a_message_that_asks_for_no_new_figure_is_not(text):
 
     # Assert
     assert found is False
+
+
+# --- Chinese characters in a reply to a Japanese question ----------------------
+
+ASK_JA = "消費者物価指数はどうでしたか。"
+MIXED = "指数は这样です：101.2"
+CLEAN = "指数は次のとおりです：101.2"
+
+
+def test_a_reply_with_chinese_characters_is_written_again(
+    way_pane, default_destination
+):
+    # Arrange
+    replies = [{"content": MIXED}, {"content": CLEAN}]
+
+    # Act
+    events, _provider, _ctx = _turn(default_destination, replies, ASK_JA)
+
+    # Assert
+    assert [e["text"] for e in events if e["type"] == "chunk"] == [CLEAN]
+
+
+def test_the_model_is_told_which_characters(way_pane, default_destination):
+    # Arrange
+    replies = [{"content": MIXED}, {"content": CLEAN}]
+
+    # Act
+    _events, provider, _ctx = _turn(default_destination, replies, ASK_JA)
+
+    # Assert
+    assert "(这样)" in _refusals(provider.requests[-1])[0]
+
+
+def test_it_is_asked_for_once_and_then_shown_as_it_is(way_pane, default_destination):
+    # Arrange
+    replies = [{"content": MIXED}, {"content": MIXED}, {"content": CLEAN}]
+
+    # Act
+    events, _provider, _ctx = _turn(default_destination, replies, ASK_JA)
+
+    # Assert
+    assert [e["text"] for e in events if e["type"] == "chunk"] == [MIXED]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    ["What does 这样 mean, and what is the index?", "「这样」とはどういう意味ですか。"],
+    ids=["not a Japanese question", "the user's own characters"],
+)
+def test_chinese_that_belongs_there_is_left_alone(
+    prompt, way_pane, default_destination
+):
+    # Arrange
+    replies = [{"content": MIXED}, {"content": CLEAN}]
+
+    # Act
+    events, _provider, _ctx = _turn(default_destination, replies, prompt)
+
+    # Assert
+    assert [e["text"] for e in events if e["type"] == "chunk"] == [MIXED]
+
+
+def test_characters_from_a_tool_result_may_be_repeated():
+    # Arrange
+    gate = FinishGate([{"role": "user", "content": ASK_JA}], [])
+    result = ActionResult({"ok": True, "author": "张这样"})
+
+    # Act
+    gate.saw(None, result, "ok")
+
+    # Assert
+    assert gate.unmet(MIXED) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("就业地別と图だけ", ["业", "图"]),
+        ("髙橋さんと山﨑さんの図は別紙です", []),
+        ("直方体の辺々を比較した", []),
+        ("", []),
+    ],
+)
+def test_chinese_only_characters(text, found):
+    # Arrange
+    reply = text
+
+    # Act
+    characters = chinese_only(reply)
+
+    # Assert
+    assert characters == found
 
 
 # EOF

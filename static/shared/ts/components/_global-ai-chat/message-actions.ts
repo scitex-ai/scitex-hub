@@ -228,7 +228,9 @@ export function appendOpenLink(msgEl: HTMLElement, url: string, label: string): 
   const link = document.createElement("a");
   link.className = "stx-shell-ai-msg-open";
   link.href = url;
-  link.textContent = isFileLink(url) ? `${label}（${linkLabel(url)}）↗` : `${label} ↗`;
+  const file = isFileLink(url) ? linkLabel(url) : "";
+  // A label that already names the file is not followed by the name again.
+  link.textContent = file && !label.includes(file) ? `${label}（${file}）↗` : `${label} ↗`;
   link.title = url;
   const target = sameSiteTarget(url, inEmbeddedFrame());
   if (target) {
