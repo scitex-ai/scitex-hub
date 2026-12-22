@@ -6,7 +6,7 @@ unused. ``workspace_app.capabilities.action_rows`` translates them at request
 time (the welcome cards and the agent panel's 「ここでできること」 list).
 """
 
-from django.utils.translation import gettext_noop
+from django.utils.translation import gettext_noop, pgettext_noop
 
 MANIFEST_STRINGS = (
     gettext_noop("Create a project"),
@@ -21,4 +21,11 @@ MANIFEST_STRINGS = (
     gettext_noop("Get all files of a project as one zip."),
     gettext_noop("Make a project public or private"),
     gettext_noop("Change who can see a project."),
+)
+
+# The app's label and ai_hint: the pane's app rows
+# (``capabilities.app_rows``) translate them at request time.
+APP_STRINGS = (
+    pgettext_noop("app name", "My Projects"),
+    gettext_noop("User dashboard: profile, projects, and current project workspace."),
 )

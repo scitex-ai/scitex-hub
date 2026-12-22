@@ -6,7 +6,7 @@ unused. ``workspace_app.capabilities.action_rows`` translates them at request
 time (the welcome cards and the agent panel's 「ここでできること」 list).
 """
 
-from django.utils.translation import gettext_noop
+from django.utils.translation import gettext_noop, pgettext_noop
 
 MANIFEST_STRINGS = (
     gettext_noop("Browse a folder"),
@@ -21,4 +21,13 @@ MANIFEST_STRINGS = (
     gettext_noop("Move a file or folder, or give it a new name."),
     gettext_noop("Delete"),
     gettext_noop("Remove a file or folder."),
+)
+
+# The app's label and ai_hint: the pane's app rows
+# (``capabilities.app_rows``) translate them at request time.
+APP_STRINGS = (
+    pgettext_noop("app name", "Files"),
+    gettext_noop(
+        "Browse and manage files across the user's whole workspace (Downloads, Recordings, proj/<project>)."
+    ),
 )
