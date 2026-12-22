@@ -39,7 +39,7 @@ import {
   scrollToStart,
 } from "./embed-conversation";
 import { changeNote, clearanceNow, isWithheld } from "./change-note";
-import { clearAttachments, composeMessage } from "./attachments";
+import { clearAttachments, composeMessage, hasUnresolvedUploads } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
 import { restoreContextUsage, showContextUsage } from "./context-usage";
 
@@ -147,9 +147,15 @@ export class AIPanelChatMode {
     this.sessionsPanel = sp;
   }
 
+  private resetConversationAttachments(): void {
+    clearAttachments();
+    this.imageInput?.clearAttachments();
+  }
+
   /** Load messages from a session into the chat area */
   loadSessionMessages(messages: SessionMessage[], _sessionId: number): void {
     if (!this.messagesEl) return;
+    this.resetConversationAttachments();
     this.messagesEl.innerHTML = "";
     let last: HTMLElement | null = null;
     for (const msg of messages) {
@@ -193,6 +199,8 @@ export class AIPanelChatMode {
   /* ── Conversation ──────────────────────────────────────────── */
 
   clearConversation(): void {
+    this.resetConversationAttachments();
+    this.pendingConfirmToken = null;
     clearMessages();
     showContextUsage(null);
     if (this.messagesEl) {
@@ -296,7 +304,7 @@ export class AIPanelChatMode {
   /* ── Send / Stream ─────────────────────────────────────────── */
 
   async send(): Promise<void> {
-    if (this.busy || !this.inputEl || !this.messagesEl) return;
+    if (this.busy || !this.inputEl || !this.messagesEl || hasUnresolvedUploads()) return;
     const { prompt, modelPrompt } = composeMessage(this.inputEl.value.trim());
     if (!prompt) return;
 

@@ -96,8 +96,10 @@ export class ImageInputManager {
     if (this.attachments.length >= MAX_IMAGES) return;
     if (file.size > MAX_SIZE_BYTES) return;
     if (!file.type.startsWith("image/")) return;
+    const draft = this.attachments;
     const reader = new FileReader();
     reader.onload = () => {
+      if (draft !== this.attachments) return;
       const dataUrl = reader.result as string;
       this.addAttachment(file, dataUrl, file.type);
     };

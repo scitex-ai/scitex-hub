@@ -10,6 +10,7 @@
  * Auto-hides welcome when the session already has messages.
  */
 
+import { hasUnresolvedUploads } from "./_global-ai-chat/attachments";
 import { describeChatMic, toggleChatMic } from "./_global-ai-chat/mic-toggle";
 import { VoiceRecorder } from "./_global-ai-chat/recorder";
 import {
@@ -34,6 +35,7 @@ function initChatWelcome(): void {
     const prompt = capabilityPrompt(event.target);
     if (!prompt) return;
     event.preventDefault();
+    if (hasUnresolvedUploads()) return;
     sendToAiChat(prompt);
     hideWelcome(welcomePane);
   });
@@ -92,7 +94,7 @@ function initChatWelcome(): void {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       const msg = welcomeInput.value.trim();
-      if (msg) {
+      if (msg && !hasUnresolvedUploads()) {
         sendToAiChat(msg);
         hideWelcome(welcomePane);
       }
