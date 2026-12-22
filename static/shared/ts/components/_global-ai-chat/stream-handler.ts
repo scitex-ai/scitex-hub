@@ -237,7 +237,7 @@ export async function processStream(
         const resultUrl = event.url;
         if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
           finalizeTextSegment();
-          appendOpenLink(msgEl, resultUrl, String(event.name));
+          appendOpenLink(msgEl, resultUrl, String(event.title || event.name));
         }
         // A finished app operation: let the app page beside the pane refresh.
         if (event.status === "ok" && typeof event.operation === "string") {

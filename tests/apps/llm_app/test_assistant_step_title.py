@@ -43,3 +43,12 @@ def test_the_pane_is_told_the_title_at_the_end(data, sent):
     end = next(_step_events("Build", result, "ok", 10))
     # Assert
     assert end.get("title") == sent
+
+
+def test_the_page_a_step_opens_carries_the_same_title():
+    # Arrange
+    result = ActionResult({"ok": True, "step_title": "Atami"}, open_url="/apps/seri/")
+    # Act
+    opened = list(_step_events("Build", result, "ok", 10))[-1]
+    # Assert
+    assert (opened["type"], opened["label"]) == ("open", "Atami")

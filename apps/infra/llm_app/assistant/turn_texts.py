@@ -190,6 +190,26 @@ def _sent_question(action, arguments: object) -> tuple[str, dict]:
     return question, {"sent": " ".join(str(given.get(name, "")).split())}
 
 
+def _what_is_exposed(action, arguments: object) -> str:
+    """The values of an exposing step's required arguments, as they are sent.
+
+    In the order its declaration lists them, one per line and after the
+    field's label when it has one (``title`` of the JSON Schema): the user
+    decides about one piece (SERI: issue, title, version), not about
+    "publishing". The app must refuse values that do not name exactly one.
+    """
+    if not getattr(action, "exposing", False) or not isinstance(arguments, dict):
+        return ""
+    declared = getattr(action, "parameters", None) or {}
+    lines = []
+    for name in declared.get("required") or []:
+        value = " ".join(str(arguments.get(name, "")).split())
+        label = (declared.get("properties") or {}).get(name, {}).get("title") or ""
+        if value:
+            lines.append(f"{label}: {value}" if label else value)
+    return "\n".join(lines)
+
+
 def confirm_texts(
     action, label: str, language: str | None, arguments: object = None
 ) -> dict:
@@ -198,11 +218,13 @@ def confirm_texts(
     from django.utils.translation import gettext as _
 
     question, sent = _sent_question(action, arguments)
+    exposed = ""
     if not question:
         question, sent = confirm_question(action), {"task": label}
+        exposed = _what_is_exposed(action, arguments)
     with translation.override(language or translation.get_language()):
         return {
-            "question": _(question) % sent,
+            "question": "\n".join(t for t in (_(question) % sent, exposed) if t),
             "button": _("Run: %(task)s") % {"task": label},
             # Dev 2026-12-22: the card had no way out but leaving it.
             "cancel": _("Cancel"),
@@ -255,7 +277,9 @@ def results_note(language: str | None) -> str:
         "(give links exactly as returned) and anything they could not do. "
         f"Every ordinary word is in {name}; only names, file names and quoted "
         "text keep their own language. "
-        "Do not list what else this page or app offers unless the user asked."
+        "Do not list what else this page or app offers unless the user asked. "
+        "If the user only asked a question, end with the answer: no offer to "
+        "publish or to do anything else."
     )
 
 
