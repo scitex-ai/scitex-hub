@@ -226,6 +226,24 @@
   color: var(--status-error, #b42318);
 }
 
+/* A step's result or error, opened from its tag (tool-tags.ts attachToolDetail). */
+.stx-shell-ai-tool-tag[data-detail] {
+  cursor: pointer;
+}
+
+.stx-shell-ai-tool-detail {
+  max-height: 16em;
+  overflow: auto;
+  margin: 2px 0 4px 1.2em;
+  padding: 4px 6px;
+  font-size: 0.8em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-secondary, #666);
+  background: var(--bg-secondary, rgba(127, 127, 127, 0.08));
+  border-radius: 4px;
+}
+
 /* Files attached to the next message (attachments.ts): name chips, no paths. */
 .stx-shell-ai-attachments {
   display: flex;

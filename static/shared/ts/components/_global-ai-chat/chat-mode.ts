@@ -211,7 +211,7 @@ export class AIPanelChatMode {
   private renderStored(
     role: StoredRole,
     text: string,
-    tools?: string[],
+    tools?: Parameters<typeof fillStoredMessage>[3],
     media?: StoredMedia,
     historyScope?: string,
   ): HTMLElement {
@@ -404,7 +404,7 @@ export class AIPanelChatMode {
         historyScope,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      const { answer, succeeded, openUrl } = await processStream(resp, msgEl, {
+      const { answer, succeeded, openUrl, steps } = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
@@ -421,7 +421,7 @@ export class AIPanelChatMode {
       const saved = this.sessionsPanel?.saveMessage(
         "assistant",
         answer || msgEl.textContent || "",
-        undefined,
+        steps,
         undefined,
         succeeded ? historyScope : undefined,
       );

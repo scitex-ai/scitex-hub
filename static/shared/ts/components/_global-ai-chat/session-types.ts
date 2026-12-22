@@ -1,5 +1,7 @@
 /** Chat session shapes the sessions API returns, and the CSRF token for its writes. */
 
+import type { ToolStep } from "./tool-tags";
+
 export interface Session {
   id: number;
   title: string;
@@ -15,7 +17,7 @@ export interface SessionMessage {
   role: "user" | "assistant" | "error";
   text: string;
   history_scope?: string;
-  tools_used: string[];
+  tools_used: Array<string | ToolStep>;
   media: Array<{ type: string; path: string; ext: string }>;
 }
 

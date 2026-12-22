@@ -9,6 +9,7 @@ import {
   markToolStatus,
   appendSubSteps,
   type SubStep,
+  type ToolStep,
 } from "./tool-tags";
 import { dispatchStepDone } from "./step-events";
 import { StoredMessage, saveMessage } from "./storage";
@@ -64,8 +65,15 @@ export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<{ answer: string; succeeded: boolean; openUrl: string | null }> {
+): Promise<{
+  answer: string;
+  succeeded: boolean;
+  openUrl: string | null;
+  steps: ToolStep[];
+}> {
   const toolsUsed: string[] = [];
+  // Each step's tag as it ended, saved with the answer (opens after a reload).
+  const toolSteps: ToolStep[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
   let contextSlug = "";
@@ -159,6 +167,7 @@ export async function processStream(
         // Flush text before tool tag
         finalizeTextSegment();
         toolsUsed.push(event.name as string);
+        toolSteps.push({ name: event.name as string });
         appendToolTags(
           msgEl,
           [event.name as string],
@@ -188,14 +197,20 @@ export async function processStream(
         }
         // How the step ended, and a link to its result page when it has one.
         if (typeof event.status === "string") {
+          const ended = endedStep(event);
           markToolStatus(
             msgEl,
-            String(event.name),
+            ended.name,
             event.status,
-            event.duration_ms as number | undefined,
-            typeof event.note === "string" ? event.note : undefined,
-            typeof event.image === "string" ? event.image : undefined,
+            ended.duration_ms,
+            ended.note,
+            ended.image,
+            ended.detail,
           );
+          const open = [...toolSteps]
+            .reverse()
+            .find((s) => s.name === ended.name && !s.status);
+          if (open) Object.assign(open, ended);
         }
         // A composite operation's own sub-steps, under the step's tag.
         if (Array.isArray(event.steps)) {
@@ -337,7 +352,7 @@ export async function processStream(
     saveMessage({
       role: "assistant",
       text: fullText,
-      toolsUsed,
+      toolsUsed: toolSteps,
       historyScope: completed && !failed ? ctx.historyScope : undefined,
       media: mediaRefs.length > 0 ? mediaRefs : undefined,
     } as StoredMessage);
@@ -350,5 +365,21 @@ export async function processStream(
     answer: fullText,
     succeeded: completed && !failed,
     openUrl: pendingOpen,
+    steps: toolSteps,
+  };
+}
+
+/** A ``tool_end`` event as the tag it ends (``ToolStep``). */
+function endedStep(event: Record<string, unknown>): ToolStep {
+  const text = (v: unknown): string | undefined =>
+    typeof v === "string" && v ? v : undefined;
+  return {
+    name: String(event.name),
+    status: String(event.status),
+    duration_ms:
+      typeof event.duration_ms === "number" ? event.duration_ms : undefined,
+    note: text(event.note),
+    image: text(event.image),
+    detail: text(event.detail),
   };
 }
