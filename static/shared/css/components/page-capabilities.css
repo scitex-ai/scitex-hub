@@ -108,3 +108,12 @@ body.stx-embed .chat-welcome:has(.page-capabilities) .chat-welcome-hero {
   font-size: 0.8rem;
   line-height: 1.4;
 }
+
+.page-capabilities-list--launcher {
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+}
+
+.page-capabilities-list--launcher .page-capabilities-item {
+  height: 100%;
+  overflow-wrap: anywhere;
+}

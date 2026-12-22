@@ -38,8 +38,8 @@
                 <!-- Chat mode -->
                 <div id="stx-shell-ai-chat-view" class="stx-shell-ai-view">
                     <div class="stx-shell-ai-sessions-bar">
-                        <button class="stx-shell-ai-new-chat" title="New chat">
-                            <i class="fas fa-plus"></i>
+                        <button type="button" class="stx-shell-ai-new-chat" title="{% trans 'New chat' %}">
+                            {% if request.GET.embed == "1" %}＋ {% trans "New chat" %}{% else %}<i class="fas fa-plus"></i>{% endif %}
                         </button>
                         {# Fixed tab: the page's "What can I do here?" list beside its #}
                         {# conversations. Never closed; capabilities-tab.ts switches. #}
