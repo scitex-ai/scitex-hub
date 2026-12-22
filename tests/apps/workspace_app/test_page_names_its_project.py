@@ -4,7 +4,7 @@ import pytest
 from django.test import RequestFactory
 
 from apps.infra.project_app.models import Project
-from apps.infra.workspace_app.context_processors import _linked_project
+from apps.infra.workspace_app.context_processors import linked_project
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def project(django_user_model):
 def _named(user, key):
     request = RequestFactory().get("/apps/writer/", {"project": key} if key else {})
     request.user = user
-    return _linked_project(request)
+    return linked_project(request)
 
 
 @pytest.mark.django_db

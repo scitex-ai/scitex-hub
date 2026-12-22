@@ -16,7 +16,7 @@ from .registry import extract_module_from_path, get_all_modules, is_workspace_pa
 logger = logging.getLogger(__name__)
 
 
-def _linked_project(request):
+def linked_project(request):
     """The project the address names (``?project=``: owner/name, name or number).
 
     Pages without side panes (Writer, Scholar) do not select it, but the page
@@ -128,7 +128,7 @@ def workspace_context(request):
             pass
 
     return {
-        "page_project": current_project or _linked_project(request),
+        "page_project": current_project or linked_project(request),
         "is_workspace_page": is_ws,
         "workspace_has_panes": has_panes,
         "stx_project_workspace_shell": (

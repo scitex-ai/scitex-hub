@@ -18,12 +18,17 @@ def dock_context(request) -> dict:
     """Context for ``global_base_partials/site_dock.html``."""
     if request is None or not should_render_dock(request):
         return {"site_dock_items": None, "site_dock_enabled": False}
+    from apps.infra.workspace_app.context_processors import linked_project
+
     favorites, items = dock_rows(request.path, request.user)
     return {
         "site_dock_favorites": favorites,
         "site_dock_items": items,
         "site_dock_capacity": DOCK_CAPACITY,
         "site_dock_enabled": True,
+        # An app's own document (Writer, Scholar) has no <body> of ours to say
+        # which project its address names; the dock beside it does.
+        "site_dock_project": linked_project(request),
         # The chat starts open for signed-in users (agent-panel-state.ts).
         "site_dock_signed_in": request.user.is_authenticated,
     }
