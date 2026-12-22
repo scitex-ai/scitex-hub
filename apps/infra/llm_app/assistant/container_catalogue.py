@@ -71,7 +71,10 @@ def image_version() -> str:
 
 
 def project_version(username: str, project_dir: Path) -> str:
-    """The cache key of the image the project runs on (its pinned version)."""
+    """The cache key of the image the project runs on (its pinned version).
+
+    *username* is the Workspace's (``workspace_owner.owner_name``): the
+    image a project runs on is its owner's Workspace's, whoever asks."""
     return _image_of(username, project_dir).get("id") or "unversioned"
 
 
@@ -145,17 +148,19 @@ def refresh_catalogue(
     version (``agent_environment.project_image``); returns the count.
 
     It runs where the project's tools run (``user_workspace.run_for_project``):
-    an own project only in the user's SciTeX Workspace, started if stopped;
-    a ``WorkspaceUnavailable`` there is raised, nothing else runs. *runner*
+    only in the SciTeX Workspace of the project's owner, after the permission
+    check, started if stopped; a ``WorkspaceUnavailable`` there is raised,
+    nothing else runs. *runner*
     and *workspace* replace ``run_in_user_allocation`` and
     ``ensure_workspace``.
     """
     from apps.workspace.console_app.services.user_workspace import run_for_project
+    from apps.workspace.console_app.services.workspace_owner import owner_name
 
     from .container_operations import default_runner, timeout_seconds
 
     timeout = timeout or timeout_seconds()
-    image = _image_of(user.username, project_dir)
+    image = _image_of(owner_name(project), project_dir)
     result = run_for_project(
         user,
         project,
@@ -189,8 +194,9 @@ def request_refresh(user, project, project_dir: Path) -> bool:
     from apps.workspace.console_app.services.user_workspace import (
         WorkspaceUnavailable,
     )
+    from apps.workspace.console_app.services.workspace_owner import owner_name
 
-    version = project_version(user.username, project_dir)
+    version = project_version(owner_name(project), project_dir)
     lock = f"{_key(version)}:refreshing"
     if not cache.add(lock, 1, timeout=REFRESH_LOCK_SECONDS):
         return False

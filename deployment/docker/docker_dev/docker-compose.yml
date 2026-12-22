@@ -113,8 +113,13 @@ services:
       # host fleet in so create/launch/delete operate on the real node.
       - ${HOME:-/home/ywatanabe}/.scitex/agent-container:/home/user/.scitex/agent-container:cached
 
-      # User workspace data directory (also serves as user home via symlink)
-      - ../../../data/users:/app/data/users
+      # The Hub's data folder (users/, organizations/, ssh_keys/, .cache/):
+      # config.data_roots sees it at /app/data. Default: the checkout's own
+      # data/. Operator ruling 2026-12-22 (uid 3522 1a): move it out of any
+      # home with `manage.py migrate_user_data --to ...`, then set
+      # SCITEX_HUB_HOST_DATA_DIR to the new host folder and
+      # SCITEX_HUB_SLURM_USER_DATA_ROOT=<it>/users (the compute nodes' view).
+      - ${SCITEX_HUB_HOST_DATA_DIR:-../../../data}:/app/data
 
       # Singularity/Apptainer container images for secure PTY terminal
       - ../../../deployment/singularity:/app/singularity:ro
@@ -444,6 +449,7 @@ services:
 
     volumes:
       - ../../..:/app:cached
+      - ${SCITEX_HUB_HOST_DATA_DIR:-../../../data}:/app/data # as django's
       - ${SCITEX_PYTHON_SOURCE_DIR:-../../../../scitex-python}:/scitex-python:cached
       - ../../../../scitex-core:/scitex-core:cached
       - ../../../../scitex-io:/scitex-io:cached
@@ -576,6 +582,7 @@ services:
 
     volumes:
       - ../../..:/app:cached
+      - ${SCITEX_HUB_HOST_DATA_DIR:-../../../data}:/app/data # as django's
       - ${SCITEX_PYTHON_SOURCE_DIR:-../../../../scitex-python}:/scitex-python:cached
       - ../../../../scitex-core:/scitex-core:cached
       - ../../../../scitex-io:/scitex-io:cached

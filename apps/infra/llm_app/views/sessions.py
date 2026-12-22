@@ -7,6 +7,10 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.llm_app.assistant.step_records import (
+    clean_tool_steps,
+    public_tool_steps,
+)
 from apps.infra.llm_app.models import ChatMessage, ChatSession
 
 
@@ -148,7 +152,8 @@ def api_session_add_message(request, session_id):
         role=role,
         text=text,
         history_scope=history_scope,
-        tools_used=body.get("tools_used", []),
+        # A tool name, or a step's tag with its outcome and bounded detail.
+        tools_used=clean_tool_steps(body.get("tools_used", [])),
         media=body.get("media", []),
     )
 
@@ -174,6 +179,9 @@ def api_shared_session(request, token):
             "role", "text", "tools_used", "media", "created_at"
         )
     )
+    # A shared conversation shows which tools ran, never a step's detail.
+    for msg in messages:
+        msg["tools_used"] = public_tool_steps(msg["tools_used"])
     return JsonResponse(
         {
             "title": session.title,

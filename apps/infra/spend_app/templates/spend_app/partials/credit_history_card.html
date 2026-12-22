@@ -1,0 +1,26 @@
+{% load i18n plan_facts %}
+{% comment %}
+   An account's credit ledger, newest first (``ledger.history``): Settings >
+   Billing and an organisation's Billing page. Context: history.
+{% endcomment %}
+<div class="settings-card" data-billing-section="history">
+    <h2>{% trans "Credit history" %}</h2>
+    {% if history %}
+        <table class="credits-table">
+            <thead><tr><th>{% trans "Date" %}</th><th>{% trans "What" %}</th><th>{% trans "Key" %}</th><th class="num">{% trans "Change" %}</th><th class="num">{% trans "Balance" %}</th></tr></thead>
+            <tbody>
+                {% for entry in history %}
+                    <tr data-credit-entry="{{ entry.kind }}">
+                        <td>{{ entry.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ entry.get_kind_display }}{% if entry.operation_id %} · <code>{{ entry.operation_id }}</code>{% endif %}</td>
+                        <td>{% if entry.token_id %}<code>{{ entry.token_id }}…</code>{% endif %}</td>
+                        <td class="num">{{ entry.delta_usd|usd }}</td>
+                        <td class="num">{{ entry.balance_after_usd|usd }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p data-credit-history="none">{% trans "No credit movements yet." %}</p>
+    {% endif %}
+</div>

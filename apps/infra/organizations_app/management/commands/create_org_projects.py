@@ -13,7 +13,6 @@ Remotes:
 import subprocess
 from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
@@ -122,7 +121,9 @@ class Command(BaseCommand):
 
     def _get_project_path(self, owner_username: str, slug: str) -> Path:
         """Get the local path for a project."""
-        return Path(settings.BASE_DIR) / "data" / "users" / owner_username / slug
+        from config.data_roots import user_data_dir
+
+        return user_data_dir(owner_username) / slug
 
     def _run_git(self, args: list, cwd: Path) -> tuple[bool, str]:
         """Run a git command and return (success, output)."""

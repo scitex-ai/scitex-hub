@@ -85,6 +85,11 @@ ACTION_RULES = (
     "something (do, make, run, tally, create, delete ...) is done only by "
     "calling its tool now; if you did not call it in this answer, do not say "
     "it is done.",
+    # The SciTeX way (operator 2026-12-22, uids 3492/3495; the capsule's
+    # AGENTS.scitex.md). Code that breaks it is refused (scitex_way.py).
+    "- Work the SciTeX way: make figures with the FigRecipe tools "
+    "(figrecipe_*), never with raw matplotlib, seaborn or savefig; read and "
+    "write data with stx.io; report only what the tools returned.",
     "- Before saying that data, a file or a result is missing, call a tool "
     "that reads or looks it up, if one exists, and answer from its result.",
     "- Never accept a number, date or name the user states as fact without "
@@ -106,9 +111,9 @@ ACTION_RULES = (
 
 _EXPOSES = gettext_noop("“%(task)s” makes the result visible to others. Run it?")
 _OVERWRITES = gettext_noop("“%(task)s” deletes or overwrites data. Run it?")
-_REGRADES = gettext_noop(
-    "“%(task)s” changes a material's grade (public / internal / confidential). Run it?"
-)
+#: The grade names are the app's own (SERI: 公開・所内限り・機密); the
+#: question names none, so it can never contradict them.
+_REGRADES = gettext_noop("“%(task)s” changes a material's grade. Run it?")
 #: The confirm card's question of an operation, by its verb
 #: (``AssistantAction.verb``: an app operation's own, a container tool's
 #: confirmed word). Dev 2026-12-22: ``set-grade`` was configured to confirm
@@ -164,7 +169,26 @@ def confirm_texts(action, label: str, language: str | None) -> dict:
         return {
             "question": _(confirm_question(action)) % {"task": label},
             "button": _("Run: %(task)s") % {"task": label},
+            # Dev 2026-12-22: the card had no way out but leaving it.
+            "cancel": _("Cancel"),
         }
+
+
+#: What the pane records once the user declines a confirm card.
+DECLINED_TEXT = gettext_noop("Cancelled. Nothing was run.")
+#: The card's call no longer waits (already run, declined or expired).
+NOT_PENDING_TEXT = gettext_noop(
+    "This step no longer waits for your answer, so nothing was cancelled."
+)
+
+
+def decline_text(declined: bool, language: str | None) -> str:
+    """The line the pane shows after its Cancel, in the user's language."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        return _(DECLINED_TEXT if declined else NOT_PENDING_TEXT)
 
 
 def confirm_wait_note(language: str | None) -> str:

@@ -31,6 +31,18 @@ interactive allocation would duplicate that without the metering or the batch ca
 Every action takes the user from the request (`services/environment.py`); a failure shows fixed wording and the
 broker's detail is logged only.
 
+## Files: the Hub's folder, writable by the owner's compute uid only
+
+The Workspace's `HOME` is the private compute home (`SCITEX_HUB_COMPUTE_HOME_ROOT/scitex-u<uid>`, `0700`); its
+projects are the Hub's own folder, a person's `<users root>/<user>/proj` or an organisation's
+`<orgs root>/<org>/proj`, bound read-write at `/home/<owner>/proj`. That folder belongs to the owner's compute group
+(operator ruling 2026-12-22, uid 3522 1a): roots `0711`, folders `2770` setgid with the compute group, the Hub's files
+group = owner bits, the compute uid's own files untouched; the Hub writes with umask `002`. `manage.py
+migrate_user_data --apply` relabels the tree once; each start or attach only checks and repairs the folder's top and
+its `proj/` (no tree walk), and refuses a large folder that was never migrated. Where the data lives (`config.data_roots`), the modes and why, and `manage.py migrate_user_data`, which moves
+the data out of anyone's home: [assistant-container-tools.md](../../../docs/development/assistant-container-tools.md),
+"Where user data lives".
+
 ## Models
 
 - `UserWorkspace`: when the user last started/stopped their environment (`delete/` removes it).

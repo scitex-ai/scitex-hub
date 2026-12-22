@@ -109,14 +109,22 @@ class StepRun:
         from apps.infra.project_app.models import Project
         from apps.infra.project_app.services import file_changes
 
+        from .lint_feedback import lint_step
+        from .step_files import annotate_step
+
         project = self.ctx.project if isinstance(self.ctx.project, Project) else None
         if file_changes.only_reads(self.action.operation or self.action.name):
             project = None  # a read changes nothing: no tree walk around it
         try:
             with file_changes.recorded(
                 project, actor=file_changes.ACTOR_AGENT, source="assistant"
-            ):
+            ) as changes:
                 result = run_action(self.action, self.ctx, self.arguments)
+            result.changed = tuple(changes)
+            # What it really left in the project, not what it claims (step_files).
+            annotate_step(self.action, self.ctx, result)
+            # The code it wrote is linted where it ran, before the model reads it.
+            lint_step(self.action, self.ctx, result)
             with self._lock:
                 self._result = result
                 self._ms = int((time.monotonic() - self.started) * 1000)
@@ -141,11 +149,17 @@ class StepRun:
     def _finish(self, step) -> None:
         from apps.infra.llm_app.models import AssistantStep
 
+        from .step_records import step_detail
+
         result = self._result
         link = result.link_url if is_safe_open_url(result.link_url) else ""
+        status = status_of(result)
         try:
             AssistantStep.objects.filter(pk=step.pk).update(
-                status=status_of(result), duration_ms=self._ms, result_url=link[:500]
+                status=status,
+                duration_ms=self._ms,
+                result_url=link[:500],
+                result_text=step_detail(self.action, result, status),
             )
         except Exception:  # noqa: BLE001 - measurement must not break the answer
             logger.exception("assistant step outcome not recorded")

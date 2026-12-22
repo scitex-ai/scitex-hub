@@ -1,0 +1,29 @@
+{% extends 'global_base.html' %}
+{% load static i18n %}
+{% comment %}
+   A member of an organisation asked for its Billing page (403): only its
+   administrators see it; they are named so the member knows whom to ask.
+{% endcomment %}
+{% block title %}{% trans "Billing" %} - {{ organization.name }} - SciTeX Hub{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'shared/css/layouts/settings-layout.css' %}" />
+{% endblock %}
+{% block content %}
+    <div class="settings-page">
+        <main class="settings-content" data-org-billing-refused-for="{{ organization.slug }}">
+            <div class="settings-header">
+                <h1 class="settings-title">{% trans "Billing" %}</h1>
+            </div>
+            <div class="settings-card">
+                <p data-org-billing-admins="{{ admins|join:',' }}">
+                    {% if admins %}
+                        {% blocktrans trimmed with org=organization.name admins=admins|join:", " %}Only administrators of {{ org }} can see its billing. Ask one of them: {{ admins }}.{% endblocktrans %}
+                    {% else %}
+                        {% blocktrans trimmed with org=organization.name %}Only administrators of {{ org }} can see its billing, and it has none yet.{% endblocktrans %}
+                    {% endif %}
+                </p>
+                <p><a href="{{ organization.get_absolute_url }}">{% blocktrans trimmed with org=organization.name %}Back to {{ org }}{% endblocktrans %}</a></p>
+            </div>
+        </main>
+    </div>
+{% endblock %}

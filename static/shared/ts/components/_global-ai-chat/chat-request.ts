@@ -41,6 +41,48 @@ export interface ChatTurn {
   modelSwitched?: boolean;
 }
 
+/**
+ * The Hub operation that answers a confirm card's Cancel
+ * (``hub.assistant-confirmations.cancel``, hub_api/_assistant_confirmations.py).
+ */
+export const DECLINE_URL = "/api/v1/hub/assistant-confirmations/cancel";
+
+/** What the pane shows after its Cancel. */
+export interface DeclineResult {
+  declined: boolean;
+  text: string;
+}
+
+/**
+ * Decline the stored call waiting on ``token``: the server marks it declined
+ * and runs nothing (``{data: {declined, text}}``). A 409 problem means it no
+ * longer waited: ``declined`` is false and ``text`` is its ``detail``.
+ */
+export async function declineConfirmation(token: string): Promise<DeclineResult> {
+  const resp = await fetch(DECLINE_URL, {
+    method: "POST",
+    credentials: "same-origin",
+    redirect: "manual",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCsrfToken(),
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify({ token }),
+  });
+  const body = (await resp.json().catch(() => ({}))) as {
+    data?: Partial<DeclineResult>;
+    detail?: unknown;
+  };
+  if (resp.ok && body.data?.declined === true && typeof body.data.text === "string") {
+    return { declined: true, text: body.data.text };
+  }
+  if (resp.status === 409 && typeof body.detail === "string") {
+    return { declined: false, text: body.detail };
+  }
+  throw new Error(`HTTP ${resp.status}`);
+}
+
 export function postChatTurn(turn: ChatTurn): Promise<Response> {
   return fetch("/apps/llm/api/chat/stream/", {
     method: "POST",

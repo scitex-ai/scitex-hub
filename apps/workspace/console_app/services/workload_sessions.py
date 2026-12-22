@@ -187,16 +187,22 @@ def resolve_terminal_owner(username: str, project_slug: str) -> Tuple[int, int]:
 
     Terminals are always opened from a project owned by ``username`` (the
     consumer passes ``project.owner.username`` and ``project.slug``), so a
-    missing project is an error, never a silent ``none`` tag.
+    missing project is an error, never a silent ``none`` tag. An
+    organisation's service account owns its organisation's projects
+    (``organizations_app.service_account``): its Workspace, and the row that
+    bills the organisation's plan, are attributed to one of those.
     """
+    from apps.infra.organizations_app.service_account import organization_of
     from apps.infra.project_app.models import Project
 
     user = get_user_model().objects.get(username=username)
-    project_id = (
-        Project.objects.filter(owner=user, slug=project_slug)
-        .values_list("pk", flat=True)
-        .first()
+    org = organization_of(user)
+    owned = (
+        Project.objects.filter(org_owner=org)
+        if org is not None
+        else Project.objects.filter(owner=user)
     )
+    project_id = owned.filter(slug=project_slug).values_list("pk", flat=True).first()
     if project_id is None:
         raise LookupError(
             f"No project {project_slug!r} owned by {username!r}; "

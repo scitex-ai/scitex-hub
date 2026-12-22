@@ -874,7 +874,9 @@ def test_a_round_that_waited_on_the_providers_limit_logs_its_tokens(
         {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": "CPI"})]},
         {"content": "Done."},
     ]
-    with _GroqLike(replies) as provider, caplog.at_level(logging.INFO):
+    with _GroqLike(replies) as provider, caplog.at_level(
+        logging.INFO, logger="apps.infra.llm_app"
+    ):
         default_destination(provider.base)
         client = Client()
         client.force_login(user)

@@ -6,7 +6,6 @@ import base64
 import json
 import logging
 from datetime import datetime
-from pathlib import Path
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -14,11 +13,12 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.workspace.console_app.models import CaptureRequest
 from apps.infra.project_app.models import Project
+from apps.workspace.console_app.models import CaptureRequest
+from config.data_roots import users_data_root
 
 logger = logging.getLogger(__name__)
-USER_DATA_ROOT = Path("/app/data/users")
+USER_DATA_ROOT = users_data_root()
 
 
 @login_required

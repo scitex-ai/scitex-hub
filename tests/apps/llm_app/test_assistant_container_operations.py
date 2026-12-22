@@ -146,8 +146,8 @@ def _collaborator_context(base):
 def _org_context(base):
     """A context whose user owns ``lab`` of an organisation, and its folder.
 
-    An organisation's project lives under ``data/organizations/<org>/proj``,
-    outside every home, so the user's allocation cannot see it.
+    An organisation's project lives under ``data/organizations/<org>/proj``:
+    it runs in the organisation's own Workspace, which mounts that home.
     """
     user = _user()
     org = Organization.objects.create(
@@ -483,14 +483,13 @@ def test_run_uses_the_configured_timeout(pane):
     assert recorder.calls[0][3] == 90
 
 
-def test_a_collaborator_s_project_is_looked_for_only_where_it_is_bound(pane):
+def test_a_collaborator_s_project_is_looked_for_in_the_owner_s_home(pane):
     # Arrange
-    ctx, root = _project_context(pane)
-    ctx.user = _user()
+    ctx, root = _collaborator_context(pane)
     # Act
     dirs = co.container_project_dirs(ctx, root)
     # Assert
-    assert dirs == ["/workspace"]
+    assert dirs == [f"/home/{ctx.project.owner.username}/proj/lab"]
 
 
 def test_an_own_project_runs_in_the_user_s_workspace(pane):
@@ -511,31 +510,36 @@ def test_an_own_project_is_looked_for_only_in_the_user_s_home(pane):
     assert dirs == [f"/home/{ctx.user.username}/proj/lab"]
 
 
-def test_a_collaborator_s_project_runs_on_the_hub_server(pane):
+def test_a_collaborator_s_project_runs_in_the_owner_s_workspace(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
-    _run(pane, recorder, context=_collaborator_context)
+    _result, ctx, _root = _run(pane, recorder, context=_collaborator_context)
     # Assert
-    assert recorder.jobs == [None]
+    assert recorder.calls[0][0] == ctx.project.owner.username
 
 
-def test_a_collaborator_s_result_says_it_ran_on_the_hub_server(pane):
+def test_a_collaborator_s_result_says_whose_workspace_and_for_whom(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
-    result, _ctx, _root = _run(pane, recorder, context=_collaborator_context)
+    result, ctx, _root = _run(pane, recorder, context=_collaborator_context)
     # Assert
-    assert result.data["ran_on"].startswith("ran on the Hub server")
+    assert result.data["ran_on"] == (
+        f"ran in {ctx.project.owner.username}'s SciTeX Workspace for "
+        f"{ctx.user.username} (job {JOB})"
+    )
 
 
-def test_a_collaborator_s_project_runs_in_workspace(pane):
+def test_a_collaborator_s_tool_works_in_the_owner_s_home(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
-    _run(pane, recorder, context=_collaborator_context)
+    _result, ctx, _root = _run(pane, recorder, context=_collaborator_context)
     # Assert
-    assert recorder.calls[0][1][-2:] == ["--cd", "/workspace"]
+    assert recorder.calls[0][1][-2:] == [
+        "--cd", f"/home/{ctx.project.owner.username}/proj/lab"
+    ]  # fmt: skip
 
 
 def test_a_collaborator_s_run_works_in_the_owner_s_project_root(pane):
@@ -547,61 +551,45 @@ def test_a_collaborator_s_run_works_in_the_owner_s_project_root(pane):
     assert recorder.calls[0][2] == root
 
 
-def test_an_own_personal_project_is_in_the_user_s_home(pane):
-    # Arrange
-    ctx, root = _project_context(pane)
-    # Act
-    inside = co.in_user_home(ctx, root)
-    # Assert
-    assert inside is True
-
-
-def test_an_organisation_s_project_is_not_in_its_owner_s_home(pane):
-    # Arrange
-    ctx, root = _org_context(pane)
-    # Act
-    inside = co.in_user_home(ctx, root)
-    # Assert
-    assert inside is False
-
-
-def test_an_organisation_s_project_is_looked_for_only_in_workspace(pane):
+def test_an_organisation_s_project_is_looked_for_in_the_organisation_s_home(pane):
     # Arrange
     ctx, root = _org_context(pane)
     # Act
     dirs = co.container_project_dirs(ctx, root)
     # Assert
-    assert dirs == ["/workspace"]
+    assert dirs == [f"/home/{ctx.project.org_owner.slug}/proj/lab"]
 
 
-def test_an_organisation_s_project_runs_on_the_hub_server(pane):
+def test_an_organisation_s_project_runs_in_the_organisation_s_workspace(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
-    _run(pane, recorder, context=_org_context)
+    _result, ctx, _root = _run(pane, recorder, context=_org_context)
     # Assert
-    assert recorder.jobs == [None]
+    assert recorder.calls[0][0] == ctx.project.org_owner.slug
 
 
-def test_an_organisation_s_result_says_it_ran_on_the_hub_server(pane):
+def test_an_organisation_s_result_says_whose_workspace_and_for_whom(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
-    result, _ctx, _root = _run(pane, recorder, context=_org_context)
+    result, ctx, _root = _run(pane, recorder, context=_org_context)
     # Assert
     assert result.data["ran_on"] == (
-        "ran on the Hub server (organisation and shared projects don't have a "
-        "SciTeX Workspace yet)"
+        f"ran in {ctx.project.org_owner.slug}'s SciTeX Workspace for "
+        f"{ctx.user.username} (job {JOB})"
     )
 
 
-def test_an_organisation_s_project_runs_in_workspace(pane):
+def test_an_organisation_s_tool_works_in_the_organisation_s_home(pane):
     # Arrange
     recorder = Recorder(OK)
     # Act
-    _run(pane, recorder, context=_org_context)
+    _result, ctx, _root = _run(pane, recorder, context=_org_context)
     # Assert
-    assert recorder.calls[0][1][-2:] == ["--cd", "/workspace"]
+    assert recorder.calls[0][1][-2:] == [
+        "--cd", f"/home/{ctx.project.org_owner.slug}/proj/lab"
+    ]  # fmt: skip
 
 
 def test_an_organisation_s_run_works_in_the_organisation_s_folder(pane):

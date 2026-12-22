@@ -48,7 +48,7 @@ import re
 
 from django.conf import settings
 from django.urls import Resolver404, resolve
-from django.utils.translation import gettext
+from django.utils.translation import gettext, pgettext
 
 from . import capability_guard, capability_packages
 from .registry import ModuleConfig, get_all_modules, get_module
@@ -223,6 +223,11 @@ def _localized(text) -> str:
     return gettext(text) if isinstance(text, str) and text else (text or "")
 
 
+def _app_name(label) -> str:
+    """An app's label in the active language, as the launcher and sidebar show it."""
+    return pgettext("app name", label) if isinstance(label, str) and label else ""
+
+
 def action_rows(
     module: ModuleConfig, level: int = 0, *, on_this_page=False, withheld=None
 ) -> list:
@@ -280,8 +285,10 @@ def app_rows(level: int = 0, *, current: str = "", withheld=None) -> list:
             id=module.name,
             kind="app",
             app=module.name,
-            title=_clean(module.label, MAX_TITLE),
-            description=_clean(module.ai_hint, MAX_DESCRIPTION),
+            # In the user's language when the catalog has the app's text
+            # (manifest label and ai_hint are marked in an i18n_strings.py).
+            title=_clean(_app_name(module.label), MAX_TITLE),
+            description=_clean(_localized(module.ai_hint), MAX_DESCRIPTION),
             page_url=module.get_url(),
             on_this_page=module.name == current,
             level=level,

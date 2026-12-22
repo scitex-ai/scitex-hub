@@ -8,6 +8,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+from config.data_roots import users_data_root
+
 # =============================================================================
 # Terminal MOTD (Message of the Day)
 # =============================================================================
@@ -29,7 +31,7 @@ BASE_CONTAINER_PATH = getattr(
 )
 
 # User data directory (inside Docker container)
-USER_DATA_ROOT = Path(getattr(settings, "USER_DATA_ROOT", None) or "/app/data/users")
+USER_DATA_ROOT = users_data_root()  # config.data_roots: the one source
 
 
 # =============================================================================
@@ -56,6 +58,13 @@ SLURM_CONTAINER_PATH = os.environ.get(
 )
 SLURM_USER_DATA_ROOT = Path(
     os.environ.get("SCITEX_HUB_SLURM_USER_DATA_ROOT", "/opt/scitex/data/users")
+)
+# Organisation homes (data/organizations/<org>, beside data/users/<user>;
+# project_app.services.filesystem.paths.get_org_base_path) as the compute
+# nodes see them.
+SLURM_ORG_DATA_ROOT = Path(
+    os.environ.get("SCITEX_HUB_SLURM_ORG_DATA_ROOT")
+    or SLURM_USER_DATA_ROOT.parent / "organizations"
 )
 
 # =============================================================================

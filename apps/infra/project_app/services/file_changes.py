@@ -59,8 +59,17 @@ MAX_ANNOUNCED = 200
 #: writer taken for a read would lose its feedback, an extra walk only time.
 READ_VERBS = frozenset(
     {
-        "list", "get", "read", "search", "find", "describe", "inspect",
-        "download", "tail", "diff", "status",
+        "list",
+        "get",
+        "read",
+        "search",
+        "find",
+        "describe",
+        "inspect",
+        "download",
+        "tail",
+        "diff",
+        "status",
     }
 )
 
@@ -170,53 +179,26 @@ def project_root(project) -> Path | None:
     return Path(root) if root else None
 
 
-def in_user_home(project, user, root: Path | None = None) -> bool:
-    """Whether ``project``'s folder is in ``user``'s home as their allocation sees it.
-
-    The allocation's instance mounts only the user's home,
-    ``data/users/<user>`` at ``/home/<user>``, so a project is there only
-    when it is the user's own local project at ``data/users/<user>/proj/<slug>``
-    (``/home/<user>/proj/<slug>``). Not an organisation's project
-    (``data/organizations/<org>/proj/<slug>``), not a remote one (an SSHFS
-    mount under ``/tmp``), not a collaborator's. Those run in the local
-    ``apptainer exec``, which binds the folder at ``/workspace``.
-
-    ``root`` is the folder already resolved by :func:`project_root`, if any.
-    """
-    if project is None or user is None or project.owner_id != user.pk:
-        return False
-    if project.is_org_owned or project.project_type != "local":
-        return False
-    from apps.infra.project_app.services.project_filesystem import (
-        get_project_filesystem_manager,
-    )
-
-    root = root if root is not None else project_root(project)
-    home = get_project_filesystem_manager(user).base_path / project.slug
-    return root is not None and Path(root) == home
-
-
 @contextmanager
 def recorded(project, *, actor: str, source: str = ""):
     """Announce the files the wrapped work creates, modifies or deletes.
 
     Works for any writer (the Hub's file API, an app's own code, a
-    subprocess): it compares the tree, not the calls.
+    subprocess): it compares the tree, not the calls. It yields a list that
+    holds the changes once the work is done (empty when nothing was compared),
+    so the caller can act on them (the pane lints the code a step wrote).
     """
     root = project_root(project) if project is not None else None
     before = snapshot(root) if root is not None else None
+    changes: list[FileChange] = []
     try:
-        yield
+        yield changes
     finally:
         if before is not None:
             after = snapshot(root)
             if after is not None:
-                publish(
-                    project.pk,
-                    changes_between(before, after),
-                    actor=actor,
-                    source=source,
-                )
+                changes.extend(changes_between(before, after))
+                publish(project.pk, changes, actor=actor, source=source)
 
 
 # EOF

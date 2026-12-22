@@ -44,7 +44,20 @@ def workspace_root(user) -> Path:
     The username must name exactly one directory under ``data/users``; any
     other shape (empty, a separator, ``..``) is refused rather than scanned —
     an empty one would otherwise name ``data/users`` itself, every user's tree.
+
+    An organisation's service account owns its organisation's tree instead,
+    ``data/organizations/<org>/`` (its Workspace's home), so the storage its
+    plan pays for is the organisation's projects.
     """
+    from apps.infra.organizations_app.service_account import organization_of
+
+    org = organization_of(user)
+    if org is not None:
+        from apps.infra.project_app.services.filesystem.paths import (
+            get_org_base_path,
+        )
+
+        return get_org_base_path(org).parent
     return Path(_root_for(user.username))
 
 

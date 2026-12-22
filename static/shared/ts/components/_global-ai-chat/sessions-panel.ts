@@ -11,6 +11,8 @@ import {
   embedPageTitle,
   pageConversationId,
   readPageSession,
+  startNewPageConversation,
+  startedNewPageConversation,
   writePageSession,
 } from "./embed-conversation";
 import { startSessionRename } from "./session-rename";
@@ -120,10 +122,15 @@ export class SessionsPanel {
     }
   }
 
-  /** Reopen the page's conversation once: the one kept for it, else none. */
+  /**
+   * Reopen the page's conversation once: the one kept for it, else none.
+   * After 「新しい会話」 the page's conversation is the new, empty one: no
+   * older session is reopened until its first message creates it.
+   */
   private restorePageConversation(sessions: Session[]): void {
     if (this.pageRestored || !this.pagePath) return;
     this.pageRestored = true;
+    if (startedNewPageConversation(window.localStorage, this.pagePath)) return;
     const id = pageConversationId(
       sessions,
       readPageSession(window.localStorage, this.pagePath),
@@ -189,7 +196,7 @@ export class SessionsPanel {
   async saveMessage(
     role: string,
     text: string,
-    toolsUsed?: string[],
+    toolsUsed?: SessionMessage["tools_used"],
     media?: Array<{ type: string; path: string; ext: string }>,
     historyScope?: string,
   ): Promise<void> {
@@ -222,9 +229,10 @@ export class SessionsPanel {
   newChat(): void {
     this.currentSessionId = null;
     sessionStorage.removeItem("scitex_ai_session_id");
-    // "+" in the agent panel: the next message starts the page's new one.
+    // "+" in the agent panel: the page's conversation is now a new one, which
+    // its next message creates; a reload keeps it (not the page's older one).
     if (this.pagePath)
-      writePageSession(window.localStorage, this.pagePath, null);
+      startNewPageConversation(window.localStorage, this.pagePath);
     this.onClear?.();
     this.highlightActive();
     this.updateShareButton();

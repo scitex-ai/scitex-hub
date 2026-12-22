@@ -6453,6 +6453,11 @@ msgstr "・"
 msgid "How do I use this page?"
 msgstr "今いるページの使い方を教えて"
 
+#: apps/infra/llm_app/templatetags/page_capabilities.py
+#, python-format
+msgid "How do I %(task)s?"
+msgstr "「%(task)s」のやり方を教えて"
+
 #: templates/global_base_partials/workspace_chat_pane.html
 msgid "Summarise project A"
 msgstr "プロジェクトAを要約して"
@@ -11555,6 +11560,11 @@ msgctxt "API resource"
 msgid "assistant months"
 msgstr "AI アシスタントの月別利用"
 
+#: apps/infra/hub_api/_assistant_confirmations.py
+msgctxt "API resource"
+msgid "assistant confirmations"
+msgstr "AI アシスタントの実行確認"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "bibtex entries"
@@ -11934,6 +11944,123 @@ msgstr "数値の出典をたどる"
 msgid "Select a claim to see the data and code it came from."
 msgstr "数値を選ぶと、元になったデータとコードを確かめられます。"
 
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Browse a folder"
+msgstr "フォルダを見る"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "List the files and folders of a project directory."
+msgstr "プロジェクトのフォルダにあるファイルとフォルダを一覧にします。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Open or download a file"
+msgstr "ファイルを開く・ダウンロードする"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Get a file's details and a download link."
+msgstr "ファイルの詳細とダウンロード用のリンクを表示します。"
+
+#: apps/workspace/files_app/i18n_strings.py
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Upload a file"
+msgstr "ファイルをアップロードする"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Add a file to a project."
+msgstr "プロジェクトにファイルを追加します。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Create a file or folder"
+msgstr "ファイルやフォルダを作成する"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Start a new file or folder in a project."
+msgstr "プロジェクトに新しいファイルやフォルダを作ります。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Move or rename"
+msgstr "移動・名前の変更"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Move a file or folder, or give it a new name."
+msgstr "ファイルやフォルダを移動したり、名前を変えたりします。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid "Remove a file or folder."
+msgstr "ファイルやフォルダを削除します。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Start a project with its own files and history."
+msgstr "専用のファイルと履歴を持つプロジェクトを始めます。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "See your projects"
+msgstr "自分のプロジェクトを見る"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "List the projects you own or work on."
+msgstr "自分が所有または参加しているプロジェクトを一覧にします。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Browse a project's files"
+msgstr "プロジェクトのファイルを見る"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Look through the folders and files of a project."
+msgstr "プロジェクトのフォルダやファイルを見て回ります。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Add data or code to a project."
+msgstr "プロジェクトにデータやコードを追加します。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Download a project"
+msgstr "プロジェクトをダウンロードする"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Get all files of a project as one zip."
+msgstr "プロジェクトの全ファイルを1つのzipにまとめて取得します。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Make a project public or private"
+msgstr "プロジェクトを公開・非公開にする"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "Change who can see a project."
+msgstr "プロジェクトを見られる人を変更します。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Compile the manuscript to PDF"
+msgstr "原稿をPDFにコンパイルする"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Build the PDF from the LaTeX source."
+msgstr "LaTeXのソースからPDFを作成します。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Get the PDF and the log"
+msgstr "PDFとログを取得する"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Open the result of a finished compile."
+msgstr "完了したコンパイルの結果を開きます。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Edit the manuscript"
+msgstr "原稿を編集する"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Write each section in LaTeX with a live PDF preview."
+msgstr "PDFのプレビューを見ながら、各セクションをLaTeXで書きます。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Add a reference"
+msgstr "参考文献を追加する"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Add an entry to the bibliography and cite it."
+msgstr "参考文献リストに文献を追加して引用します。"
+
 #: apps/infra/llm_app/assistant/errors.py
 msgid "Please wait a moment (the AI service is busy)…"
 msgstr "少しお待ちください（混み合っています）…"
@@ -11979,17 +12106,34 @@ msgstr "実行する：%(task)s"
 
 #: apps/infra/llm_app/assistant/turn_texts.py
 #, python-format
-msgid "“%(task)s” changes a material's grade (public / internal / confidential). Run it?"
-msgstr "「%(task)s」で資料の扱い区分（公開・社内・機密）を変えます。実行しますか？"
+msgid "“%(task)s” changes a material's grade. Run it?"
+msgstr "「%(task)s」で資料の扱い区分を変えます。実行しますか？"
 
 #: apps/infra/llm_app/assistant/turn_texts.py
 #, python-format
 msgid "Run “%(task)s”?"
 msgstr "「%(task)s」を実行します。よろしいですか？"
 
+#: apps/infra/llm_app/assistant/turn_texts.py
+msgid "Cancelled. Nothing was run."
+msgstr "キャンセルしました。何も実行していません。"
+
+#: apps/infra/llm_app/assistant/turn_texts.py
+msgid "This step no longer waits for your answer, so nothing was cancelled."
+msgstr "この操作はもう確認待ちではないため、キャンセルしていません。"
+
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+msgid "Not done in this reply: no figure was made with FigRecipe."
+msgstr "この返事では、FigRecipe で図を作れていません。"
+
+#: apps/infra/llm_app/assistant/finish_gate.py
+#, python-format
+msgid "Not done in this reply: SciTeX lint findings remain in %(files)s."
+msgstr "この返事では、SciTeX のリント指摘が残ったままです: %(files)s"
 
 #: templates/chat/partials/assistant_status.html
 msgid "The project changed, so a new conversation starts here."
@@ -12237,13 +12381,123 @@ msgstr "SciTeX Workspace（作業環境）を起動中…"
 msgid "ran in your SciTeX Workspace (job %(job)s)"
 msgstr "SciTeX Workspace（作業環境）で実行しました（ジョブ %(job)s）"
 
+# The OWNER's SciTeX Workspace: an organisation's (its own account, uid 3401)
+# or a collaborator's owner's; the owner's plan pays (uid 3411 1a).
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "Starting %(owner)s's SciTeX Workspace…"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）を起動中…"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "ran in %(owner)s's SciTeX Workspace for %(member)s (job %(job)s)"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）で %(member)s さんのために実行しました（ジョブ %(job)s）"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "You are not a member of %(project)s, so its tools can't run for you."
+msgstr "%(project)s のメンバーではないため、このプロジェクトのツールは実行できません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "Ask the project's owner to add you as a collaborator."
+msgstr "プロジェクトのオーナーに共同作業者として追加してもらってください。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "This project's folder is not in %(owner)s's home, which the SciTeX Workspace mounts."
+msgstr "このプロジェクトのフォルダーは、SciTeX Workspace（作業環境）がマウントする %(owner)s のホームにありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "SciTeX support has to move the project into its owner's home."
+msgstr "SciTeX サポートがプロジェクトをオーナーのホームへ移す必要があります。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "SciTeX support has to rename the organisation or the account."
+msgstr "SciTeX サポートが組織またはアカウントの名前を変更する必要があります。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "Remote projects can't run tools yet: their folder is mounted on the Hub only, not in a SciTeX Workspace."
+msgstr "リモートプロジェクトではまだツールを実行できません。フォルダーは Hub にのみマウントされ、SciTeX Workspace（作業環境）にはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "Run the tool on the remote machine, from the project's terminal."
+msgstr "プロジェクトのターミナルから、リモートマシン上でツールを実行してください。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "%(owner)s's plan cannot pay for this run: %(why)s"
+msgstr "%(owner)s のプランではこの実行の料金を支払えません: %(why)s"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "its monthly spend cap is reached."
+msgstr "月間の利用上限に達しています。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "its account is restricted because a payment did not go through."
+msgstr "支払いが完了しなかったため、アカウントが制限されています。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "it may not start new compute right now (%(code)s)."
+msgstr "現在、新しい計算を開始できません（%(code)s）。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "An administrator of %(org)s (%(admins)s) can add credit or raise its spend cap; the run is never charged to you."
+msgstr "%(org)s の管理者（%(admins)s）がクレジットを追加するか利用上限を引き上げられます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "%(owner)s, the project's owner, can add credit or raise their spend cap; the run is never charged to you."
+msgstr "プロジェクトのオーナーである %(owner)s さんがクレジットを追加するか利用上限を引き上げられます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+msgid "none yet"
+msgstr "まだいません"
+
 #: apps/workspace/console_app/services/user_workspace.py
-msgid ""
-"ran on the Hub server (organisation and shared projects don't have a SciTeX "
-"Workspace yet)"
-msgstr ""
-"Hub サーバーで実行しました（組織・共有プロジェクトにはまだ SciTeX Workspace"
-"（作業環境）がありません）"
+#, python-format
+msgid "%(owner)s's SciTeX Workspace has no running job."
+msgstr "%(owner)s の SciTeX Workspace（作業環境）に実行中のジョブがありません。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s's SciTeX Workspace restarts on its own once it stops when idle; try again then."
+msgstr "%(owner)s の SciTeX Workspace（作業環境）はアイドルで停止したあと自動で再起動します。そのあとでもう一度お試しください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s can restart it on their Workspace page."
+msgstr "%(owner)s さんが Workspace ページで再起動できます。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s's SciTeX Workspace could not start: %(reason)s"
+msgstr "%(owner)s の SciTeX Workspace（作業環境）を起動できませんでした: %(reason)s"
+
+#: apps/workspace/console_app/services/user_workspace.py
+msgid "Try again shortly."
+msgstr "しばらくしてからもう一度お試しください。"
+
+#: apps/workspace/console_app/services/user_workspace.py
+#, python-format
+msgid "%(owner)s's SciTeX Workspace did not start within %(seconds)d s."
+msgstr "%(owner)s の SciTeX Workspace（作業環境）が %(seconds)d 秒以内に起動しませんでした。"
+
+#: apps/infra/organizations_app/service_account.py
+#, python-format
+msgid "%(org)s cannot have its own account: %(why)s"
+msgstr "%(org)s は自身のアカウントを持てません: %(why)s"
+
+#: apps/infra/organizations_app/service_account.py
+#, python-format
+msgid "its name %(slug)s is not a valid account name."
+msgstr "名前 %(slug)s はアカウント名として使えません。"
+
+#: apps/infra/organizations_app/service_account.py
+#, python-format
+msgid "the name %(slug)s belongs to a person's account."
+msgstr "名前 %(slug)s は個人のアカウントが使っています。"
 
 #: apps/workspace/console_app/services/user_workspace.py
 #, python-format
@@ -12346,3 +12600,224 @@ msgstr ""
 "キーパーのホストに審査用アカウントを作成した後、Web サービスに "
 "SCITEX_SECURITY_KEEPER_REVIEW_RELAY を設定してください（例: ssh -T "
 "scitex-keeper-review）。"
+
+#: apps/workspace/my_projects_app/i18n_strings.py
+msgid "User dashboard: profile, projects, and current project workspace."
+msgstr "ユーザーのダッシュボード：プロフィール、プロジェクト、現在のプロジェクトの作業環境。"
+
+#: apps/workspace/public_projects_app/i18n_strings.py
+msgid "Discover public repositories, researchers, and organizations."
+msgstr "公開されているリポジトリ、研究者、組織を探せます。"
+
+#: apps/workspace/files_app/i18n_strings.py
+msgid ""
+"Browse and manage files across the user's whole workspace (Downloads, "
+"Recordings, proj/<project>)."
+msgstr "作業環境全体のファイルを閲覧・管理します（Downloads、Recordings、proj/<project>）。"
+
+#: apps/workspace/scholar_app/i18n_strings.py
+msgctxt "app name"
+msgid "Scholar"
+msgstr "Scholar"
+
+#: apps/workspace/scholar_app/i18n_strings.py
+msgid ""
+"Literature management: search papers (CrossRef/OpenAlex/Semantic Scholar), "
+"manage bibliography, explore citation graphs, download PDFs."
+msgstr "文献管理：論文の検索（CrossRef/OpenAlex/Semantic Scholar）、参考文献の管理、引用グラフの探索、PDF のダウンロード。"
+
+#: apps/workspace/figrecipe_app/i18n_strings.py
+msgctxt "app name"
+msgid "FigRecipe"
+msgstr "FigRecipe"
+
+#: apps/workspace/figrecipe_app/i18n_strings.py
+msgid "Publication-ready figure creation."
+msgstr "論文にそのまま使える図の作成。"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgctxt "app name"
+msgid "Writer"
+msgstr "Writer"
+
+#: apps/workspace/writer_app/i18n_strings.py
+msgid "Scientific writing."
+msgstr "学術論文の執筆。"
+
+#: apps/workspace/journal_app/i18n_strings.py
+msgctxt "app name"
+msgid "Agentic Journal"
+msgstr "Agentic Journal"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid ""
+"Research utility tools: image processing, PDF manipulation, text formatting,"
+" citation scraping, and more."
+msgstr "研究に役立つツール：画像処理、PDF の操作、テキストの整形、引用情報の取得など。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Image Tools"
+msgstr "画像ツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Crop, resize, convert and combine figures; color picker and CSV plot viewer."
+msgstr "図の切り抜き・リサイズ・変換・結合、カラーピッカー、CSV のプロットビューア。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "PDF Tools"
+msgstr "PDF ツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Merge, split, compress and convert PDFs; extract text and figures."
+msgstr "PDF の結合・分割・圧縮・変換、テキストと図の抽出。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Text Tools"
+msgstr "テキストツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "DOCX to LaTeX, JSON, diff, Markdown and Mermaid rendering, citation scraping."
+msgstr "DOCX から LaTeX への変換、JSON、差分、Markdown と Mermaid の表示、引用情報の取得。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Developer Tools"
+msgstr "開発者ツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Repository concatenation, QR codes, element inspector and plot tester."
+msgstr "リポジトリの連結、QR コード、要素インスペクタ、プロットのテスト。"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgctxt "app name"
+msgid "Media Tools"
+msgstr "メディアツール"
+
+#: apps/workspace/tools_app/i18n_strings.py
+msgid "Video editing, GIF making and audio transcription."
+msgstr "動画の編集、GIF の作成、音声の文字起こし。"
+
+#: apps/workspace/console_app/i18n_strings.py
+msgid ""
+"Integrated development environment: code editor, terminal, job execution, "
+"notebook management, and data analysis."
+msgstr "統合開発環境：コードエディタ、ターミナル、ジョブの実行、ノートブックの管理、データ解析。"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgctxt "app name"
+msgid "Live Paper"
+msgstr "Live Paper"
+
+#: apps/workspace/live_paper_app/i18n_strings.py
+msgid ""
+"Read your compiled paper with each claim traced to its source data and code "
+"(provenance)."
+msgstr "コンパイルした論文を、各主張の元になったデータとコード（来歴）をたどりながら読めます。"
+
+#: apps/workspace/docs_app/i18n_strings.py
+msgid ""
+"Documentation: Python packages, MCP tools, SSH access, API reference, self-"
+"hosting guide, licensing."
+msgstr "ドキュメント：Python パッケージ、MCP ツール、SSH 接続、API リファレンス、セルフホスティングの手引き、ライセンス。"
+
+#: apps/workspace/comms_app/i18n_strings.py
+msgid "Real-time messaging: channels, direct messages, and agent communication."
+msgstr "リアルタイムのメッセージ：チャンネル、ダイレクトメッセージ、エージェントとのやり取り。"
+
+#: apps/workspace/apps_app/i18n_strings.py
+msgid "Browse, install, and publish community modules."
+msgstr "コミュニティのモジュールを探して、インストール・公開できます。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Dataset"
+msgstr "データセット"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid ""
+"Dataset app: search public datasets, see licence/citation/snippet, record a "
+"dataset in a project (sources.json) and fetch it via the shared cache, list "
+"the project's public datasets and which scripts read them, inspect curated "
+"AI-for-science datasets."
+msgstr ""
+"データセットアプリ：公開データセットの検索、ライセンス・引用・コード例の確認、プロジェクトへのデータセットの記録（sources.json）と共有キャッシュからの取得、プロジェクトの公開データセットとそれを読むスクリプトの一覧、厳選された"
+" AI for Science 向けデータセットの確認。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Stats"
+msgstr "統計"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid ""
+"Stats app: run statistical tests (t-test, Mann-Whitney, ANOVA, Kruskal-"
+"Wallis, correlations, chi-square) with effect sizes and APA-style output."
+msgstr ""
+"統計アプリ：統計検定（t 検定、Mann-Whitney、ANOVA、Kruskal-Wallis、相関、カイ二乗）を、効果量と APA "
+"形式の出力つきで実行します。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Clew"
+msgstr "Clew"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid ""
+"Verification system: trace manuscript claims (statistics, figures, tables) "
+"back through computational chains to source data."
+msgstr "検証システム：論文の主張（統計値・図・表）を、計算の流れをさかのぼって元データまでたどります。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgctxt "app name"
+msgid "Agent Container"
+msgstr "エージェントコンテナ"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid "Scoped fleet status for SciTeX agents"
+msgstr "SciTeX エージェントの稼働状況を、見てよい範囲で表示します。"
+
+#: apps/infra/workspace_app/i18n_strings.py
+msgid "Dependency-graph view of the scitex-cards task store"
+msgstr "scitex-cards のタスクを依存関係のグラフで表示します。"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "%(org)s's plan pays for the runs of its projects in its SciTeX Workspace; the members who start them are never charged. Only administrators of %(org)s see this page."
+msgstr "%(org)s のプランが、SciTeX Workspace（作業環境）でのプロジェクトの実行料金を支払います。実行したメンバーに請求されることはありません。このページは %(org)s の管理者だけが見られます。"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "%(org)s has not run anything yet. Its account is created with the first run of one of its projects; until then there is no credit or usage to show."
+msgstr "%(org)s はまだ何も実行していません。アカウントはプロジェクトを初めて実行したときに作成されます。それまでは表示するクレジットや利用量はありません。"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "New runs of %(org)s's projects are refused: %(why)s"
+msgstr "%(org)s のプロジェクトを新しく実行することはできません: %(why)s"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+#, python-format
+msgid "Monthly spend cap: %(cap)s. Used this month: %(spend)s"
+msgstr "月額の利用上限: %(cap)s。今月の利用額: %(spend)s"
+
+#: apps/infra/organizations_app/templates/organizations_app/settings/billing_section.html
+msgid "Nothing is charged on the free plan beyond its credit, so it has no spend cap."
+msgstr "無料プランではクレジットを超えて請求されることはないため、利用上限はありません。"
+
+#: apps/infra/organizations_app/templates/organizations_app/billing_refused.html
+#, python-format
+msgid "Only administrators of %(org)s can see its billing. Ask one of them: %(admins)s."
+msgstr "%(org)s のお支払いは管理者だけが見られます。管理者にお問い合わせください: %(admins)s。"
+
+#: apps/infra/organizations_app/templates/organizations_app/billing_refused.html
+#, python-format
+msgid "Only administrators of %(org)s can see its billing, and it has none yet."
+msgstr "%(org)s のお支払いは管理者だけが見られますが、管理者はまだいません。"
+
+#: apps/infra/organizations_app/templates/organizations_app/billing_refused.html
+#, python-format
+msgid "Back to %(org)s"
+msgstr "%(org)s に戻る"
