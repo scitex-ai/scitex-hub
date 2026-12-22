@@ -79,9 +79,7 @@ describe("the confirm card can be cancelled", () => {
       async (_url: string, _options: RequestInit) =>
         new Response(
           JSON.stringify({
-            success: true,
-            declined: true,
-            text: "キャンセルしました。何も実行していません。",
+            data: { declined: true, text: "キャンセルしました。何も実行していません。" },
           }),
         ),
     );
@@ -100,9 +98,11 @@ describe("the confirm card can be cancelled", () => {
 
     // Assert
     const [url, options] = fetch.mock.calls[0];
+    const headers = options.headers as Record<string, string>;
     expect([
       url,
       options.method,
+      typeof headers["Idempotency-Key"],
       JSON.parse(String(options.body)),
       box.classList.contains("is-cancelled"),
       box.querySelector(".stx-shell-ai-msg-confirm-status")?.textContent,
@@ -110,8 +110,9 @@ describe("the confirm card can be cancelled", () => {
       declined,
       resent,
     ]).toEqual([
-      "/apps/llm/api/chat/decline/",
+      "/api/v1/hub/assistant-confirmations/cancel",
       "POST",
+      "string",
       { token: TOKEN },
       true,
       "キャンセルしました。何も実行していません。",
@@ -128,9 +129,14 @@ describe("the confirm card can be cancelled", () => {
       "fetch",
       vi.fn(
         async () =>
-          new Response(JSON.stringify({ success: false, declined: false, text }), {
-            status: 409,
-          }),
+          new Response(
+            JSON.stringify({
+              status: 409,
+              code: "hub.confirmation_not_waiting",
+              detail: text,
+            }),
+            { status: 409, headers: { "Content-Type": "application/problem+json" } },
+          ),
       ),
     );
     const { box } = await renderCard();

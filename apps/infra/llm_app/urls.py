@@ -34,12 +34,6 @@ urlpatterns = [
     # AI chat with MCP tools
     path("api/chat/", views.api_chat, name="api_chat"),
     path("api/chat/stream/", views.api_chat_stream, name="api_chat_stream"),
-    # The pane's Cancel on a confirm card: the stored call is declined, unrun.
-    path(
-        "api/chat/decline/",
-        views.api_decline_confirmation,
-        name="api_decline_confirmation",
-    ),
     path(
         "api/chat/funded-allowance/",
         views.api_funded_chat_allowance,

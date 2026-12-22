@@ -11,11 +11,11 @@ users and projects, the Hub's URLconf and a local OpenAI-compatible server.
 
 import json
 import re
+import uuid
 
 import pytest
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
-from django.urls import reverse
 from django.utils import translation
 
 from apps.infra.llm_app.models import AssistantStep
@@ -31,11 +31,16 @@ PUBLISH = "assistant_demo_reports_publish"
 ENABLED = (f"{PACKAGE}.figures.generate", f"{PACKAGE}.reports.publish")
 
 
+#: The Hub operation the pane's Cancel calls (hub_api/_assistant_confirmations).
+DECLINE = "/api/v1/hub/assistant-confirmations/cancel"
+
+
 def _decline(client, token):
     return client.post(
-        reverse("llm_app:api_decline_confirmation"),
+        DECLINE,
         {"token": token},
         content_type="application/json",
+        HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
     )
 
 
@@ -92,26 +97,22 @@ def test_cancel_declines_the_call_so_nothing_runs_even_when_confirmed_later(
     assert (
         card["cancel"],
         cancelled.status_code,
-        cancelled.json(),
+        cancelled.json()["data"],
         statuses,
         json.loads(found.group(1)) if found else None,
         [e["status"] for e in later if e["type"] == "tool_end"],
         again.status_code,
-        again.json()["declined"],
-        again.json()["text"],
+        again.json()["code"],
+        again.json()["detail"],
     ) == (
         "キャンセル",
         200,
-        {
-            "success": True,
-            "declined": True,
-            "text": "キャンセルしました。何も実行していません。",
-        },
+        {"declined": True, "text": "キャンセルしました。何も実行していません。"},
         ["declined"],
         [],
         [],
         409,
-        False,
+        "hub.confirmation_not_waiting",
         "この操作はもう確認待ちではないため、キャンセルしていません。",
     )
 
@@ -119,8 +120,6 @@ def test_cancel_declines_the_call_so_nothing_runs_even_when_confirmed_later(
 @pytest.mark.django_db
 def test_cancel_declines_only_the_asking_users_own_call():
     # Arrange: a call waiting on another user's card.
-    import uuid
-
     owner = User.objects.create_user("cancel-a")
     other = User.objects.create_user("cancel-b")
     token = "k" * 32
@@ -143,7 +142,7 @@ def test_cancel_declines_only_the_asking_users_own_call():
     # Assert
     assert (
         response.status_code,
-        response.json()["text"],
+        response.json()["detail"],
         malformed.status_code,
         AssistantStep.objects.get(confirm_token=token).status,
     ) == (

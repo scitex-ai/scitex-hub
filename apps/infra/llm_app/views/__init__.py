@@ -6,7 +6,6 @@ from apps.infra.llm_app.views.chat import (
     api_tts,
     api_tts_relay,
 )
-from apps.infra.llm_app.views.chat_decline import api_decline_confirmation
 from apps.infra.llm_app.views.context import api_eval_js, api_get_context, api_ui_action
 from apps.infra.llm_app.views.funded import api_funded_chat_allowance
 from apps.infra.llm_app.views.providers import (
@@ -50,7 +49,6 @@ __all__ = [
     "api_get_usage",
     "api_chat",
     "api_chat_stream",
-    "api_decline_confirmation",
     "api_funded_chat_allowance",
     "api_current_model",
     "api_tts",
