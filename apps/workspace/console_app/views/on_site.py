@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.infra.project_app.models import Project
 from apps.workspace.console_app.models import CaptureRequest
-from config.data_roots import users_data_root
+from config.data_roots import owner_folder, users_data_root
 
 logger = logging.getLogger(__name__)
 USER_DATA_ROOT = users_data_root()
@@ -144,7 +144,7 @@ def api_capture_upload(request):
     # Save screenshot
     project = capture_req.project
     username = project.owner.username
-    project_dir = USER_DATA_ROOT / username / "proj" / project.slug
+    project_dir = owner_folder(USER_DATA_ROOT, username) / "proj" / project.slug
     downloads_dir = project_dir / "scitex" / "downloads"
     downloads_dir.mkdir(parents=True, exist_ok=True)
 
