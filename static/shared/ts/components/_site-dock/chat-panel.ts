@@ -33,6 +33,7 @@ import {
   EMBED_THEME_MESSAGE,
   effectiveTheme,
   embedUrl,
+  fullProjectName,
 } from "./chat-float";
 import { isAppPagePath, trustedParentNavigationPath } from "./embed-navigation";
 import { bindFocusShortcut } from "./agent-panel-keys";
@@ -155,8 +156,10 @@ export function initChatPanel(
   };
 
   const activeProject = () =>
-    new URLSearchParams(window.location.search).get("project") ??
-    document.body.dataset.activeProjectKey;
+    fullProjectName(
+      new URLSearchParams(window.location.search).get("project"),
+      document.body.dataset,
+    );
 
   /** True when the kept frame no longer shows Chat for the page under it. */
   const frameIsStale = (): boolean => {

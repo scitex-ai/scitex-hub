@@ -32,7 +32,7 @@ import { renderRequestError } from "./request-error";
 import {
   collectHistory,
   embedPagePath,
-  embedPageTitle,
+  embedConversationTitle,
   followBottom,
   keepAtBottom,
   notifyParentSent,
@@ -380,10 +380,10 @@ export class AIPanelChatMode {
     this.inputEl.style.height = "auto";
 
     // Auto-create session if none active. In the agent panel it is the
-    // page's one conversation, named after the page.
+    // project's one conversation, named after the project (else the page).
     if (this.sessionsPanel && !this.sessionsPanel.currentSessionId) {
       const title =
-        embedPageTitle(window.location.search) ??
+        embedConversationTitle(window.location.search) ??
         (prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt);
       await this.sessionsPanel.createSession(title);
     }
