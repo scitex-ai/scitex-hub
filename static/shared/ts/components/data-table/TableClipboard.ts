@@ -7,6 +7,7 @@
  * - Handle cell expansion during paste
  * - Tab-separated value formatting
  */
+import { cellValue } from "./_cell-value";
 import { TABLE_CONSTANTS } from './types.ts';
 export class TableClipboard {
     constructor(getCurrentData, setCurrentData, getSelection, renderCallback, statusBarCallback) {
@@ -154,8 +155,7 @@ export class TableClipboard {
                     break;
                 const colName = currentData.columns[targetCol];
                 const value = rows[r][c]?.trim() || '';
-                const numValue = parseFloat(value);
-                currentData.rows[targetRow][colName] = isNaN(numValue) || value === '' ? value : numValue;
+                currentData.rows[targetRow][colName] = cellValue(value);
             }
         }
         this.setCurrentData(currentData);
@@ -182,8 +182,7 @@ export class TableClipboard {
             const row = {};
             columns.forEach((col, colIndex) => {
                 const value = rows[i][colIndex]?.trim() || '';
-                const numValue = parseFloat(value);
-                row[col] = isNaN(numValue) || value === '' ? value : numValue;
+                row[col] = cellValue(value);
             });
             dataRows.push(row);
         }

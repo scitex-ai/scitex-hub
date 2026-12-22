@@ -8,6 +8,9 @@ wrapped with :func:`withhold_active_diagrams`: a diagram with markup or links
 that can run code is answered without content (the viewer says the file is
 empty); every other diagram, and every other file, passes unchanged. A
 download is not touched.
+
+Tables (``.csv``, ``.tsv``) are judged the same way by :func:`table_runs_code`:
+their viewer puts the cells into the page. ``<0.001`` or ``a < b`` is no markup.
 """
 
 import functools
@@ -21,8 +24,10 @@ from django.http import JsonResponse
 logger = logging.getLogger(__name__)
 
 DIAGRAM_SUFFIXES = (".mmd", ".mermaid", ".dot", ".gv")
-#: Largest diagram looked at; a larger one is withheld.
+TABLE_SUFFIXES = (".csv", ".tsv")
+#: Largest file looked at; a larger one is withheld.
 MAX_DIAGRAM_BYTES = 2_000_000
+MAX_TABLE_BYTES = 200_000_000
 
 #: Elements that load or run something, with or without attributes.
 _ELEMENT = re.compile(
@@ -45,6 +50,9 @@ _CALL = re.compile(
     r"(?:^|[;\n])\s*click\s+\S+\s+(?!href\b|[\"'])\S",
     re.I,
 )
+#: In a table cell a tag starts right after "<"; nothing is decoded before.
+_TABLE_ELEMENT = re.compile(_ELEMENT.pattern.replace(r"<\s*/?\s*(", "<("), re.I)
+_TABLE_OPENING = re.compile(r"<[a-z]", re.I)
 #: Dropped before a link is judged; also a written-out \n, \r, \t.
 _INVISIBLE = re.compile(
     r"(?:[\s\x00-\x20\x7f-\xa0\u200b-\u200f\u2028\u2029\ufeff]|\\[nrt])+"
@@ -70,6 +78,21 @@ def runs_code(text: str) -> bool:
     return True
 
 
+def table_runs_code(text: str) -> bool:
+    """True when a table's cells could run code in the page that shows them."""
+    if "<" not in text:
+        return False
+    for seen in (text, text.replace('"', "")):  # as written, and with CSV quoting undone
+        opening = _TABLE_OPENING.search(seen)
+        if opening is None:
+            continue
+        if _TABLE_ELEMENT.search(seen, opening.start()) or _HANDLER.search(
+            seen, opening.end()
+        ):
+            return True
+    return False
+
+
 def _body(response) -> bytes:
     if getattr(response, "streaming", False):
         data = b"".join(response.streaming_content)
@@ -78,10 +101,10 @@ def _body(response) -> bytes:
     return response.content
 
 
-def _text(response) -> str:
+def _text(response, limit=MAX_DIAGRAM_BYTES) -> str:
     data = _body(response)
-    if len(data) > MAX_DIAGRAM_BYTES:
-        raise ValueError("diagram too large to check")
+    if len(data) > limit:
+        raise ValueError("file too large to check")
     text = data.decode("utf-8", errors="replace")
     if "json" in response.get("Content-Type", ""):
         answer = json.loads(text)
@@ -99,22 +122,25 @@ def withhold_active_diagrams(view):
         path = str((list(kwargs.values()) or list(args) or [""])[0]).rstrip("/").lower()
         if (
             response.status_code != 200
-            or not path.endswith(DIAGRAM_SUFFIXES)
+            or not path.endswith(DIAGRAM_SUFFIXES + TABLE_SUFFIXES)
             or request.GET.get("download", "").lower() == "true"
         ):
             return response
         try:
-            active = runs_code(_text(response))
+            if path.endswith(TABLE_SUFFIXES):
+                active = table_runs_code(_text(response, MAX_TABLE_BYTES))
+            else:
+                active = runs_code(_text(response))
         except Exception:  # noqa: BLE001 - unreadable: closed
-            logger.exception("diagram could not be checked")
+            logger.exception("file could not be checked")
             active = True
         if not active:
             return response
-        logger.warning("diagram with program code withheld")
+        logger.warning("file with program code withheld")
         return JsonResponse(
             {
                 "success": False,
-                "error": "This diagram contains program code and is not shown. "
+                "error": "This file contains program code and is not shown. "
                 "Your file is unchanged; you can download it.",
             }
         )

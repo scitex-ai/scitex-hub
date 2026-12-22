@@ -10,6 +10,7 @@
  * - Data state management
  */
 
+import { cellValue, csvCell } from "./_cell-value";
 import { Dataset, DataRow, TABLE_CONSTANTS } from './types';
 
 export class TableData {
@@ -182,9 +183,7 @@ export class TableData {
                 const row: DataRow = {};
                 headers.forEach((header, index) => {
                     const value = values[index]?.trim() || '';
-                    // Try to parse as number
-                    const numValue = parseFloat(value);
-                    row[header] = isNaN(numValue) || value === '' ? value : numValue;
+                    row[header] = cellValue(value);
                 });
                 dataRows.push(row);
             }
@@ -385,19 +384,14 @@ export class TableData {
         const lines: string[] = [];
 
         // Header row
-        lines.push(this.currentData.columns.join(','));
+        lines.push(this.currentData.columns.map(csvCell).join(','));
 
         // Data rows
         this.currentData.rows.forEach(row => {
             const values = this.currentData!.columns.map(col => {
                 const value = row[col];
                 if (value === undefined || value === null) return '';
-                const strValue = String(value);
-                // Quote if contains comma, newline, or quotes
-                if (strValue.includes(',') || strValue.includes('\n') || strValue.includes('"')) {
-                    return `"${strValue.replace(/"/g, '""')}"`;
-                }
-                return strValue;
+                return csvCell(value);
             });
             lines.push(values.join(','));
         });

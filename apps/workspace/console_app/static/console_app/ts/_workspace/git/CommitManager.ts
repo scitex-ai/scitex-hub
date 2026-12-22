@@ -3,6 +3,7 @@
  * Handles git commit modal and operations
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { EditorConfig } from "../core/types";
 import type { GitOperations } from "./GitOperations";
 import type { GitStatusManager } from "./GitStatusManager";
@@ -27,7 +28,7 @@ export class CommitManager {
       status.forEach((statusCode, path) => {
         const statusLabel = this.getStatusLabel(statusCode);
         const statusColor = this.getStatusColor(statusCode);
-        entries.push(`<div style="padding: 2px 0;"><span style="color: ${statusColor};">${statusLabel}</span> ${path}</div>`);
+        entries.push(`<div style="padding: 2px 0;"><span style="color: ${statusColor};">${statusLabel}</span> ${escapeHtml(path)}</div>`);
       });
       filesPreview = entries.join("");
     }

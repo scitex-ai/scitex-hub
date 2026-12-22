@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { escapeHtml } from "@/utils/escape-html";
 import { BinaryPlaceholder } from "@/components/media-viewer/_BinaryPlaceholder";
 import { ImageViewer } from "@/components/media-viewer/_ImageViewer";
+import { DataTableManager } from "@/components/data-table/DataTableManager";
 import { buildTreeHTML } from "@project_app/shared/file-tree";
 import { buildCodeTreeHTML } from "@console_app/_file-tree-builder";
 
@@ -53,6 +54,36 @@ describe("a page that shows a hostile file name", () => {
     const root = document.createElement("div");
     root.innerHTML = buildTreeHTML([folder], "u", "p") + buildCodeTreeHTML([folder], "u", "p");
     expect(brought(root)).toEqual([]);
+  });
+});
+
+describe("a table shown from a CSV file", () => {
+  function shown(csv: string): HTMLElement {
+    document.body.innerHTML = '<div id="t"></div>';
+    const table = new DataTableManager({ container: "#t", readOnly: true });
+    table.loadFromCSVContent(csv, "a.csv");
+    table.renderEditableDataTable();
+    return document.getElementById("t")!;
+  }
+
+  it("keeps markup in cells and headers as text", () => {
+    const root = shown("<img src=x onerror=f()>,b\n<img src=x onerror=f()>,<b y=1>z</b>\n");
+    expect(brought(root)).toEqual([]);
+  });
+
+  const CELLS = ["<0.001", "a & b", "2026-01-01", "3 mg", "007", "1.50", "0.00001", "1e-5", "-2.5", "123456789012345678901"];
+
+  it("shows every cell exactly as written", () => {
+    const root = shown(`${CELLS.map((_, i) => `c${i}`).join(",")}\n${CELLS.join(",")}\n`);
+    expect([...root.querySelectorAll("tbody td")].map((cell) => cell.textContent)).toEqual(CELLS);
+  });
+
+  it("gives back the same file", () => {
+    const csv = `${CELLS.map((_, i) => `c${i}`).join(",")},"Dose, mg"\n${CELLS.join(",")},"say ""a"""`;
+    document.body.innerHTML = '<div id="t"></div>';
+    const table = new DataTableManager({ container: "#t" });
+    table.loadFromCSVContent(csv, "a.csv");
+    expect(table.exportToCSV().trim()).toEqual(csv);
   });
 });
 
