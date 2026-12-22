@@ -9,14 +9,9 @@
         <title>
             {% block title %}{% page_title %}{% endblock %}
         </title>
-        <!-- Fonts -->
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-              rel="stylesheet" />
-        <!-- Font Awesome -->
-        <link rel="stylesheet"
-              href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-              crossorigin="visitor"
-              referrerpolicy="no-referrer" />
+        {# Fonts and icons: our own copies (static/vendor/*/README.md) #}
+        <link rel="stylesheet" href="{% static 'vendor/jetbrains-mono/jetbrains-mono.css' %}" />
+        <link rel="stylesheet" href="{% static 'vendor/font-awesome-6.0.0/css/all.min.css' %}" />
         <!-- Design tokens (CSS variables for theme consistency).
              variables.css, NOT colors.css: hub no longer ships its own
              colors.css -- it imports scitex-ui's primitives, and variables.css

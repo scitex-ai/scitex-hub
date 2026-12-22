@@ -57,23 +57,15 @@
   branch, so staging served PRODUCTION's alternate icon while its primary icon
   was the staging one. Do not reintroduce a second favicon declaration.
 -->
-<!-- Preconnect to external resources for faster loading -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" />
-<link rel="preconnect" href="https://cdn.jsdelivr.net" />
-<!-- Fonts (optional: the page reads without them, so a blocked font host
-     must not raise the "failed to load" banner) -->
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-      data-stx-resource-role="optional" />
-<!-- External CSS Libraries (icons: optional, as above) -->
+{# Fonts and icons are served from our own static files (static/vendor/*/README.md): #}
+{# a browser runs no script of the page while a stylesheet from outside hangs. #}
+{# Optional: the page reads without them, so a failure raises no banner. #}
 <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-    integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" {# pragma: allowlist secret #}
-    crossorigin="anonymous"
-    referrerpolicy="no-referrer"
-    data-stx-resource-role="optional" />
+      href="{% static 'vendor/jetbrains-mono/jetbrains-mono.css' %}"
+      data-stx-resource-role="optional" />
+<link rel="stylesheet"
+      href="{% static 'vendor/font-awesome-6.0.0/css/all.min.css' %}"
+      data-stx-resource-role="optional" />
     {# Bootstrap is served from our own static files (static/vendor/bootstrap/README.md): #}
     {# a phone that could not reach the CDN lost the layout and saw the error banner on every page. #}
     <link rel="stylesheet"
