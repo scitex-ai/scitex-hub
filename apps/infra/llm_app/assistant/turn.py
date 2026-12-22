@@ -252,7 +252,7 @@ async def assistant_events(
             if not calls:
                 text = message.get("content") or ""
                 unmet = gate.unmet(text)
-                if unmet and gate.may_refuse():
+                if unmet and gate.may_refuse(unmet):
                     # Not shown: the same model is asked once more (finish_gate).
                     await _check(ctx, entry, FINISH_GATE, "refused", unmet)
                     conversation += gate.continuation(text, unmet)
