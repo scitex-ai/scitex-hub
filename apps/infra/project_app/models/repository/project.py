@@ -425,6 +425,7 @@ class Project(
         # Remember the stored name so save() checks only a new or changed one:
         # a row created before the rule can still be saved for other edits.
         instance._stored_name = instance.__dict__.get("name")
+        instance._stored_visibility = instance.__dict__.get("visibility")
         return instance
 
     def save(self, *args, **kwargs):
@@ -444,9 +445,29 @@ class Project(
         # Home project is always private
         if self.is_home:
             self.visibility = "private"
+        if self._becomes_public():
+            from apps.infra.project_app.services.publish_check import (
+                check_before_public,
+            )
+
+            check_before_public(self)
         super().save(*args, **kwargs)
         if "name" in self.__dict__:
             self._stored_name = self.name
+        if "visibility" in self.__dict__:
+            self._stored_visibility = self.visibility
+
+    #: Set by a page after its owner said that the keys found are not real ones.
+    keys_are_not_real = False
+
+    def _becomes_public(self) -> bool:
+        """Whether this save opens files that only members could read before."""
+        return (
+            not self._state.adding
+            and not self.keys_are_not_real
+            and self.__dict__.get("visibility") == "public"
+            and getattr(self, "_stored_visibility", None) != "public"
+        )
 
     def delete(self, *args, **kwargs):
         if self.is_home:

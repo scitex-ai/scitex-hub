@@ -12304,6 +12304,29 @@ msgstr "この操作はもう確認待ちではないため、キャンセルし
 msgid "No operation was run in this reply (no tool was called). Ask again to run it."
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
 
+#: apps/infra/project_app/services/publish_check.py
+msgid "I have looked: what was found is not a real key (a test or an example). Make the project public."
+msgstr "確かめました。見つかったものは、本物のキーではありません（試し用や例です）。プロジェクトを公開します。"
+
+#: apps/infra/project_app/services/publish_check.py
+#, python-format
+msgid "%(kind)s in %(path)s, line %(line)s"
+msgstr "%(path)s の %(line)s 行目（%(kind)s）"
+
+#: apps/infra/project_app/services/publish_check.py
+#, python-format
+msgid "and %(n)s more"
+msgstr "ほか %(n)s か所"
+
+#: apps/infra/project_app/services/publish_check.py
+#, python-format
+msgid "Not made public: the project holds keys that everyone could read: %(places)s. Make a new key at the service, then remove the old one here, from earlier versions too."
+msgstr "公開していません。だれでも読めてしまうキーが、プロジェクトに入っています：%(places)s。まず、そのサービスで新しいキーを作ってください。そのあとで、ここにある古いキーを、前の版からも消してください。"
+
+#: apps/infra/project_app/services/publish_check.py
+msgid "Not made public: the project could not be checked for keys. Try again."
+msgstr "公開していません。キーが入っていないかを、確かめられませんでした。もう一度お試しください。"
+
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "Nothing was changed in this reply."
 msgstr "この返事では、何も変更していません。"

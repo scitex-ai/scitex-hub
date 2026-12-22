@@ -5,6 +5,7 @@ Handles project settings and configuration.
 
 import logging
 
+from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -153,12 +154,25 @@ def project_settings(request, username, slug):
             # Update visibility
             new_visibility = request.POST.get("visibility")
             if new_visibility in ["public", "private"]:
-                project.visibility = new_visibility
-                project.save()
-                messages.success(
-                    request,
-                    f"Repository visibility updated to {new_visibility}",
+                from apps.infra.project_app.services.publish_check import (
+                    KeysInProject,
                 )
+
+                project.visibility = new_visibility
+                project.keys_are_not_real = bool(request.POST.get("keys_are_not_real"))
+                try:
+                    project.save()
+                except ValidationError as refused:
+                    messages.error(request, " ".join(refused.messages))
+                    if isinstance(refused, KeysInProject):
+                        # The page then offers "these are not real keys".
+                        request.session["keys_found_in"] = project.pk
+                else:
+                    request.session.pop("keys_found_in", None)
+                    messages.success(
+                        request,
+                        f"Repository visibility updated to {new_visibility}",
+                    )
 
         elif action == "update_environment":
             _update_environment(request, project)

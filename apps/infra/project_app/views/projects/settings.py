@@ -6,6 +6,7 @@ Project Settings View
 Handle project settings management.
 """
 
+from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -34,8 +35,12 @@ def project_settings(request, username, slug):
         visibility = request.POST.get("visibility")
         if visibility in ["public", "private", "internal"]:
             project.visibility = visibility
-            project.save()
-            messages.success(request, "Project settings updated successfully")
+            try:
+                project.save()
+            except ValidationError as refused:
+                messages.error(request, " ".join(refused.messages))
+            else:
+                messages.success(request, "Project settings updated successfully")
             return redirect("project_app:settings", username=username, slug=slug)
 
     context = {"project": project}
