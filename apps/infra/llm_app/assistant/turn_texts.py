@@ -106,9 +106,9 @@ ACTION_RULES = (
 
 _EXPOSES = gettext_noop("“%(task)s” makes the result visible to others. Run it?")
 _OVERWRITES = gettext_noop("“%(task)s” deletes or overwrites data. Run it?")
-_REGRADES = gettext_noop(
-    "“%(task)s” changes a material's grade (public / internal / confidential). Run it?"
-)
+#: The grade names are the app's own (SERI: 公開・所内限り・機密); the
+#: question names none, so it can never contradict them.
+_REGRADES = gettext_noop("“%(task)s” changes a material's grade. Run it?")
 #: The confirm card's question of an operation, by its verb
 #: (``AssistantAction.verb``: an app operation's own, a container tool's
 #: confirmed word). Dev 2026-12-22: ``set-grade`` was configured to confirm

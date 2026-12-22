@@ -290,7 +290,7 @@ def test_a_grade_change_card_says_it_changes_the_materials_grade(compiled_catalo
 
     # Assert
     assert question == (
-        "「資料の区分を変える」で資料の扱い区分（公開・社内・機密）を変えます。"
+        "「資料の区分を変える」で資料の扱い区分を変えます。"
         "実行しますか？"
     )
 
