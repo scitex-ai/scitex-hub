@@ -83,8 +83,14 @@ _STEP_LINE = re.compile(
 #: v4…）」, no tool called, no v4). Not a question (…ましたか).
 _EDIT_CLAIM = re.compile(
     r"(?:直し|外し|並べ替え|並び替え|入れ替え|差し替え|置き換え|書き換え|書き加え"
-    r"|追加し|修正し|短くし|長くし|移し|移動し|変え|消し|加え|反映し|登録し|設定し"
-    r"|取り込み|仕上げ|整え|挿入し|適用し)ました(?!か)"
+    r"|追加し|修正し|短くし|長くし|移し|移動し|変え|変更し|消し|削除し|加え|反映し"
+    r"|登録し|設定し|取り込み|仕上げ|整え|挿入し|適用し|更新し|保存し)"
+    r"(?:て(?:おき|い|あり)?)?ました(?!か)"
+    # 「並べ替えができました」「修正は完了しています」「差し替え済みです」
+    r"|(?:並べ替え|並び替え|入れ替え|差し替え|置き換え|書き換え|書き直し|手直し|修正"
+    r"|編集|変更|削除|追加|移動|更新|作成|保存|反映|登録|設定|挿入|適用|取り込み)"
+    r"(?:作業)?[がはをも]?(?:でき|終え|終わり|完了し|完成し|済ませ|済み|行い|いたし|致し)"
+    r"(?:ました|です|ています|てあります)(?!か)"
 )
 #: "I wrote it": usually the reply itself holds what was written, so it counts
 #: only in a short reply.
@@ -92,6 +98,36 @@ _WRITE_CLAIM = re.compile(r"(?:作り|まとめ|書き|描き|生成し)まし�
 _SHORT_REPLY = 200
 #: A saved version, which only a tool can make.
 _NEW_VERSION = re.compile(r"新しい版|(?<![A-Za-z0-9])v\d+|\bnew version\b", re.IGNORECASE)
+
+
+#: A version said to be the new one, with its number. Checked by itself: a list
+#: of verbs always misses one (dev, 2026-12-23: 「並べ替えができました（新しい版は
+#: v15…）」 reached the reader; the newest was v14).
+_NAMED_VERSION = re.compile(
+    # Not 「新しい版（v15）はできていません」: that is honest.
+    r"(?:新しい|最新の)(?:版|バージョン)[^。\n]{0,10}?(?<![A-Za-z0-9])v[ ]?(\d+)(?!\d)"
+    r"(?![^。\n]{0,14}(?:ません|ない|なかった))"
+    r"|(?<![A-Za-z0-9])v[ ]?(\d+)[ ]?(?:に|へ|として)[^。\n]{0,8}?ました(?!か)"
+    r"|\bnew version\b[^.\n]{0,12}?\bv[ ]?(\d+)",
+    re.IGNORECASE,
+)
+#: The step-log name of a reply that names a version no step of it returned.
+UNKNOWN_VERSION = "unknown_version"
+
+
+def new_versions(text: str) -> set[int]:
+    """The numbers of the versions *text* calls new."""
+    return {
+        int(number)
+        for match in _NAMED_VERSION.finditer(text or "")
+        for number in match.groups()
+        if number
+    }
+
+
+def versions_in(text: str) -> set[int]:
+    """The version numbers written in a text the model was given (``v14``)."""
+    return {int(n) for n in re.findall(r"(?<![A-Za-z0-9])v[ ]?(\d{1,6})\b", text or "")}
 
 
 def without_step_lines(text: str) -> str:
@@ -181,6 +217,15 @@ def nothing_changed_line(language: str | None) -> str:
 
     with translation.override(language or translation.get_language()):
         return _("Nothing was changed in this reply.")
+
+
+def unknown_version_line(language: str | None) -> str:
+    """Shown over a reply that names a version its steps did not return."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        return _("The version named here is not in the results of this reply.")
 
 
 def empty_reply_line(language: str | None, *, changed: bool) -> str:
