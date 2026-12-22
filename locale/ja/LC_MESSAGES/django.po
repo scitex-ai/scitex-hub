@@ -11979,8 +11979,8 @@ msgstr "実行する：%(task)s"
 
 #: apps/infra/llm_app/assistant/turn_texts.py
 #, python-format
-msgid "“%(task)s” changes a material's grade (public / internal / confidential). Run it?"
-msgstr "「%(task)s」で資料の扱い区分（公開・社内・機密）を変えます。実行しますか？"
+msgid "“%(task)s” changes a material's grade. Run it?"
+msgstr "「%(task)s」で資料の扱い区分を変えます。実行しますか？"
 
 #: apps/infra/llm_app/assistant/turn_texts.py
 #, python-format
