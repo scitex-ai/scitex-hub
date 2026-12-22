@@ -228,10 +228,16 @@ def _ranked(groups: dict[str, list[int]], total: int) -> list[dict]:
 @_never_breaks_the_turn
 def turn_meter(entry, context: dict, messages, actions, *, available: int):
     """The meter of one pane turn (sync: the page's skill is read from disk)."""
-    from .app_prompt import app_skill_text
+    from .app_prompt import skill_text
+    from .skill_budget import small_budget
+    from .skill_reader import reader_namespaces
 
     # The text the system prompt was built with (chat_managed._chat_messages).
-    skill = app_skill_text(context, can_act=bool(actions))
+    skill = skill_text(
+        context,
+        namespaces=reader_namespaces(actions),
+        compact=small_budget(entry),
+    )
     return ContextMeter(entry, messages, actions, available=available, skill=skill)
 
 

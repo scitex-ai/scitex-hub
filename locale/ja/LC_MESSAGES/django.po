@@ -12745,6 +12745,32 @@ msgid ""
 msgstr ""
 "プロジェクトの .scitex/agent/tools.yaml（container: version）で変更できます。"
 
+#: templates/global_base_partials/global_header.html
+#: templates/keeper/not_connected.html
+msgid "Keeper approvals"
+msgstr "キーパー承認"
+
+#: templates/keeper/not_connected.html
+msgid "Keeper not connected."
+msgstr "キーパーに接続されていません。"
+
+#: templates/keeper/not_connected.html
+msgid ""
+"This site has no way to reach the keeper yet, so no request can be listed, "
+"approved or refused here."
+msgstr ""
+"このサイトはまだキーパーに接続できないため、ここでは申請の一覧表示・承認・拒否が"
+"できません。"
+
+#: templates/keeper/not_connected.html
+msgid ""
+"Set SCITEX_SECURITY_KEEPER_REVIEW_RELAY for the web service (for example: ssh "
+"-T scitex-keeper-review) after the review account exists on the keeper host."
+msgstr ""
+"キーパーのホストに審査用アカウントを作成した後、Web サービスに "
+"SCITEX_SECURITY_KEEPER_REVIEW_RELAY を設定してください（例: ssh -T "
+"scitex-keeper-review）。"
+
 #: apps/workspace/my_projects_app/i18n_strings.py
 msgid "User dashboard: profile, projects, and current project workspace."
 msgstr "ユーザーのダッシュボード：プロフィール、プロジェクト、現在のプロジェクトの作業環境。"

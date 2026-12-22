@@ -36,6 +36,7 @@ from config.pwa import serve_root_static
 from config.urls_helpers import RESERVED_PATHS, dev_module_view  # noqa: F401
 from config.urls_mounts import (  # noqa: E402
     _figrecipe_old_direct_patterns,
+    _keeper_patterns,
     _live_paper_patterns,
     _scholar_old_direct_patterns,
     _sdk_creator_patterns,
@@ -177,6 +178,12 @@ urlpatterns = [
     # --- Staff: grouped error store (apps/infra/errors_app). 404 for anyone
     # without is_staff + the errors_app permission. ---
     path("staff/errors/", include(("apps.infra.errors_app.urls", "errors_app"))),
+    # --- Keeper console (scitex-security): the operator approves fleet secret
+    # grants. Sign-in required; the views refuse anyone but an active superuser.
+    path(
+        "security/keeper/",
+        include((_keeper_patterns(), "scitex_security_keeper")),
+    ),
     # --- AI Setup (AI agent configuration hub) ---
     path("ai-setup/", include("apps.infra.accounts_app.urls_ai_setup")),
     # --- Auth ---

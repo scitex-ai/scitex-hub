@@ -171,6 +171,14 @@
                 <i aria-hidden="true" class="fas fa-cog"></i>
                 <span>{% trans "Settings" %}</span>
             </a>
+            {# Keeper approvals (scitex-security): superusers only, and only #}
+            {# when the console is mounted (`url ... as` is empty otherwise). #}
+            {% if user.is_superuser %}{% url 'scitex_security_keeper:review' as keeper_review_url %}{% if keeper_review_url %}
+                <a href="{{ keeper_review_url }}" class="mobile-menu-item mobile-menu-item--indent" data-keeper-review-link>
+                    <i aria-hidden="true" class="fas fa-key"></i>
+                    <span>{% trans "Keeper approvals" %}</span>
+                </a>
+            {% endif %}{% endif %}
             <a href="/auth/logout/" class="mobile-menu-item mobile-menu-item--indent">
                 <i aria-hidden="true" class="fas fa-sign-out-alt"></i>
                 <span>{% trans "Sign Out" %}</span>

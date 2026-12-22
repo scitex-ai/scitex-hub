@@ -81,6 +81,14 @@ services:
       # no key = OIDC off. See docs/ops/oidc-signing-key.md.
       - ${SCITEX_HUB_OIDC_RSA_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-oidc-rsa-key:ro
 
+      # SSH to the secret keeper for /security/keeper/ (review only: the key is
+      # forced to `secret relay-review` there, and approving still needs the
+      # operator's authenticator code). Default /dev/null = keeper not
+      # connected. See docs/ops/keeper-review.md.
+      - ${SCITEX_HUB_KEEPER_REVIEW_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-keeper-review-key:ro
+      - ${SCITEX_HUB_KEEPER_REVIEW_SSH_CONFIG_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-keeper-review-ssh-config:ro
+      - ${SCITEX_HUB_KEEPER_REVIEW_KNOWN_HOSTS_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-keeper-review-known-hosts:ro
+
       # Docker socket REMOVED 2026-08-25 (security).
       # It was mounted for the server-status page's container list. But this
       # container is internet-facing and runs as root: holding the socket makes
