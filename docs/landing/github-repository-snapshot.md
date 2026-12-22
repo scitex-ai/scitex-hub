@@ -1,7 +1,9 @@
 # Landing GitHub counts
 
 Cards list the fixed public SciTeX platform, app and foundation repositories in
-`services/landing_github.py`. The initial local snapshot renders immediately, then
+`services/landing_github.py`. The initial HTML uses the newer of the checked-in snapshot and the last complete
+verified cache result. The page sends its timestamp to the browser to reject older
+updates. Then
 `public_app/js/landing-github-counts.js` requests the anonymous GET-only endpoint
 `/api/landing/github-counts/` on page load and every 60 seconds while visible.
 Visibility restoration triggers a refresh too. Load the script as a module through
@@ -41,7 +43,10 @@ python -m apps.infra.public_app.services.refresh_landing_github
 
 The manual refresher retains its fixed public-repository allowlist, bounded requests,
 atomic snapshot replacement and honest unavailable/error status. Review the diff
-before committing; no scheduler, service or automatic source-file writes are added.
+before committing. Celery Beat dispatches `refresh-landing-github-counts` every
+minute, including when no one has the page open. It shares the five-minute lease
+with the endpoint and only runs with Redis. The worker never writes source files.
+The schedule requires the updated Beat and worker code to be deployed together.
 Repository descriptions remain escaped GitHub metadata; each project has its own
 license. The private presentation used to choose ecosystem layers is not published.
 

@@ -15,6 +15,7 @@ import json
 import logging
 import re
 import time
+from threading import Event
 from typing import Any, Callable, Iterator
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -255,6 +256,7 @@ def complete(
     max_tokens: int = 2048,
     temperature: float = 0.3,
     on_wait: Callable[[float], None] | None = None,
+    stop: Event | None = None,
 ) -> dict[str, Any]:
     """One non-streamed completion; returns the assistant message.
 
@@ -263,7 +265,8 @@ def complete(
     retry-after when given, else an exponential backoff, with the reply
     budget shrunk to fit the limit when that helps. ``on_wait(seconds)`` is
     told before each wait, so the pane can say so. A malformed tool call is
-    asked for once more, with ``MALFORMED_CALL_NOTE``.
+    asked for once more, with ``MALFORMED_CALL_NOTE``. Setting ``stop`` ends a wait
+    and sends nothing more.
     """
     payload: dict[str, Any] = {
         "messages": messages,
@@ -273,9 +276,12 @@ def complete(
     if tools:
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
+    stop = stop or Event()
     waited = 0.0
     asked_again = False
     for attempt in range(RATE_LIMIT_ATTEMPTS):
+        if stop.is_set():
+            raise TransportError(category="cancelled")
         last = attempt == RATE_LIMIT_ATTEMPTS - 1
         try:
             body = _post(entry, payload)
@@ -291,7 +297,8 @@ def complete(
             waited += retry
             if on_wait is not None:
                 on_wait(retry)
-            time.sleep(retry)
+            if stop.wait(retry):
+                raise TransportError(category="cancelled") from None
     try:
         message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
@@ -311,13 +318,15 @@ def stream(
     *,
     max_tokens: int = 2048,
     temperature: float = 0.7,
+    stop: Event | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Stream text events: ``chunk`` ..., then ``done`` (or one ``error``).
 
     A provider that counts the request adds ``usage`` before ``done``.
 
     A per-minute limit before the first chunk is waited out as in
-    ``complete``; each wait is a ``waiting`` event (``seconds``) first.
+    ``complete``; each wait is a ``waiting`` event (``seconds``) first. Setting
+    ``stop`` ends a wait and sends nothing more.
     """
     payload = {
         "messages": messages,
@@ -325,8 +334,11 @@ def stream(
         "temperature": temperature,
         "stream": True,
     }
+    stop = stop or Event()
     waited = 0.0
     for attempt in range(RATE_LIMIT_ATTEMPTS):
+        if stop.is_set():
+            return
         try:
             response = _open(_request(entry, payload, accept="text/event-stream"))
             break
@@ -343,7 +355,8 @@ def stream(
                 return
             waited += retry
             yield {"type": "waiting", "seconds": retry}
-            time.sleep(retry)
+            if stop.wait(retry):
+                return
         except (URLError, OSError):
             yield {"type": "error", "category": "unavailable"}
             return

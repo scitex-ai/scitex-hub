@@ -5,6 +5,7 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.llm_app.assistant.context_usage import clean_context_usage
@@ -177,8 +178,10 @@ def api_session_add_message(request, session_id):
 
 
 # --- Public shared session endpoints (no auth required) ---
+# Link access is revocable: a cache must ask again, never show an unshared chat.
 
 
+@never_cache
 @require_http_methods(["GET"])
 def api_shared_session(request, token):
     """Public read-only API for a shared chat session."""
@@ -201,6 +204,7 @@ def api_shared_session(request, token):
     )
 
 
+@never_cache
 @require_http_methods(["GET"])
 def shared_session_page(request, token):
     """Public read-only HTML page for a shared chat session."""

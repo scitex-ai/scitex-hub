@@ -349,6 +349,24 @@ Recommended actions:
 
 
 @shared_task(
+    name="apps.infra.public_app.tasks.refresh_landing_github_counts",
+    ignore_result=True,
+    soft_time_limit=20,
+    time_limit=25,
+)
+def refresh_landing_github_counts():
+    """Share the endpoint's five-minute lease even when no visitors are online."""
+    from ..services.landing_github_live import cached_counts, counts_cache
+
+    backend = counts_cache(shared=True)
+    if backend is None:
+        return
+    result = cached_counts(backend)
+    if result["status"] != "fresh":
+        logger.warning("GitHub landing counts using %s fallback", result["status"])
+
+
+@shared_task(
     name="apps.infra.public_app.tasks.warm_public_status_cache",
     ignore_result=True,
     soft_time_limit=60,
