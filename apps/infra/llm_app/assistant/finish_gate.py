@@ -19,8 +19,8 @@ shown, :meth:`FinishGate.unmet` checks:
   this turn (its result's ``warnings``, by stable code) and no later figure at
   the same path is free of it. Asked for once: a chart may be meant that way.
   If it stays, a line under the reply says what it is;
-* :data:`CHINESE_IN_REPLY` - the user wrote Japanese and the reply holds
-  Chinese characters (dev, 2026-12-22: 「…は这样です：」) that are neither in
+* :data:`FOREIGN_IN_REPLY` - the user wrote Japanese and the reply holds
+  Chinese or Korean characters (dev, 2026-12-22: 「…は这样です：」) that are neither in
   the conversation nor in a tool's result, where they would be a name or a
   quotation. Asked for once; after that the reply is shown as it is.
 
@@ -43,9 +43,9 @@ from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
 from .reply_check import (
-    CHINESE_IN_REPLY,
+    FOREIGN_IN_REPLY,
     NO_TOOL_CLAIM,
-    chinese_only,
+    not_japanese,
     claims_done,
     is_japanese,
     no_tool_called_line,
@@ -183,8 +183,8 @@ class FinishGate:
         request = request_text(messages)
         self.figure_request = asks_for_figure(request)
         self.japanese = is_japanese(request)
-        #: Chinese characters the reply may repeat: they were given to it.
-        self.given = set(chinese_only(json.dumps(messages, ensure_ascii=False)))
+        #: Chinese and Korean characters the reply may repeat: they were given to it.
+        self.given = set(not_japanese(json.dumps(messages, ensure_ascii=False)))
         self.rewrite_asked = False
         self.figure_tools = [a.name for a in actions if a.package in FIGURE_GROUPS]
         self.called = called
@@ -204,7 +204,7 @@ class FinishGate:
             self.called = True
         if self.japanese and result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
-            self.given.update(chinese_only(data))
+            self.given.update(not_japanese(data))
         if action is None or status != "ok":
             return
         if action.package in FIGURE_GROUPS and _wrote_figure_file(result):
@@ -245,12 +245,12 @@ class FinishGate:
             failed.append(LINT_FINDINGS)
         if self.warnings:
             failed.append(FIGURE_WARNINGS)
-        if self.japanese and not self.rewrite_asked and self._chinese(text):
-            failed.append(CHINESE_IN_REPLY)
+        if self.japanese and not self.rewrite_asked and self._foreign(text):
+            failed.append(FOREIGN_IN_REPLY)
         return failed
 
-    def _chinese(self, text: str) -> list[str]:
-        return [c for c in chinese_only(text) if c not in self.given]
+    def _foreign(self, text: str) -> list[str]:
+        return [c for c in not_japanese(text) if c not in self.given]
 
     def may_refuse(self, unmet: list[str]) -> bool:
         if self.warnings_asked and set(unmet) == {FIGURE_WARNINGS}:
@@ -291,18 +291,18 @@ class FinishGate:
                 "to be so, keep it and tell the user"
             )
         remedy = "Fix it with the tools, or say plainly what you could not do."
-        if CHINESE_IN_REPLY in unmet:
+        if FOREIGN_IN_REPLY in unmet:
             self.rewrite_asked = True
-            characters = "".join(self._chinese(text))
+            characters = "".join(self._foreign(text))
             reasons.append(
-                "the user wrote in Japanese and your reply holds Chinese "
+                "the user wrote in Japanese and your reply holds "
                 f"characters that Japanese does not use ({characters})"
             )
             rewrite = (
                 "Write the whole reply again in natural Japanese, with the same "
                 "facts, numbers and links."
             )
-            only = unmet == [CHINESE_IN_REPLY]
+            only = unmet == [FOREIGN_IN_REPLY]
             remedy = f"{rewrite} Call no tool." if only else f"{remedy} {rewrite}"
         return [
             {"role": "assistant", "content": text},

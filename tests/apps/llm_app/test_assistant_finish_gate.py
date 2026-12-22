@@ -21,7 +21,7 @@ from apps.infra.llm_app.assistant.finish_gate import (
     FinishGate,
     asks_for_figure,
 )
-from apps.infra.llm_app.assistant.reply_check import chinese_only
+from apps.infra.llm_app.assistant.reply_check import not_japanese
 from apps.infra.llm_app.models import AssistantStep
 from tests.apps.llm_app.scitex_way_workspace import (
     FIGURE,
@@ -400,17 +400,19 @@ def test_characters_from_a_tool_result_may_be_repeated():
     ("text", "found"),
     [
         ("就业地別と图だけ", ["业", "图"]),
+        ("データを探し始める까요？", ["까", "요"]),
+        ("ㅋㅋと書かれていました", ["ㅋ"]),
         ("髙橋さんと山﨑さんの図は別紙です", []),
         ("直方体の辺々を比較した", []),
         ("", []),
     ],
 )
-def test_chinese_only_characters(text, found):
+def test_not_japanese_characters(text, found):
     # Arrange
     reply = text
 
     # Act
-    characters = chinese_only(reply)
+    characters = not_japanese(reply)
 
     # Assert
     assert characters == found
