@@ -26,6 +26,7 @@ import json
 import logging
 from pathlib import Path
 
+from apps.text_decoding import decode_text
 from apps.infra.project_app.services.grades import DEFAULT_GRADE, check
 
 logger = logging.getLogger(__name__)
@@ -123,11 +124,12 @@ def _public_data(root: Path, clearance: str = DEFAULT_GRADE) -> str:
         lines = [f"公開データ「{title}」:"]
         for csv_path in sorted(entry.glob("*.csv"))[:2]:
             try:
-                text = csv_path.read_text(encoding="utf-8-sig", errors="replace")
+                text, encoding = decode_text(csv_path.read_bytes())
             except OSError:
                 continue
+            unread = "" if encoding else "。文字コードが不明で、読めない文字があります"
             lines.append(
-                f"{csv_path.name} の内容（そのまま）:\n{text[:MAX_CSV_CHARS].strip()}"
+                f"{csv_path.name} の内容（そのまま{unread}）:\n{text[:MAX_CSV_CHARS].strip()}"
             )
         parts.append("\n".join(lines))
     return "\n\n".join(parts) or "公開データ: まだありません。"

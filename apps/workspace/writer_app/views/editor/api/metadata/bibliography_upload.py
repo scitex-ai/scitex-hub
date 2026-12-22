@@ -9,6 +9,7 @@ import logging
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from apps.text_decoding import decode_text
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_writer_workspace_path,
 )
@@ -171,7 +172,7 @@ def _merge_bibliography(bib_dir):
         entries = set()
         merged_content = []
         for bib_file in bib_files:
-            content = bib_file.read_text(encoding="utf-8", errors="replace")
+            content, _encoding = decode_text(bib_file.read_bytes())
             merged_content.append(content)
             # Rough count of entries
             entries.update(

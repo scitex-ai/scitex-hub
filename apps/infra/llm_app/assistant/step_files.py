@@ -66,7 +66,10 @@ def in_project(path: str, root: Path, container_dirs: list[str]) -> str:
     project (*root* on this host; *container_dirs* as the container sees
     it), else ``""``."""
     rel = project_relative(path, container_dirs)
-    return rel if rel and (Path(root) / rel).is_file() else ""
+    try:
+        return rel if rel and (Path(root) / rel).is_file() else ""
+    except OSError:  # e.g. a text too long for a file name
+        return ""
 
 
 def annotate(result, root: Path | None, container_dirs: list[str]) -> None:

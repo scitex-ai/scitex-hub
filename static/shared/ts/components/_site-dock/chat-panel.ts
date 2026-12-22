@@ -161,7 +161,8 @@ export function initChatPanel(
   const activeProject = () =>
     fullProjectName(
       new URLSearchParams(window.location.search).get("project"),
-      document.body.dataset,
+      // An app's own document says nothing about its project; the dock does.
+      { ...document.getElementById("site-dock")?.dataset, ...document.body.dataset },
     );
 
   /** True when the kept frame no longer shows Chat for the page under it. */

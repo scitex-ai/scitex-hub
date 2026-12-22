@@ -28,12 +28,11 @@ export class TabManager {
     this.onClose = config.onClose;
   }
 
-  /** Open a file, replacing the current one. */
+  /** Name the file now open, replacing the current one. The caller draws it. */
   openTab(info: TabInfo): void {
     this.currentFile = info;
     this.render();
     this.saveState();
-    this.onSwitch(info.path);
   }
 
   /** Close the current file and show empty state. */

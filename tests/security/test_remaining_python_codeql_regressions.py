@@ -92,7 +92,7 @@ def test_dev_file_failure_is_generic_and_logged(monkeypatch):
         def stat(self):
             return SimpleNamespace(st_size=1)
 
-        def read_text(self, **kwargs):
+        def read_bytes(self):
             raise OSError("/srv/private/credential.txt")
 
     monkeypatch.setattr(dev_project_files, "_get_project_dir", lambda *args: Path("/p"))
