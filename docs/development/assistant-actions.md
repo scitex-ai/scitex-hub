@@ -266,7 +266,7 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 Hosted MCP serves the Hub dock (`hub.*`) beside the apps; the pane offers it
 too, on every page: `assistant/hub_operations.py`. Which operations is
 `SCITEX_HUB_ASSISTANT_HUB_OPERATIONS` (operation-id patterns, comma-separated;
-default `hub.projects.*,hub.files.*`, so `hub.projects.validate`, the project
+default `hub.projects.*,hub.files.*,hub.web-sources.*`, so `hub.projects.validate`, the project
 check, is reachable). The dock's tokens, passwords, users and spend caps are
 never offered unless listed. Each call runs the dock's REST view as the user;
 deletes and the dock's `update` (it replaces a file's content or a project's
