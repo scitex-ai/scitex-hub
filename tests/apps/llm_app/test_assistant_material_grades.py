@@ -34,11 +34,11 @@ def _graded_project(base, username):
     return user, root
 
 
-def _turn(default_destination, username, root_user):
-    """One turn in which the model names the confidential file; the tool's reply."""
+def _turn(default_destination, username, root_user, named=SECRET):
+    """One turn in which the model names the file *named*; the tool's reply."""
     user, _root = root_user
     replies = [
-        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": SECRET})]},
+        {"content": None, "tool_calls": [_call("c1", GENERATE, {"title": named})]},
         {"content": "Done."},
     ]
     with _Provider(replies) as provider:
