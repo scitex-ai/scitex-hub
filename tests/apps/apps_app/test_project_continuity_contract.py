@@ -56,7 +56,7 @@ def test_host_shell_exposes_project_and_app_version_metadata_once():
     # Act
     counts = (
         shell.count(
-            'data-active-project-key="{{ current_project.owner.username }}/{{ current_project.slug }}"'
+            'data-active-project-key="{{ page_project.owner.username }}/{{ page_project.slug }}"'
         ),
         shell.count('data-active-app-version="{{ active_module.version }}"'),
         head.count("{% hub_project_provider_meta %}"),
