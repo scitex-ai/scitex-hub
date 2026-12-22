@@ -11967,6 +11967,34 @@ msgid "Attached images are counted at a typical size."
 msgstr "添付画像は標準的な大きさとして数えています。"
 
 #: templates/chat/partials/context_usage.html
+msgid "The AI no longer sees the {count} oldest messages of this conversation: they do not fit any more. For a new topic, start a new conversation."
+msgstr "この会話の古いメッセージ {count} 件は、長さの上限を超えたため、AI には届いていません。別の話題なら、新しい会話を始めてください。"
+
+#: templates/chat/partials/context_usage.html
+msgid "What the AI was given, in this order"
+msgstr "AI に渡した内容（渡した順）"
+
+#: templates/chat/partials/context_usage.html
+msgid "Earlier question"
+msgstr "前の質問"
+
+#: templates/chat/partials/context_usage.html
+msgid "Earlier answer"
+msgstr "前の回答"
+
+#: templates/chat/partials/context_usage.html
+msgid "Note to the AI"
+msgstr "AI への注意書き"
+
+#: templates/chat/partials/context_usage.html
+msgid "Your message"
+msgstr "今回のメッセージ"
+
+#: templates/chat/partials/context_usage.html
+msgid "{count} more characters were sent and are not shown here."
+msgstr "このほかに {count} 文字を渡しました（ここには表示していません）。"
+
+#: templates/chat/partials/context_usage.html
 msgid "{offered} of {available} tools sent"
 msgstr "{available} 個中 {offered} 個のツールを送信"
 

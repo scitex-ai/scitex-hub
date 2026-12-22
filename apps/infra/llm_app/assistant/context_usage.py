@@ -17,6 +17,8 @@ one turn where they are assembled (turn.py, turn_rounds.py) and gives the
 * ``parts`` are always estimates; they are scaled so they add up to ``used``.
 * ``window`` is the destination's ``context_window()``, and absent when that is
   not configured: a limit is never guessed.
+* ``history_left_out`` (only when not 0): the oldest turns of the conversation
+  that did not fit this model's history budget, so it did not see them.
 * Of a turn's requests the largest is reported: the closing one carries no
   tool definitions and would hide what the turn really needed.
 
@@ -139,6 +141,8 @@ class ContextMeter:
         self._skill = skill
         self._peak = 0
         self._sent: dict = {}
+        #: Older turns that did not fit (set by :func:`turn_meter`).
+        self.history_left_out = 0
 
     @_never_breaks_the_turn
     def started(self, conversation: list[dict], *, tools: bool) -> dict | None:
@@ -209,6 +213,8 @@ class ContextMeter:
         window = self.entry.context_window()
         if window > 0:
             event["window"] = window
+        if self.history_left_out:
+            event["history_left_out"] = self.history_left_out
         return event
 
 
@@ -227,7 +233,9 @@ def _ranked(groups: dict[str, list[int]], total: int) -> list[dict]:
 
 
 @_never_breaks_the_turn
-def turn_meter(entry, context: dict, messages, actions, *, available: int):
+def turn_meter(
+    entry, context: dict, messages, actions, *, available: int, history_left_out: int = 0
+):
     """The meter of one pane turn (sync: the page's skill is read from disk)."""
     from .app_prompt import skill_text
     from .skill_budget import small_budget
@@ -239,7 +247,9 @@ def turn_meter(entry, context: dict, messages, actions, *, available: int):
         namespaces=reader_namespaces(actions),
         compact=small_budget(entry),
     )
-    return ContextMeter(entry, messages, actions, available=available, skill=skill)
+    meter = ContextMeter(entry, messages, actions, available=available, skill=skill)
+    meter.history_left_out = history_left_out
+    return meter
 
 
 def _count(value) -> int:
@@ -276,6 +286,8 @@ def clean_context_usage(value) -> dict:
         }
         if "window" in value:
             usage["window"] = _count(value["window"])
+        if value.get("history_left_out"):
+            usage["history_left_out"] = _count(value["history_left_out"])
     except (KeyError, TypeError, ValueError):
         return {}
     return usage
