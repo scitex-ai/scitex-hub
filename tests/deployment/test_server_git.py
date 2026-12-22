@@ -7,6 +7,7 @@ plain git does start the marker program, so the check cannot pass by accident.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -288,6 +289,13 @@ READING = [
 
 
 
+def _without_now(text):
+    """``blame`` dates uncommitted lines with the current second; two runs may differ in it."""
+    return re.sub(
+        r"(Not Committed Yet\n.*\n(?:author|committer)-time) \d+", r"\1 NOW", text
+    )
+
+
 @pytest.mark.parametrize("folder", [".", "folder"])
 @pytest.mark.parametrize("command", READING, ids=" ".join)
 def test_ordinary_commands_answer_as_before(command, folder, project, run):
@@ -310,9 +318,9 @@ def test_ordinary_commands_answer_as_before(command, folder, project, run):
     # Act
     ours = run(*command, cwd=project / folder)
     # Assert
-    assert (ours.returncode, ours.stdout, ours.stderr) == (
+    assert (ours.returncode, _without_now(ours.stdout), ours.stderr) == (
         plain.returncode,
-        plain.stdout,
+        _without_now(plain.stdout),
         plain.stderr,
     )
 
