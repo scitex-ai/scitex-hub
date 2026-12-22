@@ -17,7 +17,8 @@ export class CsvViewer implements Viewer {
     filePath: string,
     projectId: string,
   ): Promise<void> {
-    const apiUrl = getFileUrl(filePath, projectId, false);
+    // The bytes: the text address refuses a file that is not UTF-8.
+    const apiUrl = getFileUrl(filePath, projectId, true);
     const fileName = filePath.split("/").pop() || filePath;
 
     container.innerHTML = "";
