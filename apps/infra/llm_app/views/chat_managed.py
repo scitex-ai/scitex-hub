@@ -35,6 +35,7 @@ from apps.infra.llm_app.views.chat_prompt import (
     _build_system_prompt,
     _history_messages,
     _inject_project_root,
+    history_left_out,
     is_guide,
     request_context,
 )
@@ -50,6 +51,7 @@ async def _chat_messages(
     actions=(),
     unavailable=(),
     figures: str = "",
+    facts: dict | None = None,
 ) -> list[dict]:
     """System text, the prior turns, then the new message; the size is logged.
 
@@ -57,7 +59,8 @@ async def _chat_messages(
     assistant is (that destination) and ends with the app actions it may run,
     what it has for figures (``figures``, ``container_operations.
     figure_tools_note``), then the ones it may not run now and why
-    (``unavailable``).
+    (``unavailable``). *facts*, when given, is told how many older turns did
+    not fit (``history_left_out``).
     """
     from apps.infra.llm_app.page_context import log_system_text
 
@@ -111,14 +114,17 @@ async def _chat_messages(
     )
     if withheld:
         switched = [*switched, {"role": "system", "content": WITHHELD_NOTE}]
+    # Trimmed (oldest first) to the budget of the destination serving
+    # this turn: a smaller model trims, a larger one gets everything.
+    kept = _history_messages(
+        history,
+        budget_tokens=entry.history_budget() if entry is not None else None,
+    )
+    if facts is not None:
+        facts["history_left_out"] = history_left_out(history, kept)
     return [
         {"role": "system", "content": system_prompt},
-        # Trimmed (oldest first) to the budget of the destination serving
-        # this turn: a smaller model trims, a larger one gets everything.
-        *_history_messages(
-            history,
-            budget_tokens=entry.history_budget() if entry is not None else None,
-        ),
+        *kept,
         *switched,
         build_multimodal_user_msg(
             data.get("prompt", "").strip(), data.get("attachments", [])
@@ -234,6 +240,7 @@ async def _turn_events(request, data: dict, entry):
         if confirmed is not None and confirmed[0] not in actions:
             # The call the conversation now holds names a tool it defines.
             actions = [*actions, confirmed[0]]
+    facts: dict = {}
     messages = await _chat_messages(
         data,
         request.user,
@@ -242,10 +249,16 @@ async def _turn_events(request, data: dict, entry):
         actions=actions,
         unavailable=unavailable,
         figures=figures,
+        facts=facts,
     )
     # How much context the turn uses, shown in the pane.
     meter = await sync_to_async(turn_meter)(
-        entry, request_context(data), messages, actions, available=len(usable)
+        entry,
+        request_context(data),
+        messages,
+        actions,
+        available=len(usable),
+        history_left_out=facts.get("history_left_out", 0),
     )
     events = assistant_events(
         entry,

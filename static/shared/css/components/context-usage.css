@@ -147,3 +147,11 @@
   margin: 0.625rem 0 0;
   color: var(--text-secondary, inherit);
 }
+
+/* The oldest messages no longer reach the AI: said in the open. */
+.stx-context-left-out {
+  margin: 0 0 0.25rem;
+  color: var(--text-secondary, inherit);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}

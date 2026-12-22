@@ -429,3 +429,26 @@ describe("a reload", () => {
     expect(JSON.parse(bodies[0]).context_usage).toEqual(USAGE);
   });
 });
+
+describe("older messages that no longer fit", () => {
+  const line = (): HTMLElement => q("[data-context-left-out]");
+
+  beforeEach(() => {
+    document.body.innerHTML = TEMPLATE;
+  });
+
+  it("are said without opening the breakdown", () => {
+    showContextUsage({ ...USAGE, history_left_out: 14 });
+    expect([line().hidden, panel().hidden, /14 oldest messages/.test(line().textContent!)]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("are not mentioned when everything fits", () => {
+    showContextUsage({ ...USAGE, history_left_out: 14 });
+    showContextUsage(USAGE);
+    expect([line().hidden, line().textContent]).toEqual([true, ""]);
+  });
+});

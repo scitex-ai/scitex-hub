@@ -27,6 +27,8 @@ export interface ContextUsage {
   destination?: string;
   label?: string;
   images?: number;
+  /** Oldest messages of the conversation that did not fit; absent when none. */
+  history_left_out?: number;
   parts: Record<ContextPart, number>;
   tools: {
     offered: number;
@@ -129,6 +131,14 @@ function drawBreakdown(root: HTMLElement, usage: ContextUsage): void {
   root.querySelector<HTMLElement>("[data-context-packages]")!.hidden = !groups.length;
 }
 
+/** Always in sight, not only in the breakdown: the AI is not forgetful. */
+function drawLeftOut(root: HTMLElement, count: number): void {
+  const line = root.querySelector<HTMLElement>("[data-context-left-out]");
+  if (!line) return;
+  line.hidden = count === 0;
+  line.textContent = count ? fill(root.dataset.textLeftOut, { count: exact(count) }) : "";
+}
+
 function draw(): void {
   const root = document.querySelector<HTMLElement>("[data-ai-context]");
   if (!root) return;
@@ -162,6 +172,7 @@ function draw(): void {
   toggle.setAttribute("aria-label", fill(root.dataset.textLabel, { amount: total }));
   root.querySelector("[data-context-total]")!.textContent = total;
   drawBreakdown(root, usage);
+  drawLeftOut(root, usage.history_left_out ?? 0);
   root.querySelector("[data-context-note]")!.textContent = notes(root, usage, limit);
 }
 

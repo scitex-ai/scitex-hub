@@ -16,7 +16,9 @@ stream event); context-usage.ts fills in the numbers. Hidden until a turn ran.
      data-text-images="{% trans 'Attached images are counted at a typical size.' %}"
      data-text-tool-count="{% trans '{offered} of {available} tools sent' %}"
      data-text-other-packages="{% trans 'Other packages' %}"
+     data-text-left-out="{% trans 'The AI no longer sees the {count} oldest messages of this conversation: they do not fit any more. For a new topic, start a new conversation.' %}"
      hidden>
+    <p class="stx-context-left-out" data-context-left-out role="status" hidden></p>
     <button type="button"
             class="stx-context-meter"
             data-context-toggle
