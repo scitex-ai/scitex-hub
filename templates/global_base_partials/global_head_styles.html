@@ -21,6 +21,15 @@
         color: #8b949e
     }
 
+    /* global_head_meta.html sets data-theme before the first paint. */
+    html[data-theme="light"] #app-loading-screen {
+        background: #faf9f7
+    }
+
+    html[data-theme="light"] .stx-loading-content {
+        color: #57606a
+    }
+
     @keyframes stx-loading-spin {
         to {
             transform: rotate(360deg)

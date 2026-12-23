@@ -14,11 +14,6 @@ body.stx-embed {
   text-size-adjust: 100%;
 }
 
-/* The boot curtain is hardcoded dark; over a light page it read as a dark chat. */
-html[data-theme="light"] body.stx-embed #app-loading-screen {
-  background: var(--bg-primary, #faf9f7);
-}
-
 body.stx-embed #workspace-sidebar,
 body.stx-embed #mobile-top-bar,
 body.stx-embed .module-tab-bar {

@@ -9,6 +9,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+import pytest
+
 
 def _read(relpath: str) -> str:
     return (Path(settings.BASE_DIR) / relpath).read_text(encoding="utf-8")
@@ -268,6 +270,24 @@ def test_the_text_has_the_whole_width_above_the_buttons_beside_an_app():
 
 
 # EOF
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "templates/global_base_partials/global_head_styles.html",
+        "static/shared/css/components/loading-screen.css",
+    ],
+)
+def test_the_loading_screen_is_light_on_a_light_page(source):
+    # Arrange
+    styles = _read(source)
+    # Act
+    light = re.search(
+        r'html\[data-theme="light"\] #app-loading-screen \{\s*background: #faf9f7', styles
+    )
+    # Assert
+    assert light is not None
 
 
 def test_the_loading_screen_does_not_cover_a_page_without_scripts():
