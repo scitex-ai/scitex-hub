@@ -41,8 +41,8 @@ SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(
 # used: projects' files hold it (docs/development/assistant-actions.md, 3b).
 SCITEX_HUB_GRADE_LEVELS = _getenv_alias("SCITEX_HUB_GRADE_LEVELS", "") or ""
 SCITEX_HUB_GRADE_UNMARKED = _getenv_alias("SCITEX_HUB_GRADE_UNMARKED", "") or ""
-# The highest material grade that endpoint may receive ("" or a value
-# that is not a grade: the lowest only).
+# The highest material grade that endpoint may receive: a level's id or a
+# step from 1 to 8 ("" or anything else: the lowest only).
 SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE = _getenv_alias(
     "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", ""
 )

@@ -30,8 +30,9 @@ A turn goes to the entry the user chose, or to none (operator, 2026-12-22:
 entry (``assistant.serving``).
 
 ``clearance`` is the highest material grade the entry may receive
-(the id of a level, ``project_app.services.grades``: ``public`` < ``internal``
-< ``confidential`` unless the host names its own; the default destination's
+(a step from 1 to 8, or the id of a level, ``project_app.services.grades``:
+``public`` < ``internal`` < ``confidential`` unless the host names its own; a
+step between two levels counts as the lower one; the default destination's
 comes from ``SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE``). One that names none
 gets the lowest level only, and is logged once (operator, 2026-12-23, uid
 3730): a file without a mark is above it, so forgetting either lets nothing
@@ -270,7 +271,12 @@ _WARNED_NO_CLEARANCE: set = set()
 
 
 def _clearance(value, label: str) -> str:
-    """A destination's clearance: a grade name, the lowest when unset."""
+    """The id of a destination's clearance; the lowest level when unset.
+
+    *value* is a level's id, or a step from 1 to 8 (``5`` or ``"5"``): then the
+    highest level of this host that is not above it. Every host has a level at
+    step 1 (``use_levels`` insists), so a step never opens more than it says.
+    """
     if value in (None, ""):
         if label not in _WARNED_NO_CLEARANCE:
             _WARNED_NO_CLEARANCE.add(label)
@@ -280,8 +286,14 @@ def _clearance(value, label: str) -> str:
                 grades.lowest(),
             )
         return grades.lowest()
+    if isinstance(value, str) and re.fullmatch("[1-8]", value):
+        value = int(value)
+    if type(value) is int:  # not True
+        return grades.level_at(value)
     if value not in grades.ids():
-        raise ValueError(f"clearance must be one of {', '.join(grades.ids())}")
+        raise ValueError(
+            f"clearance must be one of {', '.join(grades.ids())}, or a step from 1 to 8"
+        )
     return value
 
 

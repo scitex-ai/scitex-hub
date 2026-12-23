@@ -42,6 +42,7 @@ from scitex_sdk.grades import (
     Rule,
     grade_in_record,
     highest,
+    level_at,
     level_name,
     levels,
     lowest,
@@ -76,6 +77,7 @@ __all__ = [
     "grade_under",
     "highest",
     "ids",
+    "level_at",
     "level_name",
     "levels",
     "lowest",
@@ -116,13 +118,15 @@ def apply_host_levels(definition, unmarked_level: str = "") -> None:
         except ValueError as exc:
             raise LevelsError(f"SCITEX_HUB_GRADE_LEVELS is not JSON: {exc}") from exc
     for level in shared.use_levels(definition, unmarked=unmarked_level or None):
-        # use_levels takes "staff-only", but the API rules refuse it as a value
-        # of hub.files.grade: said here, not at the first request.
-        if not _API_VALUE.fullmatch(level.id):
+        # scitex-sdk 0.5.32 takes "staff-only", which the API rules refuse as a
+        # value of hub.files.grade, and "3", which an AI's clearance would read
+        # as a step. The release after it refuses both itself: remove this check
+        # when the pin moves there.
+        if not _API_VALUE.fullmatch(level.id) or level.id.replace("_", "").isdigit():
             shared.use_levels()
             raise LevelsError(
-                f"level id {level.id!r}: the API takes only lower-case letters and "
-                "digits, joined by single '_'"
+                f"level id {level.id!r}: it has to be lower-case letters and digits, "
+                "joined by single '_', with at least one letter"
             )
 
 

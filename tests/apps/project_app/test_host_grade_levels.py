@@ -211,6 +211,56 @@ def test_a_destination_is_cleared_for_one_of_the_hosts_levels(four_levels):
     assert [row for row in listed if row[0] in "abc"] == [("a", "board"), ("b", "open")]
 
 
+@pytest.mark.parametrize(
+    "step, level",
+    [(1, "open"), (2, "open"), (3, "staff"), ("4", "staff"), ("5", "board"), (7, "board"), (8, "secret")],
+)
+def test_a_threshold_may_be_a_step_and_is_kept_as_an_id(four_levels, step, level):
+    # Arrange
+    entry = {"provider": "P", "model": "m", "api_base": "http://127.0.0.1:9/v1"}
+    extras = json.dumps([{**entry, "label": "stepped", "clearance": step}])
+    # Act
+    with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=extras):
+        shown = [e.as_dict() for e in destinations.catalog() if e.label == "stepped"]
+    # Assert
+    assert [row["clearance"] for row in shown] == [level]
+
+
+@pytest.mark.parametrize("value", [0, 9, -1, 4.5, 4.0, True, "0", "9", "4.5", "05", " 5", "\uff15", "x", [5]])
+def test_what_is_no_step_and_no_level_leaves_the_destination_out(four_levels, value):
+    # Arrange
+    entry = {"provider": "P", "model": "m", "api_base": "http://127.0.0.1:9/v1"}
+    extras = json.dumps([{**entry, "label": "wrong", "clearance": value}])
+    # Act
+    with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=extras):
+        labels = [e.label for e in destinations.catalog()]
+    # Assert
+    assert "wrong" not in labels
+
+
+@pytest.mark.parametrize(
+    "value, level", [("5", "board"), ("board", "board"), ("9", "open"), ("", "open")]
+)
+def test_the_default_destinations_threshold_comes_as_text(four_levels, value, level):
+    # Arrange
+    setting = override_settings(SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE=value)
+    # Act
+    with setting:
+        clearance = destinations._default_clearance()
+    # Assert
+    assert clearance == level
+
+
+def test_a_host_without_a_level_at_step_one_does_not_start():
+    # Arrange: an AI with the threshold 1 would have no level to be held to.
+    definition = json.loads(FOUR)[1:]
+    # Act
+    refused = pytest.raises(grades.LevelsError, match="step 1")
+    # Assert
+    with refused:
+        grades.apply_host_levels(definition)
+
+
 def test_what_forgets_to_say_a_clearance_gets_the_lowest_of_the_host(four_levels):
     # Arrange
     turn = ActionContext(request=None, user=None)
@@ -327,11 +377,12 @@ def test_a_bad_definition_stops_the_start(setting, said):
     assert (done.returncode != 0, said in done.stderr) == (True, True)
 
 
-def test_an_id_the_api_cannot_carry_is_refused():
+@pytest.mark.parametrize("name", ["staff-only", "3", "1_2"])
+def test_an_id_the_api_or_a_threshold_cannot_carry_is_refused(name):
     # Arrange
-    definition = FOUR.replace('"staff"', '"staff-only"')
+    definition = FOUR.replace('"staff"', f'"{name}"')
     # Act
-    refused = pytest.raises(grades.LevelsError, match="staff-only")
+    refused = pytest.raises(grades.LevelsError, match=name)
     # Assert
     with refused:
         grades.apply_host_levels(definition)

@@ -39,8 +39,9 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   Or `api_key_file` names a file inside `SCITEX_HUB_ASSISTANT_KEY_DIR`
   (default `/run/secrets`; a key mounted read-only), read per request.
 * `"clearance"` is the highest material grade the entry may receive
-  (the id of a level: `public`, `internal`, `confidential` unless the host
-  has its own; the lowest when left out; section 3b).
+  (a step from 1 to 8, such as `5`, or the id of a level: `public`, `internal`,
+  `confidential` unless the host has its own; the lowest when left out;
+  section 3b).
 * `"staff_only": true` lists an entry only for staff and the usernames in its
   `"users"` list (test accounts); others neither see it nor can name it (409).
   For endpoints whose terms forbid third-party use (TSUBAME).
@@ -333,11 +334,12 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   nobody graded (left out: the second; never the lowest). A bad list stops the
   start and says why. People see the names, in their language; files, saved
   chats and the API hold the ids. So keep an id once it is in use (lower-case
-  letters and digits, words joined by one `_`) and change only its names: a
+  letters and digits, words joined by one `_`, at least one letter) and change only its names: a
   project's grades file with an id the host no longer has closes the project.
   A host that already has graded projects keeps `public`, `internal` and
   `confidential` as ids and adds steps between them. The AI entries' `clearance`
-  and `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` name these ids too.
+  and `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` name these ids too, or a step
+  from 1 to 8 as a threshold: 4 is `staff` above, never more than it says.
   In code, ask `lowest()`, `unmarked()`, `highest()`, `ids()` and
   `level_name(id, language)` of `project_app.services.grades` at each use; a
   page carries the levels once (`{% grade_levels_json %}`, read by
