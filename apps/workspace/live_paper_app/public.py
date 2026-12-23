@@ -146,7 +146,7 @@ def public_resolver(request, username, slug, **_url_kwargs) -> BundleContext:
             Path(path).resolve() == Path(path).absolute()
         )
 
-    bundle = load_bundle_in_scope(resolved, inside_scope)
+    bundle = load_bundle_in_scope(resolved, inside_scope, root)
     owner = {"username": username, "slug": slug}
     request.live_paper_evidence_links = project_evidence_links(owner)
     request.live_paper_project_tools_url = reverse("project_app:detail", kwargs=owner)
