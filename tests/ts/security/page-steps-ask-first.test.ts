@@ -305,3 +305,13 @@ describe("a step that only shows something", () => {
     expect([run, window.location.href]).toEqual([false, before]);
   });
 });
+
+describe("the heading in the question", () => {
+  it("is one the person sees", async () => {
+    const { pressWish } = await import("../../../static/shared/ts/components/ui-action/target");
+    document.body.innerHTML =
+      '<div style="display:none"><h2>Hidden window</h2></div><button id="b">Send</button><section><h2>Members</h2></section>';
+    const wish = pressWish(document.getElementById("b") as HTMLElement);
+    expect(wish?.place).toBe("Members");
+  });
+});

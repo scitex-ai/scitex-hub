@@ -121,11 +121,12 @@ function isOff(element: HTMLElement): boolean {
   );
 }
 
-/** The heading of the nearest part of the page that has one. */
+/** The heading, as the person sees it, of the nearest part of the page that has one. */
 function placeOf(element: HTMLElement): string {
   for (let at = element.parentElement; at; at = at.parentElement) {
-    const heading = at.querySelector<HTMLElement>("h1, h2, h3, h4, legend");
-    if (heading) return shortened(visibleText(heading));
+    const headings = at.querySelectorAll<HTMLElement>("h1, h2, h3, h4, legend");
+    const seen = [...headings].find((heading) => isShown(heading) && visibleText(heading));
+    if (seen) return shortened(visibleText(seen));
   }
   return "";
 }
