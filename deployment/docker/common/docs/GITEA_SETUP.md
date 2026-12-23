@@ -58,6 +58,9 @@ Turn it on:
      curl -s -o /dev/null -w '%{http_code}\n' -X POST http://django:8000/api/gitea/webhook/push-check/
    ```
 
+   On production the address is `http://scitex-hub-prod-django-1:8000/…`: the
+   Hub answers only the names it allows, and `django` is not one of them (400).
+
 3. Start Gitea again with the usual compose command: `up -d --no-deps gitea`;
    on production `up -d --no-deps --force-recreate gitea gitea_front`. Its log
    says "Pushes are checked for keys."
