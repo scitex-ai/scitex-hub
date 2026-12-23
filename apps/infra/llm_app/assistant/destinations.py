@@ -49,7 +49,8 @@ per-minute token limit. Which tools fill it: ``assistant.tool_budget``.
 its replies may be longer. ``reply_tokens`` sets one entry's own limit; on a
 paid model it raises what an answer may cost (``assistant.reply_limit``).
 ``thinking_tokens`` ends the thinking of a model on a vLLM server there, so that
-it cannot use up the whole reply (sent as ``thinking_token_budget``).
+it cannot use up the whole reply (sent as ``thinking_token_budget``). It turns
+open failures into wrong answers: measured in docs/development/assistant-actions.md.
 
 Every entry is still disclosed before a prompt is sent: the browser names the
 destination it was shown (its ``id``), and a request naming an id that is not
