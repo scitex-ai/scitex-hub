@@ -42,6 +42,8 @@ import {
 import { changeNote, clearanceNow, isWithheld } from "./change-note";
 import { clearAttachments, composeMessage, hasUnresolvedUploads } from "./attachments";
 import { drawPendingConfirmations } from "./pending-confirmations";
+import { removeContinueButtons, showCutOff } from "./cut-off-note";
+import { keepAnswer } from "./keep-answer";
 import { restoreContextUsage, showContextUsage } from "./context-usage";
 
 import type { AiContext, ChatModeRefs } from "./chat-mode-types";
@@ -393,6 +395,8 @@ export class AIPanelChatMode {
     }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
+    // A "Continue" belongs to the newest answer only.
+    removeContinueButtons(this.messagesEl);
     const userEl = this.createMsgEl("user");
     userEl.textContent = prompt;
     // The agent panel grows so the answer is visible (phone sheet).
@@ -450,7 +454,7 @@ export class AIPanelChatMode {
         historyScope,
       );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      const { answer, succeeded, openUrl, steps, contextUsage } = await processStream(resp, msgEl, {
+      const ended = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
         historyScope,
@@ -463,25 +467,23 @@ export class AIPanelChatMode {
         prompt,
       });
       working.remove();
+      const { succeeded } = ended;
       if (succeeded) {
         userEl.dataset.historyScope = historyScope;
         msgEl.dataset.historyScope = historyScope;
       }
       setChatRequestState(this.modelBadge, succeeded ? "succeeded" : "failed");
-      const saved = this.sessionsPanel?.saveMessage(
-        "assistant",
-        answer || msgEl.textContent || "",
-        steps,
-        undefined,
-        succeeded ? historyScope : undefined,
-        contextUsage,
-      );
-      if (succeeded) appendCopyButton(msgEl, answer || msgEl.innerText);
+      const kept = keepAnswer(msgEl, ended, historyScope, this.sessionsPanel);
       this.showAnswerStart(msgEl);
+      if (ended.cutOff) {
+        await kept;
+        showCutOff(this.createMsgEl("note"), ended.cutOff);
+        this.showAnswerStart(msgEl);
+      }
       // Once the answer is saved: the page the assistant opened (Live Paper…).
-      if (succeeded && openUrl) {
-        await Promise.resolve(saved).catch(() => undefined);
-        openForUser(openUrl);
+      if (succeeded && ended.openUrl) {
+        await kept;
+        openForUser(ended.openUrl);
       }
     } catch (err) {
       setChatRequestState(this.modelBadge, "failed");

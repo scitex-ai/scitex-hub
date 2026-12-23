@@ -26,6 +26,7 @@ import {
   guardLinks,
 } from "./markdown-render";
 import { appendReturnedFiles } from "./returned-files";
+import { asCutOff, type CutOff } from "./cut-off-note";
 import { showUnavailable } from "./unavailable-note";
 import {
   asContextUsage,
@@ -69,18 +70,23 @@ function flushTextBuffer(
   return wrapper;
 }
 
-/** Process SSE stream and render assistant response */
-export async function processStream(
-  resp: Response,
-  msgEl: HTMLElement,
-  ctx: StreamContext,
-): Promise<{
+/** An answer as the stream ended it. */
+export interface StreamedAnswer {
   answer: string;
   succeeded: boolean;
   openUrl: string | null;
   steps: ToolStep[];
   contextUsage?: ContextUsage;
-}> {
+  /** The answer ended at the model's output limit: what the pane says so. */
+  cutOff?: CutOff;
+}
+
+/** Process SSE stream and render assistant response */
+export async function processStream(
+  resp: Response,
+  msgEl: HTMLElement,
+  ctx: StreamContext,
+): Promise<StreamedAnswer> {
   const toolsUsed: string[] = [];
   // Each step's tag as it ended, saved with the answer (opens after a reload).
   const toolSteps: ToolStep[] = [];
@@ -139,6 +145,7 @@ export async function processStream(
   let completed = false;
   let pendingOpen: string | null = null;
   let contextUsage: ContextUsage | undefined;
+  let cutOff: CutOff | undefined;
   const returnedUrls = new Set<string>();
 
   while (true) {
@@ -285,6 +292,9 @@ export async function processStream(
           msgEl,
           typeof event.text === "string" ? event.text : "",
         );
+      } else if (event.type === "cut_off") {
+        // Not a part of the answer: chat-mode.ts shows it under the bubble.
+        cutOff = asCutOff(event);
       } else if (event.type === "context_usage") {
         // How much context the turn uses, measured by the server.
         contextUsage = asContextUsage(event) ?? contextUsage;
@@ -395,6 +405,7 @@ export async function processStream(
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);
   }
+  if (cutOff) saveMessage({ role: "note", text: cutOff.text });
   // The answer as written (markdown), so a reopened conversation renders it
   // the same; the bubble's text content would lose its line breaks.
   return {
@@ -403,6 +414,7 @@ export async function processStream(
     openUrl: pendingOpen,
     steps: toolSteps,
     contextUsage,
+    cutOff,
   };
 }
 
