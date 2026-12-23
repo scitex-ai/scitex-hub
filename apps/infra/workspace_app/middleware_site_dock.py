@@ -19,7 +19,9 @@ It stays out of the way of:
   * anonymous requests (every dock target requires sign-in);
   * fragments and embeds: XHR / htmx requests, ``Sec-Fetch-Dest: iframe``, and
     any document without ``</body>``;
-  * the Django admin.
+  * the Django admin;
+  * the account security pages (``/auth/``: password again, codes, recovery
+    codes, passkeys). They hold secrets and one task each.
 """
 
 from __future__ import annotations
@@ -45,7 +47,7 @@ def wants_dock(request, response) -> bool:
         return False
     if "text/html" not in response.get("Content-Type", "").lower():
         return False
-    if request.path.startswith("/admin/"):
+    if request.path.startswith(("/admin/", "/auth/")):
         return False
     headers = request.headers
     if headers.get("X-Requested-With") == "XMLHttpRequest" or headers.get("HX-Request"):
