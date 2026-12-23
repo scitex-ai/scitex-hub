@@ -46,10 +46,26 @@ def create_from_template(
 ) -> Project:
     """The finished project, or :class:`CreationFailed` with nothing left behind."""
     from ..views.projects.create import _create_local_project
-    from .project_creation import discard_failed_creation, user_project_path
+    from .project_creation import (
+        discard_failed_creation,
+        find_leftover,
+        move_leftover_aside,
+        user_project_path,
+    )
     from .project_filesystem import get_project_filesystem_manager
     from .project_setup_background import finish_setup
 
+    # A folder no project owns would pass for this project's clone, and a failure
+    # would delete it with the rest. It is kept, out of the way.
+    leftover = find_leftover(user, slug)
+    if leftover is not None:
+        try:
+            move_leftover_aside(user, leftover)
+        except OSError as error:
+            raise CreationFailed(
+                f'Files of an earlier project "{name}" are in the way and could not '
+                "be moved. Choose another name or contact support."
+            ) from error
     # The steps report through Django's messages, so they need a request. This one
     # belongs to no page: it carries the user and collects the errors.
     request = HttpRequest()

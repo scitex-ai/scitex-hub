@@ -95,6 +95,22 @@ def test_blank_leaves_the_template_out(user):
     assert not (Path(user_project_path(user, name)) / "scripts").exists()
 
 
+def test_a_folder_without_a_project_is_kept_and_out_of_the_way(user):
+    # Arrange
+    folder = Path(user_project_path(user, "again"))
+    folder.mkdir(parents=True)
+    (folder / "only-copy.txt").write_text("work")
+    # Act
+    answer = _by_the_api(user, "again")
+    # Assert
+    kept = [p.read_text() for p in folder.parent.parent.rglob("only-copy.txt")]
+    assert (answer.status_code, kept, "data/sample.csv" in _files(user, "again")) == (
+        201,
+        ["work"],
+        True,
+    )
+
+
 def test_the_answer_says_how_to_open_it_in_an_app(user):
     # Arrange
     name = "opens"
