@@ -12,7 +12,14 @@ from channels.layers import get_channel_layer
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
+from django.utils.translation import gettext
 
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NOT_FOUND,
+    NO_PERMISSION,
+    PROJECT_NOT_FOUND,
+)
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import placing_files
 from apps.workspace.console_app.models import CaptureRequest
@@ -36,7 +43,7 @@ def api_capture_request(request):
     message = body.get("message", "")
 
     if not project_id:
-        return JsonResponse({"error": "project_id required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         # Accept both numeric ID and slug string
@@ -45,20 +52,24 @@ def api_capture_request(request):
         else:
             project = Project.objects.get(slug=project_id, owner=request.user)
     except Project.DoesNotExist:
-        return JsonResponse({"error": "Project not found"}, status=404)
+        return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
     # Check access
     if (
         project.owner != request.user
         and not project.collaborators.filter(id=request.user.id).exists()
     ):
-        return JsonResponse({"error": "Access denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Check permission
     perm = _get_capture_permission(request.user, project)
     if perm == "deny":
         return JsonResponse(
-            {"error": "Capture denied by user", "permission": "denied"}, status=403
+            {
+                "error": gettext("The person did not allow the picture."),
+                "permission": "denied",
+            },
+            status=403,
         )
 
     # Create capture request
@@ -104,7 +115,7 @@ def api_capture_status(request, request_id):
             user=request.user,
         )
     except CaptureRequest.DoesNotExist:
-        return JsonResponse({"error": "Not found"}, status=404)
+        return JsonResponse({"error": NOT_FOUND}, status=404)
 
     return JsonResponse(
         {
@@ -129,7 +140,7 @@ def api_capture_upload(request):
     img_format = body.get("format", "png")
 
     if not request_id or not image_data:
-        return JsonResponse({"error": "request_id and data required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         capture_req = CaptureRequest.objects.get(
@@ -138,9 +149,7 @@ def api_capture_upload(request):
             status="pending",
         )
     except CaptureRequest.DoesNotExist:
-        return JsonResponse(
-            {"error": "Request not found or already completed"}, status=404
-        )
+        return JsonResponse({"error": NOT_FOUND}, status=404)
 
     # Save screenshot
     project = capture_req.project

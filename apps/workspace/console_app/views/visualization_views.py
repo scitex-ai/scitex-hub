@@ -2,15 +2,20 @@
 Data visualization pipeline views.
 """
 
+import logging
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext
 import json
 from pathlib import Path
+from apps.infra.project_app.services.failed_answer import told
 from ..models import CodeExecutionJob
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -76,7 +81,8 @@ def generate_visualization(request):
             )
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("generate_visualization failed")
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @login_required
@@ -91,11 +97,13 @@ def process_data_visualization(request):
         visualization_specs = data.get("visualizations", [])
 
         if not data_source:
-            return JsonResponse({"error": "Data source is required"}, status=400)
+            return JsonResponse(
+                {"error": gettext("Choose the data first.")}, status=400
+            )
 
         if not visualization_specs:
             return JsonResponse(
-                {"error": "At least one visualization specification is required"},
+                {"error": gettext("Add at least one figure.")},
                 status=400,
             )
 
@@ -122,7 +130,8 @@ def process_data_visualization(request):
             )
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("process_data_visualization failed")
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @login_required
@@ -138,7 +147,7 @@ def create_research_report(request):
 
         if not sections:
             return JsonResponse(
-                {"error": "At least one section is required"}, status=400
+                {"error": gettext("Add at least one section.")}, status=400
             )
 
         pipeline = VisualizationPipeline(request.user)
@@ -153,4 +162,5 @@ def create_research_report(request):
         )
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("create_research_report failed")
+        return JsonResponse({"error": told(e)}, status=500)

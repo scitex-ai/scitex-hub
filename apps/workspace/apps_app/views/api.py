@@ -10,7 +10,13 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import (
+    UNREADABLE_REQUEST,
+    did_not_work,
+)
 
 from ..models import (
     AppsModule,
@@ -44,11 +50,12 @@ def api_install(request, module_name):
     app_module = get_object_or_404(AppsModule, module_name=module_name)
     if not can_view_module(request.user, app_module):
         return JsonResponse(
-            {"success": False, "error": "Module not available."}, status=403
+            {"success": False, "error": gettext("This app is not available.")},
+            status=403,
         )
     if app_module.availability == "coming_soon":
         return JsonResponse(
-            {"success": False, "error": "Module is not available to install."},
+            {"success": False, "error": gettext("This app is not available.")},
             status=409,
         )
 
@@ -60,7 +67,8 @@ def api_install(request, module_name):
 
     if not created:
         return JsonResponse(
-            {"success": False, "error": "Module already installed."}, status=400
+            {"success": False, "error": gettext("This app is installed already.")},
+            status=400,
         )
 
     app_module.update_stats()
@@ -83,7 +91,9 @@ def api_uninstall(request, module_name):
         return JsonResponse(
             {
                 "success": False,
-                "error": "Built-in modules cannot be uninstalled. Use disable instead.",
+                "error": gettext(
+                    "This app belongs to SciTeX Hub and cannot be removed. You can switch it off."
+                ),
             },
             status=400,
         )
@@ -94,7 +104,8 @@ def api_uninstall(request, module_name):
 
     if deleted == 0:
         return JsonResponse(
-            {"success": False, "error": "Module not installed."}, status=400
+            {"success": False, "error": gettext("This app is not installed.")},
+            status=400,
         )
 
     app_module.update_stats()
@@ -115,7 +126,7 @@ def api_toggle(request, module_name):
     app_module = get_object_or_404(AppsModule, module_name=module_name)
     if app_module.availability == "coming_soon":
         return JsonResponse(
-            {"success": False, "error": "Module is not available to enable."},
+            {"success": False, "error": gettext("This app is not available.")},
             status=409,
         )
     installation = ModuleInstallation.objects.filter(
@@ -150,7 +161,10 @@ def api_star(request, module_name):
 
     _, created = ModuleStar.objects.get_or_create(user=request.user, module=app_module)
     if not created:
-        return JsonResponse({"success": False, "error": "Already starred."}, status=400)
+        return JsonResponse(
+            {"success": False, "error": gettext("You have starred this already.")},
+            status=400,
+        )
 
     app_module.update_stats()
     return JsonResponse(
@@ -172,7 +186,10 @@ def api_unstar(request, module_name):
         user=request.user, module=app_module
     ).delete()
     if deleted == 0:
-        return JsonResponse({"success": False, "error": "Not starred."}, status=400)
+        return JsonResponse(
+            {"success": False, "error": gettext("You have not starred this.")},
+            status=400,
+        )
 
     app_module.update_stats()
     return JsonResponse(
@@ -193,7 +210,7 @@ def api_review(request, module_name):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     rating = data.get("rating")
     title = data.get("title", "")
@@ -201,7 +218,7 @@ def api_review(request, module_name):
 
     if not rating or not (1 <= int(rating) <= 5):
         return JsonResponse(
-            {"success": False, "error": "Rating must be 1-5."}, status=400
+            {"success": False, "error": gettext("Choose 1 to 5 stars.")}, status=400
         )
 
     is_installer = ModuleInstallation.objects.filter(
@@ -239,7 +256,7 @@ def api_reorder(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     order = data.get("order", [])
     if not isinstance(order, list):
@@ -276,10 +293,7 @@ def api_reorder(request):
             dev_inst = dev_installations[name]
             dev_inst.tab_order = tab_order
             dev_inst.save(update_fields=["tab_order"])
-        elif (
-            name in all_modules
-            and all_modules[name].availability != "coming_soon"
-        ):
+        elif name in all_modules and all_modules[name].availability != "coming_soon":
             # Auto-create installation for modules without one (e.g. clew)
             inst, _created = ModuleInstallation.objects.update_or_create(
                 user=request.user,
@@ -304,7 +318,7 @@ def api_dock(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     ensure_builtin_modules()
     known_apps = {
@@ -319,7 +333,7 @@ def api_dock(request):
         return JsonResponse(
             {
                 "success": False,
-                "error": "Dock request rejected.",
+                "error": did_not_work(),
                 "capacity": DOCK_CAPACITY,
             },
             status=400,
@@ -337,13 +351,14 @@ def api_update_config(request, module_name):
     ).first()
     if not inst:
         return JsonResponse(
-            {"success": False, "error": "Module not installed."}, status=400
+            {"success": False, "error": gettext("This app is not installed.")},
+            status=400,
         )
 
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     # Merge incoming keys into existing config
     config = inst.config or {}
@@ -364,13 +379,14 @@ def api_launcher_display(request, module_name):
     app_module = get_object_or_404(AppsModule, module_name=module_name)
     if not can_view_module(request.user, app_module):
         return JsonResponse(
-            {"success": False, "error": "Module not available."}, status=403
+            {"success": False, "error": gettext("This app is not available.")},
+            status=403,
         )
     ensure_builtin_modules()
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     try:
         if "favorite" in data:
             if not isinstance(data["favorite"], bool):
@@ -383,9 +399,7 @@ def api_launcher_display(request, module_name):
         save_display_override(request.user, module_name, override)
     except (AttributeError, DisplayOverrideRejected):
         logger.warning("Display override rejected", exc_info=True)
-        return JsonResponse(
-            {"success": False, "error": "Display override rejected."}, status=400
-        )
+        return JsonResponse({"success": False, "error": did_not_work()}, status=400)
     return JsonResponse({"success": True, "override": override})
 
 
@@ -396,11 +410,22 @@ def api_fork(request, module_name):
     app_module = get_object_or_404(AppsModule, module_name=module_name)
     if not app_module.project:
         return JsonResponse(
-            {"success": False, "error": "No source project to fork."}, status=400
+            {
+                "success": False,
+                "error": gettext(
+                    "The source of this app is not available, so it cannot be forked."
+                ),
+            },
+            status=400,
         )
     if app_module.is_builtin:
         return JsonResponse(
-            {"success": False, "error": "Built-in modules cannot be forked."},
+            {
+                "success": False,
+                "error": gettext(
+                    "This app belongs to SciTeX Hub and cannot be forked."
+                ),
+            },
             status=400,
         )
 
@@ -415,9 +440,7 @@ def api_fork(request, module_name):
         return JsonResponse({"success": True, "url": fork_url})
     except Exception:
         logger.exception("Failed to fork app source")
-        return JsonResponse(
-            {"success": False, "error": "Unable to fork app source."}, status=500
-        )
+        return JsonResponse({"success": False, "error": did_not_work()}, status=500)
 
 
 @require_http_methods(["GET"])

@@ -23,8 +23,11 @@ import tempfile
 from pathlib import Path
 
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import NO_FILE_CHOSEN, told
 
 from .api_docx import docx2tex_convert
 from .api_utils import (
@@ -59,7 +62,7 @@ def mcp_tools_api(request):
         return JsonResponse(data)
     except Exception as exc:
         logger.exception("Failed to list MCP tools")
-        return JsonResponse({"error": str(exc)}, status=500)
+        return JsonResponse({"error": told(exc)}, status=500)
 
 
 @csrf_exempt
@@ -76,7 +79,7 @@ def read_image_metadata(request):
     try:
         if "image" not in request.FILES:
             return JsonResponse(
-                {"error": "No file provided", "has_metadata": False}, status=400
+                {"error": NO_FILE_CHOSEN, "has_metadata": False}, status=400
             )
 
         uploaded_file = request.FILES["image"]
@@ -111,7 +114,7 @@ def read_image_metadata(request):
         logger.error(f"Failed to import scitex.io: {e}")
         return JsonResponse(
             {
-                "error": "Metadata extraction not available (scitex.io not installed)",
+                "error": gettext("Files cannot be read here at the moment."),
                 "has_metadata": False,
             },
             status=500,
@@ -120,7 +123,7 @@ def read_image_metadata(request):
     except Exception as e:
         logger.error(f"Error reading file metadata: {e}")
         return JsonResponse(
-            {"error": f"Failed to read metadata: {str(e)}", "has_metadata": False},
+            {"error": told(e), "has_metadata": False},
             status=500,
         )
 

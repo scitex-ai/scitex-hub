@@ -18,6 +18,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.infra.project_app.services.failed_answer import PATH_NOT_ALLOWED
 from .services import workspace_fs as fs
 from apps.infra.project_app.services.keys_in_changes import KeysInChange
 from apps.infra.spend_app.decorators import storage_write
@@ -41,7 +42,7 @@ def _api(view):
         except KeysInChange as stopped:
             return stopped.as_json()
         except fs.WorkspacePathError:
-            return JsonResponse({"error": "Invalid workspace path."}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
         except FileNotFoundError:
             return JsonResponse({"error": "not found"}, status=404)
         except FileExistsError:

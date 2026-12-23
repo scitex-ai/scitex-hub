@@ -16,6 +16,13 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
+from apps.infra.project_app.services.failed_answer import (
+    FILE_NOT_FOUND,
+    INCOMPLETE_REQUEST,
+    NO_FILE_CHOSEN,
+    PATH_NOT_ALLOWED,
+    UNREADABLE_REQUEST,
+)
 from apps.infra.project_app.services.filesystem.permissions import (
     in_vcs_metadata,
     validate_path_in_user_jail,
@@ -80,7 +87,7 @@ def api_upload_files(request):
     """
     files = request.FILES.getlist("files")
     if not files:
-        return JsonResponse({"error": "No files provided"}, status=400)
+        return JsonResponse({"error": NO_FILE_CHOSEN}, status=400)
 
     downloads_dir = _get_downloads_dir(request.user)
     with TemporaryDirectory(dir=downloads_dir, prefix=".upload-") as staging:
@@ -109,11 +116,11 @@ def api_copy_project_files(request):
     try:
         body = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     paths = body.get("paths", [])
     if not paths:
-        return JsonResponse({"error": "No paths provided"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     downloads_dir = _get_downloads_dir(request.user)
     user_base = user_data_dir(request.user.username)
@@ -140,11 +147,11 @@ def api_copy_project_files(request):
                 rel_path,
             )
             return JsonResponse(
-                {"error": f"Path outside your data directory: {rel_path}"},
+                {"error": PATH_NOT_ALLOWED},
                 status=400,
             )
         if not src.is_file() or in_vcs_metadata(user_base / "proj", rel_path):
-            return JsonResponse({"error": "Project file unavailable"}, status=400)
+            return JsonResponse({"error": FILE_NOT_FOUND}, status=400)
         sources.append(src)
 
     with TemporaryDirectory(dir=downloads_dir, prefix=".copy-") as staging:

@@ -17,6 +17,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
+from apps.infra.project_app.services.failed_answer import (
+    TITLE_NEEDED,
+    TITLE_TAKEN,
+    UNREADABLE_REQUEST,
+    told,
+)
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
@@ -95,7 +101,7 @@ class NotebookListAPI(NotebookAPIView):
 
         except Exception as e:
             logger.error(f"Error listing notebooks: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
     def post(self, request):
         """Create a new notebook."""
@@ -107,7 +113,7 @@ class NotebookListAPI(NotebookAPIView):
 
             if not title:
                 return JsonResponse(
-                    {"status": "error", "message": "Title is required"}, status=400
+                    {"status": "error", "message": TITLE_NEEDED}, status=400
                 )
 
             # Check for duplicate titles
@@ -115,7 +121,7 @@ class NotebookListAPI(NotebookAPIView):
                 return JsonResponse(
                     {
                         "status": "error",
-                        "message": "A notebook with this title already exists",
+                        "message": TITLE_TAKEN,
                     },
                     status=400,
                 )
@@ -170,11 +176,11 @@ class NotebookListAPI(NotebookAPIView):
 
         except json.JSONDecodeError:
             return JsonResponse(
-                {"status": "error", "message": "Invalid JSON"}, status=400
+                {"status": "error", "message": UNREADABLE_REQUEST}, status=400
             )
         except Exception as e:
             logger.error(f"Error creating notebook: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
 
 # EOF

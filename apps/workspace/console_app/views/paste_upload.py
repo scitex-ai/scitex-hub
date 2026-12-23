@@ -11,6 +11,12 @@ from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import placing_files
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_FILE_CHOSEN,
+    NO_PERMISSION,
+    PROJECT_NOT_FOUND,
+)
 from apps.infra.spend_app.decorators import storage_write
 from config.data_roots import owner_folder, users_data_root
 
@@ -29,23 +35,23 @@ def api_paste_upload(request):
     """
     project_id = request.POST.get("project_id")
     if not project_id:
-        return JsonResponse({"error": "project_id required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         project = Project.objects.get(id=project_id)
     except Project.DoesNotExist:
-        return JsonResponse({"error": "Project not found"}, status=404)
+        return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
     # Check access
     if (
         project.owner != request.user
         and not project.collaborators.filter(id=request.user.id).exists()
     ):
-        return JsonResponse({"error": "Access denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     files = request.FILES.getlist("files")
     if not files:
-        return JsonResponse({"error": "No files provided"}, status=400)
+        return JsonResponse({"error": NO_FILE_CHOSEN}, status=400)
 
     username = project.owner.username
     project_dir = owner_folder(users_data_root(), username) / "proj" / project.slug

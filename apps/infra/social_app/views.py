@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.models import User
 from django.db.models import Count
+from django.utils.translation import gettext
 from apps.infra.project_app.models import Project
 from .models import UserFollow, RepositoryStar, Activity
 
@@ -17,13 +18,15 @@ def follow_user(request, username):
     # Can't follow yourself
     if request.user == target_user:
         return JsonResponse(
-            {"success": False, "error": "You cannot follow yourself"}, status=400
+            {"success": False, "error": gettext("You cannot follow yourself.")},
+            status=400,
         )
 
     # Check if already following
     if UserFollow.is_following(request.user, target_user):
         return JsonResponse(
-            {"success": False, "error": "Already following this user"}, status=400
+            {"success": False, "error": gettext("You follow this person already.")},
+            status=400,
         )
 
     # Create follow relationship
@@ -55,7 +58,8 @@ def unfollow_user(request, username):
 
     if deleted_count == 0:
         return JsonResponse(
-            {"success": False, "error": "Not following this user"}, status=400
+            {"success": False, "error": gettext("You do not follow this person.")},
+            status=400,
         )
 
     return JsonResponse(
@@ -78,7 +82,8 @@ def star_repository(request, username, slug):
     # Check if already starred
     if RepositoryStar.is_starred(request.user, project):
         return JsonResponse(
-            {"success": False, "error": "Already starred this repository"}, status=400
+            {"success": False, "error": gettext("You have starred this already.")},
+            status=400,
         )
 
     # Create star
@@ -110,7 +115,8 @@ def unstar_repository(request, username, slug):
 
     if deleted_count == 0:
         return JsonResponse(
-            {"success": False, "error": "Not starred this repository"}, status=400
+            {"success": False, "error": gettext("You have not starred this.")},
+            status=400,
         )
 
     return JsonResponse(

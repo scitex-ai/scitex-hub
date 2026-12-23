@@ -2,6 +2,7 @@
 Data analysis views.
 """
 
+import logging
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -9,7 +10,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 import json
 import threading
+from apps.infra.project_app.services.failed_answer import told
 from ..models import CodeExecutionJob, DataAnalysisJob
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -76,7 +80,6 @@ def run_analysis(request):
         return redirect("console:job_detail", job_id=code_job.job_id)
 
     except Exception as e:
-        messages.error(
-            request, _("Error starting analysis: %(error)s") % {"error": str(e)}
-        )
+        logger.exception("run_analysis failed")
+        messages.error(request, told(e))
         return redirect("console:analysis")
