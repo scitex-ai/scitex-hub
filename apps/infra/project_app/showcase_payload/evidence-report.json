@@ -1,0 +1,318 @@
+{
+  "schema": "scitex-live-paper.evidence-report",
+  "schema_version": "1.6.0",
+  "provider": {
+    "name": "clew",
+    "version": "0.66.0"
+  },
+  "project_name": "example-paper",
+  "graphs": {
+    "g085fd230c30adec9": {
+      "nodes": [
+        {
+          "id": "p1",
+          "kind": "process",
+          "label": "2026Y-12M-23D-17h18m10s_SNue",
+          "script": {
+            "file": "scripts/analyze_sample.py",
+            "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
+          }
+        },
+        {
+          "id": "f1",
+          "kind": "input",
+          "label": "config/PATH.yaml",
+          "hash": "46fd3b267d282aff22e889b198f410e5de72e3424cb0f09762238521185652fd"
+        },
+        {
+          "id": "f2",
+          "kind": "input",
+          "label": "config/STARTER.yaml",
+          "hash": "9088ff5cb54c2c796032f2bf6527d75232c6d1eb072fb32f3332f2342a155090"
+        },
+        {
+          "id": "f3",
+          "kind": "input",
+          "label": "data/sample.csv",
+          "hash": "acc76e3ef12fc713f12465882442364fdd190a10ebd1e7066110b1bdddedbfbf"
+        },
+        {
+          "id": "f4",
+          "kind": "output",
+          "label": "scripts/analyze_sample_out/results/sample_summary.json",
+          "hash": "f7d14eff1424ddb808727f467cf926893b572d9b60e4cd766dfbd3cb64f9ff29"
+        }
+      ],
+      "edges": [
+        {
+          "source": "f1",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "f2",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "f3",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "p1",
+          "target": "f4",
+          "kind": "output"
+        }
+      ]
+    },
+    "g839f3a0cba71d53a": {
+      "nodes": [
+        {
+          "id": "p1",
+          "kind": "process",
+          "label": "2026Y-12M-23D-17h18m10s_SNue",
+          "script": {
+            "file": "scripts/analyze_sample.py",
+            "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
+          }
+        },
+        {
+          "id": "f1",
+          "kind": "input",
+          "label": "config/PATH.yaml",
+          "hash": "46fd3b267d282aff22e889b198f410e5de72e3424cb0f09762238521185652fd"
+        },
+        {
+          "id": "f2",
+          "kind": "input",
+          "label": "config/STARTER.yaml",
+          "hash": "9088ff5cb54c2c796032f2bf6527d75232c6d1eb072fb32f3332f2342a155090"
+        },
+        {
+          "id": "f3",
+          "kind": "input",
+          "label": "data/sample.csv",
+          "hash": "acc76e3ef12fc713f12465882442364fdd190a10ebd1e7066110b1bdddedbfbf"
+        },
+        {
+          "id": "f4",
+          "kind": "output",
+          "label": "scripts/analyze_sample_out/figures/sample_plot.png",
+          "hash": "967ad2d2ac9e8e25b58954e81eed483c4abde6f76291b94a56a10a2cdd6f20f7"
+        }
+      ],
+      "edges": [
+        {
+          "source": "f1",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "f2",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "f3",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "p1",
+          "target": "f4",
+          "kind": "output"
+        }
+      ]
+    }
+  },
+  "claims": [
+    {
+      "claim_id": "sample_response_max",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 7,
+        "label": "abstract.tex:L7"
+      },
+      "claim_type": "value",
+      "stated_text": "7.9",
+      "stated_value": {
+        "value": 7.9
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/analyze_sample_out/results/sample_summary.json",
+        "locator": {
+          "value": {
+            "pointer": "/response_max"
+          }
+        },
+        "value": {
+          "value": 7.9
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '7.9' states the registered value 7.9 (as 7.9; tolerance implied by the text's precision)",
+        "value[value]: claimed 7.9 vs source 7.9 (|diff|=0; abs_tol=0.05, rel_tol=0, implied by precision)",
+        "Chain verified (1 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Verified at level 2 (value re-read from the source): the stated value matches the source",
+          "ja": "レベル2で確認済み（元資料から値を再読み取り）：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g085fd230c30adec9",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "sample_response_max"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 1 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "sample_response_min",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 7,
+        "label": "abstract.tex:L7"
+      },
+      "claim_type": "value",
+      "stated_text": "0.8",
+      "stated_value": {
+        "value": 0.8
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/analyze_sample_out/results/sample_summary.json",
+        "locator": {
+          "value": {
+            "pointer": "/response_min"
+          }
+        },
+        "value": {
+          "value": 0.8
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '0.8' states the registered value 0.8 (as 0.8; tolerance implied by the text's precision)",
+        "value[value]: claimed 0.8 vs source 0.8 (|diff|=0; abs_tol=0.05, rel_tol=0, implied by precision)",
+        "Chain verified (1 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Verified at level 2 (value re-read from the source): the stated value matches the source",
+          "ja": "レベル2で確認済み（元資料から値を再読み取り）：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g085fd230c30adec9",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "sample_response_min"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 1 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "fig:01_dose_response",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/figures/caption_and_media/01_dose_response.tex",
+        "line": 3,
+        "label": "01_dose_response.tex:L3"
+      },
+      "claim_type": "figure",
+      "stated_text": "\\ref{fig:01_dose_response}",
+      "stated_value": "\\ref{fig:01_dose_response}",
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/analyze_sample_out/figures/sample_plot.png",
+        "locator": null
+      },
+      "details": [
+        "Source file hash matches",
+        "Chain verified (1 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 1,
+        "reason": {
+          "en": "the link to the recorded source holds",
+          "ja": "元資料とのつながりを確認"
+        },
+        "label": {
+          "en": "Verified at level 1 (hash/link check): the link to the recorded source holds",
+          "ja": "レベル1で確認済み（つながりの確認（ハッシュ照合））：元資料とのつながりを確認"
+        }
+      },
+      "graph": {
+        "ref": "g839f3a0cba71d53a",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "fig:01_dose_response"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 1 run(s), 4 file(s)"
+      }
+    }
+  ]
+}

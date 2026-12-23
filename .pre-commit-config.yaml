@@ -2,6 +2,10 @@
 # Install: pip install pre-commit && pre-commit install
 # Run manually: pre-commit run --all-files
 
+# The example paper's files are recorded with their SHA-256: a hook that adds a
+# final newline would make its Live Paper call them changed.
+exclude: ^apps/infra/project_app/showcase_payload/
+
 repos:
   # Detect secrets
   - repo: https://github.com/Yelp/detect-secrets

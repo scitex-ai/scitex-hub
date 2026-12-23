@@ -14,7 +14,7 @@ Environment:
 
 * ``SCITEX_BASE_URL``               the hub under test;
 * ``SCITEX_E2E_SHOWCASE_PROJECT``   public showcase ``owner/slug``
-  (default ``ywatanabe/example-project-mnist``);
+  (default ``scitex/example-paper``);
 * ``SCITEX_E2E_PRIVATE_PROJECT``    a PRIVATE ``owner/slug`` the E2E user is
   not a member of (the private checks skip without it);
 * ``SCITEX_E2E_TEST_USER`` / ``SCITEX_E2E_TEST_PASS`` for the signed-in
@@ -27,7 +27,7 @@ import os
 import pytest
 import requests
 
-SHOWCASE = os.getenv("SCITEX_E2E_SHOWCASE_PROJECT", "ywatanabe/example-project-mnist")
+SHOWCASE = os.getenv("SCITEX_E2E_SHOWCASE_PROJECT", "scitex/example-paper")
 PRIVATE = os.getenv("SCITEX_E2E_PRIVATE_PROJECT", "").strip()
 
 WRITE_PROBES = (

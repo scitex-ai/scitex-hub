@@ -230,8 +230,10 @@ REST_FRAMEWORK = {
 # The PUBLIC project ("owner/slug") the no-sign-up guided demo shows,
 # read-only. Its own visibility decides: a private or missing project is never
 # shown and /demo/ falls back to the demo videos. Empty disables the demo.
+# `manage.py create_showcase_project` makes the project, under this deployment's
+# own account (nobody signs in as it).
 SCITEX_HUB_SHOWCASE_PROJECT = (
-    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "ywatanabe/example-project-mnist")
+    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "scitex/example-paper")
     or ""
 ).strip()
 
