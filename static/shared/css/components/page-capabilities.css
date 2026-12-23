@@ -102,6 +102,11 @@ body.stx-embed .chat-welcome:has(.page-capabilities) .chat-welcome-hero {
   display: none !important;
 }
 
+/* The welcome screen makes way for the list when its tab is open. */
+#pane-chat:has(.stx-shell-ai-sessions-bar.capabilities-open) .ws-chat-pane {
+  display: none;
+}
+
 .page-capabilities-empty {
   margin: 0 0 0.6rem;
   color: var(--text-secondary, #8b949e);

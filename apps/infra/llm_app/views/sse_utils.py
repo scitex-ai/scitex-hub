@@ -1,5 +1,7 @@
 """SSE streaming utilities for LLM chat endpoints."""
 
+from apps.infra.llm_app.chat_limits import MAX_CHAT_IMAGES
+
 
 async def with_keepalive(aiter, interval_s: float = 15.0):
     """Wrap an async iterator with SSE keepalive comments.
@@ -43,7 +45,7 @@ def build_multimodal_user_msg(prompt: str, attachments: list) -> dict:
     """
     if attachments:
         user_content = [{"type": "text", "text": prompt}]
-        for att in attachments[:4]:
+        for att in attachments[:MAX_CHAT_IMAGES]:
             mime = att.get("mime", "image/png")
             b64 = att.get("base64", "")
             if b64:

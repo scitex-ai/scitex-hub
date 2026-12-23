@@ -21,6 +21,14 @@
   color: var(--text-muted, #8b949e);
 }
 
+html[data-theme="light"] #app-loading-screen {
+  background: #faf9f7;
+}
+
+html[data-theme="light"] .stx-loading-content {
+  color: #57606a;
+}
+
 @keyframes stx-loading-spin {
   to {
     transform: rotate(360deg);

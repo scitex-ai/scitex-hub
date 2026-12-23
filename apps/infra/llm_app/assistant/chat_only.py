@@ -24,6 +24,15 @@ def chat_only(user) -> bool:
     return UserProfile.objects.filter(user=user, assistant_chat_only=True).exists()
 
 
+def set_chat_only(user, on: bool) -> None:
+    """Store *user*'s choice: chat only, or full permissions."""
+    from apps.infra.accounts_app.models import UserProfile
+
+    UserProfile.objects.update_or_create(
+        user=user, defaults={"assistant_chat_only": on}
+    )
+
+
 def offered_names(tools: Iterable[dict[str, Any]] | None) -> frozenset[str]:
     """The function names in an OpenAI-format tool list."""
     return frozenset(tool["function"]["name"] for tool in tools or ())

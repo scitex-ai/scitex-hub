@@ -26,6 +26,7 @@ from . import (
     _academic_eligibility,
     _artifact_openers,
     _assistant_confirmations,
+    _assistant_settings,
     _assistant_usage,
     _capabilities,
     _changes,
@@ -40,6 +41,7 @@ from . import (
     _project_rename,
     _project_reset,
     _projects,
+    _push_subscriptions,
     _reviews,
     _spend_caps,
     _submissions,
@@ -71,8 +73,10 @@ _AFTER_FILES = (
     *_capabilities.OPERATIONS,
     *_submissions.OPERATIONS,
     *_reviews.OPERATIONS,
+    *_push_subscriptions.OPERATIONS,
     *_assistant_usage.OPERATIONS,
     *_assistant_confirmations.OPERATIONS,
+    *_assistant_settings.OPERATIONS,
 )
 
 

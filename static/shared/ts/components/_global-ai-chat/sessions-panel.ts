@@ -34,6 +34,19 @@ export function tabName(session: { title: string; preview?: string }): string {
   return first.length > TAB_NAME_CHARS ? `${first.slice(0, TAB_NAME_CHARS - 1)}…` : first;
 }
 
+/** What the pane says about deleting (translated in assistant_status.html). */
+function deleteWords(): { label: string; one: string; many: string; failed: string } {
+  const words = document.querySelector<HTMLElement>("[data-ai-delete-words]")?.dataset;
+  return {
+    label: words?.label || "Delete",
+    one: words?.one || "Delete this conversation? It cannot be restored. Your files stay.",
+    many:
+      words?.many ||
+      "Delete the selected conversations? They cannot be restored. Your files stay.",
+    failed: words?.failed || "The conversation could not be deleted. Try again.",
+  };
+}
+
 export class SessionsPanel {
   currentSessionId: number | null = null;
   private sessions: Session[] = [];
@@ -45,6 +58,8 @@ export class SessionsPanel {
   private place: string | null = null;
   private pageRestored = false;
   private selectedIds: Set<number> = new Set();
+  /** An answer is running (chat-mode.ts): no new chat, no delete, no switch. */
+  private busy = false;
   private onSwitch:
     | ((messages: SessionMessage[], sessionId: number) => void)
     | null = null;
@@ -69,7 +84,9 @@ export class SessionsPanel {
       listEl.parentElement?.querySelector<HTMLButtonElement>(
         ".stx-shell-ai-new-chat",
       ) ?? document.querySelector<HTMLButtonElement>(".stx-shell-ai-new-chat");
-    newBtn?.addEventListener("click", () => this.newChat());
+    newBtn?.addEventListener("click", () => {
+      if (!this.busy) this.newChat();
+    });
 
     // Restore session: URL UUID > data attribute > sessionStorage
     const urlToken = document.body.getAttribute("data-chat-session-token");
@@ -181,6 +198,8 @@ export class SessionsPanel {
   }
 
   async switchSession(id: number): Promise<void> {
+    // The running answer belongs to the conversation on screen.
+    if (this.busy) return;
     try {
       const resp = await fetch(`${API_URLS.llm.sessions}${id}/messages/`);
       if (!resp.ok) return;
@@ -255,6 +274,17 @@ export class SessionsPanel {
     this.onClear?.();
     this.highlightActive();
     this.updateShareButton();
+  }
+
+  setBusy(busy: boolean): void {
+    this.busy = busy;
+    this.showBusy();
+  }
+
+  private showBusy(): void {
+    this.listEl?.parentElement
+      ?.querySelectorAll(".stx-shell-ai-new-chat, .stx-shell-ai-session-del")
+      .forEach((button) => button.setAttribute("aria-disabled", String(this.busy)));
   }
 
   getSessionId(): number | null {
@@ -345,13 +375,7 @@ export class SessionsPanel {
 
   /** Delete all selected sessions */
   async deleteSelected(): Promise<void> {
-    const ids = [...this.selectedIds];
-    if (ids.length === 0) return;
-    for (const id of ids) {
-      await this.deleteSession(id);
-    }
-    this.selectedIds.clear();
-    void this.loadSessions();
+    await this.deleteSessions([...this.selectedIds]);
   }
 
   private updateShareButton(): void {
@@ -392,10 +416,10 @@ export class SessionsPanel {
       const del = document.createElement("button");
       del.className = "stx-shell-ai-session-del";
       del.innerHTML = '<i class="fas fa-times"></i>';
-      del.title = "Delete";
+      del.title = deleteWords().label;
       del.addEventListener("click", (e) => {
         e.stopPropagation();
-        void this.deleteSession(s.id);
+        void this.deleteSessions([s.id]);
       });
 
       chip.appendChild(title);
@@ -421,6 +445,7 @@ export class SessionsPanel {
       this.listEl.appendChild(chip);
     }
 
+    this.showBusy();
     this.updateShareButton();
   }
 
@@ -449,9 +474,9 @@ export class SessionsPanel {
         },
       },
       {
-        label: "Delete",
+        label: deleteWords().label,
         icon: "fas fa-trash",
-        action: () => void this.deleteSession(s.id),
+        action: () => void this.deleteSessions([s.id]),
       },
     ];
 
@@ -501,16 +526,32 @@ export class SessionsPanel {
     );
   }
 
-  private async deleteSession(id: number): Promise<void> {
+  /** Ask first, then delete the conversations. Files in the project stay. */
+  private async deleteSessions(ids: number[]): Promise<void> {
+    if (this.busy || ids.length === 0) return;
+    const words = deleteWords();
+    if (!window.confirm(ids.length > 1 ? words.many : words.one)) return;
+    let failed = false;
+    for (const id of ids) {
+      if (!(await this.deleteOne(id))) failed = true;
+      else if (this.currentSessionId === id) this.newChat();
+    }
+    this.selectedIds.clear();
+    void this.loadSessions();
+    if (failed) window.alert(words.failed);
+  }
+
+  /** Whether the conversation is gone (also when it was gone before). */
+  private async deleteOne(id: number): Promise<boolean> {
     try {
-      await fetch(`${API_URLS.llm.sessions}${id}/`, {
+      const resp = await fetch(`${API_URLS.llm.sessions}${id}/`, {
         method: "DELETE",
         headers: { "X-CSRFToken": getCsrf() },
       });
-      if (this.currentSessionId === id) this.newChat();
-      void this.loadSessions();
-    } catch {
-      /* silent */
+      return resp.ok || resp.status === 404;
+    } catch (error) {
+      console.error("[AI Chat] delete conversation:", error);
+      return false;
     }
   }
 }

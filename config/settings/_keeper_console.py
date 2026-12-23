@@ -41,7 +41,9 @@ def keeper_console_apps() -> list[str]:
     return [KEEPER_APP] if present else []
 
 
-def keeper_review_relay(raw: str | None) -> list[str] | None:
+def keeper_review_relay(
+    raw: str | None, *, name: str = "SCITEX_SECURITY_KEEPER_REVIEW_RELAY"
+) -> list[str] | None:
     """The argv scitex-security's review page runs to reach the keeper.
 
     ``SCITEX_SECURITY_KEEPER_REVIEW_RELAY`` is the PACKAGE's setting name
@@ -50,7 +52,8 @@ def keeper_review_relay(raw: str | None) -> list[str] | None:
     Accepted: a JSON array (``["ssh", "-T", "scitex-keeper-review"]``) or
     shell words (``ssh -T scitex-keeper-review``). Unset or empty -> None.
     Malformed -> None and an ERROR in the log: a bad value must leave the
-    review page disconnected, never stop settings from loading.
+    review page disconnected, never stop settings from loading. ``name`` is
+    the variable the value came from, for that log line.
     """
     text = (raw or "").strip()
     if not text:
@@ -63,8 +66,9 @@ def keeper_review_relay(raw: str | None) -> list[str] | None:
         isinstance(a, str) and a for a in argv
     ):
         logger.error(
-            "SCITEX_SECURITY_KEEPER_REVIEW_RELAY is not an argv (JSON array or "
-            "shell words); the keeper review page stays disconnected"
+            "%s is not an argv (JSON array or shell words); "
+            "the keeper stays disconnected",
+            name,
         )
         return None
     return argv

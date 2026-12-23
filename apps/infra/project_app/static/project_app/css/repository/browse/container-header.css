@@ -138,3 +138,25 @@ body.browse-page #main-content {
 .repo-description {
   color: var(--color-fg-muted);
 }
+
+/* Narrow screens: every part gets the full width, one below the other. Beside
+   the buttons, which do not shrink, the description was 51px wide and 231px
+   tall on a 390px phone, and the header was mostly empty space. */
+@media (max-width: 768px) {
+  .repo-header-left,
+  .repo-action-buttons {
+    flex-wrap: wrap;
+  }
+
+  .repo-header-left + .repo-header-right {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0;
+  }
+
+  .repo-branch-selector,
+  .repo-branch-count-links {
+    margin-left: 0;
+  }
+}

@@ -16,7 +16,10 @@ export interface ImageCaptureRefs {
 export function initImageCapture(refs: ImageCaptureRefs): ImageInputManager | null {
   if (!refs.imagePreviewEl || !refs.imageFileInput) return null;
   const imageInput = new ImageInputManager(refs.imagePreviewEl, refs.imageFileInput);
-  if (refs.inputEl) imageInput.bindPaste(refs.inputEl);
+  const welcomeEl = document.getElementById("chat-welcome-input");
+  for (const input of [refs.inputEl, welcomeEl]) {
+    if (input instanceof HTMLTextAreaElement) imageInput.bindPaste(input);
+  }
   const sketch = new SketchCanvas(imageInput);
   const webcam = new WebcamCapture(imageInput, refs.imageFileInput);
   refs.cameraBtn?.addEventListener("click", () => void webcam.open());

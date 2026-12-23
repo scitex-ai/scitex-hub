@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keys (API tokens, private keys) do not get into public projects: a save, a commit
   or making a project public is stopped and says where the key stands. In a private
   project it is saved and the owner gets one mail.
+- AI chat: "Can act" / "Conversation only" in the pane's bar. It is the setting of
+  AI Providers, stored in the account, so it holds on every device; also at
+  `/api/v1/hub/assistant-settings/me`.
+- AI chat: images can be pasted into every message box, and are shrunk in the browser
+  to fit the request. The pane says why when an image cannot be attached or sent.
+- Notifications on a device (Web Push, no store account): allow, test and
+  remove them in the settings. First use: an administrator is told that a
+  request waits on the keeper's approval page (off by default).
 
 ### Changed
 
@@ -27,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
 - The page that approves the keeper's requests has the look of the account pages and
   says which account is signed in and which code it asks for.
+- AI chat beside an app: the text takes the whole width with the buttons below it, and
+  the open conversation is a tab with its name and a delete button.
+- AI chat: deleting a conversation asks first. While an answer is running, a new chat,
+  a delete and a change of conversation do nothing.
 
 ### Fixed
 
@@ -36,10 +48,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AI finds a file it asks for by name: listing the path of one file returns that
   file instead of "not found".
 - The file tree's menu and the ends of the AI's steps are in the page's language.
+- The loading screen is light on a light page.
+- After an update, a page no longer shows an old style sheet or script from the
+  browser's cache.
+- Review tickets and their replies show formatted text (headings, quotes, lists)
+  instead of the Markdown marks, through the sanitising renderer of user content.
 - Bind the mounted Scholar library to Hub's persistent per-user directory for
   both reads and imports. Reuse the existing library service's path policy
   without initializing storage during listing; retain login gating and reject
   unsafe owner path components before resolving a directory.
+- On a phone the AI chat is closed on every page until you open it, and its button no
+  longer covers the end of a page. What you chose on a wide screen stays as it was.
+- Project pages on a phone: no empty space between the project's name, the buttons and
+  the tabs.
 
 ## [0.22.0b1] - 2026-12-17
 

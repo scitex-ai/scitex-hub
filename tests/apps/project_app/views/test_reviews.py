@@ -71,6 +71,45 @@ class ReviewPagesTest(TestCase):
             b"Human" in page.content,
         ) == (302, "/pg-owner/paper/review/2/", True, True)
 
+    def _ticket_page(self, body, reply=""):
+        """The page of a new ticket with ``body``, and ``reply`` under it."""
+        self._as(self.owner).post(self.url, {"action": "submit"})
+        member = self._as(self.member)
+        ticket = {"action": "open", "type": "concern", "title": "t", "body": body}
+        where = member.post(self.url, ticket)["Location"]
+        if reply:
+            member.post(where, {"body": reply})
+        return member.get(where).content.decode()
+
+    def test_a_ticket_and_its_replies_show_their_markdown_formatted(self):
+        # Arrange
+        body, reply = "## Claim\n\n> 51 of 51\n\n- Table 1", "**Changed**"
+        # Act
+        page = self._ticket_page(body, reply)
+        # Assert
+        assert (
+            ">Claim</h2>" in page,
+            "<blockquote>" in page,
+            "<li>Table 1</li>" in page,
+            "<strong>Changed</strong>" in page,
+        ) == (True, True, True, True)
+
+    def test_a_ticket_cannot_bring_active_html_into_the_page(self):
+        # Arrange
+        body = "<img src=x onerror=boom()> <script>boom()</script> [x](javascript:boom())"
+        # Act
+        page = self._ticket_page(body)
+        # Assert
+        assert "boom()" not in page
+
+    def test_a_ticket_page_needs_a_login(self):
+        # Arrange
+        self._ticket_page("text")
+        # Act
+        response = Client().get(self.url + "2/")
+        # Assert
+        assert (response.status_code, "/login" in response["Location"]) == (302, True)
+
     def test_the_list_shows_the_new_ticket_form_only_when_open(self):
         # Arrange
         member = self._as(self.member)

@@ -9,6 +9,8 @@ from pathlib import Path
 
 from django.conf import settings
 
+import pytest
+
 
 def _read(relpath: str) -> str:
     return (Path(settings.BASE_DIR) / relpath).read_text(encoding="utf-8")
@@ -125,6 +127,17 @@ def test_launcher_sits_low_where_the_panel_is_a_bottom_sheet():
     assert re.search(pattern, body)
 
 
+def test_the_end_of_a_scrolling_page_clears_the_low_launcher():
+    """The tab lies over the last lines of a page on a phone (2026-12-23)."""
+    # Arrange
+    css = _css(PANEL_CSS)
+    ends = ".site-footer .browse-container .settings-container".split()
+    # Act
+    rule = _rule(css, ",\n  ".join(f"html.stx-site-dock {end}" for end in ends))
+    # Assert: the tab's distance from the bottom edge, its height and a gap.
+    assert "padding-bottom: calc(96px + 48px + 8px + env(" in rule
+
+
 def test_dock_centres_on_the_page_beside_the_left_panel():
     # Arrange
     css = _css(PANEL_CSS)
@@ -223,7 +236,58 @@ def test_embedded_pane_ends_at_the_panel_edge_below_the_tab_row():
     assert ("top: 32px" in rule, "height: calc(100% - 32px)" in rule) == (True, True)
 
 
+def test_the_open_conversation_is_the_only_tab_beside_an_app():
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    others = _rule(css, "body.stx-embed #pane-chat .stx-shell-ai-session-item:not(.active)")
+    # Assert
+    assert ("display: none" in others, "sessions-list {\n  display: none" in css) == (
+        True,
+        False,
+    )
+
+
+def test_the_pages_list_gives_way_before_the_conversations_name():
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    page_list = re.search(r"capabilities-tab \{\s*flex-shrink: (\d+)", css)[1]
+    conversation = re.search(r"sessions-list \{\s*flex: \d+ (\d+)", css)[1]
+    # Assert
+    assert int(page_list) > 100 * int(conversation)
+
+
+def test_the_text_has_the_whole_width_above_the_buttons_beside_an_app():
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    box = _rule(css, "body.stx-embed #pane-chat .stx-shell-ai-input-wrap")
+    start = css.index(box)
+    text = _rule(css[start:], "body.stx-embed #pane-chat .stx-shell-ai-input")
+    # Assert
+    assert "flex: 0 0 100%" in text
+
+
 # EOF
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "templates/global_base_partials/global_head_styles.html",
+        "static/shared/css/components/loading-screen.css",
+    ],
+)
+def test_the_loading_screen_is_light_on_a_light_page(source):
+    # Arrange
+    styles = _read(source)
+    # Act
+    light = re.search(
+        r'html\[data-theme="light"\] #app-loading-screen \{\s*background: #faf9f7', styles
+    )
+    # Assert
+    assert light is not None
 
 
 def test_the_loading_screen_does_not_cover_a_page_without_scripts():

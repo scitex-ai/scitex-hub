@@ -84,6 +84,23 @@ export async function declineConfirmation(token: string): Promise<DeclineResult>
   throw new Error(`HTTP ${resp.status}`);
 }
 
+function turnBody(turn: ChatTurn): string {
+  return JSON.stringify({
+    prompt: turn.prompt,
+    destination_id: turn.destinationId,
+    context: turn.context,
+    history: turn.history,
+    ...(turn.images.length > 0 && { attachments: turn.images }),
+    ...(turn.modelSwitched && { model_switched: true }),
+    ...(turn.confirmToken && { confirm_token: turn.confirmToken }),
+  });
+}
+
+/** The size of the turn's request, as the server measures it. */
+export function turnBytes(turn: ChatTurn): number {
+  return new TextEncoder().encode(turnBody(turn)).length;
+}
+
 export function postChatTurn(turn: ChatTurn): Promise<Response> {
   return fetch("/apps/llm/api/chat/stream/", {
     method: "POST",
@@ -96,14 +113,6 @@ export function postChatTurn(turn: ChatTurn): Promise<Response> {
       "X-CSRFToken": getCsrfToken(),
       "Idempotency-Key": crypto.randomUUID(),
     },
-    body: JSON.stringify({
-      prompt: turn.prompt,
-      destination_id: turn.destinationId,
-      context: turn.context,
-      history: turn.history,
-      ...(turn.images.length > 0 && { attachments: turn.images }),
-      ...(turn.modelSwitched && { model_switched: true }),
-      ...(turn.confirmToken && { confirm_token: turn.confirmToken }),
-    }),
+    body: turnBody(turn),
   });
 }

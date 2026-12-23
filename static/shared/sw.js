@@ -4,6 +4,9 @@
  * Enables "Add to Home Screen" standalone mode on iOS/Android.
  * Cache only public same-origin static assets. Private pages and API replies
  * must never survive logout or be replayed for another account.
+ *
+ * Also shows the notifications the Hub sends (apps/infra/push_app). They are
+ * shown and opened, never stored.
  */
 
 const CACHE_NAME = "scitex-public-static-v2";
@@ -62,6 +65,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete(LEGACY_PRIVATE_CACHE).then(() => clients.claim()));
 });
 
+/** A file named by its checksum: "app.46028dcc9354.svg", "/static/vite/main-C1Y-ErZ3.js". */
+const NAMED_BY_CONTENT = /\.[0-9a-f]{12}\.[a-z0-9.]+$|^\/static\/vite\/.*-[\w-]{8}\.[a-z0-9]+$/;
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -77,7 +83,9 @@ self.addEventListener("fetch", (event) => {
   // lifecycle. In particular, never retain a cloned live API response stream.
   if ((!isPage && !isStatic) || isEventStream) return;
   event.respondWith(
-    fetch(request)
+    // Any other static file may change under the same address: the server is asked
+    // whether it did, however long the browser would have kept it.
+    fetch(request, isStatic && !NAMED_BY_CONTENT.test(url.pathname) ? { cache: "no-cache" } : {})
       .then((response) => {
         if (isPage && response.status >= 502 && response.status <= 504) {
           return retryPage();
@@ -108,5 +116,49 @@ self.addEventListener("fetch", (event) => {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match(request)) || Response.error();
       }),
+  );
+});
+
+/** The page a notification opens: a path on this site, or the start page. */
+function pageOnThisSite(path) {
+  const start = new URL("/", self.location.origin);
+  if (typeof path !== "string" || !path.startsWith("/")) return start;
+  const url = new URL(path, self.location.origin);
+  return url.origin === self.location.origin ? url : start;
+}
+
+self.addEventListener("push", (event) => {
+  let note = {};
+  try {
+    note = event.data?.json() ?? {};
+  } catch {
+    // Safari ends a subscription whose push shows nothing, so show the bare name.
+  }
+  const options = {
+    body: String(note.body ?? ""),
+    icon: "/static/shared/images/favicons/app-icon-padded-192.png?v=6",
+    data: { url: pageOnThisSite(note.url).href },
+  };
+  // The same tag replaces the older notification; it must still be noticed.
+  if (note.tag) Object.assign(options, { tag: String(note.tag), renotify: true });
+  event.waitUntil(self.registration.showNotification(String(note.title || "SciTeX"), options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  event.waitUntil(
+    (async () => {
+      const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((w) => {
+        const url = new URL(w.url);
+        return url.origin === target.origin && url.pathname === target.pathname;
+      });
+      if (!open) return clients.openWindow(target.href);
+      await open.focus();
+      // Load it again: what waits now is not on a page opened earlier. A window
+      // this worker does not control refuses, and stays as it is.
+      return open.navigate(target.href).catch(() => open);
+    })(),
   );
 });

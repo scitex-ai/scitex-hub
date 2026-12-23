@@ -26,12 +26,13 @@ the peeking sheet and hides it under the tall one.
 ## What is remembered
 
 `localStorage["stx-agent-panel"]` holds `{open, width, sheet}` per browser, so
-the panel is as the user left it on the next page and the next visit. No server
-model is involved.
+the side panel is as the user left it on the next page and the next visit.
+`open` is about the side panel only: the sheet lies over the page, so on a
+narrow screen every page starts with it closed. No server model is involved.
 
 ## The frame
 
-- Opening sets the frame URL lazily. A remembered open panel assigns it on load.
+- Opening sets the frame URL lazily. A remembered open side panel assigns it on load.
 - **Minimize, Escape and the Chat button collapse**: the frame is kept, so the
   conversation is still there when the launcher restores the panel.
 - **Close discards the frame**; reopening loads fresh canonical Chat.

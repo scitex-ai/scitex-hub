@@ -51,6 +51,9 @@ services:
       # OpenID Connect id_token signing key (RSA PEM), Django only. Default
       # /dev/null = no key = OIDC off. See docs/ops/oidc-signing-key.md.
       - ${SCITEX_HUB_OIDC_RSA_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-oidc-rsa-key:ro
+      # Key for notifications on devices (P-256 PEM). Default /dev/null = no
+      # key = notifications off. See docs/ops/push-notifications.md.
+      - ${SCITEX_HUB_PUSH_VAPID_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-push-vapid-key:ro
       - ../../../../scitex-agentic-journal:/scitex-agentic-journal:cached
       - ${SCITEX_LIVE_PAPER_SOURCE_DIR:-../../../../scitex-live-paper}:/scitex-live-paper:cached
       - ${CROSSREF_LOCAL_SOURCE_DIR:-../../../../crossref-local}:/crossref-local:cached
@@ -174,6 +177,7 @@ services:
       - SCITEX_APPS_PYTHON_MODE=editable
       - SCITEX_HUB_CARDS_DM_STORE_FILE=/run/secrets/scitex-cards-dm-store
       - SCITEX_HUB_OIDC_RSA_PRIVATE_KEY_FILE=/run/secrets/scitex-hub-oidc-rsa-key
+      - SCITEX_HUB_PUSH_VAPID_KEY_FILE=/run/secrets/scitex-hub-push-vapid-key
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_dev
       - DEBUG=True
       - DJANGO_DEBUG=True
@@ -487,6 +491,9 @@ services:
       - ${SCITEX_DEV_SOURCE_DIR:-../../../../scitex-dev}:/scitex-dev:cached
       - ../../../../scitex-notification:/scitex-notification:cached
       - ../../../../scitex-db:/scitex-db:cached
+      # Key for notifications on devices (P-256 PEM). Default /dev/null = no
+      # key = notifications off. See docs/ops/push-notifications.md.
+      - ${SCITEX_HUB_PUSH_VAPID_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-push-vapid-key:ro
       # PS-102 — see the first logs mount above.
       - ../../../GITIGNORED/logs:/app/logs
 
@@ -495,6 +502,7 @@ services:
 
     environment:
       - SCITEX_APPS_PYTHON_MODE=editable
+      - SCITEX_HUB_PUSH_VAPID_KEY_FILE=/run/secrets/scitex-hub-push-vapid-key
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_dev
       - PYTHONUNBUFFERED=1
       # No usage reports from onnxruntime (see the Dockerfile).

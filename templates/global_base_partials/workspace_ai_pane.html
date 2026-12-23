@@ -53,7 +53,10 @@
                             <i class="fas fa-lightbulb" aria-hidden="true"></i>
                             <span class="stx-shell-ai-capabilities-tab-title">{% trans "What can I do here?" %}</span>
                         </button>
-                        <div id="stx-shell-ai-sessions-list" class="stx-shell-ai-sessions-list"></div>
+                        <div id="stx-shell-ai-sessions-list"
+                             class="stx-shell-ai-sessions-list"
+                             data-new-chat="{% trans 'New chat' %}"></div>
+                        {% include "chat/partials/chat_only_switch.html" %}
                         <div class="stx-shell-ai-panel-actions">
                             <button class="stx-shell-ai-action-btn" id="stx-shell-ai-copy-chat" title="Copy chat">
                                 <i class="fas fa-copy"></i>
@@ -90,8 +93,8 @@
                             <textarea id="stx-shell-ai-input"
                                       class="stx-shell-ai-input"
                                       {% if chat_shell_project %}aria-keyshortcuts="!" title="{% trans 'Type ! in an empty message to open the project shell' %}"{% endif %}
-                                      rows="4"
-                                      placeholder="{% trans 'Ask anything' %}&#10;{% trans 'Alt+A: come back here · Ctrl/⌘+U: attach a file' %}"
+                                      rows="{% if request.GET.embed == '1' %}2{% else %}4{% endif %}"
+                                      placeholder="{% trans 'Ask anything' %}{% if request.GET.embed != '1' %}&#10;{% trans 'Alt+A: come back here · Ctrl/⌘+U: attach a file' %}{% endif %}"
                                       autocomplete="off"></textarea>
                             <button id="stx-shell-ai-attach" class="stx-shell-ai-input-btn" data-ai-attach
                                     aria-keyshortcuts="Control+U Meta+U"
