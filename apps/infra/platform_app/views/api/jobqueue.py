@@ -21,6 +21,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import told
+
 logger = logging.getLogger("scitex")
 
 
@@ -84,7 +86,7 @@ def job_submit(request, app: str) -> JsonResponse:
         return refusal_json(exc)
     except Exception as exc:
         logger.exception("job_submit failed for app=%s job=%s", app, job_name)
-        return JsonResponse({"error": str(exc)}, status=500)
+        return JsonResponse({"error": told(exc)}, status=500)
 
     return JsonResponse(
         {"job_id": str(job.id), "status": job.status},

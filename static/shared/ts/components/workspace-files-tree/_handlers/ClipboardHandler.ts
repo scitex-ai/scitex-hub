@@ -336,7 +336,7 @@ export class ClipboardHandler {
       }
 
       // If destination exists, try with suffix
-      if (data.error && data.error.includes("already exists")) {
+      if (data.code === "exists") {
         attempt++;
         finalDestPath = this.getPathWithSuffix(destPath, attempt);
         continue;
@@ -376,7 +376,7 @@ export class ClipboardHandler {
       }
 
       // If destination exists, try with suffix
-      if (data.error && data.error.includes("already exists")) {
+      if (data.code === "exists") {
         attempt++;
         finalDestPath = this.getPathWithSuffix(destPath, attempt);
         continue;

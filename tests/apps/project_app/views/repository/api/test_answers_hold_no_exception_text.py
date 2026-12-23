@@ -90,5 +90,5 @@ def test_a_bundle_stays_in_the_project(client, body):
     # Assert
     assert (answer.status_code, answer.json()["error"]) == (
         400,
-        "Paths must be within project directory",
+        "This path cannot be used in this project.",
     )

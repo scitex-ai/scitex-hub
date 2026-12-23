@@ -5,6 +5,7 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.utils.translation import gettext
 
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.services._usage_charts import (
@@ -16,6 +17,7 @@ from apps.infra.llm_app.services._usage_stats import (
     get_usage_by_model,
     get_usage_time_series,
 )
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST
 
 logger = logging.getLogger("scitex")
 
@@ -127,12 +129,14 @@ def api_save_limits(request):
 
     service = UserLLMService(user=request.user)
     if not service.llm_connection:
-        return JsonResponse({"error": "No LLM connection"}, status=404)
+        return JsonResponse(
+            {"error": gettext("No AI service is connected.")}, status=404
+        )
 
     try:
         body = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     llm = service.llm_connection
 

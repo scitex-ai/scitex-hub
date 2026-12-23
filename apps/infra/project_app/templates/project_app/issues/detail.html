@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static vite %}
+{% load i18n static vite %}
 
 {% block title %}#{{ issue.number }}: {{ issue.title }} - {{ project.name }} - SciTeX Hub{% endblock %}
 {% block extra_css %}
@@ -24,7 +24,7 @@
             <span style="color: var(--color-fg-muted)">/</span>
             <a href="{% url 'project_app:issue_list' username=project.owner.username slug=project.slug %}"
                style="color: var(--color-accent-fg);
-                      text-decoration: none">Issues</a>
+                      text-decoration: none">{% trans "Issues" %}</a>
             <span style="color: var(--color-fg-muted)">/</span>
             <span style="color: var(--color-fg-default); font-weight: 600">#{{ issue.number }}</span>
         </div>
@@ -40,19 +40,22 @@
                         <path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />
                         <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z" />
                     </svg>
-                    Open
+                    {% trans "Open" context "issue" %}
                 {% else %}
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5Z" />
                         <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z" />
                     </svg>
-                    Closed
+                    {% trans "Closed" context "issue" %}
                 {% endif %}
             </div>
             <div class="issue-meta">
                 <a href="/{{ issue.author.username }}/">{{ issue.author.username }}</a>
-                opened this issue {{ issue.created_at|timesince }} ago
-                {% if issue.comments.count > 0 %}· {{ issue.comments.count }} comment{{ issue.comments.count|pluralize }}{% endif %}
+                {% blocktrans with ago=issue.created_at|timesince %}opened this issue {{ ago }} ago{% endblocktrans %}
+                {% if issue.comments.count > 0 %}
+                    ·
+                    {% blocktrans count n=issue.comments.count %}{{ n }} comment{% plural %}{{ n }} comments{% endblocktrans %}
+                {% endif %}
             </div>
         </div>
         {# Issue Body #}
@@ -61,22 +64,32 @@
                 <div class="comment-header">
                     <div>
                         <span class="comment-author">{{ issue.author.username }}</span>
-                        <span class="comment-date">commented {{ issue.created_at|timesince }} ago</span>
+                        <span class="comment-date">{% blocktrans with ago=issue.created_at|timesince %}commented {{ ago }} ago{% endblocktrans %}</span>
                     </div>
                 </div>
                 <div class="comment-body">{{ issue.description|linebreaks }}</div>
             </div>
-            {# Comments #}
-            {% for comment in comments %}
+            {# Comments, and what else happened #}
+            {% for entry in history %}
+                {% if entry.comment %}
+                {% with comment=entry.comment %}
                 <div class="comment-box" id="comment-{{ comment.id }}">
                     <div class="comment-header">
                         <div>
                             <span class="comment-author">{{ comment.author.username }}</span>
-                            <span class="comment-date">commented {{ comment.created_at|timesince }} ago</span>
+                            <span class="comment-date">{% blocktrans with ago=comment.created_at|timesince %}commented {{ ago }} ago{% endblocktrans %}</span>
                         </div>
                     </div>
                     <div class="comment-body">{{ comment.content|linebreaks }}</div>
                 </div>
+                {% endwith %}
+                {% else %}
+                    <div class="issue-event">
+                        <span class="comment-author">{% if entry.event.user %}{{ entry.event.user.username }}{% else %}{% trans "A former user" %}{% endif %}</span>
+                        {{ entry.words }}
+                        <time class="comment-date" datetime="{{ entry.at|date:'c' }}" title="{{ entry.at|date:'Y-m-d H:i' }}">{% blocktrans with ago=entry.at|timesince %}{{ ago }} ago{% endblocktrans %}</time>
+                    </div>
+                {% endif %}
             {% endfor %}
             {# New Comment Form #}
             {% if can_comment %}
@@ -86,20 +99,20 @@
                         {% csrf_token %}
                         <textarea name="content"
                                   class="new-comment-textarea"
-                                  placeholder="Leave a comment..."
+                                  placeholder="{% trans 'Leave a comment...' %}"
                                   required></textarea>
                         <div style="display: flex;
                                     justify-content: flex-end;
                                     gap: 0.5rem;
                                     margin-top: 0.5rem">
-                            {% if can_edit %}
+                            {% if can_close %}
                                 {% if issue.state == 'open' %}
-                                    <button type="button" class="btn-close-issue" onclick="closeIssue()">Close issue</button>
+                                    <button type="button" class="btn-close-issue" onclick="closeIssue()">{% trans "Close issue" %}</button>
                                 {% else %}
-                                    <button type="button" class="btn-reopen-issue" onclick="reopenIssue()">Reopen issue</button>
+                                    <button type="button" class="btn-reopen-issue" onclick="reopenIssue()">{% trans "Reopen issue" %}</button>
                                 {% endif %}
                             {% endif %}
-                            <button type="submit" class="btn btn-primary">Comment</button>
+                            <button type="submit" class="btn btn-primary">{% trans "Comment" %}</button>
                         </div>
                     </form>
                 </div>

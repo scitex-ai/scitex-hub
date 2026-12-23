@@ -14,6 +14,8 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_noop
 
+from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
+
 from ...models import Project, RemoteCredential, RemoteProjectConfig
 from ...ssh_safety import remote_directory_check, validate_remote_path
 from .create_helpers import report_creation_failure
@@ -115,9 +117,7 @@ def _test_ssh_connection(request, credential, remote_path):
         )
 
         # Test if remote path exists
-        stdin, stdout, stderr = client.exec_command(
-            remote_directory_check(remote_path)
-        )
+        stdin, stdout, stderr = client.exec_command(remote_directory_check(remote_path))
         result = stdout.read().decode().strip()
 
         if result == "NOT_FOUND":
@@ -141,21 +141,19 @@ def _test_ssh_connection(request, credential, remote_path):
             gettext("SSH authentication failed. Check your SSH key and credentials."),
         )
         return False
-    except paramiko.SSHException as e:
-        messages.error(
-            request, gettext("SSH connection error: %(error)s") % {"error": e}
-        )
-        return False
     except TimeoutError:
         messages.error(
             request,
             gettext("SSH connection timeout. Check your network and remote host."),
         )
         return False
+    except (paramiko.SSHException, OSError):
+        logger.warning("ssh for a new project failed", exc_info=True)
+        messages.error(request, ssh_did_not_work(credential.ssh_host))
+        return False
     except Exception as e:
-        messages.error(
-            request, gettext("Connection test failed: %(error)s") % {"error": e}
-        )
+        logger.exception("_test_ssh_connection failed")
+        messages.error(request, told(e))
         return False
 
 

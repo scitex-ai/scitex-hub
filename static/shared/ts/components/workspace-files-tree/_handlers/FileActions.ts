@@ -365,7 +365,7 @@ export class FileActions {
             this.rerender();
           }
           return;
-        } else if (data.error && data.error.includes("already exists")) {
+        } else if (data.code === "exists") {
           // File exists, try with suffix
           attempt++;
           finalName = this.getNameWithSuffix(name, attempt);

@@ -17,6 +17,13 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    NO_PROJECT_SELECTED,
+    PROJECT_NOT_FOUND,
+    UNREADABLE_REQUEST,
+)
 from apps.infra.social_app.models import Activity
 
 logger = logging.getLogger(__name__)
@@ -93,7 +100,7 @@ def api_issues(request):
     current_project = get_current_project(request, user=request.user)
     if not current_project:
         return JsonResponse(
-            {"success": False, "error": "No project selected"}, status=400
+            {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
     state_filter = request.GET.get("state", "open")
@@ -134,7 +141,7 @@ def api_pulls(request):
     current_project = get_current_project(request, user=request.user)
     if not current_project:
         return JsonResponse(
-            {"success": False, "error": "No project selected"}, status=400
+            {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
     state_filter = request.GET.get("state", "open")
@@ -185,7 +192,7 @@ def api_settings(request):
     current_project = get_current_project(request, user=request.user)
     if not current_project:
         return JsonResponse(
-            {"success": False, "error": "No project selected"}, status=400
+            {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
     html = render_to_string(
@@ -210,16 +217,14 @@ def api_select_project(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     project_id = data.get("project_id")
     owner = data.get("owner")
     slug = data.get("slug")
 
     if not project_id and not (owner and slug):
-        return JsonResponse(
-            {"success": False, "error": "project_id or owner+slug required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         if owner and slug:
@@ -227,12 +232,10 @@ def api_select_project(request):
         else:
             project = Project.objects.get(id=project_id)
     except Project.DoesNotExist:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not project.can_view(request.user):
-        return JsonResponse({"success": False, "error": "Access denied"}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     # browse=true means read-only view — do not switch the active project
     browse_only = bool(data.get("browse", False))
@@ -281,23 +284,19 @@ def api_set_active_project(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     project_id = data.get("project_id")
     if not project_id:
-        return JsonResponse(
-            {"success": False, "error": "project_id required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         project = Project.objects.get(id=project_id)
     except Project.DoesNotExist:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not project.can_view(request.user):
-        return JsonResponse({"success": False, "error": "Access denied"}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     set_current_project(request, project)
     if hasattr(request.user, "profile") and project.owner_id == request.user.id:

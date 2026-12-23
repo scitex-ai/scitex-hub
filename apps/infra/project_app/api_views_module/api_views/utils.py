@@ -11,6 +11,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import NO_PERMISSION
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ def get_project_with_access(
 
     if not has_access:
         return None, JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
+            {"success": False, "error": NO_PERMISSION}, status=403
         )
 
     return project, None

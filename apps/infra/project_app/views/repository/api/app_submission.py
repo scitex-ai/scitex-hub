@@ -10,7 +10,13 @@ import logging
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
+from django.utils.translation import gettext
 
+from apps.infra.project_app.services.failed_answer import (
+    NO_PERMISSION,
+    PROJECT_NOT_FOUND,
+    told,
+)
 from apps.workspace.apps_app.models import (
     CATEGORY_CHOICES,
     AppsModule,
@@ -46,14 +52,10 @@ def api_app_validate(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     errors = validate_app(project)
     return JsonResponse(
@@ -73,18 +75,17 @@ def api_app_submit(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     if project.app_status in ("submitted", "under_review"):
         return JsonResponse(
-            {"success": False, "error": "Project is already under review"},
+            {
+                "success": False,
+                "error": gettext("This project is under review already."),
+            },
             status=400,
         )
 
@@ -101,17 +102,20 @@ def api_app_submit(request, username, slug):
 
     if spdx_license not in VALID_LICENSES:
         return JsonResponse(
-            {"success": False, "error": f"Invalid license: {spdx_license}"},
+            {"success": False, "error": gettext("Choose a licence from the list.")},
             status=400,
         )
     if category and category not in VALID_CATEGORIES:
         return JsonResponse(
-            {"success": False, "error": f"Invalid category: {category}"},
+            {"success": False, "error": gettext("Choose a category from the list.")},
             status=400,
         )
     if visibility not in VALID_VISIBILITIES:
         return JsonResponse(
-            {"success": False, "error": f"Invalid visibility: {visibility}"},
+            {
+                "success": False,
+                "error": gettext("Choose who can see the app from the list."),
+            },
             status=400,
         )
 
@@ -255,9 +259,7 @@ def api_app_status(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     data = {
         "success": True,
@@ -283,14 +285,10 @@ def api_app_scaffold(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         from apps.infra.project_app.services.app_template import (
@@ -307,9 +305,7 @@ def api_app_scaffold(request, username, slug):
         )
     except Exception as e:
         logger.exception("App scaffold failed for %s/%s", username, slug)
-        return JsonResponse(
-            {"success": False, "error": f"Scaffold failed: {e}"}, status=500
-        )
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # EOF

@@ -16,6 +16,7 @@ from django.contrib.auth.models import User
 
 from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import told
 
 logger = logging.getLogger(__name__)
 
@@ -148,8 +149,7 @@ class RepositoryHealthChecker:
                 return RepositoryHealthIssue(
                     "missing_directory",
                     project_slug=project.slug,
-                    message=f"Local git directory missing: {project.git_clone_path}",
-                    detail=str(project.git_clone_path),
+                    message="Local git directory missing",
                 )
 
         # All checks passed
@@ -172,11 +172,10 @@ class RepositoryHealthChecker:
             logger.info(message)
             return True, message
         except Exception as e:
-            message = f"✗ Failed to delete: {str(e)}"
-            logger.error(
-                f"Failed to delete orphaned repo {self.user.username}/{gitea_name}: {e}"
+            logger.exception(
+                f"Failed to delete orphaned repo {self.user.username}/{gitea_name}"
             )
-            return False, message
+            return False, told(e)
 
     def sync_repository(self, project_slug: str) -> Tuple[bool, str]:
         """
@@ -205,15 +204,15 @@ class RepositoryHealthChecker:
                 )
 
                 _clone_gitea_repo_to_data_dir(project)
-                return True, f"✓ Re-cloned repository to: {project.git_clone_path}"
+                return True, f"✓ Re-cloned repository {project_slug}"
 
             return True, f"✓ Repository {project_slug} is in sync"
 
         except Project.DoesNotExist:
             return False, f"Project {project_slug} not found"
         except Exception as e:
-            logger.error(f"Failed to sync repository {project_slug}: {e}")
-            return False, f"✗ Error during sync: {str(e)}"
+            logger.exception(f"Failed to sync repository {project_slug}")
+            return False, told(e)
 
     def restore_orphaned_repository(
         self, gitea_name: str, project_name: str
@@ -295,9 +294,8 @@ class RepositoryHealthChecker:
             )
 
         except Exception as e:
-            logger.error(f"Failed to restore repository {gitea_name}: {e}")
-            logger.exception("Full traceback:")
-            return False, f"✗ Error restoring repository: {str(e)}", None
+            logger.exception(f"Failed to restore repository {gitea_name}")
+            return False, told(e), None
 
 
 # EOF

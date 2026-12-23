@@ -76,7 +76,8 @@ def run_git_command(
             ``git_identity_env(request.user)`` for a commit)
 
     Returns:
-        Tuple of (success, stdout, stderr)
+        Tuple of (success, stdout, stderr). ``stderr`` is for the log: a person is
+        told :func:`services.git_words.git_failed` of it. It is always English.
 
     Network operations reached through this wrapper (``push`` / ``pull`` /
     ``fetch``) must authenticate to Gitea, and the credential is supplied
@@ -94,8 +95,10 @@ def run_git_command(
     process can answer.
     """
     from apps.infra.project_app.services.git_service import build_gitea_auth_env
+    from apps.infra.project_app.services.git_words import GIT_IN_ENGLISH
 
     env = build_gitea_auth_env()
+    env.update(GIT_IN_ENGLISH)
     if extra_env:
         env.update(extra_env)
 

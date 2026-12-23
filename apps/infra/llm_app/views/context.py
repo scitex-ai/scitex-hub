@@ -7,6 +7,7 @@ but as a queryable HTTP endpoint. Called by scitex_hub MCP tools
 """
 
 import json
+import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -18,6 +19,13 @@ from apps.infra.llm_app.skills import (
     get_skill_for_page,
 )
 from apps.infra.llm_app.views.skills import _serialize_skill
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    UNREADABLE_REQUEST,
+    told,
+)
+
+logger = logging.getLogger(__name__)
 
 #: Told to the agent that sent the steps; it does not learn the answer.
 ASKS_FIRST = (
@@ -84,13 +92,11 @@ async def api_ui_action(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     steps = data.get("steps", [])
     if not steps:
-        return JsonResponse(
-            {"success": False, "error": "steps is required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     from ..relay_groups import relay_group_for
 
@@ -114,4 +120,5 @@ async def api_ui_action(request):
         )
 
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        logger.exception("api_ui_action failed")
+        return JsonResponse({"success": False, "error": told(e)}, status=500)

@@ -19,6 +19,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.permissions import (
     validate_path_in_project,
@@ -94,7 +95,8 @@ def project_file_edit(request, username, slug, file_path):
                 file_path=file_path,
             )
         except Exception as e:
-            messages.error(request, _("Error saving file: %(error)s") % {"error": e})
+            logger.exception("project_file_edit failed")
+            messages.error(request, told(e))
 
     # Read current content for editing
     try:
@@ -105,7 +107,8 @@ def project_file_edit(request, username, slug, file_path):
             "project_app:file_view", username=username, slug=slug, file_path=file_path
         )
     except Exception as e:
-        messages.error(request, _("Error reading file: %(error)s") % {"error": e})
+        logger.exception("project_file_edit failed")
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb

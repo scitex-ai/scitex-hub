@@ -1,0 +1,29 @@
+{% extends "global_base.html" %}
+{% load i18n %}
+{% load static %}
+{% block title %}
+    {% trans "Please wait a moment" %} - SciTeX
+{% endblock %}
+{% block content %}
+    <div style="max-width: 600px;
+                margin: 60px auto;
+                padding: 0 16px;
+                text-align: center">
+        <div style="margin-bottom: 32px">
+            <h1 style="font-size: 48px;
+                       font-weight: 600;
+                       margin-bottom: 16px;
+                       color: var(--text-primary)">429</h1>
+            <h2 style="font-size: 24px;
+                       font-weight: 500;
+                       margin-bottom: 16px;
+                       color: var(--text-primary)">{% trans "Please wait a moment" %}</h2>
+            <p style="font-size: 16px;
+                      color: var(--text-secondary);
+                      margin-bottom: 32px">{{ message }}</p>
+        </div>
+        <div style="display: flex; gap: 12px; justify-content: center">
+            <a href="/" class="btn btn-primary">{% trans "Go Home" %}</a>
+        </div>
+    </div>
+{% endblock %}

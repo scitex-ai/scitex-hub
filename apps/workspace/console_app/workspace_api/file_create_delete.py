@@ -11,7 +11,13 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
-from apps.infra.project_app.services.failed_answer import failed_json
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    NOT_FOUND,
+    PATH_NOT_ALLOWED,
+    failed_json,
+)
 from apps.infra.project_app.services.filesystem.permissions import (
     in_vcs_metadata,
     names_vcs_metadata,
@@ -34,17 +40,17 @@ def api_create_file(request):
         content = data.get("content", "")
 
         if not project_id or not file_path:
-            return JsonResponse({"error": "Missing required fields"}, status=400)
+            return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
         # Also for a project on another host, whose links we cannot follow here.
         if names_vcs_metadata(file_path):
-            return JsonResponse({"error": "Invalid file path"}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):
-            return JsonResponse({"error": "Unauthorized"}, status=403)
+            return JsonResponse({"error": NO_PERMISSION}, status=403)
 
         # TRIP projects: on-demand SSH file access
         if (
@@ -56,7 +62,9 @@ def api_create_file(request):
 
             backend = get_trip_backend(project)
             if backend.exists(file_path):
-                return JsonResponse({"error": "File already exists"}, status=400)
+                return JsonResponse(
+                    {"error": "File already exists", "code": "exists"}, status=400
+                )
             backend.write_file(file_path, content)
             return JsonResponse(
                 {
@@ -81,11 +89,13 @@ def api_create_file(request):
         if not validate_path_in_project(
             project_path, file_full_path
         ) or in_vcs_metadata(project_path, file_path):
-            return JsonResponse({"error": "Invalid file path"}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
         # Check if file already exists
         if file_full_path.exists():
-            return JsonResponse({"error": "File already exists"}, status=400)
+            return JsonResponse(
+                {"error": "File already exists", "code": "exists"}, status=400
+            )
 
         # Create parent directories if needed
         keys_in_changes.check_save(file_full_path, content)
@@ -110,7 +120,9 @@ def api_create_file(request):
     except keys_in_changes.KeysInChange as stopped:
         return stopped.as_json()
     except FileExistsError:
-        return JsonResponse({"error": "File already exists"}, status=400)
+        return JsonResponse(
+            {"error": "File already exists", "code": "exists"}, status=400
+        )
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
         return failed_json()
@@ -126,16 +138,16 @@ def api_delete_file(request):
         file_path = data.get("path")
 
         if not project_id or not file_path:
-            return JsonResponse({"error": "Missing required fields"}, status=400)
+            return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
         if names_vcs_metadata(file_path):
-            return JsonResponse({"error": "Invalid file path"}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):
-            return JsonResponse({"error": "Unauthorized"}, status=403)
+            return JsonResponse({"error": NO_PERMISSION}, status=403)
 
         # TRIP projects: on-demand SSH file access
         if (
@@ -147,7 +159,7 @@ def api_delete_file(request):
 
             backend = get_trip_backend(project)
             if not backend.exists(file_path):
-                return JsonResponse({"error": "File/folder not found"}, status=404)
+                return JsonResponse({"error": NOT_FOUND}, status=404)
             backend.delete(file_path)
             return JsonResponse(
                 {
@@ -174,10 +186,10 @@ def api_delete_file(request):
         if not validate_path_in_project(
             project_path, file_full_path
         ) or in_vcs_metadata(project_path, file_path):
-            return JsonResponse({"error": "Invalid file path"}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
         if not file_full_path.exists():
-            return JsonResponse({"error": "File/folder not found"}, status=404)
+            return JsonResponse({"error": NOT_FOUND}, status=404)
 
         # Delete file or folder
         import shutil

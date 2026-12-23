@@ -10,14 +10,25 @@ Theme resolution contract:
   default (``source: "default"``) so the client can let an explicit
   prior localStorage choice win over it.
 """
+
 from __future__ import annotations
 
 import json
+import logging
 
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    SIGN_IN_FIRST,
+    UNREADABLE_REQUEST,
+    told,
+)
+
 from ..models import UserProfile
+
+logger = logging.getLogger(__name__)
 
 #: First-visit defaults. DARK is the operator-mandated base default;
 #: ``source: "default"`` tells the client this is NOT a saved
@@ -45,10 +56,7 @@ def api_save_theme_preference(request):
     }
     """
     if not request.user.is_authenticated:
-        return JsonResponse(
-            {"success": False, "error": "Not authenticated"}, status=401
-        )
-
+        return JsonResponse({"success": False, "error": SIGN_IN_FIRST}, status=401)
 
     try:
         data = json.loads(request.body)
@@ -61,7 +69,7 @@ def api_save_theme_preference(request):
         # Validate theme
         if theme and theme not in ["light", "dark"]:
             return JsonResponse(
-                {"success": False, "error": "Invalid theme"}, status=400
+                {"success": False, "error": INCOMPLETE_REQUEST}, status=400
             )
 
         # Get or create user profile
@@ -97,9 +105,10 @@ def api_save_theme_preference(request):
         )
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        logger.exception("api_save_theme_preference failed")
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 def api_get_theme_preference(request):
