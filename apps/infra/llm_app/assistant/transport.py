@@ -151,8 +151,11 @@ def _post(entry: AssistantDestination, payload: dict, stop, came: RoundStream) -
 
 
 def _streamed(entry: AssistantDestination, payload: dict) -> dict:
-    """*payload* as a request for a stream."""
-    return {**payload, "stream": True}
+    """*payload* as a request for a stream. A model of our own is asked to count its
+    tokens at the end: only the count tells a full context from a long answer
+    (``reply_end.why_cut``), and the pane shows and records it."""
+    counted = {"stream_options": {"include_usage": True}} if entry.self_hosted else {}
+    return {**payload, "stream": True, **counted}
 
 
 def _read_round(entry, payload: dict, stop: Event, came: RoundStream) -> dict:
