@@ -12316,6 +12316,18 @@ msgstr "この返事では操作を実行していません（道具を呼んで
 msgid "Answers from SciTeX's AI may contain errors. Check the source of important numbers."
 msgstr "SciTeX の AI の回答には誤りが含まれることがあります。大事な数値は根拠を確かめてください。"
 
+#: apps/infra/llm_app/assistant/reply_check.py
+msgid "The numbers in this reply were not read from the material."
+msgstr "この回答の数値は、資料から読み取ったものではありません。"
+
+#: apps/infra/llm_app/assistant/reply_check.py
+msgid "So they are not shown. Name the material and ask again to read it."
+msgstr "そのため、表示していません。資料の名前を書いて、読むようにもう一度頼んでください。"
+
+#: apps/infra/llm_app/assistant/reply_check.py
+msgid "So they are not shown. The AI cannot open materials in this conversation now: paste the values into your message."
+msgstr "そのため、表示していません。いまこの会話では、AI は資料を開けません。値をメッセージに貼り付けて聞いてください。"
+
 #: apps/infra/llm_app/assistant/finish_gate.py
 #, python-format
 msgid "Numbers without a source found: %(numbers)s"

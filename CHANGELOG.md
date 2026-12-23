@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AI chat: a reply that gives values as read from a material, when nothing was read,
+  is no longer shown as an answer. The AI is asked once to read the material; if the
+  values still stand nowhere, the pane says that they were not read from it.
 - The Hub's containers switch off the usage reports that onnxruntime sends to
   Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
 - Development containers clean up finished processes (`init: true`).

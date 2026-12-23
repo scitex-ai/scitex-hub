@@ -311,6 +311,8 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             return JsonResponse({"success": False, **body}, status=status)
         if event["type"] == "chunk":
             chunks.append(event["text"])
+        elif event["type"] == "replace":
+            chunks = [event["text"]]
         elif event["type"] == "tool_start":
             tools_used.append(event["name"])
         elif event["type"] == "tool_end":
