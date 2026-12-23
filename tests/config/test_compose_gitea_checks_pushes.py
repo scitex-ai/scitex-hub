@@ -54,6 +54,20 @@ def test_the_check_is_off_unless_switched_on(gitea):
     assert value == "${SCITEX_HUB_PUSH_CHECK_ENABLED:-false}"
 
 
+
+def test_production_asks_the_hub_by_a_name_it_allows():
+    # Arrange: the names that settings_prod.py adds to every deployment's own
+    settings = (DOCKER.parents[1] / "config/settings/settings_prod.py").read_text()
+    allowed = re.findall(r'^ALLOWED_HOSTS \+= \["([^"]+)"\]$', settings, re.MULTILINE)
+    service = yaml.safe_load(COMPOSE["prod"].read_text())["services"]["gitea"]
+    # Act
+    url = environment(service)["SCITEX_HUB_PUSH_CHECK_URL"]
+    # Assert
+    assert url in {
+        f"${{SCITEX_HUB_PUSH_CHECK_URL:-http://{name}:8000}}" for name in allowed
+    }
+
+
 def test_gitea_starts_through_the_script(gitea):
     # Arrange
     script = _mounted_at(gitea, START)

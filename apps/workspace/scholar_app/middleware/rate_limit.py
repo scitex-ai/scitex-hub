@@ -8,12 +8,15 @@ Provides sliding window rate limiting with Redis or in-memory fallback.
 """
 
 import logging
+import math
 import time
 from functools import wraps
 
 from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils.translation import gettext as _
 
 from apps.client_ip import get_client_ip  # noqa: F401  (re-exported for callers)
 
@@ -100,14 +103,32 @@ def check_rate_limit(request, endpoint_name=None):
 
     # Calculate remaining and reset time
     remaining = max(0, limit - len(window_data))
-    reset_time = int(window_start + window)
+    # A place is free again when the oldest request leaves the window.
+    reset_time = math.ceil(min(window_data, default=now) + window)
 
     return is_allowed, remaining, reset_time, limit
 
 
-def rate_limit(endpoint_name=None):
+def refused_to_a_visitor(request, seconds):
+    """The answer over the limit on a page people open: a page or, for the
+    page's own requests, JSON; both say when to try again."""
+    message = _(
+        "Too many requests came from your network in a short time. "
+        "Please try again in %(seconds)s seconds."
+    ) % {"seconds": seconds}
+    if "text/html" in request.headers.get("Accept", ""):
+        return render(request, "429.html", {"message": message}, status=429)
+    return JsonResponse(
+        {"success": False, "error": message, "retry_after": seconds}, status=429
+    )
+
+
+def rate_limit(endpoint_name=None, refused=None):
     """
     Decorator to apply rate limiting to a view.
+
+    ``refused(request, seconds)`` makes the answer to a request over the limit;
+    without it, that is the JSON error of the API.
 
     Usage:
         @rate_limit("api_search_unified")
@@ -123,19 +144,23 @@ def rate_limit(endpoint_name=None):
             )
 
             if not is_allowed:
-                response = JsonResponse(
-                    {
-                        "success": False,
-                        "error": "Rate limit exceeded",
-                        "detail": f"Too many requests. Limit: {limit}/minute",
-                        "retry_after": reset_time - int(time.time()),
-                    },
-                    status=429,
-                )
+                wait = max(1, reset_time - int(time.time()))
+                if refused is not None:
+                    response = refused(request, wait)
+                else:
+                    response = JsonResponse(
+                        {
+                            "success": False,
+                            "error": "Rate limit exceeded",
+                            "detail": f"Too many requests. Limit: {limit}/minute",
+                            "retry_after": wait,
+                        },
+                        status=429,
+                    )
                 response["X-RateLimit-Limit"] = str(limit)
                 response["X-RateLimit-Remaining"] = "0"
                 response["X-RateLimit-Reset"] = str(reset_time)
-                response["Retry-After"] = str(reset_time - int(time.time()))
+                response["Retry-After"] = str(wait)
                 return response
 
             # Execute the view
