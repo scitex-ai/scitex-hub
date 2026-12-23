@@ -30,6 +30,21 @@ export interface GitCounts {
   unstaged: number; // modified + untracked
 }
 
+/** A part of a menu row. Labels are text, never HTML: some hold a host's names. */
+function span(className: string, content: string | HTMLElement): HTMLSpanElement {
+  const el = document.createElement("span");
+  el.className = className;
+  el.append(content);
+  return el;
+}
+
+function icon(name?: string): HTMLElement | "" {
+  if (!name) return "";
+  const el = document.createElement("i");
+  el.className = `fas ${name}`;
+  return el;
+}
+
 /**
  * Add an item's space-separated class names. classList.add takes one token
  * per argument and throws on a space, which once broke every right-click
@@ -206,13 +221,11 @@ export class ContextMenuHandler {
     const trigger = document.createElement("div");
     trigger.className = "wft-context-item wft-context-submenu-trigger";
     addClasses(trigger, item.cssClass);
-    trigger.innerHTML = `
-      <span class="wft-context-icon">
-        ${item.icon ? `<i class="fas ${item.icon}"></i>` : ""}
-      </span>
-      <span class="wft-context-label">${item.label}</span>
-      <span class="wft-context-arrow"><i class="fas fa-chevron-right"></i></span>
-    `;
+    trigger.append(
+      span("wft-context-icon", icon(item.icon)),
+      span("wft-context-label", item.label),
+      span("wft-context-arrow", icon("fa-chevron-right")),
+    );
 
     const submenu = this.createMenu(item.children!);
     submenu.classList.add("wft-context-submenu");
@@ -247,13 +260,11 @@ export class ContextMenuHandler {
     if (item.disabled) el.classList.add("disabled");
     addClasses(el, item.cssClass);
 
-    el.innerHTML = `
-      <span class="wft-context-icon">
-        ${item.icon ? `<i class="fas ${item.icon}"></i>` : ""}
-      </span>
-      <span class="wft-context-label">${item.label}</span>
-      ${item.shortcut ? `<span class="wft-context-shortcut">${item.shortcut}</span>` : ""}
-    `;
+    el.append(
+      span("wft-context-icon", icon(item.icon)),
+      span("wft-context-label", item.label),
+    );
+    if (item.shortcut) el.append(span("wft-context-shortcut", item.shortcut));
 
     if (!item.disabled) {
       el.addEventListener("click", (e) => {

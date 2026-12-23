@@ -123,6 +123,26 @@ describe("file grade menu", () => {
     expect(grades).toEqual([true, true, true]);
   });
 
+  it("shows a host's level name as text, never as HTML", () => {
+    statePageLevels(
+      THREE.map((level) => ({ ...level, name: "<img src=x>" })),
+      "internal",
+    );
+    const handler = new ContextMenuHandler(
+      () => {},
+      () => false,
+      () => true,
+    );
+
+    handler.show(10, 10, "sources", true);
+    const menu = document.querySelector(".wft-context-menu");
+
+    expect([menu?.querySelector("img"), menu?.textContent?.includes("<img src=x>")]).toEqual([
+      null,
+      true,
+    ]);
+  });
+
   it("adds every space-separated class name of an item", () => {
     const el = document.createElement("div");
 

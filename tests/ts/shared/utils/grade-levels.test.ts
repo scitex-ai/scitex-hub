@@ -84,15 +84,16 @@ describe("a host with four levels of its own", () => {
     expect([badge.includes("wft-grade-highest"), badge.includes("fa-lock")]).toEqual([true, true]);
   });
 
-  it("writes a name with a quote or a tag as text", () => {
+  it("writes a name with a quote or a tag as text into the badge", () => {
     // Arrange
     statePageLevels([{ id: "open", step: 1, name: '<b>"all"' }, FOUR[3]], "secret");
 
     // Act
-    const html = [buildGradeSubmenu(1)[0].label, gradeBadge("open", false)];
+    // (the menu writes its labels as text: file-grade.test.ts)
+    const html = gradeBadge("open", false);
 
     // Assert
-    expect(html.some((text) => text.includes("<b>"))).toBe(false);
+    expect(html.includes("<b>")).toBe(false);
   });
 
   it("shows an AI's clearance by the host's name", () => {
