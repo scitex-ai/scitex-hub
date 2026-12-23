@@ -58,7 +58,10 @@ SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED = (
 # Output tokens of one reply of such a model, its thinking included
 # (apps/infra/llm_app/assistant/reply_limit.py). Paid models are not touched by it.
 SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS = int(
-    _getenv_alias("SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS", "8192") or "8192"
+    _getenv_alias(
+        "SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS", "8192"
+    )  # pragma: allowlist secret -- output-token count, not a credential
+    or "8192"
 )
 # Modules contributing assistant actions (each exposes ACTIONS); see
 # docs/development/assistant-actions.md. Comma-separated; empty = the built-in list.
