@@ -5,10 +5,10 @@ Exports all views for backward compatibility.
 
 Organized into logical modules:
 - navigation_views: Basic navigation and landing pages
-- job_views: Job execution and monitoring
+- job_views: Job lists and status
 - notebook_views: Jupyter notebook management
 - analysis_views: Data analysis interface
-- environment_views: Execution environment management
+- environment_views: Environment management
 - workflow_views: Research workflow management
 - visualization_views: Data visualization pipeline
 - workspace_views: Default workspace views
@@ -29,7 +29,6 @@ from .navigation_views import (
 from .job_views import (
     jobs,
     job_detail,
-    execute_code,
     job_status,
     get_job_progress,
 )
@@ -39,30 +38,25 @@ from .notebook_views import (
     notebooks,
     notebook_detail,
     create_notebook,
-    execute_notebook,
 )
 
 # Analysis interface
 from .analysis_views import (
     analysis,
     templates,
-    run_analysis,
 )
 
 # Environment management
 from .environment_views import (
     environments,
     create_environment,
-    setup_environment,
     environment_detail,
-    execute_in_environment,
 )
 
 # Workflow management
 from .workflow_views import (
     workflows,
     create_workflow,
-    execute_workflow,
     workflow_detail,
 )
 
@@ -93,28 +87,22 @@ __all__ = [
     # Job views
     "jobs",
     "job_detail",
-    "execute_code",
     "job_status",
     "get_job_progress",
     # Notebook views
     "notebooks",
     "notebook_detail",
     "create_notebook",
-    "execute_notebook",
     # Analysis views
     "analysis",
     "templates",
-    "run_analysis",
     # Environment views
     "environments",
     "create_environment",
-    "setup_environment",
     "environment_detail",
-    "execute_in_environment",
     # Workflow views
     "workflows",
     "create_workflow",
-    "execute_workflow",
     "workflow_detail",
     # Visualization views
     "visualizations",

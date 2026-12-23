@@ -31,12 +31,14 @@ if __name__ == "__main__":
 # """
 # Research workflow management views.
 # """
+#
 # from django.shortcuts import render, redirect
 # from django.contrib.auth.decorators import login_required
 # from django.contrib import messages
 # from django.http import JsonResponse
 # from django.views.decorators.http import require_http_methods
 # from django.conf import settings
+# from django.utils.translation import gettext as _
 # import json
 # from pathlib import Path
 #
@@ -91,41 +93,24 @@ if __name__ == "__main__":
 #
 #
 # @login_required
-# @require_http_methods(["POST"])
-# def execute_workflow(request, workflow_id):
-#     """Execute a research workflow."""
-#     try:
-#         from ..services.environment_manager import WorkflowManager
-#
-#         workflow_manager = WorkflowManager(request.user)
-#         success, results = workflow_manager.execute_workflow(workflow_id)
-#
-#         return JsonResponse({"success": success, "results": results})
-#
-#     except Exception as e:
-#         return JsonResponse({"error": str(e)}, status=500)
-#
-#
-# @login_required
 # def workflow_detail(request, workflow_id):
 #     """View workflow details."""
 #     workflows_dir = Path(settings.MEDIA_ROOT) / "workflows" / str(request.user.id)
 #     workflow_file = workflows_dir / f"{workflow_id}.json"
 #
 #     if not workflow_file.exists():
-#         messages.error(request, "Workflow not found.")
+#         messages.error(request, _("Workflow not found."))
 #         return redirect("console:workflows")
 #
 #     try:
 #         with open(workflow_file) as f:
 #             workflow = json.load(f)
 #     except Exception as e:
-#         messages.error(request, f"Error loading workflow: {e}")
+#         messages.error(request, _("Error loading workflow: %(error)s") % {"error": e})
 #         return redirect("console:workflows")
 #
 #     context = {"workflow": workflow}
 #     return render(request, "console_app/workflow_detail.html", context)
-
 # --------------------------------------------------------------------------------
 # End of Source Code from: apps/console_app/views/workflow_views.py
 # --------------------------------------------------------------------------------
