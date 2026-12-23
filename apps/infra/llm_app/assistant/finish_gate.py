@@ -141,6 +141,13 @@ def warnings_of(result) -> tuple[str, list[dict]] | None:
     return str(report.get("image_path") or ""), found
 
 
+def unsourced_line(numbers: list[str], *, japanese: bool) -> str:
+    """The line under a reply that names its *numbers* without a source."""
+    from django.utils.translation import gettext as _
+
+    return _(_NUMBERS_LINE) % {"numbers": ("、" if japanese else ", ").join(numbers)}
+
+
 def finish_rounds() -> int:
     """``SCITEX_HUB_ASSISTANT_FINISH_GATE_ROUNDS`` (default 2; 0 = never refuse)."""
     try:
@@ -460,9 +467,8 @@ class FinishGate:
             lines.insert(0, unknown_version_line(language))
         with translation.override(language or translation.get_language()):
             if UNSOURCED_NUMBERS in unmet:
-                numbers = "、" if self.japanese else ", "
-                numbers = numbers.join(self.numbers.missing(text))
-                lines.append(_(_NUMBERS_LINE) % {"numbers": numbers})
+                missing = self.numbers.missing(text)
+                lines.append(unsourced_line(missing, japanese=self.japanese))
             if NO_FIGURE in unmet:
                 lines.append(_(_NO_FIGURE_LINE))
             if LINT_FINDINGS in unmet:

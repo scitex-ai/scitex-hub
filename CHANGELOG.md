@@ -52,6 +52,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI chat: a reply that gives values as read from a material, when nothing was read,
   is no longer shown as an answer. The AI is asked once to read the material; if the
   values still stand nowhere, the pane says that they were not read from it.
+- AI chat with one's own AI key, and the free chat: the same check. The reply is
+  replaced at once, without a second request to the AI; with one's own key, single
+  numbers without a source are named under it.
+- AI chat: a rough number somewhere in the instructions ("1") no longer passes as the
+  source of an exact one (1.35), and values read from an attached image are left alone.
 - The Hub's containers switch off the usage reports that onnxruntime sends to
   Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
 - Development containers clean up finished processes (`init: true`).
