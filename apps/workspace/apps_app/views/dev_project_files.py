@@ -19,7 +19,11 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.platform_app.services.paths import is_within, resolve_within
 from apps.infra.project_app.services import keys_in_changes
-from apps.infra.project_app.services.filesystem.permissions import get_user_data_root
+from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
+    is_vcs_metadata,
+    get_user_data_root,
+)
 from apps.security import safe_log_field
 
 logger = logging.getLogger(__name__)
@@ -84,7 +88,7 @@ def api_dev_file_read(request, owner, repo, project_slug):
     if not safe_path:
         return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
 
-    if not safe_path.is_file():
+    if in_vcs_metadata(project_dir, rel_path) or not safe_path.is_file():
         return JsonResponse({"success": False, "error": "File not found"}, status=404)
 
     if safe_path.stat().st_size > _MAX_FILE_SIZE:
@@ -135,7 +139,7 @@ def api_dev_file_write(request, owner, repo, project_slug):
         )
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
-    if not safe_path:
+    if not safe_path or in_vcs_metadata(project_dir, rel_path):
         return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
 
     if len(content.encode("utf-8")) > _MAX_FILE_SIZE:
@@ -176,7 +180,7 @@ def api_dev_file_delete(request, owner, repo, project_slug):
         )
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
-    if not safe_path:
+    if not safe_path or in_vcs_metadata(project_dir, rel_path):
         return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
 
     if not safe_path.is_file():
@@ -212,14 +216,14 @@ def api_dev_file_list(request, owner, repo, project_slug):
     if not safe_path:
         return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
 
-    if not safe_path.is_dir():
+    if in_vcs_metadata(project_dir, rel_path) or not safe_path.is_dir():
         return JsonResponse(
             {"success": False, "error": "Directory not found"}, status=404
         )
 
     entries = []
     for item in sorted(safe_path.iterdir()):
-        if not is_within(project_dir, item):
+        if not is_within(project_dir, item) or is_vcs_metadata(item):
             continue
         rel = str(item.relative_to(project_dir))
         entries.append(

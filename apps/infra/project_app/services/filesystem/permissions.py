@@ -5,6 +5,7 @@ This module handles all permission-related validation.
 """
 
 import errno
+import os
 import posixpath
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
@@ -15,7 +16,84 @@ from config.data_roots import user_data_dir
 
 from ...models import Project
 
-VCS_METADATA_COMPONENTS = frozenset({".git", ".hg", ".svn", ".bzr", "_darcs", "cvs"})
+#: ``CVS`` is not here: "CVs" is an ordinary folder (:func:`is_vcs_metadata`).
+VCS_METADATA_COMPONENTS = frozenset({".git", ".hg", ".svn", ".bzr", "_darcs"})
+
+#: Characters a Mac's HFS+ leaves out when it compares names (as git's own check).
+_LEFT_OUT = dict.fromkeys(
+    [*range(0x200C, 0x2010), *range(0x202A, 0x202F), *range(0x206A, 0x2070), 0xFEFF]
+)
+
+
+def is_vcs_metadata_name(name: str) -> bool:
+    """Whether *name* is VCS metadata on some disk a clone may land on.
+
+    Windows drops dots and spaces at the end and what follows a colon, and it
+    also knows ``.git`` as ``git~1``. A Mac ignores case and some characters.
+    """
+    name = name.translate(_LEFT_OUT).casefold().partition(":")[0].rstrip(". ")
+    if name in VCS_METADATA_COMPONENTS:
+        return True
+    stem, _tilde, number = name.partition("~")
+    return number.isdigit() and f".{stem}" in VCS_METADATA_COMPONENTS
+
+
+def _is_cvs_folder(folder: str) -> bool:
+    """A folder ``CVS``, spelled so, with the two files CVS keeps in each."""
+    return os.path.basename(folder) == "CVS" and all(
+        os.path.isfile(os.path.join(folder, name)) for name in ("Entries", "Root")
+    )
+
+
+def _in_cvs_folder(root: str, place: str) -> bool:
+    """Whether *place* in *root* is a CVS folder or lies in one.
+
+    Nothing outside *root* is looked at: the answer would tell what is there.
+    """
+    place = os.path.normpath(place)
+    if not place.startswith(root + os.sep):
+        return False
+    while len(place) > len(root):
+        if _is_cvs_folder(place):
+            return True
+        place = os.path.dirname(place)
+    return False
+
+
+def is_vcs_metadata(entry: Path) -> bool:
+    """Whether a listing leaves out *entry*: it is version control metadata."""
+    return entry.name.casefold() in VCS_METADATA_COMPONENTS or _is_cvs_folder(
+        os.fspath(entry)
+    )
+
+
+def names_vcs_metadata(path) -> bool:
+    """Whether a part of *path* is VCS metadata (:func:`is_vcs_metadata_name`)."""
+    return any(
+        is_vcs_metadata_name(part) for part in str(path).replace("\\", "/").split("/")
+    )
+
+
+def in_vcs_metadata(root, path) -> bool:
+    """Whether *path* in *root* is VCS metadata or lies inside it.
+
+    In every spelling some system takes for it, and also through a link in the
+    project. Whether the path stays in *root* is asked elsewhere.
+    """
+    if names_vcs_metadata(path):
+        return True
+    if "\0" in str(path):
+        return False
+    root = os.path.realpath(root)
+    given = os.path.join(root, str(path))
+    real = os.path.realpath(given)
+    if not real.startswith(root + os.sep):
+        return False
+    return (
+        names_vcs_metadata(real[len(root) :])
+        or _in_cvs_folder(root, real)
+        or _in_cvs_folder(root, given)
+    )
 
 
 def canonical_repository_relative_path(value: str) -> PurePosixPath | None:
@@ -65,6 +143,10 @@ def resolve_repository_path(project_path: Path, value: str) -> Path | None:
             return None
     if any(
         part.casefold() in VCS_METADATA_COMPONENTS for part in resolved_relative.parts
+    ):
+        return None
+    if _in_cvs_folder(str(root), str(root / relative)) or _in_cvs_folder(
+        str(root), str(target)
     ):
         return None
     return target

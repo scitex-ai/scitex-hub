@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -20,6 +21,8 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
+from ....services.failed_answer import failed_json
+from .file_ops_utils import ERR_INVALID_PATH
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -80,7 +83,14 @@ def api_create_symlink(request, username, slug):
     # later code fix, so this guard must be exact. Ownership is already
     # enforced by get_object_or_404(Project, slug, owner=user) +
     # check_project_write_access above.
-    from ....services.filesystem.permissions import validate_path_in_project
+    from ....services.filesystem.permissions import (
+        in_vcs_metadata,
+        validate_path_in_project,
+    )
+
+    # A link that leads into .git would open it for later changes.
+    if any(in_vcs_metadata(project_root, path) for path in (source_path, target_path)):
+        return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
 
     if not (
         validate_path_in_project(project_root, source_full)
@@ -90,6 +100,16 @@ def api_create_symlink(request, username, slug):
             {"success": False, "error": "Paths must be within project directory"},
             status=400,
         )
+
+    # The same once more on the plain paths, right where they are used.
+    inside = os.path.realpath(project_root) + os.sep
+    source_real = os.path.realpath(source_full)
+    if not source_real.startswith(inside):
+        return ERR_INVALID_PATH
+    target_real = os.path.realpath(target_full)
+    if not target_real.startswith(inside):
+        return ERR_INVALID_PATH
+    source_full, target_full = Path(source_real), Path(target_real)
 
     # Check source exists
     if not source_full.exists():
@@ -105,9 +125,6 @@ def api_create_symlink(request, username, slug):
             status=400,
         )
 
-    # Create parent directory for target if needed
-    target_full.parent.mkdir(parents=True, exist_ok=True)
-
     # Calculate relative path from target to source
     try:
         relative_source = os.path.relpath(source_full, target_full.parent)
@@ -122,6 +139,7 @@ def api_create_symlink(request, username, slug):
 
     # Create symlink
     try:
+        target_full.parent.mkdir(parents=True, exist_ok=True)
         target_full.symlink_to(relative_source)
         logger.info(
             f"Created symlink: {target_path} -> {relative_source} "
@@ -136,12 +154,9 @@ def api_create_symlink(request, username, slug):
                 "relative_link": relative_source,
             }
         )
-    except OSError as e:
-        logger.error(f"Failed to create symlink: {e}")
-        return JsonResponse(
-            {"success": False, "error": f"Failed to create symlink: {str(e)}"},
-            status=500,
-        )
+    except OSError:
+        logger.exception("Failed to create symlink")
+        return failed_json()
 
 
 # EOF

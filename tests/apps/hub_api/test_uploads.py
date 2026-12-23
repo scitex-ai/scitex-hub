@@ -109,7 +109,7 @@ class HubUploadsTest(TestCase):
         assert (
             response.status_code,
             response.json()["code"],
-            list((self.root / "data").iterdir()),
+            list(self.root.iterdir()),
         ) == (422, "hub.keys_in_change", [])
 
     def test_an_oversize_put_is_refused_and_writes_nothing(self):

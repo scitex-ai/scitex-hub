@@ -1,7 +1,8 @@
 import json
+import threading
 import uuid
 from contextlib import aclosing
-from dataclasses import replace
+from dataclasses import dataclass
 from functools import partial
 
 from asgiref.sync import sync_to_async
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 from scitex_sdk.app import chat as sdk_chat
 
 from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
+from apps.infra.llm_app.assistant.reply_end import cut_off_event
 from apps.infra.llm_app.chat_limits import MAX_CHAT_HTTP_BODY_BYTES
 from apps.infra.llm_app.funded_chat.config import (
     PUBLIC_LABEL,
@@ -63,23 +65,44 @@ def _request_idempotency_key(request) -> str:
     return value
 
 
+@dataclass(frozen=True)
+class FundedAnswer:
+    """What the user is shown of a funded answer."""
+
+    text: str
+    #: The ``cut_off`` event of an answer that ended at the output limit.
+    cut_off: dict | None = None
+
+
 def _execute_funded_chat(
     user, messages: list[dict], idempotency_key: str, config, destination
-):
+) -> FundedAnswer:
     """The sole executor for every no-BYOK provider request."""
 
     request_body = json.dumps(
         {"messages": messages}, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
+    ended = threading.Event()
     result = FundedChatService(config=config).execute(
         user,
         idempotency_key=idempotency_key,
         request_body=request_body,
-        provider_call=partial(litellm_provider_call, api_base=destination.api_base),
+        provider_call=partial(
+            litellm_provider_call,
+            api_base=destination.api_base,
+            on_cut_off=ended.set,
+        ),
     )
     # The ledger keeps what the provider sent; a replay is checked again here.
     fix = DirectReply(messages, user).correction(result.text, name_missing=False)
-    return replace(result, text=corrected(result.text, fix))
+    # The ledger does not say why an answer ended: a replay is judged by its count.
+    cut = ended.is_set() or result.completion_tokens >= config.max_tokens
+    if fix and fix["type"] == "replace":
+        cut = False  # taken back: there is no rest to ask for
+    return FundedAnswer(
+        corrected(result.text, fix),
+        cut_off_event(visible=bool(result.text.strip())) if cut else None,
+    )
 
 
 def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:
@@ -288,6 +311,8 @@ async def api_chat_stream(request):
                     _execute_funded_chat, thread_sensitive=True
                 )(request.user, messages, idempotency_key, funded_config, destination)
                 yield f"data: {_json.dumps({'type': 'chunk', 'text': result.text})}\n\n"
+                if result.cut_off is not None:
+                    yield f"data: {_json.dumps(result.cut_off)}\n\n"
             elif entry is not None:
                 async with aclosing(with_keepalive(managed_events)) as stream:
                     async for event in stream:
@@ -366,6 +391,7 @@ async def api_chat(request):
                 {
                     "success": True,
                     "text": result.text,
+                    "cut_off": result.cut_off,
                     "tools_used": [],
                     "response_time_ms": elapsed,
                     "funded": True,
@@ -398,6 +424,7 @@ async def api_chat(request):
             {
                 "success": True,
                 "text": result["text"],
+                "cut_off": result["cut_off"],
                 "tools_used": result["tools_used"],
                 "response_time_ms": result["response_time_ms"],
             }

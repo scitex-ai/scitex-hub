@@ -67,6 +67,14 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   (`SCITEX_HUB_ASSISTANT_RETRY_INITIAL_SECONDS` / `_MAX_SECONDS`), then the
   turn is served by it, or, once the outage is older than that many
   seconds, refused as above.
+* `"self_hosted": true` marks a model of our own (nobody pays per token). Its
+  replies may have `SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS` output
+  tokens (default 8192), its thinking included. Every other entry keeps the
+  small limits (1000 for a round that may call tools, 2048 for a plain streamed
+  answer). `"reply_tokens": N` sets one entry's own limit; on a paid model it
+  raises what an answer may cost. The default destination says it with
+  `SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED=true`. All of it is decided in
+  `assistant/reply_limit.py`.
 * The pane's system text starts with who the assistant is, from the
   destination actually used, so an open-weights model does not introduce
   itself as another company's product.
@@ -212,6 +220,24 @@ scitex-sdk's `scitex.apis` entry point and the Hub already serves as REST
 * **Result size.** An action result goes back to the model as JSON of at most
   `SCITEX_HUB_ASSISTANT_RESULT_CHARS` (default 2,400) characters: long lists
   keep their first items plus a count, long strings their start.
+* **An answer that is cut off** (`finish_reason: "length"`, Anthropic's
+  `stop_reason: "max_tokens"`; `assistant/reply_end.py`) ends with a `cut_off`
+  event: the pane shows its sentence under the answer, saves it as a `note`
+  (never sent to the model) and, when a part can be read and go on, offers
+  "Continue", which sends one message on the user's click. The sentence depends on
+  why: the output limit (split the question), the model's context (start a new
+  conversation; vLLM shortens the answer instead of refusing, which the usage
+  shows), or the turn's time (try again later). Each is one log line, `answer
+  ended at the output limit: model=... limit=... visible=... tool_call=...
+  why=limit|context|time`, without any text of the conversation.
+* **Which tool calls run** (`assistant/call_arguments.py`). None of a cut-off
+  answer, even when its arguments are valid JSON (vLLM leaves the unfinished one
+  out); the model may write it once more. None that lacks an argument its tool
+  requires. Neither is put before the user to confirm.
+* **Models of our own are streamed**, rounds with tools too
+  (`assistant/round_stream.py`): the timeout (300 s) guards the silence between
+  two pieces, and `SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS` ends the turn; what
+  had come by then is shown.
 * **Errors.** The pane shows one sentence for the kind of failure
   (`rate_limited`, `too_large`, `timeout`, `unavailable`, `provider`) in the
   user's language (ja catalog) and a Retry button that sends the message again.

@@ -17,8 +17,12 @@ from django.contrib.auth.models import User
 
 from apps.infra.platform_app.services.paths import resolve_within
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import placing_files
 from apps.infra.project_app.services.filesystem.manager import (
     get_project_filesystem_manager,
+)
+from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
 )
 from apps.infra.project_app.services.filesystem.paths import (
     ensure_directory,
@@ -85,23 +89,38 @@ class FileVault:
             resolved.relative_to(vault.resolve())
         except ValueError:
             raise FileVaultError(f"Path traversal detected: {path!r}")
+        if in_vcs_metadata(vault, path.lstrip("/")):
+            raise FileVaultError(f"Invalid path: {path!r}")
         return resolved
 
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
 
-    def save(self, path: str, content: Union[str, bytes]) -> Path:
+    def save(
+        self,
+        path: str,
+        content: Union[str, bytes],
+        on_conflict: str = placing_files.REPLACE,
+    ) -> Path:
         """Write text or binary content to *path* inside the vault.
 
         Args:
             path:    Relative path within the vault (e.g. "output/result.csv").
             content: Text (str) or binary (bytes) content to write.
+            on_conflict: When the file exists: ``replace`` it (default),
+                ``refuse`` (:class:`placing_files.NamesTaken`), or
+                ``keep_both`` (the new one is saved as ``name (2).ext``).
 
         Returns:
             Absolute Path of the written file.
         """
         target = self._resolve(path)
+        if on_conflict != placing_files.REPLACE:
+            data = content if isinstance(content, bytes) else content.encode("utf-8")
+            vault = self._vault_root()
+            asked = target.relative_to(vault).as_posix()
+            return vault / placing_files.place(vault, [(asked, [data])], on_conflict)[0].path
         ensure_directory(target.parent)
         mode = "wb" if isinstance(content, bytes) else "w"
         encoding = None if isinstance(content, bytes) else "utf-8"

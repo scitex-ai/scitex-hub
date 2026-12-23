@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404
 from apps.infra.platform_app.services.paths import resolve_within
 
 from ....models import Project
+from ....services.filesystem.permissions import in_vcs_metadata
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -77,6 +78,13 @@ def validate_path(project_path: Path, file_path: str) -> Path | None:
     if Path(file_path).is_absolute():
         return None
     return resolve_within(project_path, file_path)
+
+
+def validate_change_path(project_path: Path, file_path: str) -> Path | None:
+    """:func:`validate_path` for a change: never inside ``.git`` and the like."""
+    if in_vcs_metadata(project_path, file_path):
+        return None
+    return validate_path(project_path, file_path)
 
 
 def git_auto_commit(project, project_path, file_path, action):

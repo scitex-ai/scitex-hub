@@ -9,7 +9,9 @@ This module contains API endpoints for extracting .figz and .pltz bundles.
 from __future__ import annotations
 import json
 import logging
+import os
 import zipfile
+from pathlib import Path
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -17,6 +19,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
+from ....services.failed_answer import failed_json
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -77,23 +80,34 @@ def api_extract_bundle(request, username, slug):
             {"success": False, "error": "Project directory not found"}, status=404
         )
 
-    # Resolve full paths
-    bundle_full = (project_root / bundle_path).resolve()
-    output_full = (project_root / output_path).resolve()
-
     # Security check: component-wise containment for BOTH paths, not a string
     # prefix match. The sink below includes shutil.rmtree(output_full), so a
     # prefix escape is a cross-tenant DESTRUCTIVE primitive.
-    from ....services.filesystem.permissions import validate_path_in_project
+    from ....services.filesystem.permissions import (
+        in_vcs_metadata,
+        names_vcs_metadata,
+    )
 
-    if not (
-        validate_path_in_project(project_root, bundle_full)
-        and validate_path_in_project(project_root, output_full)
+    if "\0" in bundle_path + output_path or in_vcs_metadata(
+        project_root, output_path
     ):
         return JsonResponse(
-            {"success": False, "error": "Paths must be within project directory"},
-            status=400,
+            {"success": False, "error": "Invalid path"}, status=400
         )
+
+    # Links are followed first; then both have to lie below the project.
+    root = os.path.realpath(project_root)
+    bundle = os.path.realpath(os.path.join(root, bundle_path))
+    output = os.path.realpath(os.path.join(root, output_path))
+    outside = JsonResponse(
+        {"success": False, "error": "Paths must be within project directory"},
+        status=400,
+    )
+    if not bundle.startswith(root + os.sep):
+        return outside
+    if not output.startswith(root + os.sep):
+        return outside
+    bundle_full, output_full = Path(bundle), Path(output)
 
     # Check bundle file exists
     if not bundle_full.exists():
@@ -124,17 +138,20 @@ def api_extract_bundle(request, username, slug):
 
     # Extract the bundle
     try:
-        output_full.mkdir(parents=True, exist_ok=True)
-
         with zipfile.ZipFile(bundle_full, "r") as zip_ref:
             # Security: check for path traversal in zip
             for name in zip_ref.namelist():
-                if name.startswith("/") or ".." in name:
+                if (
+                    name.startswith("/")
+                    or ".." in name
+                    or names_vcs_metadata(name)
+                ):
                     return JsonResponse(
                         {"success": False, "error": "Invalid paths in bundle archive"},
                         status=400,
                     )
 
+            output_full.mkdir(parents=True, exist_ok=True)
             zip_ref.extractall(output_full)
 
         logger.info(
@@ -149,22 +166,19 @@ def api_extract_bundle(request, username, slug):
                 "output_path": output_path,
             }
         )
-    except zipfile.BadZipFile as e:
-        logger.error(f"Invalid zip file: {e}")
+    except zipfile.BadZipFile:
+        logger.exception("Invalid zip file")
         return JsonResponse(
-            {"success": False, "error": f"Invalid bundle archive: {str(e)}"}, status=400
+            {"success": False, "error": "Invalid bundle archive"}, status=400
         )
-    except OSError as e:
-        logger.error(f"Failed to extract bundle: {e}")
+    except OSError:
+        logger.exception("Failed to extract bundle")
         # Clean up partial extraction
         if output_full.exists():
             import shutil
 
             shutil.rmtree(output_full, ignore_errors=True)
-        return JsonResponse(
-            {"success": False, "error": f"Failed to extract bundle: {str(e)}"},
-            status=500,
-        )
+        return failed_json()
 
 
 # EOF

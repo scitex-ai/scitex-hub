@@ -11,7 +11,10 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
+from apps.infra.project_app.services.failed_answer import failed_json
 from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
+    names_vcs_metadata,
     validate_path_in_project,
 )
 from apps.infra.spend_app.decorators import storage_write
@@ -32,6 +35,10 @@ def api_create_file(request):
 
         if not project_id or not file_path:
             return JsonResponse({"error": "Missing required fields"}, status=400)
+
+        # Also for a project on another host, whose links we cannot follow here.
+        if names_vcs_metadata(file_path):
+            return JsonResponse({"error": "Invalid file path"}, status=400)
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
@@ -71,7 +78,9 @@ def api_create_file(request):
         file_full_path = project_path / file_path
 
         # Security check: component-wise containment, not a string prefix.
-        if not validate_path_in_project(project_path, file_full_path):
+        if not validate_path_in_project(
+            project_path, file_full_path
+        ) or in_vcs_metadata(project_path, file_path):
             return JsonResponse({"error": "Invalid file path"}, status=400)
 
         # Check if file already exists
@@ -83,7 +92,7 @@ def api_create_file(request):
         file_full_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Create file
-        with open(file_full_path, "w", encoding="utf-8") as f:
+        with open(file_full_path, "x", encoding="utf-8") as f:
             f.write(content)
 
         # Auto-commit disabled - users should commit manually when ready
@@ -100,9 +109,11 @@ def api_create_file(request):
 
     except keys_in_changes.KeysInChange as stopped:
         return stopped.as_json()
+    except FileExistsError:
+        return JsonResponse({"error": "File already exists"}, status=400)
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return failed_json()
 
 
 @login_required
@@ -116,6 +127,9 @@ def api_delete_file(request):
 
         if not project_id or not file_path:
             return JsonResponse({"error": "Missing required fields"}, status=400)
+
+        if names_vcs_metadata(file_path):
+            return JsonResponse({"error": "Invalid file path"}, status=400)
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
@@ -157,7 +171,9 @@ def api_delete_file(request):
         # Security check: component-wise containment, not a string prefix.
         # Sinks below are shutil.rmtree / Path.unlink -- a prefix match would
         # let an authorized-for-project-A caller DELETE another tenant's tree.
-        if not validate_path_in_project(project_path, file_full_path):
+        if not validate_path_in_project(
+            project_path, file_full_path
+        ) or in_vcs_metadata(project_path, file_path):
             return JsonResponse({"error": "Invalid file path"}, status=400)
 
         if not file_full_path.exists():
@@ -185,7 +201,7 @@ def api_delete_file(request):
 
     except Exception as e:
         logger.error(f"Error deleting: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return failed_json()
 
 
 # EOF

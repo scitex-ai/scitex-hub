@@ -12487,6 +12487,43 @@ msgstr "AI から返事の文がありませんでした。ここに表示され
 msgid "The AI wrote no reply, and nothing was changed. Please ask again."
 msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
 
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Please split your question into shorter ones and try again."
+msgstr "質問を短く分けて、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The conversation has become longer than this AI can read. Please start a new conversation."
+msgstr "会話が長くなり、AI が読める量の上限に達しました。新しい会話を始めてください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The answer took too long and was stopped midway."
+msgstr "時間がかかりすぎたため、答えを途中で止めました。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The AI may be busy. Please wait a little and try again."
+msgstr "AI が混み合っているかもしれません。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The answer became too long and stopped midway."
+msgstr "答えが長くなりすぎて、途中で止まりました。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Send \"Continue\" and the AI writes the rest."
+msgstr "「続きを書いて」と送ると、続きを書きます。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgctxt "the rest of a cut-off answer"
+msgid "Continue"
+msgstr "続きを書く"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Continue your last answer from exactly where it stopped, without repeating it."
+msgstr "前の答えの続きを、止まったところから、繰り返さずに書いてください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "not run (the AI's answer was cut off)"
+msgstr "実行していません（AI の答えが途中で切れました）"
+
 #: apps/infra/llm_app/assistant/finish_gate.py
 msgid "About the figure: the bars' axis does not start at 0, so differences look larger than they are."
 msgstr "図について：棒グラフの軸が 0 から始まっていないため、差が実際より大きく見えます。"
@@ -18160,3 +18197,56 @@ msgstr "%(source)s の API キーを更新しました。"
 #: apps/workspace/scholar_app/views/workspace/api_key_views.py
 msgid "Invalid API source specified."
 msgstr "指定した API の提供元は使えません。"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "Nothing was saved. A folder already has this name: %(names)s. Rename the file or the folder."
+msgstr "何も保存していません。同じ名前のフォルダがあります: %(names)s。ファイルかフォルダの名前を変えてください。"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "Nothing was saved. A file already has this name: %(names)s. Choose whether to replace it or to keep both."
+msgstr "何も保存していません。同じ名前のファイルがあります: %(names)s。置き換えるか、両方残すかを選んでください。"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "and %(n)s more files"
+msgstr "ほか %(n)s 件"
+
+#: apps/infra/project_app/views/repository/add_file.py
+msgid "Choose at least one file to upload."
+msgstr "アップロードするファイルを選んでください。"
+
+#: apps/infra/project_app/views/repository/add_file.py
+#, python-format
+msgid "“%(name)s” is not a valid file name."
+msgstr "「%(name)s」はファイル名に使えません。"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Choose the files again, and what to do with the same names"
+msgstr "もう一度ファイルを選び、同じ名前のファイルをどうするか選んでください"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Keep both"
+msgstr "両方残す"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Replace"
+msgstr "置き換える"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "Nothing was saved. SciTeX Hub has no permission to write here: %(names)s. Change the permissions of the file and its folder, or choose another name."
+msgstr "何も保存していません。SciTeX Hub にはここへ書き込む権限がありません: %(names)s。ファイルとフォルダの権限を変えるか、別の名前を選んでください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This did not work. Please try again, and tell us if it happens again."
+msgstr "うまくいきませんでした。もう一度お試しください。続く場合はお知らせください。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+msgid "This address cannot be used. Give a public http or https address."
+msgstr "このアドレスは使えません。公開されている http または https のアドレスを入れてください。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+msgid "The file could not be downloaded from this address."
+msgstr "このアドレスからファイルをダウンロードできませんでした。"

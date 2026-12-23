@@ -40,8 +40,10 @@ from apps.infra.project_app.services import grades
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
+    in_vcs_metadata,
     resolve_repository_path,
 )
+from apps.infra.project_app.services.placing_files import copy_new, move_new
 from apps.infra.project_app.services.project_scope import find_accessible_project
 
 from . import _transfer
@@ -234,6 +236,27 @@ def _item(call) -> Path:
     return target
 
 
+def resolve_change(call, value: str, *, param: str | None = None) -> Path:
+    """:func:`resolve` for a change: no spelling of ``.git`` on any system."""
+    target = resolve(call, value, param=param)
+    if not in_vcs_metadata(_root(call), value):
+        return target
+    if param is None:
+        raise not_found()
+    raise ApiProblem(
+        400,
+        "hub.invalid_path",
+        f"{param} must not be version control metadata",
+        errors=[{"field": param, "code": "invalid", "message": str(value)}],
+    )
+
+
+def _source(call) -> Path:
+    """The item that is changed, moved, copied or deleted."""
+    resolve_change(call, (call.id or "").replace("~", "/"))
+    return _item(call)
+
+
 def _absent(target: Path, field: str) -> None:
     if os.path.lexists(target):
         raise ApiProblem(
@@ -339,7 +362,7 @@ def get_file(call) -> dict:
 
 
 def create_file(call) -> dict:
-    target = resolve(call, call.params["path"], param="path")
+    target = resolve_change(call, call.params["path"], param="path")
     _absent(target, "path")
     kind = call.params.get("kind") or "file"
     content = (call.params.get("content") or "").encode("utf-8")
@@ -353,8 +376,12 @@ def create_file(call) -> dict:
         _transfer.storage_gate(user_of(call), [len(content)])
         _transfer.keys_gate(target, content)
         target.parent.mkdir(parents=True, exist_ok=True)
-        with open(target, "xb") as out:
-            out.write(content)
+        try:
+            with open(target, "xb") as out:
+                out.write(content)
+        except FileExistsError:
+            _absent(target, "path")
+            raise
     data = serialize(call, target)
     return {**data, "created_at": data["updated_at"]}
 
@@ -372,7 +399,7 @@ def write_atomically(target: Path, content: bytes) -> None:
 
 
 def update_file(call) -> dict:
-    target = _item(call)
+    target = _source(call)
     if target.is_dir():
         raise ApiProblem(422, "hub.not_a_file", "a directory has no content")
     content = call.params["content"].encode("utf-8")
@@ -383,7 +410,7 @@ def update_file(call) -> dict:
 
 
 def delete_file(call) -> None:
-    target = _item(call)
+    target = _source(call)
     if target.is_dir():
         shutil.rmtree(target)
     else:
@@ -392,7 +419,7 @@ def delete_file(call) -> None:
 
 
 def _to(call, source: Path) -> Path:
-    target = resolve(call, call.params["to_path"], param="to_path")
+    target = resolve_change(call, call.params["to_path"], param="to_path")
     _absent(target, "to_path")
     if target.is_relative_to(source):
         raise ApiProblem(
@@ -406,20 +433,28 @@ def _to(call, source: Path) -> Path:
 
 
 def move_file(call) -> dict:
-    source = _item(call)
+    source = _source(call)
     target = _to(call, source)
-    shutil.move(str(source), str(target))
+    try:
+        move_new(_root(call), source, target)
+    except FileExistsError:
+        _absent(target, "to_path")
+        raise
     return serialize(call, target)
 
 
 def copy_file(call) -> dict:
-    source = _item(call)
+    source = _source(call)
     _transfer.storage_gate(user_of(call), [_tree_size(source)])
     target = _to(call, source)
-    if source.is_dir():
-        shutil.copytree(source, target, symlinks=True)
-    else:
-        shutil.copy2(source, target)
+    try:
+        if source.is_dir():
+            shutil.copytree(source, target, symlinks=True)
+        else:
+            copy_new(_root(call), source, target)
+    except FileExistsError:
+        _absent(target, "to_path")
+        raise
     return serialize(call, target)
 
 

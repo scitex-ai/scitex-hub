@@ -47,6 +47,8 @@ _DEFAULT_EXCLUDES = [
     r"\.pyc$",
     r"\.log$",
     r"\.lock$",
+    # uploads that wait for their names (services/placing_files.py)
+    "/" + re.escape(file_changes.STAGING_PREFIX) + "[^/]*(/|$)",
 ]
 
 # Rate-limit: max events buffered before forced flush
@@ -95,9 +97,9 @@ class RepoMonitorConsumer(AsyncWebsocketConsumer):
 
         # Resolve project in a thread (sync ORM)
         project = await asyncio.to_thread(
-            lambda: Project.objects.select_related("owner")
-            .filter(id=project_id)
-            .first()
+            lambda: (
+                Project.objects.select_related("owner").filter(id=project_id).first()
+            )
         )
 
         if not project:

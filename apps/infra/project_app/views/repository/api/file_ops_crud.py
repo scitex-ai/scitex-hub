@@ -11,7 +11,9 @@ import shutil
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
-from ....services import keys_in_changes
+from ....services import keys_in_changes, placing_files
+from ....services.failed_answer import failed_json
+from ....services.filesystem.permissions import names_vcs_metadata
 from .file_ops_utils import (
     ERR_EXISTS,
     ERR_INVALID_PATH,
@@ -20,7 +22,7 @@ from .file_ops_utils import (
     ERR_NOT_FOUND,
     get_project_context,
     git_auto_commit,
-    validate_path,
+    validate_change_path,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,7 +44,7 @@ def api_file_create(request, username, slug):
         if not file_path:
             return ERR_NO_PATH
 
-        full_path = validate_path(project_path, file_path)
+        full_path = validate_change_path(project_path, file_path)
         if not full_path:
             return ERR_INVALID_PATH
 
@@ -53,9 +55,10 @@ def api_file_create(request, username, slug):
             keys_in_changes.check_save(full_path, content)
         full_path.parent.mkdir(parents=True, exist_ok=True)
         if item_type == "directory":
-            full_path.mkdir(parents=True, exist_ok=True)
+            full_path.mkdir()
         else:
-            full_path.write_text(content, encoding="utf-8")
+            with open(full_path, "x", encoding="utf-8") as new:
+                new.write(content)
 
         git_auto_commit(project, project_path, file_path, "Created")
         item_name = "Directory" if item_type == "directory" else "File"
@@ -67,9 +70,11 @@ def api_file_create(request, username, slug):
         return ERR_JSON
     except keys_in_changes.KeysInChange as stopped:
         return stopped.as_json()
+    except FileExistsError:
+        return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 @require_http_methods(["POST"])
@@ -86,7 +91,7 @@ def api_file_delete(request, username, slug):
         if not file_path:
             return ERR_NO_PATH
 
-        full_path = validate_path(project_path, file_path)
+        full_path = validate_change_path(project_path, file_path)
         if not full_path:
             return ERR_INVALID_PATH
 
@@ -107,7 +112,7 @@ def api_file_delete(request, username, slug):
         return ERR_JSON
     except Exception as e:
         logger.error(f"Error deleting file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 @require_http_methods(["POST"])
@@ -134,12 +139,15 @@ def api_file_rename(request, username, slug):
                 status=400,
             )
 
-        old_full_path = validate_path(project_path, old_path)
+        old_full_path = validate_change_path(project_path, old_path)
         if not old_full_path:
             return ERR_INVALID_PATH
 
         if not old_full_path.exists():
             return ERR_NOT_FOUND
+
+        if names_vcs_metadata(new_name):
+            return ERR_INVALID_PATH
 
         new_full_path = old_full_path.parent / new_name
         new_path = str(new_full_path.relative_to(project_path))
@@ -147,7 +155,7 @@ def api_file_rename(request, username, slug):
         if new_full_path.exists():
             return ERR_EXISTS
 
-        old_full_path.rename(new_full_path)
+        placing_files.move_new(project_path, old_full_path, new_full_path)
         git_auto_commit(project, project_path, new_path, "Renamed")
 
         return JsonResponse(
@@ -161,9 +169,11 @@ def api_file_rename(request, username, slug):
 
     except json.JSONDecodeError:
         return ERR_JSON
+    except FileExistsError:
+        return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error renaming file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 @require_http_methods(["POST"])
@@ -184,8 +194,8 @@ def api_file_copy(request, username, slug):
                 status=400,
             )
 
-        source_full = validate_path(project_path, source_path)
-        dest_full = validate_path(project_path, dest_path)
+        source_full = validate_change_path(project_path, source_path)
+        dest_full = validate_change_path(project_path, dest_path)
 
         if not source_full or not dest_full:
             return ERR_INVALID_PATH
@@ -200,7 +210,7 @@ def api_file_copy(request, username, slug):
         if source_full.is_dir():
             shutil.copytree(source_full, dest_full)
         else:
-            shutil.copy2(source_full, dest_full)
+            placing_files.copy_new(project_path, source_full, dest_full)
 
         git_auto_commit(project, project_path, dest_path, "Copied")
 
@@ -215,9 +225,11 @@ def api_file_copy(request, username, slug):
 
     except json.JSONDecodeError:
         return ERR_JSON
+    except FileExistsError:
+        return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error copying file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 # EOF
