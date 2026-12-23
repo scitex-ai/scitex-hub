@@ -43,6 +43,10 @@ FOUR = json.dumps(
 
 @pytest.fixture
 def four_levels():
+    # The Hub's own addresses are built once per process, with the levels in force
+    # then: first loaded below, they would keep these four for every later test.
+    import config.urls  # noqa: F401
+
     grades.apply_host_levels(FOUR)
     yield
     shared.use_levels()

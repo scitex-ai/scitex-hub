@@ -45,3 +45,15 @@ def test_dev_runs_an_init_as_process_one(service):
     init = settings.get("init")
     # Assert
     assert init is True
+
+
+@pytest.mark.parametrize(
+    "setup", ["docker-compose.override.yml", "docker_dev/docker-compose.yml"]
+)
+def test_nobody_signs_up_on_the_development_git_server(setup):
+    # Arrange
+    text = (DOCKER / setup).read_text(encoding="utf-8")
+    # Act
+    line = next(x for x in text.splitlines() if "DISABLE_REGISTRATION" in x)
+    # Assert
+    assert "true" in line

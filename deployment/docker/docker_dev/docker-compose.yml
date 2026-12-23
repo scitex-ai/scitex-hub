@@ -723,7 +723,8 @@ services:
 
       # Security
       - GITEA__security__INSTALL_LOCK=true
-      - GITEA__service__DISABLE_REGISTRATION=false
+      # The Hub makes the accounts (admin API), as on production; nobody signs up here.
+      - GITEA__service__DISABLE_REGISTRATION=true
 
       # Development - Debug logging
       - GITEA__log__LEVEL=Debug
