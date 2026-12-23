@@ -16,6 +16,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
+from django.utils.translation import gettext
 
 from .create_helpers import report_creation_failure
 
@@ -109,7 +110,7 @@ def handle_gitea_creation(request, project):
 def handle_github_import(request, project, manager, git_url):
     """Handle GitHub/GitLab import."""
     if not git_url:
-        messages.error(request, "Repository URL is required for importing")
+        messages.error(request, gettext("Repository URL is required for importing"))
         return False
 
     try:
@@ -211,13 +212,13 @@ def _starter_run_then_publish(request, project, root, project_dir):
 def handle_git_clone(request, project, manager, git_url):
     """Handle Git repository cloning."""
     if not git_url:
-        messages.error(request, "Repository URL is required for cloning from Git")
+        messages.error(request, gettext("Repository URL is required for cloning from Git"))
         return False
 
     # Create empty directory first
     success, path = manager.create_project_directory(project, use_template=False)
     if not success:
-        messages.error(request, "Failed to create project directory")
+        messages.error(request, gettext("Failed to create project directory"))
         return False
 
     # Clone from Git repository
@@ -239,7 +240,7 @@ def handle_empty_creation(request, project, manager):
         messages.success(request, f'Project "{project.name}" created successfully')
         return True
     else:
-        messages.error(request, "Failed to create project directory")
+        messages.error(request, gettext("Failed to create project directory"))
         return False
 
 
@@ -249,7 +250,7 @@ def handle_app_template_creation(request, project, manager):
     # Create project directory first
     success, path = manager.create_project_directory(project, use_template=False)
     if not success:
-        messages.error(request, "Failed to create project directory")
+        messages.error(request, gettext("Failed to create project directory"))
         return False
 
     project_dir = Path(path) if isinstance(path, str) else path
@@ -319,11 +320,11 @@ def handle_scitex_initialization(request, project, manager):
     """Initialize SciTeX Writer template if requested."""
     success, writer_path = manager.initialize_scitex_writer_template(project)
     if success:
-        messages.success(request, "SciTeX Writer workspace is ready")
+        messages.success(request, gettext("SciTeX Writer workspace is ready"))
     else:
         messages.warning(
             request,
-            "Project created but SciTeX Writer template initialization failed",
+            gettext("Project created but SciTeX Writer template initialization failed"),
         )
 
 

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{% static 'shared/css/components/minimal-hero.css' %}" />
     <link rel="stylesheet" href="{% static 'shared/css/components/code-blocks.css' %}" />
     <link rel="stylesheet" href="{% static 'shared/css/components/theme-cards.css' %}" />
-    <!-- Design System CSS Modules -->
+    {# Design System CSS Modules #}
     <link rel="stylesheet" href="{% static 'dev_app/styles/design/00-design.css' %}" />
     <link rel="stylesheet"
           href="{% static 'dev_app/styles/design/01-component-library.css' %}" />
@@ -151,7 +151,7 @@
             <h1 class="minimal-hero-title">SciTeX Design System</h1>
             <p class="minimal-hero-subtitle">Complete Component Reference</p>
         </header>
-        <!-- Table of Contents -->
+        {# Table of Contents #}
         <nav class="design-toc">
             <h3>Table of Contents</h3>
             <ul class="design-toc-list">
@@ -165,7 +165,7 @@
                 {% endfor %}
             </ul>
         </nav>
-        <!-- All Sections -->
+        {# All Sections #}
         {% for section in sections %}
             <section class="design-section" id="section-{{ forloop.counter }}">
                 <div class="design-section-header">

@@ -1,6 +1,6 @@
 {% load static vite scitex_static %}
 
-<!-- Docs workspace CSS -->
+{# Docs workspace CSS #}
 <link rel="stylesheet" href="{% app_static 'docs_app/css/docs-workspace.css' %}" />
 <link rel="stylesheet" href="{% app_static 'docs_app/css/docs-tools.css' %}" />
 <link rel="stylesheet" href="{% app_static 'scitex_sdk/ui/css/app/filter-field.css' %}" />
@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="{% static 'public_app/css/api-docs.css' %}" />
 <link rel="stylesheet" href="{% static 'docs_app/css/docs-sphinx-inline.css' %}" />
 <div class="docs-workspace module-mobile-stack" data-mode="docs" data-active-doc="{{ active_doc }}">
-    <!-- Mobile cascade nav: two labeled dropdowns (section → page).
+    {% comment %} Mobile cascade nav: two labeled dropdowns (section → page).
          Visible ≤767px only; desktop keeps the sidebar. Reuses docs_sections
-         from the same DOCS_PAGES source — selects only, no slide-out panel. -->
+         from the same DOCS_PAGES source — selects only, no slide-out panel. {% endcomment %}
     <nav class="docs-mobile-nav" aria-label="Documentation navigation">
         <div class="docs-mobile-field">
             <label for="docs-mobile-section">Section</label>
@@ -103,7 +103,7 @@
                 </div>
             </div>
         </header>
-    <!-- Content area: loaded via AJAX -->
+    {# Content area: loaded via AJAX #}
     <div class="docs-content" id="docs-content-area">
         <div class="docs-loading">
             <i class="fas fa-spinner fa-spin"></i> Loading documentation...

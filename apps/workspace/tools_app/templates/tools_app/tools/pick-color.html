@@ -252,7 +252,7 @@
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-app-container">
             <div class="picker-content stx-tool-split">
-                <!-- Left Panel: Color Display & Formats -->
+                {# Left Panel: Color Display & Formats #}
                 <div class="picker-panel">
                     <div class="panel-header">Color Display & Formats</div>
                     <div class="panel-content">
@@ -294,7 +294,7 @@
                         </div>
                     </div>
                 </div>
-                <!-- Right Panel: Palette -->
+                {# Right Panel: Palette #}
                 <div class="picker-panel">
                     <div class="panel-header">Generated Palette</div>
                     <div class="panel-content">
@@ -429,12 +429,15 @@
     cmykInput.value = `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`;
 
     const harmony = generateHarmony(hex);
-    paletteGrid.innerHTML = '';
+    paletteGrid.replaceChildren();
     harmony.forEach(color => {
       const div = document.createElement('div');
       div.className = 'palette-color';
       div.style.backgroundColor = color;
-      div.innerHTML = `<span class="palette-color-label">${color}</span>`;
+      const label = document.createElement('span');
+      label.className = 'palette-color-label';
+      label.textContent = color;
+      div.appendChild(label);
       div.addEventListener('click', () => {
         colorPicker.value = color;
         updateColor(color);

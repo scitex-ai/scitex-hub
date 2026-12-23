@@ -53,7 +53,7 @@ Parameters (all optional except projects):
                     </span>
                     {% if show_meta %}
                         {% if project.is_app %}
-                            <span class="ws-project-row__badge" title="SciTeX App"><i class="fas fa-puzzle-piece"></i></span>
+                            <span class="ws-project-row__badge" title="{% trans 'SciTeX App' %}"><i class="fas fa-puzzle-piece"></i></span>
                         {% endif %}
                         <span class="ws-project-row__stars" title="{% trans 'Stars' %}"><i class="fas fa-star"></i> {{ project.star_count|default:0 }}</span>
                     {% endif %}
@@ -68,8 +68,8 @@ Parameters (all optional except projects):
                                 data-action="dev-install"
                                 data-owner="{{ project.effective_owner_slug }}"
                                 data-repo="{{ project.slug }}"
-                                title="Install privately in your workspace">
-                            <i class="fas fa-download"></i> Private Install
+                                title="{% trans 'Install privately in your workspace' %}">
+                            <i class="fas fa-download"></i> {% trans "Private Install" %}
                         </button>
                     {% endif %}
                 {% endif %}

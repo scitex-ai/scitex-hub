@@ -14283,6 +14283,502 @@ msgstr "パッケージのドキュメントを開く"
 msgid "List its skills where the package is installed:"
 msgstr "パッケージを入れた環境でスキルを一覧します。"
 
+# --- Texts that had no Japanese until 2026-12-23 (fix/japanese-everywhere) ---
+
+msgid "Advanced"
+msgstr "詳細設定"
+
+msgid "Chat only"
+msgstr "会話だけにする"
+
+msgid "The AI assistant answers questions but does not run tools or take actions for you. Off by default: the assistant can do what you can do, and asks before anything destructive."
+msgstr "AI アシスタントは質問に答えるだけになり、ツールの実行や操作はしません。初期設定はオフです。オフのとき、アシスタントはあなたにできる操作を代わりに行えます。消去など元に戻せない操作の前には、必ず確認します。"
+
+msgid "Command"
+msgstr "コマンド"
+
+msgid "Customize published global commands. Page-mode commands appear as each app publishes its command catalog. Buttons, keyboard actions, and agents use the same command IDs."
+msgstr "どのページでも使えるコマンドのキーを変更できます。ページごとのコマンドは、各アプリが対応したものから順に、ここに表示されます。ボタン、キー操作、エージェントは、同じコマンド ID を使います。"
+
+msgid "No shortcuts match your search."
+msgstr "検索に一致するショートカットはありません。"
+
+msgid "Reset all"
+msgstr "すべて初期設定に戻す"
+
+msgid "Reset"
+msgstr "初期設定に戻す"
+
+msgid "Scope"
+msgstr "使える場所"
+
+msgid "Search commands, groups, or IDs"
+msgstr "コマンド名、グループ、ID で検索"
+
+msgid "Search shortcuts"
+msgstr "ショートカットを検索"
+
+#, python-format
+msgid "Shortcut for %(label)s"
+msgstr "%(label)s のショートカット"
+
+msgid "Shortcut"
+msgstr "ショートカット"
+
+msgid "Unbind"
+msgstr "割り当てを解除"
+
+msgid "Unbound"
+msgstr "割り当てなし"
+
+msgid "The AI assistant can act for you again."
+msgstr "AI アシスタントは、再びあなたの代わりに操作できます。"
+
+msgid "The AI assistant now only chats."
+msgstr "AI アシスタントは、会話だけをするようになりました。"
+
+#, python-format
+msgid "Password must contain %(rules)s."
+msgstr "パスワードには次の条件が必要です：%(rules)s。"
+
+msgid "at least 8 characters"
+msgstr "8 文字以上"
+
+msgid "at least one lowercase letter"
+msgstr "英小文字を 1 文字以上"
+
+msgid "at least one number"
+msgstr "数字を 1 文字以上"
+
+msgid "at least one special character"
+msgstr "記号を 1 文字以上"
+
+msgid "at least one uppercase letter"
+msgstr "英大文字を 1 文字以上"
+
+msgid "2FA code"
+msgstr "2段階認証コード"
+
+msgid "Confirm switch"
+msgstr "アカウントを切り替える"
+
+#, python-format
+msgid "Switch to @%(name)s"
+msgstr "@%(name)s に切り替える"
+
+msgid "Switch"
+msgstr "切り替える"
+
+msgid "This is an administrator account. Enter its password to continue."
+msgstr "これは管理者アカウントです。続けるには、このアカウントのパスワードを入力してください。"
+
+msgid "Its password"
+msgstr "そのアカウントのパスワード"
+
+msgid "Link account"
+msgstr "アカウントを連携"
+
+msgid "Link another account"
+msgstr "別のアカウントを連携"
+
+msgid "Linked accounts"
+msgstr "連携中のアカウント"
+
+msgid "Sign in to the other account once. Both passwords are needed, because a link works in both directions. Changing either password removes the link."
+msgstr "もう一方のアカウントに一度だけサインインします。連携するとどちらからも切り替えられるため、両方のパスワードが必要です。どちらかのパスワードを変更すると、連携は解除されます。"
+
+#, python-format
+msgid "Switch between your accounts from the menu at the top right. You are signed in as @%(name)s."
+msgstr "右上のメニューから、アカウントを切り替えられます。今は @%(name)s でサインインしています。"
+
+msgid "Unlink"
+msgstr "連携を解除"
+
+#, python-format
+msgid "Your password (@%(name)s)"
+msgstr "あなたのパスワード（@%(name)s）"
+
+#, python-format
+msgid "At least one special character (!@#$%%^&*)"
+msgstr "記号を1文字以上(!@#$%%^&*)"
+
+#, python-format
+msgid "%(inviter)s invited you to collaborate on %(project)s."
+msgstr "%(inviter)s さんが、%(project)s の共同作業に招待しています。"
+
+#, python-format
+msgid "Accept and open %(project)s"
+msgstr "参加して %(project)s を開く"
+
+msgid "Back to SciTeX"
+msgstr "SciTeX に戻る"
+
+msgid "Decline"
+msgstr "辞退する"
+
+msgid "Expires"
+msgstr "有効期限"
+
+msgid "Invitations are time-limited. Ask the project owner for a new one."
+msgstr "招待には有効期限があります。プロジェクトのオーナーに、新しい招待を依頼してください。"
+
+msgid "Invited by"
+msgstr "招待した人"
+
+msgid "It was sent to a different SciTeX account. Sign in with that account, or ask the project owner to invite this one."
+msgstr "この招待は、別の SciTeX アカウントに送られたものです。そのアカウントでサインインするか、このアカウントを招待するよう、プロジェクトのオーナーに依頼してください。"
+
+msgid "Nothing has been shared with you yet: you will see the project and its files only after you accept."
+msgstr "まだ何も共有されていません。参加すると、プロジェクトとそのファイルが見られるようになります。"
+
+msgid "Project invitation"
+msgstr "プロジェクトへの招待"
+
+msgid "There is nothing left to do here."
+msgstr "ここで行うことは、もうありません。"
+
+msgid "This invitation has expired"
+msgstr "この招待は有効期限が切れています"
+
+msgid "This invitation is no longer pending"
+msgstr "この招待は、もう使えません"
+
+msgid "This invitation is not for your account"
+msgstr "この招待は、あなたのアカウント宛てではありません"
+
+msgid "You have already accepted this invitation"
+msgstr "この招待には、すでに参加済みです"
+
+msgid "You have been invited to a project"
+msgstr "プロジェクトに招待されています"
+
+#, python-format
+msgid "Copy %(name)s"
+msgstr "%(name)s をコピー"
+
+msgid "Copy this project"
+msgstr "このプロジェクトをコピー"
+
+msgid "The copy is a new private project owned by the account you name: every file, the data and the full history. This project is not changed, and no one is added to it."
+msgstr "指定したアカウントが所有する、新しい非公開プロジェクトとしてコピーします。すべてのファイル、データ、履歴が含まれます。元のプロジェクトは変わらず、参加者が増えることもありません。"
+
+#, python-format
+msgid "The copy is named %(name)s in another account, or %(name)s-copy in yours (a number is added if that name is taken)."
+msgstr "コピーの名前は、別のアカウントでは %(name)s、自分のアカウントでは %(name)s-copy になります（同じ名前がすでにあるときは、番号が付きます）。"
+
+msgid "To account"
+msgstr "コピー先のアカウント"
+
+#, python-format
+msgid "%(done)s of %(total)s files"
+msgstr "%(total)s ファイル中 %(done)s"
+
+#, python-format
+msgid "%(label)s is ready; it is private to its owner."
+msgstr "%(label)s の準備ができました。見られるのは、所有者だけです。"
+
+#, python-format
+msgid "%(n)s item left out"
+msgid_plural "%(n)s items left out"
+msgstr[0] "コピーしなかったもの：%(n)s 件"
+
+msgid "Copying project"
+msgstr "プロジェクトをコピー中"
+
+msgid "Open the copy"
+msgstr "コピーを開く"
+
+#, python-format
+msgid "%(name)s is still being set up. This page continues by itself when it is ready."
+msgstr "%(name)s を準備しています。終わると、このページは自動で先に進みます。"
+
+msgid "Preparing your project…"
+msgstr "プロジェクトを準備しています…"
+
+msgid "Anyone can open it, but only the invited account can accept — and only after signing in. It expires; do not post it publicly."
+msgstr "リンクは誰でも開けますが、参加できるのは、招待されたアカウントでサインインした人だけです。有効期限があります。公開の場所には載せないでください。"
+
+msgid "Invitation link"
+msgstr "招待リンク"
+
+msgid "They accept explicitly. Opening the link does not join them."
+msgstr "本人が「参加する」を選びます。リンクを開いただけでは参加になりません。"
+
+msgid "They review the project and the role you offered."
+msgstr "プロジェクトと、付与される役割を確認します。"
+
+msgid "They sign in, or create and verify their own SciTeX account."
+msgstr "サインインするか、自分の SciTeX アカウントを作成して確認します。"
+
+msgid "Clew concept overview video"
+msgstr "Clew の考え方を紹介する動画"
+
+msgid "Make research more fun."
+msgstr "研究を、もっと楽しく。"
+
+msgid "1. Create an API key"
+msgstr "1. API キーを作る"
+
+msgid "2. Check the key: who am I?"
+msgstr "2. キーを確かめる：自分は誰か"
+
+msgid "3. Make a real call: search papers"
+msgstr "3. 実際に使う：論文を検索する"
+
+msgid "4. Connect an agent over MCP"
+msgstr "4. MCP でエージェントをつなぐ"
+
+msgid "<code>pip install scitex-sdk</code> gives a small client that calls any operation by its id (listed in the reference and in <code>catalog.json</code>). It reads the key from <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> to every write."
+msgstr "<code>pip install scitex-sdk</code> で、どの操作も ID で呼び出せる小さなクライアントが入ります（ID の一覧は、リファレンスと <code>catalog.json</code> にあります）。キーは <code>$SCITEX_API_KEY</code> から読み、書き込みのたびに新しい <code>Idempotency-Key</code> を付けます。"
+
+msgid "<strong>Action</strong>: a single lowercase verb, only where no method fits, always <code>POST</code>: <code>/api/v1/hub/projects/validate</code>, <code>/api/v1/hub/files/&lt;id&gt;/move</code>."
+msgstr "<strong>アクション</strong>：小文字の動詞 1 語です。合うメソッドがないときだけ使い、必ず <code>POST</code> で呼びます。例：<code>/api/v1/hub/projects/validate</code>、<code>/api/v1/hub/files/&lt;id&gt;/move</code>。"
+
+msgid "<strong>Fields</strong>: <code>snake_case</code>, with the same name in every product: <code>id</code>, <code>created_at</code>, <code>updated_at</code> (RFC 3339, UTC), <code>project</code> (<code>owner/slug</code>), <code>q</code> to search a list, <code>limit</code> and <code>cursor</code> to page through it."
+msgstr "<strong>フィールド</strong>：<code>snake_case</code> で書き、どの製品でも同じ名前です。<code>id</code>、<code>created_at</code>、<code>updated_at</code>（RFC 3339、UTC）、<code>project</code>（<code>owner/slug</code>）、一覧を検索する <code>q</code>、ページを送る <code>limit</code> と <code>cursor</code> があります。"
+
+msgid "<strong>Product</strong>: its short name, <code>hub</code>, <code>writer</code>, <code>scholar</code>, <code>clew</code>, <code>live-paper</code>, <code>figrecipe</code>, <code>stats</code>, <code>dataset</code>."
+msgstr "<strong>製品</strong>：短い名前です。<code>hub</code>、<code>writer</code>、<code>scholar</code>、<code>clew</code>、<code>live-paper</code>、<code>figrecipe</code>、<code>stats</code>、<code>dataset</code> があります。"
+
+msgid "<strong>Resource</strong>: a plural noun in lowercase with hyphens, written out in full: <code>projects</code>, <code>credit-entries</code>, <code>papers</code>."
+msgstr "<strong>リソース</strong>：小文字の複数形の名詞です。略さずに書き、語はハイフンでつなぎます。例：<code>projects</code>、<code>credit-entries</code>、<code>papers</code>。"
+
+msgid "<strong>Verb</strong>: the HTTP method. <code>GET</code> a resource lists it, <code>GET</code> with an id reads one, <code>POST</code> creates, <code>PATCH</code> with an id changes, <code>DELETE</code> with an id removes."
+msgstr "<strong>動詞</strong>：HTTP メソッドです。リソースへの <code>GET</code> は一覧、ID を付けた <code>GET</code> は 1 件の取得、<code>POST</code> は作成、ID を付けた <code>PATCH</code> は変更、ID を付けた <code>DELETE</code> は削除です。"
+
+msgid "A successful versioned (<code>/api/v1/</code>) response wraps the resource in <code>data</code>, for example <code>{\"data\": {\"username\": ...}}</code>."
+msgstr "バージョン付き（<code>/api/v1/</code>）の呼び出しが成功すると、結果は <code>data</code> の中に入ります。例：<code>{\"data\": {\"username\": ...}}</code>。"
+
+msgid "Errors use HTTP status codes and an RFC 9457 <code>application/problem+json</code> body: <code>401</code> missing or invalid key, <code>403</code> the key lacks a scope, <code>404</code> no such resource, <code>429</code> rate limit reached."
+msgstr "エラーは、HTTP ステータスコードと RFC 9457 の <code>application/problem+json</code> 形式の本文で返ります。<code>401</code> はキーがないか無効、<code>403</code> はキーのスコープ不足、<code>404</code> はリソースなし、<code>429</code> は呼び出し回数の上限です。"
+
+msgid "Errors"
+msgstr "エラー"
+
+msgid "Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> under <code>/api/v1/</code> must carry an <code>Idempotency-Key</code> header: any unique string, for example a UUID. Without it the call answers <code>400</code> <code>idempotency_key_required</code>. Sending the same key with the same body again replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a second time, so a retry after a timeout is safe. The same key with a different body answers <code>409</code>. This call needs a key with <em>Create and edit projects</em>."
+msgstr "<code>/api/v1/</code> 以下の <code>POST</code>、<code>PUT</code>、<code>PATCH</code>、<code>DELETE</code> には、必ず <code>Idempotency-Key</code> ヘッダーを付けます。値は UUID など、重複しない文字列なら何でもかまいません。付けないと <code>400</code> <code>idempotency_key_required</code> が返ります。同じキーと同じ本文をもう一度送ると、最初の応答が <code>Idempotent-Replayed: true</code> 付きで返り、処理は繰り返されません。そのため、タイムアウト後も安心して再試行できます。同じキーで本文が違うと <code>409</code> が返ります。この呼び出しには、<em>プロジェクトの作成と編集</em>の権限を持つキーが必要です。"
+
+msgid "Every operation of every SciTeX product follows one pattern, so a URL tells you what it does: <code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>."
+msgstr "SciTeX のどの製品の操作も同じ形なので、URL を見れば何をするかがわかります：<code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>。"
+
+#, python-format
+msgid "Four steps from no account to a working call. Every example targets this server, <code>%(base)s</code>, and answers with JSON."
+msgstr "アカウントがない状態から、API を呼び出せるまでの 4 つの手順です。例はすべて、このサーバー <code>%(base)s</code> に送るもので、JSON が返ります。"
+
+msgid "How every URL reads"
+msgstr "URL の読み方"
+
+msgid "List the tools with plain HTTP"
+msgstr "HTTP だけでツールの一覧を取得する"
+
+msgid "Open Settings > API keys"
+msgstr "「設定 > API キー」を開く"
+
+msgid "Python client and command line"
+msgstr "Python クライアントとコマンドライン"
+
+msgid "Rate limits are reported on responses in the <code>RateLimit-Policy</code> and <code>RateLimit</code> headers. Over the limit the answer is <code>429</code> with a <code>Retry-After</code> header: wait that many seconds, then retry."
+msgstr "呼び出し回数の上限は、応答の <code>RateLimit-Policy</code> と <code>RateLimit</code> ヘッダーでわかります。上限を超えると、<code>Retry-After</code> ヘッダー付きの <code>429</code> が返ります。その秒数だけ待ってから、もう一度呼び出してください。"
+
+#, python-format
+msgid "Scripts and AI agents are welcome users of this API; the only limits are the rate limits described under Errors. An agent can start from <a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a> (every operation, auth and the rules below, as plain text), the machine-readable <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>, or the MCP server card at <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a>."
+msgstr "スクリプトや AI エージェントも、この API を自由に使えます。制限は、「エラー」の項にある呼び出し回数の上限だけです。エージェントは、<a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a>（すべての操作、認証、以下のルールをまとめたテキスト）、機械可読の <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>、MCP サーバーカード <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a> のどれからでも始められます。"
+
+msgid "Search the public literature databases in one request. The papers are in <code>data</code>; when <code>has_more</code> is true, pass <code>next_cursor</code> back as <code>cursor</code> for the next page. <code>sources</code>, <code>year_min</code> and <code>year_max</code> narrow the search."
+msgstr "公開されている文献データベースを、1 回の呼び出しでまとめて検索します。論文は <code>data</code> に入ります。<code>has_more</code> が true なら、<code>next_cursor</code> を <code>cursor</code> として渡すと、次のページが返ります。<code>sources</code>、<code>year_min</code>、<code>year_max</code> で絞り込めます。"
+
+msgid "Send the key as a Bearer token. The answer names the account and the credential it used."
+msgstr "キーは Bearer トークンとして送ります。応答には、アカウント名と、使った認証情報が入ります。"
+
+msgid "Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default scope, <em>Read everything you can see</em>. To create or change things, also tick the write permissions you need, for example <em>Create and edit projects</em>. The same key works over MCP; no extra scope is needed. The key starts with <code>scitex_</code> and is shown only once."
+msgstr "サインインして、<strong>設定 &gt; API キー</strong>を開きます。キーに名前を付け、スコープは既定の<em>閲覧できるすべてを読み取る</em>のままにします。作成や変更もするなら、<em>プロジェクトの作成と編集</em>など、必要な書き込み権限にもチェックを入れます。同じキーを MCP でも使えます。追加のスコープは要りません。キーは <code>scitex_</code> で始まり、一度しか表示されません。"
+
+msgid "The hosted MCP endpoint serves the same operations as tools. Any API key works; its scopes decide which tools appear, so a read-only key lists only read tools."
+msgstr "Hub の MCP エンドポイントでは、同じ操作をツールとして使えます。API キーは、どれでも使えます。表示されるツールはキーのスコープで決まり、読み取り専用のキーなら、読み取りのツールだけが並びます。"
+
+msgid "The same names make the rest: the operation id is <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code> (<code>hub.projects.list</code>), the key scope <code>&lt;product&gt;:&lt;resource&gt;:read</code> or <code>:write</code>, and the MCP tool <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code>. The <code>grammar</code> section of <code>catalog.json</code> states these rules for programs."
+msgstr "ほかの名前も、同じ語からできています。操作 ID は <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code>（<code>hub.projects.list</code>）、キーのスコープは <code>&lt;product&gt;:&lt;resource&gt;:read</code> または <code>:write</code>、MCP ツールは <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code> です。プログラム向けには、<code>catalog.json</code> の <code>grammar</code> に同じルールが書かれています。"
+
+msgid "To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write: the key needs the <em>Enrich BibTeX</em> permission (scope <code>scholar:bibtex-entries:write</code>), and every write carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
+msgstr "BibTeX の一覧に DOI、要旨、被引用数を加えるには、その本文を送ります。これは書き込みなので、キーに <em>BibTeX エントリの作成と編集</em>の権限（スコープ <code>scholar:bibtex-entries:write</code>）が必要です。書き込みには毎回 <code>Idempotency-Key</code> を付けます。引用キーは変わりません。"
+
+msgid "Without a key the same request answers <code>401</code> with an <code>application/problem+json</code> body, so a script can tell \"not signed in\" from \"not found\"."
+msgstr "キーなしで同じ呼び出しをすると、<code>401</code> と <code>application/problem+json</code> の本文が返ります。スクリプトは、「サインインしていない」と「見つからない」を区別できます。"
+
+msgid "Writes need an Idempotency-Key"
+msgstr "書き込みには Idempotency-Key が必要です"
+
+msgid "the key you just copied"
+msgstr "今コピーしたキー"
+
+msgid "Return to the interface dispatcher"
+msgstr "インターフェースの案内に戻る"
+
+msgid "This URL is retained for compatibility. Its former endpoint examples have not been certified against the current leaf provider, so they are not presented as executable API instructions."
+msgstr "この URL は、以前のリンクのために残しています。以前ここにあったエンドポイントの例は、現在のパッケージで動作を確認していないため、使える手順としては載せていません。"
+
+msgid "Unverified historical host reference"
+msgstr "以前のサーバーのリファレンス（未確認）"
+
+msgid "Use the installed provider catalog and package skills below. A GUI route, old section name or registered distribution does not prove a canonical Web API or a live endpoint."
+msgstr "下にある、インストール済みの提供元の一覧とパッケージのスキルを使ってください。画面の URL、以前の見出し、登録済みのパッケージがあっても、正式な Web API や、動いているエンドポイントがあるとは限りません。"
+
+msgid "Answers"
+msgstr "応答"
+
+msgid "Auth"
+msgstr "認証"
+
+msgid "In"
+msgstr "送る場所"
+
+msgid "Input"
+msgstr "入力"
+
+msgid "Link to this operation"
+msgstr "この操作へのリンク"
+
+msgid "None: callable without a key"
+msgstr "不要：キーなしで呼び出せます"
+
+msgid "Retries"
+msgstr "再試行"
+
+msgid "Send an"
+msgstr "次のヘッダーを付けます："
+
+msgid "acts on one project"
+msgstr "対象は 1 つのプロジェクト"
+
+msgid "header; a replay has no second effect."
+msgstr "（同じ値で再送しても、二重には処理されません）"
+
+msgid "paginated"
+msgstr "ページ分割あり"
+
+msgid "required"
+msgstr "必須"
+
+msgid "with a job to poll"
+msgstr "（ジョブが返るので、状態を確認します）"
+
+msgid "with scope"
+msgstr "／ 必要なスコープ："
+
+#, python-format
+msgid "Each package provides its own operations; every one is the same call over REST, the Python client, the CLI and MCP. Examples read your key from <code>$%(key)s</code>."
+msgstr "各パッケージが、それぞれの操作を提供します。どの操作も、REST、Python クライアント、CLI、MCP から同じように呼び出せます。例では、キーを <code>$%(key)s</code> から読みます。"
+
+msgid "Machine-readable:"
+msgstr "機械可読："
+
+msgid "Operations by package"
+msgstr "パッケージ別の操作"
+
+msgid "Python client and CLI:"
+msgstr "Python クライアントと CLI："
+
+msgid "All skills of this package"
+msgstr "このパッケージのすべてのスキル"
+
+msgid "Installed leaf guidance"
+msgstr "インストール済みパッケージの案内"
+
+msgid "Resource fingerprint"
+msgstr "リソースのフィンガープリント"
+
+msgid "Source-owned documentation, not proof of an enabled or responding API. No handler or model was called to render this resource."
+msgstr "パッケージに付属する文書です。API が有効であることや、応答することを示すものではありません。この表示のために、処理やモデルを呼び出してはいません。"
+
+#, python-format
+msgid "%(months)s months after the beta launch (date not set yet)"
+msgstr "ベータ版の公開から %(months)s か月後（日付は未定）"
+
+msgid "API reference"
+msgstr "API リファレンス"
+
+msgid "API sections"
+msgstr "API の各項目"
+
+#, python-format
+msgid "All operations of %(title)s"
+msgstr "%(title)s のすべての操作"
+
+msgid "Authenticate"
+msgstr "認証する"
+
+msgid "Breadcrumb"
+msgstr "現在の場所"
+
+msgid "Call an operation"
+msgstr "操作を呼び出す"
+
+msgid "Create an API key"
+msgstr "API キーを作る"
+
+msgid "Deprecated routes"
+msgstr "廃止予定の URL"
+
+msgid "Deprecated"
+msgstr "廃止予定になった日"
+
+msgid "Every SciTeX Web API operation, grouped by the package that provides it."
+msgstr "SciTeX Web API のすべての操作を、提供するパッケージごとにまとめています。"
+
+msgid "Legacy route (pattern)"
+msgstr "以前の URL（パターン）"
+
+msgid "Operations"
+msgstr "操作"
+
+msgid "Removed after"
+msgstr "削除の時期"
+
+msgid "Successor"
+msgstr "移行先"
+
+msgid "These older routes still answer as before, and each response carries <code>Deprecation</code>, <code>Link: &lt;successor&gt;; rel=\"successor-version\"</code> and, once the removal date is fixed, <code>Sunset</code> headers. Move to the successor under <code>/api/v1/</code>."
+msgstr "これらの以前の URL は、今もこれまでどおり応答します。応答には <code>Deprecation</code> と <code>Link: &lt;successor&gt;; rel=\"successor-version\"</code> ヘッダーが付き、削除日が決まると <code>Sunset</code> ヘッダーも付きます。<code>/api/v1/</code> 以下の移行先に切り替えてください。"
+
+msgid "Web API"
+msgstr "Web API"
+
+msgid "every operation with auth, inputs and curl, Python, CLI and MCP examples."
+msgstr "すべての操作の認証、入力と、curl、Python、CLI、MCP の例。"
+
+msgid "Press <kbd>Alt+/</kbd> anywhere to open the quick shortcuts modal"
+msgstr "どこでも <kbd>Alt+/</kbd> を押すと、ショートカットの一覧が開きます"
+
+#, python-format
+msgid "100%% open source"
+msgstr "100%% オープンソースです"
+
+#, python-format
+msgid "SciTeX is 100%% open source under AGPL-3.0. Learn why open source matters for scientific research tools."
+msgstr "SciTeX は AGPL-3.0 で 100%% オープンソースです。研究ツールにオープンソースがなぜ大事かを学びましょう。"
+
+msgid "Security &amp; Trust | SciTeX"
+msgstr "セキュリティと信頼性 | SciTeX"
+
+msgid "Tell us what's bothering you now and what you'd like to do."
+msgstr "今お困りのことと、やりたいことをお聞かせください。"
+
+msgid "SciTeX onboarding flow"
+msgstr "SciTeX 導入の流れ"
+
+msgid "Taro Yamada"
+msgstr "山田 太郎"
+
+msgid "University of XX, Lab YY / Inc. ZZ"
+msgstr "○○大学 △△研究室／株式会社□□"
+
+#, python-format
+msgid "Installed skills of %(name)s."
+msgstr "%(name)s のインストール済みスキル。"
+
+msgid "This package has no installed skills."
+msgstr "このパッケージには、インストール済みのスキルがありません。"
+
 msgid "Web API operations"
 msgstr "Web API の操作"
 
@@ -14344,3 +14840,1874 @@ msgstr "このプロジェクトは公開されています。これらのファ
 msgid "%(n)s file over %(mb)s MB was not checked for viruses."
 msgid_plural "%(n)s files over %(mb)s MB were not checked for viruses."
 msgstr[0] "%(mb)s MB を超えるファイル %(n)s 件は、ウイルス検査をしていません。"
+msgid "Select a tool from the list"
+msgstr "一覧からツールを選んでください"
+
+msgid "Narration and subtitle language"
+msgstr "音声と字幕の言語"
+
+msgid "No history recorded yet"
+msgstr "まだ履歴がありません"
+
+msgid "Use billing settings to add or change a card."
+msgstr "カードの追加や変更は、お支払いの設定から行えます。"
+
+msgid "We could not determine which plan to set up. Nothing has been charged. Please try again, or contact support."
+msgstr "どのプランを設定するのか、確認できませんでした。請求は発生していません。もう一度お試しいただくか、サポートにお問い合わせください。"
+
+#, python-format
+msgid "80%% of your monthly spend cap used."
+msgstr "月額の利用上限の 80%% を使用しました。"
+
+#, python-format
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%%, 80%% and 100%%; at 100%% new compute is paused and storage becomes read-only. Nothing is ever deleted."
+msgstr "無料枠を超える従量料金の月額上限です。50%%・80%%・100%% でお知らせし、100%% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+
+#, python-format
+msgid "Plan default $%(default)s; you can set anything from $%(min)s to $%(max)s."
+msgstr "プランの初期設定は $%(default)s です。$%(min)s から $%(max)s の間で設定できます。"
+
+msgid "Problem"
+msgstr "不具合"
+
+msgid "Suggestion"
+msgstr "提案"
+
+msgid "Workspaces are not available on this server right now. Your files are safe; please try again later."
+msgstr "今、このサーバーではワークスペースを使えません。ファイルは無事です。しばらくしてから、もう一度お試しください。"
+
+#, python-format
+msgid "After %(minutes)s minutes without activity it stops by itself, so it stops billing. Your files are kept; press Start to resume."
+msgstr "操作のない状態が %(minutes)s 分続くと自動で停止し、課金も止まります。ファイルは残ります。続けるには「再開」を押してください。"
+
+#, python-format
+msgid "From a program, run a command as a compute job: <code>POST %(path)s</code> with an API key. Each job is billed to the key."
+msgstr "プログラムからは、コマンドを計算ジョブとして実行できます。API キーを付けて <code>POST %(path)s</code> を呼び出してください。料金は、ジョブごとにそのキーに付きます。"
+
+msgid "Open with project"
+msgstr "開くプロジェクト"
+
+msgid "Resume"
+msgstr "再開"
+
+msgid "Resuming…"
+msgstr "再開しています…"
+
+msgid "Running"
+msgstr "実行中"
+
+msgid "Start"
+msgstr "開始"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stopped"
+msgstr "停止中"
+
+msgid "Stops it and releases everything it holds. Project files are kept."
+msgstr "停止して、使っている計算資源をすべて手放します。プロジェクトのファイルは残ります。"
+
+msgid "Type commands in the terminal of any of your projects."
+msgstr "どのプロジェクトのターミナルでも、コマンドを入力できます。"
+
+msgid "Use it"
+msgstr "使い方"
+
+msgid "Feedback history pages"
+msgstr "フィードバック履歴のページ"
+
+msgid "Feedback"
+msgstr "フィードバック"
+
+msgid "Newer"
+msgstr "新しいもの"
+
+msgid "Older"
+msgstr "古いもの"
+
+msgid "Report a problem or suggest an improvement. Your feedback is visible to you and the SciTeX team."
+msgstr "不具合の報告や、改善の提案をお送りください。内容は、あなたと SciTeX チームだけが見られます。"
+
+msgid "Send feedback"
+msgstr "フィードバックを送る"
+
+msgid "You haven’t sent any feedback yet."
+msgstr "まだフィードバックを送っていません。"
+
+msgid "Your feedback"
+msgstr "あなたのフィードバック"
+
+msgid "Could not send feedback. Please try again."
+msgstr "フィードバックを送信できませんでした。もう一度お試しください。"
+
+msgid "Feedback history"
+msgstr "フィードバックの履歴"
+
+msgid "Include page names and error types from the last two minutes"
+msgstr "直前 2 分間に開いたページ名と、エラーの種類を添える"
+
+msgid "What happened?"
+msgstr "何がありましたか？"
+
+msgid "The workspace could not start. Please try again in a few minutes."
+msgstr "ワークスペースを起動できませんでした。数分後に、もう一度お試しください。"
+
+msgid "Project scaffold: under a minute. First version depends on your description; allow extra rounds with the agent."
+msgstr "プロジェクトのひな形：1 分以内。最初の版ができるまでの時間は、説明の内容で変わります。エージェントとのやり取りの時間も見込んでください。"
+
+msgid "Project scaffold: under a minute. First working version with the agent: typically 5–15 minutes."
+msgstr "プロジェクトのひな形：1 分以内。エージェントと作る最初の動く版：通常 5〜15 分。"
+
+msgid "Your app workspace at /apps/create/<name>/: the file list, the agent chat, and a Run privately button that gives you a private test link."
+msgstr "アプリのワークスペース（/apps/create/<name>/）です。ファイル一覧、エージェントとのチャット、自分だけのテスト用リンクを作る「自分だけで実行」ボタンがあります。"
+
+msgid "Your projects, on the hub server's local disk"
+msgstr "あなたのプロジェクト（Hub サーバーのローカルディスク）"
+
+msgid "Compute home"
+msgstr "計算用のホーム"
+
+msgid "Cool-tier storage, available on every compute node"
+msgstr "低速・大容量のストレージ。どの計算ノードからも使えます"
+
+msgid "SciTeX compute"
+msgstr "SciTeX の計算環境"
+
+msgid "Workspace files"
+msgstr "ワークスペースのファイル"
+
+msgid "A new private project is created (under a minute) and its app workspace opens."
+msgstr "新しい非公開プロジェクトが作られ（1 分以内）、アプリのワークスペースが開きます。"
+
+msgid "Before you click “Create app”, check:"
+msgstr "「アプリを作成」を押す前の確認："
+
+#, python-format
+msgid "Click “Create app” below. The only inputs used are the App name, the description, and the %(template)s template."
+msgstr "下の「アプリを作成」を押します。使われるのは、アプリ名、説明、「%(template)s」のテンプレートだけです。"
+
+msgid "Creates:"
+msgstr "作られるもの："
+
+msgid "Every template creates the same kind of private project; only the starting point differs. Open “What happens next” on a card for the steps, the time needed, and where the result appears."
+msgstr "どのテンプレートでも、同じ種類の非公開プロジェクトができます。違うのは、始まりの形だけです。手順、かかる時間、できたものの場所は、各カードの「このあとの流れ」で確認できます。"
+
+#, python-format
+msgid "Refine it in the workspace chat, then test it with “Run privately”. You will find everything here: %(where)s"
+msgstr "ワークスペースのチャットで仕上げて、「自分だけで実行」で試します。すべてここにあります：%(where)s"
+
+#, python-format
+msgid "The agent builds the first version: %(first)s"
+msgstr "エージェントが最初の版を作ります：%(first)s"
+
+msgid "Time:"
+msgstr "時間："
+
+msgid "What happens next"
+msgstr "このあとの流れ"
+
+msgid "the App name, the description, and one selected template above are everything the button uses. It creates a new private project and opens its workspace — nothing is shared."
+msgstr "このボタンが使うのは、上のアプリ名、説明、選んだテンプレート 1 つだけです。新しい非公開プロジェクトを作り、そのワークスペースを開きます。何も共有されません。"
+
+msgid "(sign-up to first API call)."
+msgstr "（登録から最初の API 呼び出しまで）をご覧ください。"
+
+msgid "Golden path"
+msgstr "おすすめの手順"
+
+msgid "New to the API? Start with the"
+msgstr "API が初めての方は、まず"
+
+msgid "Clear"
+msgstr "消去"
+
+msgid "Code points"
+msgstr "コードポイント"
+
+msgid "Context exposure"
+msgstr "コンテキストの使用量"
+
+msgid "Declared owner"
+msgstr "申告された提供元"
+
+msgid "Export a compatible report"
+msgstr "対応するレポートを書き出す"
+
+msgid "Installed package declarations and owned skill guides"
+msgstr "インストール済みパッケージの宣言と、付属スキルの案内"
+
+msgid "JavaScript is required for local report viewing. No file is sent to the server."
+msgstr "レポートをこの画面で見るには、JavaScript が必要です。ファイルはサーバーに送られません。"
+
+msgid "Measured snapshot"
+msgstr "測定したスナップショット"
+
+msgid "No report loaded. The viewer has not measured this browser or your agent."
+msgstr "レポートは、まだ読み込まれていません。この画面は、お使いのブラウザやエージェントを測定していません。"
+
+msgid "Normalized snapshot UTF-8 bytes"
+msgstr "正規化したスナップショット（UTF-8 バイト）"
+
+msgid "Not measured / not selected"
+msgstr "未測定／未選択"
+
+msgid "Not observed"
+msgstr "未観測"
+
+msgid "On small screens, scroll the ownership table horizontally."
+msgstr "小さい画面では、表を横にスクロールしてください。"
+
+msgid "Open local report JSON (up to 2 MiB)"
+msgstr "手元のレポート JSON を開く（2 MiB まで）"
+
+msgid "Or paste report JSON"
+msgstr "または、レポートの JSON を貼り付ける"
+
+msgid "Owner rows exclude shared instructions and snapshot framing. Bars compare recorded owners with the largest row; they are not a percentage of a model context window."
+msgstr "提供元ごとの行に、共有の指示文とスナップショットの枠組みは含まれません。棒の長さは、最も大きい行との比較です。モデルのコンテキスト全体に占める割合ではありません。"
+
+msgid "Provider ownership measurements"
+msgstr "提供元ごとの測定値"
+
+msgid "Raw shared-instruction bytes / code points"
+msgstr "共有の指示文（元のまま）のバイト数／コードポイント数"
+
+msgid "Recorded provider ownership"
+msgstr "記録された提供元"
+
+msgid "Relative size"
+msgstr "相対的な大きさ"
+
+msgid "Shared instructions as a JSON string (bytes)"
+msgstr "共有の指示文（JSON 文字列、バイト）"
+
+msgid "Skill headers"
+msgstr "スキルの見出し情報"
+
+msgid "Snapshot JSON framing bytes"
+msgstr "スナップショットの JSON の枠組み（バイト）"
+
+msgid "Supply the MCP definitions actually advertised by your selected server and only selected skill headers, with explicit provider ownership. An installed package list is not a client-context snapshot."
+msgstr "選んだサーバーが実際に提示する MCP の定義と、選んだスキルの見出し情報だけを、提供元を明示して渡してください。インストール済みパッケージの一覧は、クライアントのコンテキストのスナップショットではありません。"
+
+msgid "The companion Dev context exporter is a new capability. Check your installed CLI help before using this command; older releases may not provide it."
+msgstr "対になる Dev のコンテキスト書き出しは、新しい機能です。古い版にはない場合があります。このコマンドを使う前に、インストール済みの CLI のヘルプを確認してください。"
+
+msgid "The file stays in this browser. This page does not upload reports, launch tools, read conversations, or save your input."
+msgstr "ファイルは、このブラウザの外に出ません。このページが、レポートの送信、ツールの起動、会話の読み取り、入力の保存をすることはありません。"
+
+msgid "Tokens / tokenizer"
+msgstr "トークン／トークナイザー"
+
+msgid "Total client context"
+msgstr "クライアントのコンテキスト全体"
+
+msgid "UTF-8 bytes"
+msgstr "UTF-8 バイト"
+
+msgid "Unattributed means no owner mapping was supplied. Declared mappings come from the report and are not independently verified here. Tool-name prefixes are not ownership evidence. Tool results, skill bodies, protocol framing and the remaining client conversation are outside this report."
+msgstr "「Unattributed」は、提供元の対応づけが渡されなかったことを示します。申告された対応づけはレポートに書かれたもので、ここで独自に確認してはいません。ツール名の先頭部分は、提供元の証拠になりません。ツールの結果、スキルの本文、プロトコルの枠組み、そのほかの会話は、このレポートに含まれません。"
+
+msgid "Unicode code points in normalized JSON"
+msgstr "正規化した JSON の Unicode コードポイント数"
+
+msgid "View a Dev report of caller-selected MCP definitions and skill headers. Installed, advertised, and actually loaded client context are different observations."
+msgstr "選んだ MCP の定義とスキルの見出し情報について、Dev が作ったレポートを表示します。インストールされているもの、提示されているもの、クライアントのコンテキストに実際に読み込まれたものは、それぞれ別です。"
+
+msgid "View report"
+msgstr "レポートを見る"
+
+msgid "Open the project's <strong>Settings</strong> (<code>/&lt;owner&gt;/&lt;project&gt;/settings/</code>). Under <strong>Repository visibility</strong> choose <strong>Public</strong> so anyone can read it, or keep it Private and use <strong>Invite a guest</strong> to send one person a time-limited link."
+msgstr "プロジェクトの<strong>設定</strong>（<code>/&lt;owner&gt;/&lt;project&gt;/settings/</code>）を開きます。<strong>リポジトリの公開範囲</strong>で<strong>公開</strong>を選ぶと、誰でも読めるようになります。非公開のまま<strong>ゲストを招待</strong>を使うと、期限付きのリンクを 1 人に送れます。"
+
+#, python-format
+msgid "<code>402 host.insufficient_credit</code>: your balance is too low. The answer's <code>link</code> points to the <a href=\"%(billing_url)s\">Billing</a> page, where credit is added."
+msgstr "<code>402 host.insufficient_credit</code>：残高が足りません。応答の <code>link</code> は<a href=\"%(billing_url)s\">お支払い</a>ページを指しており、そこでクレジットを追加できます。"
+
+msgid "<code>429 host.free_budget_exhausted</code>: free usage is used up for now. Wait the number of seconds in the <code>Retry-After</code> header, or add credit."
+msgstr "<code>429 host.free_budget_exhausted</code>：無料で使える分を、いったん使い切りました。<code>Retry-After</code> ヘッダーの秒数だけ待つか、クレジットを追加してください。"
+
+#, python-format
+msgid "A 6-digit code is emailed to you; it is valid for 10 minutes. Enter it at <a href=\"%(verify_url)s\">%(verify_url)s</a> (programs post it to <code>POST %(api_verify_url)s</code>). Then sign in at <a href=\"%(signin_url)s\">%(signin_url)s</a>."
+msgstr "6 桁のコードがメールで届きます。有効期限は 10 分です。<a href=\"%(verify_url)s\">%(verify_url)s</a> で入力してください（プログラムからは <code>POST %(api_verify_url)s</code> で送ります）。そのあと、<a href=\"%(signin_url)s\">%(signin_url)s</a> でサインインします。"
+
+#, python-format
+msgid "A new account gets %(credit)s of free credit each month. Prices are on the <a href=\"%(pricing_url)s\">Pricing</a> page; programs read them from <code>GET /api/v1/hub/prices</code> (no key needed)."
+msgstr "新しいアカウントには、毎月 %(credit)s の無料クレジットが付きます。料金は<a href=\"%(pricing_url)s\">料金</a>ページにあります。プログラムからは <code>GET /api/v1/hub/prices</code> で読み取れます（キーは不要です）。"
+
+msgid "Ask who you are, list your projects, and check your balance:"
+msgstr "自分のアカウント、プロジェクトの一覧、残高を確かめます："
+
+#, python-format
+msgid "Each accepted API compile costs %(fee)s of credit; failed or refused calls are free."
+msgstr "API でコンパイルが受け付けられるたびに、%(fee)s のクレジットがかかります。失敗した呼び出しや、断られた呼び出しは無料です。"
+
+msgid "Golden path: first paper to first API call"
+msgstr "おすすめの手順：最初の論文から最初の API 呼び出しまで"
+
+msgid "Make a figure (FigRecipe)"
+msgstr "図を作る（FigRecipe）"
+
+msgid "Make your first API call"
+msgstr "最初の API 呼び出しをする"
+
+msgid "One recommended path, in ten steps. Each step names the page to open in the browser and the API call an agent or script makes instead."
+msgstr "おすすめの進め方を、10 の手順で示します。各手順に、ブラウザで開くページと、エージェントやスクリプトが代わりに使う API を書いています。"
+
+#, python-format
+msgid "Open <a href=\"%(api_keys_url)s\">%(api_keys_url)s</a> and create a key. It is shown once: copy it and keep it in the environment variable <code>SCITEX_API_KEY</code>. Every call sends it as <code>Authorization: Bearer</code> followed by the key."
+msgstr "<a href=\"%(api_keys_url)s\">%(api_keys_url)s</a> を開いて、キーを作ります。キーは一度しか表示されないので、コピーして環境変数 <code>SCITEX_API_KEY</code> に入れておきます。どの呼び出しでも、<code>Authorization: Bearer</code> のあとにキーを続けて送ります。"
+
+#, python-format
+msgid "Open <a href=\"%(new_url)s\">%(new_url)s</a> and give the project a name. API: <code>POST /api/v1/hub/projects</code> with <code>{\"name\": \"...\", \"visibility\": \"private\"}</code>."
+msgstr "<a href=\"%(new_url)s\">%(new_url)s</a> を開いて、プロジェクトに名前を付けます。API：<code>POST /api/v1/hub/projects</code> に <code>{\"name\": \"...\", \"visibility\": \"private\"}</code> を送ります。"
+
+#, python-format
+msgid "Open <a href=\"%(signup_url)s\">%(signup_url)s</a>, choose a username, enter your email and a password, and agree to the Terms."
+msgstr "<a href=\"%(signup_url)s\">%(signup_url)s</a> を開きます。ユーザー名を決め、メールアドレスとパスワードを入力し、利用規約に同意します。"
+
+msgid "Open <a href=\"/apps/figrecipe/\">/apps/figrecipe/</a> and build the figure. API: <code>POST /api/v1/figrecipe/figures/render</code> with a declarative spec returns the image."
+msgstr "<a href=\"/apps/figrecipe/\">/apps/figrecipe/</a> を開いて、図を作ります。API：<code>POST /api/v1/figrecipe/figures/render</code> に図の仕様を送ると、画像が返ります。"
+
+msgid "Open <a href=\"/apps/writer/\">/apps/writer/</a>, type a section, and click <strong>Compile Preview</strong> in the Details panel. API: <code>POST /api/v1/writer/compiles</code> returns a job; poll <code>GET /api/v1/writer/jobs/&lt;job_id&gt;</code>, then fetch the PDF with <code>GET /api/v1/writer/compiles/&lt;compile_id&gt;</code>."
+msgstr "<a href=\"/apps/writer/\">/apps/writer/</a> を開いて本文を書き、詳細パネルの <strong>Compile Preview</strong> を押します。API：<code>POST /api/v1/writer/compiles</code> でジョブが返ります。<code>GET /api/v1/writer/jobs/&lt;job_id&gt;</code> で終わるまで状態を確認し、<code>GET /api/v1/writer/compiles/&lt;compile_id&gt;</code> で PDF を取得します。"
+
+msgid "Open <code>/apps/live-paper/?project=&lt;owner&gt;/&lt;project&gt;</code>: the compiled paper, with the state of every registered claim. API: <code>GET /api/v1/live-paper/claims?project=&lt;owner&gt;/&lt;project&gt;</code>."
+msgstr "<code>/apps/live-paper/?project=&lt;owner&gt;/&lt;project&gt;</code> を開くと、コンパイルした論文と、登録した主張それぞれの状態が見られます。API：<code>GET /api/v1/live-paper/claims?project=&lt;owner&gt;/&lt;project&gt;</code>。"
+
+msgid "Read it as a Live Paper"
+msgstr "Live Paper で読む"
+
+msgid "Register a claim (Clew)"
+msgstr "主張を登録する（Clew）"
+
+msgid "Register a number or sentence of your paper as a claim, linked to the file and run that produced it, and cite it in the text with <code>\\vclaim{claim_id}</code>. Open <a href=\"/apps/clew/\">/apps/clew/</a> to see each claim traced back to its source."
+msgstr "論文の数値や文を「主張」として登録し、その元になったファイルと実行に結び付けます。本文では <code>\\vclaim{claim_id}</code> で引用します。<a href=\"/apps/clew/\">/apps/clew/</a> を開くと、それぞれの主張を根拠までたどれます。"
+
+msgid "Share"
+msgstr "共有"
+
+#, python-format
+msgid "The last call shows what each key has spent this month. Every operation is listed in <a href=\"%(catalog_url)s\">%(catalog_url)s</a>."
+msgstr "最後の呼び出しで、各キーが今月使った金額がわかります。すべての操作の一覧は <a href=\"%(catalog_url)s\">%(catalog_url)s</a> にあります。"
+
+msgid "Verify your email"
+msgstr "メールアドレスを確認する"
+
+msgid "When a call is refused"
+msgstr "呼び出しが断られたとき"
+
+msgid "Write and compile (Writer)"
+msgstr "書いてコンパイルする（Writer）"
+
+msgid "The whole path, from sign-up to your first API call:"
+msgstr "登録から最初の API 呼び出しまでの全体の流れ："
+
+msgid "Open <strong>Scholar</strong> from Home. It has three tabs: <strong>Search from DBs</strong>, <strong>Library</strong> and <strong>Citation Graph</strong>."
+msgstr "ホームから <strong>Scholar</strong> を開きます。<strong>Search from DBs</strong>・<strong>Library</strong>・<strong>Citation Graph</strong> の 3 つのタブがあります。"
+
+msgid "Discover first, then choose an interface"
+msgstr "まず調べて、それから使い方を選ぶ"
+
+msgid "Discovers package documentation, skills, auditors and hooks. It dispatches shared checks and leaf-provided rules."
+msgstr "パッケージの文書、スキル、監査、フックを見つけ、共通の検査と、各パッケージが持つルールを実行します。"
+
+msgid "Documentation uses scitex_dev.docs providers. Web declarations use scitex.apis and SDK ApiPlugin data. An installed declaration, valid inert schema, host admission and a responding endpoint are separate observations."
+msgstr "文書には scitex_dev.docs の提供元を、Web の宣言には scitex.apis と SDK の ApiPlugin データを使います。宣言がインストールされていること、スキーマが正しいこと、サーバーが許可していること、エンドポイントが応答することは、それぞれ別に確かめます。"
+
+msgid "Hosts the browser workspace, authenticates requests and supplies authorized project capabilities. These pages compose installed providers rather than implement leaf operations."
+msgstr "ブラウザで使うワークスペースを動かし、呼び出し元を認証し、許可されたプロジェクトの機能を提供します。これらのページはインストール済みの提供元を組み合わせたもので、各パッケージの操作を自ら実装してはいません。"
+
+msgid "Leaf packages"
+msgstr "個別のパッケージ"
+
+msgid "One ecosystem, five predictable interfaces"
+msgstr "1 つのエコシステムに、決まった 5 つの使い方"
+
+msgid "Own their Python functions, commands, MCP tools, Web handlers and skills. Registration does not grant access or enable a route."
+msgstr "Python 関数、コマンド、MCP ツール、Web の処理、スキルを、それぞれのパッケージが持ちます。登録しただけでは、アクセスは許可されず、URL も有効になりません。"
+
+msgid "Owns shared GUI and Web API contracts: descriptors, routes, schemas, operation IDs, errors and scope. Hosts explicitly admit API handlers."
+msgstr "GUI と Web API に共通の取り決め（記述子、URL、スキーマ、操作 ID、エラー、スコープ）を受け持ちます。API の処理は、サーバーが明示的に許可します。"
+
+msgid "Read the installed package skill, inspect its Python or CLI help, and use the published MCP tool catalog or Web descriptor. Use a justified package exception where an interface does not apply."
+msgstr "インストール済みパッケージのスキルを読み、Python か CLI のヘルプを確かめ、公開されている MCP ツールの一覧か Web の記述子を使います。当てはまらない使い方があるパッケージには、理由を示したうえで例外を認めます。"
+
+msgid "Select an explicit owner to keep ambiguous registrations visible; discovery does not silently choose between owners."
+msgstr "登録があいまいなときは、提供元を自分で指定してください。自動で選ぶことはありません。"
+
+msgid "Use Python, CLI, MCP, Web API and installed skills to reach the same leaf-owned capabilities. Each package owns its domain behavior; shared dispatchers organize discovery and enforcement."
+msgstr "Python、CLI、MCP、Web API、インストール済みのスキルのどれからでも、同じ機能を使えます。機能の中身は各パッケージが受け持ち、見つけ方と検査は、共通の仕組みがまとめて受け持ちます。"
+
+msgid "MCP setup has not been inspected. Follow this package's registered documentation or installed skill; do not infer a package-specific install command."
+msgstr "MCP の設定は確認していません。登録済みの文書か、インストール済みのスキルに従ってください。このパッケージ専用のインストールコマンドを、推測で使わないでください。"
+
+msgid "Ambiguous registration; choose an owner before serving content."
+msgstr "登録があいまいです。内容を表示する前に、提供元を選んでください。"
+
+msgid "Canonical Web API declarations"
+msgstr "正式な Web API の宣言"
+
+msgid "Canonical Web API provider status is unknown."
+msgstr "正式な Web API の提供元の状態は不明です。"
+
+msgid "Documentation providers"
+msgstr "文書の提供元"
+
+msgid "Documentation-provider discovery is unavailable or invalid in this installed environment. No fallback package inventory is being advertised."
+msgstr "このサーバーでは、文書の提供元を調べられないか、結果が正しくありません。代わりのパッケージ一覧は表示していません。"
+
+msgid "Documentation-provider status is unknown."
+msgstr "文書の提供元の状態は不明です。"
+
+msgid "Entry point declared; inert descriptor unavailable. Routes remain unverified."
+msgstr "エントリーポイントは宣言されていますが、記述子を取得できません。URL は未確認です。"
+
+msgid "Host admission was not inspected and no live API was probed. Package documentation may be unavailable until its bundled artifact is installed."
+msgstr "サーバーが許可しているかは確認しておらず、API への接続も試していません。付属の文書がインストールされるまで、パッケージの文書を表示できない場合があります。"
+
+msgid "Inert descriptor is invalid; no handler was imported."
+msgstr "記述子が正しくありません。処理は読み込んでいません。"
+
+msgid "Installed provider catalog"
+msgstr "インストール済みの提供元の一覧"
+
+msgid "Installed skill discovery is unavailable or ambiguous. No paths or guessed guides are advertised."
+msgstr "インストール済みのスキルを調べられないか、結果があいまいです。場所や案内を推測して表示することはしません。"
+
+msgid "Installed skills and MCP setup"
+msgstr "インストール済みのスキルと MCP の設定"
+
+msgid "No canonical Web API provider registered. Existing GUI or legacy host URLs do not prove this contract."
+msgstr "正式な Web API の提供元は登録されていません。既存の画面や以前の URL があっても、正式な API がある証拠にはなりません。"
+
+msgid "No documentation or canonical Web API provider is registered for this package in this environment."
+msgstr "このサーバーでは、このパッケージの文書も正式な Web API も登録されていません。"
+
+msgid "No documentation provider registered."
+msgstr "文書の提供元は登録されていません。"
+
+msgid "No installed provider rows are available to display."
+msgstr "表示できるインストール済みの提供元はありません。"
+
+msgid "No registered and enabled installed skill resources were found for this owner."
+msgstr "この提供元には、登録済みで有効なスキルが見つかりませんでした。"
+
+msgid "Package"
+msgstr "パッケージ"
+
+msgid "Read this metadata as JSON"
+msgstr "この情報を JSON で読む"
+
+msgid "These resources belong to the installed package and may describe optional or legacy interfaces. Reading guidance does not verify runtime availability or grant API access."
+msgstr "これらはインストール済みパッケージに付属するもので、任意の機能や以前の使い方が書かれていることもあります。案内を読んでも、実際に使えるかどうかの確認や、API の利用許可にはなりません。"
+
+msgid "Web API declaration discovery is unavailable or ambiguous. API availability is unknown."
+msgstr "Web API の宣言を調べられないか、結果があいまいです。API を使えるかどうかは不明です。"
+
+msgid "AI Features"
+msgstr "AI 機能"
+
+msgid "Administration"
+msgstr "管理"
+
+msgid "Developer Reference"
+msgstr "開発者向けリファレンス"
+
+msgid "Getting Started"
+msgstr "はじめに"
+
+msgid "How-To Guides"
+msgstr "使い方ガイド"
+
+msgid "Python Packages"
+msgstr "Python パッケージ"
+
+msgid "Workspace Apps"
+msgstr "ワークスペースのアプリ"
+
+msgid "Collapse tools panel"
+msgstr "ツールのパネルをたたむ"
+
+msgid "Pick a tool to start."
+msgstr "はじめに、ツールを選んでください。"
+
+msgid "Search tools…"
+msgstr "ツールを検索…"
+
+msgid "Tool"
+msgstr "ツール"
+
+msgid "Make a PDF smaller for email and uploads."
+msgstr "メールやアップロード用に、PDF を小さくします。"
+
+msgid "PDF Compressor"
+msgstr "PDF を圧縮"
+
+msgid "Image Concatenator"
+msgstr "画像を結合"
+
+msgid "Tile several images into one figure."
+msgstr "複数の画像を並べて、1 つの図にします。"
+
+msgid "Join a repository's code into one text file."
+msgstr "リポジトリのコードを、1 つのテキストファイルにまとめます。"
+
+msgid "Repository Concatenator"
+msgstr "リポジトリを 1 ファイルに結合"
+
+msgid "Convert a Word document to LaTeX."
+msgstr "Word 文書を LaTeX に変換します。"
+
+msgid "DOCX to LaTeX Converter"
+msgstr "DOCX を LaTeX に変換"
+
+msgid "Convert images between PNG, JPG and WEBP."
+msgstr "画像を PNG、JPG、WEBP の間で変換します。"
+
+msgid "Image Format Converter"
+msgstr "画像の形式を変換"
+
+msgid "GIF Maker"
+msgstr "GIF を作成"
+
+msgid "Turn a series of images into an animated GIF."
+msgstr "連続した画像を、動く GIF にします。"
+
+msgid "Images to PDF Converter"
+msgstr "画像を PDF に変換"
+
+msgid "Put images into one PDF."
+msgstr "複数の画像を、1 つの PDF にまとめます。"
+
+msgid "PDF to Images Converter"
+msgstr "PDF を画像に変換"
+
+msgid "Save each PDF page as an image."
+msgstr "PDF の各ページを、画像として保存します。"
+
+msgid "Crop many images with the same box."
+msgstr "多数の画像を、同じ範囲で切り抜きます。"
+
+msgid "Image Cropper"
+msgstr "画像を切り抜き"
+
+msgid "Compare two texts and see what changed."
+msgstr "2 つのテキストを比べて、違いを見つけます。"
+
+msgid "Text Diff Checker"
+msgstr "テキストの差分"
+
+msgid "Trim a video in your browser."
+msgstr "ブラウザの中で、動画の必要な部分だけを切り出します。"
+
+msgid "Video Editor"
+msgstr "動画を編集"
+
+msgid "Get the text and figures out of a PDF."
+msgstr "PDF から、テキストと図を取り出します。"
+
+msgid "PDF Text & Figure Extractor"
+msgstr "PDF のテキストと図を抽出"
+
+msgid "Format and validate JSON."
+msgstr "JSON を整形し、正しい形式かどうか確かめます。"
+
+msgid "JSON Formatter"
+msgstr "JSON を整形"
+
+msgid "QR Code Generator"
+msgstr "QR コードを作成"
+
+msgid "Turn a link or text into a QR code."
+msgstr "リンクやテキストを、QR コードにします。"
+
+msgid "Element Inspector"
+msgstr "HTML 要素を調べる"
+
+msgid "Inspect any element on a web page and copy its details."
+msgstr "ウェブページの要素を調べて、詳しい情報をコピーします。"
+
+msgid "Combine PDFs into one file."
+msgstr "複数の PDF を、1 つのファイルにまとめます。"
+
+msgid "PDF Merger"
+msgstr "PDF を結合"
+
+msgid "Color Picker"
+msgstr "色を選ぶ"
+
+msgid "Pick a color and copy it as HEX, RGB, HSL or CMYK."
+msgstr "色を選んで、HEX、RGB、HSL、CMYK でコピーします。"
+
+msgid "Markdown Renderer"
+msgstr "Markdown を表示"
+
+msgid "Write Markdown and see it rendered."
+msgstr "Markdown を書いて、仕上がりを確認します。"
+
+msgid "Draw diagrams from text."
+msgstr "テキストから図を描きます。"
+
+msgid "Mermaid Renderer"
+msgstr "Mermaid を表示"
+
+msgid "Image Resizer"
+msgstr "画像のサイズを変更"
+
+msgid "Resize images to journal sizes."
+msgstr "画像を、論文誌の指定サイズに変えます。"
+
+msgid "Citation Scraper"
+msgstr "文献情報を取得"
+
+msgid "Save every BibTeX entry from an Asta AI search."
+msgstr "Asta AI の検索結果から、BibTeX の項目をすべて保存します。"
+
+msgid "PDF Splitter"
+msgstr "PDF を分割"
+
+msgid "Take selected pages out of a PDF."
+msgstr "PDF から、選んだページを取り出します。"
+
+msgid "Render a plot from a JSON spec."
+msgstr "JSON の仕様から、グラフを描きます。"
+
+msgid "SciTeX Plot Tester"
+msgstr "SciTeX のグラフを試す"
+
+msgid "Transcribe Audio"
+msgstr "音声を文字起こし"
+
+msgid "Turn a recording into text."
+msgstr "録音をテキストにします。"
+
+msgid "Image Viewer"
+msgstr "画像を見る"
+
+msgid "See the size, DPI and print dimensions of a figure."
+msgstr "図のサイズ、DPI、印刷したときの大きさを確認します。"
+
+msgid "CSV Plot Viewer"
+msgstr "CSV をグラフで見る"
+
+msgid "Plot a CSV file in your browser."
+msgstr "CSV ファイルを、ブラウザの中でグラフにします。"
+
+msgid "The supplied URL is not allowed."
+msgstr "指定された URL は使えません。"
+
+msgid "AI model for this chat"
+msgstr "このチャットの AI モデル"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Connecting to the AI…"
+msgstr "AI に接続しています…"
+
+msgid "Switch the AI model at any time"
+msgstr "AI モデルは、いつでも切り替えられます"
+
+msgid "The AI is unavailable right now."
+msgstr "今、AI を使えません。"
+
+msgid "Back to chat"
+msgstr "チャットに戻る"
+
+msgid "Connected"
+msgstr "接続済み"
+
+msgid "Connecting…"
+msgstr "接続しています…"
+
+msgid "Disconnected"
+msgstr "切断されました"
+
+msgid "Project shell"
+msgstr "プロジェクトのシェル"
+
+msgid "Shell connection failed"
+msgstr "シェルに接続できませんでした"
+
+msgid "Add account"
+msgstr "アカウントを追加"
+
+msgid "Manage accounts"
+msgstr "アカウントを管理"
+
+msgid "API for this page"
+msgstr "このページの API"
+
+#, python-format
+msgid "API for this page: %(n)s operation"
+msgid_plural "API for this page: %(n)s operations"
+msgstr[0] "このページの API：%(n)s 件の操作"
+
+msgid "All operations"
+msgstr "すべての操作"
+
+msgid "No key needed"
+msgstr "キーは不要"
+
+msgid "Chat"
+msgstr "チャット"
+
+msgid "Collapse to the left"
+msgstr "左側にたたむ"
+
+msgid "Collapse"
+msgstr "たたむ"
+
+msgid "Could not update Favorites."
+msgstr "お気に入りを更新できませんでした。"
+
+msgid "Remove from Favorites"
+msgstr "お気に入りから外す"
+
+msgid "Removed from Favorites."
+msgstr "お気に入りから外しました。"
+
+msgid "Type ! in an empty message to open the project shell"
+msgstr "メッセージが空のときに ! を入力すると、プロジェクトのシェルが開きます"
+
+msgid "This chat is scoped to this project"
+msgstr "このチャットの対象は、このプロジェクトだけです"
+
+msgid "Share this project"
+msgstr "このプロジェクトを共有"
+
+msgid "Authenticator app QR code"
+msgstr "認証アプリ用の QR コード"
+
+msgid "Registered by"
+msgstr "登録者："
+
+msgid "an unknown party (not SciTeX)"
+msgstr "不明な提供元（SciTeX ではありません）"
+
+msgid "After you decide, you go back to"
+msgstr "許可またはキャンセルのあとの戻り先："
+
+msgid "Allow access"
+msgstr "アクセスの許可"
+
+#, python-format
+msgid "Allow “%(name)s” at %(host)s to use SciTeX as you?"
+msgstr "%(host)s の「%(name)s」が、あなたとして SciTeX を使うことを許可しますか？"
+
+msgid "Allow"
+msgstr "許可する"
+
+msgid "It will be able to:"
+msgstr "許可すると、このアプリは次のことができます："
+
+msgid "Only projects you can open are reachable."
+msgstr "このアプリが使えるのは、あなたが開けるプロジェクトだけです。"
+
+msgid "Signed in as"
+msgstr "サインイン中のアカウント："
+
+#, python-format
+msgid "This app is not reviewed by SciTeX for access to your account. Allow it only if you added it yourself just now and you recognise %(host)s."
+msgstr "このアプリがあなたのアカウントを使うことについて、SciTeX は審査していません。たった今ご自身で追加したもので、%(host)s に見覚えがある場合だけ、許可してください。"
+
+msgid "This request cannot be completed"
+msgstr "この手続きは完了できません"
+
+#, python-format
+msgid "You can revoke this access any time at <a href=\"%(revoke_url)s\">Authorized apps</a>."
+msgstr "この許可は、<a href=\"%(revoke_url)s\">許可済みのアプリ</a>でいつでも取り消せます。"
+
+#, python-format
+msgid "%(app)s works inside one project. Choose which project to open."
+msgstr "%(app)s は、1 つのプロジェクトの中で使います。開くプロジェクトを選んでください。"
+
+msgid "Pick a project"
+msgstr "プロジェクトを選ぶ"
+
+msgid "Back to Home"
+msgstr "ホームに戻る"
+
+msgid "Nothing from other people is shown here."
+msgstr "ここには、ほかの人の情報は表示されません。"
+
+#, python-format
+msgid "Your %(app)s access is being prepared."
+msgstr "%(app)s を使えるように準備しています。"
+
+msgid "Complete Your Account"
+msgstr "アカウントの登録を完了する"
+
+msgid "Complete your SciTeX account after signing in with a trusted identity provider."
+msgstr "外部サービスでのサインインに続けて、SciTeX アカウントの登録を完了します。"
+
+msgid "Finish Sign Up"
+msgstr "登録を完了する"
+
+msgid "Use a different sign-in method"
+msgstr "別の方法でサインインする"
+
+#, python-format
+msgid ""
+"\n"
+"                You signed in with %(provider_name)s. Confirm these details to finish creating your SciTeX account.\n"
+"            "
+msgstr ""
+"\n"
+"                %(provider_name)s でサインインしました。次の内容を確認して、SciTeX アカウントの作成を完了してください。\n"
+"            "
+
+msgid "The page you're looking for doesn't exist or has been removed."
+msgstr "お探しのページは存在しないか、削除されました。"
+
+#, python-format
+msgid "Delete %(name)s"
+msgstr "%(name)s を削除"
+
+#, python-format
+msgid "Edit %(name)s"
+msgstr "%(name)s を編集"
+
+msgid "COLLABORATORS"
+msgstr "共同作業者"
+
+#, python-format
+msgid "This action <strong>cannot</strong> be undone. This will permanently delete the <strong>%(name)s</strong> repository, all files, commit history, and remove all collaborator associations."
+msgstr "この操作は<strong>元に戻せません</strong>。リポジトリ <strong>%(name)s</strong>、すべてのファイル、コミット履歴が完全に削除され、共同作業者の登録も解除されます。"
+
+#, python-format
+msgid "%(time)s ago"
+msgstr "%(time)s前"
+
+#, python-format
+msgid "<strong>%(n)s</strong> Branch"
+msgid_plural "<strong>%(n)s</strong> Branches"
+msgstr[0] "ブランチ <strong>%(n)s</strong>"
+
+#, python-format
+msgid "%(name)s doesn't have any public repositories yet."
+msgstr "%(name)s さんの公開リポジトリは、まだありません。"
+
+#, python-format
+msgid "Updated %(time)s ago"
+msgstr "%(time)s前に更新"
+
+#, python-format
+msgid "Go to %(name)s's repositories"
+msgstr "%(name)s さんのリポジトリへ"
+
+msgctxt "date format"
+msgid "M Y"
+msgstr "Y年n月"
+
+#, python-format
+msgid "Joined %(date)s"
+msgstr "%(date)sに登録"
+
+#, python-format
+msgid "Starred %(time)s ago"
+msgstr "%(time)s前にスター"
+
+msgid "You haven't starred any repositories yet."
+msgstr "まだ、どのリポジトリにもスターを付けていません。"
+
+#, python-format
+msgid "%(name)s hasn't starred any repositories yet."
+msgstr "%(name)s さんは、まだどのリポジトリにもスターを付けていません。"
+
+#, python-format
+msgid "Profile overview coming soon. This will show a summary of %(name)s's activity."
+msgstr "プロフィールの概要は準備中です。ここに %(name)s さんの活動のまとめが表示されます。"
+
+#, python-format
+msgid "History for %(file_name)s"
+msgstr "%(file_name)s の履歴"
+
+#, python-format
+msgid "%(n)s commit on %(branch)s branch"
+msgid_plural "%(n)s commits on %(branch)s branch"
+msgstr[0] "%(branch)s ブランチのコミット %(n)s 件"
+
+#, python-format
+msgid "This file has no commit history for %(author)s."
+msgstr "このファイルに、%(author)s さんのコミットはありません。"
+
+msgid "This file has no commit history."
+msgstr "このファイルのコミット履歴はありません。"
+
+msgid "Binary file"
+msgstr "バイナリファイル"
+
+msgid "Page Not Found"
+msgstr "ページが見つかりません"
+
+msgid "Go Home"
+msgstr "ホームへ"
+
+msgid "Explore"
+msgstr "公開プロジェクトを見る"
+
+msgid "SciTeX Cloud Agent (Alt+A)"
+msgstr "SciTeX エージェント（Alt+A）"
+
+msgid "Open SciTeX Cloud Agent"
+msgstr "SciTeX エージェントを開く"
+
+msgid "Chat & Console"
+msgstr "チャットとコンソール"
+
+msgid "Terminal & Jobs"
+msgstr "ターミナルとジョブ"
+
+msgid "Console"
+msgstr "コンソール"
+
+msgid "AI Chat"
+msgstr "AI チャット"
+
+msgid "Copy chat"
+msgstr "チャットをコピー"
+
+msgid "Print chat"
+msgstr "チャットを印刷"
+
+msgid "Clear chat"
+msgstr "チャットを消去"
+
+msgid "Share conversation"
+msgstr "会話を共有"
+
+msgid "Ask anything about Scientific Research."
+msgstr "研究のことを、何でも聞いてください。"
+
+msgid "I can take actions: stats, plots, literature, and your current work."
+msgstr "統計、グラフ、文献、いま進めている作業をお手伝いします。"
+
+msgid "Attach image"
+msgstr "画像を添付"
+
+msgid "Draw sketch"
+msgstr "手書きで描く"
+
+msgid "Voice input"
+msgstr "音声で入力"
+
+msgid "Chat settings"
+msgstr "チャットの設定"
+
+msgid "STT model"
+msgstr "音声認識モデル"
+
+msgid "STT Model"
+msgstr "音声認識モデル"
+
+msgid "AI model"
+msgstr "AI モデル"
+
+msgid "MCP tools status"
+msgstr "MCP ツールの状態"
+
+msgid "MCP tool preferences"
+msgstr "MCP ツールの設定"
+
+msgid "MCP Settings"
+msgstr "MCP の設定"
+
+msgid "AI provider keys"
+msgstr "AI プロバイダーのキー"
+
+msgid "New terminal"
+msgstr "新しいターミナル"
+
+msgid "Claude Code Auto-Accept: automatically accepts permission prompts at the configured interval and safety level"
+msgstr "Claude Code の自動承認：設定した間隔と安全度で、確認の質問に自動で答えます"
+
+msgid "Webcam capture"
+msgstr "カメラで撮影"
+
+msgid "Console settings"
+msgstr "コンソールの設定"
+
+msgid "When enabled, automatically accepts Claude Code permission prompts at the configured interval. Conservative: safe commands only. Normal: most commands. Aggressive: all commands."
+msgstr "オンにすると、設定した間隔で Claude Code の確認の質問に自動で答えます。慎重：安全なコマンドだけ。標準：ほとんどのコマンド。積極的：すべてのコマンド。"
+
+msgid "Claude Code Auto-Accept Mode"
+msgstr "Claude Code の自動承認"
+
+msgid "How often to check for and accept permission prompts"
+msgstr "確認の質問がないかを調べて、承認する間隔"
+
+msgid "Interval"
+msgstr "間隔"
+
+msgid "1s (fast)"
+msgstr "1 秒（速い）"
+
+msgid "3s (slow)"
+msgstr "3 秒（遅い）"
+
+msgid "Controls which commands are auto-accepted"
+msgstr "自動で承認するコマンドの範囲"
+
+msgid "Safety"
+msgstr "安全度"
+
+msgid "Only accept safe, read-only commands (ls, cat, grep, git status)"
+msgstr "読み取りだけの安全なコマンドを承認します（ls、cat、grep、git status）"
+
+msgid "Conservative (read-only)"
+msgstr "慎重（読み取りだけ）"
+
+msgid "Accept most commands except destructive ones (rm -rf, git push --force)"
+msgstr "元に戻せないもの（rm -rf、git push --force）を除く、ほとんどのコマンドを承認します"
+
+msgid "Normal (most commands)"
+msgstr "標準（ほとんどのコマンド）"
+
+msgid "Accept all commands including destructive ones — use with caution"
+msgstr "元に戻せないものも含め、すべてのコマンドを承認します。注意して使ってください"
+
+msgid "Aggressive (all commands)"
+msgstr "積極的（すべてのコマンド）"
+
+msgid "Commands sent automatically for each Claude state"
+msgstr "Claude の状態に応じて自動で送るコマンド"
+
+msgid "Auto-Response Commands"
+msgstr "自動応答のコマンド"
+
+msgid "Command sent when Claude is thinking or idle"
+msgstr "Claude が考えているとき、または待っているときに送るコマンド"
+
+msgid "Waiting"
+msgstr "待機中"
+
+msgid "Response for Y/N permission prompts"
+msgstr "Y/N の確認への答え"
+
+msgid "1 (Allow)"
+msgstr "1（許可）"
+
+msgid "2 (Deny)"
+msgstr "2（拒否）"
+
+msgid "Response for Y/Y/N permission prompts"
+msgstr "Y/Y/N の確認への答え"
+
+msgid "1 (Allow once)"
+msgstr "1（今回だけ許可）"
+
+msgid "2 (Allow always)"
+msgstr "2（常に許可）"
+
+msgid "3 (Deny)"
+msgstr "3（拒否）"
+
+msgid "Agent Sources"
+msgstr "エージェントの読み込み元"
+
+msgid "Jobs"
+msgstr "ジョブ"
+
+msgid "Click to show jobs"
+msgstr "押すとジョブを表示します"
+
+msgid "Local time"
+msgstr "現地時刻"
+
+msgid "Workspace modules"
+msgstr "ワークスペースのアプリ"
+
+msgid "Deployed version"
+msgstr "公開中の版"
+
+msgid "Work in progress"
+msgstr "開発中"
+
+msgid "Install privately in your workspace"
+msgstr "自分のワークスペースだけにインストール"
+
+msgid "Private Install"
+msgstr "自分だけにインストール"
+
+msgid "Workspace home"
+msgstr "ワークスペースのホーム"
+
+msgid "Toggle sidebar"
+msgstr "サイドバーを開閉"
+
+msgid "Find project..."
+msgstr "プロジェクトを探す…"
+
+msgid "Toggle viewer"
+msgstr "ビューアを開閉"
+
+msgid "Switch to Editor"
+msgstr "エディタに切り替える"
+
+msgid "Supported file formats"
+msgstr "対応するファイル形式"
+
+msgid "Keyboard shortcuts (Alt+/)"
+msgstr "キーボードショートカット（Alt+/）"
+
+msgid "Toggle file tree"
+msgstr "ファイル一覧を開閉"
+
+msgid "Repository view"
+msgstr "リポジトリの表示"
+
+msgid "Recent"
+msgstr "最近"
+
+msgid "Filter settings"
+msgstr "絞り込みの設定"
+
+msgid "Pause/resume monitor"
+msgstr "監視を一時停止／再開"
+
+msgid "Clear feed"
+msgstr "履歴を消去"
+
+msgid "Delete Project"
+msgstr "プロジェクトを削除"
+
+msgid "Delete this project"
+msgstr "このプロジェクトを削除"
+
+msgid "Are you absolutely sure you want to delete this project? This will:"
+msgstr "本当に、このプロジェクトを削除しますか？削除すると："
+
+msgid "Permanently delete all project files and documents"
+msgstr "プロジェクトのファイルと文書が、すべて完全に削除されます"
+
+msgid "Remove all project configurations and settings"
+msgstr "プロジェクトの設定が、すべて削除されます"
+
+msgid "Delete any associated data and analysis results"
+msgstr "関連するデータと解析結果が削除されます"
+
+msgid "Remove collaboration access for all team members"
+msgstr "共同作業者全員が、アクセスできなくなります"
+
+msgid "Project to be deleted:"
+msgstr "削除するプロジェクト："
+
+msgid "Name:"
+msgstr "名前："
+
+msgid "Description:"
+msgstr "説明："
+
+msgid "This action cannot be undone. Deleting this project will permanently remove all associated files, data, and configurations."
+msgstr "この操作は元に戻せません。プロジェクトを削除すると、ファイル、データ、設定がすべて完全に削除されます。"
+
+msgid "Edit Project"
+msgstr "プロジェクトを編集"
+
+msgid "Describe your research project..."
+msgstr "研究プロジェクトの説明を書いてください…"
+
+msgid "Save Changes"
+msgstr "変更を保存"
+
+msgid "Project Name"
+msgstr "プロジェクト名"
+
+msgid "Repository URL (optional)"
+msgstr "リポジトリ URL（任意）"
+
+msgid "Manage access"
+msgstr "アクセスの管理"
+
+msgid "Control who has access to this repository"
+msgstr "このリポジトリを使える人を決めます"
+
+msgid "HOW AN INVITE WORKS"
+msgstr "招待の流れ"
+
+msgid "PENDING INVITATIONS"
+msgstr "返事待ちの招待"
+
+msgid "Read"
+msgstr "読み取り"
+
+msgid "Write"
+msgstr "書き込み"
+
+msgid "Admin"
+msgstr "管理"
+
+msgid "Add collaborator"
+msgstr "共同作業者を追加"
+
+msgid "Search by username (e.g., test-user)"
+msgstr "ユーザー名で検索（例：test-user）"
+
+msgid "Type to search for users. Examples: test-user, ywatanabe"
+msgstr "入力すると、ユーザーを検索します。例：test-user、ywatanabe"
+
+msgid "Irreversible, destructive actions"
+msgstr "元に戻せない操作です"
+
+msgid "Give an account (or yourself) a private copy with every file, the data and the full history. This project stays as it is."
+msgstr "指定したアカウント（または自分）に、すべてのファイル、データ、履歴を含む非公開のコピーを作ります。このプロジェクトは変わりません。"
+
+msgid "Copy to…"
+msgstr "コピー先を選ぶ…"
+
+msgid "Delete this repository"
+msgstr "このリポジトリを削除"
+
+msgid "Once you delete a repository, there is no going back. Please be certain."
+msgstr "削除したリポジトリは、元に戻せません。よく確かめてください。"
+
+msgid "Delete repository"
+msgstr "リポジトリを削除"
+
+msgid "Unexpected bad things will happen if you don't read this!"
+msgstr "削除する前に、必ずお読みください。"
+
+msgid "I understand the consequences, delete this repository"
+msgstr "内容を理解したうえで、このリポジトリを削除する"
+
+msgid "Basic repository information and settings"
+msgstr "リポジトリの基本情報と設定"
+
+msgid "Repository name"
+msgstr "リポジトリ名"
+
+msgid "Brief description of your research project"
+msgstr "研究プロジェクトの短い説明"
+
+msgid "Collaborators"
+msgstr "共同作業者"
+
+msgid "Webhooks"
+msgstr "Webhook"
+
+msgid "Repository visibility"
+msgstr "リポジトリの公開範囲"
+
+msgid "Control who can see this repository"
+msgstr "このリポジトリを見られる人を決めます"
+
+msgid "Anyone on the internet can see this repository. You choose who can commit."
+msgstr "インターネット上の誰でも、このリポジトリを見られます。コミットできる人は、あなたが選びます。"
+
+msgid "You choose who can see and commit to this repository."
+msgstr "このリポジトリを見られる人と、コミットできる人を、あなたが選びます。"
+
+msgid "Update visibility"
+msgstr "公開範囲を更新"
+
+msgid "Workspaces"
+msgstr "ワークスペース"
+
+msgid "Clone help"
+msgstr "クローンのヘルプ"
+
+msgid "Clone"
+msgstr "クローン"
+
+msgid "Copy URL to clipboard"
+msgstr "URL をコピー"
+
+msgid "Via cloudflared tunnel:"
+msgstr "cloudflared トンネルを使う場合："
+
+msgid "Direct SSH (if available):"
+msgstr "SSH で直接つなぐ場合（使えるとき）："
+
+msgid "Copy command to clipboard"
+msgstr "コマンドをコピー"
+
+msgid "Learn about SciTeX CLI →"
+msgstr "SciTeX CLI について →"
+
+msgid "Download ZIP"
+msgstr "ZIP をダウンロード"
+
+msgid "Open in Workspace"
+msgstr "ワークスペースで開く"
+
+msgid "SSH Access via Cloudflare Tunnel"
+msgstr "Cloudflare Tunnel を使った SSH 接続"
+
+msgid "Connect via SSH (secure tunnel, no port forwarding needed):"
+msgstr "SSH で接続します（安全なトンネルを使うので、ポートの転送は不要です）："
+
+msgid "2. Add to ~/.ssh/config:"
+msgstr "2. ~/.ssh/config に次を追加します："
+
+msgid "Copy SSH command"
+msgstr "SSH コマンドをコピー"
+
+msgid "SSH key required."
+msgstr "SSH キーが必要です。"
+
+msgid "Manage SSH keys →"
+msgstr "SSH キーを管理 →"
+
+msgid "Open with"
+msgstr "アプリで開く"
+
+msgid "Submit to Apps Catalog"
+msgstr "アプリカタログに申請"
+
+msgid "Validation"
+msgstr "確認"
+
+msgid "Running checks..."
+msgstr "確認しています…"
+
+msgid "Private (lab/team only)"
+msgstr "非公開（研究室・チームのみ）"
+
+msgid "Unlisted (accessible by URL)"
+msgstr "限定公開（URL を知っている人）"
+
+msgid "Public (listed on Apps catalog)"
+msgstr "公開（アプリカタログに掲載）"
+
+msgid "Private apps are only visible to collaborators. Unlisted apps require a direct link."
+msgstr "非公開のアプリは、共同作業者だけが見られます。限定公開のアプリを開くには、直接のリンクが必要です。"
+
+msgid "Category"
+msgstr "カテゴリ"
+
+msgid "-- Select --"
+msgstr "選択してください"
+
+msgid "Short Description"
+msgstr "短い説明"
+
+msgid "Remote TRIP Project"
+msgstr "リモートの TRIP プロジェクト"
+
+msgid "On-demand SSH access — no local copy, no mount. Terminal connects directly to the remote system."
+msgstr "必要なときに SSH で接続します。手元へのコピーもマウントもしません。ターミナルは、リモートのマシンに直接つながります。"
+
+msgid "Remote Host"
+msgstr "リモートホスト"
+
+msgid "Remote Path"
+msgstr "リモートのパス"
+
+msgid "Credential"
+msgstr "認証情報"
+
+msgid "Last Accessed"
+msgstr "最終アクセス"
+
+msgid "Empty Project"
+msgstr "空のプロジェクト"
+
+msgid "This project doesn't have any files yet. Get started by creating a template structure or uploading your files."
+msgstr "このプロジェクトには、まだファイルがありません。テンプレートからフォルダを作るか、ファイルをアップロードして始めましょう。"
+
+msgid "Create from Template"
+msgstr "テンプレートから作成"
+
+msgid "The template will create a complete SciTeX research project structure with directories for scripts, data, docs, results, and configuration files."
+msgstr "テンプレートを使うと、スクリプト、データ、文書、結果、設定ファイルのフォルダがそろった、SciTeX の研究プロジェクトができます。"
+
+msgid "Git Status"
+msgstr "Git の状態"
+
+msgid "Last commit message"
+msgstr "最後のコミットメッセージ"
+
+msgid "Last commit date"
+msgstr "最後のコミット日"
+
+msgid "No commit message"
+msgstr "コミットメッセージなし"
+
+msgid "App"
+msgstr "アプリ"
+
+msgid "Find or create a branch..."
+msgstr "ブランチを探す、または作る…"
+
+msgid "Branches"
+msgstr "ブランチ"
+
+msgid "(default)"
+msgstr "（既定）"
+
+msgid "Tags"
+msgstr "タグ"
+
+msgid "Watching"
+msgstr "ウォッチ中"
+
+msgid "Watch"
+msgstr "ウォッチ"
+
+msgid "Starred"
+msgstr "スター済み"
+
+msgid "Submit to App Store for review"
+msgstr "審査を受けるため、アプリストアに申請します"
+
+msgid "Submit to App Store"
+msgstr "アプリストアに申請"
+
+msgid "No description"
+msgstr "説明はありません"
+
+msgid "Edit About"
+msgstr "説明を編集"
+
+msgid "Short description of this project"
+msgstr "このプロジェクトの短い説明"
+
+msgid "Topics (comma-separated, e.g. python, machine-learning)"
+msgstr "トピック（カンマ区切り。例：python, machine-learning）"
+
+msgid "Toggle hidden files"
+msgstr "隠しファイルの表示を切り替え"
+
+msgid "Loading file tree..."
+msgstr "ファイル一覧を読み込み中…"
+
+msgid "Browse repository files"
+msgstr "リポジトリのファイルを見る"
+
+msgid "Track issues and bugs"
+msgstr "課題や不具合を管理する"
+
+msgid "Issues"
+msgstr "課題"
+
+msgid "Open review of the Live Paper"
+msgstr "Live Paper の公開レビュー"
+
+msgid "Review code changes"
+msgstr "コードの変更を確認する"
+
+msgid "Pull requests"
+msgstr "プルリクエスト"
+
+msgid "Repository settings"
+msgstr "リポジトリの設定"
+
+msgid "Go to file"
+msgstr "ファイルに移動"
+
+msgid "Add file"
+msgstr "ファイルを追加"
+
+msgid "Create new file"
+msgstr "新しいファイルを作る"
+
+msgid "Upload files"
+msgstr "ファイルをアップロード"
+
+msgid "Import / Export"
+msgstr "取り込み／書き出し"
+
+msgid "Import"
+msgstr "取り込み"
+
+msgid "From Overleaf"
+msgstr "Overleaf から"
+
+msgid "From Connected Papers"
+msgstr "Connected Papers から"
+
+msgid "From Zotero"
+msgstr "Zotero から"
+
+msgid "From Prism (OpenAI)"
+msgstr "Prism（OpenAI）から"
+
+msgid "Export"
+msgstr "書き出し"
+
+msgid "To Overleaf"
+msgstr "Overleaf へ"
+
+msgid "To Connected Papers"
+msgstr "Connected Papers へ"
+
+msgid "To Zotero"
+msgstr "Zotero へ"
+
+msgid "To Prism (OpenAI)"
+msgstr "Prism（OpenAI）へ"
+
+msgid "Copy concatenated text"
+msgstr "全ファイルを 1 つにまとめてコピー"
+
+msgid "Download concatenated text"
+msgstr "全ファイルを 1 つにまとめてダウンロード"
+
+msgid "Outline"
+msgstr "目次"
+
+msgid "Loading outline..."
+msgstr "目次を読み込み中…"
+
+msgid "Fit Width"
+msgstr "幅に合わせる"
+
+msgid "No commits yet"
+msgstr "まだコミットはありません"
+
+msgid "View file history"
+msgstr "ファイルの履歴を見る"
+
+msgid "Blame"
+msgstr "行ごとの変更者"
+
+msgid "Raw"
+msgstr "元のテキスト"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "(project root)"
+msgstr "（プロジェクトの最上位）"
+
+msgid "File name"
+msgstr "ファイル名"
+
+msgid "e.g. notes.md"
+msgstr "例：notes.md"
+
+msgid "Create file"
+msgstr "ファイルを作る"
+
+msgid "No commits found"
+msgstr "コミットが見つかりません"
+
+msgid "View all commits"
+msgstr "すべてのコミットを見る"
+
+msgid "Filter by author:"
+msgstr "作成者で絞り込む："
+
+msgid "All authors"
+msgstr "すべての作成者"
+
+msgid "Clear filter"
+msgstr "絞り込みを解除"
+
+msgid "« First"
+msgstr "« 最初"
+
+msgid "‹ Previous"
+msgstr "‹ 前へ"
+
+msgid "Next ›"
+msgstr "次へ ›"
+
+msgid "Last »"
+msgstr "最後 »"
+
+msgid "Project Boards"
+msgstr "プロジェクトボード"
+
+msgid "Project boards feature coming soon."
+msgstr "プロジェクトボードは準備中です。"
+
+msgid "Find a repository..."
+msgstr "リポジトリを探す…"
+
+msgid "Repository pagination"
+msgstr "リポジトリ一覧のページ"
+
+msgid "Previous"
+msgstr "前へ"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Create your first repository to start building with SciTeX."
+msgstr "最初のリポジトリを作って、SciTeX を始めましょう。"
+
+msgid "Create a new repository"
+msgstr "新しいリポジトリを作る"
+
+msgid "Repositories"
+msgstr "リポジトリ"
+
+msgid "Edit your profile"
+msgstr "プロフィールを編集"
+
+msgid "Following"
+msgstr "フォロー中"
+
+msgid "Follow"
+msgstr "フォロー"
+
+msgid "followers"
+msgstr "フォロワー"
+
+msgid "following"
+msgstr "フォロー中"
+
+msgid "repositories"
+msgstr "リポジトリ"
+
+msgid "No starred repositories yet"
+msgstr "スターを付けたリポジトリは、まだありません"
+
+msgid "1. Install"
+msgstr "1. 次をインストール："
+
+msgid "Requires"
+msgstr "必要なもの："
+
+msgid "SSH config:"
+msgstr "SSH の設定："
+
+msgid "Please type"
+msgstr "確認のため、"
+
+msgid "to confirm."
+msgstr "と入力してください。"
+
+msgid "to confirm:"
+msgstr "と入力してください："
+
+msgid "committed"
+msgstr "コミット："
+
+msgid "Filtered by author:"
+msgstr "作成者："
+
+msgid "expires"
+msgstr "有効期限"
+
+msgctxt "pane"
+msgid "Viewer"
+msgstr "ビューア"
+
+msgctxt "permission"
+msgid "Access"
+msgstr "アクセス"
+
+msgctxt "file"
+msgid "Name"
+msgstr "名前"
+
+msgctxt "project"
+msgid "Name:"
+msgstr "名前："
+
+msgctxt "create"
+msgid "New"
+msgstr "新規作成"
+
+msgctxt "invitation"
+msgid "Pending"
+msgstr "返事待ち"
+
+msgid "You don't have permission to delete this project."
+msgstr "このプロジェクトを削除する権限がありません。"
+
+msgid "The home project cannot be deleted."
+msgstr "ホームプロジェクトは削除できません。"
+
+msgid "All fields are required for remote projects"
+msgstr "リモートのプロジェクトには、すべての項目の入力が必要です"
+
+msgid "Invalid remote credential selected"
+msgstr "選んだリモート認証情報は使えません"
+
+msgid "SSH authentication failed. Check your SSH key and credentials."
+msgstr "SSH の認証に失敗しました。SSH キーと認証情報を確認してください。"
+
+msgid "SSH connection timeout. Check your network and remote host."
+msgstr "SSH 接続が時間切れになりました。ネットワークとリモートホストを確認してください。"
+
+msgid "You don't have permission to access project settings."
+msgstr "このプロジェクトの設定を開く権限がありません。"
+
+msgid "Project settings updated successfully"
+msgstr "プロジェクトの設定を更新しました"
+
+msgid "Repository URL is required for importing"
+msgstr "取り込むには、リポジトリの URL が必要です"
+
+msgid "Repository URL is required for cloning from Git"
+msgstr "Git からクローンするには、リポジトリの URL が必要です"
+
+msgid "Failed to create project directory"
+msgstr "プロジェクトのフォルダを作成できませんでした"
+
+msgid "SciTeX Writer workspace is ready"
+msgstr "SciTeX Writer のワークスペースの準備ができました"
+
+msgid "Project created but SciTeX Writer template initialization failed"
+msgstr "プロジェクトは作成しましたが、SciTeX Writer のテンプレートを準備できませんでした"
+
+msgid "All fields are required for TRIP projects"
+msgstr "TRIP プロジェクトには、すべての項目の入力が必要です"
+
+msgid "Only project owner can create template structure."
+msgstr "テンプレートからフォルダを作れるのは、プロジェクトのオーナーだけです。"
+
+msgid "Failed to create template structure."
+msgstr "テンプレートからフォルダを作成できませんでした。"
+
+msgid "The project's repository could not be created on the Git server."
+msgstr "Git サーバーに、プロジェクトのリポジトリを作成できませんでした。"
+
+msgid "Nothing was kept, so you can try again with the same name. Your entries are below."
+msgstr "何も残っていないので、同じ名前でもう一度お試しいただけます。入力した内容は、下に残っています。"
+
+msgid "You don't have permission to edit this project."
+msgstr "このプロジェクトを編集する権限がありません。"
+
+msgid "Project updated successfully"
+msgstr "プロジェクトを更新しました"
+
+msgid "You don't have permission to access settings."
+msgstr "設定を開く権限がありません。"
+
+msgid "General settings updated successfully"
+msgstr "一般設定を更新しました"
+
+msgid "Repository owner is already a collaborator"
+msgstr "リポジトリのオーナーは、すでに参加しています"
+
+msgid "Please enter a username"
+msgstr "ユーザー名を入力してください"
+
+msgid "Please enter a valid email address."
+msgstr "正しいメールアドレスを入力してください。"
+
+msgid "This email is already in use by another account."
+msgstr "このメールアドレスは、別のアカウントで使われています。"
+
+msgid "Too many codes requested. Please wait and try again."
+msgstr "コードの送信回数が多すぎます。しばらく待ってから、もう一度お試しください。"
+
+msgid "We could not send the code. Please try again."
+msgstr "コードを送信できませんでした。もう一度お試しください。"
+
+msgid "Current password is incorrect."
+msgstr "現在のパスワードが正しくありません。"
+
+msgid "New passwords do not match."
+msgstr "新しいパスワードが一致しません。"
+
+msgid "Password must be at least 8 characters long."
+msgstr "パスワードは 8 文字以上にしてください。"
+
+msgid "Password updated successfully!"
+msgstr "パスワードを更新しました。"
+
+msgid "Keyboard shortcuts updated."
+msgstr "キーボードショートカットを更新しました。"
+
+msgid "Git platform integrations updated successfully!"
+msgstr "Git サービスとの連携を更新しました。"
+
+msgid "Please select a valid provider."
+msgstr "プロバイダーを選んでください。"
+
+msgid "API key is required."
+msgstr "API キーを入力してください。"
+
+msgid "Invalid cost value."
+msgstr "金額が正しくありません。"
+
+msgid "Rate limits updated."
+msgstr "利用制限を更新しました。"
+
+msgid "Provider not found."
+msgstr "プロバイダーが見つかりません。"
+
+msgid "API key name is required"
+msgstr "API キーの名前を入力してください"
+
+msgid "API key not found"
+msgstr "API キーが見つかりません"
+
+msgid "SSH key generated successfully!"
+msgstr "SSH キーを作成しました。"
+
+msgid "SSH key synced to Gitea - you can now use SSH clone!"
+msgstr "SSH キーを Gitea に登録しました。SSH でクローンできます。"
+
+msgid "SSH key deleted successfully!"
+msgstr "SSH キーを削除しました。"
+
+msgid "SSH key removed from Gitea"
+msgstr "SSH キーを Gitea から削除しました"
+
+msgid "Both title and public key are required"
+msgstr "タイトルと公開鍵の両方を入力してください"
+
+msgid "This SSH key is already registered to your account"
+msgstr "この SSH キーは、すでにあなたのアカウントに登録されています"
+
+msgid "SSH key already exists in Gitea - no sync needed"
+msgstr "SSH キーは、すでに Gitea に登録されています"
+
+msgid "SSH key not found"
+msgstr "SSH キーが見つかりません"
+
+msgid "Profile updated successfully!"
+msgstr "プロフィールを更新しました。"
+
+msgid "Privacy settings updated."
+msgstr "プライバシー設定を更新しました。"
+
+msgid "Name, host, and username are required"
+msgstr "名前、ホスト、ユーザー名を入力してください"
+
+msgid "Invalid SSH port number"
+msgstr "SSH のポート番号が正しくありません"
+
+msgid "Private key content is required"
+msgstr "秘密鍵の内容を入力してください"
+
+msgid "Credential not found"
+msgstr "認証情報が見つかりません"
+
+msgid "Connection timeout"
+msgstr "接続が時間切れになりました"
+
+msgid "Password is required for ssh-copy-id"
+msgstr "ssh-copy-id にはパスワードが必要です"
+
+msgid "ssh-copy-id timed out"
+msgstr "ssh-copy-id が時間切れになりました"
+
+msgid "sshpass not installed. Please install it or copy the public key manually."
+msgstr "sshpass がインストールされていません。インストールするか、公開鍵を手動でコピーしてください。"
+
+msgid "A private app project with a data-entry form scaffold: an input form, required-field validation, answers saved as CSV rows under the project's data/ folder, and the latest rows shown under the form."
+msgstr "データ入力フォームのひな形が入った、非公開のアプリプロジェクト。入力フォーム、必須項目の確認、data/ フォルダへの CSV 保存、フォームの下に出る最新の行がそろっています。"
+
+msgid "A form for one experiment. Each submission appends a row to a CSV file under data/, with validation and recent rows visible."
+msgstr "1 つの実験用のフォーム。送信するたびに data/ の CSV ファイルへ 1 行追加され、入力の確認と最近の行の表示もできます。"
+
+msgid "Summarize and plot result files from the project."
+msgstr "プロジェクトの結果ファイルを集計して、グラフにします。"
+
+msgid "A private app project with an analysis-dashboard scaffold: a result-file picker, summary statistics, and a simple plot of the selected CSV file."
+msgstr "解析ダッシュボードのひな形が入った、非公開のアプリプロジェクト。結果ファイルの選択、要約統計、選んだ CSV の簡単なグラフがそろっています。"
+
+msgid "A dashboard that lists CSV result files in the project and shows summary statistics plus a plot for the chosen file."
+msgstr "プロジェクトの CSV 結果ファイルを一覧にし、選んだファイルの要約統計とグラフを表示するダッシュボード。"
+
+msgid "A private app project with a log-viewer scaffold: a file list to open one log or recording, then scroll, search, and filter its lines or samples by time."
+msgstr "ログビューアのひな形が入った、非公開のアプリプロジェクト。一覧からログや記録を開き、スクロール、検索、時刻での絞り込みができます。"
+
+msgid "A viewer that lists log or recording files, opens one, and lets you scroll, search, and filter by time."
+msgstr "ログや記録のファイルを一覧にし、開いたファイルをスクロール、検索、時刻で絞り込みできるビューア。"
+
+msgid "A private app project with the plain template only — no pre-built feature. The agent builds whatever your description asks for."
+msgstr "基本のテンプレートだけが入った、非公開のアプリプロジェクト。機能はまだなく、エージェントが説明に沿って作ります。"
+
+msgid "Whatever your description above asks for, starting from the plain template."
+msgstr "基本のテンプレートから始めて、上の説明に書いたものを作ります。"

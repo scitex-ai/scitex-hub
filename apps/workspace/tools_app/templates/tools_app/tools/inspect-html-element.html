@@ -162,14 +162,14 @@
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-content stx-tool-body">
             <div class="content-inner">
-                <!-- Installation -->
+                {# Installation #}
                 <div class="bookmarklet-install">
                     <h2 class="bookmarklet-install-title">Drag to Bookmarks Bar</h2>
                     <a href="javascript:(function(){if(window.elementInspector){window.elementInspector.toggle();}else{const s=document.createElement('script');s.type='module';s.src='{% vite_asset_url 'shared/utils/element-inspector' %}';s.onload=()=>{if(window.elementInspector){window.elementInspector.activate();}};document.body.appendChild(s);}})();"
                        class="bookmarklet-link">SciTeX: Element Inspector</a>
                     <p class="install-hint">Drag the button above to your bookmarks bar, then click it on any website</p>
                 </div>
-                <!-- How to Use -->
+                {# How to Use #}
                 <div class="tool-section">
                     <h2 class="tool-section-title">How to Use</h2>
                     <div class="tool-section-content">
@@ -192,7 +192,7 @@
                         </ol>
                     </div>
                 </div>
-                <!-- What Gets Copied -->
+                {# What Gets Copied #}
                 <div class="tool-section">
                     <h2 class="tool-section-title">What Gets Copied</h2>
                     <div class="tool-section-content">

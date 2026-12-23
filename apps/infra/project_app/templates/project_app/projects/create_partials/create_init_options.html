@@ -1,8 +1,8 @@
 {% load static %}
 
-<!-- Radio buttons for initialization options -->
+{# Radio buttons for initialization options #}
 <div style="display: flex; flex-direction: column; gap: 1rem">
-    <!-- Option 1: Create new -->
+    {# Option 1: Create new #}
     <div style="display: flex; align-items: start; gap: 0.75rem">
         <input type="radio"
                id="init_gitea"
@@ -21,7 +21,7 @@
             <div class="help-text">Start with an empty repository</div>
         </div>
     </div>
-    <!-- Option 2: Import existing -->
+    {# Option 2: Import existing #}
     <div style="display: flex; align-items: start; gap: 0.75rem">
         <input type="radio"
                id="init_github"
@@ -40,14 +40,14 @@
         </div>
     </div>
 </div>
-<!-- SciTeX Template Option -->
+{# SciTeX Template Option #}
 <div id="scitex_templates_options"
      style="margin-top: 1rem;
             margin-left: 2.25rem;
             display: flex;
             flex-direction: column;
             gap: 1rem">
-    <!-- Unified SciTeX Initialization -->
+    {# Unified SciTeX Initialization #}
     <div style="display: flex; align-items: start; gap: 0.75rem">
         <input type="checkbox"
                id="init_scitex"
@@ -94,7 +94,7 @@
         </div>
     </div>
 </div>
-<!-- Import URL Input -->
+{# Import URL Input #}
 <div id="github_url_input"
      style="display: none;
             margin-top: 1rem;
@@ -148,7 +148,7 @@
         <a href="https://gitlab.com/-/profile/personal_access_tokens" target="_blank">GitLab</a>
     </div>
 </div>
-<!-- Git URL Input (for Git cloning) -->
+{# Git URL Input (for Git cloning) #}
 <div id="git_url_input"
      style="display: none;
             margin-top: 1rem;
@@ -170,7 +170,7 @@
         <a href="/profile/settings/ssh-keys/" target="_blank">SSH key setup</a>)
     </div>
 </div>
-<!-- Template Type Selector (hidden by default) -->
+{# Template Type Selector (hidden by default) #}
 <div id="template_type_selector"
      style="display: none;
             margin-top: 1rem;
@@ -189,7 +189,7 @@
     <div class="help-text" style="margin-top: 0.5rem" id="template_info">
         Select the type of template that best fits your project needs.
     </div>
-    <!-- Template details (shown when hovering/selecting) -->
+    {# Template details (shown when hovering/selecting) #}
     {% for template in available_templates %}
         <div class="template-details"
              data-template-id="{{ template.id }}"

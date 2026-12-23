@@ -14,7 +14,7 @@
     <div class="container-fluid browse-container">
         {% include 'project_app/repository/browse_partials/browse_header.html' %}
         {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='issues' %}
-        <!-- Issues Filters and List -->
+        {# Issues Filters and List #}
         <div class="tab-content-spacing">
             <div class="issues-header">
                 <div style="display: flex; justify-content: space-between; align-items: center">
@@ -47,7 +47,7 @@
                         </a>
                     </div>
                     {% if issue_templates %}
-                        <!-- Button to open modal -->
+                        {# Button to open modal #}
                         <button type="button"
                                 class="btn btn-success"
                                 onclick="openNewIssueModal()"
@@ -80,7 +80,7 @@
                         </a>
                     {% endif %}
                 </div>
-                <!-- Search bar -->
+                {# Search bar #}
                 <form method="GET" class="issues-search" style="margin-top: 1rem">
                     <input type="search"
                            name="q"
@@ -90,7 +90,7 @@
                     <button type="submit" class="btn btn-sm btn-primary">Search</button>
                 </form>
             </div>
-            <!-- Issues List -->
+            {# Issues List #}
             {% if issues %}
                 <div class="issue-list">
                     {% for issue in issues %}
@@ -156,7 +156,7 @@
                         </div>
                     {% endfor %}
                 </div>
-                <!-- Pagination -->
+                {# Pagination #}
                 {% if issues.has_other_pages %}
                     <div class="pagination">
                         {% if issues.has_previous %}
@@ -171,7 +171,7 @@
                     </div>
                 {% endif %}
             {% else %}
-                <!-- Empty State -->
+                {# Empty State #}
                 <div class="empty-state">
                     <div class="empty-state-icon">
                         <svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor">
@@ -197,7 +197,7 @@
         </div>
     </div>
     {% include 'project_app/repository/browse_partials/browse_scripts.html' %}
-    <!-- New Issue Template Modal -->
+    {# New Issue Template Modal #}
     {% if issue_templates %}
         <div id="newIssueModal"
              class="modal-overlay"

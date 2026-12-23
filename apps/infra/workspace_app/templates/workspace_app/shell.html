@@ -4,13 +4,13 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'workspace_app/css/workspace-shell.css' %}" />
-    <!-- Shell CSS: now loaded globally via scitex-ui Vite imports -->
+    {# Shell CSS: now loaded globally via scitex-ui Vite imports #}
 {% endblock %}
 {% block content %}
     <div class="workspace-shell"
          id="workspace-shell"
          data-active-module="{{ active_module }}">
-        <!-- Left: AI Agent pane (persistent — never re-rendered on tab switch) -->
+        {# Left: AI Agent pane (persistent — never re-rendered on tab switch) #}
         <div class="ws-ai-pane" id="ws-ai-pane">
             <div id="stx-shell-ai-panel"
                  class="stx-shell-ai-panel stx-shell-sidebar collapsed"
@@ -75,7 +75,7 @@
                 </div>
             </div>
         </div>
-        <!-- Middle: Worktree pane (persistent — never re-rendered on tab switch) -->
+        {# Middle: Worktree pane (persistent — never re-rendered on tab switch) #}
         <div class="ws-worktree-pane" id="ws-worktree-pane">
             <div class="stx-shell-sidebar" id="ws-worktree-sidebar">
                 <div id="ws-worktree-resizer"
@@ -119,7 +119,7 @@
                 </div>
             </div>
         </div>
-        <!-- Right: Module pane (swaps on tab click) -->
+        {# Right: Module pane (swaps on tab click) #}
         <div class="ws-module-pane" id="ws-module-pane">
             {# Visible by default (CSS display:flex) — workspace-shell.ts hides it in its finally block #}
             <div class="ws-module-loading" id="ws-module-loading">

@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Japanese everywhere: the texts that stayed English on Japanese pages (project
+  settings, file pages, invitations, workspace, tools, API pages, chat pane and
+  the messages after saving a setting) are translated, and a test stops a new text without
+  Japanese. Legal and price texts wait for approval.
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
@@ -43,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pages no longer send the developers' HTML comments to visitors; the notes stay in
+  the templates as Django comments.
 - **Self-hosted Hubs with their own plugin apps:** an installed package no longer
   appears as an app by itself. Add its `scitex.apps` name to
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.

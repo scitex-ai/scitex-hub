@@ -1,4 +1,4 @@
-<!-- Code Blocks and Syntax Highlighting -->
+{# Code Blocks and Syntax Highlighting #}
 <section class="design-section container-section" id="code-blocks">
     <div class="section-header">
         <h2>
@@ -13,7 +13,7 @@
     <p class="text-intro">
         Code styling for inline code, code blocks, and syntax-highlighted programming content. Optimized for readability and consistency across light and dark themes.
     </p>
-    <!-- Inline Code -->
+    {# Inline Code #}
     <div class="demo-box">
         <h3 class="mb-3">Inline Code</h3>
         <p>
@@ -21,7 +21,7 @@
         </p>
         <pre class="code-block mt-3" data-language="html"><code class="language-html">&lt;code&gt;inline code&lt;/code&gt;</code></pre>
     </div>
-    <!-- Code Block -->
+    {# Code Block #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Code Block</h3>
         <p>
@@ -33,7 +33,7 @@
     variance = sum((x - mean) ** 2 for x in data) / len(data)
     return {'mean': mean, 'variance': variance}</code></pre>
     </div>
-    <!-- Font Stack -->
+    {# Font Stack #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Programming Font Stack</h3>
         <p class="text-muted mb-3">Monospace fonts optimized for code readability</p>
@@ -43,13 +43,13 @@ font-size: 14px;
 font-weight: 400;
 line-height: 1.6;</code></pre>
     </div>
-    <!-- Syntax Highlighting Themes -->
+    {# Syntax Highlighting Themes #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Syntax Highlighting Themes</h3>
         <p class="text-muted mb-3">
             We support multiple themes for code highlighting. Try the dropdown selectors below to preview different themes. Users can set their preferred themes in <a href="/accounts/settings/appearance/">Account Settings → Appearance</a>.
         </p>
-        <!-- Theme Selectors -->
+        {# Theme Selectors #}
         <div class="row mt-4 mb-4">
             <div class="col-md-6">
                 <label for="design-code-theme-dark-selector" class="form-label">Dark Mode Theme</label>
@@ -75,7 +75,7 @@ line-height: 1.6;</code></pre>
                 </select>
             </div>
         </div>
-        <!-- Live Preview -->
+        {# Live Preview #}
         <div class="mt-4">
             <h4 class="h6 mb-2">Live Preview</h4>
             <p class="text-muted mb-3" style="font-size: 14px;">
@@ -98,7 +98,7 @@ dataset = [1.2, 2.5, 3.7, 4.1, 5.9]
 stats = calculate_statistics(dataset)
 print(f"Mean: {stats['mean']:.2f}")</code></pre>
         </div>
-        <!-- Theme List -->
+        {# Theme List #}
         <div class="row mt-5">
             <div class="col-md-6">
                 <h4 class="h6 mb-2">Dark Mode Themes</h4>
@@ -178,7 +178,7 @@ print(f"Mean: {stats['mean']:.2f}")</code></pre>
             </div>
         </div>
     </div>
-    <!-- Line Numbers -->
+    {# Line Numbers #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Line Numbers</h3>
         <p class="text-muted mb-3">
@@ -200,7 +200,7 @@ print(f"Mean: {stats['mean']:.2f}")</code></pre>
     padding-left: 24px;
 }</code></pre>
     </div>
-    <!-- Implementation -->
+    {# Implementation #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Implementation</h3>
         <p class="text-muted mb-3">We use highlight.js for syntax highlighting with dynamic theme switching.</p>
@@ -214,7 +214,7 @@ print(f"Mean: {stats['mean']:.2f}")</code></pre>
   hljs.lineNumbersBlock(codeBlock);
 &lt;/script&gt;</code></pre>
     </div>
-    <!-- Best Practices -->
+    {# Best Practices #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Best Practices</h3>
         <ul>
@@ -235,11 +235,11 @@ print(f"Mean: {stats['mean']:.2f}")</code></pre>
             </li>
         </ul>
     </div>
-    <!-- Supported Languages -->
+    {# Supported Languages #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">Supported Languages</h3>
         <p class="text-muted mb-3">We support 60+ programming and markup languages. Here are some examples:</p>
-        <!-- BibTeX Example -->
+        {# BibTeX Example #}
         <div class="mt-3">
             <h5 class="text-sm mb-2">BibTeX Bibliography</h5>
             <pre class="code-block" data-language="bibtex"><code class="language-bibtex">@article{einstein1905,
@@ -252,7 +252,7 @@ print(f"Mean: {stats['mean']:.2f}")</code></pre>
   doi       = {10.1002/andp.19053221004}
 }</code></pre>
         </div>
-        <!-- TypeScript Example -->
+        {# TypeScript Example #}
         <div class="mt-3">
             <h5 class="text-sm mb-2">TypeScript</h5>
             <pre class="code-block" data-language="typescript"><code class="language-typescript">interface User {
@@ -266,7 +266,7 @@ async function fetchUser(id: number): Promise<User> {
   return response.json();
 }</code></pre>
         </div>
-        <!-- JSON Example -->
+        {# JSON Example #}
         <div class="mt-3">
             <h5 class="text-sm mb-2">JSON</h5>
             <pre class="code-block" data-language="json"><code class="language-json">{
@@ -279,7 +279,7 @@ async function fetchUser(id: number): Promise<User> {
   }
 }</code></pre>
         </div>
-        <!-- LaTeX Example -->
+        {# LaTeX Example #}
         <div class="mt-3">
             <h5 class="text-sm mb-2">LaTeX</h5>
             <pre class="code-block" data-language="latex"><code class="language-latex">\documentclass{article}
@@ -296,7 +296,7 @@ The quadratic formula is:
 
 \end{document}</code></pre>
         </div>
-        <!-- YAML Example -->
+        {# YAML Example #}
         <div class="mt-3">
             <h5 class="text-sm mb-2">YAML Configuration</h5>
             <pre class="code-block" data-language="yaml"><code class="language-yaml">database:
@@ -314,7 +314,7 @@ logging:
     - file</code></pre>
         </div>
     </div>
-    <!-- CSS Variables -->
+    {# CSS Variables #}
     <div class="demo-box mt-4">
         <h3 class="mb-3">
             CSS Variables for Code <span class="badge bg-secondary badge-file-path">📁 /static/shared/css/common/code.css</span>

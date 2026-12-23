@@ -1,9 +1,9 @@
 {% load static vite %}
 
-<!-- hook-bypass: inline-style -->
-<!-- Critical CSS inlined: FOUC spinner must render before ANY external CSS loads.
+{# hook-bypass: inline-style #}
+{% comment %} Critical CSS inlined: FOUC spinner must render before ANY external CSS loads.
      This is Google's recommended critical CSS strategy, not a hack.
-     The external loading-screen.css remains as the canonical source. -->
+     The external loading-screen.css remains as the canonical source. {% endcomment %}
 <style>
     #app-loading-screen {
         position: fixed;
@@ -59,13 +59,13 @@
 <noscript>
     <style>body #app-loading-screen { display: none; }</style>
 </noscript>
-<!--
+{% comment %}
   The favicon (including `rel="alternate icon"`) is declared ONCE, in
   global_head_meta.html, driven by settings.SCITEX_ENV. A second DEBUG-keyed
   block used to live here and disagreed with that one: it had no staging
   branch, so staging served PRODUCTION's alternate icon while its primary icon
   was the staging one. Do not reintroduce a second favicon declaration.
--->
+{% endcomment %}
 {# Fonts and icons are served from our own static files (static/vendor/*/README.md): #}
 {# a browser runs no script of the page while a stylesheet from outside hangs. #}
 {# Optional: the page reads without them, so a failure raises no banner. #}

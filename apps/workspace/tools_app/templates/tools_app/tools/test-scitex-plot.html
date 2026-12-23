@@ -162,7 +162,7 @@
         {% trans "SciTeX Plot Tester" as stx_title %}{% trans "Render a plot from a JSON spec." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="tool-panels stx-tool-split">
-            <!-- Left Panel: JSON Spec -->
+            {# Left Panel: JSON Spec #}
             <div class="panel">
                 <div class="panel-header">
                     <span>JSON Specification</span>
@@ -204,7 +204,7 @@
 }</textarea>
                 </div>
             </div>
-            <!-- Right Panel: Result -->
+            {# Right Panel: Result #}
             <div class="panel">
                 <div class="panel-header">Result</div>
                 <div class="panel-content">

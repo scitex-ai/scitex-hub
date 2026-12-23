@@ -4,7 +4,7 @@
 {% block title %}{% blocktrans trimmed %}{{ section_title }} — AI Setup — SciTeX{% endblocktrans %}{% endblock %}
 {% block content %}
     <div class="stx-app-miller">
-        <!-- Col 1: Section nav -->
+        {# Col 1: Section nav #}
         <div class="stx-app-miller__col">
             {% for cat in categories %}
                 <button class="stx-app-miller__item{% if cat.name == section_title %} stx-app-miller__item--active{% endif %}"
@@ -16,7 +16,7 @@
                 </button>
             {% endfor %}
         </div>
-        <!-- Col 2: Items with toggles -->
+        {# Col 2: Items with toggles #}
         <div class="stx-app-miller__col" id="ai-setup-content">
             {% if deferred_url %}
                 {% include "accounts_app/ai_setup_section_deferred.html" %}
@@ -24,7 +24,7 @@
                 {% include "accounts_app/ai_setup_section_partial.html" %}
             {% endif %}
         </div>
-        <!-- Col 3: Detail (populated by JS on item click) -->
+        {# Col 3: Detail (populated by JS on item click) #}
         <div class="stx-app-miller__col stx-app-miller__col--detail"
              id="ai-setup-detail-col">
             <div class="stx-app-miller__detail-empty">{% trans "Select an item to view details" %}</div>

@@ -11,7 +11,7 @@
 {% endblock %}
 {% block head_extra %}
 
-    <!-- Diff library -->
+    {# Diff library #}
     <script src="{% static 'vendor/libs/diff/5-1-0/diff.min.js' %}" integrity="sha384-kfJm1UHujU89hXr0VHT0u0t4lqavqaoomP6wix8D9fhzTeFvC9DYyaT36//Qd144" crossorigin="anonymous"></script>
 {% endblock %}
 {% block extra_css %}
@@ -238,9 +238,9 @@
     <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "Text Diff Checker" as stx_title %}{% trans "Compare two texts and see what changed." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
-        <!-- Two-card layout: Original (left) | Edited + Diff toggle (right) -->
+        {# Two-card layout: Original (left) | Edited + Diff toggle (right) #}
         <div class="diff-layout">
-            <!-- LEFT: Before -->
+            {# LEFT: Before #}
             <div class="card">
                 <div class="card-header">
                     <span class="card-title">Before</span>
@@ -250,7 +250,7 @@
                 </div>
                 <textarea id="textOriginal" class="text-input" placeholder="Paste original text..."></textarea>
             </div>
-            <!-- RIGHT: After or Diff (toggleable) -->
+            {# RIGHT: After or Diff (toggleable) #}
             <div class="card">
                 <div class="card-header">
                     <span class="card-title" id="rightTitle">Diff</span>
@@ -311,9 +311,7 @@
     let html = '', added = 0, removed = 0, unchanged = 0;
 
     diff.forEach(part => {
-      const escaped = part.value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace ( />/g,'&gt;');
-      // Preserve newlines in output
-      const text = escaped.replace(/\n/g, '\n');
+      const text = part.value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace ( />/g,'&gt;');
       if (part.added) { html += `<span class="diff-added">${text}</span>`; added += part.value.length; }
       else if (part.removed) { html += `<span class="diff-removed">${text}</span>`; removed += part.value.length; }
       else { html += text; unchanged += part.value.length; }

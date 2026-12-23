@@ -164,11 +164,11 @@
     <div class="container-fluid browse-container">
         {% include "project_app/repository/file_view_partials/file_view_breadcrumb.html" %}
         {% include "project_app/repository/file_view_partials/file_view_tabs.html" %}
-        <!-- File Header -->
+        {# File Header #}
         <div class="file-header-enhanced">
             <div class="file-header-actions">
                 <div class="file-actions-left">
-                    <!-- Code/Blame tabs -->
+                    {# Code/Blame tabs #}
                     <div class="file-view-tabs">
                         <a href="?mode=view" class="file-tab">Code</a>
                         <a href="?mode=blame" class="file-tab active">Blame</a>
@@ -189,10 +189,10 @@
                 </div>
             </div>
         </div>
-        <!-- Main Content Area with Sidebar -->
+        {# Main Content Area with Sidebar #}
         <div class="repo-layout" id="repo-layout">
             {% include 'project_app/repository/browse_partials/browse_sidebar.html' %}
-            <!-- Blame Content (RIGHT side) -->
+            {# Blame Content (RIGHT side) #}
             <div class="repo-main">
                 <div class="blame-container">
                     {% for line in blame_lines %}

@@ -10,11 +10,11 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='api_keys' %}
             </aside>
-            <!-- Main Content -->
+            {# Main Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "API Keys" %}</h1>
@@ -26,7 +26,7 @@
                         {% endblocktrans %}
                     </p>
                 </div>
-                <!-- MCP Connection Info -->
+                {# MCP Connection Info #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-plug"></i> {% trans "Connect an MCP client (Claude Desktop / Claude Code)" %}
@@ -49,7 +49,7 @@
                         </p>
                     </div>
                 </details>
-                <!-- New Key Alert (shown once after creation) -->
+                {# New Key Alert (shown once after creation) #}
                 {% if new_api_key %}
                     <div class="alert-banner alert-banner-success mb-6">
                         <div class="warning-banner-container">
@@ -69,7 +69,7 @@
                         </div>
                     </div>
                 {% endif %}
-                <!-- Create New Key Form -->
+                {# Create New Key Form #}
                 <details class="api-keys-details">
                     <summary class="api-keys-summary">
                         <i class="fas fa-plus"></i> {% trans "Add new API key" %}
@@ -111,7 +111,7 @@
                         </form>
                     </div>
                 </details>
-                <!-- Existing Keys List -->
+                {# Existing Keys List #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-code"></i> {% trans "Active API keys" %}

@@ -15,7 +15,7 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid browse-container">
-        <!-- Breadcrumb Navigation -->
+        {# Breadcrumb Navigation #}
         <div class="breadcrumb-nav">
             <a href="/{{ project.owner.username }}/">{{ project.owner.username }}</a>
             <span class="breadcrumb-separator">/</span>
@@ -27,7 +27,7 @@
         </div>
         {% include
         'project_app/repository/commit_detail_partials/commit_detail_header.html' %}
-        <!-- File Changes Summary -->
+        {# File Changes Summary #}
         {% if changed_files %}
             <div class="file-changes-summary">
                 <div class="file-count">

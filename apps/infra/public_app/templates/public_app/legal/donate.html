@@ -13,7 +13,7 @@
 {% endblock %}
 {% block content %}
     <div class="container py-4">
-        <!-- Hero Section -->
+        {# Hero Section #}
         <header class="minimal-hero">
             <h1 class="minimal-hero-title">{% trans "Support Open Science" %}</h1>
             <p class="minimal-hero-subtitle">
@@ -21,7 +21,7 @@
             </p>
         </header>
     </div>
-    <!-- Mission Statement -->
+    {# Mission Statement #}
     <div class="donate-mission">
         <p>
             <strong>{% trans "SciTeX" %}</strong> {% trans "is an open-source research platform licensed under AGPL v3.0." %}
@@ -29,9 +29,9 @@
             {% trans "Your support directly funds server costs, development, and keeping SciTeX free for the research community." %}
         </p>
     </div>
-    <!-- Donation Options -->
+    {# Donation Options #}
     <div class="donate-options">
-        <!-- GitHub Sponsors (Primary) -->
+        {# GitHub Sponsors (Primary) #}
         <div class="donate-card donate-card-primary">
             <div class="donate-card-badge">{% trans "Recommended" %}</div>
             <div class="donate-card-icon">
@@ -48,7 +48,7 @@
                 {% trans "Sponsor on GitHub" %} <i class="fas fa-external-link-alt"></i>
             </a>
         </div>
-        <!-- Buy Me a Coffee -->
+        {# Buy Me a Coffee #}
         <div class="donate-card">
             <div class="donate-card-icon">
                 <i class="fas fa-mug-hot"></i>
@@ -64,7 +64,7 @@
                 {% trans "Buy a Coffee" %} <i class="fas fa-external-link-alt"></i>
             </a>
         </div>
-        <!-- Stripe (Coming Soon) -->
+        {# Stripe (Coming Soon) #}
         <div class="donate-card">
             <div class="donate-card-icon donate-card-icon-disabled">
                 <i class="fas fa-credit-card"></i>
@@ -76,7 +76,7 @@
             <span class="donate-card-btn donate-card-btn-disabled">{% trans "Coming Soon" %}</span>
         </div>
     </div>
-    <!-- Suggested Tiers -->
+    {# Suggested Tiers #}
     <div class="donate-tiers">
         <h2 class="donate-tiers-title">{% trans "Suggested Support Tiers" %}</h2>
         <div class="donate-tiers-grid">
@@ -106,7 +106,7 @@
             </div>
         </div>
     </div>
-    <!-- How Funds Are Used -->
+    {# How Funds Are Used #}
     <div class="donate-usage">
         <h2 class="donate-usage-title">{% trans "How Your Support Helps" %}</h2>
         <div class="donate-usage-list">
@@ -140,7 +140,7 @@
             </div>
         </div>
     </div>
-    <!-- Bottom CTA -->
+    {# Bottom CTA #}
     <section class="donate-cta-section">
         <div class="container">
             <h2>{% trans "Every Contribution Counts" %}</h2>

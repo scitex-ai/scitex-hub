@@ -1,8 +1,8 @@
 {% load i18n %}
 
-<!-- Settings nav sections. Rendered once by settings_nav.html as the desktop
-     sidebar. Phones use the cascading selects in settings_nav.html. -->
-<!-- Personal Settings -->
+{% comment %} Settings nav sections. Rendered once by settings_nav.html as the desktop
+     sidebar. Phones use the cascading selects in settings_nav.html. {% endcomment %}
+{# Personal Settings #}
 <div class="settings-nav-section">
     <div class="settings-nav-header">{% trans "Personal" %}</div>
     <a href="{% url 'accounts_app:profile_edit' %}"
@@ -31,7 +31,7 @@
         </a>
     {% endif %}
 </div>
-<!-- Integrations -->
+{# Integrations #}
 <div class="settings-nav-section">
     <div class="settings-nav-header">{% trans "Integrations" %}</div>
     <a href="{% url 'accounts_app:git_integrations' %}"
@@ -55,7 +55,7 @@
         <span>{% trans "MCP tools" %}</span>
     </a>
 </div>
-<!-- Authentication & Tokens -->
+{# Authentication & Tokens #}
 <div class="settings-nav-section">
     <div class="settings-nav-header">{% trans "Authentication" %}</div>
     <a href="{% url 'accounts_app:ssh_keys' %}"
@@ -69,7 +69,7 @@
         <span>{% trans "API keys" %}</span>
     </a>
 </div>
-<!-- Privacy -->
+{# Privacy #}
 <div class="settings-nav-section">
     <div class="settings-nav-header">{% trans "Privacy" %}</div>
     <a href="{% url 'accounts_app:privacy_settings' %}"
@@ -78,7 +78,7 @@
         <span>{% trans "Privacy & Analytics" %}</span>
     </a>
 </div>
-<!-- Billing -->
+{# Billing #}
 <div class="settings-nav-section">
     <div class="settings-nav-header">{% trans "Billing" %}</div>
     <a href="{% url 'accounts_app:billing' %}"
@@ -93,8 +93,8 @@
         <span>{% trans "Spend controls" %}</span>
     </a>
 </div>
-<!-- Projects (Advanced). User-visible label is "Projects"; the URL name
-     repository_health is kept so existing links do not break. -->
+{% comment %} Projects (Advanced). User-visible label is "Projects"; the URL name
+     repository_health is kept so existing links do not break. {% endcomment %}
 <div class="settings-nav-section">
     <div class="settings-nav-header">{% trans "Projects" %}</div>
     <a href="{% url 'accounts_app:repository_health' %}"

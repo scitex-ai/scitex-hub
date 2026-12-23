@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import UserProfile
 
@@ -139,7 +140,7 @@ def profile_edit(request):
                 profile.avatar = request.FILES["avatar"]
 
             profile.save()
-            messages.success(request, "Profile updated successfully!")
+            messages.success(request, gettext("Profile updated successfully!"))
 
         return redirect("accounts_app:profile_edit")
 
@@ -173,7 +174,7 @@ def privacy_settings(request):
         profile.save(update_fields=["analytics_opt_out", "show_email"])
         from django.contrib import messages
 
-        messages.success(request, "Privacy settings updated.")
+        messages.success(request, gettext("Privacy settings updated."))
         from django.shortcuts import redirect
 
         return redirect("accounts_app:privacy_settings")

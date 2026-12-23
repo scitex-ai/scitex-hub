@@ -397,28 +397,28 @@
 {% load static vite %}
 {% block content %}
     {% csrf_token %}
-    <!-- Username data for TypeScript -->
+    {# Username data for TypeScript #}
     <div id="maintenance-data"
          style="display: none"
          data-username="{{ username }}"></div>
     <div class="maintenance-container">
-        <!-- Header -->
+        {# Header #}
         <div class="maintenance-header">
             <h1>Repository Maintenance</h1>
             <p>Monitor and manage the health of your Git repositories</p>
         </div>
-        <!-- Error message -->
+        {# Error message #}
         <div id="error-message" class="error-message" style="display: none">
             <strong>Error:</strong> <span id="error-text"></span>
         </div>
-        <!-- Health status cards -->
+        {# Health status cards #}
         <div class="health-status" id="health-status">
             <div class="health-card">
                 <div class="loading-spinner"></div>
                 <div class="health-card-label">Loading...</div>
             </div>
         </div>
-        <!-- Issues list -->
+        {# Issues list #}
         <div class="issues-section">
             <h2>Repository Status</h2>
             <div class="issues-list" id="issues-list">
@@ -431,7 +431,7 @@
             </div>
         </div>
     </div>
-    <!-- Confirmation dialog -->
+    {# Confirmation dialog #}
     <div class="confirmation-dialog" id="confirmation-dialog">
         <div class="dialog-content">
             <div class="dialog-title">Confirm Action</div>
@@ -448,6 +448,6 @@
             </div>
         </div>
     </div>
-    <!-- Repository Maintenance Script (TypeScript-compiled) -->
+    {# Repository Maintenance Script (TypeScript-compiled) #}
     {% vite_script 'project_app/repository/admin/index' %}
 {% endblock %}
