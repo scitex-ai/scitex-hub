@@ -9010,12 +9010,40 @@ msgstr "完成した SciTeX プロジェクトを閲覧のみで公開してい�
 
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
-msgid "<strong>%(name)s</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. Nothing runs here: you are reading the recorded result."
-msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文が報告するすべての数値はクレームとして登録され、それを生んだデータ、コード、実行までたどれます。ここでは何も実行されません。記録済みの結果を閲覧しています。"
+msgid "<strong>%(name)s</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文が報告するすべての数値はクレームとして登録され、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "Demo steps"
 msgstr "デモの手順"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "The input data, with the hash it was recorded under."
+msgstr "入力データです。記録したときのハッシュも残っています。"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "Scripts"
+msgstr "スクリプト"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "The analysis code. The run recorded which files it read and wrote."
+msgstr "解析のコードです。実行が読み書きしたファイルは記録されています。"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "The figure, drawn by the recorded run."
+msgstr "記録された実行が描いた図です。"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "The compiled manuscript, with every registered number highlighted."
+msgstr "完成した原稿です。登録した数値に印が付いています。"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "Trace a number"
+msgstr "数値をたどる"
+
+#: apps/infra/public_app/views/guided_demo.py
+msgid "Click a highlighted number: its source file, hash, run and provenance graph open beside it."
+msgstr "印の付いた数値をクリックすると、元のファイル、ハッシュ、実行、来歴の図が開きます。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
@@ -11564,6 +11592,10 @@ msgctxt "API resource"
 msgid "cache entries"
 msgstr "キャッシュ状態"
 
+msgctxt "API resource"
+msgid "articles"
+msgstr "記事"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "citations"
@@ -12458,6 +12490,43 @@ msgstr "AI から返事の文がありませんでした。ここに表示され
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "The AI wrote no reply, and nothing was changed. Please ask again."
 msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Please split your question into shorter ones and try again."
+msgstr "質問を短く分けて、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The conversation has become longer than this AI can read. Please start a new conversation."
+msgstr "会話が長くなり、AI が読める量の上限に達しました。新しい会話を始めてください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The answer took too long and was stopped midway."
+msgstr "時間がかかりすぎたため、答えを途中で止めました。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The AI may be busy. Please wait a little and try again."
+msgstr "AI が混み合っているかもしれません。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The answer became too long and stopped midway."
+msgstr "答えが長くなりすぎて、途中で止まりました。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Send \"Continue\" and the AI writes the rest."
+msgstr "「続きを書いて」と送ると、続きを書きます。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgctxt "the rest of a cut-off answer"
+msgid "Continue"
+msgstr "続きを書く"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Continue your last answer from exactly where it stopped, without repeating it."
+msgstr "前の答えの続きを、止まったところから、繰り返さずに書いてください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "not run (the AI's answer was cut off)"
+msgstr "実行していません（AI の答えが途中で切れました）"
 
 #: apps/infra/llm_app/assistant/finish_gate.py
 msgid "About the figure: the bars' axis does not start at 0, so differences look larger than they are."
@@ -18651,3 +18720,26 @@ msgstr "図を 1 つ以上加えてください。"
 #: apps/workspace/console_app/views/visualization_views.py
 msgid "Add at least one section."
 msgstr "節を 1 つ以上加えてください。"
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "It is an example: the data are made up, and nothing was measured."
+msgstr "これは例です。データは作りもので、何も測定していません。"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Compile your manuscript again, then reopen this page."
+msgstr "原稿をもう一度コンパイルしてから、このページを開き直してください。"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Your Live Paper is not ready yet"
+msgstr "Live Paper はまだ用意できていません"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Compile it once in Writer to read it here, with its numbers linked to their sources."
+msgstr "Writer で一度コンパイルすると、数値と元資料がつながった形で、ここで読めます。"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Your paper is not compiled yet"
+msgstr "論文はまだコンパイルされていません"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Open Writer"
+msgstr "Writer を開く"

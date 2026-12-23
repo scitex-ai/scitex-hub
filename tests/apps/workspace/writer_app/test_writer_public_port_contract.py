@@ -16,6 +16,10 @@ GRANDFATHERED_SCITEX_WRITER_IMPORTERS = frozenset(
     }
 )
 
+#: The files of the example project: a user's scripts, copied into a project and
+#: run there. The Hub itself never imports them (tested below).
+PROJECT_CONTENT = "apps/infra/project_app/showcase_payload/"
+
 
 def _writer_imports(source):
     found = []
@@ -87,6 +91,8 @@ def test_new_hub_consumers_use_the_literal_public_writer_port():
             source = path.read_text()
             if "scitex_writer" not in source:
                 continue
+            if path.relative_to(root).as_posix().startswith(PROJECT_CONTENT):
+                continue
             imports = _writer_imports(source)
             if imports:
                 found[path.relative_to(root).as_posix()] = imports
@@ -98,6 +104,19 @@ def test_new_hub_consumers_use_the_literal_public_writer_port():
         and not _public_writer_only(imports)
     ]
     assert unauthorized == [], unauthorized
+
+
+def test_the_hub_never_imports_the_example_projects_scripts():
+    root = Path(__file__).resolve().parents[4]
+    importers = [
+        path.relative_to(root).as_posix()
+        for base in ("apps", "config")
+        for path in (root / base).rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+        and "showcase_payload" in ast.unparse(node)
+    ]
+    assert importers == []
 
 
 def test_literal_claims_store_port_is_admitted():

@@ -31,7 +31,7 @@ Target: first "wow" in under 5 minutes, full tour in about 10 minutes.
 | CP11 | API key | `/accounts/settings/api-keys/` | How to do the same with their own data or agent |
 
 The guided demo shows the PUBLIC project named by `SCITEX_HUB_SHOWCASE_PROJECT`
-(default `ywatanabe/example-project-mnist`) through the read-only Live Paper at
+(default `scitex/example-paper`) through the read-only Live Paper at
 `/<owner>/<slug>/live/`. Nothing runs: there is no visitor or guest execution
 identity. Its project's visibility is the only access rule (a private project is
 the same 404 as a missing one), and every write or re-verify endpoint is refused

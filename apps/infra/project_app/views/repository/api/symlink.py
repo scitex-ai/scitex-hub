@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -31,6 +32,7 @@ from ....services.failed_answer import (
     UNREADABLE_REQUEST,
     failed_json,
 )
+from .file_ops_utils import err_invalid_path
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -106,6 +108,16 @@ def api_create_symlink(request, username, slug):
             {"success": False, "error": PATH_NOT_ALLOWED},
             status=400,
         )
+
+    # The same once more on the plain paths, right where they are used.
+    inside = os.path.realpath(project_root) + os.sep
+    source_real = os.path.realpath(source_full)
+    if not source_real.startswith(inside):
+        return err_invalid_path()
+    target_real = os.path.realpath(target_full)
+    if not target_real.startswith(inside):
+        return err_invalid_path()
+    source_full, target_full = Path(source_real), Path(target_real)
 
     # Check source exists
     if not source_full.exists():

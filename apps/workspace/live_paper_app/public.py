@@ -73,6 +73,13 @@ READ_ENDPOINTS = frozenset(
         # scitex-live-paper >= 0.5.40: what each sentence claim rests on, read
         # from the bundle's own evidence report (the reader's spines).
         "api/claim-supports",
+        # What the reader asks for on opening, all of it reading: each source
+        # file's hash compared now with the recorded one, unregistered numbers
+        # in the PDF, and the size of the downloads. A shown paper that could
+        # not compare its sources would not verify itself.
+        "api/live-status",
+        "api/claim-coverage",
+        "api/download-sizes",
         "paper.html",
         "graph.html",
         "preview.json",
@@ -146,7 +153,7 @@ def public_resolver(request, username, slug, **_url_kwargs) -> BundleContext:
             Path(path).resolve() == Path(path).absolute()
         )
 
-    bundle = load_bundle_in_scope(resolved, inside_scope)
+    bundle = load_bundle_in_scope(resolved, inside_scope, root)
     owner = {"username": username, "slug": slug}
     request.live_paper_evidence_links = project_evidence_links(owner)
     request.live_paper_project_tools_url = reverse("project_app:detail", kwargs=owner)

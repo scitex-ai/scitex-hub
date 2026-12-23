@@ -42,6 +42,10 @@ import pytest
 from django.template.loader import render_to_string
 from django.utils import translation
 
+# The provenance section asks the database whether there is a public example
+# paper to show (public_app.templatetags.demo_link).
+pytestmark = pytest.mark.django_db
+
 # Partials that make up the public landing page. features/v01/* is absent on
 # purpose: measured 0 references, dead code.
 LANDING_PARTIALS = [

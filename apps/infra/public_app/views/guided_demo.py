@@ -26,6 +26,7 @@ from pathlib import Path
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
 
@@ -56,10 +57,12 @@ def _first_figure(bundle: Path, root: Path) -> str | None:
     return None
 
 
-def _showcase(request):
+def visible_showcase():
     """``(project, owner, slug, root, bundle)`` of the visible showcase, or None."""
-    from apps.infra.project_app.decorators import visible_project_or_404
     from apps.infra.project_app.showcase import is_showcase, showcase_owner_slug
+    from apps.infra.project_app.utils.project_lookup import (
+        get_project_by_owner_slug,
+    )
     from apps.workspace.live_paper_app.mount import bundle_directory
 
     flagged = showcase_owner_slug()
@@ -67,7 +70,7 @@ def _showcase(request):
         return None
     owner, slug = flagged
     try:
-        project = visible_project_or_404(request, owner, slug)
+        project = get_project_by_owner_slug(owner, slug)
     except Http404:
         return None
     # The demo is for everyone, so only a PUBLIC showcase is shown, even to a
@@ -92,8 +95,8 @@ def _steps(owner, slug, root, bundle):
     if data_dir:
         steps.append(
             {
-                "title": "Data",
-                "text": "The input data, with the hash it was recorded under.",
+                "title": _("Data"),
+                "text": _("The input data, with the hash it was recorded under."),
                 "href": reverse(
                     "project_app:directory_browse",
                     kwargs={**project, "directory_path": data_dir},
@@ -104,9 +107,11 @@ def _steps(owner, slug, root, bundle):
     if script_dir:
         steps.append(
             {
-                "title": "Scripts",
-                "text": "The analysis code. Each run recorded its inputs and "
-                "outputs as a side effect, with no extra calls.",
+                "title": _("Scripts"),
+                "text": _(
+                    "The analysis code. The run recorded which files it "
+                    "read and wrote."
+                ),
                 "href": reverse(
                     "project_app:directory_browse",
                     kwargs={**project, "directory_path": script_dir},
@@ -117,8 +122,8 @@ def _steps(owner, slug, root, bundle):
     if figure:
         steps.append(
             {
-                "title": "Figure",
-                "text": "A publication figure made from the recorded results.",
+                "title": _("Figure"),
+                "text": _("The figure, drawn by the recorded run."),
                 "href": reverse(
                     "project_app:file_view", kwargs={**project, "file_path": figure}
                 ),
@@ -130,17 +135,21 @@ def _steps(owner, slug, root, bundle):
         )
     steps.append(
         {
-            "title": "Paper",
-            "text": "The compiled manuscript, with every registered number "
-            "highlighted.",
+            "title": _("Paper"),
+            "text": _(
+                "The compiled manuscript, with every registered number "
+                "highlighted."
+            ),
             "href": "#demo-live-paper",
         }
     )
     steps.append(
         {
-            "title": "Trace a number",
-            "text": "Click a highlighted number: its source file, hash, run "
-            "and provenance graph open beside it.",
+            "title": _("Trace a number"),
+            "text": _(
+                "Click a highlighted number: its source file, hash, run "
+                "and provenance graph open beside it."
+            ),
             "href": "#demo-live-paper",
         }
     )
@@ -150,7 +159,7 @@ def _steps(owner, slug, root, bundle):
 @rate_limit("public_guided_demo")
 def guided_demo(request):
     """Render the guided demo, or send the visitor to the demo videos."""
-    showcase = _showcase(request)
+    showcase = visible_showcase()
     if showcase is None:
         return redirect("public_app:demos")
     project, owner, slug, root, bundle = showcase

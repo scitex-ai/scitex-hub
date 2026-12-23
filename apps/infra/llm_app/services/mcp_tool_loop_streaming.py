@@ -6,9 +6,19 @@ import json
 import logging
 from typing import Any
 
+from apps.infra.llm_app.assistant.call_arguments import (
+    parameters_of,
+    read_call,
+    sendable,
+)
 from apps.infra.llm_app.assistant.chat_only import offered_names, refusal
+from apps.infra.llm_app.assistant.reply_end import (
+    cut_call_line,
+    cut_off,
+    log_cut_off,
+)
 
-from .mcp_tools import MAX_TOOL_ROUNDS, build_tool_result_message, execute_tool_call
+from .mcp_tools import MAX_TOOL_ROUNDS, execute_tool_call
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +46,8 @@ async def run_tool_loop_streaming(
 
     The "done" event's "usage" key contains:
       prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd
-    accumulated across all rounds.
+    accumulated across all rounds. A reply that ended at the output limit adds
+    "cut_off": {"visible": bool} to it.
     """
     from apps.infra.llm_app.litellm_import import import_litellm
 
@@ -47,7 +58,25 @@ async def run_tool_loop_streaming(
     accumulated_completion_tokens = 0
     accumulated_cost = 0.0
 
-    offered = offered_names(tools)
+    def _done(cut: bool, text: str = "") -> dict[str, Any]:
+        usage = {
+            "prompt_tokens": accumulated_prompt_tokens,
+            "completion_tokens": accumulated_completion_tokens,
+            "total_tokens": accumulated_prompt_tokens + accumulated_completion_tokens,
+            "estimated_cost_usd": accumulated_cost,
+        }
+        done = {"type": "done", "tools_used": tools_used, "usage": usage}
+        return {**done, "cut_off": {"visible": bool(text.strip())}} if cut else done
+
+    def _ended_at_limit(reason, text: str, *, tool_call: bool) -> bool:
+        if not cut_off(reason):
+            return False
+        visible = bool(text.strip())
+        log_cut_off(litellm_model, max_tokens, visible=visible, tool_call=tool_call)
+        return True
+
+    cut_in_a_call = False  # the model may write a cut-off call once more
+    offered, schemas = offered_names(tools), parameters_of(tools)
     for _round in range(MAX_TOOL_ROUNDS):
         response = await litellm.acompletion(
             model=litellm_model,
@@ -62,7 +91,7 @@ async def run_tool_loop_streaming(
             stream_options={"include_usage": True},
         )
 
-        accumulated_content = ""
+        accumulated_content, reason = "", None
         # {index: {"id": ..., "function": {"name": ..., "arguments": ...}}}
         accumulated_tool_calls: dict[int, dict[str, Any]] = {}
 
@@ -87,6 +116,7 @@ async def run_tool_loop_streaming(
 
             choice = chunk.choices[0]
             delta = choice.delta
+            reason = getattr(choice, "finish_reason", None) or reason
 
             if getattr(delta, "content", None):
                 accumulated_content += delta.content
@@ -112,15 +142,11 @@ async def run_tool_loop_streaming(
                             tc.function.arguments
                         )
 
+        cut = _ended_at_limit(
+            reason, accumulated_content, tool_call=bool(accumulated_tool_calls)
+        )
         if not accumulated_tool_calls:
-            usage = {
-                "prompt_tokens": accumulated_prompt_tokens,
-                "completion_tokens": accumulated_completion_tokens,
-                "total_tokens": accumulated_prompt_tokens
-                + accumulated_completion_tokens,
-                "estimated_cost_usd": accumulated_cost,
-            }
-            yield {"type": "done", "tools_used": tools_used, "usage": usage}
+            yield _done(cut, accumulated_content)
             return
 
         # Append assistant message with accumulated tool_calls
@@ -128,7 +154,7 @@ async def run_tool_loop_streaming(
             {
                 "role": "assistant",
                 "content": accumulated_content or None,
-                "tool_calls": list(accumulated_tool_calls.values()),
+                "tool_calls": sendable(list(accumulated_tool_calls.values())),
             }
         )
 
@@ -144,34 +170,24 @@ async def run_tool_loop_streaming(
                     {"role": "tool", "tool_call_id": tc["id"], "content": refused}
                 )
                 continue
+            args, fault = read_call(tc, schemas.get(tool_name), cut=cut)
+            if fault:
+                # Never run with a part of its arguments, here or in the browser.
+                logger.warning("MCP tool %s not run: incomplete arguments", tool_name)
+                messages.append(
+                    {"role": "tool", "tool_call_id": tc["id"], "content": fault}
+                )
+                yield {"type": "tool_start", "name": tool_name}
+                end = {"type": "tool_end", "name": tool_name, "status": "failed"}
+                if cut:
+                    end |= {"status": "refused", "note": cut_call_line()}
+                yield end
+                continue
             tools_used.append(tool_name)
             raw_args = tc["function"]["arguments"] or "{}"
 
             # Include args so browser can intercept browser-native tools (e.g. audio_speak)
             yield {"type": "tool_start", "name": tool_name, "args": raw_args}
-
-            try:
-                args = json.loads(raw_args)
-            except (json.JSONDecodeError, TypeError) as exc:
-                # Arguments were truncated (likely hit max_tokens mid-JSON).
-                logger.error(
-                    "MCP tool %s has malformed arguments (truncated?): %s … Error: %s",
-                    tool_name,
-                    raw_args[:120],
-                    exc,
-                )
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tc["id"],
-                        "content": (
-                            "Error: tool arguments were truncated before parsing. "
-                            "Please retry with shorter content or split into smaller writes."
-                        ),
-                    }
-                )
-                yield {"type": "tool_end", "name": tool_name}
-                continue
 
             # Browser-native tools: server skips MCP execution, browser handles them.
             # audio_speak: browser plays audio via /llm/api/tts/
@@ -244,7 +260,14 @@ async def run_tool_loop_streaming(
                 }
             )
 
+        if cut:
+            if cut_in_a_call:
+                yield _done(cut)
+                return
+            cut_in_a_call = True
+
     # Safety: hit max rounds, get final answer without tools
+    accumulated_content, reason = "", None
     response = await litellm.acompletion(
         model=litellm_model,
         messages=messages,
@@ -272,16 +295,13 @@ async def run_tool_loop_streaming(
             continue
 
         delta = chunk.choices[0].delta
+        reason = getattr(chunk.choices[0], "finish_reason", None) or reason
         if getattr(delta, "content", None):
+            accumulated_content += delta.content
             yield {"type": "chunk", "text": delta.content}
 
-    usage = {
-        "prompt_tokens": accumulated_prompt_tokens,
-        "completion_tokens": accumulated_completion_tokens,
-        "total_tokens": accumulated_prompt_tokens + accumulated_completion_tokens,
-        "estimated_cost_usd": accumulated_cost,
-    }
-    yield {"type": "done", "tools_used": tools_used, "usage": usage}
+    cut = _ended_at_limit(reason, accumulated_content, tool_call=False)
+    yield _done(cut, accumulated_content)
 
 
 # EOF

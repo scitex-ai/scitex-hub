@@ -142,33 +142,54 @@ def test_launcher_routes_builtin_agent_container_straight_to_the_app(client):
     )
 
 
-@pytest.mark.django_db
-def test_plain_user_route_reaches_upstream_identity_scope(client, monkeypatch):
+OPERATORS = "SCITEX_AGENT_CONTAINER_LIFECYCLE_OPERATORS"
+
+
+@pytest.fixture
+def fleet(monkeypatch):
+    """The fleet of two hosts behind the Agents app; nobody is listed as operator."""
     upstream = pytest.importorskip("scitex_agent_container._django.views")
-    user = User.objects.create_user("alice")
-    client.force_login(user)
     monkeypatch.setattr(upstream.RemoteFleet, "from_environment", lambda: _Fleet())
-
-    response = client.get("/apps/agent-container/api/fleet")
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["identity"] == "alice"
-    assert [row["name"] for row in payload["agents"]] == ["alice-local"]
-    assert "bob-remote" not in response.content.decode()
+    monkeypatch.setenv(OPERATORS, "")
+    monkeypatch.setenv("SCITEX_AGENT_CONTAINER_CROSSHOST_OPERATORS", "")
+    return monkeypatch
 
 
 @pytest.mark.django_db
-def test_staff_route_still_reaches_upstream(client, monkeypatch):
-    upstream = pytest.importorskip("scitex_agent_container._django.views")
-    staff = User.objects.create_user("agents-staff", is_staff=True)
-    force_login_with_mfa(client, staff)
-    monkeypatch.setattr(upstream.RemoteFleet, "from_environment", lambda: _Fleet())
+@pytest.mark.parametrize("address", ["", "api/fleet", "launch/", "alice-local/"])
+def test_a_user_who_is_no_listed_operator_sees_nothing(client, fleet, address):
+    # Arrange
+    client.force_login(User.objects.create_user("alice"))
+    # Act
+    response = client.get(f"/apps/agent-container/{address}")
+    # Assert
+    assert response.status_code == 403
 
+
+@pytest.mark.django_db
+def test_staff_who_are_not_listed_see_nothing(client, fleet):
+    # Arrange
+    force_login_with_mfa(
+        client, User.objects.create_user("agents-staff", is_staff=True)
+    )
+    # Act
     response = client.get("/apps/agent-container/api/fleet")
+    # Assert
+    assert response.status_code == 403
 
-    assert response.status_code == 200
-    assert response.json()["identity"] == "agents-staff"
+
+@pytest.mark.django_db
+def test_a_listed_operator_sees_the_agents_of_this_host_only(client, fleet):
+    # Arrange
+    fleet.setenv(OPERATORS, "alice")
+    client.force_login(User.objects.create_user("alice"))
+    # Act
+    payload = client.get("/apps/agent-container/api/fleet").json()
+    # Assert
+    assert (payload["identity"], [row["name"] for row in payload["agents"]]) == (
+        "alice",
+        ["alice-local"],
+    )
 
 
 def test_agent_container_leaf_manifest_declares_the_foundation_tile():

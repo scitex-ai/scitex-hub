@@ -45,6 +45,10 @@ carries (their count, their estimated tokens); without them a known
 (``SCITEX_HUB_ASSISTANT_MAX_TOOLS`` / ``_TOOL_TOKENS``), sized for a
 per-minute token limit. Which tools fill it: ``assistant.tool_budget``.
 
+``self_hosted: true`` says that the model is our own and nobody pays per token:
+its replies may be longer. ``reply_tokens`` sets one entry's own limit; on a
+paid model it raises what an answer may cost (``assistant.reply_limit``).
+
 Every entry is still disclosed before a prompt is sent: the browser names the
 destination it was shown (its ``id``), and a request naming an id that is not
 in this list is refused, exactly as for the single destination before.
@@ -126,6 +130,10 @@ class AssistantDestination:
     #: tokens (0: derived, :meth:`tool_budget`).
     max_tools: int = 0
     tool_tokens: int = 0
+    #: A model of our own: nobody pays per token (``assistant.reply_limit``).
+    self_hosted: bool = False
+    #: Output tokens of one reply, thinking included (0: ``reply_limit``'s).
+    reply_tokens: int = 0
 
     @property
     def id(self) -> str:
@@ -249,6 +257,9 @@ def configured_default() -> AssistantDestination | None:
         api_key_env=DEFAULT_KEY_ENV,
         tools=bool(getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", False)),
         clearance=_default_clearance(),
+        self_hosted=bool(
+            getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED", False)
+        ),
     )
 
 
@@ -344,6 +355,8 @@ def _entry(raw) -> AssistantDestination:
         context_tokens=_tokens(raw, "context_tokens"),
         shown_context_tokens=_tokens(raw, "shown_context_tokens"),
         result_chars=_tokens(raw, "result_chars"),
+        self_hosted=raw.get("self_hosted") is True,
+        reply_tokens=_tokens(raw, "reply_tokens"),
         # The tool budget (``tool_budget``): count, then definition tokens.
         **{key: _tokens(raw, key) for key in ("max_tools", "tool_tokens")},
         wait_through_gap_seconds=_gap_seconds(raw),

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 
+from apps.infra.llm_app.assistant.call_arguments import (
+    parameters_of,
+    read_call,
+    sendable,
+)
 from apps.infra.llm_app.assistant.chat_only import offered_names, refusal
+from apps.infra.llm_app.assistant.reply_end import cut_off, log_cut_off
 
 from .mcp_tools import MAX_TOOL_ROUNDS, build_tool_result_message, execute_tool_call
 
@@ -30,7 +35,8 @@ async def run_tool_loop(
     Returns:
         (final_text, tools_used, usage): The assistant reply, list of tool names
         called, and accumulated token/cost usage dict with keys:
-        prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd.
+        prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd; and
+        cut_off when the reply ended at the output limit.
     """
     from apps.infra.llm_app.litellm_import import import_litellm
 
@@ -56,7 +62,28 @@ async def run_tool_loop(
         except Exception:
             pass
 
-    offered = offered_names(tools)
+    def _usage(cut: bool) -> dict[str, Any]:
+        return {
+            "prompt_tokens": accumulated_prompt_tokens,
+            "completion_tokens": accumulated_completion_tokens,
+            "total_tokens": accumulated_prompt_tokens + accumulated_completion_tokens,
+            "estimated_cost_usd": accumulated_cost,
+            **({"cut_off": True} if cut else {}),
+        }
+
+    def _ended_at_limit(choice) -> bool:
+        if not cut_off(getattr(choice, "finish_reason", None)):
+            return False
+        log_cut_off(
+            litellm_model,
+            max_tokens,
+            visible=bool((choice.message.content or "").strip()),
+            tool_call=bool(getattr(choice.message, "tool_calls", None)),
+        )
+        return True
+
+    cut_in_a_call = False  # the model may write a cut-off call once more
+    offered, schemas = offered_names(tools), parameters_of(tools)
     for _round in range(MAX_TOOL_ROUNDS):
         response = await litellm.acompletion(
             model=litellm_model,
@@ -71,33 +98,29 @@ async def run_tool_loop(
         _accumulate_usage(response)
         choice = response.choices[0]
         assistant_msg = choice.message
+        cut = _ended_at_limit(choice)
 
         # If no tool calls, we have the final text reply
         if not getattr(assistant_msg, "tool_calls", None):
-            usage = {
-                "prompt_tokens": accumulated_prompt_tokens,
-                "completion_tokens": accumulated_completion_tokens,
-                "total_tokens": accumulated_prompt_tokens
-                + accumulated_completion_tokens,
-                "estimated_cost_usd": accumulated_cost,
-            }
-            return assistant_msg.content or "", tools_used, usage
+            return assistant_msg.content or "", tools_used, _usage(cut)
 
         # Append assistant message with tool_calls to conversation
-        messages.append(assistant_msg.model_dump())
+        said = assistant_msg.model_dump()
+        calls = said["tool_calls"]
+        messages.append({**said, "tool_calls": sendable(calls)})
 
         # Execute each tool call
-        for tc in assistant_msg.tool_calls:
+        for tc, call in zip(assistant_msg.tool_calls, calls):
             tool_name = tc.function.name
             refused = refusal(tool_name, offered)
             if refused is not None:
                 logger.warning("Refused a tool call not offered: %s", tool_name)
                 messages.append(build_tool_result_message(tc, refused))
                 continue
-            try:
-                args = json.loads(tc.function.arguments)
-            except (json.JSONDecodeError, TypeError):
-                args = {}
+            args, fault = read_call(call, schemas.get(tool_name), cut=cut)
+            if fault:  # never run with a part of its arguments
+                messages.append(build_tool_result_message(tc, fault))
+                continue
 
             tools_used.append(tool_name)
             logger.info("MCP tool call: %s(%s)", tool_name, list(args.keys()))
@@ -110,6 +133,11 @@ async def run_tool_loop(
 
             messages.append(build_tool_result_message(tc, result_text))
 
+        if cut:
+            if cut_in_a_call:
+                return "", tools_used, _usage(cut)
+            cut_in_a_call = True
+
     # Safety: hit max rounds, ask LLM for final answer without tools
     response = await litellm.acompletion(
         model=litellm_model,
@@ -121,13 +149,9 @@ async def run_tool_loop(
         temperature=temperature,
     )
     _accumulate_usage(response)
-    usage = {
-        "prompt_tokens": accumulated_prompt_tokens,
-        "completion_tokens": accumulated_completion_tokens,
-        "total_tokens": accumulated_prompt_tokens + accumulated_completion_tokens,
-        "estimated_cost_usd": accumulated_cost,
-    }
-    return response.choices[0].message.content or "", tools_used, usage
+    choice = response.choices[0]
+    cut = _ended_at_limit(choice)
+    return choice.message.content or "", tools_used, _usage(cut)
 
 
 # EOF

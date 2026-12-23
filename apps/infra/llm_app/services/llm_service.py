@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from apps.infra.integrations_app.models import IntegrationConnection
 from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
+from apps.infra.llm_app.assistant.reply_end import cut_off, cut_off_event
 from apps.infra.llm_app.funded_chat.errors import (
     classify_provider_exception,
     provider_error_payload,
@@ -156,6 +157,7 @@ class UserLLMService:
 
             response = {
                 "text": result.choices[0].message.content,
+                "cut_off": cut_off(result.choices[0].finish_reason),
                 "usage": {
                     "prompt_tokens": result.usage.prompt_tokens,
                     "completion_tokens": result.usage.completion_tokens,
@@ -212,6 +214,7 @@ class UserLLMService:
 
         return {
             "text": response.get("text", ""),
+            "cut_off": response["cut_off"],  # ended at max_tokens: not whole
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "total_tokens": total_tokens,
@@ -345,10 +348,11 @@ class UserLLMService:
             success=True,
         )
 
+        fix = reply.correction(text, project_tools=scoped_tools)
+        cut = loop_usage.get("cut_off") and not (fix and fix["type"] == "replace")
         return {
-            "text": corrected(
-                text, reply.correction(text, project_tools=scoped_tools)
-            ),
+            "text": corrected(text, fix),
+            "cut_off": cut_off_event(visible=bool(text.strip())) if cut else None,
             "tools_used": tools_used,
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
@@ -379,6 +383,7 @@ class UserLLMService:
           {"type": "tool_start", "name": "tool_name"}
           {"type": "tool_end",   "name": "tool_name"}
           {"type": "replace",    "text": "..."}  (instead of every chunk before)
+          {"type": "cut_off",    "text": "..."}  (ended at the output limit)
           {"type": "done",       "tools_used": [...], "response_time_ms": N}
           {"type": "error",      "error": "..."}
         """
@@ -465,6 +470,9 @@ class UserLLMService:
                     fix = reply.correction(streamed, project_tools=scoped_tools)
                     if fix is not None:
                         yield fix
+                    cut = event.pop("cut_off", None)
+                    if cut and not (fix and fix["type"] == "replace"):
+                        yield cut_off_event(visible=cut["visible"])
                     yield {**event, "response_time_ms": response_time_ms}
                 else:
                     yield event
