@@ -3,9 +3,22 @@
 # File: ./apps/workspace_app/admin.py
 
 from django.contrib import admin, messages
+from django.utils.translation import ngettext
 
 from .models import UserWorkspace, WorkspaceFeedback
 from .services import environment
+
+
+def _stopped_text(count):
+    return ngettext(
+        "%(count)d environment stopped", "%(count)d environments stopped", count
+    ) % {"count": count}
+
+
+def _deleted_text(count):
+    return ngettext(
+        "%(count)d environment deleted", "%(count)d environments deleted", count
+    ) % {"count": count}
 
 
 @admin.register(UserWorkspace)
@@ -45,13 +58,13 @@ class UserWorkspaceAdmin(admin.ModelAdmin):
 
     @admin.action(description="Stop the selected users' environments")
     def stop_environments(self, request, queryset):
-        self._apply(request, queryset, environment.stop, "stopped")
+        self._apply(request, queryset, environment.stop, _stopped_text)
 
     @admin.action(description="Delete the selected users' environments")
     def delete_environments(self, request, queryset):
-        self._apply(request, queryset, environment.delete, "deleted")
+        self._apply(request, queryset, environment.delete, _deleted_text)
 
-    def _apply(self, request, queryset, action, verb):
+    def _apply(self, request, queryset, action, done_text):
         done = 0
         for workspace in queryset.select_related("user"):
             try:
@@ -60,7 +73,7 @@ class UserWorkspaceAdmin(admin.ModelAdmin):
             except environment.EnvironmentUnavailable as exc:
                 messages.error(request, f"{workspace.user.username}: {exc}")
         if done:
-            messages.success(request, f"{done} environment(s) {verb}")
+            messages.success(request, done_text(done))
 
 
 @admin.register(WorkspaceFeedback)

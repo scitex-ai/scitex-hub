@@ -14,6 +14,7 @@ from django.shortcuts import redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse, FileResponse
 from django.conf import settings
+from django.utils.translation import gettext as _
 from ...models import BibTeXEnrichmentJob
 from apps.workspace.scholar_app.api_auth import api_key_optional
 
@@ -47,7 +48,7 @@ def bibtex_download_enriched(request, job_id):
                 },
                 status=400,
             )
-        messages.error(request, "Enriched BibTeX file not available yet.")
+        messages.error(request, _("Enriched BibTeX file not available yet."))
         return redirect("scholar_app:bibtex_job_detail", job_id=job_id)
 
     # Serve the file
@@ -58,7 +59,7 @@ def bibtex_download_enriched(request, job_id):
             return JsonResponse(
                 {"success": False, "error": "File not found on server"}, status=404
             )
-        messages.error(request, "File not found.")
+        messages.error(request, _("File not found."))
         return redirect("scholar_app:bibtex_job_detail", job_id=job_id)
 
     response = FileResponse(open(file_path, "rb"), content_type="application/x-bibtex")
@@ -92,7 +93,7 @@ def bibtex_download_original(request, job_id):
                 },
                 status=400,
             )
-        messages.error(request, "Original BibTeX file not available.")
+        messages.error(request, _("Original BibTeX file not available."))
         return redirect("scholar_app:bibtex_job_detail", job_id=job_id)
 
     # Serve the file
@@ -103,7 +104,7 @@ def bibtex_download_original(request, job_id):
             return JsonResponse(
                 {"success": False, "error": "File not found on server"}, status=404
             )
-        messages.error(request, "File not found.")
+        messages.error(request, _("File not found."))
         return redirect("scholar_app:bibtex_job_detail", job_id=job_id)
 
     response = FileResponse(open(file_path, "rb"), content_type="application/x-bibtex")
