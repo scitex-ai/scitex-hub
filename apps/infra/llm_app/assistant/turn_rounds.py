@@ -14,33 +14,17 @@ from threading import Event
 from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
-from django.conf import settings
 
 from . import transport
 from .actions import ActionContext
 from .errors import error_event, waiting_event
+from .reply_limit import (  # noqa: F401  (re-exported)
+    DEFAULT_MAX_REPLY_TOKENS,
+    reply_budget,
+    reply_limit,
+)
 
 logger = logging.getLogger(__name__)
-
-
-#: The reply budget of one pane round. Groq counts it in the per-minute limit
-#: before anything is generated, and pane answers are short.
-DEFAULT_MAX_REPLY_TOKENS = 1000
-
-
-def reply_budget() -> int:
-    """``SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS`` (default 1000)."""
-    try:
-        value = int(
-            getattr(
-                settings,
-                "SCITEX_HUB_ASSISTANT_MAX_REPLY_TOKENS",
-                DEFAULT_MAX_REPLY_TOKENS,
-            )
-        )
-    except (TypeError, ValueError):
-        return DEFAULT_MAX_REPLY_TOKENS
-    return value if value > 0 else DEFAULT_MAX_REPLY_TOKENS
 
 
 def _record(ctx: ActionContext, entry, **fields):
@@ -99,7 +83,7 @@ async def _complete(
             tools=tools,
             on_wait=on_wait,
             stop=stop,
-            max_tokens=reply_budget(),
+            max_tokens=reply_limit(entry),
         )
         status = "ok"
         return message
@@ -187,7 +171,8 @@ async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator
     if meter and (started := meter.started(messages, tools=False)):
         yield started
     stop = Event()
-    events = transport.stream(entry, messages, stop=stop)
+    limit = reply_limit(entry, streamed=True)
+    events = transport.stream(entry, messages, max_tokens=limit, stop=stop)
     pending = None
     try:
         while True:
