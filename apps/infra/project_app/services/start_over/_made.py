@@ -7,7 +7,8 @@ An app declares it beside its operations (``scitex_sdk.made.Made``);
 
 :func:`find` looks, in one open project folder, for what the declarations name:
 
-* A ``*`` is one name. Links are not followed: a declared path that leads
+* A ``*`` is one name that does not begin with a dot, as in a shell: there
+  the apps keep locks and unfinished work. Links are not followed: a declared path that leads
   through one stays, and a link lying at a declared path is that link itself.
 * An app may say why one thing has to stay (``keep``). If it cannot say it, the
   thing stays.
@@ -111,7 +112,8 @@ def _asked(keep, root: Path, path: str) -> str:
 def _matches(folder: int, names: list[str], above: str = "") -> Iterator[tuple]:
     """``(path, why it stays)`` for everything the declared *names* lead to."""
     head, rest = names[0], names[1:]
-    for name in sorted(os.listdir(folder)) if head == "*" else [head]:
+    shown = (name for name in os.listdir(folder) if not name.startswith("."))
+    for name in sorted(shown) if head == "*" else [head]:
         found = look(folder, name)
         if found is None or name.casefold() == ".git":
             continue

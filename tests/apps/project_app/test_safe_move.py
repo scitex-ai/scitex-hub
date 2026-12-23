@@ -90,6 +90,25 @@ def test_a_copy_that_fails_half_way_leaves_the_original_and_no_remains(here, els
     assert (failed, left, os.listdir(elsewhere)) == (True, names, [])
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_read_only_folder_inside_leaves_no_remains_at_either_end(
+    here, elsewhere, fails
+):
+    # Arrange
+    _work(here / "from")
+    if fails:  # after the read-only folder was copied
+        os.mkfifo(here / "from" / "run" / "deep" / "pipe")
+    (here / "from" / "run" / "deep").chmod(0o500)
+    # Act
+    try:
+        _move(here / "from", "run", elsewhere)
+    except OSError:
+        pass
+    # Assert
+    seen = os.listdir(here / "from"), os.listdir(elsewhere)
+    assert seen == ((["run"], []) if fails else ([], ["run"]))
+
+
 @pytest.mark.parametrize("kind", ["file", "folder"])
 def test_what_is_already_there_is_never_overwritten(here, kind):
     # Arrange

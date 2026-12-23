@@ -158,6 +158,19 @@ def test_a_made_folder_with_nothing_but_what_stays_is_not_offered(client, root):
     assert "Report" not in [group["label"] for group in plan["goes"]]
 
 
+def test_a_star_does_not_stand_for_a_name_that_begins_with_a_dot(client, root):
+    # Arrange: an app's lock beside its runs.
+    lock = ".scitex/maker/runs/.update.sqlite3"
+    write(root, lock, "")
+    # Act
+    start(client)
+    # Assert
+    assert ((root / lock).exists(), (root / ".scitex/maker/runs/r1").exists()) == (
+        True,
+        False,
+    )
+
+
 def test_a_link_goes_as_a_link_and_its_target_is_not_touched(client, root, tmp_path):
     # Arrange
     outside = tmp_path / "outside"
