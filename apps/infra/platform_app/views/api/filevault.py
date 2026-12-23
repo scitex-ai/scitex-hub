@@ -12,6 +12,8 @@ All endpoints require:
     - ?project=<project_slug> query parameter
 """
 
+from pathlib import PurePosixPath
+
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
@@ -20,6 +22,7 @@ from django.views.decorators.http import require_http_methods
 from apps.infra.platform_app.services.filevault import FileVault
 from apps.infra.platform_app.services.filevault.storage import FileVaultError
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import placing_files
 from apps.infra.spend_app.decorators import storage_write
 
 
@@ -112,6 +115,10 @@ def _write_file(request, vault: FileVault, file_path: str) -> JsonResponse:
     Supports two upload modes:
       1. Multipart form: field named 'file'.
       2. Raw request body (binary or text).
+
+    ``?on_conflict=`` says what happens to a file that is there: ``replace``
+    (default), ``refuse`` (409 with the name) or ``keep_both``. ``path`` in the
+    answer is the final one.
     """
     try:
         if request.FILES.get("file"):
@@ -123,18 +130,27 @@ def _write_file(request, vault: FileVault, file_path: str) -> JsonResponse:
                 {"success": False, "error": "No content provided"}, status=400
             )
 
-        abs_path = vault.save(file_path, content)
+        on_conflict = placing_files.on_conflict_of(
+            request.GET.get("on_conflict") or placing_files.REPLACE
+        )
+        existed = vault.exists(file_path)
+        saved = vault.save(file_path, content, on_conflict)
+        if on_conflict == placing_files.KEEP_BOTH:
+            file_path = str(PurePosixPath(file_path).with_name(saved.name))
         meta = vault.info(file_path)
         return JsonResponse(
             {
                 "success": True,
                 "path": file_path,
+                "replaced": existed and on_conflict == placing_files.REPLACE,
                 "size": meta["size"],
                 "modified": meta["modified"],
                 "mimetype": meta["mimetype"],
             },
             status=201,
         )
+    except placing_files.REFUSALS as stopped:
+        return stopped.as_json()
     except FileVaultError as exc:
         return JsonResponse({"success": False, "error": str(exc)}, status=400)
 

@@ -22,9 +22,7 @@ Tokens use only ``[A-Za-z0-9._:-]``, so an upload token is also the
 
 from __future__ import annotations
 
-import os
 import re
-import tempfile
 import time
 import uuid
 from datetime import datetime, timezone
@@ -40,6 +38,7 @@ from scitex_sdk.app.api_exec import ApiProblem, problem_from
 from scitex_sdk.host import StorageRefused
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes, placing_files
 from apps.infra.project_app.services.file_findings import may_give
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -64,6 +63,7 @@ _ARCHIVE_SALT = "hub.files.archive"
 _ARCHIVE_NAME = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,200}\.zip$")
 _UPLOAD_SALT = "hub.uploads.put"
 _STATE_KEY = "hub.uploads.state:{}"
+_RESULT_KEY = "hub.uploads.result:{}"
 
 
 def _signer(salt: str) -> signing.TimestampSigner:
@@ -90,8 +90,6 @@ def storage_gate(user, sizes) -> None:
 
 def keys_gate(target: Path, content) -> None:
     """Refuse a write that brings a key into a public project."""
-    from apps.infra.project_app.services import keys_in_changes
-
     try:
         keys_in_changes.check_save(target, content)
     except keys_in_changes.KeysInChange as stopped:
@@ -121,7 +119,9 @@ def archive_token(
     return token, _expires(DOWNLOAD_TTL_SECONDS)
 
 
-def upload_token(project: Project, path: str, user, size_bytes: int) -> dict:
+def upload_token(
+    project: Project, path: str, user, size_bytes: int, on_conflict: str
+) -> dict:
     """A new pending upload: ``{id, path, upload_url, expires_at, state}``."""
     expires_at = _expires(UPLOAD_TTL_SECONDS)
     token = _signer(_UPLOAD_SALT).sign_object(
@@ -130,6 +130,7 @@ def upload_token(project: Project, path: str, user, size_bytes: int) -> dict:
             "f": path,
             "u": user.pk,
             "n": int(size_bytes),
+            "c": on_conflict,
             "e": expires_at,
             "k": uuid.uuid4().hex,
         }
@@ -141,6 +142,7 @@ def upload_token(project: Project, path: str, user, size_bytes: int) -> dict:
         "upload_url": f"/signed/uploads/{token}",
         "expires_at": expires_at,
         "state": "pending",
+        "replaced": None,
         "created_at": _expires(0),
     }
 
@@ -154,12 +156,17 @@ def _unsign(token: str, salt: str, ttl: int) -> dict | None:
 
 
 def read_upload(token: str) -> dict | None:
-    """The upload a token names, with its state, or ``None`` (invalid/expired)."""
+    """The upload a token names, with its state, or ``None`` (invalid/expired).
+
+    Once the bytes are there, ``f`` is the path the file got, and ``replaced``
+    says whether it took the place of another.
+    """
     payload = _unsign(token, _UPLOAD_SALT, UPLOAD_TTL_SECONDS)
     if payload is None:
         return None
     state = cache.get(_STATE_KEY.format(payload["k"])) or "pending"
-    return {**payload, "state": state}
+    result = cache.get(_RESULT_KEY.format(payload["k"])) or {}
+    return {**payload, "replaced": None, **result, "state": state}
 
 
 # --------------------------------------------------------------------------
@@ -261,7 +268,7 @@ def upload_view(request, token: str):
     found = _target(upload, write=True) if upload else None
     if found is None:
         return _not_found()
-    user, _project, target = found
+    user, project, target = found
     limit = int(upload["n"])
     if upload["state"] == "completed":
         return _problem(409, "hub.upload_completed", "this upload is already done")
@@ -281,19 +288,22 @@ def upload_view(request, token: str):
         problem = problem_from(exc)
         return _problem(problem.status, problem.code, problem.detail, **problem.extra)
     try:
-        written = _write_atomically(request, target, limit)
+        placed = _place(request, project, upload)
     except ApiProblem as stopped:
         return _problem(stopped.status, stopped.code, stopped.detail)
-    if written is None:
+    except _TooLong:
         return _too_large(limit)
+    result = {"f": placed.path, "replaced": placed.replaced}
+    cache.set(_RESULT_KEY.format(upload["k"]), result, UPLOAD_TTL_SECONDS)
     cache.set(_STATE_KEY.format(upload["k"]), "completed", UPLOAD_TTL_SECONDS)
     return JsonResponse(
         {
             "data": {
                 "id": token,
-                "path": upload["f"],
-                "size_bytes": written,
+                "path": placed.path,
+                "size_bytes": placed.size,
                 "state": "completed",
+                "replaced": placed.replaced,
             }
         },
         status=201,
@@ -306,30 +316,37 @@ def _too_large(limit: int) -> JsonResponse:
     )
 
 
-def _write_atomically(request, target, limit: int) -> int | None:
-    """Stream the body to a temp file beside ``target``, then rename.
+class _TooLong(Exception):
+    """More bytes than the upload reserved."""
 
-    Returns the byte count, or ``None`` (nothing written) past ``limit``.
-    """
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp = tempfile.mkstemp(dir=target.parent, prefix=".upload-")
+
+def _body(request, limit: int):
+    """The body in pieces, at most *limit* bytes."""
     total = 0
+    while chunk := request.read(_CHUNK):
+        total += len(chunk)
+        if total > limit:
+            raise _TooLong
+        yield chunk
+
+
+def _place(request, project: Project, upload: dict) -> placing_files.Placed:
+    """Save the body where the token says, or raise the :class:`ApiProblem`."""
+    root = get_project_root_path(project.owner, project)
+    # Tokens from before on_conflict was there replace, as they always did.
+    on_conflict = upload.get("c", placing_files.REPLACE)
     try:
-        with os.fdopen(fd, "wb") as out:
-            while chunk := request.read(_CHUNK):
-                total += len(chunk)
-                if total > limit:
-                    raise OverflowError
-                out.write(chunk)
-        keys_gate(target, Path(temp))
-        os.replace(temp, target)
-    except OverflowError:
-        os.unlink(temp)
-        return None
-    except BaseException:
-        os.unlink(temp)
-        raise
-    return total
+        return placing_files.place(
+            root, [(upload["f"], _body(request, int(upload["n"])))], on_conflict
+        )[0]
+    except placing_files.NamesTaken as taken:
+        raise ApiProblem(409, "hub.file_exists", taken.words()) from None
+    except placing_files.NotAllowed as refused:
+        raise ApiProblem(403, "hub.not_allowed", refused.words()) from None
+    except placing_files.InvalidPlace:
+        raise ApiProblem(404, "api.not_found", "not found") from None
+    except keys_in_changes.KeysInChange as stopped:
+        raise ApiProblem(422, "hub.keys_in_change", stopped.words()) from None
 
 
 __all__ = [

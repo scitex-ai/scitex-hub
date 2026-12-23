@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Uploads do not replace a file without asking. The page asks once for all files:
+  Replace, Keep both or Cancel. The API answers 409 with the names and takes
+  `on_conflict` (`refuse`, `replace`, `keep_both`). `/api/v1/hub/uploads` and
+  FileVault take it too; there `replace` stays the default. The file API changes
+  nothing inside `.git`.
 - Japanese everywhere: the texts that stayed English on Japanese pages (project
   settings, file pages, invitations, workspace, tools, API pages, chat pane and
   the messages after saving a setting) are translated, and a test stops a new text without
