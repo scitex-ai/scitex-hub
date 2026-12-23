@@ -19,6 +19,12 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import (
+    NO_PERMISSION,
+    PROJECT_FOLDER_NOT_FOUND,
+    told,
+)
+
 from ....models import Project
 from ....services.filesystem.permissions import is_vcs_metadata
 from .permissions import check_project_read_access
@@ -104,7 +110,7 @@ def api_file_tree(request, username, slug):
 
     # Check access
     if not check_project_read_access(request, project):
-        return JsonResponse({"success": False, "error": "Permission denied"})
+        return JsonResponse({"success": False, "error": NO_PERMISSION})
 
     # Get project directory (works for both local and remote projects)
     from apps.infra.project_app.services.project_service_manager import (
@@ -116,12 +122,10 @@ def api_file_tree(request, username, slug):
         project_path = service_manager.get_project_path()
     except Exception as e:
         logger.error(f"Failed to get project path for {username}/{slug}: {e}")
-        return JsonResponse(
-            {"success": False, "error": f"Failed to access project: {str(e)}"}
-        )
+        return JsonResponse({"success": False, "error": told(e)})
 
     if not project_path or not project_path.exists():
-        return JsonResponse({"success": False, "error": "Project directory not found"})
+        return JsonResponse({"success": False, "error": PROJECT_FOLDER_NOT_FOUND})
 
     # Get git status map for all files
     git_status_map = _get_git_status_map(project_path)

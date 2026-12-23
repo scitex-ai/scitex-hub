@@ -2,13 +2,17 @@
 Jupyter notebook management views.
 """
 
+import logging
 from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_http_methods
 import json
+from apps.infra.project_app.services.failed_answer import TITLE_NEEDED, told
 from ..models import Notebook
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -51,7 +55,7 @@ def create_notebook(request):
         template_type = data.get("template", "basic")
 
         if not title:
-            return JsonResponse({"error": "Notebook title is required"}, status=400)
+            return JsonResponse({"error": TITLE_NEEDED}, status=400)
 
         notebook_manager = NotebookManager(request.user)
 
@@ -90,4 +94,5 @@ def create_notebook(request):
         )
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("create_notebook failed")
+        return JsonResponse({"error": told(e)}, status=500)

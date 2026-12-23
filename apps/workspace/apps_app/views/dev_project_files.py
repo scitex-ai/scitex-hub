@@ -16,7 +16,18 @@ from pathlib import Path, PurePosixPath
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 
+from apps.infra.project_app.services.failed_answer import (
+    FILE_NOT_FOUND,
+    FILE_NOT_READABLE,
+    FOLDER_NOT_FOUND,
+    INCOMPLETE_REQUEST,
+    NOT_A_TEXT_FILE,
+    PATH_NOT_ALLOWED,
+    PROJECT_NOT_FOUND,
+    UNREADABLE_REQUEST,
+)
 from apps.infra.platform_app.services.paths import is_within, resolve_within
 from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -76,37 +87,37 @@ def api_dev_file_read(request, owner, repo, project_slug):
     """
     rel_path = request.GET.get("path", "")
     if not rel_path:
-        return JsonResponse({"success": False, "error": "path required"}, status=400)
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     project_dir = _get_project_dir(request, project_slug)
     if not project_dir:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
     if not safe_path:
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=400)
 
     if in_vcs_metadata(project_dir, rel_path) or not safe_path.is_file():
-        return JsonResponse({"success": False, "error": "File not found"}, status=404)
+        return JsonResponse({"success": False, "error": FILE_NOT_FOUND}, status=404)
 
     if safe_path.stat().st_size > _MAX_FILE_SIZE:
-        return JsonResponse({"success": False, "error": "File too large"}, status=413)
+        return JsonResponse(
+            {
+                "success": False,
+                "error": gettext("This file is too large to open here."),
+            },
+            status=413,
+        )
 
     try:
         content = safe_path.read_bytes().decode("utf-8")
         return JsonResponse({"success": True, "content": content, "path": rel_path})
     except UnicodeDecodeError:
         # Replaced characters would be written back by an app that saves.
-        return JsonResponse(
-            {"success": False, "error": "Not UTF-8 text"}, status=415
-        )
+        return JsonResponse({"success": False, "error": NOT_A_TEXT_FILE}, status=415)
     except OSError:
         logger.exception("Failed to read dev project file %s", safe_log_field(rel_path))
-        return JsonResponse(
-            {"success": False, "error": "Unable to read file."}, status=500
-        )
+        return JsonResponse({"success": False, "error": FILE_NOT_READABLE}, status=500)
 
 
 @login_required
@@ -122,29 +133,29 @@ def api_dev_file_write(request, owner, repo, project_slug):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse(
-            {"success": False, "error": "Invalid JSON body"}, status=400
-        )
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     rel_path = data.get("path", "")
     content = data.get("content", "")
 
     if not rel_path:
-        return JsonResponse({"success": False, "error": "path required"}, status=400)
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     project_dir = _get_project_dir(request, project_slug)
     if not project_dir:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
     if not safe_path or in_vcs_metadata(project_dir, rel_path):
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=400)
 
     if len(content.encode("utf-8")) > _MAX_FILE_SIZE:
         return JsonResponse(
-            {"success": False, "error": "Content too large"}, status=413
+            {
+                "success": False,
+                "error": gettext("This file is too large to save here."),
+            },
+            status=413,
         )
 
     try:
@@ -155,9 +166,12 @@ def api_dev_file_write(request, owner, repo, project_slug):
     except keys_in_changes.KeysInChange as stopped:
         return stopped.as_json()
     except OSError:
-        logger.exception("Failed to write dev project file %s", safe_log_field(rel_path))
+        logger.exception(
+            "Failed to write dev project file %s", safe_log_field(rel_path)
+        )
         return JsonResponse(
-            {"success": False, "error": "Unable to write file."}, status=500
+            {"success": False, "error": gettext("This file could not be saved.")},
+            status=500,
         )
 
 
@@ -171,28 +185,29 @@ def api_dev_file_delete(request, owner, repo, project_slug):
     """
     rel_path = request.GET.get("path", "")
     if not rel_path:
-        return JsonResponse({"success": False, "error": "path required"}, status=400)
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     project_dir = _get_project_dir(request, project_slug)
     if not project_dir:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
     if not safe_path or in_vcs_metadata(project_dir, rel_path):
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=400)
 
     if not safe_path.is_file():
-        return JsonResponse({"success": False, "error": "File not found"}, status=404)
+        return JsonResponse({"success": False, "error": FILE_NOT_FOUND}, status=404)
 
     try:
         safe_path.unlink()
         return JsonResponse({"success": True, "path": rel_path})
     except OSError:
-        logger.exception("Failed to delete dev project file %s", safe_log_field(rel_path))
+        logger.exception(
+            "Failed to delete dev project file %s", safe_log_field(rel_path)
+        )
         return JsonResponse(
-            {"success": False, "error": "Unable to delete file."}, status=500
+            {"success": False, "error": gettext("This file could not be deleted.")},
+            status=500,
         )
 
 
@@ -208,18 +223,14 @@ def api_dev_file_list(request, owner, repo, project_slug):
 
     project_dir = _get_project_dir(request, project_slug)
     if not project_dir:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
     if not safe_path:
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=400)
 
     if in_vcs_metadata(project_dir, rel_path) or not safe_path.is_dir():
-        return JsonResponse(
-            {"success": False, "error": "Directory not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": FOLDER_NOT_FOUND}, status=404)
 
     entries = []
     for item in sorted(safe_path.iterdir()):

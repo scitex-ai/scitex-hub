@@ -12,11 +12,13 @@ from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.views import View
+from django.utils.translation import gettext
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
+from apps.infra.project_app.services.failed_answer import NOTEBOOK_NOT_FOUND, told
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
@@ -48,7 +50,7 @@ class NotebookConversionAPI(NotebookAPIView):
 
             if not notebook:
                 return JsonResponse(
-                    {"status": "error", "message": "Notebook not found"}, status=404
+                    {"status": "error", "message": NOTEBOOK_NOT_FOUND}, status=404
                 )
 
             if format_type == "html":
@@ -88,7 +90,7 @@ class NotebookConversionAPI(NotebookAPIView):
                 return JsonResponse(
                     {
                         "status": "error",
-                        "message": "Unsupported format. Supported formats: html, python, markdown",
+                        "message": gettext("Choose HTML, Python or Markdown."),
                     },
                     status=400,
                 )
@@ -97,7 +99,7 @@ class NotebookConversionAPI(NotebookAPIView):
             logger.error(
                 f"Error converting notebook {notebook_id} to {format_type}: {e}"
             )
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
 
 # EOF

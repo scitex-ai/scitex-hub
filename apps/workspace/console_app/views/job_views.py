@@ -2,11 +2,15 @@
 Job management views.
 """
 
+import logging
 from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.core.paginator import Paginator
+from apps.infra.project_app.services.failed_answer import JOB_NOT_FOUND
 from ..models import CodeExecutionJob
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -73,7 +77,7 @@ def job_status(request, job_id):
         return JsonResponse(response_data)
 
     except CodeExecutionJob.DoesNotExist:
-        return JsonResponse({"error": "Job not found"}, status=404)
+        return JsonResponse({"error": JOB_NOT_FOUND}, status=404)
 
 
 def get_job_progress(status):

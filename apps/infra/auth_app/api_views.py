@@ -12,7 +12,13 @@ import logging
 
 from django.contrib.auth.models import User
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import (
+    UNREADABLE_REQUEST,
+    did_not_work,
+)
 
 from .otp_api_views import resend_otp_api, verify_email_api  # noqa: F401
 
@@ -28,19 +34,22 @@ def check_username_availability(request):
 
         if not username:
             return JsonResponse(
-                {"available": False, "error": "Username is required."}, status=400
+                {"available": False, "error": gettext("Enter a username.")}, status=400
             )
 
         # Check if username is too short
         if len(username) < 1:
             return JsonResponse(
-                {"available": False, "error": "Username must be at least 1 character."}
+                {"available": False, "error": gettext("Enter a username.")}
             )
 
         # Check if username is too long
         if len(username) > 39:
             return JsonResponse(
-                {"available": False, "error": "Username cannot exceed 39 characters."}
+                {
+                    "available": False,
+                    "error": gettext("A username can have at most 39 characters."),
+                }
             )
 
         # Reserved usernames (must match forms.py)
@@ -86,30 +95,33 @@ def check_username_availability(request):
 
         if username.lower() in {*reserved_usernames, *get_reserved_usernames()}:
             return JsonResponse(
-                {"available": False, "error": "This username is reserved."}
+                {"available": False, "error": gettext("This username is reserved.")}
             )
 
         # Check if username already exists (case-insensitive)
         if User.objects.filter(username__iexact=username).exists():
             return JsonResponse(
-                {"available": False, "error": "This username is already taken."}
+                {
+                    "available": False,
+                    "error": gettext("This username is already taken."),
+                }
             )
 
         # If we get here, username is available
-        return JsonResponse({"available": True, "message": "Username is available!"})
+        return JsonResponse(
+            {"available": True, "message": gettext("Username is available!")}
+        )
 
     except json.JSONDecodeError:
         return JsonResponse(
-            {"available": False, "error": "Invalid JSON data."}, status=400
+            {"available": False, "error": UNREADABLE_REQUEST}, status=400
         )
     except Exception as e:
         logger.error(f"Error checking username availability: {str(e)}")
         return JsonResponse(
-            {"available": False, "error": "An error occurred. Please try again."},
+            {"available": False, "error": did_not_work()},
             status=500,
         )
-
-
 
 
 @require_http_methods(["POST"])

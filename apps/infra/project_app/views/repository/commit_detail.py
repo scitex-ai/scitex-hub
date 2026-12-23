@@ -21,6 +21,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.git_ref_validation import (
     END_OF_OPTIONS,
@@ -217,9 +218,7 @@ def commit_detail(request, username, slug, commit_hash):
         return redirect("project_app:detail", username=username, slug=slug)
     except Exception as e:
         logger.error(f"Error fetching commit details: {e}")
-        messages.error(
-            request, _("Error fetching commit details: %(error)s") % {"error": e}
-        )
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     context = {

@@ -74,11 +74,12 @@ def issue_create(request, username, slug):
             for user_id in assignee_ids:
                 try:
                     user = User.objects.get(id=user_id)
+                except (User.DoesNotExist, ValueError):
+                    continue
+                if project.can_view(user):
                     IssueAssignment.objects.create(
                         issue=issue, user=user, assigned_by=request.user
                     )
-                except User.DoesNotExist:
-                    pass
 
         # Create event
         IssueEvent.objects.create(issue=issue, event_type="created", user=request.user)
@@ -143,6 +144,8 @@ def issue_edit(request, username, slug, issue_number):
     Supports both user-owned and organization-owned projects.
     """
     project = get_project_by_owner_slug(username, slug)
+    if not project.can_view(request.user):
+        raise Http404("Project not found")
     issue = get_object_or_404(Issue, project=project, number=issue_number)
 
     # Check permissions
@@ -203,6 +206,8 @@ def issue_comment_create(request, username, slug, issue_number):
     Supports both user-owned and organization-owned projects.
     """
     project = get_project_by_owner_slug(username, slug)
+    if not project.can_view(request.user):
+        raise Http404("Project not found")
     issue = get_object_or_404(Issue, project=project, number=issue_number)
 
     # Check permissions

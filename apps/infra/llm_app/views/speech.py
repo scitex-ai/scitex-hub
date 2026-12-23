@@ -5,7 +5,14 @@ import json
 from channels.layers import get_channel_layer
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    UNREADABLE_REQUEST,
+    told,
+)
 
 
 @login_required
@@ -15,16 +22,16 @@ def api_tts(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
     if not isinstance(data, dict) or not isinstance(data.get("text"), str):
-        return JsonResponse({"error": "text required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
     text = data["text"].strip()[:4096]
     voice = data.get("voice")
     if not text or (voice is not None and not isinstance(voice, str)):
-        return JsonResponse({"error": "Invalid speech request"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
     if data.get("backend") not in (None, "", "pyttsx3"):
         return JsonResponse(
-            {"error": "Only offline server speech is available."}, status=400
+            {"error": gettext("Reading aloud is not available here.")}, status=400
         )
 
     try:
@@ -33,11 +40,11 @@ def api_tts(request):
         audio = generate_bytes(text, backend="pyttsx3", voice=voice)
     except (ImportError, OSError, RuntimeError, ValueError):
         return JsonResponse(
-            {"error": "Offline server speech is unavailable."}, status=503
+            {"error": gettext("Reading aloud does not work at the moment.")}, status=503
         )
     if not audio:
         return JsonResponse(
-            {"error": "Offline server speech is unavailable."}, status=503
+            {"error": gettext("Reading aloud does not work at the moment.")}, status=503
         )
     content_type = (
         "audio/wav" if audio[:4] == b"RIFF" and audio[8:12] == b"WAVE" else "audio/mpeg"
@@ -64,11 +71,11 @@ def api_tts_relay(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     text = data.get("text", "").strip()[:4096]
     if not text:
-        return JsonResponse({"error": "text required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     username = request.user.username
     group_name = f"speech_{username}"
@@ -89,4 +96,4 @@ def api_tts_relay(request):
         return JsonResponse({"success": True, "relayed_to": group_name})
     except Exception as e:
         logger.error("TTS relay failed: %s", e)
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)

@@ -2,13 +2,18 @@
 Execution environment management views.
 """
 
+import logging
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 import json
+from apps.infra.project_app.services.failed_answer import told
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -35,7 +40,7 @@ def create_environment(request):
         requirements = data.get("requirements", [])
 
         if not name:
-            return JsonResponse({"error": "Environment name is required"}, status=400)
+            return JsonResponse({"error": gettext("Enter a name first.")}, status=400)
 
         env_manager = EnvironmentManager(request.user)
         environment = env_manager.create_environment(name, requirements)
@@ -53,7 +58,8 @@ def create_environment(request):
         )
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("create_environment failed")
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @login_required

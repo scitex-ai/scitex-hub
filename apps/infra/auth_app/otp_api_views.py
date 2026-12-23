@@ -7,7 +7,12 @@ from django.contrib.auth import login
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext, gettext_lazy
 
+from apps.infra.project_app.services.failed_answer import (
+    UNREADABLE_REQUEST,
+    did_not_work,
+)
 from apps.infra.project_app.services.email_service import EmailService
 from apps.infra.public_app.services.billing_provider import post_signup_redirect_url
 
@@ -31,7 +36,7 @@ def verify_email_api(request):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "Email and verification code are required.",
+                    "error": gettext("Enter your e-mail address and the code."),
                 },
                 status=400,
             )
@@ -121,9 +126,8 @@ def verify_email_api(request):
                 return JsonResponse(
                     {
                         "success": False,
-                        "error": (
-                            "This account cannot be activated from here. "
-                            "Please contact support."
+                        "error": gettext(
+                            "This account cannot be activated from here. Please contact support."
                         ),
                     },
                     status=400,
@@ -140,9 +144,8 @@ def verify_email_api(request):
                 return JsonResponse(
                     {
                         "success": False,
-                        "error": (
-                            "This verification code has already been used or has "
-                            "expired. Please request a new one."
+                        "error": gettext(
+                            "This verification code has already been used or has expired. Please request a new one."
                         ),
                     },
                     status=400,
@@ -195,7 +198,7 @@ def verify_email_api(request):
                 return JsonResponse(
                     {
                         "success": True,
-                        "message": "Email updated successfully!",
+                        "message": gettext("Email updated successfully!"),
                         "redirect_url": "/accounts/settings/account/",
                     }
                 )
@@ -222,27 +225,30 @@ def verify_email_api(request):
             return JsonResponse(
                 {
                     "success": True,
-                    "message": "Email verified successfully!",
+                    "message": gettext("Email verified successfully!"),
                     "redirect_url": post_signup_redirect_url(user),
                 }
             )
 
         except EmailVerification.DoesNotExist:
             return JsonResponse(
-                {"success": False, "error": "Verification record not found."},
+                {
+                    "success": False,
+                    "error": gettext(
+                        "That code could not be verified. Request a new one, or sign in if you already have an account."
+                    ),
+                },
                 status=404,
             )
 
     except json.JSONDecodeError:
-        return JsonResponse(
-            {"success": False, "error": "Invalid JSON data."}, status=400
-        )
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
         logger.error(f"Error during email verification: {str(e)}")
         return JsonResponse(
             {
                 "success": False,
-                "error": "An error occurred during verification. Please try again.",
+                "error": did_not_work(),
             },
             status=500,
         )
@@ -255,9 +261,8 @@ def verify_email_api(request):
 #: response stopped advertising it.
 _VERIFY_FAILURE = {
     "success": False,
-    "error": (
-        "That code could not be verified. Request a new one, or sign in if you "
-        "already have an account."
+    "error": gettext_lazy(
+        "That code could not be verified. Request a new one, or sign in if you already have an account."
     ),
 }
 
@@ -267,9 +272,8 @@ _VERIFY_FAILURE = {
 #: (PR #775 re-review).
 _RESEND_RESPONSE = {
     "success": True,
-    "message": (
-        "If that address can be used for a SciTeX account, a new verification "
-        "code has been sent. Check your inbox and spam folder."
+    "message": gettext_lazy(
+        "If that address can be used for a SciTeX account, a new verification code has been sent. Check your inbox and spam folder."
     ),
 }
 
@@ -309,7 +313,8 @@ def resend_otp_api(request):
 
         if not email:
             return JsonResponse(
-                {"success": False, "error": "Email is required."}, status=400
+                {"success": False, "error": gettext("Enter your e-mail address.")},
+                status=400,
             )
 
         # Spend the budget ATOMICALLY, before any lookup.
@@ -390,13 +395,11 @@ def resend_otp_api(request):
         return JsonResponse(_RESEND_RESPONSE, status=200)
 
     except json.JSONDecodeError:
-        return JsonResponse(
-            {"success": False, "error": "Invalid JSON data."}, status=400
-        )
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
         logger.error(f"Error during OTP resend: {str(e)}")
         return JsonResponse(
-            {"success": False, "error": "An error occurred. Please try again."},
+            {"success": False, "error": did_not_work()},
             status=500,
         )
 

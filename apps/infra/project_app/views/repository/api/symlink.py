@@ -19,10 +19,20 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 
 from ....models import Project
-from ....services.failed_answer import failed_json
-from .file_ops_utils import ERR_INVALID_PATH
+from ....services.failed_answer import (
+    FILE_NOT_FOUND,
+    INCOMPLETE_REQUEST,
+    NAME_TAKEN,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    PROJECT_FOLDER_NOT_FOUND,
+    UNREADABLE_REQUEST,
+    failed_json,
+)
+from .file_ops_utils import err_invalid_path
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -43,9 +53,7 @@ def api_create_symlink(request, username, slug):
 
     # Only owner and collaborators can create symlinks
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     # Parse request body
     try:
@@ -53,11 +61,11 @@ def api_create_symlink(request, username, slug):
         source_path = data.get("source", "").strip()
         target_path = data.get("target", "").strip()
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     if not source_path or not target_path:
         return JsonResponse(
-            {"success": False, "error": "Both source and target paths are required"},
+            {"success": False, "error": INCOMPLETE_REQUEST},
             status=400,
         )
 
@@ -71,7 +79,7 @@ def api_create_symlink(request, username, slug):
 
     if not project_root or not project_root.exists():
         return JsonResponse(
-            {"success": False, "error": "Project directory not found"}, status=404
+            {"success": False, "error": PROJECT_FOLDER_NOT_FOUND}, status=404
         )
 
     # Resolve full paths
@@ -90,14 +98,14 @@ def api_create_symlink(request, username, slug):
 
     # A link that leads into .git would open it for later changes.
     if any(in_vcs_metadata(project_root, path) for path in (source_path, target_path)):
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=400)
 
     if not (
         validate_path_in_project(project_root, source_full)
         and validate_path_in_project(project_root, target_full)
     ):
         return JsonResponse(
-            {"success": False, "error": "Paths must be within project directory"},
+            {"success": False, "error": PATH_NOT_ALLOWED},
             status=400,
         )
 
@@ -105,23 +113,23 @@ def api_create_symlink(request, username, slug):
     inside = os.path.realpath(project_root) + os.sep
     source_real = os.path.realpath(source_full)
     if not source_real.startswith(inside):
-        return ERR_INVALID_PATH
+        return err_invalid_path()
     target_real = os.path.realpath(target_full)
     if not target_real.startswith(inside):
-        return ERR_INVALID_PATH
+        return err_invalid_path()
     source_full, target_full = Path(source_real), Path(target_real)
 
     # Check source exists
     if not source_full.exists():
         return JsonResponse(
-            {"success": False, "error": f"Source file not found: {source_path}"},
+            {"success": False, "error": FILE_NOT_FOUND},
             status=404,
         )
 
     # Check target doesn't already exist
     if target_full.exists():
         return JsonResponse(
-            {"success": False, "error": f"Target already exists: {target_path}"},
+            {"success": False, "error": NAME_TAKEN},
             status=400,
         )
 
@@ -132,7 +140,7 @@ def api_create_symlink(request, username, slug):
         return JsonResponse(
             {
                 "success": False,
-                "error": "Cannot create relative path between source and target",
+                "error": gettext("A link cannot be made between these two places."),
             },
             status=400,
         )

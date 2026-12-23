@@ -106,7 +106,7 @@ def test_dev_file_failure_is_generic_and_logged(monkeypatch):
 
     assert response.status_code == 500
     assert b"credential.txt" not in response.content
-    assert json.loads(response.content)["error"] == "Unable to read file."
+    assert json.loads(response.content)["error"] == "This file could not be read."
 
 
 def test_anonymous_auth_refusal_does_not_log_untrusted_project_id(caplog):

@@ -8,6 +8,7 @@ Inspired by Emacs TRAMP — Transparent Remote Interaction Protocols.
 """
 
 import logging
+from pathlib import Path
 
 import paramiko
 from django.contrib import messages
@@ -15,6 +16,8 @@ from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_noop
+
+from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
 
 from ...models import Project, RemoteCredential
 from ...ssh_safety import remote_directory_check, validate_remote_path
@@ -108,9 +111,7 @@ def _test_trip_connection(request, credential, remote_path):
         )
 
         # Test if remote path exists
-        stdin, stdout, stderr = client.exec_command(
-            remote_directory_check(remote_path)
-        )
+        stdin, stdout, stderr = client.exec_command(remote_directory_check(remote_path))
         result = stdout.read().decode().strip()
 
         if result == "NOT_FOUND":
@@ -137,15 +138,8 @@ def _test_trip_connection(request, credential, remote_path):
             % {
                 "username": credential.ssh_username,
                 "host": credential.ssh_host,
-                "path": credential.private_key_path,
+                "path": Path(credential.private_key_path).name,
             },
-        )
-        return False
-    except paramiko.SSHException as e:
-        messages.error(
-            request,
-            gettext("SSH error connecting to %(host)s: %(error)s")
-            % {"host": credential.ssh_host, "error": e},
         )
         return False
     except TimeoutError:
@@ -157,10 +151,13 @@ def _test_trip_connection(request, credential, remote_path):
             % {"host": credential.ssh_host, "port": credential.ssh_port},
         )
         return False
+    except (paramiko.SSHException, OSError):
+        logger.warning("ssh for a new project failed", exc_info=True)
+        messages.error(request, ssh_did_not_work(credential.ssh_host))
+        return False
     except Exception as e:
-        messages.error(
-            request, gettext("Connection test failed: %(error)s") % {"error": e}
-        )
+        logger.exception("_test_trip_connection failed")
+        messages.error(request, told(e))
         return False
 
 

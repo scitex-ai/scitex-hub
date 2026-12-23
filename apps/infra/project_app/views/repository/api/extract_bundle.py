@@ -17,9 +17,19 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 
 from ....models import Project
-from ....services.failed_answer import failed_json
+from ....services.failed_answer import (
+    FILE_NOT_FOUND,
+    INCOMPLETE_REQUEST,
+    NAME_TAKEN,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    PROJECT_FOLDER_NOT_FOUND,
+    UNREADABLE_REQUEST,
+    failed_json,
+)
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -39,9 +49,7 @@ def api_extract_bundle(request, username, slug):
 
     # Only owner and collaborators can extract bundles
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     # Parse request body
     try:
@@ -49,13 +57,13 @@ def api_extract_bundle(request, username, slug):
         bundle_path = data.get("bundle_path", "").strip()
         output_path = data.get("output_path", "").strip()
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     if not bundle_path or not output_path:
         return JsonResponse(
             {
                 "success": False,
-                "error": "Both bundle_path and output_path are required",
+                "error": INCOMPLETE_REQUEST,
             },
             status=400,
         )
@@ -63,7 +71,10 @@ def api_extract_bundle(request, username, slug):
     # Validate file extension
     if not (bundle_path.endswith(".figz") or bundle_path.endswith(".pltz")):
         return JsonResponse(
-            {"success": False, "error": "Only .figz and .pltz files can be extracted"},
+            {
+                "success": False,
+                "error": gettext("Only .figz and .pltz files can be unpacked."),
+            },
             status=400,
         )
 
@@ -77,7 +88,7 @@ def api_extract_bundle(request, username, slug):
 
     if not project_root or not project_root.exists():
         return JsonResponse(
-            {"success": False, "error": "Project directory not found"}, status=404
+            {"success": False, "error": PROJECT_FOLDER_NOT_FOUND}, status=404
         )
 
     # Security check: component-wise containment for BOTH paths, not a string
@@ -88,19 +99,15 @@ def api_extract_bundle(request, username, slug):
         names_vcs_metadata,
     )
 
-    if "\0" in bundle_path + output_path or in_vcs_metadata(
-        project_root, output_path
-    ):
-        return JsonResponse(
-            {"success": False, "error": "Invalid path"}, status=400
-        )
+    if "\0" in bundle_path + output_path or in_vcs_metadata(project_root, output_path):
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=400)
 
     # Links are followed first; then both have to lie below the project.
     root = os.path.realpath(project_root)
     bundle = os.path.realpath(os.path.join(root, bundle_path))
     output = os.path.realpath(os.path.join(root, output_path))
     outside = JsonResponse(
-        {"success": False, "error": "Paths must be within project directory"},
+        {"success": False, "error": PATH_NOT_ALLOWED},
         status=400,
     )
     if not bundle.startswith(root + os.sep):
@@ -112,7 +119,7 @@ def api_extract_bundle(request, username, slug):
     # Check bundle file exists
     if not bundle_full.exists():
         return JsonResponse(
-            {"success": False, "error": f"Bundle file not found: {bundle_path}"},
+            {"success": False, "error": FILE_NOT_FOUND},
             status=404,
         )
 
@@ -121,7 +128,7 @@ def api_extract_bundle(request, username, slug):
         return JsonResponse(
             {
                 "success": False,
-                "error": f"Invalid bundle file (not a zip): {bundle_path}",
+                "error": gettext("This bundle is damaged and cannot be unpacked."),
             },
             status=400,
         )
@@ -131,7 +138,7 @@ def api_extract_bundle(request, username, slug):
         return JsonResponse(
             {
                 "success": False,
-                "error": f"Output directory already exists: {output_path}",
+                "error": NAME_TAKEN,
             },
             status=400,
         )
@@ -141,13 +148,14 @@ def api_extract_bundle(request, username, slug):
         with zipfile.ZipFile(bundle_full, "r") as zip_ref:
             # Security: check for path traversal in zip
             for name in zip_ref.namelist():
-                if (
-                    name.startswith("/")
-                    or ".." in name
-                    or names_vcs_metadata(name)
-                ):
+                if name.startswith("/") or ".." in name or names_vcs_metadata(name):
                     return JsonResponse(
-                        {"success": False, "error": "Invalid paths in bundle archive"},
+                        {
+                            "success": False,
+                            "error": gettext(
+                                "This bundle is damaged and cannot be unpacked."
+                            ),
+                        },
                         status=400,
                     )
 
@@ -169,7 +177,11 @@ def api_extract_bundle(request, username, slug):
     except zipfile.BadZipFile:
         logger.exception("Invalid zip file")
         return JsonResponse(
-            {"success": False, "error": "Invalid bundle archive"}, status=400
+            {
+                "success": False,
+                "error": gettext("This bundle is damaged and cannot be unpacked."),
+            },
+            status=400,
         )
     except OSError:
         logger.exception("Failed to extract bundle")

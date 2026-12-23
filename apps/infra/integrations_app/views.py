@@ -1,14 +1,19 @@
+import logging
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 import secrets
 
+from apps.infra.project_app.services.failed_answer import told
 from .models import IntegrationConnection, ORCIDProfile
 from .services import ORCIDService, BibExportService, SlackService
 from apps.infra.project_app.models import Project
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -84,9 +89,8 @@ def orcid_callback(request):
         messages.success(request, _("Successfully connected your ORCID account!"))
 
     except Exception as e:
-        messages.error(
-            request, _("Failed to connect ORCID: %(error)s") % {"error": str(e)}
-        )
+        logger.exception("orcid_callback failed")
+        messages.error(request, told(e))
 
     return redirect("integrations_app:dashboard")
 
@@ -124,9 +128,8 @@ def orcid_sync(request):
     except IntegrationConnection.DoesNotExist:
         messages.error(request, _("No active ORCID connection found."))
     except Exception as e:
-        messages.error(
-            request, _("Failed to sync ORCID profile: %(error)s") % {"error": str(e)}
-        )
+        logger.exception("orcid_sync failed")
+        messages.error(request, told(e))
 
     return redirect("integrations_app:dashboard")
 
@@ -155,9 +158,8 @@ def export_project_bib(request, project_id):
         return response
 
     except Exception as e:
-        messages.error(
-            request, _("Failed to export bibliography: %(error)s") % {"error": str(e)}
-        )
+        logger.exception("export_project_bib failed")
+        messages.error(request, told(e))
         return redirect(
             "project_app:detail", username=project.owner.username, slug=project.slug
         )
@@ -188,9 +190,10 @@ def slack_configure(request):
             return redirect("integrations_app:dashboard")
 
         except Exception as e:
+            logger.exception("slack_configure failed")
             messages.error(
                 request,
-                _("Failed to configure Slack webhook: %(error)s") % {"error": str(e)},
+                told(e),
             )
 
     # GET request - show configuration form
@@ -294,5 +297,6 @@ def api_orcid_profile(request):
 
     except (IntegrationConnection.DoesNotExist, ORCIDProfile.DoesNotExist):
         return JsonResponse(
-            {"success": False, "error": "ORCID profile not found"}, status=404
+            {"success": False, "error": gettext("No ORCID profile is connected.")},
+            status=404,
         )

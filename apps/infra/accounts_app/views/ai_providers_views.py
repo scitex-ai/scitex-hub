@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
@@ -12,6 +13,7 @@ from apps.infra.integrations_app.models import IntegrationConnection
 from apps.infra.llm_app.assistant.chat_only import chat_only, set_chat_only
 from apps.infra.llm_app.models import LLMConnection
 from apps.infra.llm_app.utils import ALL_LLM_SERVICE_IDS, LLM_PROVIDERS
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST
 
 
 def _mask_key(key):
@@ -238,7 +240,7 @@ def ai_limits_api(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     update_fields = []
 
@@ -255,7 +257,9 @@ def ai_limits_api(request):
                 Decimal(str(val)) if val not in (None, "", "null") else None
             )
         except InvalidOperation:
-            return JsonResponse({"error": "Invalid cost value"}, status=400)
+            return JsonResponse(
+                {"error": gettext("Enter a number for the limit.")}, status=400
+            )
         update_fields.append("daily_cost_limit_usd")
 
     if update_fields:

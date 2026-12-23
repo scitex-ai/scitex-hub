@@ -874,6 +874,9 @@ services:
       - USER_GID=1000
       # Off unless "true"; the secret it needs comes from the env file.
       - SCITEX_HUB_PUSH_CHECK_ENABLED=${SCITEX_HUB_PUSH_CHECK_ENABLED:-false}
+      # The Hub's name that settings_prod.py allows; it answers "django" with
+      # 400, and then no push into a public project would be accepted.
+      - SCITEX_HUB_PUSH_CHECK_URL=${SCITEX_HUB_PUSH_CHECK_URL:-http://scitex-hub-prod-django-1:8000}
       # Crawler load, measured 2026-11-26 (1 h of router log): 204,834
       # requests, 151,452 of them /compare/ from 82,117 distinct IPs (<=29 per
       # IP: a distributed crawler that ignores robots.txt); compare p50 19 s,

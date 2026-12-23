@@ -20,6 +20,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.user_content import user_file_response
 
 from .file_view_utils import build_breadcrumbs
@@ -133,9 +134,7 @@ def handle_blame_mode(
         )
     except Exception as e:
         logger.error(f"Error running git blame: {e}")
-        messages.error(
-            request, _("Error getting blame information: %(error)s") % {"error": e}
-        )
+        messages.error(request, told(e))
         return redirect(
             "project_app:file_view",
             username=username,
@@ -254,7 +253,8 @@ def handle_edit_mode(
             messages.error(request, stopped.words())
             typed = new_content  # stays in the form, to be corrected there
         except Exception as e:
-            messages.error(request, _("Error saving file: %(error)s") % {"error": e})
+            logger.exception("handle_edit_mode failed")
+            messages.error(request, told(e))
 
     try:
         file_content = read_editable(full_file_path) if typed is None else typed
@@ -264,7 +264,8 @@ def handle_edit_mode(
             "project_app:file_view", username=username, slug=slug, file_path=file_path
         )
     except Exception as e:
-        messages.error(request, _("Error reading file: %(error)s") % {"error": e})
+        logger.exception("handle_edit_mode failed")
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     breadcrumbs = build_breadcrumbs(project, username, slug, file_path)

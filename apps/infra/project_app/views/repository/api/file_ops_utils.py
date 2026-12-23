@@ -7,45 +7,99 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 
 from apps.infra.platform_app.services.paths import resolve_within
 
 from ....models import Project
+from ....services.failed_answer import (
+    FILE_NOT_FOUND,
+    NAME_TAKEN,
+    NO_FILE_CHOSEN,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    PROJECT_FOLDER_NOT_FOUND,
+    PROJECT_NOT_FOUND,
+    UNREADABLE_REQUEST,
+)
 from ....services.filesystem.permissions import in_vcs_metadata
-from .permissions import check_project_write_access
+from .permissions import check_project_read_access, check_project_write_access
 
 logger = logging.getLogger(__name__)
 
-# Common error responses
-ERR_PERMISSION = JsonResponse(
-    {"success": False, "error": "Permission denied"}, status=403
-)
-ERR_NO_PATH = JsonResponse({"success": False, "error": "Path is required"}, status=400)
-ERR_INVALID_PATH = JsonResponse({"success": False, "error": "Invalid path"}, status=400)
-ERR_NOT_FOUND = JsonResponse({"success": False, "error": "File not found"}, status=404)
-ERR_NO_PROJECT = JsonResponse(
-    {"success": False, "error": "Project directory not found"}, status=404
-)
-ERR_EXISTS = JsonResponse(
-    {"success": False, "error": "File already exists"}, status=400
-)
-ERR_JSON = JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+
+def _refusal(words, status: int, **more) -> JsonResponse:
+    return JsonResponse({"success": False, "error": words, **more}, status=status)
 
 
-def get_project_context(request, username, slug):
-    """Get project and validate write access. Returns (project, project_path, error)."""
-    user = get_object_or_404(User, username=username)
-    project = get_object_or_404(Project, slug=slug, owner=user)
+# Made for each answer, so that they are in the language of the request.
 
-    if not check_project_write_access(request, project):
-        return None, None, ERR_PERMISSION
+
+def err_permission() -> JsonResponse:
+    return _refusal(NO_PERMISSION, 403)
+
+
+def err_json() -> JsonResponse:
+    return _refusal(UNREADABLE_REQUEST, 400)
+
+
+def err_no_path() -> JsonResponse:
+    return _refusal(NO_FILE_CHOSEN, 400)
+
+
+def err_invalid_path() -> JsonResponse:
+    return _refusal(PATH_NOT_ALLOWED, 400)
+
+
+def err_not_found() -> JsonResponse:
+    return _refusal(FILE_NOT_FOUND, 404)
+
+
+def err_no_project() -> JsonResponse:
+    return _refusal(PROJECT_NOT_FOUND, 404)
+
+
+def err_no_project_folder() -> JsonResponse:
+    return _refusal(PROJECT_FOLDER_NOT_FOUND, 404)
+
+
+def err_exists() -> JsonResponse:
+    """The name is taken. File trees read this and try the next name.
+
+    They ask for ``code``; the file tree of scitex-ui still looks for the words
+    "already exists", so these stay as they are, in English.
+    """
+    return _refusal("File already exists", 400, code="exists")
+
+
+def err_name_taken() -> JsonResponse:
+    """The new name of a file is taken: a person reads this and chooses."""
+    return _refusal(NAME_TAKEN, 400, code="exists")
+
+
+def first_error(errors: list[dict]) -> dict:
+    """``{"error": ...}`` for the page, when some of the files failed."""
+    if not errors:
+        return {}
+    return {"error": f"{errors[0]['path']}: {errors[0]['error']}"}
+
+
+def get_project_context(request, username, slug, *, change: bool = True):
+    """Get the project, for a change or only to look at it.
+
+    Returns (project, project_path, error).
+    """
+    project = Project.objects.filter(slug=slug, owner__username=username).first()
+    if project is None:
+        return None, None, err_no_project()
+
+    allowed = check_project_write_access if change else check_project_read_access
+    if not allowed(request, project):
+        return None, None, err_permission()
 
     project_path = get_project_path(project)
     if not project_path or not project_path.exists():
-        return None, None, ERR_NO_PROJECT
+        return None, None, err_no_project_folder()
 
     return project, project_path, None
 
