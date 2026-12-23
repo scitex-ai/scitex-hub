@@ -5,6 +5,8 @@
  * Extracted from render-mmd.html inline <script type="module">.
  */
 
+import DOMPurify from "dompurify";
+
 async function initMermaidRenderer(): Promise<void> {
   const { default: mermaid } = await import("mermaid");
 
@@ -35,7 +37,11 @@ async function initMermaidRenderer(): Promise<void> {
       const old = document.getElementById("mermaid-diagram");
       if (old) old.remove();
       const { svg } = await mermaid.render("mermaid-diagram", syntax);
-      output.innerHTML = svg;
+      output.innerHTML = DOMPurify.sanitize(svg, {
+        ADD_TAGS: ["foreignObject"], // the labels
+        ADD_ATTR: ["dominant-baseline"],
+        HTML_INTEGRATION_POINTS: { foreignobject: true },
+      });
     } catch (error: unknown) {
       errorBar.textContent = (error as Error).message;
       errorBar.style.display = "block";

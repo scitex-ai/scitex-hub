@@ -3,6 +3,7 @@
  * Provides user search and autocomplete for adding collaborators
  * @module projects/settings_collaborators
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 interface UserSearchResult {
   username: string;
@@ -162,16 +163,16 @@ class CollaboratorAutocomplete {
   private createUserItem(user: UserSearchResult): string {
     const initial = user.username.charAt(0).toUpperCase();
     const emailHtml = user.email
-      ? `<div style="font-size: 11px; color: var(--color-fg-muted);">${this.escapeHtml(user.email)}</div>`
+      ? `<div style="font-size: 11px; color: var(--color-fg-muted);">${escapeHtml(user.email)}</div>`
       : "";
 
     return `
-            <div class="autocomplete-item" data-username="${this.escapeHtml(user.username)}" style="padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--color-border-muted); display: flex; align-items: center; gap: 8px;">
+            <div class="autocomplete-item" data-username="${escapeHtml(user.username)}" style="padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--color-border-muted); display: flex; align-items: center; gap: 8px;">
                 <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--scitex-color-04); color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600;">
-                    ${initial}
+                    ${escapeHtml(initial)}
                 </div>
                 <div>
-                    <div style="font-weight: 500;">${this.escapeHtml(user.username)}</div>
+                    <div style="font-weight: 500;">${escapeHtml(user.username)}</div>
                     ${emailHtml}
                 </div>
             </div>
@@ -209,16 +210,6 @@ class CollaboratorAutocomplete {
     }
   }
 
-  private escapeHtml(text: string): string {
-    const map: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    };
-    return text.replace(/[&<>"']/g, (m) => map[m]);
-  }
 }
 
 // Initialize on page load

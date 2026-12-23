@@ -3,6 +3,7 @@
  * Handles CSV/TSV file display and editing using DataTableManager
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { fileUrl } from "./file-url.js";
 import { DataTableManager } from "@/components/data-table/index.js";
 import { LatexExporter } from "./LatexExporter.js";
@@ -121,7 +122,7 @@ export class CsvViewer {
         <div class="media-viewer-error">
           <i class="fas fa-exclamation-triangle"></i>
           <p>Failed to load CSV</p>
-          <small>${filePath}</small>
+          <small>${escapeHtml(filePath)}</small>
         </div>
       `;
     }
@@ -161,7 +162,7 @@ export class CsvViewer {
     toggleRawBtn?.addEventListener("click", () => {
       showingRaw = !showingRaw;
       if (showingRaw) {
-        container.innerHTML = `<pre class="csv-raw-content">${this.escapeHtml(content)}</pre>`;
+        container.innerHTML = `<pre class="csv-raw-content">${escapeHtml(content)}</pre>`;
         toggleRawBtn.innerHTML = '<i class="fas fa-table"></i> Table';
       } else {
         if (this.dataTableManager) {
@@ -238,15 +239,6 @@ export class CsvViewer {
       if (key === name) return value;
     }
     return "";
-  }
-
-  /**
-   * Escape HTML special characters
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   /**

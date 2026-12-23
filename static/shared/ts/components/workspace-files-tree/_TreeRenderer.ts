@@ -184,7 +184,7 @@ export class TreeRenderer {
     // Children container
     if (hasChildren) {
       const childrenStyle = isExpanded ? "" : "display: none;";
-      html += `<div id="${itemId}" class="wft-children${isExpanded ? " expanded" : ""}" style="${childrenStyle}">`;
+      html += `<div id="${this.escapeAttr(itemId)}" class="wft-children${isExpanded ? " expanded" : ""}" style="${childrenStyle}">`;
       html += this.renderItems(item.children!, level + 1);
       html += `</div>`;
     }

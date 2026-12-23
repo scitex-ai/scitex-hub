@@ -16,6 +16,7 @@ Usage in Python:
 """
 
 from django import template
+from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -73,7 +74,7 @@ def _resolve_icon_html(mod, context: str, icon_fa: str) -> str:
     if mod:
         if mod.icon_fa:
             extra = " nav-icon-fa" if context == "nav" else ""
-            return f'<i class="{mod.icon_fa}{extra}"></i>'
+            return f'<i class="{escape(mod.icon_fa)}{extra}"></i>'
         if context == "nav" and mod.icon_svg_nav:
             return mod.icon_svg_nav
         if mod.icon_svg_tab:
@@ -81,7 +82,7 @@ def _resolve_icon_html(mod, context: str, icon_fa: str) -> str:
 
     if icon_fa:
         extra = " nav-icon-fa" if context == "nav" else ""
-        return f'<i class="{icon_fa}{extra}"></i>'
+        return f'<i class="{escape(icon_fa)}{extra}"></i>'
 
     return '<i class="fas fa-puzzle-piece"></i>'
 

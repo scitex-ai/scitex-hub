@@ -193,7 +193,12 @@ export function renderMarkdown(markdown: string, projectId: string): string {
 function renderInline(raw: string, projectId: string): string {
   // Escape the whole line first; markdown syntax survives escaping, so the
   // tags added below are the ONLY tags in the output.
-  let text = escapeHtml(raw);
+  let text = escapeHtml(raw.replace(/\0/g, ""));
+
+  // A finished tag leaves the line until the end, so the syntax read after it
+  // never works inside its attributes.
+  const tags: string[] = [];
+  const tag = (html: string): string => `\0${tags.push(html) - 1}\0`;
 
   // Images: ![alt](src) — may render as audio/video player
   text = text.replace(
@@ -203,12 +208,12 @@ function renderInline(raw: string, projectId: string): string {
       if (!isSafeUrl(decoded, true)) return match;
       const resolvedSrc = escapeHtml(resolveFileUrl(decoded, projectId));
       if (isAudioUrl(decoded)) {
-        return `<div class="md-player"><audio controls preload="metadata"><source src="${resolvedSrc}"></audio><span class="md-player-label">${alt || src}</span></div>`;
+        return tag(`<div class="md-player"><audio controls preload="metadata"><source src="${resolvedSrc}"></audio><span class="md-player-label">${alt || src}</span></div>`);
       }
       if (isVideoUrl(decoded)) {
-        return `<div class="md-player"><video controls preload="metadata" style="max-width:100%"><source src="${resolvedSrc}"></video></div>`;
+        return tag(`<div class="md-player"><video controls preload="metadata" style="max-width:100%"><source src="${resolvedSrc}"></video></div>`);
       }
-      return `<img class="md-image" src="${resolvedSrc}" alt="${alt}" loading="lazy">`;
+      return tag(`<img class="md-image" src="${resolvedSrc}" alt="${alt}" loading="lazy">`);
     },
   );
 
@@ -221,13 +226,13 @@ function renderInline(raw: string, projectId: string): string {
       // Media links rendered as players
       if (isAudioUrl(decoded)) {
         const resolvedHref = escapeHtml(resolveFileUrl(decoded, projectId));
-        return `<div class="md-player"><audio controls preload="metadata"><source src="${resolvedHref}"></audio><span class="md-player-label">${label}</span></div>`;
+        return `${tag(`<div class="md-player"><audio controls preload="metadata"><source src="${resolvedHref}"></audio><span class="md-player-label">`)}${label}</span></div>`;
       }
       if (isVideoUrl(decoded)) {
         const resolvedHref = escapeHtml(resolveFileUrl(decoded, projectId));
-        return `<div class="md-player"><video controls preload="metadata" style="max-width:100%"><source src="${resolvedHref}"></video></div>`;
+        return tag(`<div class="md-player"><video controls preload="metadata" style="max-width:100%"><source src="${resolvedHref}"></video></div>`);
       }
-      return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      return `${tag(`<a href="${href}" target="_blank" rel="noopener noreferrer">`)}${label}</a>`;
     },
   );
 
@@ -245,7 +250,7 @@ function renderInline(raw: string, projectId: string): string {
   // Strikethrough: ~~text~~
   text = text.replace(/~~(.+?)~~/g, "<del>$1</del>");
 
-  return text;
+  return text.replace(/\0(\d+)\0/g, (_, index: string) => tags[Number(index)]);
 }
 
 /** Render a fenced code block. */

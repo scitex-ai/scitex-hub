@@ -4,6 +4,7 @@
  * Extracted from scitex-search.ts for maintainability.
  * Handles abstract toggle, save, export, and PDF download buttons.
  */
+import { safeLinkUrl } from "@/utils/safe-url";
 import { toggleSelectAll } from "./result-card";
 import { getSelectedPapers, exportPapers } from "./results-toolbar";
 /**
@@ -74,7 +75,7 @@ export function setupToolbarHandlers() {
           return;
       }
       papers.forEach((paper, i) => {
-        if (paper.url && paper.url !== "#") {
+        if (safeLinkUrl(paper.url) && paper.url !== "#") {
           setTimeout(() => window.open(paper.url, "_blank"), i * 100);
         }
       });
@@ -204,7 +205,7 @@ function setupActionBarHandlers() {
           return;
       }
       papers.forEach((paper, i) => {
-        if (paper.url && paper.url !== "#") {
+        if (safeLinkUrl(paper.url) && paper.url !== "#") {
           setTimeout(() => window.open(paper.url, "_blank"), i * 100);
         }
       });

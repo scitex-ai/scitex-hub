@@ -3,6 +3,7 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { clearWaiting, showWaiting } from "./waiting-note";
 import {
   appendSubSteps,
@@ -312,8 +313,8 @@ export async function processStream(
             const fname = parts.pop() || op.path;
             const dir = parts.length > 0 ? parts.join("/") + "/" : "";
             badge.innerHTML = dir
-              ? `<i class="fas ${icon}"></i> <span class="stx-shell-ai-file-op-dir">${dir}</span>${fname}`
-              : `<i class="fas ${icon}"></i> ${fname}`;
+              ? `<i class="fas ${icon}"></i> <span class="stx-shell-ai-file-op-dir">${escapeHtml(dir)}</span>${escapeHtml(fname)}`
+              : `<i class="fas ${icon}"></i> ${escapeHtml(fname)}`;
             msgEl.appendChild(badge);
           }
           if (ctx.scrollIfNeeded) ctx.scrollIfNeeded();
