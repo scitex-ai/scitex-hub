@@ -117,7 +117,8 @@ def _step_events(
     end = {"type": "tool_end", "name": label, "status": status, "duration_ms": elapsed}
     # A step still running: the pane shows this sentence, in the user's
     # language, in place of its status (step_runner.still_running).
-    if status == "running" and isinstance(result.data.get("note"), str):
+    # So does a call that did not run because the model was cut off in it.
+    if status in ("running", "refused") and isinstance(result.data.get("note"), str):
         end["note"] = result.data["note"]
     title = step_title(result.data)
     if title:

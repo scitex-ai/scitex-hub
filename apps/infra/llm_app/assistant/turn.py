@@ -9,6 +9,8 @@ Events are the chat stream's own (``chunk``, ``tool_start``, ``tool_end``,
   (context_usage.py);
 * ``replace`` - the text that stands in place of every ``chunk`` before it: a
   streamed reply whose values were read nowhere is taken back;
+* ``cut_off`` - the answer ended at the model's output limit: the pane's own
+  sentence, and the words of its Continue button (reply_end.py);
 * ``confirm`` - a destructive action the model asked for, NOT run: the pane
   shows a Confirm button that sends the next message with its ``token``.
 
@@ -53,6 +55,14 @@ from .errors import error_event
 from .finish_gate import FINISH_GATE, FinishGate
 from .number_check import INVENTED_DATA, NumberSources
 from .reply_check import NO_TOOL_CLAIM, invented_data_line, without_step_lines
+from .reply_end import (
+    CUT_OFF,
+    cut_off_event,
+    incomplete_call,
+    nothing_to_read,
+    whole_arguments,
+    without_cut_arguments,
+)
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
 from .skill_budget import is_read, read_cap, read_limit_result
 from .step_events import (  # noqa: F401  (re-exported)
@@ -106,14 +116,10 @@ def _limit(name: str, default: int) -> int:
     return value if value > 0 else default
 
 
-def _arguments(call: dict) -> object:
-    raw = (call.get("function") or {}).get("arguments") or "{}"
-    if isinstance(raw, dict):
-        return raw
-    try:
-        return json.loads(raw)
-    except ValueError:
-        return None
+def _arguments(call: dict, *, cut: bool = False) -> dict | None:
+    """The call's arguments; None when they are no whole object (reply_end.py)."""
+    raw = (call.get("function") or {}).get("arguments")
+    return whole_arguments(raw, cut=cut)
 
 
 #: How often a running step is looked at for what it does now.
@@ -206,22 +212,28 @@ async def assistant_events(
     """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
-        streamed = ""
+        streamed, cut = "", None
         async with aclosing(_streamed(entry, messages, language, meter)) as events:
             async for event in events:
                 if event["type"] == "chunk":
                     streamed += event["text"]
+                elif event["type"] == CUT_OFF:
+                    cut = cut_off_event(language, visible=event["visible"])
+                    continue  # said last, unless the reply is taken back
                 elif event["type"] == "done" and NumberSources(messages).invented(
                     streamed
                 ):
                     # Already on the screen, and no tool could read anything: the
                     # reply is replaced at once, the model is not asked again.
+                    cut = None
                     if ctx is not None:
                         await _check(
                             ctx, entry, INVENTED_DATA, "replaced", [INVENTED_DATA]
                         )
                     text = invented_data_line(language, can_read=False)
                     yield {"type": "replace", "text": text}
+                if event["type"] == "done" and cut is not None:
+                    yield cut
                 yield event
         return
     by_name = {action.name: action for action in actions}
@@ -282,6 +294,7 @@ async def assistant_events(
         # Rounds are bounded too: unknown or unconfirmed calls run no step;
         # skill reads get rounds of their own (skill_budget.py).
         max_rounds = max_steps + read_limit
+        cut_in_a_call = False  # the model may write a cut-off call once more
         while (
             steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
         ):
@@ -295,8 +308,14 @@ async def assistant_events(
                     else:
                         yield event
             calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
+            cut = message.get("cut_off")
             if not calls:
                 text = message.get("content") or ""
+                if cut and not text.strip():
+                    # Only thinking: the same limit would end it again.
+                    for event in nothing_to_read(gate.changed, notes, language):
+                        yield event
+                    return
                 unmet = gate.unmet(text)
                 if unmet and gate.may_refuse(unmet):
                     # Not shown: the same model is asked once more (finish_gate).
@@ -305,24 +324,30 @@ async def assistant_events(
                     continue
                 shown = await _shown(gate, text, unmet, ctx, entry, language)
                 yield {"type": "chunk", "text": user_notes.followed_by(shown, notes)}
+                if cut and not _taken_back(unmet):
+                    yield cut_off_event(language, visible=True)
                 yield {"type": "done"}
                 return
             conversation.append(
                 {
                     "role": "assistant",
                     "content": message.get("content"),
-                    "tool_calls": calls,
+                    "tool_calls": without_cut_arguments(calls, cut=bool(cut)),
                 }
             )
             for call in calls:
                 name = (call.get("function") or {}).get("name")
                 action = by_name.get(name)
                 label = shown_title(action, language) if action else str(name)[:64]
-                arguments = _arguments(call)
+                arguments = _arguments(call, cut=bool(cut))
                 yield _start_event(label, action)
                 if action is None:
                     result = ActionResult({"ok": False, "error": "Unknown action."})
                     status, elapsed = "failed", 0
+                elif arguments is None:
+                    # Never run, and never put before the user to confirm.
+                    result = incomplete_call(bool(cut), language)
+                    status, elapsed = "refused" if cut else "failed", 0
                 elif is_read(action) and reads >= read_limit:
                     # Skill reads have their own cap (skill_budget.py).
                     result, status, elapsed = (
@@ -397,6 +422,12 @@ async def assistant_events(
                 )
             if asked:
                 break
+            if cut and cut["tool_call"]:
+                if cut_in_a_call:
+                    for event in nothing_to_read(gate.changed, notes, language):
+                        yield event
+                    return
+                cut_in_a_call = True
             if not noted:
                 conversation.append(
                     {"role": "system", "content": results_note(language)}
@@ -419,14 +450,25 @@ async def assistant_events(
                     message = event[1]
                 else:
                     yield event
-        text = message.get("content") or ""
+        text, cut = message.get("content") or "", message.get("cut_off")
+        if cut and not text.strip():
+            for event in nothing_to_read(gate.changed, notes, language):
+                yield event
+            return
         # No tools are left to fix an unmet check: it is said (finish_gate).
         unmet = [] if asked else gate.unmet(text)
         shown = await _shown(gate, text, unmet, ctx, entry, language)
         yield {"type": "chunk", "text": user_notes.followed_by(shown, notes)}
+        if cut and not _taken_back(unmet):
+            yield cut_off_event(language, visible=True)
         yield {"type": "done"}
     except transport.TransportError as exc:
         yield error_event(exc, language)
+
+
+def _taken_back(unmet: list) -> bool:
+    """Whether another text stands in place of the reply (:func:`_shown`)."""
+    return NO_TOOL_CLAIM in unmet or INVENTED_DATA in unmet
 
 
 async def _shown(gate, text: str, unmet: list, ctx, entry, language) -> str:

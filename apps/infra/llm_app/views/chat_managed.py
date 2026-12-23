@@ -303,7 +303,7 @@ async def _prefixed(event: dict, events):
 async def _managed_answer(request, data: dict, entry) -> JsonResponse:
     """The non-streamed managed turn: the text, the actions run, pages opened."""
     chunks, tools_used, opened, steps, confirmations = [], [], [], [], []
-    unavailable = None
+    unavailable = cut_off = None
     async for event in await _managed_turn(request, data, entry):
         if event["type"] == "error":
             body = {k: v for k, v in event.items() if k != "type"}
@@ -323,6 +323,8 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             opened.append({"url": event["url"], "label": event["label"]})
         elif event["type"] == "unavailable":
             unavailable = {k: v for k, v in event.items() if k != "type"}
+        elif event["type"] == "cut_off":
+            cut_off = {k: v for k, v in event.items() if k != "type"}
     return JsonResponse(
         {
             "success": True,
@@ -332,6 +334,7 @@ async def _managed_answer(request, data: dict, entry) -> JsonResponse:
             "confirmations": confirmations,
             "opened": opened,
             "unavailable": unavailable,
+            "cut_off": cut_off,
         }
     )
 
