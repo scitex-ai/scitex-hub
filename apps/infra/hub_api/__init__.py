@@ -21,6 +21,7 @@ from . import (
     _academic_eligibility,
     _artifact_openers,
     _assistant_confirmations,
+    _assistant_settings,
     _assistant_usage,
     _capabilities,
     _changes,
@@ -67,6 +68,7 @@ OPERATIONS = (
     *_reviews.OPERATIONS,
     *_assistant_usage.OPERATIONS,
     *_assistant_confirmations.OPERATIONS,
+    *_assistant_settings.OPERATIONS,
 )
 
 PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)

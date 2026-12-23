@@ -31,9 +31,12 @@ from .api_key_scope_choices import FULL_ACCESS, scope_groups
 from .api_scopes import effective_scopes, is_v1_scope
 
 #: ``(package, resource)`` an OAuth client is never granted, even under
-#: ``*:read``: API keys (``hub:tokens``) and spend caps (``hub:spend-caps``)
-#: stay with the person's own key or browser session.
-DELEGATION_EXCLUDED_RESOURCES = frozenset({("hub", "tokens"), ("hub", "spend-caps")})
+#: ``*:read``: API keys (``hub:tokens``), spend caps (``hub:spend-caps``) and
+#: the limit on the assistant (``hub:assistant-settings``) stay with the
+#: person's own key or browser session.
+DELEGATION_EXCLUDED_RESOURCES = frozenset(
+    {("hub", "tokens"), ("hub", "spend-caps"), ("hub", "assistant-settings")}
+)
 
 
 def _delegable(scope: str) -> bool:

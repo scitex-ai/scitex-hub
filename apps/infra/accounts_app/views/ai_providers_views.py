@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.integrations_app.models import IntegrationConnection
-from apps.infra.llm_app.assistant.chat_only import chat_only
+from apps.infra.llm_app.assistant.chat_only import chat_only, set_chat_only
 from apps.infra.llm_app.models import LLMConnection
 from apps.infra.llm_app.utils import ALL_LLM_SERVICE_IDS, LLM_PROVIDERS
 
@@ -104,12 +104,8 @@ def _handle_delete(request):
 
 def _handle_chat_only(request):
     """Save the opt-in "chat only" switch of the Hub assistant."""
-    from apps.infra.accounts_app.models import UserProfile
-
     on = request.POST.get("chat_only") == "on"
-    UserProfile.objects.update_or_create(
-        user=request.user, defaults={"assistant_chat_only": on}
-    )
+    set_chat_only(request.user, on)
     if on:
         messages.success(request, _("The AI assistant now only chats."))
     else:
