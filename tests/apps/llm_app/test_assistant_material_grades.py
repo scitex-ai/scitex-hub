@@ -133,7 +133,7 @@ def _extras(*clearances):
 def test_each_destination_has_its_clearance_and_a_bad_one_is_left_out(
     default_destination,
 ):
-    # Arrange: unset (internal), confidential, and a grade that does not exist.
+    # Arrange: unset (public), confidential, and a grade that does not exist.
     default_destination("http://127.0.0.1:9/v1")
     extras = _extras(None, "confidential", "top-secret")
 
@@ -144,7 +144,7 @@ def test_each_destination_has_its_clearance_and_a_bad_one_is_left_out(
     # Assert
     assert [(e.label, e.clearance) for e in listed] == [
         ("Default · default-model", "internal"),
-        ("E0", "internal"),
+        ("E0", "public"),
         ("E1", "confidential"),
     ]
 
@@ -172,3 +172,34 @@ def test_an_invalid_default_clearance_is_the_strictest(default_destination):
 
     # Assert
     assert entry.clearance == "public"
+
+
+@pytest.mark.guards(defect="an AI nobody graded could be given internal material")
+def test_a_default_destination_without_a_clearance_gets_public_material_only(
+    default_destination,
+):
+    # Arrange
+    default_destination("http://127.0.0.1:9/v1")
+
+    # Act
+    with override_settings(SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE=""):
+        (entry,) = destinations.catalog()
+
+    # Assert
+    assert entry.clearance == "public"
+
+
+def test_a_destination_without_a_clearance_is_logged_once(default_destination, caplog):
+    # Arrange
+    default_destination("http://127.0.0.1:9/v1")
+    destinations._WARNED_NO_CLEARANCE.clear()
+
+    # Act
+    with override_settings(SCITEX_HUB_ASSISTANT_DESTINATIONS=_extras(None)):
+        destinations.catalog()
+        destinations.catalog()
+
+    # Assert
+    said = [r for r in caplog.records if "names no clearance" in r.getMessage()]
+    assert ["E0" in r.getMessage() for r in said] == [True]
+

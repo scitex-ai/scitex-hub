@@ -20,7 +20,7 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 | `SCITEX_HUB_ASSISTANT_DEFAULT_LABEL` | Its name in the pane; empty = `provider · model`. |
 | `SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS` | `true` when that endpoint accepts OpenAI-style tool calls. |
 | `SCITEX_HUB_ASSISTANT_DESTINATIONS` | More destinations, a JSON list (below). |
-| `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` | The highest material grade the default destination may receive (default `internal`; section 3b). |
+| `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` | The highest material grade the default destination may receive (empty: public material only; section 3b). |
 
 ```json
 [
@@ -337,9 +337,11 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   (not YAML, an unknown grade, a path outside the project) makes every file
   of the project `confidential` until it is fixed.
 * **Clearance.** Each destination may receive up to its `clearance`: an entry
-  field in `SCITEX_HUB_ASSISTANT_DESTINATIONS`, default `internal`, so nothing
-  changes until a file is graded `confidential`. The default destination's is
-  `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` (`public` if the value is invalid).
+  field in `SCITEX_HUB_ASSISTANT_DESTINATIONS`. The default destination's is
+  `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE`. One that names none (or, for the
+  default destination, an invalid one) gets public material only, and the log
+  says so once. A file without a mark is `internal`, so forgetting either lets
+  nothing out.
   Give an endpoint inside the deployment `confidential`; give a public API
   `public` when only public material may leave. The pane shows it after the
   name: `Qwen · TSUBAME [confidential]`.
