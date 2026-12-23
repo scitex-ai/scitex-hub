@@ -263,7 +263,7 @@ def _add_file_browser_context(request, project, context):
         project_path = manager.get_project_root_path(project)
 
         files, dirs = get_directory_contents(project_path)
-        _, readme_html = get_readme_content(project_path)
+        _, readme_html = get_readme_content(project_path, project, request.user)
         current_branch = project.current_branch or "develop"
         branches, current_branch = get_branches(project_path, current_branch)
 

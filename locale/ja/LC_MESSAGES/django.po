@@ -14103,3 +14103,30 @@ msgstr "通知を受ける端末"
 msgctxt "API resource"
 msgid "assistant settings"
 msgstr "AI の設定"
+
+#: apps/infra/project_app/services/file_findings.py
+msgid "A virus scan found something in this file. Only the members of the project can open it."
+msgstr "ウイルス検査で、このファイルから検出がありました。開けるのはプロジェクトのメンバーだけです。"
+
+#: templates/global_base_partials/file_findings.html
+msgid "The virus scan found something. Other people cannot open:"
+msgstr "ウイルス検査で検出がありました。次のファイルは、ほかの人には開けません。"
+
+#: apps/infra/project_app/services/file_finding_mail.py
+msgid "SciTeX: the virus scan found something in your project"
+msgstr "SciTeX: プロジェクトのウイルス検査で検出がありました"
+
+#, python-format
+msgid "Our virus scan found something in these files of your project %(project)s:"
+msgstr "プロジェクト %(project)s の次のファイルから、ウイルス検査で検出がありました。"
+
+msgid "Other people cannot open these files on SciTeX now. You and the other members of the project still can."
+msgstr "これらのファイルは、いま SciTeX 上でほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
+
+#, python-format
+msgid "What to do: delete each file, or replace it with a clean one, which others can open after the next scan. If you use Git, commit and push that too. If you think the scan is wrong, write to %(contact)s."
+msgstr "各ファイルを削除するか、問題のないファイルに置き換えてください。置き換えたファイルは、次の検査のあとでほかの人も開けるようになります。Git をお使いの場合は、その変更のコミットとプッシュもお願いします。検出が誤りだと思われるときは、%(contact)s までご連絡ください。"
+
+#, python-format
+msgid "Your project: %(url)s"
+msgstr "プロジェクト: %(url)s"

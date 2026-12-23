@@ -30,6 +30,7 @@ from ._common import (
     CopyRefused,
     _contained,
     _source_root,
+    check_findings,
     scan,
 )
 
@@ -247,6 +248,7 @@ def run_copy(copy_id: int) -> ProjectCopy:
         source = record.source
         if source is None or record.target_owner is None:
             raise CopyRefused("The source project or the target account is gone.")
+        check_findings(source, record.target_owner)
         source_root = _source_root(source)
         branch, commit = _source_head(source_root)
         record.source_head = commit

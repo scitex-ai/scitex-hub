@@ -9,6 +9,10 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.file_findings import (
+    KEPT_MESSAGE,
+    finding_in,
+)
 from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
     is_hidden_repository_path,
@@ -125,6 +129,11 @@ def api_get_file_content(request, file_path):
         if not file_full_path.is_file():
             return JsonResponse({"error": "Not a file"}, status=400)
 
+        # A file the virus scan found something in is for the members only.
+        finding = finding_in(project, file_full_path)
+        if finding is not None and not member:
+            return JsonResponse({"error": str(KEPT_MESSAGE)}, status=403)
+
         # Raw mode: return the file directly (for images, PDFs, etc.)
         if raw:
             return _serve_raw_file(file_full_path, file_path, download)
@@ -141,6 +150,7 @@ def api_get_file_content(request, file_path):
                 "path": file_path,
                 "language": _detect_language(file_path, content),
                 "project_type": project.project_type,
+                "finding": finding.name if finding else None,
             }
         )
 

@@ -9,6 +9,7 @@ Utilities for fetching repository file information and README content.
 import logging
 import subprocess
 
+from ...services.file_findings import may_give
 from ...services.filesystem.permissions import VCS_METADATA_COMPONENTS
 
 logger = logging.getLogger(__name__)
@@ -202,12 +203,14 @@ def get_directory_contents(project_path, skip_git=False):
     return files, dirs
 
 
-def get_readme_content(project_path):
+def get_readme_content(project_path, project, user):
     """
     Get README.md content converted to HTML if exists.
 
     Args:
-        project_path: Root path of the project
+        project_path: The directory to look in
+        project: The project it belongs to
+        user: Who reads it (a file with a virus finding is for members only)
 
     Returns:
         tuple: (readme_content, readme_html)
@@ -220,7 +223,7 @@ def get_readme_content(project_path):
 
     try:
         readme_path = project_path / "README.md"
-        if readme_path.exists():
+        if readme_path.exists() and may_give(user, project, readme_path):
             readme_content = readme_path.read_text(encoding="utf-8")
             from apps.user_content import render_user_markdown
 
