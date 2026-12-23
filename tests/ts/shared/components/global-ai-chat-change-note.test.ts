@@ -4,11 +4,12 @@
  * the line again) neither repeats it nor counts as a change.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changeNote, isWithheld } from "@/components/_global-ai-chat/change-note";
 import { collectHistory } from "@/components/_global-ai-chat/embed-conversation";
 import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
+import { THREE, forgetPageLevels, statePageLevels } from "../grade-levels-page";
 
 function answered(box: HTMLElement, destination: string, project: string): void {
   for (const [cls, text] of [["user", "q"], ["assistant", "a"]]) {
@@ -20,7 +21,10 @@ function answered(box: HTMLElement, destination: string, project: string): void 
   }
 }
 
+beforeEach(() => statePageLevels(THREE, "internal"));
+
 afterEach(() => {
+  forgetPageLevels();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
   localStorage.clear();

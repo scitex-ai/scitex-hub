@@ -3,7 +3,7 @@
  * folder through hub.files.grade, and a read-only tree never offers it.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   callGrade,
@@ -18,8 +18,12 @@ import {
   ContextMenuHandler,
   addClasses,
 } from "@/components/workspace-files-tree/_handlers/ContextMenuHandler";
+import { THREE, forgetPageLevels, statePageLevels } from "../../grade-levels-page";
+
+beforeEach(() => statePageLevels(THREE, "internal"));
 
 afterEach(() => {
+  forgetPageLevels();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -86,6 +90,22 @@ describe("file grade menu", () => {
     ]).toEqual(["", "", true]);
   });
 
+  it("keeps the words of a badge", () => {
+    const titles = [
+      gradeBadge("public", false),
+      gradeBadge("public", true),
+      gradeBadge("confidential", false),
+      gradeBadge("confidential", true),
+    ].map((html) => /title="([^"]*)"/.exec(html)?.[1]);
+
+    expect(titles).toEqual([
+      "Public: any AI may receive it",
+      "Public: everything inside is public",
+      "Confidential: only an AI cleared for confidential material receives it",
+      "Holds confidential material",
+    ]);
+  });
+
   it("opens the right-click menu of a folder with its grade items", () => {
     // The screenshot check found the whole menu failing to open
     // (classList.add with two class names); build it in the page here.
@@ -101,6 +121,26 @@ describe("file grade menu", () => {
     ].map((el) => el.classList.contains(`context-grade-${el.textContent?.trim().toLowerCase()}`));
 
     expect(grades).toEqual([true, true, true]);
+  });
+
+  it("shows a host's level name as text, never as HTML", () => {
+    statePageLevels(
+      THREE.map((level) => ({ ...level, name: "<img src=x>" })),
+      "internal",
+    );
+    const handler = new ContextMenuHandler(
+      () => {},
+      () => false,
+      () => true,
+    );
+
+    handler.show(10, 10, "sources", true);
+    const menu = document.querySelector(".wft-context-menu");
+
+    expect([menu?.querySelector("img"), menu?.textContent?.includes("<img src=x>")]).toEqual([
+      null,
+      true,
+    ]);
   });
 
   it("adds every space-separated class name of an item", () => {

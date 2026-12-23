@@ -57,7 +57,8 @@ _GRADES_BROKEN = ApiError(
     "hub.grades_file_invalid", 409, "The project's grades file does not validate"
 )
 
-OPERATIONS = (
+#: All but ``grade``, which names the host's levels (:func:`operations`).
+_OPERATIONS = (
     ApiOperation(
         "hub",
         "files",
@@ -65,7 +66,7 @@ OPERATIONS = (
         f"{_H}:list_files",
         summary="Entries of a project directory, sorted by path",
         params=(
-            ApiField("prefix", "string", False, "Directory to list; default the root"),
+            ApiField("prefix", "string", False, "Directory to list, or one file; default the root"),
             ApiField("recursive", "boolean", False, "Include subdirectories' entries"),
         ),
         project_scoped=True,
@@ -142,7 +143,22 @@ OPERATIONS = (
         project_scoped=True,
         errors=(_INVALID_PATH, _EXISTS),
     ),
-    ApiOperation(
+)
+
+
+def grade_choices() -> tuple[tuple[str, str], ...]:
+    """``(id, what the API says of it)`` of each level of this host, lowest first.
+
+    The host's own name follows an id it differs from, so that an AI told
+    "staff only" finds the level.
+    """
+    named = [(level.id, level.name("en")) for level in grades.levels()]
+    return tuple((i, i if name == i else f"{i} ({name})") for i, name in named)
+
+
+def _grade_operation() -> ApiOperation:
+    ids, texts = zip(*grade_choices())
+    return ApiOperation(
         "hub",
         "files",
         "grade",
@@ -150,21 +166,25 @@ OPERATIONS = (
         item=True,
         summary=(
             "Set a file's or folder's material grade (which AI may receive it): "
-            "public < internal < confidential"
+            + " < ".join(ids)
         ),
         params=(
             ApiField(
                 "grade",
                 "string",
                 True,
-                "public, internal or confidential",
-                enum=grades.GRADES,
+                f"{', '.join(texts[:-1])} or {texts[-1]}",
+                enum=ids,
             ),
         ),
         project_scoped=True,
         errors=(_GRADES_BROKEN,),
-    ),
-)
+    )
+
+
+def operations() -> tuple[ApiOperation, ...]:
+    """The file operations, with the levels in force now."""
+    return (*_OPERATIONS, _grade_operation())
 
 
 # --------------------------------------------------------------------------
@@ -282,13 +302,18 @@ def _entries(call, directory: Path, recursive: bool):
 
 def list_files(call) -> ApiPage:
     prefix = call.params.get("prefix")
-    directory = resolve(call, prefix, param="prefix") if prefix else _root(call)
-    if not directory.is_dir():
+    place = resolve(call, prefix, param="prefix") if prefix else _root(call)
+    if place.is_dir():
+        paths = sorted(
+            _entries(call, place, bool(call.params.get("recursive"))),
+            key=lambda p: p.relative_to(_root(call)).as_posix(),
+        )
+    elif place.is_file():
+        # As ``ls`` does. A 404 made the AI say that a file in the tree does not
+        # exist, when it looked for the file to delete (dev, 2026-12-23).
+        paths = [place]
+    else:
         raise not_found()
-    paths = sorted(
-        _entries(call, directory, bool(call.params.get("recursive"))),
-        key=lambda p: p.relative_to(_root(call)).as_posix(),
-    )
     page = paths[call.offset : call.offset + call.limit]
     rows = []
     for path in page:

@@ -4,6 +4,7 @@
 {% block content %}
 {% passkeys_here as passkeys_offered %}
 <h1>{% trans "Two-factor sign-in" %}</h1>
+<p>{% blocktrans trimmed with name=form.user.get_username %}You are signing in as <strong>{{ name }}</strong>.{% endblocktrans %}</p>
 {# allowCredentials lists this account's own passkeys; empty means it has none. #}
 {% if passkeys_offered and js_data.request_options.publicKey.allowCredentials %}
 <form method="post" action="{% url 'mfa_authenticate' %}" data-passkey-form="get" data-passkey-options="passkey-options">
@@ -19,7 +20,9 @@
 {% csrf_token %}
 {% if form.errors %}<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}</div>{% endif %}
 <label for="id_code">{% trans "Code from your authenticator app, or a recovery code" %}</label>
-<input id="id_code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+<input id="id_code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="which-entry" required>
+<p id="which-entry"><small>{% authenticator_entry form.user as entry %}{% blocktrans trimmed %}In the app, use the entry “{{ entry }}”.{% endblocktrans %}
+{% if form.user.is_superuser %}{% trans "The keeper's entry is another one; it is asked for later, when you approve." %}{% endif %}</small></p>
 <button type="submit">{% trans "Sign In" %}</button>
 </form>
 <form method="post" action="{% url 'account_logout' %}">

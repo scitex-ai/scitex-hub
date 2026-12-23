@@ -73,10 +73,12 @@ NO_CHANGE_MADE = "no_change_made"
 EMPTY_REPLY = "empty_reply"
 
 #: A step as the pane shows it ("記事を直す · done 4.4 s", tool-tags.ts). Only the
-#: pane writes one; in a reply it is copied from the history.
+#: pane writes one; in a reply it is copied from the history. The words are those
+#: of ``project_app.templatetags.page_words.STEP_ENDS``, in English and Japanese.
 _STEP_LINE = re.compile(
     r"^.*·[ \t]*(?:done|failed|timed out|not run \(limit\)|skipped|running"
-    r"|waiting for your confirmation)(?:[ \t]+\d+(?:\.\d+)?[ \t]*s\b.*|[ \t]*)$",
+    r"|waiting for your confirmation"
+    r"|完了|失敗|時間切れ|未実行（上限）|省略|実行中|確認待ち)(?:[ \t]+\d+(?:\.\d+)?[ \t]*s\b.*|[ \t]*)$",
     re.MULTILINE,
 )
 #: "I edited it" in Japanese (dev, 2026-12-23: 「短くして直しました（新しい版は

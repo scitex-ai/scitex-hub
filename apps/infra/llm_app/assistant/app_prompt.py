@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from apps.infra.project_app.services.grades import lowest
+
 logger = logging.getLogger(__name__)
 
 
@@ -43,7 +45,8 @@ class AppPromptRequest:
 
     ``project_root`` is the selected project's directory when the asking user
     owns it, else ``None``. ``context`` is the page context the browser sent.
-    ``clearance`` is the highest material grade the AI may receive.
+    ``clearance`` is the highest material grade the AI may receive (the lowest
+    unless said).
     """
 
     user: Any
@@ -52,7 +55,7 @@ class AppPromptRequest:
     language: str | None
     can_act: bool
     context: dict = field(default_factory=dict)
-    clearance: str = "public"
+    clearance: str = field(default_factory=lowest)
 
 
 def page_path(context: dict) -> str:
@@ -133,7 +136,7 @@ def app_prompt(
     can_act: bool = True,
     resolve_root: Callable[[dict, Any], Path | None] | None = None,
     skill_namespaces: list[str] | None = None,
-    clearance: str = "public",
+    clearance: str | None = None,
 ) -> str:
     """The current app's own system text; ``""`` when it provides none.
 
@@ -162,7 +165,7 @@ def provider_prompt(
     language: str | None = None,
     can_act: bool = True,
     resolve_root: Callable[[dict, Any], Path | None] | None = None,
-    clearance: str = "public",
+    clearance: str | None = None,
 ) -> str:
     """The text of the app's ``assistant_prompt`` provider; ``""`` without one."""
     resolve_root = resolve_root or owned_project_root
@@ -180,7 +183,7 @@ def provider_prompt(
                 language=language,
                 can_act=can_act,
                 context=context,
-                clearance=clearance,
+                clearance=clearance or lowest(),
             )
         )
     except Exception:

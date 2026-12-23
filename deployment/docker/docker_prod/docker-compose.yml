@@ -558,6 +558,8 @@ services:
       - OPENALEX_LOCAL_DB=/data/openalex/openalex.db
       - OPENALEX_LOCAL_MODE=db
       - PYTHONUNBUFFERED=1
+      # No usage reports from onnxruntime (see the Dockerfile).
+      - ORT_DISABLE_TELEMETRY=1
       - SCITEX_DIR=/app/.scitex
       - SCITEX_HUB_BUILD_ID=b0a2a30c
       - UV_CACHE_DIR=/app/.cache/uv
@@ -626,6 +628,8 @@ services:
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_ENV=prod
       - PYTHONUNBUFFERED=1
+      # No usage reports from onnxruntime (see the Dockerfile).
+      - ORT_DISABLE_TELEMETRY=1
       - SCITEX_DIR=/app/.scitex
       - SCITEX_HUB_BUILD_ID=b0a2a30c
       - UV_CACHE_DIR=/app/.cache/uv

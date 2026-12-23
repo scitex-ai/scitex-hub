@@ -30,14 +30,14 @@ A turn goes to the entry the user chose, or to none (operator, 2026-12-22:
 entry (``assistant.serving``).
 
 ``clearance`` is the highest material grade the entry may receive
-(``project_app.services.grades``: ``public`` < ``internal`` <
-``confidential``; the default destination's comes from
-``SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE``). One that names none gets public
-material only, and is logged once (operator, 2026-12-23, uid 3730): a file
-without a mark is ``internal``, so forgetting either lets nothing out. Give an
-endpoint inside the
-deployment ``confidential``, and a public external API ``public`` when only
-public material may leave.
+(a step from 1 to 8, or the id of a level, ``project_app.services.grades``:
+``public`` < ``internal`` < ``confidential`` unless the host names its own; a
+step between two levels counts as the lower one; the default destination's
+comes from ``SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE``). One that names none
+gets the lowest level only, and is logged once (operator, 2026-12-23, uid
+3730): a file without a mark is above it, so forgetting either lets nothing
+out. Give an endpoint inside the deployment the highest level, and a public
+external API the lowest when only that may leave.
 
 ``max_tools`` and ``tool_tokens`` bound the tool definitions one request
 carries (their count, their estimated tokens); without them a known
@@ -56,11 +56,13 @@ import json
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.conf import settings
 from scitex_sdk.app import chat as sdk_chat
+
+from apps.infra.project_app.services import grades
 
 logger = logging.getLogger(__name__)
 
@@ -115,8 +117,8 @@ class AssistantDestination:
     #: once. ``fallback_after_seconds`` is the old name of the key.
     wait_through_gap_seconds: int = 0
     #: The highest material grade this destination may receive
-    #: (``project_app.services.grades``: public < internal < confidential).
-    clearance: str = "public"
+    #: (``project_app.services.grades``).
+    clearance: str = field(default_factory=grades.lowest)
     #: Characters of one tool result this destination reads (0: derived from
     #: ``context_tokens``, else SCITEX_HUB_ASSISTANT_RESULT_CHARS).
     result_chars: int = 0
@@ -251,15 +253,17 @@ def configured_default() -> AssistantDestination | None:
 
 
 def _default_clearance() -> str:
-    """SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE; ``public`` (strictest) if invalid."""
+    """SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE; the lowest (strictest) if invalid."""
     try:
         return _clearance(
             getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", None),
             "the default destination (SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE)",
         )
     except ValueError as exc:
-        logger.error("default destination: %s; treating it as 'public'", exc)
-        return "public"
+        logger.error(
+            "default destination: %s; treating it as '%s'", exc, grades.lowest()
+        )
+        return grades.lowest()
 
 
 #: Destinations already logged for naming no clearance.
@@ -267,18 +271,29 @@ _WARNED_NO_CLEARANCE: set = set()
 
 
 def _clearance(value, label: str) -> str:
-    """A destination's clearance: a grade name, the lowest when unset."""
-    from apps.infra.project_app.services.grades import GRADES
+    """The id of a destination's clearance; the lowest level when unset.
 
+    *value* is a level's id, or a step from 1 to 8 (``5`` or ``"5"``): then the
+    highest level of this host that is not above it. Every host has a level at
+    step 1 (``use_levels`` insists), so a step never opens more than it says.
+    """
     if value in (None, ""):
         if label not in _WARNED_NO_CLEARANCE:
             _WARNED_NO_CLEARANCE.add(label)
             logger.warning(
-                "assistant: %s names no clearance; it gets public material only", label
+                "assistant: %s names no clearance; it gets %s material only",
+                label,
+                grades.lowest(),
             )
-        return GRADES[0]
-    if value not in GRADES:
-        raise ValueError(f"clearance must be one of {', '.join(GRADES)}")
+        return grades.lowest()
+    if isinstance(value, str) and re.fullmatch("[1-8]", value):
+        value = int(value)
+    if type(value) is int:  # not True
+        return grades.level_at(value)
+    if value not in grades.ids():
+        raise ValueError(
+            f"clearance must be one of {', '.join(grades.ids())}, or a step from 1 to 8"
+        )
     return value
 
 

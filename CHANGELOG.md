@@ -16,9 +16,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
+- Keys (API tokens, private keys) do not get into public projects: a save, a commit
+  or making a project public is stopped and says where the key stands. In a private
+  project it is saved and the owner gets one mail.
+
+### Changed
+
+- **Self-hosted Hubs with their own plugin apps:** an installed package no longer
+  appears as an app by itself. Add its `scitex.apps` name to
+  `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
+- The page that approves the keeper's requests has the look of the account pages and
+  says which account is signed in and which code it asks for.
 
 ### Fixed
 
+- The Hub's containers switch off the usage reports that onnxruntime sends to
+  Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
+- Development containers clean up finished processes (`init: true`).
+- The AI finds a file it asks for by name: listing the path of one file returns that
+  file instead of "not found".
+- The file tree's menu and the ends of the AI's steps are in the page's language.
 - Bind the mounted Scholar library to Hub's persistent per-user directory for
   both reads and imports. Reuse the existing library service's path policy
   without initializing storage during listing; retain login gating and reject

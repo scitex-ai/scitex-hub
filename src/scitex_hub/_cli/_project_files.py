@@ -244,10 +244,13 @@ def files_copy(ref, path, to_path, dry_run, yes):
 @files.command("grade")
 @_REF
 @_PATH
-@click.argument("grade", type=click.Choice(["public", "internal", "confidential"]))
+@click.argument("grade", metavar="GRADE")
 @mutating_flags()
 def files_grade(ref, path, grade, dry_run, yes):
-    """Set which AI may receive a file or folder: public < internal < confidential.
+    """Set which AI may receive a file or folder.
+
+    GRADE is a level of that Hub: public < internal < confidential, unless the
+    Hub has its own. The Hub refuses any other and lists its levels.
 
     Written into the project's .scitex/grades.yaml; for a folder, it grades
     everything inside it.

@@ -1,4 +1,7 @@
-{% load static vite %}
+{% load static vite grade_tags page_words %}
+{# The levels of material grades: the file tree and the chat pane read them. #}
+{% grade_levels_json %}
+{% page_words_json %}
 
 <!-- Load-error fallback banner FIRST: it must be registered before any
      other bundle can fail, so a failed script/stylesheet renders an error

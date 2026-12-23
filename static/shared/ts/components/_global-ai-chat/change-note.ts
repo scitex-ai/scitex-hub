@@ -3,15 +3,8 @@
  * project changed since the last answered turn: once per actual change.
  */
 
+import { clearanceStep, materialStep } from "../../utils/grade-levels";
 import { lastScope, type HistoryTurn } from "./embed-conversation";
-
-/** Material grades, lowest to highest (project_app/services/grades.py). */
-const GRADES = ["public", "internal", "confidential"];
-
-function rankOf(grade: string | undefined): number {
-  const rank = GRADES.indexOf(grade ?? "");
-  return rank < 0 ? GRADES.length - 1 : rank;
-}
 
 /** An AI's clearance as the page states it; "" when it is not offered here. */
 export function clearanceNow(destinationId: string, doc: Document = document): string {
@@ -21,19 +14,25 @@ export function clearanceNow(destinationId: string, doc: Document = document): s
   return option?.dataset.clearance ?? "";
 }
 
-/** Whether the server leaves out some of *history* for the AI *destinationId*. */
+/**
+ * Whether the server leaves out some of *history* for the AI *destinationId*.
+ * It decides by the same rule (assistant/history_clearance.py). Where the page
+ * states no clearance for the AI (a user's own key), nothing is left out.
+ */
 export function isWithheld(
   history: HistoryTurn[],
   destinationId: string,
   doc: Document = document,
 ): boolean {
-  const own = rankOf(clearanceNow(destinationId, doc));
+  const clearance = clearanceNow(destinationId, doc);
+  if (!clearance) return false;
+  const own = clearanceStep(clearance, doc);
   return history.some(
     (turn) =>
       turn.destination_id !== destinationId &&
       Math.max(
-        rankOf(turn.clearance),
-        rankOf(clearanceNow(turn.destination_id ?? "", doc)),
+        materialStep(turn.clearance, doc),
+        materialStep(clearanceNow(turn.destination_id ?? "", doc), doc),
       ) > own,
   );
 }

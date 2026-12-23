@@ -18,7 +18,6 @@ ENTRYPOINTS = (
     REPO_ROOT / "deployment/docker/docker_dev/entrypoint.sh",
     REPO_ROOT / "deployment/docker/common/scripts/entrypoint-dev.sh",
     REPO_ROOT / "deployment/docker/common/scripts/entrypoint-prod.sh",
-    REPO_ROOT / "deployment/docker/docker_prod/entrypoint.sh",
 )
 COMPOSE_CASES = (
     ("deployment/docker/docker_dev/docker-compose.yml", "django", True),

@@ -9,6 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
+import { levelName, levelText } from "../../utils/grade-levels";
 import { DESTINATION_EVENT } from "./context-usage";
 import { renderErrorBody } from "./request-error";
 
@@ -18,10 +19,11 @@ export interface ChatDestinationRow {
   id: string;
   provider: string;
   model: string;
+  /** The provider's public address; empty for one in our own network. */
   api_base: string;
   label?: string;
   tools?: boolean;
-  /** The highest material grade it may receive (public, internal, confidential). */
+  /** The id of the highest level of material it may receive. */
   clearance?: string;
   /** The model's context window; absent when it is not known. */
   context_tokens?: number;
@@ -65,15 +67,20 @@ export function chooseDestination(
   return rows.find((row) => row.id === remembered) ?? rows[0] ?? null;
 }
 
-/** ` [confidential]`: the grade word a project's `.scitex/grades.yaml` uses. */
+/** ` [confidential]`: the name this Hub gives the level. */
 function clearanceTag(row: ChatDestinationRow): string {
-  return row.clearance ? ` [${row.clearance}]` : "";
+  return row.clearance ? ` [${levelName(row.clearance)}]` : "";
+}
+
+/** Provider, model and, for a public provider, its address (else empty). */
+function exactModel(row: ChatDestinationRow): string {
+  return [row.provider, row.model, row.api_base].filter(Boolean).join(" · ");
 }
 
 /** What the tag means, for the tooltip. */
 function clearanceNote(row: ChatDestinationRow): string {
   return row.clearance
-    ? ` · receives materials graded up to ${row.clearance}`
+    ? ` · ${levelText("clearance", row.clearance)}`
     : "";
 }
 
@@ -83,7 +90,7 @@ export function rowLabel(row: ChatDestinationRow): string {
 
 function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
   badge.textContent = `${row.provider} · ${row.model}${clearanceTag(row)}`;
-  badge.title = row.api_base + clearanceNote(row);
+  badge.title = `${exactModel(row)}${clearanceNote(row)}`;
   badge.dataset.destinationId = row.id;
   if (row.clearance) badge.dataset.clearance = row.clearance;
   else delete badge.dataset.clearance;
@@ -112,7 +119,7 @@ function fillSelects(
         option.value = row.id;
         option.textContent = rowLabel(row);
         if (row.clearance) option.dataset.clearance = row.clearance;
-        option.title = `${row.provider} · ${row.model} · ${row.api_base}${clearanceNote(row)}`;
+        option.title = `${exactModel(row)}${clearanceNote(row)}`;
         return option;
       }),
     );

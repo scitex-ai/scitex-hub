@@ -1,20 +1,15 @@
-{% extends 'global_base.html' %}
+{% extends "allauth/layouts/base.html" %}
 {% load i18n %}
-{% block title %}{% trans "Keeper approvals" %} - SciTeX{% endblock %}
-{% block extra_css %}
-<style>
-  .keeper-other-account { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
-</style>
-{% endblock %}
+{% block head_title %}{% trans "Keeper approvals" %}{% endblock %}
 {% block content %}
-<main class="keeper-other-account" data-keeper-state="other-account">
-  <h1>{% trans "Keeper approvals" %}</h1>
-  <p role="alert"><strong>{% blocktrans trimmed with name=request.user.username %}You are signed in as {{ name }}.{% endblocktrans %}</strong>
-    {% trans "This page opens only for the administrator account." %}</p>
-  <form method="post" action="{% url 'account_logout' %}">
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ sign_in_url }}">
-    <button type="submit" class="btn btn-primary">{% trans "Sign out and use another account" %}</button>
-  </form>
-</main>
+<div data-keeper-state="other-account">
+<h1>{% trans "Keeper approvals" %}</h1>
+<p role="alert"><strong>{% blocktrans trimmed with name=user.get_username %}You are signed in as {{ name }}.{% endblocktrans %}</strong>
+{% trans "This page opens only for the administrator account." %}</p>
+<form method="post" action="{% url 'account_logout' %}">
+{% csrf_token %}
+<input type="hidden" name="next" value="{{ sign_in_url }}">
+<button type="submit">{% trans "Sign out and use another account" %}</button>
+</form>
+</div>
 {% endblock %}

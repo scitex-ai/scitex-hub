@@ -178,6 +178,8 @@ services:
       - DEBUG=True
       - DJANGO_DEBUG=True
       - PYTHONUNBUFFERED=1
+      # No usage reports from onnxruntime (see the Dockerfile).
+      - ORT_DISABLE_TELEMETRY=1
       - PYTHONDONTWRITEBYTECODE=1
       - WATCHFILES_FORCE_POLLING=true  # For NFS/network filesystems
       - SCITEX_HUB_VITE_USE_BUILD=${SCITEX_HUB_VITE_USE_BUILD:-false}  # Set true to use pre-built JS (no Vite dev server)
@@ -226,6 +228,9 @@ services:
         condition: service_started
 
     # Use mounted entrypoint (picks up changes without rebuild)
+    # An init as process 1: without it 500 finished git processes were left
+    # after 17 minutes (2026-12-23). Production has tini in its image.
+    init: true
     entrypoint: ["/app/deployment/docker/docker_dev/entrypoint.sh"]
 
     # Use Django's runserver with Daphne integration (see settings_dev.py)
@@ -492,6 +497,8 @@ services:
       - SCITEX_APPS_PYTHON_MODE=editable
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_dev
       - PYTHONUNBUFFERED=1
+      # No usage reports from onnxruntime (see the Dockerfile).
+      - ORT_DISABLE_TELEMETRY=1
       - PYTHONDONTWRITEBYTECODE=1
       - SCITEX_SCHOLAR_CROSSREF_MODE=http
       - CROSSREF_LOCAL_MODE=http
@@ -512,6 +519,9 @@ services:
         condition: service_started
 
     # Use mounted entrypoint (picks up changes without rebuild)
+    # An init as process 1: without it 500 finished git processes were left
+    # after 17 minutes (2026-12-23). Production has tini in its image.
+    init: true
     entrypoint: ["/app/deployment/docker/docker_dev/entrypoint.sh"]
 
     # Run Celery worker with all queues
@@ -625,6 +635,8 @@ services:
       - SCITEX_APPS_PYTHON_MODE=editable
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_dev
       - PYTHONUNBUFFERED=1
+      # No usage reports from onnxruntime (see the Dockerfile).
+      - ORT_DISABLE_TELEMETRY=1
       - PYTHONDONTWRITEBYTECODE=1
       - SCITEX_SCHOLAR_CROSSREF_MODE=http
       - CROSSREF_LOCAL_MODE=http
@@ -645,6 +657,9 @@ services:
         condition: service_started
 
     # Use mounted entrypoint (picks up changes without rebuild)
+    # An init as process 1: without it 500 finished git processes were left
+    # after 17 minutes (2026-12-23). Production has tini in its image.
+    init: true
     entrypoint: ["/app/deployment/docker/docker_dev/entrypoint.sh"]
 
     # Run Celery beat scheduler
@@ -708,7 +723,8 @@ services:
 
       # Security
       - GITEA__security__INSTALL_LOCK=true
-      - GITEA__service__DISABLE_REGISTRATION=false
+      # The Hub makes the accounts (admin API), as on production; nobody signs up here.
+      - GITEA__service__DISABLE_REGISTRATION=true
 
       # Development - Debug logging
       - GITEA__log__LEVEL=Debug

@@ -608,3 +608,22 @@ def test_staff_can_exit_setup_before_or_after_password(
     assert response["Location"] == "/"
     assert "_auth_user_id" not in client.session
     assert SECRET_SESSION_KEY not in client.session
+
+
+@pytest.mark.django_db
+def test_the_second_step_says_who_signs_in_and_which_entry_to_use(
+    client, django_user_model
+):
+    # Arrange
+    admin = _make_user(django_user_model, "su-entry", superuser=True)
+    _enrol(admin)
+    _sign_in(client, "su-entry")
+    # Act
+    page = client.get(
+        reverse("mfa_authenticate"), headers={"Accept-Language": "en"}
+    ).content.decode()
+    # Assert
+    assert ("<strong>su-entry</strong>" in page, "use the entry “SciTeX" in page) == (
+        True,
+        True,
+    )

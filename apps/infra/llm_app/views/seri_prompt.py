@@ -27,7 +27,7 @@ import logging
 from pathlib import Path
 
 from apps.text_decoding import decode_text
-from apps.infra.project_app.services.grades import GRADES, check
+from apps.infra.project_app.services.grades import check, lowest
 
 logger = logging.getLogger(__name__)
 
@@ -74,12 +74,16 @@ def _ai_hint() -> str:
 WITHHELD = "この AI が受け取れる資料の範囲を超えるため、内容は渡していません。"
 
 
-def _may_get(root: Path, path: Path, clearance: str) -> bool:
-    """Whether an AI cleared for *clearance* may receive the file or folder."""
-    return check(root, path.relative_to(root).as_posix(), clearance) is None
+def _may_get(root: Path, path: Path, clearance: str | None) -> bool:
+    """Whether an AI cleared for *clearance* may receive the file or folder.
+
+    ``None``: nobody said, so the lowest.
+    """
+    relative = path.relative_to(root).as_posix()
+    return check(root, relative, clearance or lowest()) is None
 
 
-def _may_get_survey(root: Path, run_id: str, clearance: str) -> bool:
+def _may_get_survey(root: Path, run_id: str, clearance: str | None) -> bool:
     """Whether the AI may receive a survey run's counts.
 
     They come from the answer sheets, so both the run and the sheets count.
@@ -88,7 +92,7 @@ def _may_get_survey(root: Path, run_id: str, clearance: str) -> bool:
     return all(_may_get(root, source, clearance) for source in sources)
 
 
-def _survey_facts(root: Path, clearance: str = GRADES[0]) -> str:
+def _survey_facts(root: Path, clearance: str | None = None) -> str:
     try:
         from seri._django import _article, _runs
 
@@ -118,7 +122,7 @@ def _first_heading(readme: Path) -> str:
     return ""
 
 
-def _public_data(root: Path, clearance: str = GRADES[0]) -> str:
+def _public_data(root: Path, clearance: str | None = None) -> str:
     base = root / "data" / "public-data"
     if not base.is_dir():
         return "公開データ: まだありません。"
@@ -156,7 +160,7 @@ def _transcript_excerpt(transcript: Path) -> str:
     return "".join(texts)[:MAX_TRANSCRIPT_CHARS]
 
 
-def _interviews(root: Path, clearance: str = GRADES[0]) -> str:
+def _interviews(root: Path, clearance: str | None = None) -> str:
     base = root / "data" / "interviews"
     if not base.is_dir():
         return "取材: まだありません。"
@@ -176,7 +180,7 @@ def _interviews(root: Path, clearance: str = GRADES[0]) -> str:
     return "\n\n".join(parts) or "取材: まだありません。"
 
 
-def _article_state(root: Path, page_path: str, clearance: str) -> str:
+def _article_state(root: Path, page_path: str, clearance: str | None) -> str:
     """What the article on this page says now, from SERI itself ("" = nothing).
 
     Read for every message: a model asked about versions or sentences repeated
@@ -211,7 +215,7 @@ def assistant_prompt(request) -> str:
 
 def seri_prompt(
     root: Path | None,
-    clearance: str = GRADES[0],
+    clearance: str | None = None,
     *,
     page_path: str = "",
     can_act: bool = False,

@@ -2,6 +2,8 @@
  * Tool tag rendering for AI chat message bubbles.
  */
 
+import { word } from "../../utils/page-words";
+
 /**
  * One tag per tool. An app operation's tag shows its short title; the full
  * ``summary`` is the tag's hover text (title attribute) and accessible
@@ -70,6 +72,11 @@ const STEP_STATUS_TEXT: Record<string, string> = {
   running: "running",
 };
 
+/** How a step ended, in the page's language. */
+function endText(status: string): string {
+  return word(STEP_STATUS_TEXT[status] ?? status);
+}
+
 /**
  * Mark the newest tag of a step with how it ended: "Run survey · done 1.2 s".
  * The status is also a data attribute, so styles and tests can read it.
@@ -103,7 +110,7 @@ export function markToolStatus(
     tag.textContent = `${shown} · ${note}${ranOn}`;
     return;
   }
-  const text = STEP_STATUS_TEXT[status] ?? status;
+  const text = endText(status);
   const seconds =
     typeof durationMs === "number" && durationMs > 0
       ? ` ${(durationMs / 1000).toFixed(1)} s`
@@ -207,7 +214,7 @@ export function appendSubSteps(
   for (const step of rows) {
     const item = document.createElement("li");
     if (step.status) item.dataset.status = step.status;
-    const status = step.status ? ` · ${STEP_STATUS_TEXT[step.status] ?? step.status}` : "";
+    const status = step.status ? ` · ${endText(step.status)}` : "";
     const seconds =
       typeof step.seconds === "number" ? ` ${step.seconds.toFixed(1)} s` : "";
     item.textContent = `${step.label}${status}${seconds}`;
@@ -227,10 +234,10 @@ export function settleSubSteps(msgEl: HTMLElement, name: string, status: string)
   if (!list?.classList.contains("stx-shell-ai-substeps")) return;
   const last = list.querySelector<HTMLElement>('li[data-status="running"]');
   if (!last) return;
-  const running = ` · ${STEP_STATUS_TEXT.running}`;
+  const running = ` · ${endText("running")}`;
   last.dataset.status = status;
   last.textContent = (last.textContent ?? "").replace(
     running,
-    ` · ${STEP_STATUS_TEXT[status] ?? status}`,
+    ` · ${endText(status)}`,
   );
 }

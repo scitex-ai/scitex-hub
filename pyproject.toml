@@ -404,9 +404,10 @@ dependencies = [
     # method from the catalogue and never guess one when it cannot be read
     # (`hub.users.me` is GET, not a POST answered 405).
     # 0.5.29: scitex_sdk.grades (which AI may receive a file) and an app's places.
+    # 0.5.32: a host names the levels of its grades itself (use_levels).
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk>=0.5.31",
+    "scitex-sdk>=0.5.32",
     "gitpython>=3.1.51",
 ]
 
@@ -461,7 +462,7 @@ all = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.31",
+    "scitex-sdk[gui]>=0.5.32",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -823,7 +824,7 @@ dev = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.31",
+    "scitex-sdk[gui]>=0.5.32",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
