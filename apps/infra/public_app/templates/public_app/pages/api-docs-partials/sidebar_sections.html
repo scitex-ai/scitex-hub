@@ -22,7 +22,7 @@
             {% endfor %}</ul>
         </div>
         <details class="api-nav-group"{% if legacy_reference %} open{% endif %}>
-            <summary>Legacy reference (unverified)</summary>
+            <summary>Older pages</summary>
             <ul>{% for section in sections %}{% if not section.verified %}
                 <li><a href="{% url 'public_app:api_docs_section' section.key %}"{% if current_section == section.key %} aria-current="page"{% endif %}>{{ section.text }}</a></li>
             {% endif %}{% endfor %}</ul>
