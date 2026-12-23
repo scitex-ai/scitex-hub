@@ -72,23 +72,6 @@ def create_workflow(request):
 
 
 @login_required
-@require_http_methods(["POST"])
-def execute_workflow(request, workflow_id):
-    """Execute a research workflow."""
-    try:
-        from ..services.environment_manager import WorkflowManager
-
-        workflow_manager = WorkflowManager(request.user)
-        success, results = workflow_manager.execute_workflow(workflow_id)
-
-        return JsonResponse({"success": success, "results": results})
-
-    except Exception as e:
-        logger.exception("execute_workflow failed")
-        return JsonResponse({"error": told(e)}, status=500)
-
-
-@login_required
 def workflow_detail(request, workflow_id):
     """View workflow details."""
     workflows_dir = Path(settings.MEDIA_ROOT) / "workflows" / str(request.user.id)

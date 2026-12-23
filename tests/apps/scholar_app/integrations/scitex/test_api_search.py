@@ -34,12 +34,13 @@ if __name__ == "__main__":
 # import logging
 # from django.http import JsonResponse
 # from django.views.decorators.http import require_http_methods
-# from .pipelines import get_parallel_pipeline, SCITEX_AVAILABLE
+# from .pipelines import SCITEX_AVAILABLE, SCITEX_IMPORT_ERROR, get_parallel_pipeline
 # from .filters import django_to_scitex_filters
 # from .converters import scitex_to_django_paper
 # from .tracking import track_search_query
 #
 # logger = logging.getLogger(__name__)
+#
 #
 # def api_scitex_search(request):
 #     """
@@ -205,7 +206,6 @@ if __name__ == "__main__":
 #
 #
 # # EOF
-
 # --------------------------------------------------------------------------------
 # End of Source Code from: apps/scholar_app/integrations/scitex/api_search.py
 # --------------------------------------------------------------------------------

@@ -171,6 +171,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The contact page uses the same address as every other page. The About page shows its
   philosophy once. The demo page links to the repository of the Writer.
 
+### Removed
+
+- Unused modules of the console, the public pages and the app platform that nothing
+  imported. A test keeps `apps` and `config` free of undefined names (ruff F821).
+
 ## [0.22.0b1] - 2026-12-17
 
 First beta-numbered release (production release 14). The production image runs
