@@ -13,7 +13,6 @@ from django.utils.translation import gettext_lazy as _
 from apps.infra.push_app.models import PushAnnouncement, PushSubscription
 from apps.infra.push_app.services import notify_user
 from apps.infra.push_app.tasks import tidy_announcements
-from config.celery_app import app
 
 pytestmark = pytest.mark.django_db
 
@@ -32,11 +31,9 @@ def tell(django_capture_on_commit_callbacks):
 
 
 @pytest.fixture
-def a_worker_retries():
+def a_worker_retries(settings):
     """A task that asks for another try gets it, as from a worker."""
-    app.conf.task_eager_propagates = False
-    yield
-    app.conf.task_eager_propagates = True
+    settings.CELERY_TASK_EAGER_PROPAGATES = False
 
 
 def test_the_device_can_read_the_message(

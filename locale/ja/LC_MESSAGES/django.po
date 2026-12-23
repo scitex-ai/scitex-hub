@@ -13830,3 +13830,8 @@ msgstr "承認を待っている依頼があります。"
 #: apps/infra/hub_api/_push_subscriptions.py
 msgid "Notifications work on this device."
 msgstr "この端末に通知が届くようになりました。"
+
+#: apps/infra/public_app/services/api_catalog.py
+msgctxt "API resource"
+msgid "push subscriptions"
+msgstr "通知を受ける端末"
