@@ -13515,3 +13515,16 @@ msgstr "あなたの2段階認証コード。パスキーだけの場合はリ�
 
 msgid "Remove"
 msgstr "削除"
+
+#: templates/keeper/other_account.html
+#, python-format
+msgid "You are signed in as %(name)s."
+msgstr "%(name)s でサインインしています。"
+
+#: templates/keeper/other_account.html
+msgid "This page opens only for the administrator account."
+msgstr "このページは、管理者のアカウントでだけ開けます。"
+
+#: templates/keeper/other_account.html
+msgid "Sign out and use another account"
+msgstr "サインアウトして、別のアカウントを使う"
