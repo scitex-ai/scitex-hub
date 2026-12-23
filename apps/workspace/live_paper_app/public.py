@@ -70,6 +70,13 @@ READ_ENDPOINTS = frozenset(
         # scitex-live-paper >= 0.5.40: what each sentence claim rests on, read
         # from the bundle's own evidence report (the reader's spines).
         "api/claim-supports",
+        # What the reader asks for on opening, all of it reading: each source
+        # file's hash compared now with the recorded one, unregistered numbers
+        # in the PDF, and the size of the downloads. A shown paper that could
+        # not compare its sources would not verify itself.
+        "api/live-status",
+        "api/claim-coverage",
+        "api/download-sizes",
         "paper.html",
         "graph.html",
         "preview.json",
