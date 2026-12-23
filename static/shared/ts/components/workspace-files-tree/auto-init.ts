@@ -22,6 +22,7 @@ import {
   wireHeaderActions,
 } from "./_ProjectTreeUI";
 import { wireProjectReset } from "./_ProjectReset";
+import { wireStartOver } from "./_StartOver";
 import {
   initRepoMonitor,
   RepoMonitorClient,
@@ -180,6 +181,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
     const header = pane.closest(".ws-worktree-pane") ?? document;
     wireHeaderActions(header, () => window.workspaceFilesTree);
     wireProjectReset(header);
+    wireStartOver(header);
 
     let currentMonitorClient: RepoMonitorClient | null = null;
 

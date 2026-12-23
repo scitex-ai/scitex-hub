@@ -31,6 +31,7 @@ from apps.infra.accounts_app.services.account_deletion import (
 )
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectStoreTenant
+from apps.infra.project_app.services import project_work
 
 from ._fake_gitea import FakeGitea
 
@@ -83,6 +84,10 @@ class DeletionTestBase(TestCase):
         (self.project,) = Project.objects.bulk_create(
             [Project(owner=self.user, name="Study", slug="study")]
         )
+        # What "Start over" took lies outside the user's own folder.
+        self.kept = project_work.folder_of(self.project.pk) / "run" / "files"
+        self.kept.mkdir(parents=True)
+        (self.kept / "form.pdf").write_bytes(b"%PDF")
         self.sessions = [_session_for(self.user), _session_for(self.user)]
         self.other_session = _session_for(self.other)
 
@@ -111,6 +116,14 @@ class CompletedDeletionTest(DeletionTestBase):
         left = [d for d in dirs if d.exists()]
         # Assert
         assert left == []
+
+    def test_what_start_over_took_from_the_projects_is_gone(self):
+        # Arrange
+        kept = project_work.folder_of(self.project.pk)
+        # Act
+        exists = kept.exists()
+        # Assert
+        assert not exists
 
     def test_api_keys_are_gone(self):
         # Arrange
@@ -170,6 +183,7 @@ class CompletedDeletionTest(DeletionTestBase):
             "gitea": "ok",
             "clew_store": "absent",
             "files": "ok",
+            "start_overs": "ok",
             "database": "ok",
             "files_final": "absent",
         }

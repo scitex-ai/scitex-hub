@@ -14,6 +14,7 @@ from .remote_mount_tasks import (
     auto_unmount_inactive_remote_projects,
     cleanup_stale_mounts,
 )
+from .start_over_tasks import delete_expired_start_overs
 from .workflow_tasks import (
     execute_workflow_job,
     execute_workflow_run,
@@ -23,6 +24,7 @@ from .workflow_tasks import (
 __all__ = [
     "auto_unmount_inactive_remote_projects",
     "cleanup_stale_mounts",
+    "delete_expired_start_overs",
     "expire_guest_access",
     "look_for_keys",
     "tell_owner_of_keys",

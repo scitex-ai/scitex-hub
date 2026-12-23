@@ -55,6 +55,7 @@ from pathlib import Path
 
 from scitex_writer.workspace_layout import compile_script_relpath, workspace_dir
 
+from apps.infra.project_app.services import project_work
 from apps.infra.project_app.services.agent_environment import (
     image_label,
     project_image,
@@ -360,18 +361,19 @@ def run_compilation_async(
 
         image = project_image(project_dir, username=owner_name(project))
         on_log(f"Image: {image_label(image)}")
-        result = run_for_project(
-            user,
-            project,
-            project_dir,
-            inner_cmd,
-            image=image,
-            timeout=timeout,
-            log_callback=on_log,
-            on_progress=on_progress,
-            runner=runner,
-            workspace=workspace,
-        )
+        with project_work.working(project):
+            result = run_for_project(
+                user,
+                project,
+                project_dir,
+                inner_cmd,
+                image=image,
+                timeout=timeout,
+                log_callback=on_log,
+                on_progress=on_progress,
+                runner=runner,
+                workspace=workspace,
+            )
         on_log(f"Ran: {result['ran_on']}")
 
         logger.info("[CompileFullAPI %s] Result: success=%s", job_id, result["success"])

@@ -17,6 +17,8 @@ uid 3522, 1a). A plan first (:func:`plan`), printed by the command; only
 
 The copy follows no symlink (it copies the link), crosses into no other
 filesystem, and leaves devices, FIFOs and sockets out; each is reported.
+What "Start over" took from projects (``users/.start-over``) is not copied: a
+copy would lose whose files they are. The plan says how many sets stay behind.
 """
 
 from __future__ import annotations
@@ -115,6 +117,17 @@ def plan(users_root: Path, orgs_root: Path, to: Optional[Path]) -> Plan:
         f"{stat.S_IMODE(os.stat(p).st_mode):04o}): no compute uid gets in"
         for p in untraversable_ancestors(dst_users)
     ]
+    from apps.infra.project_app.services import project_work
+    from apps.infra.project_app.services.start_over import kept_in
+
+    kept = kept_in(users_root) if to is not None else 0
+    if kept:
+        warnings.append(
+            f"{kept} set(s) of files that \"Start over\" took from projects are NOT "
+            f"copied: at {dst_users} nobody can bring them back. They stay in "
+            f"{users_root / project_work.FOLDER}, where nothing deletes them after "
+            "30 days any more; remove them with the old folder."
+        )
     owners = []
     for kind, src_root, dst_root in (
         ("user", users_root, dst_users),

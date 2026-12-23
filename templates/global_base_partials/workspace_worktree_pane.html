@@ -60,6 +60,16 @@ projects; no write is offered (data-read-only="true").
                             </button>
                         {% endif %}
                     {% endif %}
+                    {% if current_project|may_start_over:user %}
+                        <button type="button"
+                                class="stx-shell-ai-action-btn"
+                                data-start-over-open
+                                title="{% trans 'Start over, keep my sources' %}"
+                                aria-label="{% trans 'Start over, keep my sources' %}">
+                            <i class="fas fa-broom" aria-hidden="true"></i>
+                        </button>
+                        {% include 'global_base_partials/start_over_dialog.html' %}
+                    {% endif %}
                     {% if current_project and user.is_authenticated and current_project.owner_id == user.id %}
                         {# Share: owner only; opens Settings > Guests (invite link / guest). #}
                         <a class="stx-shell-ai-action-btn ws-share-btn"

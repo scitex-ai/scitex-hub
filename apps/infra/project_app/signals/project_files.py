@@ -56,6 +56,23 @@ def _remove_tree(project_id: int, base: Path, base_filter: dict, slug: str) -> N
         logger.info("Removed working tree of deleted project: %s", removed)
 
 
+def _forget_kept(project_id: int) -> None:
+    from ..services.start_over import forget
+
+    try:
+        forget(project_id)
+    except Exception:
+        # The daily task deletes what belongs to no project any more.
+        logger.exception("Kept things of deleted project %s remain", project_id)
+
+
+@receiver(post_delete, sender=Project)
+def forget_what_start_over_kept(sender, instance, **kwargs):
+    """What "Start over" took from the project goes with it, after commit."""
+    project_id = instance.pk
+    transaction.on_commit(lambda: _forget_kept(project_id))
+
+
 @receiver(post_delete, sender=Project)
 def remove_project_working_tree(sender, instance, **kwargs):
     """Schedule removal of the deleted project's directory after commit."""

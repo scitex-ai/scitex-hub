@@ -111,18 +111,24 @@ class StepRun:
         whichever app's code wrote them.
         """
         from apps.infra.project_app.models import Project
-        from apps.infra.project_app.services import file_changes
+        from apps.infra.project_app.services import file_changes, project_work
 
         from .lint_feedback import lint_step
+        from .project_operations import PROJECTS_START_OVER
         from .step_files import annotate_step
 
         project = self.ctx.project if isinstance(self.ctx.project, Project) else None
         if file_changes.only_reads(self.action.operation or self.action.name):
             project = None  # a read changes nothing: no tree walk around it
+        # Starting over takes the project's lock for itself alone.
+        starts_over = self.action.operation == PROJECTS_START_OVER
         try:
-            with file_changes.recorded(
-                project, actor=file_changes.ACTOR_AGENT, source="assistant"
-            ) as changes:
+            with (
+                project_work.working(None if starts_over else project),
+                file_changes.recorded(
+                    project, actor=file_changes.ACTOR_AGENT, source="assistant"
+                ) as changes,
+            ):
                 watched = dataclasses.replace(
                     self.ctx, report_step=self.progress.report
                 )

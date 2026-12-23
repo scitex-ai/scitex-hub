@@ -79,6 +79,8 @@ def find_orphans(
         if not users_root.is_dir():
             continue
         for child in users_root.iterdir():
+            if child.name.startswith("."):
+                continue  # the Hub's own (project_work.FOLDER), no user's
             if child.is_dir() and child.name not in live_names:
                 result["user_dirs"].setdefault(child.name, []).append(child)
     for base in (
