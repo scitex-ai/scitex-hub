@@ -58,6 +58,13 @@ _KEEP = frozenset(
     """.split()
 )
 
+#: A sparse checkout keeps its two settings in ``.git/config.worktree``, which
+#: git reads only with this extension. The rest of that file is the project's
+#: and stays unread, so the two are taken over by hand. Without them a new
+#: project's Writer workspace lacked every file beside its folders (2026-12-22).
+_WORKTREE_CONFIG = "extensions.worktreeconfig"
+_SPARSE = ("core.sparsecheckout", "core.sparsecheckoutcone")
+
 #: Added to every private config. A remote may not be a folder on the server
 #: (pushing into one runs that folder's hooks), and no housekeeping may go on in
 #: the background after the private directory is gone.
@@ -87,7 +94,7 @@ _LISTING = {
 #: Commands that run no hook, filter or helper named by the project.
 _DIRECT = frozenset({"config", "rev-parse", "version", "help", "check-ref-format"})
 #: Commands that work where there is no repository yet.
-_NO_REPOSITORY = frozenset({"init", "clone", "ls-remote"})
+_NO_REPOSITORY = frozenset({"init", "ls-remote"})
 
 _POINTS_ELSEWHERE = (
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES",
@@ -112,6 +119,22 @@ def split_arguments(argv):
         else:
             return argv[:i], word
     return argv, None
+
+
+def whole(arguments):
+    """The arguments of a clone without ``--filter``.
+
+    A clone that leaves file contents behind fetches them when they are needed,
+    from a remote the project's config names. That setting is not kept, so those
+    files would stay missing without a word.
+    """
+    kept_ones, words = [], iter(arguments)
+    for word in words:
+        if word == "--filter":
+            next(words, None)
+        elif not word.startswith("--filter="):
+            kept_ones.append(word)
+    return kept_ones
 
 
 def run_real(argv):
@@ -190,11 +213,19 @@ def kept(entries):
         # it were an ordinary one.
         if key.startswith("extensions.") and key not in (
             "extensions.objectformat",
-            "extensions.worktreeconfig",
+            _WORKTREE_CONFIG,
             "extensions.noop",
         ):
             fail(f"repository setting {key} is not supported on this server")
     return [entry for entry in entries if is_kept(entry[0])]
+
+
+def sparse_settings(git_dir, entries):
+    """The sparse checkout's settings of this work tree."""
+    if dict(entries).get(_WORKTREE_CONFIG) != "true":
+        return []
+    own = read_config(os.path.join(git_dir, "config.worktree"))
+    return [entry for entry in own if entry[0] in _SPARSE]
 
 
 def ordinary_repository():
@@ -293,7 +324,7 @@ def build_common_dir(private, common, entries):
         os.symlink(exclude, os.path.join(private, "info", "exclude"))
 
 
-def copy_back(private, common, before):
+def copy_back(private, common, before, stored):
     """Write to the project's config what git changed in the private one."""
     added = {key for key, _ in _ALWAYS}
     after = [e for e in read_config(os.path.join(private, "config")) if e[0] not in added]
@@ -311,6 +342,8 @@ def copy_back(private, common, before):
     for key in [*old, *(k for k in new if k not in old)]:
         if old.get(key) == new.get(key):
             continue
+        if key == _WORKTREE_CONFIG and key in dict(stored):
+            continue  # it was left out for this call, not missing
         if key in old:
             edit("--unset-all", key)
         for value in new.get(key, ()):
@@ -416,15 +449,18 @@ def main(argv):
     if not os.path.exists(os.path.join(SAFE_EXEC_PATH, "git")):
         fail("the server's git is not installed completely")
     place = locate(options)
+    if command == "clone":
+        run_real(whole(argv))
     if place is None:
         # git itself says what is wrong, without having opened a repository.
         if command in _NO_REPOSITORY or "--no-index" in argv:
             run_real(argv)
         run_real([*options, "rev-parse", "--git-dir"])
-    if command in ("init", "clone"):
+    if command == "init":
         run_real(argv)
     git_dir, common, work_tree = place
-    entries = kept(read_config(os.path.join(common, "config")))
+    stored = read_config(os.path.join(common, "config"))
+    entries = kept(stored) + sparse_settings(git_dir, stored)
     private = os.path.join(private_root(), os.urandom(12).hex())
     os.mkdir(private, 0o700)
     try:
@@ -439,7 +475,7 @@ def main(argv):
         if keeps_settings(command, argv[len(options) + 1 :]):
             turn_into_git(argv, environment, private)
         code = wait_for_git(argv, environment)
-        copy_back(private, common, entries)
+        copy_back(private, common, entries, stored)
     finally:
         remove(private)
     sys.exit(code)

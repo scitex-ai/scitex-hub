@@ -34,10 +34,38 @@ HUB_TITLES = {
     "hub.projects.export": gettext_noop("Pack the project for download"),
 }
 
+#: A SciTeX tool of the container or the skill reader has only its technical
+#: name ("figrecipe_plt_line"); its group says what it does.
+GROUP_TITLES = {
+    "plt": gettext_noop("Draw a figure"),
+    "figrecipe": gettext_noop("Draw a figure"),
+    "writer": gettext_noop("Work on the manuscript"),
+    "clew": gettext_noop("Trace where values come from"),
+    "dataset": gettext_noop("Work with datasets"),
+    "scholar": gettext_noop("Search the literature"),
+    "io": gettext_noop("Read or write data"),
+    "stats": gettext_noop("Calculate statistics"),
+    "session": gettext_noop("Run an analysis"),
+    "template": gettext_noop("Use a template"),
+    "notebook": gettext_noop("Work on a notebook"),
+}
+READ_GUIDE = gettext_noop("Read the guide")
+LOOK_UP = gettext_noop("Look something up")
+
+
+def _tool_title(action) -> str | None:
+    if action.operation or action.title != action.name:
+        return None  # an app's operation brings its own title
+    if "skill" in action.name:
+        return READ_GUIDE
+    if getattr(action, "container", False) and not action.needs_edit:
+        return LOOK_UP
+    return GROUP_TITLES.get(action.package)
+
 
 def shown_title(action, language: str | None = None) -> str:
     """The title of *action* for the user, in *language*."""
-    plain = HUB_TITLES.get(action.operation)
+    plain = HUB_TITLES.get(action.operation) or _tool_title(action)
     if plain is None:
         return action.title
     with translation.override(language or translation.get_language()):

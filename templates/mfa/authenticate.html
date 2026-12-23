@@ -19,12 +19,19 @@
 <form method="post" action="{% url 'mfa_authenticate' %}">
 {% csrf_token %}
 {% if form.errors %}<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}</div>{% endif %}
-<label for="id_code">{% trans "Code from your authenticator app, or a recovery code" %}</label>
-<input id="id_code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="which-entry" required>
+<label for="id_code">{% trans "The 6 digits of your authenticator app" %}</label>
+<div class="code-boxes"><input id="id_code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="which-entry" required></div>
 <p id="which-entry"><small>{% authenticator_entry form.user as entry %}{% blocktrans trimmed %}In the app, use the entry “{{ entry }}”.{% endblocktrans %}
 {% if form.user.is_superuser %}{% trans "The keeper's entry is another one; it is asked for later, when you approve." %}{% endif %}</small></p>
 <button type="submit">{% trans "Sign In" %}</button>
 </form>
+<details><summary>{% trans "Use a recovery code" %}</summary>
+<form method="post" action="{% url 'mfa_authenticate' %}">
+{% csrf_token %}
+<label for="recovery-code">{% trans "Recovery code" %}</label>
+<input id="recovery-code" name="code" type="text" autocomplete="off" required>
+<button type="submit">{% trans "Sign In" %}</button>
+</form></details>
 <form method="post" action="{% url 'account_logout' %}">
 {% csrf_token %}
 <input type="hidden" name="next" value="{% url 'auth_app:signin' %}">

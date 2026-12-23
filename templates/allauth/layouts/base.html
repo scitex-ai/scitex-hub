@@ -4,7 +4,7 @@
 <html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {# Nothing leaves for other sites, but our own forms must send their Origin (CSRF check). #}
 <meta name="referrer" content="same-origin">
 <title>{% block head_title %}{% endblock %} · SciTeX Hub</title>
@@ -25,7 +25,14 @@ img{max-width:100%;height:auto}form img{display:block;background:white;margin:au
 .errorlist,[role=alert]{padding:12px 20px;background:var(--bad);border-left:4px solid var(--bad-line);color:var(--bad-text)}
 .errorlist{margin:0;padding-left:20px;border:0;list-style:none}[hidden]{display:none!important}
 button.quiet{background:transparent;color:inherit}
-li{margin-bottom:.45rem}small{color:var(--soft)}#id_code{font-size:1.25rem;letter-spacing:.18em}
+li{margin-bottom:.45rem}small{color:var(--soft)}
+/* On the home screen of an iPhone the page lies under the clock: keep that strip clear while scrolling. */
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--page);z-index:1}
+/* ONE field drawn as six boxes: the phone's code suggestion, pasting and screen readers work as in any field.
+   The field is a cell wider than its frame, or it would scroll by one cell after the sixth digit. */
+.code-boxes{margin:10px 0;width:282px;overflow:hidden;overflow:clip;border-radius:8px}.code-boxes:focus-within{outline:3px solid var(--link);outline-offset:3px}
+.code-boxes input:not([type=checkbox]):not([type=radio]){width:336px;max-width:none;height:56px;padding:0 0 0 calc((42px - 1ch)/2);border:0;border-radius:0;outline:0;font:600 1.6rem/56px ui-monospace,Menlo,Consolas,monospace;letter-spacing:calc(48px - 1ch);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56'%3E%3Crect x='1' y='1' width='40' height='54' rx='8' fill='none' stroke='%237890a3' stroke-width='1.5'/%3E%3C/svg%3E") 0 0/48px 56px repeat-x}
 .auth-top header{display:flex;align-items:center;gap:10px}.auth-top header img{border-radius:8px}
 .auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .auth-top button{margin:0;width:auto;background:transparent;color:inherit;padding:6px 12px}
@@ -52,5 +59,13 @@ li{margin-bottom:.45rem}small{color:var(--soft)}#id_code{font-size:1.25rem;lette
 {% block content %}{% endblock %}
 {% block after_content %}{% endblock %}
 {% endblock %}
-</main>{% block extra_body %}{% endblock %}</body>
+</main>
+<script>
+// Only digits: "123 456" as some apps copy it, and the wide digits of a Japanese keyboard.
+for (const field of document.querySelectorAll(".code-boxes input"))
+  field.addEventListener("input", (event) => {
+    if (!event.isComposing) field.value = field.value.normalize("NFKC").replace(/\D/g, "").slice(0, 6);
+  });
+</script>
+{% block extra_body %}{% endblock %}</body>
 </html>

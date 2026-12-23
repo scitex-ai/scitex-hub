@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An authenticator app on the same phone can be set up with one tap; the setup key
+  can be copied and stays the same when the page loads again. Fields for
+  6 digits show six boxes.
+- A new project's manuscript has its main file again: the server's git could not
+  finish a partial clone, so folders arrived and the files beside them not.
+- The assistant's steps have plain names instead of tool names, it calls the button
+  that waits for a yes by its text, and a guest's invitation is in Japanese too.
 - AI chat: a reply that gives values as read from a material, when nothing was read,
   is no longer shown as an answer. The AI is asked once to read the material; if the
   values still stand nowhere, the pane says that they were not read from it.
