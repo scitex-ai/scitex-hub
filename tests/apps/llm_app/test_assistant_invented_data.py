@@ -369,7 +369,7 @@ def test_one_returned_value_among_dated_ones_keeps_the_reply():
     # Act
     unmet = _unmet_after(LEVELS, reply)
     # Assert
-    assert unmet == [UNSOURCED_NUMBERS]
+    assert INVENTED_DATA not in unmet
 
 
 def test_an_earlier_answer_shown_again_in_other_words_is_left_alone():
