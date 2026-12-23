@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal, InvalidOperation
+from typing import Callable
+
+from apps.infra.llm_app.assistant.reply_end import cut_off, log_cut_off
 
 from .config import FundedChatConfig, FundedChatConfigurationError, quantize_money
 from .service import ProviderResult
@@ -124,6 +127,7 @@ def litellm_provider_call(
     _dispatch_key: str = "",
     *,
     api_base: str,
+    on_cut_off: Callable[[], None] | None = None,
 ) -> ProviderResult:
     """Call the allowlisted model once with bounded work and no fallbacks.
 
@@ -132,7 +136,8 @@ def litellm_provider_call(
     completions, so it is deliberately never forwarded to LiteLLM or the wire.
     Validation and token counting happen before dispatch. Once ``completion`` is
     invoked, failures are intentionally not rewritten as pre-dispatch failures;
-    the service will preserve the reservation for reconciliation.
+    the service will preserve the reservation for reconciliation. ``on_cut_off``
+    is told when the answer ended at the output limit.
     """
 
     from apps.infra.llm_app.litellm_import import import_litellm
@@ -189,6 +194,11 @@ def litellm_provider_call(
             "provider response accounting is invalid"
         ) from exc
 
+    if cut_off(getattr(response.choices[0], "finish_reason", None)):
+        visible = bool(text.strip())
+        log_cut_off(config.litellm_model, config.max_tokens, visible=visible)
+        if on_cut_off is not None:
+            on_cut_off()
     return ProviderResult(
         text=text,
         prompt_tokens=prompt_used,

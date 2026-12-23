@@ -26,6 +26,20 @@ def estimate_tokens(text: str) -> int:
     return -(-len(text.encode("utf-8")) // 3)
 
 
+#: Between the start and the end of an answer that is longer than its share.
+LEFT_OUT = "\n[…]\n"
+
+
+def _both_ends(text: str, each: int) -> str:
+    """*text* in at most *each* characters, its start and its end: the newest
+    answer may have ended at the output limit, and "continue" goes on from there
+    (embed-conversation.ts does the same)."""
+    if len(text) <= each:
+        return text
+    half = (each - len(LEFT_OUT)) // 2
+    return text[:half] + LEFT_OUT + text[-half:]
+
+
 #: Stands after a question that got no answer (the AI service failed, or the
 #: user stopped it), so the model does not take it for the one to answer now.
 UNANSWERED_NOTE = (
@@ -62,6 +76,7 @@ def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
     count = MAX_BUDGETED_MESSAGES if budgeted else MAX_HISTORY_MESSAGES
     each = MAX_BUDGETED_CHARS_EACH if budgeted else MAX_HISTORY_CHARS_EACH
     turns = []
+    newest = raw[-1] if raw else None
     for item in raw[-count:]:
         if not isinstance(item, dict):
             continue
@@ -69,7 +84,8 @@ def _history_messages(raw, *, budget_tokens: int | None = None) -> list[dict]:
         text = str(item.get("text") or "").strip()
         if role == "assistant":
             text = without_step_lines(text)  # the pane's words, not the AI's
-        text = text[:each]
+        last_answer = role == "assistant" and item is newest
+        text = _both_ends(text, each) if last_answer else text[:each]
         if role in ("user", "assistant") and text:
             turns.append({"role": role, "content": text})
     if not budgeted:

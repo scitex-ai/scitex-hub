@@ -22,6 +22,8 @@ export const PAGE_SESSION_PREFIX = "stx-agent-conversation:";
 // the model serving the turn (views/chat_prompt.py _history_messages).
 export const MAX_HISTORY = 200;
 export const MAX_HISTORY_CHARS = 8000;
+/** Between the start and the end of an answer that is longer than that. */
+const LEFT_OUT = "\n[…]\n";
 
 export interface HistoryTurn {
   role: "user" | "assistant";
@@ -202,6 +204,18 @@ function ownWords(el: HTMLElement): string {
 }
 
 /**
+ * A turn's text, at most ``MAX_HISTORY_CHARS``. The newest answer keeps its end
+ * too: "continue" goes on from there (views/chat_prompt.py does the same).
+ */
+function bounded(turn: HistoryTurn, newest: boolean): string {
+  if (turn.text.length <= MAX_HISTORY_CHARS) return turn.text;
+  if (!newest || turn.role !== "assistant")
+    return turn.text.slice(0, MAX_HISTORY_CHARS);
+  const half = Math.floor((MAX_HISTORY_CHARS - LEFT_OUT.length) / 2);
+  return turn.text.slice(0, half) + LEFT_OUT + turn.text.slice(-half);
+}
+
+/**
  * The turns sent with a new question: those in the same project as
  * *historyScope*, each with the AI it was exchanged with. The server leaves out
  * what the new AI may not receive (assistant/history_clearance.py). A change of
@@ -226,12 +240,15 @@ export function collectHistory(
       const role = el.classList.contains("user") ? "user" : "assistant";
       turns.push({
         role,
-        text: text.slice(0, MAX_HISTORY_CHARS),
+        text,
         destination_id: scope[0],
         clearance: scopeClearance(el.dataset.historyScope),
       });
     });
-  return turns.slice(-MAX_HISTORY);
+  return turns.slice(-MAX_HISTORY).map((turn, i, all) => ({
+    ...turn,
+    text: bounded(turn, i === all.length - 1),
+  }));
 }
 
 /** ``[destinationId, project]`` of the newest answered turn, or ``null``. */

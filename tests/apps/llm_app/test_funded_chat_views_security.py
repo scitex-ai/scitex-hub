@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -10,7 +9,7 @@ from django.contrib.auth.models import User
 from django.test import Client, override_settings
 from django.urls import reverse
 
-from apps.infra.llm_app.funded_chat.service import ProviderResult
+from apps.infra.llm_app.views.chat import FundedAnswer
 
 FUNDED_SETTINGS = {
     "SCITEX_HUB_AI_CHAT_ENDPOINTS": {"deepseek": "https://example.invalid/v1"},
@@ -65,12 +64,7 @@ def test_no_byok_request_uses_authenticated_tenant_and_ignores_client_billing_fi
             messages=messages,
             idempotency_key=idempotency_key,
         )
-        return ProviderResult(
-            text="answer",
-            prompt_tokens=1,
-            completion_tokens=1,
-            provider_cost_usd=Decimal("0.01"),
-        )
+        return FundedAnswer("answer")
 
     client = Client()
     client.force_login(user)

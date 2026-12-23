@@ -12459,6 +12459,43 @@ msgstr "AI から返事の文がありませんでした。ここに表示され
 msgid "The AI wrote no reply, and nothing was changed. Please ask again."
 msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
 
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Please split your question into shorter ones and try again."
+msgstr "質問を短く分けて、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The conversation has become longer than this AI can read. Please start a new conversation."
+msgstr "会話が長くなり、AI が読める量の上限に達しました。新しい会話を始めてください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The answer took too long and was stopped midway."
+msgstr "時間がかかりすぎたため、答えを途中で止めました。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The AI may be busy. Please wait a little and try again."
+msgstr "AI が混み合っているかもしれません。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The answer became too long and stopped midway."
+msgstr "答えが長くなりすぎて、途中で止まりました。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Send \"Continue\" and the AI writes the rest."
+msgstr "「続きを書いて」と送ると、続きを書きます。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgctxt "the rest of a cut-off answer"
+msgid "Continue"
+msgstr "続きを書く"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "Continue your last answer from exactly where it stopped, without repeating it."
+msgstr "前の答えの続きを、止まったところから、繰り返さずに書いてください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "not run (the AI's answer was cut off)"
+msgstr "実行していません（AI の答えが途中で切れました）"
+
 #: apps/infra/llm_app/assistant/finish_gate.py
 msgid "About the figure: the bars' axis does not start at 0, so differences look larger than they are."
 msgstr "図について：棒グラフの軸が 0 から始まっていないため、差が実際より大きく見えます。"
