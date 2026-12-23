@@ -28,6 +28,7 @@ from apps.infra.project_app.services.keys_in_changes import (
     check_commit,
     check_move,
     check_save,
+    checked_options,
     found_in_diff,
 )
 
@@ -330,7 +331,64 @@ def test_a_key_that_was_committed_before_does_not_stop_a_commit(public):
     # Act
     result = check_commit(public)
     # Assert
-    assert result is None
+    assert result == ""
+
+
+@pytest.fixture
+def ours(private, settings):
+    """A staged change in a project whose origin is our own Git server."""
+    settings.SCITEX_HUB_PUSH_CHECK_ENABLED = True
+    settings.SCITEX_HUB_GITEA_WEBHOOK_SECRET = "the secret of these tests"
+    settings.GITEA_URL = "http://gitea.invalid:3000"
+    _git(private, "remote", "add", "origin", "http://gitea.invalid:3000/a/lab.git")
+    (private / "a.md").write_text("text\n")
+    _git(private, "add", "-A")
+    return private
+
+
+def test_the_git_server_is_told_which_commit_was_checked(ours):
+    # Arrange
+    tree = check_commit(ours)
+    _git(ours, "commit", "-q", "-m", "two")
+    head = _git(ours, "rev-parse", "HEAD").decode().strip()
+    # Act
+    options = checked_options(ours, tree)
+    # Assert
+    assert (options[0], options[1].split(":")[0]) == ("-o", f"scitex-checked={head}")
+
+
+def test_a_commit_with_more_than_was_checked_is_not_named(ours):
+    # Arrange
+    tree = check_commit(ours)
+    (ours / "b.md").write_text("staged after the check\n")
+    _git(ours, "add", "-A")
+    _git(ours, "commit", "-q", "-m", "two")
+    # Act
+    options = checked_options(ours, tree)
+    # Assert
+    assert options == []
+
+
+def test_another_git_server_gets_no_option(ours):
+    # Arrange
+    _git(ours, "remote", "set-url", "origin", "https://git.example.org/a/lab.git")
+    tree = check_commit(ours)
+    _git(ours, "commit", "-q", "-m", "two")
+    # Act
+    options = checked_options(ours, tree)
+    # Assert
+    assert options == []
+
+
+def test_no_option_while_pushes_are_not_checked(ours, settings):
+    # Arrange
+    settings.SCITEX_HUB_PUSH_CHECK_ENABLED = False
+    tree = check_commit(ours)
+    _git(ours, "commit", "-q", "-m", "two")
+    # Act
+    options = checked_options(ours, tree)
+    # Assert
+    assert options == []
 
 
 def test_a_commit_into_a_private_project_is_made(private):

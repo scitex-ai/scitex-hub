@@ -796,6 +796,7 @@ services:
   # Gitea - Git server (core feature)
   gitea:
     image: gitea/gitea:1.25.2@sha256:534428e78fc00d3ac8647f3467a3f91252acf23a46ea0c872f03191e3c878f7d
+    command: ["bash", "/etc/scitex-gitea-start.sh"]
     volumes:
       - gitea_data:/data
       - /etc/timezone:/etc/timezone:ro
@@ -804,6 +805,10 @@ services:
       # 2026-07-12 (CUSTOM_PATH=/data/gitea). Polite crawlers honour it; the
       # 2026-11 crawler does not (see gitea_front below).
       - ../common/gitea/public/robots.txt:/data/gitea/public/robots.txt:ro
+      # The check of pushes for keys, and the start script that switches it on
+      # or off (docs/GITEA_SETUP.md).
+      - ../common/gitea/hooks:/etc/scitex-git-hooks:ro
+      - ../common/gitea/start.sh:/etc/scitex-gitea-start.sh:ro
     ports:
       # Published by this container but answered by gitea_front, which shares
       # its network namespace and listens on :3000 (gitea itself is on
@@ -823,6 +828,8 @@ services:
     environment:
       - USER_UID=1000
       - USER_GID=1000
+      # Off unless "true"; the secret it needs comes from the env file.
+      - SCITEX_HUB_PUSH_CHECK_ENABLED=${SCITEX_HUB_PUSH_CHECK_ENABLED:-false}
       # Crawler load, measured 2026-11-26 (1 h of router log): 204,834
       # requests, 151,452 of them /compare/ from 82,117 distinct IPs (<=29 per
       # IP: a distributed crawler that ignores robots.txt); compare p50 19 s,

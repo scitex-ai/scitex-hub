@@ -693,10 +693,15 @@ services:
   # ============================================
   gitea:
     image: gitea/gitea:1.27.2@sha256:d20286ca2b2e170fdf628e7231b8a31a3220ade39ff462b55041d43d1fc757dd
+    command: ["bash", "/etc/scitex-gitea-start.sh"]
     volumes:
       - gitea_data:/data
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
+      # The check of pushes for keys, and the start script that switches it on
+      # or off (docs/GITEA_SETUP.md).
+      - ../common/gitea/hooks:/etc/scitex-git-hooks:ro
+      - ../common/gitea/start.sh:/etc/scitex-gitea-start.sh:ro
 
     ports:
       - "127.0.0.1:${SCITEX_HUB_GITEA_HTTP_PORT_DEV:-3001}:3000"
@@ -711,6 +716,9 @@ services:
       # User/Group
       - USER_UID=1000
       - USER_GID=1000
+
+      # Off unless "true"; the secret it needs comes from the env file.
+      - SCITEX_HUB_PUSH_CHECK_ENABLED=${SCITEX_HUB_PUSH_CHECK_ENABLED:-false}
 
       # Admin account (auto-created)
       - GITEA_ADMIN_USER=${SCITEX_HUB_GITEA_ADMIN_USERNAME:-scitex_admin}
