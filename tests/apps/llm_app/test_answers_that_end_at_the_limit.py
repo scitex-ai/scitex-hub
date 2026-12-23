@@ -109,7 +109,7 @@ def pane(request, demo_app, default_destination, compiled_catalogs):
         return _ask(user, replies, view=view, service=default_destination)
 
     tools, own = request.param
-    ask.limit = 8192 if own else 1000 if tools else 2048
+    ask.limit = 16384 if own else 1000 if tools else 2048
     with override_settings(
         SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=tools,
         SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED=own,

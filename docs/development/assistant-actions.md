@@ -69,7 +69,7 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   seconds, refused as above.
 * `"self_hosted": true` marks a model of our own (nobody pays per token). Its
   replies may have `SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS` output
-  tokens (default 8192), its thinking included. Every other entry keeps the
+  tokens (default 16384), its thinking included. Every other entry keeps the
   small limits (1000 for a round that may call tools, 2048 for a plain streamed
   answer). `"reply_tokens": N` sets one entry's own limit; on a paid model it
   raises what an answer may cost. The default destination says it with

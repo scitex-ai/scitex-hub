@@ -18,7 +18,7 @@ SHOW = "from config.settings import settings_chat as s; print('VALUE', s.{name})
         ("SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS", "true", "True"),
         ("SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED", "true", "True"),
         ("SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED", None, "False"),
-        ("SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS", None, "8192"),
+        ("SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS", None, "16384"),
     ],
 )
 def test_the_default_destinations_settings_come_from_the_environment(
