@@ -86,24 +86,18 @@ def serve_root_static(request, *, path: str):
 def _resolve_static(path: str) -> Path | None:
     """Return the on-disk file for ``path``, or None if nothing has it.
 
-    STATIC_ROOT first: in prod/staging that is the collected, content-hashed
-    tree the rest of the site is served from, and it is the copy that has
-    actually been through collectstatic's post-processing.
+    With ``DEBUG`` the source file, as for every ``/static/`` file there: a
+    development server once kept serving a service worker collected a day before,
+    which could show no notification (2026-12-23). Elsewhere STATIC_ROOT first:
+    it is the collected, content-hashed tree the rest of the site is served from.
     """
-    static_root = settings.STATIC_ROOT
-    if static_root:
-        collected = Path(static_root) / path
-        if collected.is_file():
-            return collected
-
+    collected = Path(settings.STATIC_ROOT) / path if settings.STATIC_ROOT else None
+    if collected and collected.is_file() and not settings.DEBUG:
+        return collected
     found = finders.find(path)
-    if not found:
-        return None
-    # find() returns a list only when called with all=True, which we never do.
-    # Handle it anyway rather than trusting the shape of someone else's return.
-    if isinstance(found, (list, tuple)):
-        found = found[0]
-    return Path(found)
+    if found:
+        return Path(found)
+    return collected if collected and collected.is_file() else None
 
 
 # EOF
