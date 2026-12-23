@@ -798,6 +798,9 @@ RUN uv pip install --system --no-cache \
     # 0.8.2 (2026-12-23): a run's folder moves to FINISHED_* before its records
     # are closed, so they name its final place.
     "scitex-session==0.8.2" \
+    # 0.47.2 (2026-12-24): the Agents pages open only for the listed operators.
+    # Exact: this package decides who may control agents.
+    "scitex-agent-container==0.47.2" \
     # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
     # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
     # 0.10.2 (2026-12-17, release 14): Grid Engine reports a qdel'd job as
@@ -838,6 +841,9 @@ RUN uv pip install --system --no-cache --upgrade \
     # Nothing here asks for it, but --upgrade also lifts what the others need:
     # 0.8.2 came in over the exact C0 pin hours after it was published.
     "scitex-session==0.8.2" \
+    # 0.47.2 (2026-12-24): the Agents pages open only for the listed operators.
+    # Exact: this package decides who may control agents.
+    "scitex-agent-container==0.47.2" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \
