@@ -105,11 +105,12 @@ projects; no write is offered (data-read-only="true").
                      data-bottom=".ws-repo-monitor-area"
                      data-most-bottom
                      data-threshold="48"
-                     data-storage-key="ws-repo-monitor-split"></div>
+                     data-storage-key="ws-recent-split"></div>
                 <!-- Repository Monitor -->
                 {# No project id for anonymous visitors: the live change feed is a #}
                 {# signed-in workspace feature, so the monitor never connects.      #}
-                <div class="ws-repo-monitor-area collapsed"
+                {# Open from the start; the divider above is its only control (operator, 2026-12-23). #}
+                <div class="ws-repo-monitor-area"
                      id="ws-repo-monitor"
                      data-msg-agent-changed="{% trans 'Updated by AI' %}"
                      data-msg-agent-create="{% trans 'Created by AI' %}"

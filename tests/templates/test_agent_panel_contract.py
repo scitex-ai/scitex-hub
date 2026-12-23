@@ -149,7 +149,10 @@ def test_side_panel_resizes_the_centred_content_frame():
 
 def test_open_header_menu_clears_the_panel_and_the_bottom_dock():
     css = _css(PANEL_CSS)
-    menu = _rule(css, "html.stx-agent-side .mobile-header-menu")
+    # Only a panel on the right stands where the menu opens; with one on the left
+    # (the default) the same offset moved the menu away from its button.
+    menu = _rule(css, 'html.stx-agent-side[data-agent-side="right"] .mobile-header-menu')
+    assert "html.stx-agent-side .mobile-header-menu" not in css
     assert "right: calc(var(--stx-agent-panel-width) + 12px)" in menu
     overlay = _rule(
         css,

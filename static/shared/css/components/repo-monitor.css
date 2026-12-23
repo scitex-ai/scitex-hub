@@ -12,6 +12,12 @@
    Container — bottom area of .ws-worktree-split
    ============================================================ */
 
+/* The tree takes what the monitor leaves: no empty strip under a small one. */
+.ws-worktree-split > .ws-worktree-tree-area {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 .ws-repo-monitor-area {
   display: flex;
   flex-direction: column;
@@ -24,6 +30,7 @@
   z-index: 2;
 }
 
+/* The divider was pulled all the way down: the title line stays. */
 .ws-repo-monitor-area.collapsed {
   flex: 0 0 24px !important;
   min-height: 24px;
@@ -34,7 +41,7 @@
 }
 
 /* ============================================================
-   Header bar — always visible, click to toggle
+   Header bar — always visible
    ============================================================ */
 
 .repo-monitor-header {
@@ -47,13 +54,8 @@
   font-size: 0.7rem;
   color: var(--text-muted, #8b949e);
   gap: 4px;
-  cursor: pointer;
   user-select: none;
   flex-shrink: 0;
-}
-
-.repo-monitor-header:hover {
-  background: var(--bg-tertiary, #21262d);
 }
 
 .repo-monitor-header i {
