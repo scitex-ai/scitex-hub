@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from ..forms import LoginForm, SignupForm
-from ..mfa_policy import begin_login, has_mfa, mfa_required
+from ..mfa_policy import begin_login, has_mfa, mfa_required, note_password_given
 from ..models import CODE_VALIDITY, PendingSignup, UserProfile
 
 #: How long a code is valid, RENDERED FROM THE MODEL'S OWN CONSTANT rather than
@@ -463,6 +463,7 @@ def login_view(request):
 
             if user is not None:
                 login(request, user)
+                note_password_given(request, user)
                 # Accounts from before verification was mandatory are not
                 # refused; they are asked to confirm their address.
                 from ..email_addresses import prompt_verification

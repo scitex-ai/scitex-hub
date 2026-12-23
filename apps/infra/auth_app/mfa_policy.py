@@ -154,6 +154,19 @@ def is_session_authenticated(request, user) -> bool:
     return session.get(SESSION_KEY) == user._meta.pk.value_to_string(user)
 
 
+def note_password_given(request, user) -> None:
+    """Note in the session that ``user`` has just given the password.
+
+    allauth asks for the password before a sensitive change unless it was given
+    a moment ago (``ACCOUNT_REAUTHENTICATION_TIMEOUT``). Its own sign-in keeps
+    this note; the Hub's did not, so the authenticator page asked for the
+    password again right after it. The note is no second factor.
+    """
+    from allauth.account.internal.flows.login import record_authentication
+
+    record_authentication(request, user, method="password")
+
+
 def begin_login(request, user, *, redirect_url: str):
     """Sign ``user`` in through allauth's login flow (stages included).
 
@@ -162,8 +175,6 @@ def begin_login(request, user, *, redirect_url: str):
     redirects to the code / passkey prompt when the user has one, and the session is
     logged in only after the stage completes. A staff member without a device
     is logged in and then sent to enrolment by :class:`StaffMFAMiddleware`.
-    (allauth asks for the password once more before TOTP activation: that is
-    its own re-authentication rule for sensitive account changes.)
     """
     from allauth.account.app_settings import EmailVerificationMethod
     from allauth.account.utils import perform_login
@@ -175,6 +186,7 @@ def begin_login(request, user, *, redirect_url: str):
     # does). Without OPTIONAL here, allauth's mandatory setting would stop
     # such a staff account at a "verify your e-mail" page: a lockout.
     prompt_verification(request, user)
+    note_password_given(request, user)
     return perform_login(
         request,
         user,

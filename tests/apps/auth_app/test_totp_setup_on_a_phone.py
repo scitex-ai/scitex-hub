@@ -65,3 +65,32 @@ def test_a_key_shown_long_ago_is_replaced(setup_page, client):
     second = setup_page().context["form"].secret
     # Assert
     assert (second != first, client.session[SECRET_SESSION_KEY]) == (True, second)
+
+
+def _sign_in(client, password=PASSWORD):
+    form = {"username": "phone", "password": password}
+    return client.post(reverse("auth_app:login"), form)
+
+
+def test_the_page_opens_right_after_signing_in(client, db):
+    # Arrange
+    User.objects.create_user("phone", "phone@example.org", PASSWORD)
+    _sign_in(client)
+    # Act
+    page = client.get(reverse("mfa_activate_totp"))
+    # Assert
+    assert page.status_code == 200
+
+
+def test_some_time_after_signing_in_the_password_is_asked_again(client, db):
+    # Arrange
+    User.objects.create_user("phone", "phone@example.org", PASSWORD)
+    _sign_in(client)
+    session = client.session
+    for record in session["account_authentication_methods"]:
+        record["at"] -= 3600
+    session.save()
+    # Act
+    page = client.get(reverse("mfa_activate_totp"))
+    # Assert
+    assert page.url.startswith(reverse("account_reauthenticate"))
