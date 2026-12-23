@@ -3,18 +3,18 @@
 {% if user.is_authenticated %}
     {% if '/workspace/' not in request.path %}
         {% if '/console/' in request.path or '/vis/' in request.path or '/writer/' in request.path or '/scholar/' in request.path or '/clew/' in request.path or '/apps/my-projects/' in request.path or '/tools/' in request.path or request.path == '/' %}
-            <!-- Floating AI button at bottom-left — always visible on workspace pages -->
+            {# Floating AI button at bottom-left — always visible on workspace pages #}
             <button id="stx-shell-ai-fab"
                     class="stx-shell-ai-fab"
                     title="SciTeX Cloud Agent (Alt+A)"
                     aria-label="Open SciTeX Cloud Agent">
                 <i class="fas fa-robot"></i>
             </button>
-            <!-- Global AI Agent Panel: uses stx-shell-sidebar for consistent fold/expand behavior -->
+            {# Global AI Agent Panel: uses stx-shell-sidebar for consistent fold/expand behavior #}
             <div id="stx-shell-ai-panel"
                  class="stx-shell-ai-panel stx-shell-sidebar collapsed"
                  aria-hidden="true">
-                <!-- WorkspacePanelResizer: handles collapse state restore and drag resize -->
+                {# WorkspacePanelResizer: handles collapse state restore and drag resize #}
                 <div id="stx-shell-ai-resizer"
                      class="panel-resizer"
                      data-panel-resizer
@@ -31,11 +31,11 @@
                             z-index:1"></div>
                 <div class="stx-shell-sidebar__header stx-shell-ai-panel-header"
                      id="stx-shell-ai-panel-header">
-                    <!-- Toggle button: shown when collapsed, hidden when expanded (stx-shell-sidebar.css) -->
+                    {# Toggle button: shown when collapsed, hidden when expanded (stx-shell-sidebar.css) #}
                     <button class="panel-toggle-btn" id="stx-shell-ai-toggle" title="SciTeX Cloud Agent (Alt+A)">
                         <i class="fas fa-chevron-right"></i>
                     </button>
-                    <!-- Vertical label: shown when collapsed (stx-shell-sidebar.css) -->
+                    {# Vertical label: shown when collapsed (stx-shell-sidebar.css) #}
                     <span class="stx-shell-sidebar__title" id="stx-shell-ai-collapsed-title">Chat & Console</span>
                     <div class="stx-shell-ai-mode-toggle">
                         <button class="stx-shell-ai-mode-btn active"
@@ -55,9 +55,9 @@
                         </button>
                     </div>
                 </div>
-                <!-- Content area: hidden when collapsed by stx-shell-sidebar.css -->
+                {# Content area: hidden when collapsed by stx-shell-sidebar.css #}
                 <div class="stx-shell-sidebar__content stx-shell-ai-body">
-                    <!-- Chat mode -->
+                    {# Chat mode #}
                     <div id="stx-shell-ai-chat-view" class="stx-shell-ai-view">
                         <div class="stx-shell-ai-sessions-bar">
                             <button class="stx-shell-ai-new-chat" title="New chat">
@@ -113,7 +113,7 @@
                                 <button id="stx-shell-ai-mic" class="stx-shell-ai-mic" title="Voice input">
                                     <i class="fas fa-microphone"></i>
                                 </button>
-                                <!-- Chat config gear -->
+                                {# Chat config gear #}
                                 <button id="stx-shell-ai-chat-gear"
                                         class="stx-shell-ai-input-btn stx-shell-ai-gear-btn"
                                         title="Chat settings">
@@ -121,7 +121,7 @@
                                 </button>
                             </div>
                             {% include "chat/partials/answer_note.html" %}
-                            <!-- Volume visualizer (hidden until recording) -->
+                            {# Volume visualizer (hidden until recording) #}
                             <div class="stx-shell-ai-vol">
                                 <span class="stx-shell-ai-vol-bar" hidden></span>
                                 <span class="stx-shell-ai-vol-bar" hidden></span>
@@ -134,7 +134,7 @@
                                     title="STT model"
                                     style="display:none"></select>
                             <button id="stx-shell-ai-send" class="stx-shell-ai-send" hidden></button>
-                            <!-- Chat config popover (inside input-area for positioning) -->
+                            {# Chat config popover (inside input-area for positioning) #}
                             <div id="stx-shell-ai-chat-config"
                                  class="stx-shell-ai-config-popover"
                                  style="display:none">
@@ -180,7 +180,7 @@
                             </div>
                         </div>
                     </div>
-                    <!-- Console/Terminal mode -->
+                    {# Console/Terminal mode #}
                     <div id="stx-shell-ai-console-view" class="stx-shell-ai-view active">
                         <div class="stx-shell-ai-console-tabs-bar">
                             <button class="stx-shell-ai-console-new-tab" title="New terminal">
@@ -192,7 +192,7 @@
                         <div class="stx-shell-ai-console-toolbar" style="position:relative">
                             <span id="stx-shell-ai-console-status" class="stx-shell-ai-console-status"></span>
                             <div class="stx-shell-ai-console-toolbar-btns">
-                                <!-- Auto-accept toggle -->
+                                {# Auto-accept toggle #}
                                 <button id="stx-shell-ai-auto-accept"
                                         class="stx-shell-ai-input-btn stx-shell-ai-auto-accept-btn"
                                         title="Claude Code Auto-Accept: automatically accepts permission prompts at the configured interval and safety level">
@@ -219,14 +219,14 @@
                                        accept="image/*"
                                        multiple
                                        hidden />
-                                <!-- Console config gear -->
+                                {# Console config gear #}
                                 <button id="stx-shell-ai-console-gear"
                                         class="stx-shell-ai-input-btn stx-shell-ai-gear-btn"
                                         title="Console settings">
                                     <i class="fas fa-cog"></i>
                                 </button>
                             </div>
-                            <!-- Console config popover (inside toolbar for positioning) -->
+                            {# Console config popover (inside toolbar for positioning) #}
                             <div id="stx-shell-ai-console-config"
                                  class="stx-shell-ai-config-popover"
                                  style="display:none">
@@ -316,7 +316,7 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Jobs section (collapsible, inside console view) -->
+                        {# Jobs section (collapsible, inside console view) #}
                         <details id="stx-shell-ai-jobs-section" class="stx-shell-ai-jobs-section">
                             <summary class="stx-shell-ai-jobs-section-summary">
                                 <i class="fas fa-tasks"></i>

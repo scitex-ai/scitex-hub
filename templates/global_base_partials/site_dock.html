@@ -7,8 +7,8 @@
     <link rel="stylesheet" href="{% static 'shared/css/components/site-dock-chat.css' %}?v={{ build_id }}" />
     <link rel="stylesheet" href="{% static 'shared/css/components/site-dock-frame-clearance.css' %}?v={{ build_id }}" />
     <nav class="site-dock site-dock--minimized{% if site_dock_favorites %} site-dock--two-rows{% endif %}" id="site-dock" data-site-dock{% if site_dock_project %} data-active-project-id="{{ site_dock_project.id }}" data-active-project-key="{{ site_dock_project.owner.username }}/{{ site_dock_project.slug }}"{% endif %} data-dock-capacity="{{ site_dock_capacity }}" aria-label="{% trans 'Dock' %}">
-        <!-- Order: Back, grip, favorites, apps, Forward. Rows: favorites (only once
-             something is pinned), apps, then [<] [grip] [>]. 4 columns each. -->
+        {% comment %} Order: Back, grip, favorites, apps, Forward. Rows: favorites (only once
+             something is pinned), apps, then [<] [grip] [>]. 4 columns each. {% endcomment %}
         <button type="button"
                 class="site-dock-item site-dock-history"
                 data-dock-back

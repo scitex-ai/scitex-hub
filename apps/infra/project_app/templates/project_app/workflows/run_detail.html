@@ -11,7 +11,7 @@
          data-run-status="{{ run.status }}">
         {% include 'project_app/repository/browse_partials/browse_header.html' %}
         {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='actions' %}
-        <!-- Run Header -->
+        {# Run Header #}
         <div class="run-header">
             <div class="run-title">
                 {{ workflow.name }} #{{ run.run_number }}
@@ -60,7 +60,7 @@
                 {% endif %}
             </div>
         </div>
-        <!-- Jobs -->
+        {# Jobs #}
         <div class="jobs-section">
             <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem">Jobs</h2>
             {% if jobs %}

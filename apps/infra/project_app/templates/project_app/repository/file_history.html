@@ -13,7 +13,7 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid browse-container">
-        <!-- Repository Header with Breadcrumb -->
+        {# Repository Header with Breadcrumb #}
         <div class="repo-header">
             <div style="display: flex; align-items: center; gap: 0.5rem">
                 <a href="/{{ project.owner.username }}/"
@@ -37,20 +37,20 @@
                 {% endfor %}
             </div>
         </div>
-        <!-- History Header -->
+        {# History Header #}
         {% include
         'project_app/repository/file_history_partials/file_history_header.html' %}
-        <!-- Filter Bar -->
+        {# Filter Bar #}
         {% include
         'project_app/repository/file_history_partials/file_history_filter_bar.html' %}
-        <!-- Commit List -->
+        {# Commit List #}
         {% if commits %}
             <div class="commit-list">
                 {% for commit in commits %}
                     {%include 'project_app/repository/file_history_partials/file_history_commit_item.html'%}
                 {% endfor %}
             </div>
-            <!-- Pagination -->
+            {# Pagination #}
             {% include
             'project_app/repository/file_history_partials/file_history_pagination.html' %}
         {% else %}

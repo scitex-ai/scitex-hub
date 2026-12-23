@@ -12,7 +12,7 @@
 {% endblock %}
 {% block content %}
     <div class="settings-container">
-        <!-- Breadcrumb -->
+        {# Breadcrumb #}
         <div style="margin-bottom: 24px">
             <a href="/{{ project.owner.username }}/" style="color: var(--color-accent-fg)">{{ project.owner.username }}</a>
             <span style="color: var(--color-fg-muted)">/</span>
@@ -20,7 +20,7 @@
             <span style="color: var(--color-fg-muted)">/</span>
             <span style="color: var(--color-fg-default); font-weight: 600">Settings</span>
         </div>
-        <!-- Django Messages Display -->
+        {# Django Messages Display #}
         {% if messages %}
             <div id="messages-container" style="margin-bottom: 24px">
                 {% for message in messages %}
@@ -77,45 +77,45 @@
             </div>
         {% endif %}
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             {% include 'project_app/projects/settings_partials/settings_navigation.html' %}
-            <!-- Main Content -->
+            {# Main Content #}
             <main class="settings-main">
                 <form method="post"
                       id="settingsForm"
                       action="/{{ project.owner.username }}/{{ project.slug }}/settings/">
                     {% csrf_token %}
-                    <!-- General Settings -->
+                    {# General Settings #}
                     <div class="settings-section-wrapper" id="section-general" style="display: block">
                         {% include 'project_app/projects/settings_partials/settings_general.html' %}
                     </div>
-                    <!-- Access & Visibility -->
+                    {# Access & Visibility #}
                     <div class="settings-section-wrapper" id="section-access" style="display: none">
                         {% include 'project_app/projects/settings_partials/settings_visibility.html' %}
                     </div>
-                    <!-- Environment -->
+                    {# Environment #}
                     <div class="settings-section-wrapper" id="section-environment" style="display: none">
                         {% include 'project_app/projects/settings_partials/settings_environment.html' %}
                     </div>
-                    <!-- Collaborators -->
+                    {# Collaborators #}
                     <div class="settings-section-wrapper"
                          id="section-collaborators"
                          style="display: none">
                         {% include 'project_app/projects/settings_partials/settings_collaborators.html' %}
                     </div>
                 </form>
-                <!-- Guests (own forms: outside the settings form) -->
+                {# Guests (own forms: outside the settings form) #}
                 <div class="settings-section-wrapper" id="section-guests" style="display: none">
                     {% include 'project_app/projects/settings_partials/settings_guests.html' %}
                 </div>
-                <!-- Danger Zone -->
+                {# Danger Zone #}
                 <div class="settings-section-wrapper" id="section-danger" style="display: none">
                     {% include 'project_app/projects/settings_partials/settings_danger_zone.html' %}
                 </div>
             </main>
         </div>
     </div>
-    <!-- Delete Modal -->
+    {# Delete Modal #}
     {% include 'project_app/projects/settings_partials/settings_delete_modal.html' %}
 {% endblock %}
 {% block extra_js %}

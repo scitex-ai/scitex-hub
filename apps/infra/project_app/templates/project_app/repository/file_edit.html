@@ -14,7 +14,7 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid browse-container">
-        <!-- Repository Header with Breadcrumb -->
+        {# Repository Header with Breadcrumb #}
         <div class="repo-header">
             <div class="repo-header-left">
                 <a href="/{{ project.owner.username }}/" class="repo-header-owner">{{ project.owner.username }}</a>
@@ -32,7 +32,7 @@
                 {% endfor %}
             </div>
         </div>
-        <!-- File Editor -->
+        {# File Editor #}
         <div class="file-editor-container">
             <form method="POST">
                 {% csrf_token %}

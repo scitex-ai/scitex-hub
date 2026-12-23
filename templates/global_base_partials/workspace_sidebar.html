@@ -2,10 +2,10 @@
 
 {% if user.is_authenticated %}
     <aside id="workspace-sidebar" class="workspace-sidebar" data-sidebar-state="expanded">
-        <!-- hook-bypass: inline-script -->
-        <!-- Critical: detect mobile viewport and collapse sidebar BEFORE first paint.
+        {# hook-bypass: inline-script #}
+        {% comment %} Critical: detect mobile viewport and collapse sidebar BEFORE first paint.
          Must be inline/synchronous to prevent FOUC (expanded sidebar flash on mobile).
-         Same rationale as the critical CSS inline in global_head_styles.html. -->
+         Same rationale as the critical CSS inline in global_head_styles.html. {% endcomment %}
         <script>
       (function() {
         var el = document.getElementById('workspace-sidebar');
@@ -20,10 +20,10 @@
         }
       })();
         </script>
-        <!-- Mobile backdrop -->
+        {# Mobile backdrop #}
         <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
         <nav class="sidebar-inner" id="sidebar-inner">
-            <!-- Top bar: logo + brand + toggle -->
+            {# Top bar: logo + brand + toggle #}
             <div class="sidebar-header-toggle">
                 {# Same brand mark + per-environment colour as the favicon. #}
                 <a href="/" class="sidebar-logo" title="Home">
@@ -92,7 +92,7 @@
                     </div>
                 </div>
             {% endif %}
-            <!-- Group 1: Core Tools -->
+            {# Group 1: Core Tools #}
             {# These are ANCHORS, not buttons, and the href is load-bearing. #}
             {# As <button data-pane="chat"> the pane was reachable only by a #}
             {# client-side switch that sidebar/index.ts followed with a #}
@@ -132,7 +132,7 @@
                 {% endfor %}
             </div>
             <hr class="sidebar-divider" />
-            <!-- Group 2: Home + pinned favorites + All apps (launcher design) -->
+            {# Group 2: Home + pinned favorites + All apps (launcher design) #}
             <div class="sidebar-group sidebar-modules-scroll">
                 <a href="/"
                    class="sidebar-item sidebar-home-item{% if request.path == '/' %} active{% endif %}"
@@ -157,7 +157,7 @@
                 {# the all-apps grid; visitors still stay inside the workspace #}
                 {# via Home (card hub-visitor-ux-allapps). #}
             </div>
-            <!-- Bottom section: Search + AI Setup + User -->
+            {# Bottom section: Search + AI Setup + User #}
             <div class="sidebar-bottom">
                 <hr class="sidebar-divider" />
                 <div class="sidebar-actions">
@@ -174,9 +174,9 @@
                     </a>
                 </div>
                 <div class="sidebar-footer">
-                    <!-- Visitor branch removed 2026-09-11 (visitor retirement): the whole
+                    {% comment %} Visitor branch removed 2026-09-11 (visitor retirement): the whole
                          sidebar is already inside the authenticated guard, so the old
-                         visitor / else split was dead code. -->
+                         visitor / else split was dead code. {% endcomment %}
                     <a href="/accounts/settings/"
                        class="sidebar-user"
                        title="{{ user.username }}">
@@ -193,10 +193,10 @@
                     </a>
                 </div>
             </div>
-            <!-- /sidebar-bottom -->
+            {# /sidebar-bottom #}
         </nav>
     </aside>
-    <!-- Mobile top bar (visible < 768px only) -->
+    {# Mobile top bar (visible < 768px only) #}
     <div id="mobile-top-bar" class="mobile-top-bar">
         <button id="mobile-hamburger" class="mobile-hamburger" aria-label="Open menu">
             <i class="fas fa-bars"></i>

@@ -7,7 +7,7 @@
         <div id="stx-shell-ai-panel"
              class="stx-shell-ai-panel stx-shell-sidebar"
              aria-hidden="false">
-            <!-- Resizer removed: full-pane layout (no collapse/resize) -->
+            {# Resizer removed: full-pane layout (no collapse/resize) #}
             <div class="stx-shell-sidebar__header stx-shell-ai-panel-header"
                  id="stx-shell-ai-panel-header">
                 <button class="panel-toggle-btn" id="stx-shell-ai-toggle" title="SciTeX Cloud Agent (Alt+A)">
@@ -35,7 +35,7 @@
                 </div>
             </div>
             <div class="stx-shell-sidebar__content stx-shell-ai-body">
-                <!-- Chat mode -->
+                {# Chat mode #}
                 <div id="stx-shell-ai-chat-view" class="stx-shell-ai-view">
                     <div class="stx-shell-ai-sessions-bar">
                         <button type="button" class="stx-shell-ai-new-chat" title="{% trans 'New chat' %}">
@@ -111,7 +111,7 @@
                             <button id="stx-shell-ai-mic" class="stx-shell-ai-mic" title="Voice input">
                                 <i class="fas fa-microphone"></i>
                             </button>
-                            <!-- Chat config gear -->
+                            {# Chat config gear #}
                             <button id="stx-shell-ai-chat-gear"
                                     class="stx-shell-ai-input-btn stx-shell-ai-gear-btn"
                                     title="Chat settings">
@@ -119,7 +119,7 @@
                             </button>
                         </div>
                         {% include "chat/partials/answer_note.html" %}
-                        <!-- Volume visualizer (hidden until recording) -->
+                        {# Volume visualizer (hidden until recording) #}
                         <div class="stx-shell-ai-vol">
                             <span class="stx-shell-ai-vol-bar" hidden></span>
                             <span class="stx-shell-ai-vol-bar" hidden></span>
@@ -132,7 +132,7 @@
                                 title="STT model"
                                 style="display:none"></select>
                         <button id="stx-shell-ai-send" class="stx-shell-ai-send" hidden></button>
-                        <!-- Chat config popover (inside input-area for positioning) -->
+                        {# Chat config popover (inside input-area for positioning) #}
                         <div id="stx-shell-ai-chat-config"
                              class="stx-shell-ai-config-popover"
                              style="display:none">
@@ -178,7 +178,7 @@
                         </div>
                     </div>
                 </div>
-                <!-- Console/Terminal mode -->
+                {# Console/Terminal mode #}
                 <div id="stx-shell-ai-console-view" class="stx-shell-ai-view active">
                     <div class="stx-shell-ai-console-tabs-bar">
                         <button class="stx-shell-ai-console-new-tab" title="New terminal">
@@ -191,13 +191,13 @@
                         <span id="stx-shell-ai-console-status"
                               class="stx-shell-ai-console-status stx-shell-ai-status-unified"
                               title="Click to show jobs"></span>
-                        <!-- Hidden elements for JS compatibility -->
+                        {# Hidden elements for JS compatibility #}
                         <span id="stx-shell-ai-jobs-inline" class="stx-shell-ai-jobs-inline" hidden>
                             <span id="stx-shell-ai-jobs-summary" class="stx-shell-ai-jobs-summary"></span>
                             <button id="stx-shell-ai-jobs-refresh" hidden></button>
                         </span>
                         <div class="stx-shell-ai-console-toolbar-btns">
-                            <!-- Auto-accept toggle -->
+                            {# Auto-accept toggle #}
                             <button id="stx-shell-ai-auto-accept"
                                     class="stx-shell-ai-input-btn stx-shell-ai-auto-accept-btn"
                                     title="Claude Code Auto-Accept: automatically accepts permission prompts at the configured interval and safety level">
@@ -224,14 +224,14 @@
                                    accept="image/*"
                                    multiple
                                    hidden />
-                            <!-- Console config gear -->
+                            {# Console config gear #}
                             <button id="stx-shell-ai-console-gear"
                                     class="stx-shell-ai-input-btn stx-shell-ai-gear-btn"
                                     title="Console settings">
                                 <i class="fas fa-cog"></i>
                             </button>
                         </div>
-                        <!-- Console config popover (inside toolbar for positioning) -->
+                        {# Console config popover (inside toolbar for positioning) #}
                         <div id="stx-shell-ai-console-config"
                              class="stx-shell-ai-config-popover"
                              style="display:none">
@@ -321,7 +321,7 @@
                             </div>
                         </div>
                     </div>
-                    <!-- Jobs list (toggled by clicking jobs-inline in toolbar) -->
+                    {# Jobs list (toggled by clicking jobs-inline in toolbar) #}
                     <div id="stx-shell-ai-jobs-list" class="stx-shell-ai-jobs-list"></div>
                 </div>
             </div>

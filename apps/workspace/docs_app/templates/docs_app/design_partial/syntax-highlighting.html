@@ -1,5 +1,5 @@
 {% load static %}
-<!-- Syntax Highlighting Gallery -->
+{# Syntax Highlighting Gallery #}
 <div class="syntax-highlighting-gallery">
     <div class="intro-section">
         <p>
@@ -9,7 +9,7 @@
             <strong>Custom Languages:</strong> BibTeX, LaTeX, and other markup formats are supported via custom language definitions.
         </p>
     </div>
-    <!-- BibTeX Example -->
+    {# BibTeX Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>BibTeX (.bib)</h3>
@@ -46,7 +46,7 @@
   pages     = {123--135}
 }</code></pre>
     </div>
-    <!-- Python Example -->
+    {# Python Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>Python</h3>
@@ -86,7 +86,7 @@ class DataProcessor:
 if __name__ == "__main__":
     print(fibonacci(10))  # Output: [1, 1, 2, 3, 5, 8, 13, 21, 34]</code></pre>
     </div>
-    <!-- JavaScript/TypeScript Example -->
+    {# JavaScript/TypeScript Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>TypeScript</h3>
@@ -131,7 +131,7 @@ class UserManager {
 const manager = new UserManager();
 const user = manager.addUser('John Doe', 'john@example.com');</code></pre>
     </div>
-    <!-- LaTeX Example -->
+    {# LaTeX Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>LaTeX</h3>
@@ -175,7 +175,7 @@ See Equation~\ref{eq:einstein} for Einstein's famous equation.
 
 \end{document}</code></pre>
     </div>
-    <!-- JSON Example -->
+    {# JSON Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>JSON</h3>
@@ -210,7 +210,7 @@ See Equation~\ref{eq:einstein} for Einstein's famous equation.
   }
 }</code></pre>
     </div>
-    <!-- Markdown Example -->
+    {# Markdown Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>Markdown</h3>
@@ -244,7 +244,7 @@ Syntax highlighting improves code readability and understanding.
 
 *Last updated: 2025-11-05*</code></pre>
     </div>
-    <!-- YAML Example -->
+    {# YAML Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>YAML</h3>
@@ -289,7 +289,7 @@ LOGGING:
       handlers: [console, file]
       level: INFO</code></pre>
     </div>
-    <!-- Bash Example -->
+    {# Bash Example #}
     <div class="language-example">
         <div class="example-header">
             <h3>Bash/Shell</h3>
@@ -326,7 +326,7 @@ systemctl restart nginx
 
 echo "✓ Deployment complete!"</code></pre>
     </div>
-    <!-- Language Support Table -->
+    {# Language Support Table #}
     <div class="language-support-section">
         <h3>Supported Languages</h3>
         <p>The following programming and markup languages are fully supported with syntax highlighting:</p>
@@ -377,7 +377,7 @@ echo "✓ Deployment complete!"</code></pre>
             </tbody>
         </table>
     </div>
-    <!-- Custom Language Registration -->
+    {# Custom Language Registration #}
     <div class="custom-languages-section">
         <h3>Custom Language Definitions</h3>
         <p>The following languages have custom implementations for improved syntax highlighting:</p>
@@ -392,7 +392,7 @@ echo "✓ Deployment complete!"</code></pre>
             </ul>
         </div>
     </div>
-    <!-- Theme Switching Note -->
+    {# Theme Switching Note #}
     <div class="theme-info">
         <p>
             <strong>💡 Tip:</strong> Code blocks automatically adapt to your chosen theme. Switch between light and dark themes in the <a href="{% url 'dev_app:design-section' section='theme' %}">Theme section</a> to see how the syntax highlighting adapts.

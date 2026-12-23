@@ -16,12 +16,12 @@
 {% endblock %}
 {% block content %}
     <div class="demos-container">
-        <!-- Hero Section -->
+        {# Hero Section #}
         <header class="minimal-hero">
             <h1 class="minimal-hero-title">Demo Videos</h1>
             <p class="minimal-hero-subtitle">SciTeX ecosystem demo videos.</p>
         </header>
-        <!-- Tab Navigation -->
+        {# Tab Navigation #}
         <div class="demos-tabs">
             <button class="demos-tab active" data-tab="all">
                 <i class="fas fa-th"></i> All
@@ -39,13 +39,13 @@
                 <i class="fas fa-cloud"></i> Cloud
             </button>
         </div>
-        <!-- Tab Content -->
+        {# Tab Content #}
         <div class="demos-tab-content">
-            <!-- All Tab -->
+            {# All Tab #}
             <section class="demos-tab-pane active" id="all">
                 <div class="video-gallery">
                     {% include "public_app/pages/demos_partials/guide_cards.html" %}
-                    <!-- Cloud: scitex-hub v0.11.5 (12:30) -->
+                    {# Cloud: scitex-hub v0.11.5 (12:30) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-hub-v0.11.5' %}">
@@ -79,7 +79,7 @@
                             <span class="video-date">2026-03-02</span>
                         </div>
                     </div>
-                    <!-- Cloud: scitex-hub v0.9.3 (5:24) -->
+                    {# Cloud: scitex-hub v0.9.3 (5:24) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-hub' %}">
@@ -112,7 +112,7 @@
                             <span class="video-date">2026-02-16</span>
                         </div>
                     </div>
-                    <!-- Local MCP: Automated Research (43:33) -->
+                    {# Local MCP: Automated Research (43:33) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-automated-research' %}">
@@ -163,7 +163,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- Local MCP: figrecipe (10:39) -->
+                    {# Local MCP: figrecipe (10:39) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'figrecipe' %}">
@@ -202,7 +202,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- Local MCP: crossref-local (15:23) -->
+                    {# Local MCP: crossref-local (15:23) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'crossref-local' %}">
@@ -241,7 +241,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- Local MCP: scitex-writer (28:07) -->
+                    {# Local MCP: scitex-writer (28:07) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-writer' %}">
@@ -294,7 +294,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- Local Python: scitex.scholar (3:24) -->
+                    {# Local Python: scitex.scholar (3:24) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scholar-module' %}">
@@ -327,7 +327,7 @@
                             <span class="video-date">2025-11-06</span>
                         </div>
                     </div>
-                    <!-- Local Python: scitex.writer (0:38) -->
+                    {# Local Python: scitex.writer (0:38) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'writer-module' %}">
@@ -360,7 +360,7 @@
                             <span class="video-date">2025-11-06</span>
                         </div>
                     </div>
-                    <!-- Local Python: scitex.{session,plt,io} (0:29) -->
+                    {# Local Python: scitex.{session,plt,io} (0:29) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'console-module' %}">
@@ -393,7 +393,7 @@
                             <span class="video-date">2025-11-06</span>
                         </div>
                     </div>
-                    <!-- Local Python: scitex.plt (0:05) -->
+                    {# Local Python: scitex.plt (0:05) #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'visualizer-module' %}">
@@ -429,10 +429,10 @@
                     </div>
                 </div>
             </section>
-            <!-- Local MCP Tab -->
+            {# Local MCP Tab #}
             <section class="demos-tab-pane" id="local-mcp">
                 <div class="video-gallery">
-                    <!-- scitex-automated-research demo -->
+                    {# scitex-automated-research demo #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-automated-research' %}">
@@ -483,7 +483,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- figrecipe demo -->
+                    {# figrecipe demo #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'figrecipe' %}">
@@ -522,7 +522,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- crossref-local demo -->
+                    {# crossref-local demo #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'crossref-local' %}">
@@ -561,7 +561,7 @@
                             <span class="video-date">2026-01-22</span>
                         </div>
                     </div>
-                    <!-- scitex-writer demo -->
+                    {# scitex-writer demo #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-writer' %}">
@@ -616,10 +616,10 @@
                     </div>
                 </div>
             </section>
-            <!-- Local Python Tab -->
+            {# Local Python Tab #}
             <section class="demos-tab-pane" id="local-python">
                 <div class="video-gallery">
-                    <!-- scitex.scholar -->
+                    {# scitex.scholar #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scholar-module' %}">
@@ -652,7 +652,7 @@
                             <span class="video-date">2025-11-06</span>
                         </div>
                     </div>
-                    <!-- scitex.writer -->
+                    {# scitex.writer #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'writer-module' %}">
@@ -685,7 +685,7 @@
                             <span class="video-date">2025-11-06</span>
                         </div>
                     </div>
-                    <!-- scitex.{session,plt,io} -->
+                    {# scitex.{session,plt,io} #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'console-module' %}">
@@ -718,7 +718,7 @@
                             <span class="video-date">2025-11-06</span>
                         </div>
                     </div>
-                    <!-- scitex.plt -->
+                    {# scitex.plt #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'visualizer-module' %}">
@@ -754,7 +754,7 @@
                     </div>
                 </div>
             </section>
-            <!-- Local CLI Tab -->
+            {# Local CLI Tab #}
             <section class="demos-tab-pane" id="local-cli">
                 <div class="demos-placeholder">
                     <i class="fas fa-terminal"></i>
@@ -766,11 +766,11 @@
                     </p>
                 </div>
             </section>
-            <!-- Cloud Tab (General) -->
+            {# Cloud Tab (General) #}
             <section class="demos-tab-pane" id="cloud">
                 <div class="video-gallery">
                     {% include "public_app/pages/demos_partials/guide_cards.html" %}
-                    <!-- scitex-hub v0.11.5 demo -->
+                    {# scitex-hub v0.11.5 demo #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-hub-v0.11.5' %}">
@@ -804,7 +804,7 @@
                             <span class="video-date">2026-03-02</span>
                         </div>
                     </div>
-                    <!-- scitex-hub v0.9.3 demo -->
+                    {# scitex-hub v0.9.3 demo #}
                     <div class="video-card">
                         <div class="video-thumbnail-wrapper">
                             <a href="{% url 'public_app:video_player' 'scitex-hub' %}">

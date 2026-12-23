@@ -1,4 +1,4 @@
-<!-- Details Panel (rightmost panel) -->
+{# Details Panel (rightmost panel) #}
 <aside class="writer-details collapsible-panel" id="writer-details">
     <div class="details-header" data-pane-type="module">
         <button class="details-toggle panel-toggle-btn right-panel-toggle"
@@ -11,7 +11,7 @@
         </span>
     </div>
     <div class="details-content" id="writer-details-content">
-        <!-- Compilation - Preview -->
+        {# Compilation - Preview #}
         <div class="details-section collapsed" data-section="preview-log">
             <div class="details-section__header">
                 <h6 class="details-section__title">
@@ -35,7 +35,7 @@
                 <div id="details-preview-log" class="details-compilation-log">Compilation log will be shown here</div>
             </div>
         </div>
-        <!-- Compilation - Full -->
+        {# Compilation - Full #}
         <div class="details-section collapsed" data-section="full-log">
             <div class="details-section__header">
                 <h6 class="details-section__title">
@@ -74,12 +74,12 @@
                 <div id="details-full-log" class="details-compilation-log">Compilation log will be shown here</div>
             </div>
         </div>
-        <!-- Import / Export — ONE top-level entry. The vendor names are
+        {% comment %} Import / Export — ONE top-level entry. The vendor names are
              sub-headings inside it, not permanent top-level entries in the
              details pane (product compass L418/L419/L420/L656, and L420's "do
              not permanently occupy the right details pane with vendor names").
              The nested cards keep their own data-section values, so anything
-             targeting [data-section="overleaf"|"prism"] still resolves. -->
+             targeting [data-section="overleaf"|"prism"] still resolves. {% endcomment %}
         <div class="details-iec" data-section="import-export">
             <div class="details-iec__header">
                 <h6 class="details-iec__title">
@@ -87,7 +87,7 @@
                 </h6>
             </div>
             <div class="details-iec__body">
-        <!-- Overleaf -->
+        {# Overleaf #}
         <div class="mig-card collapsed"
              data-section="overleaf"
              title="Import from / Export to Overleaf">
@@ -125,7 +125,7 @@
                 <div id="overleaf-export-status" class="mig-card__status" style="display:none;"></div>
             </div>
         </div>
-        <!-- Prism (OpenAI) -->
+        {# Prism (OpenAI) #}
         <div class="mig-card collapsed"
              data-section="prism"
              title="Import from / Export to Prism (OpenAI)">
@@ -176,7 +176,7 @@
         </div>
             </div>
         </div>
-        <!-- Project Info Section -->
+        {# Project Info Section #}
         <div class="details-section collapsed" data-section="project-info">
             <div class="details-section__header">
                 <h6 class="details-section__title">
@@ -203,7 +203,7 @@
                 </div>
             </div>
         </div>
-        <!-- Shortcuts Section -->
+        {# Shortcuts Section #}
         <div class="details-section collapsed" data-section="shortcuts">
             <div class="details-section__header">
                 <h6 class="details-section__title">

@@ -1,14 +1,14 @@
 {% load static vite %}
 
-<!-- Alternative implementation using SciTeX Seekbar component instead of noUiSlider -->
-<!-- To use this version, replace the filters section in search.html with this partial -->
-<!-- Include SciTeX Seekbar Component -->
+{# Alternative implementation using SciTeX Seekbar component instead of noUiSlider #}
+{# To use this version, replace the filters section in search.html with this partial #}
+{# Include SciTeX Seekbar Component #}
 <link rel="stylesheet" href="{% static 'shared/css/components/seekbar.css' %}" />
 {% vite_script 'shared/components/seekbar' %}
 {% vite_script 'scholar_app/search/seekbar-integration' %}
-<!-- Mark this page to use SciTeX Seekbar -->
+{# Mark this page to use SciTeX Seekbar #}
 <div data-use-scitex-seekbar="true" class="hidden"></div>
-<!-- Row 2: Filters (Collapsed by default) -->
+{# Row 2: Filters (Collapsed by default) #}
 <div class="accordion-row mb-3">
     <div class="accordion-row-header collapsed"
          data-bs-toggle="collapse"
@@ -23,21 +23,21 @@
         <i class="fas fa-chevron-down accordion-arrow"></i>
     </div>
     <div id="filtersRow" class="accordion-row-content collapse">
-        <!-- Year Range - SciTeX Seekbar Implementation -->
+        {# Year Range - SciTeX Seekbar Implementation #}
         <div class="mb-4">
             <label class="form-label fw-bold">
                 <i class="fas fa-calendar-alt text-primary"></i> Publication Year
             </label>
             <div class="range-filter-container">
-                <!-- Display Values -->
+                {# Display Values #}
                 <div class="d-flex gap-2 align-items-center mb-3">
                     <span id="yearMinDisplay" class="badge bg-secondary">{{ request.GET.year_from|default:'1900' }}</span>
                     <span class="text-muted">to</span>
                     <span id="yearMaxDisplay" class="badge bg-secondary">{{ request.GET.year_to|default:'2025' }}</span>
                 </div>
-                <!-- SciTeX Seekbar Container (will be populated by JavaScript) -->
+                {# SciTeX Seekbar Container (will be populated by JavaScript) #}
                 <div id="yearSlider" class="slider-container"></div>
-                <!-- Hidden Inputs for Form Submission -->
+                {# Hidden Inputs for Form Submission #}
                 <input type="hidden"
                        id="yearFromInput"
                        name="year_from"
@@ -46,20 +46,20 @@
                        id="yearToInput"
                        name="year_to"
                        value="{{ request.GET.year_to|default:'2025' }}" />
-                <!-- Range Labels -->
+                {# Range Labels #}
                 <div class="d-flex justify-content-between">
                     <small class="text-muted">1900</small>
                     <small class="text-muted">2025</small>
                 </div>
             </div>
         </div>
-        <!-- Citation Count Range - SciTeX Seekbar Implementation -->
+        {# Citation Count Range - SciTeX Seekbar Implementation #}
         <div class="mb-4">
             <label class="form-label fw-bold">
                 <i class="fas fa-quote-right text-success"></i> Citation Count
             </label>
             <div class="range-filter-container">
-                <!-- Display Values -->
+                {# Display Values #}
                 <div class="d-flex gap-2 align-items-center mb-3">
                     <span id="citationsMinDisplay" class="badge bg-secondary">{{ request.GET.min_citations|default:'0' }}</span>
                     <span class="text-muted">to</span>
@@ -67,11 +67,11 @@
                         request.GET.max_citations|default:filter_ranges.citations_max|default:'12000'
                     }}</span>
                 </div>
-                <!-- SciTeX Seekbar Container (will be populated by JavaScript) -->
+                {# SciTeX Seekbar Container (will be populated by JavaScript) #}
                 <div id="citationsSlider"
                      class="slider-container"
                      data-max="{{ filter_ranges.citations_max|default:'12000' }}"></div>
-                <!-- Hidden Inputs for Form Submission -->
+                {# Hidden Inputs for Form Submission #}
                 <input type="hidden"
                        id="citationsMinInput"
                        name="min_citations"
@@ -80,20 +80,20 @@
                        id="citationsMaxInput"
                        name="max_citations"
                        value="{{ request.GET.max_citations|default:filter_ranges.citations_max|default:'12000' }}" />
-                <!-- Range Labels -->
+                {# Range Labels #}
                 <div class="d-flex justify-content-between">
                     <small class="text-muted">0</small>
                     <small class="text-muted">{{ filter_ranges.citations_max|default:'12000' }}+</small>
                 </div>
             </div>
         </div>
-        <!-- Impact Factor Range - SciTeX Seekbar Implementation -->
+        {# Impact Factor Range - SciTeX Seekbar Implementation #}
         <div class="mb-4">
             <label class="form-label fw-bold">
                 <i class="fas fa-star text-warning"></i> Impact Factor
             </label>
             <div class="range-filter-container">
-                <!-- Display Values -->
+                {# Display Values #}
                 <div class="d-flex gap-2 align-items-center mb-3">
                     <span id="impactFactorMinDisplay" class="badge bg-secondary">{{ request.GET.min_impact_factor|default:'0.0' }}</span>
                     <span class="text-muted">to</span>
@@ -101,11 +101,11 @@
                         request.GET.max_impact_factor|default:filter_ranges.impact_factor_max|default:'50.0'
                     }}</span>
                 </div>
-                <!-- SciTeX Seekbar Container (will be populated by JavaScript) -->
+                {# SciTeX Seekbar Container (will be populated by JavaScript) #}
                 <div id="impactFactorSlider"
                      class="slider-container"
                      data-max="{{ filter_ranges.impact_factor_max|default:'50.0' }}"></div>
-                <!-- Hidden Inputs for Form Submission -->
+                {# Hidden Inputs for Form Submission #}
                 <input type="hidden"
                        id="impactFactorMinInput"
                        name="min_impact_factor"
@@ -114,7 +114,7 @@
                        id="impactFactorMaxInput"
                        name="max_impact_factor"
                        value="{{ request.GET.max_impact_factor|default:filter_ranges.impact_factor_max|default:'50' }}" />
-                <!-- Range Labels -->
+                {# Range Labels #}
                 <div class="d-flex justify-content-between">
                     <small class="text-muted">0.0</small>
                     <small class="text-muted">{{ filter_ranges.impact_factor_max|default:'50.0' }}+</small>
@@ -129,4 +129,4 @@
         </div>
     </div>
 </div>
-<!-- SciTeX Seekbar styles moved to search-main/base.css -->
+{# SciTeX Seekbar styles moved to search-main/base.css #}

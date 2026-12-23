@@ -1,6 +1,6 @@
-<!-- GitHub-style Combined Tabs and Toolbar -->
+{# GitHub-style Combined Tabs and Toolbar #}
 <div class="repo-tabs-toolbar">
-    <!-- Left: Navigation Tabs -->
+    {# Left: Navigation Tabs #}
     <div class="scitex-tabs">
         <a href="/{{ project.owner.username }}/{{ project.slug }}/"
            class="scitex-tab {% if active_tab == 'code' %}scitex-tab-active{% endif %}"
@@ -64,10 +64,10 @@
             Settings
         </a>
     </div>
-    <!-- Right: Toolbar Actions - Grouped (Only on Code/Files tab) -->
+    {# Right: Toolbar Actions - Grouped (Only on Code/Files tab) #}
     {% if active_tab == 'code' %}
         <div class="repo-toolbar-buttons">
-            <!-- Go to file search -->
+            {# Go to file search #}
             <div class="goto-file-search">
                 <svg width="16"
                      height="16"
@@ -82,7 +82,7 @@
                        class="goto-file-input" />
                 <kbd class="goto-file-kbd">Ctrl+K</kbd>
             </div>
-            <!-- Add File Dropdown -->
+            {# Add File Dropdown #}
             <div class="btn-group">
                 <button class="repo-action-btn"
                         id="add-file-btn"
@@ -130,7 +130,7 @@
                     </a>
                 </div>
             </div>
-            <!-- Import/Export Dropdown -->
+            {# Import/Export Dropdown #}
             <div class="btn-group">
                 <button class="repo-action-btn"
                         id="import-export-btn"
@@ -223,7 +223,7 @@
                     </a>
                 </div>
             </div>
-            <!-- Copy Concatenated Text Button -->
+            {# Copy Concatenated Text Button #}
             <div class="copy-btn-group">
                 <button onclick="copyProjectToClipboard()"
                         class="repo-action-btn"

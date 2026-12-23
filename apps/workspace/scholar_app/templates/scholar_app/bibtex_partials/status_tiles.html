@@ -2,9 +2,9 @@
 
 <link rel="stylesheet"
       href="{% static 'scholar_app/css/bibtex/bibtex-status-tiles.css' %}?v={{ build_id }}" />
-<!-- BibTeX Status Tiles - For Right Panel -->
+{# BibTeX Status Tiles - For Right Panel #}
 <div class="bibtex-status-tiles">
-    <!-- Enrichment Progress Tile -->
+    {# Enrichment Progress Tile #}
     <div id="enrichmentRunningIndicator"
          class="bibtex-tile"
          data-panel-id="bibtex-enrichment">
@@ -33,7 +33,7 @@
             </div>
         </div>
     </div>
-    <!-- Recent Jobs Tile -->
+    {# Recent Jobs Tile #}
     <div class="bibtex-tile" data-panel-id="bibtex-recent-jobs">
         <div class="bibtex-tile__header"
              onclick="window._toggleInlinePanel && window._toggleInlinePanel(this)">
@@ -44,7 +44,7 @@
         </div>
         <div class="bibtex-tile__content">
             <div id="recentJobsContainer" class="bibtex-jobs-list">
-                <!-- Jobs loaded dynamically -->
+                {# Jobs loaded dynamically #}
             </div>
             <div id="noRecentJobsMessage" class="bibtex-empty-state">
                 <i class="fas fa-inbox"></i>

@@ -153,7 +153,7 @@
     </div>
     <div class="container">
         <div class="analysis-grid">
-            <!-- Left Panel: Analysis Templates -->
+            {# Left Panel: Analysis Templates #}
             <div class="analysis-panel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4 class="mb-0">
@@ -242,7 +242,7 @@
                     </div>
                 </div>
             </div>
-            <!-- Right Panel: Configuration & Preview -->
+            {# Right Panel: Configuration & Preview #}
             <div class="analysis-panel">
                 <h4 class="mb-3">
                     <i class="fas fa-cogs me-2"></i>
@@ -266,21 +266,21 @@
                                placeholder="Enter file path or URL" />
                     </div>
                     <div id="specific-parameters">
-                        <!-- Dynamic parameters based on selected template -->
+                        {# Dynamic parameters based on selected template #}
                     </div>
                     <button class="run-analysis-btn" onclick="runAnalysis()">
                         <i class="fas fa-play me-2"></i>
                         Run Analysis
                     </button>
                 </div>
-                <!-- Code Preview -->
+                {# Code Preview #}
                 <div class="mt-4">
                     <h5>Generated Code Preview</h5>
                     <div id="code-preview" class="code-preview"># Select an analysis template to see generated code...</div>
                 </div>
             </div>
         </div>
-        <!-- Analysis History -->
+        {# Analysis History #}
         <div class="analysis-panel">
             <h4 class="mb-3">
                 <i class="fas fa-history me-2"></i>
@@ -667,6 +667,6 @@ print("Custom analysis complete!")
     }
   });
     </script>
-    <!-- CSRF token -->
+    {# CSRF token #}
     {% csrf_token %}
 {% endblock %}

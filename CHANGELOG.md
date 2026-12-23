@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pages no longer send the developers' HTML comments to visitors; the notes stay in
+  the templates as Django comments.
 - **Self-hosted Hubs with their own plugin apps:** an installed package no longer
   appears as an app by itself. Add its `scitex.apps` name to
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.

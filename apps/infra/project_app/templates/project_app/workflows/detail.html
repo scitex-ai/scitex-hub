@@ -11,7 +11,7 @@
     <div class="container"
          data-workflow-trigger-url="{% url 'project_app:workflow_trigger' project.owner.username project.slug workflow.id %}"
          data-workflow-toggle-url="{% url 'project_app:workflow_enable_disable' project.owner.username project.slug workflow.id %}">
-        <!-- Breadcrumbs -->
+        {# Breadcrumbs #}
         <nav aria-label="breadcrumb" style="margin-top: 1rem">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item">
@@ -23,7 +23,7 @@
                 <li class="breadcrumb-item active">{{ workflow.name }}</li>
             </ol>
         </nav>
-        <!-- Workflow Header -->
+        {# Workflow Header #}
         <div class="workflow-header">
             <div class="d-flex justify-content-between align-items-start">
                 <div class="workflow-title">
@@ -56,7 +56,7 @@
                 {% endif %}
             </div>
         </div>
-        <!-- Statistics -->
+        {# Statistics #}
         <div class="workflow-stats">
             <div class="stat-card">
                 <div class="stat-value">{{ stats.total_runs }}</div>
@@ -79,7 +79,7 @@
                 <div class="stat-label">Avg duration</div>
             </div>
         </div>
-        <!-- Recent Runs -->
+        {# Recent Runs #}
         <div class="runs-section">
             <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem">Recent runs</h2>
             {% if runs %}
@@ -120,7 +120,7 @@
                         </div>
                     </a>
                 {% endfor %}
-                <!-- Pagination -->
+                {# Pagination #}
                 {% if runs.has_other_pages %}
                     <nav aria-label="Page navigation" style="margin-top: 1rem">
                         <ul class="pagination justify-content-center">
@@ -158,7 +158,7 @@
                 </div>
             {% endif %}
         </div>
-        <!-- YAML Viewer -->
+        {# YAML Viewer #}
         <div class="yaml-viewer">
             <div class="yaml-viewer-header">
                 <i class="bi bi-file-code"></i> Workflow definition

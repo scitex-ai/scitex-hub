@@ -1,7 +1,7 @@
 {% load open_with_tags %}
-<!-- GitHub-style File Header (two-row structure) -->
+{# GitHub-style File Header (two-row structure) #}
 <div class="file-header-enhanced">
-    <!-- Row 1: Commit info -->
+    {# Row 1: Commit info #}
     {% if git_info %}
         <div class="file-header-commit-info">
             <div class="commit-info-left">
@@ -36,17 +36,17 @@
             </div>
         </div>
     {% endif %}
-    <!-- Row 2: File actions -->
+    {# Row 2: File actions #}
     <div class="file-header-actions">
         <div class="file-actions-left">
-            <!-- Code/Blame tabs -->
+            {# Code/Blame tabs #}
             <div class="file-view-tabs">
                 <button type="button" class="file-tab active">Code</button>
                 {% if render_type == 'code' or render_type == 'text' %}
                     <a href="?mode=blame" class="file-tab">Blame</a>
                 {% endif %}
             </div>
-            <!-- File info -->
+            {# File info #}
             <span class="file-info-text">{{ file_name }} • {{ file_size|filesizeformat }}</span>
             {% if render_type == 'markdown' %}
                 <div class="btn-group btn-group-sm" role="group" style="margin-left: 12px">

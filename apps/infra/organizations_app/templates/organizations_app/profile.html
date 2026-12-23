@@ -9,7 +9,7 @@
 {% endblock %}
 {% block content %}
     <div class="hub-main">
-        <!-- Org Mode Switcher — reuses hub-mode classes for visual consistency -->
+        {# Org Mode Switcher — reuses hub-mode classes for visual consistency #}
         <div class="hub-mode-switcher" id="hub-mode-switcher">
             <a href="/{{ organization.slug }}/" class="hub-mode hub-mode-active">
                 <i class="fas fa-th-large"></i> Overview
@@ -25,7 +25,7 @@
         </div>
         <div class="hub-content">
             <div class="hub-user-profile">
-                <!-- Left sidebar: org info -->
+                {# Left sidebar: org info #}
                 <div class="hub-user-sidebar">
                     <div class="hub-user-avatar">
                         {% if organization.avatar %}
@@ -65,7 +65,7 @@
                         </a>
                     {% endif %}
                 </div>
-                <!-- Right content: repos/apps list -->
+                {# Right content: repos/apps list #}
                 <div class="hub-user-repos">
                     <div class="hub-repos-section">
                         <div class="hub-repos-header">

@@ -1,5 +1,5 @@
-<!-- Stats Sidebar -->
-<!-- Open Alerts Summary -->
+{# Stats Sidebar #}
+{# Open Alerts Summary #}
 <div class="security-stat-card">
     <h3>Open alerts</h3>
     <div class="security-stat-number">{{ stats.open_alerts }}</div>
@@ -13,7 +13,7 @@
         <span class="severity-low"><strong>{{ stats.low }}</strong> Low</span>
     </div>
 </div>
-<!-- Closed Alerts -->
+{# Closed Alerts #}
 <div class="security-stat-card">
     <h3>Closed alerts</h3>
     <div class="security-stat-number">{{ stats.fixed }}</div>
@@ -21,7 +21,7 @@
         <small>{{ stats.dismissed }} dismissed</small>
     </div>
 </div>
-<!-- Dependencies -->
+{# Dependencies #}
 <div class="security-stat-card">
     <h3>Dependencies</h3>
     <div class="security-stat-number">{{ total_dependencies }}</div>
@@ -35,7 +35,7 @@
         </div>
     {% endif %}
 </div>
-<!-- Security Policy -->
+{# Security Policy #}
 <div class="security-stat-card">
     <h3>Security policy</h3>
     {% if has_policy %}

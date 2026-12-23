@@ -29,7 +29,7 @@
         <title>{% page_title %}</title>
         {% include 'global_base_partials/global_head_meta.html' %}
         {% include 'global_base_partials/global_head_styles.html' %}
-        <!-- Umami Analytics (privacy-focused, no cookies) -->
+        {# Umami Analytics (privacy-focused, no cookies) #}
         {# The ONLY Umami include: no partial or leaf shell may add another (pageviews double-count). #}
         {% if UMAMI_WEBSITE_ID %}
             {# async: a deferred script holds the page's start back while its server hangs. #}
@@ -122,20 +122,20 @@
             }
         </style>
         <a href="#main-content" class="stx-skip-link">{% trans "Skip to content" %}</a>
-        <!-- Loading screen — hides FOUC until CSS/JS adds body.app-ready -->
-        <!-- hook-bypass: inline-script -->
+        {# Loading screen — hides FOUC until CSS/JS adds body.app-ready #}
+        {# hook-bypass: inline-script #}
         <div id="app-loading-screen">
             <div class="stx-loading-content">
                 <div class="stx-loading-spinner"></div>
                 <div class="stx-loading-text">Loading...</div>
             </div>
         </div>
-        <!-- Safety net: dismiss loading screen even if Vite/JS bundle fails to load.
+        {% comment %} Safety net: dismiss loading screen even if Vite/JS bundle fails to load.
              The main.ts initApp() adds body.app-ready on DOMContentLoaded, but if the
              bundle errors (e.g. on login page where workspace JS is irrelevant), the
              loading screen would block pointer-events forever. This timeout guarantees
-             dismissal within 3 seconds. -->
-        <!-- hook-bypass: inline-script — critical: must dismiss loading screen even if JS bundle fails -->
+             dismissal within 3 seconds. {% endcomment %}
+        {# hook-bypass: inline-script — critical: must dismiss loading screen even if JS bundle fails #}
         <script>
             setTimeout(function() {
                 if (!document.body.classList.contains("app-ready")) {
@@ -145,12 +145,12 @@
                 if (ls) { ls.style.display = "none"; }
             }, 3000);
         </script>
-        <!-- Hidden CSRF token for JavaScript API calls -->
+        {# Hidden CSRF token for JavaScript API calls #}
         <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
-        <!-- Header: shown on non-workspace pages only (sidebar replaces it on workspace) -->
+        {# Header: shown on non-workspace pages only (sidebar replaces it on workspace) #}
         {% if request.GET.embed != '1' %}{% include 'global_base_partials/global_header.html' %}{% endif %}
-        <!-- Django Messages (success hidden — only show errors/warnings — unless
-             tagged "sticky": e.g. "account deleted" after a redirect) -->
+        {% comment %} Django Messages (success hidden — only show errors/warnings — unless
+             tagged "sticky": e.g. "account deleted" after a redirect) {% endcomment %}
         {% if messages %}
             <div class="container django-messages-container">
                 {% for message in messages %}
@@ -169,14 +169,14 @@
            duplicate #ws-worktree-tree / viewer ids would capture the shared
            project page's tree and viewer (dev walk 2026-12-12).{% endcomment %}
         {% if workspace_has_panes and user.is_authenticated and not request.is_guest_account %}
-            <!-- ═══ Workspace Layout: Sidebar + Single Active Pane ═══ -->
+            {# ═══ Workspace Layout: Sidebar + Single Active Pane ═══ #}
             <div id="workspace-layout" class="workspace-layout">
                 {% include 'global_base_partials/workspace_sidebar.html' %}
                 <div id="workspace-content" class="workspace-content">
-                    <!-- Chat pane: welcome overlay + AI panel (chat mode).
+                    {% comment %} Chat pane: welcome overlay + AI panel (chat mode).
                          Server-renders active on /chat/ (request.initial_pane
                          == 'chat') so the snake welcome pane shows immediately,
-                         independent of the sidebar switch JS booting. -->
+                         independent of the sidebar switch JS booting. {% endcomment %}
                     <div class="workspace-pane{% if request.initial_pane == 'chat' %} active{% endif %}" id="pane-chat" data-pane="chat">
                         {% include 'global_base_partials/workspace_chat_pane.html' %}
                         <div id="ai-panel-container">{% include 'global_base_partials/workspace_ai_pane.html' %}</div>
@@ -203,9 +203,9 @@
                             </section>
                         {% endif %}
                     </div>
-                    <!-- Console pane: JS moves AI panel here in console mode -->
+                    {# Console pane: JS moves AI panel here in console mode #}
                     <div class="workspace-pane" id="pane-console" data-pane="console"></div>
-                    <!-- Editor pane (file tree left + viewer/editor right) -->
+                    {# Editor pane (file tree left + viewer/editor right) #}
                     {# Server-renders active when a view asks for it — opening a #}
                     {# project (/<owner>/<slug>/) lands on this file tree by default. #}
                     <div class="workspace-pane{% if request.initial_pane == 'editor' %} active{% endif %}" id="pane-editor" data-pane="editor">
@@ -218,12 +218,12 @@
                             <div class="editor-split-right">{% include 'global_base_partials/workspace_viewer_pane.html' %}</div>
                         </div>
                     </div>
-                    <!-- Module pane (active module content). Default-active on
+                    {% comment %} Module pane (active module content). Default-active on
                          every workspace page EXCEPT /chat/, where the chat pane
-                         above takes over. -->
+                         above takes over. {% endcomment %}
                     <div class="workspace-pane{% if request.initial_pane != 'chat' and request.initial_pane != 'editor' %} active{% endif %}" id="pane-module" data-pane="module">
                     {% else %}
-                        <!-- Non-workspace pages: standard layout with header -->
+                        {# Non-workspace pages: standard layout with header #}
                         {% if not workspace_has_panes or not user.is_authenticated %}
                             {% include 'global_base_partials/module_tab_bar.html' %}
                         {% endif %}

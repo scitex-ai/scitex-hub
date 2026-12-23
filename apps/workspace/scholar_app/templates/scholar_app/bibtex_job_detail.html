@@ -11,14 +11,14 @@
          data-job-id="{{ job.id }}"
          data-job-status="{{ job.status }}"
          data-started-at="{% if job.started_at %}{{ job.started_at|date:'c' }}{% endif %}">
-        <!-- Header -->
+        {# Header #}
         <div class="job-detail-header">
             <a href="{% url 'scholar_app:bibtex_enrichment' %}" class="job-detail-back-link">
                 <i class="fas fa-arrow-left"></i> Back to BibTeX Enrichment
             </a>
             <h1 class="job-detail-title">Enrichment Job #{{ job.id|slice:":8" }}</h1>
         </div>
-        <!-- Status Card -->
+        {# Status Card #}
         <div class="job-detail-card">
             <div class="job-detail-card-header">
                 <h2 class="job-detail-card-title">
@@ -36,7 +36,7 @@
                     {% endif %}
                 </span>
             </div>
-            <!-- Progress Bar -->
+            {# Progress Bar #}
             <div class="job-progress-section">
                 <div class="job-progress-row">
                     <span class="job-progress-label">Progress</span>
@@ -50,7 +50,7 @@
                     {% if job.failed_papers > 0 %}({{ job.failed_papers }} failed){% endif %}
                 </div>
             </div>
-            <!-- Job Details -->
+            {# Job Details #}
             <div class="job-details-grid">
                 <div>
                     <div class="job-detail-field-label">Input File</div>
@@ -116,7 +116,7 @@
                 </div>
             </div>
         </div>
-        <!-- Error Message -->
+        {# Error Message #}
         {% if job.status == 'failed' and job.error_message %}
             <div class="job-error-block">
                 <h3 class="job-error-title">
@@ -125,7 +125,7 @@
                 <p class="job-error-message">{{ job.error_message }}</p>
             </div>
         {% endif %}
-        <!-- Processing Log (Real-time) -->
+        {# Processing Log (Real-time) #}
         {% if job.status == 'processing' or job.status == 'completed' or job.status == 'failed' %}
             <div class="job-log-card">
                 <div class="job-log-header">
@@ -144,7 +144,7 @@
                 <pre id="processing-log" class="job-log-pre">{% if job.processing_log %}{{ job.processing_log }}{% else %}Waiting for processing to start...{% endif %}</pre>
             </div>
         {% endif %}
-        <!-- Gitea Integration Status -->
+        {# Gitea Integration Status #}
         {% if job.project and job.status == 'completed' %}
             <div class="job-gitea-block {% if job.enrichment_summary.gitea_commit %}job-gitea-block--success{% else %}job-gitea-block--warning{% endif %}">
                 <h3 class="{% if job.enrichment_summary.gitea_commit %}job-gitea-title--success{% else %}job-gitea-title--warning{% endif %}">
@@ -184,11 +184,11 @@
                 {% endif %}
             </div>
         {% endif %}
-        <!-- Download Button -->
+        {# Download Button #}
         {% if job.status == 'completed' and job.output_file %}
             <div class="job-download-section">
                 {% if job.get_output_file_size == 0 %}
-                    <!-- Warning for empty output file -->
+                    {# Warning for empty output file #}
                     <div class="job-empty-output-box">
                         <div class="job-empty-output-icon">
                             <i class="fas fa-exclamation-triangle"></i>
@@ -213,7 +213,7 @@
                         </div>
                     </div>
                 {% else %}
-                    <!-- Normal download button -->
+                    {# Normal download button #}
                     <a href="{% url 'scholar_app:bibtex_download_enriched' job.id %}"
                        download
                        class="job-download-btn">
@@ -224,6 +224,6 @@
             </div>
         {% endif %}
     </div>
-    <!-- Job Detail UI Script -->
+    {# Job Detail UI Script #}
     {% vite_script 'scholar_app/bibtex/job-detail-ui' %}
 {% endblock %}

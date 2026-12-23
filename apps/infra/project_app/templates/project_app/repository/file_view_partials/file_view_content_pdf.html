@@ -1,8 +1,8 @@
-<!-- PDF Content -->
-<!-- PDF Overlay (for mobile) -->
+{# PDF Content #}
+{# PDF Overlay (for mobile) #}
 <div id="pdf-overlay" class="pdf-overlay" onclick="toggleSidebar()"></div>
 <div style="display: flex; width: 100%">
-    <!-- PDF Sidebar (visible by default on desktop) -->
+    {# PDF Sidebar (visible by default on desktop) #}
     <div id="pdf-sidebar" class="pdf-sidebar">
         <div class="pdf-stx-shell-sidebar__header">
             <h5 style="margin: 0; font-size: 1rem">Outline</h5>
@@ -15,12 +15,12 @@
                         color: var(--color-fg-muted)">Loading outline...</div>
         </div>
     </div>
-    <!-- PDF Main Content -->
+    {# PDF Main Content #}
     <div class="file-content"
          style="padding: 0;
                 background: var(--color-canvas-subtle);
                 flex: 1">
-        <!-- PDF Controls -->
+        {# PDF Controls #}
         <div class="pdf-controls">
             <button onclick="toggleSidebar()"
                     class="btn btn-sm btn-outline-secondary d-md-none"
@@ -53,7 +53,7 @@
                 <button onclick="nextPage()" class="btn btn-sm btn-outline-secondary">▶</button>
             </div>
         </div>
-        <!-- PDF Viewer -->
+        {# PDF Viewer #}
         <div id="pdf-viewer"
              style="width: 100%;
                     height: calc(100vh - 250px);

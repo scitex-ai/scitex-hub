@@ -1,10 +1,10 @@
 {% load static vite %}
-<!-- Pass Django template variables to JavaScript via data attributes -->
+{# Pass Django template variables to JavaScript via data attributes #}
 <script>
   // Make profile data available globally for JS modules
   window.SCITEX_PROFILE_DATA = {
     username: "{{ profile_user.username }}",
   };
 </script>
-<!-- Load external JavaScript file -->
+{# Load external JavaScript file #}
 {% vite_script 'project_app/users/profile' %}
