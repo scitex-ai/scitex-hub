@@ -22,13 +22,13 @@ import fnmatch
 from django.conf import settings
 
 from .actions import ActionContext, AssistantAction
-from .project_operations import FILES_DELETE, PROJECTS_RESET
+from .project_operations import FILES_DELETE, PROJECTS_RESET, PROJECTS_START_OVER
 
 #: The dock operations offered when the setting is empty.
 DEFAULT_HUB_OPERATIONS = ("hub.projects.*", "hub.files.*")
 #: Offered by :mod:`.project_operations` only, with its own gates and the
-#: reset's confirmation (the pane's Confirm fills ``confirm``): never here.
-PROJECT_OWN = frozenset({FILES_DELETE, PROJECTS_RESET})
+#: resets' confirmation (the pane's Confirm fills ``confirm``): never here.
+PROJECT_OWN = frozenset({FILES_DELETE, PROJECTS_RESET, PROJECTS_START_OVER})
 #: Dock verbs that overwrite: confirmed like a delete.
 OVERWRITE_VERBS = frozenset({"update"})
 

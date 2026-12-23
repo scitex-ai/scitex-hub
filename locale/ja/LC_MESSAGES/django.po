@@ -12715,10 +12715,12 @@ msgstr "…ほか %(count)d 件"
 #: apps/infra/project_app/services/project_reset.py
 msgid ""
 "Git history is kept: the reset is saved as a new commit “Reset to initial "
-"state”, so earlier work can be recovered."
+"state”, so files that were committed can be recovered. Untracked files are "
+"deleted for good."
 msgstr ""
 "Git の履歴は残ります。初期化は新しいコミット「Reset to initial state」として"
-"保存されるため、以前の作業はいつでも取り戻せます。"
+"保存されるため、コミット済みのファイルは取り戻せます。Git の管理外のファイルは"
+"完全に削除され、元に戻せません。"
 
 #: templates/chat/partials/assistant_status.html
 msgid "Attached"
@@ -16712,6 +16714,171 @@ msgstr "基本のテンプレートだけが入った、非公開のアプリプ
 msgid "Whatever your description above asks for, starting from the plain template."
 msgstr "基本のテンプレートから始めて、上の説明に書いたものを作ります。"
 
+#: project_app/services/start_over
+msgid "Work is still running in this project, so nothing was changed. Try again when it has finished."
+msgstr "このプロジェクトで処理が実行中のため、何も変更していません。終わってからもう一度お試しください。"
+
+#: project_app/services/start_over
+msgid "Start over and keep your sources?"
+msgstr "資料を残して最初からやり直しますか？"
+
+#: project_app/services/start_over
+msgid "This goes:"
+msgstr "取り除くもの："
+
+#: project_app/services/start_over
+msgid "This stays:"
+msgstr "残るもの："
+
+#: project_app/services/start_over
+msgid "Corrections made by hand go too. You can bring them back."
+msgstr "手で直した内容も一緒に取り除かれます。あとから元に戻せます。"
+
+#: project_app/services/start_over
+msgid "Nothing. Only what apps that support this have made can be taken away."
+msgstr "ありません。取り除けるのは、この機能に対応したアプリが作ったものだけです。"
+
+#: project_app/services/start_over
+msgid "Everything else in the project, such as your sources"
+msgstr "資料など、プロジェクトのそのほかのすべて"
+
+#: project_app/services/start_over
+msgid "The app could not tell whether this may go."
+msgstr "取り除いてよいかをアプリが判断できませんでした。"
+
+#: project_app/services/start_over
+msgid "The app wants to keep this."
+msgstr "アプリが残すよう指定しています。"
+
+#: project_app/services/start_over
+msgid "It is reached through a link."
+msgstr "リンクの先にあります。"
+
+#: project_app/services/start_over
+msgid "It belongs to the project itself."
+msgstr "プロジェクト自体の情報です。"
+
+#: project_app/services/start_over
+msgid "It is the record of a source."
+msgstr "資料の記録です。"
+
+#: project_app/services/start_over
+msgid "It cannot be read."
+msgstr "読み取れません。"
+
+#: project_app/services/start_over
+msgid "It is a Git repository of its own."
+msgstr "独立した Git リポジトリです。"
+
+#: project_app/services/start_over
+msgid "There is nothing to take away."
+msgstr "取り除くものがありません。"
+
+#: project_app/services/start_over
+msgid "The project has changed meanwhile. Look at the list again."
+msgstr "この間にプロジェクトの内容が変わりました。もう一度一覧を確認してください。"
+
+#: project_app/services/start_over
+msgid "This did not work. Some files could not be put back at once; they are kept, and you can bring them back from the list."
+msgstr "うまくいきませんでした。すぐに戻せなかったファイルがありますが、保管してあります。一覧から元に戻せます。"
+
+#: project_app/services/start_over
+msgid "This did not work. Everything is back in its place."
+msgstr "うまくいきませんでした。すべて元の場所に戻してあります。"
+
+#: llm_app/assistant/step_titles.py
+msgid "Start over and keep the sources"
+msgstr "資料を残して最初からやり直す"
+
+#: start_over_dialog.html
+msgid "Start over, keep my sources"
+msgstr "資料を残して最初からやり直す"
+
+#: start_over_dialog.html
+msgid "What apps made, as listed below, is taken away. Your sources stay."
+msgstr "アプリが作ったもののうち、下に示すものを取り除きます。資料は残ります。"
+
+#: start_over_dialog.html
+msgid "This did not work:"
+msgstr "うまくいきませんでした："
+
+#: start_over_dialog.html
+msgid "Everything else in the project"
+msgstr "プロジェクトのそのほかのすべて"
+
+#: start_over_dialog.html
+msgid "Can be brought back until {date}"
+msgstr "{date} まで元に戻せます"
+
+#: start_over_dialog.html
+msgid "These were made again meanwhile. The older ones now lie beside them:"
+msgstr "次のものは、その後に新しく作られていました。古い方は隣に置きました："
+
+#: start_over_dialog.html
+msgid "This goes"
+msgstr "取り除くもの"
+
+#: start_over_dialog.html
+msgid "This stays"
+msgstr "残るもの"
+
+#: start_over_dialog.html
+msgid "Published"
+msgstr "公開したもの"
+
+#: start_over_dialog.html
+msgid "This stays unless you tick it, because others may be reading it."
+msgstr "ほかの人が読んでいるかもしれないため、チェックを付けない限り残ります。"
+
+#: start_over_dialog.html
+msgid "You can bring it back here for 30 days. Then it is deleted for good."
+msgstr "30 日間はここから元に戻せます。その後は完全に削除されます。"
+
+#: start_over_dialog.html
+msgid "The AI chat of this project starts anew; the earlier one is in the archived chats."
+msgstr "このプロジェクトの AI チャットは新しく始まります。これまでのチャットはアーカイブに残ります。"
+
+#: start_over_dialog.html
+msgid "Start over"
+msgstr "最初からやり直す"
+
+#: start_over_dialog.html
+msgid "Taken away earlier"
+msgstr "以前に取り除いたもの"
+
+#: start_over_dialog.html
+msgid "Bring back"
+msgstr "元に戻す"
+
+#: project_app/services/start_over
+#, python-format
+msgid "%(things)s (published)"
+msgstr "%(things)s（公開したもの）"
+
+#: project_app/services/start_over
+#, python-format
+msgid "You can bring it back for %(days)d day. Then it is deleted for good."
+msgid_plural "You can bring it back for %(days)d days. Then it is deleted for good."
+msgstr[0] "%(days)d 日間は元に戻せます。その後は完全に削除されます。"
+
+#: apps/infra/hub_api/_start_over.py
+msgctxt "API resource"
+msgid "start overs"
+msgstr "やり直しで取り除いたもの"
+
+#: project_app/services/start_over
+msgid "the project's own folder"
+msgstr "プロジェクトのフォルダ自体"
+
+#: project_app/services/start_over
+#, python-format
+msgid "The folder “%(name)s” is write-protected, so not everything could be brought back. The rest is still kept. Allow changes to this folder and bring it back again."
+msgstr "フォルダ「%(name)s」が書き込み禁止のため、一部を戻せませんでした。残りは保管したままです。このフォルダへの書き込みを許可してから、もう一度元に戻してください。"
+
+#: project_app/services/start_over
+#, python-format
+msgid "The folder “%(name)s” is write-protected, so nothing was taken away. Allow changes to this folder, or leave it out, and try again."
+msgstr "フォルダ「%(name)s」が書き込み禁止のため、何も取り除いていません。このフォルダへの書き込みを許可するか、対象から外して、もう一度お試しください。"
 #: apps/infra/accounts_app/views/ai_providers_views.py
 #, python-format
 msgid "%(name)s is already connected. Delete it first."
@@ -16817,6 +16984,10 @@ msgstr "公開鍵が見つかりません: %(path)s"
 msgid "Verification code sent to %(email)s. Please check your inbox."
 msgstr "確認コードを %(email)s に送りました。受信トレイを確認してください。"
 
+#: apps/infra/accounts_app/utils/ssh_key_validator.py
+msgid "The key is damaged or incomplete. Please copy the whole line of the .pub file."
+msgstr "キーが壊れているか、途中で切れています。.pub ファイルの行を、すべてコピーしてください。"
+
 #: apps/infra/accounts_app/views/ssh_views.py
 #, python-format
 msgid "SSH key \"%(title)s\" added successfully! You can now use it to connect to your workspace."
@@ -16833,33 +17004,28 @@ msgid "SSH key \"%(title)s\" deleted successfully!"
 msgstr "SSH キー「%(title)s」を削除しました。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "Workspace key added but Gitea sync failed: %(error)s. You can add it manually in Gitea."
-msgstr "ワークスペースのキーは追加しましたが、Gitea に登録できませんでした: %(error)s。Gitea の画面から登録できます。"
+msgid "The key opens your workspace, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+msgstr "このキーでワークスペースに接続できますが、Git サーバーには登録できませんでした。このキーでは、まだ SSH でクローンできません。問題は記録しました。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "Failed to generate SSH key: %(error)s"
-msgstr "SSH キーを作成できませんでした: %(error)s"
+msgid "The SSH key could not be created. The problem has been recorded; please try again later."
+msgstr "SSH キーを作成できませんでした。問題は記録しました。しばらくしてから、もう一度お試しください。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "SSH key deleted locally but Gitea removal failed: %(error)s"
-msgstr "SSH キーは削除しましたが、Gitea からは削除できませんでした: %(error)s"
+msgid "SSH key deleted here, but not on the Git server: it may still open your repositories there. The problem has been recorded; please contact support if the key may be in other hands."
+msgstr "SSH キーはここから削除しましたが、Git サーバーからは削除できませんでした。このキーで、まだリポジトリに接続できる可能性があります。問題は記録しました。キーが他人の手に渡ったおそれがある場合は、サポートにご連絡ください。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "Failed to delete SSH key: %(error)s"
-msgstr "SSH キーを削除できませんでした: %(error)s"
+msgid "The SSH key could not be deleted. The problem has been recorded; please try again later."
+msgstr "SSH キーを削除できませんでした。問題は記録しました。しばらくしてから、もう一度お試しください。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "SSH key created but Gitea sync failed: %(error)s. You may need to add the key manually to Gitea."
-msgstr "SSH キーは作成しましたが、Gitea に登録できませんでした: %(error)s。Gitea の画面から登録してください。"
+msgid "SSH key created, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+msgstr "SSH キーは作成しましたが、Git サーバーに登録できませんでした。このキーでは、まだ SSH でクローンできません。問題は記録しました。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-msgid "SSH key also synced to Gitea! You can now use it for: git clone ssh://git@127.0.0.1:2222/..."
-msgstr "SSH キーを Gitea にも登録しました。次のように使えます: git clone ssh://git@127.0.0.1:2222/..."
+msgid "The key also works for cloning over SSH. Each project page shows the address."
+msgstr "このキーは、SSH でのクローンにも使えます。アドレスは、各プロジェクトのページに表示されます。"
 
 #: apps/infra/auth_app/account_switching/service.py
 msgid "Enter this account's password to switch to it."
@@ -17788,32 +17954,6 @@ msgstr "論文の査読の受け付けを始めました。"
 #: apps/infra/project_app/views/reviews.py
 msgid "Review is closed. Tickets are kept."
 msgstr "査読の受け付けを終了しました。チケットは残ります。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Automatic fix PR creation is not yet implemented"
-msgstr "修正のプルリクエストを自動で作る機能は、まだありません。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Alert reopened successfully"
-msgstr "アラートを再び開きました。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Alert dismissed successfully"
-msgstr "アラートを非表示にしました。"
-
-#: apps/infra/project_app/views/security/policy.py
-msgid "Failed to save SECURITY.md file"
-msgstr "SECURITY.md を保存できませんでした。"
-
-#: apps/infra/project_app/views/security/policy.py
-msgid "Security policy updated successfully"
-msgstr "セキュリティポリシーを更新しました。"
-
-#: apps/infra/project_app/views/security/scan.py
-#, python-format
-msgid "Security scan completed. Found %(count)d critical/high severity issue."
-msgid_plural "Security scan completed. Found %(count)d critical/high severity issues."
-msgstr[0] "セキュリティ検査が終わりました。緊急または重要な問題は %(count)d 件です。"
 
 #: apps/infra/project_app/views/settings_views.py
 msgid "Repository visibility updated to private"

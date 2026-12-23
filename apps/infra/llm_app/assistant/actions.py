@@ -211,6 +211,9 @@ class AssistantAction:
     #: container tool's confirmed word. It picks the confirm card's question
     #: (turn_texts.CONFIRM_QUESTION_BY_VERB); "" for an action declared in Python.
     verb: str = ""
+    #: The confirm card's own question, asked when the card is made (what
+    #: would go, what stays), in the active language; None = by the verb.
+    question: Callable[[], str] | None = None
     #: How long the action may legitimately take (seconds); None = the Hub's
     #: step limit. Longer waits are capped by
     #: SCITEX_HUB_ASSISTANT_STEP_MAX_TIMEOUT_SECONDS (step_runner.step_limit).

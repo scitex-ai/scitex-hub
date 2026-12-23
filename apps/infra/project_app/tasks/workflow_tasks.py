@@ -27,7 +27,7 @@ def execute_workflow_run(self, run_id):
     Returns:
         Dict with execution results
     """
-    from apps.infra.project_app.models import WorkflowRun, WorkflowJob
+    from apps.infra.project_app.models import WorkflowRun
 
     try:
         run = WorkflowRun.objects.select_related("workflow", "workflow__project").get(
@@ -36,6 +36,16 @@ def execute_workflow_run(self, run_id):
     except WorkflowRun.DoesNotExist:
         logger.error(f"WorkflowRun {run_id} not found")
         return {"error": "Run not found"}
+
+    from apps.infra.project_app.services import project_work
+
+    with project_work.working(run.workflow.project):
+        return _execute_run(run)
+
+
+def _execute_run(run):
+    """The run's jobs one after the other; the result of the task."""
+    from apps.infra.project_app.models import WorkflowJob
 
     logger.info(f"Starting workflow run {run.workflow.name} #{run.run_number}")
 

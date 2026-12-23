@@ -7,7 +7,6 @@ This module assembles URLs from all feature modules:
 - repository: File browsing, commits, directory navigation
 - pull_requests: PR creation, review, merge
 - issues: Issue tracking, labels, milestones
-- security: Security alerts, scans, advisories
 - workflows: CI/CD workflows (pending implementation)
 - projects: Project CRUD and settings
 - users: User profiles and maintenance
@@ -18,7 +17,6 @@ URL Structure (GitHub-style):
     /<username>/<slug>/                    - Repository root
     /<username>/<slug>/pulls/              - Pull requests
     /<username>/<slug>/issues/             - Issues
-    /<username>/<slug>/security/           - Security
     /<username>/<slug>/actions/            - Workflows (pending)
     /<username>/<slug>/settings/           - Project settings
     /<username>/<slug>/blob/<path>         - File view
@@ -37,7 +35,6 @@ from .. import views
 from ..api_views_module import api_views
 from ..views import pr as pr_views
 from ..views import reviews as review_views
-from ..views import security as security_views
 
 app_name = "project_app"
 
@@ -197,8 +194,6 @@ urlpatterns = [
         review_views.review_detail,
         name="review_detail",
     ),
-    # Security feature
-    path("<slug:slug>/security/", include("apps.infra.project_app.urls.security")),
     # Workflows feature (placeholder for now)
     # path('<slug:slug>/actions/', include('apps.infra.project_app.urls.workflows')),
     # Project management (settings, edit, delete)

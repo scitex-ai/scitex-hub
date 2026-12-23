@@ -1,15 +1,12 @@
 """SSH key management views."""
 
-import subprocess
-import tempfile
-from pathlib import Path
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 from django.utils.translation import gettext
+from scitex_logging import getLogger
 
 from apps.infra.accounts_app.models import UserProfile, WorkspaceSSHKey
 from apps.infra.accounts_app.utils.ssh_key_validator import SSHKeyValidator
@@ -19,6 +16,8 @@ from apps.infra.project_app.services.gitea_sync_service import (
     sync_ssh_key_to_gitea,
 )
 from apps.infra.project_app.services.ssh_service import SSHKeyManager
+
+logger = getLogger(__name__)
 
 
 def handle_git_ssh_key_actions(request, ssh_manager, profile):
@@ -38,40 +37,50 @@ def handle_git_ssh_key_actions(request, ssh_manager, profile):
                     gettext("SSH key synced to Gitea - you can now use SSH clone!"),
                 )
             else:
+                logger.error(
+                    "SSH key of %s not registered: %s", request.user, sync_error
+                )
                 messages.warning(
                     request,
                     gettext(
-                        "SSH key created but Gitea sync failed: %(error)s. You may need to add the key manually to Gitea."
-                    )
-                    % {"error": sync_error},
+                        "SSH key created, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+                    ),
                 )
         else:
+            logger.error("SSH key of %s not created: %s", request.user, error)
             messages.error(
                 request,
-                gettext("Failed to generate SSH key: %(error)s") % {"error": error},
+                gettext(
+                    "The SSH key could not be created. The problem has been recorded; please try again later."
+                ),
             )
 
     elif action == "delete":
+        # Before the profile forgets the key's fingerprint, by which it is found.
+        remove_success, remove_error = remove_ssh_key_from_gitea(request.user)
         success, error = ssh_manager.delete_user_key()
         if success:
             messages.success(request, gettext("SSH key deleted successfully!"))
 
-            # Remove SSH key from Gitea
-            remove_success, remove_error = remove_ssh_key_from_gitea(request.user)
             if remove_success:
                 messages.success(request, gettext("SSH key removed from Gitea"))
             else:
+                logger.error(
+                    "SSH key of %s still on Gitea: %s", request.user, remove_error
+                )
                 messages.warning(
                     request,
                     gettext(
-                        "SSH key deleted locally but Gitea removal failed: %(error)s"
-                    )
-                    % {"error": remove_error},
+                        "SSH key deleted here, but not on the Git server: it may still open your repositories there. The problem has been recorded; please contact support if the key may be in other hands."
+                    ),
                 )
         else:
+            logger.error("SSH key of %s not deleted: %s", request.user, error)
             messages.error(
                 request,
-                gettext("Failed to delete SSH key: %(error)s") % {"error": error},
+                gettext(
+                    "The SSH key could not be deleted. The problem has been recorded; please try again later."
+                ),
             )
 
 
@@ -108,7 +117,7 @@ def handle_workspace_ssh_key_actions(request):
             return
 
         # Create new workspace SSH key
-        workspace_key = WorkspaceSSHKey.objects.create(
+        WorkspaceSSHKey.objects.create(
             user=request.user,
             title=title,
             public_key=result["formatted_key"],
@@ -144,7 +153,7 @@ def handle_workspace_ssh_key_actions(request):
                     messages.success(
                         request,
                         gettext(
-                            "SSH key also synced to Gitea! You can now use it for: git clone ssh://git@127.0.0.1:2222/..."
+                            "The key also works for cloning over SSH. Each project page shows the address."
                         ),
                     )
                 else:
@@ -152,13 +161,15 @@ def handle_workspace_ssh_key_actions(request):
                         request,
                         gettext("SSH key already exists in Gitea - no sync needed"),
                     )
-            except Exception as e:
+            except Exception:
+                logger.exception(
+                    "Workspace key of %s not registered on Gitea", request.user
+                )
                 messages.warning(
                     request,
                     gettext(
-                        "Workspace key added but Gitea sync failed: %(error)s. You can add it manually in Gitea."
-                    )
-                    % {"error": str(e)},
+                        "The key opens your workspace, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+                    ),
                 )
 
     elif action == "delete_workspace_key":
@@ -166,12 +177,25 @@ def handle_workspace_ssh_key_actions(request):
         try:
             key = WorkspaceSSHKey.objects.get(id=key_id, user=request.user)
             key_title = key.title
+            removed, remove_error = remove_ssh_key_from_gitea(
+                request.user, key.fingerprint
+            )
             key.delete()
             messages.success(
                 request,
                 gettext('SSH key "%(title)s" deleted successfully!')
                 % {"title": key_title},
             )
+            if not removed:
+                logger.error(
+                    "SSH key of %s still on Gitea: %s", request.user, remove_error
+                )
+                messages.warning(
+                    request,
+                    gettext(
+                        "SSH key deleted here, but not on the Git server: it may still open your repositories there. The problem has been recorded; please contact support if the key may be in other hands."
+                    ),
+                )
         except WorkspaceSSHKey.DoesNotExist:
             messages.error(request, gettext("SSH key not found"))
 
@@ -238,13 +262,27 @@ def api_generate_ssh_key(request):
         # Sync SSH key to Gitea
         sync_success, sync_error = sync_ssh_key_to_gitea(request.user)
 
+        if not sync_success:
+            logger.error("SSH key of %s not registered: %s", request.user, sync_error)
         return JsonResponse(
             {
                 "success": True,
                 "public_key": public_key,
                 "gitea_synced": sync_success,
-                "gitea_error": sync_error,
+                "gitea_error": None
+                if sync_success
+                else gettext(
+                    "SSH key created, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+                ),
             }
         )
-    else:
-        return JsonResponse({"success": False, "error": error}, status=400)
+    logger.error("SSH key of %s not created: %s", request.user, error)
+    return JsonResponse(
+        {
+            "success": False,
+            "error": gettext(
+                "The SSH key could not be created. The problem has been recorded; please try again later."
+            ),
+        },
+        status=400,
+    )
