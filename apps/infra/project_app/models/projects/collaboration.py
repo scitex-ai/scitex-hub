@@ -8,6 +8,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class ProjectWatch(models.Model):
@@ -146,19 +147,19 @@ class ProjectInvitation(models.Model):
     role = models.CharField(
         max_length=20,
         choices=[
-            ("owner", "Owner"),
-            ("admin", "Administrator"),
-            ("collaborator", "Collaborator"),
-            ("viewer", "Viewer"),
+            ("owner", _("Owner")),
+            ("admin", _("Administrator")),
+            ("collaborator", _("Collaborator")),
+            ("viewer", _("Viewer")),
         ],
         default="collaborator",
     )
     permission_level = models.CharField(
         max_length=20,
         choices=[
-            ("read", "Read Only"),
-            ("write", "Read/Write"),
-            ("admin", "Full Admin"),
+            ("read", _("Read Only")),
+            ("write", _("Read/Write")),
+            ("admin", _("Full Admin")),
         ],
         default="write",
     )
