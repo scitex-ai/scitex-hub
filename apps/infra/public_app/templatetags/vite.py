@@ -46,6 +46,7 @@ _PLATFORM_APPS = frozenset(
         "workspace_app",
         "organizations_app",
         "public_projects_app",
+        "push_app",
         "comms_app",
         "files_app",
         # Missing until 2026-12-06: the password page's script was treated as

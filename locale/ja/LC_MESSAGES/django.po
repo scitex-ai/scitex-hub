@@ -13753,3 +13753,80 @@ msgstr "断る"
 #: templates/scitex_security/keeper_review.html
 msgid "No requests are waiting for approval."
 msgstr "いま、待っている依頼はありません。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Notifications on this device"
+msgstr "この端末への通知"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Notifications are not set up on this site."
+msgstr "このサイトでは、通知はまだ使えません。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "SciTeX can tell you on this device when something waits for you."
+msgstr "あなたを待っていることがあるとき、この端末にお知らせします。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "On an iPhone or iPad, first add SciTeX to the Home Screen: tap Share, then “Add to Home Screen”. Open SciTeX from there and come back to this page."
+msgstr "iPhone・iPad では、先に SciTeX をホーム画面に追加します。「共有」→「ホーム画面に追加」を押し、ホーム画面から SciTeX を開いて、このページに戻ってください。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "This browser cannot show notifications."
+msgstr "このブラウザーでは通知を表示できません。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Notifications from SciTeX are blocked on this device. Allow them in its settings, then reload this page."
+msgstr "この端末では SciTeX の通知が止められています。端末の設定で許可してから、このページを読み込み直してください。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "On for this device."
+msgstr "この端末では通知が届きます。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Allow notifications"
+msgstr "通知を許可する"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "A test notification is on its way."
+msgstr "テストの通知を送りました。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "That did not work. Please try again."
+msgstr "うまくいきませんでした。もう一度お試しください。"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Your devices"
+msgstr "登録した端末"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Device"
+msgstr "端末"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "this device"
+msgstr "この端末"
+
+#: apps/infra/push_app/templates/push_app/section.html
+#, python-format
+msgid "last notified %(date)s"
+msgstr "最後の通知 %(date)s"
+
+#: apps/infra/push_app/templates/push_app/section.html
+msgid "Send a test"
+msgstr "テストを送る"
+
+#: apps/infra/push_app/templates/push_app/keeper_hint.html
+msgid "This device is not told about new requests yet."
+msgstr "新しい依頼があっても、この端末にはまだ通知が届きません。"
+
+#: apps/infra/push_app/templates/push_app/keeper_hint.html
+msgid "Turn on notifications"
+msgstr "通知を受け取る"
+
+#: apps/infra/push_app/services/keeper.py
+msgid "A request is waiting for your approval."
+msgstr "承認を待っている依頼があります。"
+
+#: apps/infra/hub_api/_push_subscriptions.py
+msgid "Notifications work on this device."
+msgstr "この端末に通知が届くようになりました。"

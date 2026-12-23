@@ -80,6 +80,9 @@ services:
       # OpenID Connect id_token signing key (RSA PEM). Default /dev/null =
       # no key = OIDC off. See docs/ops/oidc-signing-key.md.
       - ${SCITEX_HUB_OIDC_RSA_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-oidc-rsa-key:ro
+      # Key for notifications on devices (P-256 PEM). Default /dev/null = no
+      # key = notifications off. See docs/ops/push-notifications.md.
+      - ${SCITEX_HUB_PUSH_VAPID_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-push-vapid-key:ro
 
       # SSH to the secret keeper for /security/keeper/ (review only: the key is
       # forced to `secret relay-review` there, and approving still needs the
@@ -157,6 +160,7 @@ services:
       # Hub session/API key for the bridge). See docs/ops/ssh-gateway.md.
       - SCITEX_HUB_SSH_GATEWAY_TRUSTED_PROXIES=ws_ssh_proxy
       - SCITEX_HUB_OIDC_RSA_PRIVATE_KEY_FILE=/run/secrets/scitex-hub-oidc-rsa-key
+      - SCITEX_HUB_PUSH_VAPID_KEY_FILE=/run/secrets/scitex-hub-push-vapid-key
       - PYTHONPATH=/home/scitex/.local/lib/python3.12/site-packages:/app
       - CROSSREF_LOCAL_DB=/data/crossref/crossref.db
       - CROSSREF_LOCAL_MODE=db
@@ -522,6 +526,12 @@ services:
 
     volumes:
       - static_volume:/app/staticfiles
+      # Key for notifications on devices (P-256 PEM). Default /dev/null = no
+      # key = notifications off. See docs/ops/push-notifications.md.
+      - ${SCITEX_HUB_PUSH_VAPID_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-push-vapid-key:ro
+      # The worker's own way to the keeper, a directory with its SSH key, config
+      # and host key, to announce waiting requests. Default /dev/null = none.
+      - ${SCITEX_HUB_KEEPER_NOTIFY_HOST_DIR:-/dev/null}:/run/secrets/scitex-hub-keeper-notify:ro
       - media_volume:/app/media
       - apps_volume:/app/.apps
       - uv_cache_volume:/app/.cache/uv
@@ -553,6 +563,7 @@ services:
       - DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_ENV=prod
+      - SCITEX_HUB_PUSH_VAPID_KEY_FILE=/run/secrets/scitex-hub-push-vapid-key
       - CROSSREF_LOCAL_DB=/data/crossref/crossref.db
       - CROSSREF_LOCAL_MODE=db
       - OPENALEX_LOCAL_DB=/data/openalex/openalex.db

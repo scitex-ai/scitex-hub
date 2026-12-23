@@ -35,6 +35,7 @@ from . import (
     _project_rename,
     _project_reset,
     _projects,
+    _push_subscriptions,
     _reviews,
     _spend_caps,
     _submissions,
@@ -65,6 +66,7 @@ OPERATIONS = (
     *_capabilities.OPERATIONS,
     *_submissions.OPERATIONS,
     *_reviews.OPERATIONS,
+    *_push_subscriptions.OPERATIONS,
     *_assistant_usage.OPERATIONS,
     *_assistant_confirmations.OPERATIONS,
 )

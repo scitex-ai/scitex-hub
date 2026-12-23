@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
+- Notifications on a device (Web Push, no store account): allow, test and
+  remove them in the settings. First use: an administrator is told that a
+  request waits on the keeper's approval page (off by default).
 
 ### Fixed
 

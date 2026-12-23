@@ -1,5 +1,5 @@
 {% extends "allauth/layouts/base.html" %}
-{% load i18n %}
+{% load i18n push %}
 {# Replaces the page of the same name in scitex-security: same forms, the Hub's look. #}
 {% block head_title %}{% trans "Keeper approvals" %}{% endblock %}
 {% block extra_head %}
@@ -52,4 +52,5 @@
   <p>{% trans "No requests are waiting for approval." %}</p>
   {% endfor %}
 {% endif %}
+{% keeper_push_hint %}
 {% endblock %}

@@ -248,6 +248,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=19, minute=30),
         "options": {"expire_seconds": 3_300},
     },
+    # Notifications on devices (apps/infra/push_app): forget old announcements.
+    "tidy-push-announcements": {
+        "task": "apps.infra.push_app.tasks.tidy_announcements",
+        "schedule": crontab(hour=18, minute=20),
+        "options": {"expire_seconds": 3_300},
+    },
     # End-to-end queue-liveness beacons — the watchdog for wedged workers.
     #
     # Prod workers intermittently stop dispatching while every control-plane
@@ -276,5 +282,21 @@ CELERY_BEAT_SCHEDULE = {
         "options": {"queue": "celery"},
     },
 }
+
+# Requests on the keeper's approval page, announced on the administrators'
+# devices. Only with SCITEX_HUB_KEEPER_NOTIFY_ENABLED: each run may open an SSH
+# login on the keeper host. The task checks the setting again, because beat
+# keeps the PeriodicTask row of an entry that was here once.
+from config.settings.settings_push import (  # noqa: E402
+    KEEPER_NOTIFY_ENABLED,
+    KEEPER_NOTIFY_INTERVAL_SECONDS,
+)
+
+if KEEPER_NOTIFY_ENABLED:
+    CELERY_BEAT_SCHEDULE["announce-keeper-requests"] = {
+        "task": "apps.infra.push_app.tasks.announce_keeper_requests",
+        "schedule": float(KEEPER_NOTIFY_INTERVAL_SECONDS),
+        "options": {"expire_seconds": KEEPER_NOTIFY_INTERVAL_SECONDS - 5},
+    }
 
 # EOF
