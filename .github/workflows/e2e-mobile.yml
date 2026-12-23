@@ -68,6 +68,8 @@ jobs:
           node-version: '20'
 
       - name: Install Python dependencies
+        env:
+          PIP_CONSTRAINT: .github/ci/constraints.txt
         run: pip install -e ".[all,dev]"
 
       - name: Build frontend from the published app cohort
