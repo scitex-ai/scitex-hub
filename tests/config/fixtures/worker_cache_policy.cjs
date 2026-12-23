@@ -6,6 +6,8 @@ const handlers = new Map();
 const stores = new Map();
 const writes = [];
 const deleted = [];
+/** Path -> the cache mode the worker asked the server with. */
+const asked = new Map();
 let offline = false;
 const navigator = { onLine: true };
 let claimed = false;
@@ -37,7 +39,8 @@ vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"), {
     addEventListener(name, handler) { handlers.set(name, handler); } },
   clients: { async claim() { claimed = true; } },
   caches, URL, Headers, Response,
-  async fetch(request) {
+  async fetch(request, options) {
+    asked.set(new URL(request.url).pathname, options?.cache ?? "default");
     if (offline) throw new TypeError("owned offline fixture");
     const response = reply(request);
     if (!response.url) Object.defineProperty(response, "url", { value: request.url });
@@ -118,6 +121,10 @@ async function dispatch(path, options = {}) {
   offline = true;
   const offlineBody = await (await dispatch("/static/app-abcd.js")).text();
   offline = false;
+  reply = () => new Response("public-code", { headers: { "Content-Type": "text/css" } });
+  const files = ["/static/seri/seri.css", "/static/shared/a.46028dcc9354.svg",
+    "/static/vite/main-C1Y-ErZ3.js", "/static/shared/chat-settings.css"];
+  for (const path of files) await dispatch(path);
   reply = () => new Response("gateway", { status: 502 });
   const gateway = await dispatch("/apps/writer/", { mode: "navigate" });
   console.log(JSON.stringify({
@@ -132,5 +139,6 @@ async function dispatch(path, options = {}) {
     gateway_navigation_status: gateway.status,
     deleted_caches: deleted, unrelated_cache_preserved: stores.has("another-app-cache"),
     clients_claimed: claimed,
+    asked: Object.fromEntries(files.map((path) => [path, asked.get(path)])),
   }));
 })().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -55,3 +55,12 @@ def test_a_device_without_a_network_is_told_so(worker_policy):
 
 def test_a_device_without_a_network_is_not_told_of_a_restart(worker_policy):
     assert worker_policy["says_restarting_without_a_network"] is False
+
+
+def test_only_a_file_named_by_its_content_is_taken_from_the_browsers_cache(worker_policy):
+    # Arrange
+    asked = worker_policy["asked"]
+    # Act
+    kept = [path for path, mode in asked.items() if mode == "default"]
+    # Assert
+    assert kept == ["/static/shared/a.46028dcc9354.svg", "/static/vite/main-C1Y-ErZ3.js"]

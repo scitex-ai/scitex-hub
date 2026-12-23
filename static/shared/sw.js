@@ -65,6 +65,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.delete(LEGACY_PRIVATE_CACHE).then(() => clients.claim()));
 });
 
+/** A file named by its checksum: "app.46028dcc9354.svg", "/static/vite/main-C1Y-ErZ3.js". */
+const NAMED_BY_CONTENT = /\.[0-9a-f]{12}\.[a-z0-9.]+$|^\/static\/vite\/.*-[\w-]{8}\.[a-z0-9]+$/;
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -80,7 +83,9 @@ self.addEventListener("fetch", (event) => {
   // lifecycle. In particular, never retain a cloned live API response stream.
   if ((!isPage && !isStatic) || isEventStream) return;
   event.respondWith(
-    fetch(request)
+    // Any other static file may change under the same address: the server is asked
+    // whether it did, however long the browser would have kept it.
+    fetch(request, isStatic && !NAMED_BY_CONTENT.test(url.pathname) ? { cache: "no-cache" } : {})
       .then((response) => {
         if (isPage && response.status >= 502 && response.status <= 504) {
           return retryPage();

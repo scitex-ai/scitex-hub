@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file instead of "not found".
 - The file tree's menu and the ends of the AI's steps are in the page's language.
 - The loading screen is light on a light page.
+- After an update, a page no longer shows an old style sheet or script from the
+  browser's cache.
 - Review tickets and their replies show formatted text (headings, quotes, lists)
   instead of the Markdown marks, through the sanitising renderer of user content.
 - Bind the mounted Scholar library to Hub's persistent per-user directory for
