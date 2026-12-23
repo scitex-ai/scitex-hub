@@ -18,7 +18,7 @@
                 {% if submission %}
                     <div>
                         <strong>Open for review</strong>
-                        <span class="rv-muted">since {{ submission.created_at|date:"j M Y" }}</span>
+                        <span class="rv-muted">since {{ submission.created_at|date:"Y-m-d" }}</span>
                         <div class="rv-muted">Anyone who can see this project can open a ticket, people and agents alike.</div>
                     </div>
                     <div class="rv-banner-actions">

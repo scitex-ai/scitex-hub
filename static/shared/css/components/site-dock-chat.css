@@ -310,31 +310,52 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   border-radius: 50%;
 }
 
+/* Below the side-panel width the agent opens as a bottom sheet, and on a
+   phone the page runs edge to edge: a tab on the edge lies over the first
+   letters of the text behind it. There the launcher is a circle in the row of
+   the dock pill, beside it on the panel's side. The breakpoint is where the
+   panel stops being a side panel (_site-dock/agent-panel-state.ts
+   SIDE_MIN_VIEWPORT = 1024). */
+@media (max-width: 1023px) {
+  .site-agent-launcher {
+    top: auto;
+    bottom: calc(var(--site-dock-gap, 10px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 55px from the centre: half of the 94px pill (site-dock-grip.css) and 8px. */
+  .site-agent-launcher[data-side] {
+    right: auto;
+    left: calc(50% - 55px - var(--site-dock-pill-height, 44px));
+    width: var(--site-dock-pill-height, 44px);
+    height: var(--site-dock-pill-height, 44px);
+    padding: 0;
+    border: 1px solid var(--site-dock-border, rgba(0, 0, 0, 0.1));
+    border-radius: 50%;
+  }
+
+  .site-agent-launcher[data-side="right"] {
+    left: calc(50% + 55px);
+  }
+
+  /* The opened dock takes the whole row: the launcher stands above it. */
+  html.stx-site-dock-docked .site-agent-launcher {
+    bottom: var(--site-dock-scroll-clearance);
+  }
+
+  /* Room for the pill and the launcher below the last line of a page that
+     scrolls, so its end can be read. Only what ends such a page gets it: a
+     full-height app has no end to scroll to and would lose the space. */
+  html.stx-site-dock .site-footer,
+  html.stx-site-dock .browse-container,
+  html.stx-site-dock .settings-container {
+    padding-bottom: calc(var(--site-dock-pill-clearance) + 8px);
+  }
+}
+
 .site-agent-launcher:hover,
 .site-agent-launcher:focus-visible {
   border-color: var(--stx-accent, #b8956a);
   outline: none;
-}
-
-/* Below the side-panel width the agent opens as a bottom sheet, and on a
-   phone the page runs edge to edge, so the top left is the pane's title and
-   file-tree controls. There the tab stays low on the left edge, in thumb
-   reach, above the dock pill. The breakpoint is where the panel stops being
-   a side panel (_site-dock/agent-panel-state.ts SIDE_MIN_VIEWPORT = 1024). */
-@media (max-width: 1023px) {
-  .site-agent-launcher {
-    top: auto;
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Room for the tab (48px tall) below the last line of a page that scrolls,
-     so its end can be read. Only what ends such a page gets it: a full-height
-     app has no end to scroll to and would lose the space. */
-  html.stx-site-dock .site-footer,
-  html.stx-site-dock .browse-container,
-  html.stx-site-dock .settings-container {
-    padding-bottom: calc(96px + 48px + 8px + env(safe-area-inset-bottom, 0px));
-  }
 }
 
 [data-theme="dark"] .site-dock-chat {

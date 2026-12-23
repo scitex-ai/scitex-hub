@@ -170,7 +170,10 @@
     padding-left: 12px;
     border-left: 3px solid var(--color-border-default, #d1d9e0);
 }
-.rv-post :is(ul, ol) { margin: 4px 0 8px; padding-left: 20px; }
+.rv-post :is(ul, ol) { margin: 4px 0 8px; padding-left: 24px; }
+/* shared/css/base/reset.css takes the marks from every list. */
+.rv-post ul { list-style: disc; }
+.rv-post ol { list-style: decimal; }
 .rv-commit {
     display: inline-block;
     margin-top: 6px;

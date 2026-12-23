@@ -84,7 +84,8 @@ def review_list(request, username, slug):
         "project": project,
         "submission": rt.open_submission(project),
         "is_owner": project.owner_id == request.user.pk,
-        "tickets": [rt.describe(t) for t in tickets],
+        # In the order they were opened: a review reads from its first finding on.
+        "tickets": [rt.describe(t) for t in reversed(tickets)],
         "status": status,
         "filters": [(f, counts[f]) for f in _FILTERS],
         "claim": claim,
@@ -100,7 +101,9 @@ def _with_html(post: dict) -> dict:
     """``post`` with its Markdown body as sanitised HTML; line breaks are kept."""
     return {
         **post,
-        "body_html": render_user_markdown(post["body"], extensions=["extra", "nl2br"]),
+        "body_html": render_user_markdown(
+            post["body"], extensions=["extra", "nl2br", "sane_lists"]
+        ),
     }
 
 

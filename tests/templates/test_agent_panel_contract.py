@@ -99,7 +99,7 @@ def test_launcher_is_not_pinned_to_the_bottom_on_wide_screens():
 
 
 def test_launcher_low_rule_starts_where_the_panel_becomes_a_bottom_sheet():
-    """Below SIDE_MIN_VIEWPORT the pane is a bottom sheet, so the tab stays low there."""
+    """Below SIDE_MIN_VIEWPORT the pane is a bottom sheet, so the launcher goes low there."""
     # Arrange
     ts = _read("static/shared/ts/components/_site-dock/agent-panel-state.ts")
     side_min = int(re.search(r"SIDE_MIN_VIEWPORT\s*=\s*(\d+)", ts).group(1))
@@ -118,24 +118,47 @@ def test_launcher_drops_its_top_anchor_where_the_panel_is_a_bottom_sheet():
     assert re.search(pattern, body)
 
 
-def test_launcher_sits_low_where_the_panel_is_a_bottom_sheet():
+def test_launcher_stands_in_the_row_of_the_dock_pill_on_narrow_screens():
+    """On the edge it lay over the first letters of the page (2026-12-23)."""
     # Arrange
-    pattern = r"(^|\s|;)bottom:\s*calc\(96px"
+    row = "bottom: calc(var(--site-dock-gap, 10px) + env(safe-area-inset-bottom, 0px))"
     # Act
     _max_width, body = _sheet_launcher_rule()
     # Assert
-    assert re.search(pattern, body)
+    assert row in body
 
 
-def test_the_end_of_a_scrolling_page_clears_the_low_launcher():
-    """The tab lies over the last lines of a page on a phone (2026-12-23)."""
+def test_launcher_is_a_whole_circle_as_high_as_the_pill_on_narrow_screens():
+    # Arrange
+    css = _css(PANEL_CSS)
+    size = "var(--site-dock-pill-height, 44px)"
+    # Act
+    rule = _rule(css, ".site-agent-launcher[data-side]")
+    # Assert
+    assert (
+        f" width: {size}" in rule,
+        f" height: {size}" in rule,
+        "border-radius: 50%" in rule,
+    ) == (True, True, True)
+
+
+def test_launcher_stands_above_the_opened_dock_on_narrow_screens():
+    # Arrange
+    css = _css(PANEL_CSS)
+    # Act
+    rule = _rule(css, "html.stx-site-dock-docked .site-agent-launcher")
+    # Assert
+    assert "bottom: var(--site-dock-scroll-clearance)" in rule
+
+
+def test_the_end_of_a_scrolling_page_clears_the_pill_and_the_launcher():
     # Arrange
     css = _css(PANEL_CSS)
     ends = ".site-footer .browse-container .settings-container".split()
     # Act
     rule = _rule(css, ",\n  ".join(f"html.stx-site-dock {end}" for end in ends))
-    # Assert: the tab's distance from the bottom edge, its height and a gap.
-    assert "padding-bottom: calc(96px + 48px + 8px + env(" in rule
+    # Assert
+    assert "padding-bottom: calc(var(--site-dock-pill-clearance) + 8px)" in rule
 
 
 def test_dock_centres_on_the_page_beside_the_left_panel():
