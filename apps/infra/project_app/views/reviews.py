@@ -18,6 +18,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.services import review_tickets as rt
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
+from apps.user_content import render_user_markdown
 
 _FILTERS = ("open", "addressed", "resolved", "all")
 
@@ -95,6 +96,14 @@ def review_list(request, username, slug):
     return render(request, "project_app/reviews/list.html", context)
 
 
+def _with_html(post: dict) -> dict:
+    """``post`` with its Markdown body as sanitised HTML; line breaks are kept."""
+    return {
+        **post,
+        "body_html": render_user_markdown(post["body"], extensions=["extra", "nl2br"]),
+    }
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def review_detail(request, username, slug, number):
@@ -121,8 +130,8 @@ def review_detail(request, username, slug, number):
     editor = project.can_edit(request.user)
     context = {
         "project": project,
-        "ticket": ticket,
-        "thread": rt.thread(issue),
+        "ticket": _with_html(ticket),
+        "thread": [_with_html(post) for post in rt.thread(issue)],
         "is_editor": editor,
         "can_close": editor or issue.author_id == request.user.pk,
         "claim_text": rt.claims_of(project).get(ticket["claim"] or "", ""),
