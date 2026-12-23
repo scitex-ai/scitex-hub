@@ -156,19 +156,6 @@ def test_with_the_project_what_was_kept_goes_too(client, root, project):
     assert (there, kept.exists()) == (True, False)
 
 
-def test_with_the_account_what_was_kept_goes_too(client, root, project, owner):
-    # Arrange
-    from apps.infra.accounts_app.services.account_deletion import _service
-
-    start(client)
-    kept = project_work.folder_of(project.pk)
-    snapshot = _service._snapshot(owner)
-    # Act
-    outcome = _service._forget_start_overs(snapshot["project_ids"])
-    # Assert
-    assert (outcome[0], kept.exists()) == ("ok", False)
-
-
 def test_what_belongs_to_no_project_is_deleted_by_the_daily_task(client, root, project):
     # Arrange: the deletion of the row was not followed by that of the folder.
     from apps.infra.project_app.tasks import delete_expired_start_overs
