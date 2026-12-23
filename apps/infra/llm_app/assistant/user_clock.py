@@ -24,14 +24,11 @@ def _zone(name: object) -> ZoneInfo | None:
 
 
 def clock_line(time_zone: object, now: datetime | None = None) -> str:
-    """One line with the present time, and how to tell the user a time."""
+    """The present time and how to tell the user a time; empty without a zone."""
     now = now or datetime.now(timezone.utc)
     zone = _zone(time_zone)
     if zone is None:
-        return (
-            f"It is {now.astimezone(timezone.utc):%A, %Y-%m-%d %H:%M} UTC. {RULE}; the "
-            "user's time zone is not known, so say UTC when you name a time."
-        )
+        return ""
     here = now.astimezone(zone)
     offset = here.strftime("%z")
     return (

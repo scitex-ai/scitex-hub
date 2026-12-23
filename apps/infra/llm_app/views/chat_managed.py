@@ -124,8 +124,8 @@ async def _chat_messages(
     if withheld:
         switched = [*switched, {"role": "system", "content": WITHHELD_NOTE}]
     # After the history, so that the text before it stays the same every minute.
-    clock = clock_line(data.get("time_zone"))
-    switched = [*switched, {"role": "system", "content": clock}]
+    if clock := clock_line(data.get("time_zone")):
+        switched = [*switched, {"role": "system", "content": clock}]
     # Trimmed (oldest first) to the budget of the destination serving
     # this turn: a smaller model trims, a larger one gets everything.
     kept = _history_messages(

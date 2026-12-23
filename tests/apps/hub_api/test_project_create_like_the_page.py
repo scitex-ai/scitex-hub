@@ -52,8 +52,10 @@ def _by_the_page(user, name):
 def _files(user, name) -> set[str]:
     root = Path(user_project_path(user, name))
     found = (path.relative_to(root) for path in root.rglob("*") if path.is_file())
-    # Git's own objects and the store differ from project to project.
-    return {str(p) for p in found if ".git" not in p.parts and "clew" not in str(p)}
+    # Git's own objects, the store and the record of the example's run (its folder
+    # is named after the time) differ from project to project.
+    own = (".git", "clew", "_out/")
+    return {str(p) for p in found if not any(part in f"{p}/" for part in own)}
 
 
 def test_the_same_files_as_from_the_page(user):
