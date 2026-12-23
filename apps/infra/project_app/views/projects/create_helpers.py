@@ -12,6 +12,7 @@ import uuid
 
 from django.utils.html import format_html
 from django.utils.text import slugify
+from django.utils.translation import gettext as _
 
 from ...models import Project
 
@@ -73,7 +74,7 @@ def validate_project_name(request, name):
         tuple: (is_valid, error_message)
     """
     if not name:
-        return False, "Project name is required"
+        return False, _("Project name is required")
 
     is_valid, error_message = Project.validate_repository_name(name)
     if not is_valid:
@@ -82,7 +83,10 @@ def validate_project_name(request, name):
     if Project.objects.filter(name=name, owner=request.user).exists():
         return (
             False,
-            f'You already have a project named "{name}". Please choose a different name.',
+            _(
+                'You already have a project named "%(name)s". Please choose a different name.'
+            )
+            % {"name": name},
         )
 
     return True, None
@@ -104,12 +108,14 @@ def verify_gitea_availability(request, user, unique_slug):
             existing_repo = client.get_repository(owner=user.username, repo=unique_slug)
             if existing_repo:
                 error_msg = format_html(
-                    'Repository "{}" already exists in Gitea. '
-                    "This is likely an orphaned repository from a previous project. "
-                    'Please visit your <a href="/{}/settings/repositories/">'
-                    "repository maintenance page</a> to clean it up.",
-                    unique_slug,
-                    user.username,
+                    _(
+                        'Repository "{name}" already exists in Gitea. '
+                        "This is likely an orphaned repository from a previous project. "
+                        'Please visit your <a href="/{username}/settings/repositories/">'
+                        "repository maintenance page</a> to clean it up."
+                    ),
+                    name=unique_slug,
+                    username=user.username,
                 )
                 return False, error_msg
         except GiteaAPIError:
@@ -123,7 +129,7 @@ def verify_gitea_availability(request, user, unique_slug):
         logger.warning(f"Could not verify Gitea repository availability: {e}")
         return (
             True,
-            "Could not verify repository name with Gitea. Proceeding with caution.",
+            _("Could not verify repository name with Gitea. Proceeding with caution."),
         )
 
 
@@ -135,6 +141,9 @@ def generate_unique_slug(name, user):
 
 def report_creation_failure(request, summary, exc):
     """Show ``summary`` with a reference id; log ``exc`` in full under that id.
+
+    ``summary`` is the English text, marked with ``gettext_noop`` by the
+    caller: the log keeps it, the page shows it in the user's language.
 
     An exception's text is for operators, never for the page: a database
     error carries the failing row (schema, column order, internal ids) and
@@ -154,8 +163,11 @@ def report_creation_failure(request, summary, exc):
     )
     messages.error(
         request,
-        f"{summary} Please try again; if it keeps failing, contact support "
-        f"with reference {reference}.",
+        _(
+            "%(summary)s Please try again; if it keeps failing, contact support "
+            "with reference %(reference)s."
+        )
+        % {"summary": _(summary), "reference": reference},
     )
     return reference
 

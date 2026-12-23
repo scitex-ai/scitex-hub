@@ -5,6 +5,7 @@ Data analysis views.
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 import json
 import threading
@@ -62,17 +63,20 @@ def run_analysis(request):
 
         # Start execution
         def run_analysis_execution():
-            execute_code_safely(
-                code_job
-            )  # noqa: F821 - Legacy code, function not available
+            execute_code_safely(code_job)  # noqa: F821 - Legacy code, function not available
 
         analysis_thread = threading.Thread(target=run_analysis_execution)
         analysis_thread.daemon = True
         analysis_thread.start()
 
-        messages.success(request, f'Analysis "{analysis_type}" started successfully!')
+        messages.success(
+            request,
+            _('Analysis "%(name)s" started successfully!') % {"name": analysis_type},
+        )
         return redirect("console:job_detail", job_id=code_job.job_id)
 
     except Exception as e:
-        messages.error(request, f"Error starting analysis: {str(e)}")
+        messages.error(
+            request, _("Error starting analysis: %(error)s") % {"error": str(e)}
+        )
         return redirect("console:analysis")

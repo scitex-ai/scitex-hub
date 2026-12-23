@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_lazy, override
 
 from apps.infra.project_app.models.projects.guest import (
     DEFAULT_ACCESS_DAYS,
@@ -72,7 +73,9 @@ _INVITE_PATH = re.compile(r"^(/invitations/guest/)(?!upgrade/)([^/]+)(/.*)?$")
 def redact_path(path: str) -> str:
     """``path`` with any invite token replaced: the audit log must not become
     a second place a live token can be read from (the DB keeps only digests)."""
-    return _INVITE_PATH.sub(lambda m: f"{m.group(1)}<token>{m.group(3) or ''}", path or "")
+    return _INVITE_PATH.sub(
+        lambda m: f"{m.group(1)}<token>{m.group(3) or ''}", path or ""
+    )
 
 
 def audit(
@@ -136,10 +139,13 @@ def _clean_days(access_days) -> int:
     try:
         days = int(DEFAULT_ACCESS_DAYS if access_days in (None, "") else access_days)
     except (TypeError, ValueError):
-        raise GuestAccessError("Access length must be a number of days.") from None
+        raise GuestAccessError(
+            gettext_lazy("Access length must be a number of days.")
+        ) from None
     if not MIN_ACCESS_DAYS <= days <= MAX_ACCESS_DAYS:
         raise GuestAccessError(
-            f"Access length must be {MIN_ACCESS_DAYS}-{MAX_ACCESS_DAYS} days."
+            gettext_lazy("Access length must be %(low)s-%(high)s days.")
+            % {"low": MIN_ACCESS_DAYS, "high": MAX_ACCESS_DAYS}
         )
     return days
 
@@ -155,25 +161,31 @@ def create_invite(
 ):
     """Create an invite; returns ``(invite, raw_token)``. Owner only."""
     if invited_by is None or project.owner_id != invited_by.pk:
-        raise GuestAccessError("Only the project owner can invite guests.")
+        raise GuestAccessError(
+            gettext_lazy("Only the project owner can invite guests.")
+        )
     if role not in (GuestInvite.ROLE_VIEWER, GuestInvite.ROLE_EDITOR):
-        raise GuestAccessError("Choose viewer or editor.")
+        raise GuestAccessError(gettext_lazy("Choose viewer or editor."))
     days = _clean_days(access_days)
     email = (email or "").strip().lower()
     if email:
         try:
             validate_email(email)
         except ValidationError:
-            raise GuestAccessError("Enter a valid email address.") from None
+            raise GuestAccessError(
+                gettext_lazy("Enter a valid email address.")
+            ) from None
         if email == (invited_by.email or "").lower():
-            raise GuestAccessError("You already own this project.")
+            raise GuestAccessError(gettext_lazy("You already own this project."))
         if GuestInvite.objects.filter(
             project=project,
             email=email,
             status=GuestInvite.STATUS_PENDING,
             link_expires_at__gt=timezone.now(),
         ).exists():
-            raise GuestAccessError("An invite to this address is already pending.")
+            raise GuestAccessError(
+                gettext_lazy("An invite to this address is already pending.")
+            )
 
     # Pending invites are capped per project, so the invite form cannot be
     # turned into a mail cannon aimed at arbitrary addresses.
@@ -184,7 +196,9 @@ def create_invite(
     ).count()
     if pending >= MAX_PENDING_INVITES_PER_PROJECT:
         raise GuestAccessError(
-            "Too many pending invites. Revoke some or wait for them to expire."
+            gettext_lazy(
+                "Too many pending invites. Revoke some or wait for them to expire."
+            )
         )
 
     from apps.infra.spend_app.services import gate
@@ -228,20 +242,22 @@ def accept_invite(invite, user, *, request=None):
     """
 
     if user is None or not user.is_authenticated or not user.is_active:
-        raise GuestAccessError("Sign in to accept this invite.")
+        raise GuestAccessError(gettext_lazy("Sign in to accept this invite."))
     try:
         membership = _redeem(invite, user)
         invite.refresh_from_db()
     except GuestAccessError as exc:
         # Outside the transaction, so the refusal is recorded even though the
-        # redemption rolled back.
+        # redemption rolled back. The record is in English, whoever asked.
+        with override("en"):
+            reason = str(exc.message)
         audit(
             "accept_refused",
             user=user,
             project=invite.project,
             invite=invite,
             request=request,
-            reason=exc.message,
+            reason=reason,
         )
         raise
     audit(
@@ -263,15 +279,19 @@ def _redeem(invite, user):
         invite = GuestInvite.objects.select_for_update().get(pk=invite.pk)
         project = invite.project
         if not invite.is_redeemable():
-            raise GuestAccessError("This invite is no longer valid.")
+            raise GuestAccessError(gettext_lazy("This invite is no longer valid."))
         if project.owner_id == user.pk:
-            raise GuestAccessError("You already own this project.")
+            raise GuestAccessError(gettext_lazy("You already own this project."))
         if invite.email and invite.email != (user.email or "").strip().lower():
-            raise GuestAccessError("This invite was sent to a different email address.")
+            raise GuestAccessError(
+                gettext_lazy("This invite was sent to a different email address.")
+            )
         existing = ProjectMembership.objects.filter(project=project, user=user).first()
         now = timezone.now()
         if existing and (existing.expires_at is None or existing.expires_at > now):
-            raise GuestAccessError("You already have access to this project.")
+            raise GuestAccessError(
+                gettext_lazy("You already have access to this project.")
+            )
         if existing:
             existing.delete()  # an expired grant is replaced, never extended
 
@@ -322,7 +342,9 @@ def _remove_membership_of(invite):
 def revoke_invite(invite, by, *, request=None):
     """Revoke a pending or active invite. Owner only. Takes effect at once."""
     if by is None or invite.project.owner_id != by.pk:
-        raise GuestAccessError("Only the project owner can revoke guest access.")
+        raise GuestAccessError(
+            gettext_lazy("Only the project owner can revoke guest access.")
+        )
     with transaction.atomic():
         invite = GuestInvite.objects.select_for_update().get(pk=invite.pk)
         if invite.status in (GuestInvite.STATUS_REVOKED,):

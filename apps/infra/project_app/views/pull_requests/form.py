@@ -18,6 +18,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import Http404
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import (
     Project,
@@ -43,7 +44,7 @@ def pr_create(request, username, slug):
 
     # Check permissions
     if not project.can_edit(request.user):
-        messages.error(request, "You don't have permission to create pull requests")
+        messages.error(request, _("You don't have permission to create pull requests"))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get compare parameters (base and head branches)
@@ -64,11 +65,11 @@ def pr_create(request, username, slug):
 
         # Validation
         if not title:
-            messages.error(request, "PR title is required")
+            messages.error(request, _("PR title is required"))
         elif not head:
-            messages.error(request, "Source branch is required")
+            messages.error(request, _("Source branch is required"))
         elif base == head:
-            messages.error(request, "Source and target branches must be different")
+            messages.error(request, _("Source and target branches must be different"))
         else:
             try:
                 # Create PR
@@ -104,7 +105,9 @@ def pr_create(request, username, slug):
                 )
 
                 messages.success(
-                    request, f"Pull request #{pr.number} created successfully"
+                    request,
+                    _("Pull request #%(number)s created successfully")
+                    % {"number": pr.number},
                 )
                 return redirect(
                     "project_app:pr_detail",
@@ -115,7 +118,10 @@ def pr_create(request, username, slug):
 
             except Exception as e:
                 logger.error(f"Failed to create PR: {e}")
-                messages.error(request, f"Failed to create pull request: {str(e)}")
+                messages.error(
+                    request,
+                    _("Failed to create pull request: %(error)s") % {"error": str(e)},
+                )
 
     # Get comparison data if both branches are selected
     comparison = None
@@ -250,7 +256,9 @@ def compare_branches(project, base, head):
         # base/head are request-derived; reject option-injecting refs and
         # terminate options before them (see services.git_ref_validation).
         if not (is_valid_git_ref(base) and is_valid_git_ref(head)):
-            logger.warning("Rejected invalid branch ref in compare: %r...%r", base, head)
+            logger.warning(
+                "Rejected invalid branch ref in compare: %r...%r", base, head
+            )
             return None
 
         # Get diff between branches

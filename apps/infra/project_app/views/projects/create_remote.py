@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_noop
 
 from ...models import Project, RemoteCredential, RemoteProjectConfig
 from ...ssh_safety import validate_remote_path
@@ -74,7 +74,10 @@ def create_remote_project(
     if Project.objects.filter(name=name, owner=request.user).exists():
         messages.error(
             request,
-            f'You already have a project named "{name}". Please choose a different name.',
+            gettext(
+                'You already have a project named "%(name)s". Please choose a different name.'
+            )
+            % {"name": name},
         )
         return redirect("project_create")
 
@@ -123,9 +126,11 @@ def _test_ssh_connection(request, credential, remote_path):
             messages.warning(
                 request,
                 format_html(
-                    "Remote directory not found: <code>{}</code><br>"
-                    "The directory will be created when you access the project.",
-                    remote_path,
+                    gettext(
+                        "Remote directory not found: <code>{path}</code><br>"
+                        "The directory will be created when you access the project."
+                    ),
+                    path=remote_path,
                 ),
             )
 
@@ -139,7 +144,9 @@ def _test_ssh_connection(request, credential, remote_path):
         )
         return False
     except paramiko.SSHException as e:
-        messages.error(request, f"SSH connection error: {e}")
+        messages.error(
+            request, gettext("SSH connection error: %(error)s") % {"error": e}
+        )
         return False
     except TimeoutError:
         messages.error(
@@ -148,7 +155,9 @@ def _test_ssh_connection(request, credential, remote_path):
         )
         return False
     except Exception as e:
-        messages.error(request, f"Connection test failed: {e}")
+        messages.error(
+            request, gettext("Connection test failed: %(error)s") % {"error": e}
+        )
         return False
 
 
@@ -196,19 +205,23 @@ def _create_remote_project_db(
         messages.success(
             request,
             format_html(
-                '✅ Remote project "{}" created successfully!<br>'
-                "Files will be accessed from: {}@{}:{}",
-                name,
-                credential.ssh_username,
-                credential.ssh_host,
-                remote_path,
+                gettext(
+                    '✅ Remote project "{name}" created successfully!<br>'
+                    "Files will be accessed from: {username}@{host}:{path}"
+                ),
+                name=name,
+                username=credential.ssh_username,
+                host=credential.ssh_host,
+                path=remote_path,
             ),
         )
 
         return redirect("project_app:detail", username=request.user.username, slug=slug)
 
     except Exception as e:
-        report_creation_failure(request, "Failed to create the remote project.", e)
+        report_creation_failure(
+            request, gettext_noop("Failed to create the remote project."), e
+        )
         return redirect("project_create")
 
 

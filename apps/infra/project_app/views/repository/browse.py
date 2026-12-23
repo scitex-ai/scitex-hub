@@ -17,6 +17,7 @@ import subprocess
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.models import User
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -52,7 +53,9 @@ def project_directory_dynamic(request, username, slug, directory_path):
 
             return redirect_to_login(request.get_full_path())
         else:
-            messages.error(request, "You don't have permission to access this project.")
+            messages.error(
+                request, _("You don't have permission to access this project.")
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
     # Get project path
@@ -64,7 +67,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Construct full directory path
@@ -75,15 +78,17 @@ def project_directory_dynamic(request, username, slug, directory_path):
     try:
         full_directory_path = full_directory_path.resolve()
         if not validate_path_in_project(project_path, full_directory_path):
-            messages.error(request, "Invalid directory path.")
+            messages.error(request, _("Invalid directory path."))
             return redirect("project_app:detail", username=username, slug=slug)
     except (OSError, RuntimeError):
-        messages.error(request, "Invalid directory path.")
+        messages.error(request, _("Invalid directory path."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Check if directory exists
     if not full_directory_path.exists():
-        messages.error(request, f"Directory '{directory_path}' not found.")
+        messages.error(
+            request, _("Directory '%(path)s' not found.") % {"path": directory_path}
+        )
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get directory contents
@@ -120,7 +125,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
                     }
                 )
     except PermissionError:
-        messages.error(request, "Permission denied accessing directory.")
+        messages.error(request, _("Permission denied accessing directory."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Sort: directories first, then files, alphabetically
@@ -184,7 +189,9 @@ def project_directory(request, username, slug, directory, subpath=None):
 
             return redirect_to_login(request.get_full_path())
         else:
-            messages.error(request, "You don't have permission to access this project.")
+            messages.error(
+                request, _("You don't have permission to access this project.")
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
     # Get the project directory manager
@@ -196,7 +203,7 @@ def project_directory(request, username, slug, directory, subpath=None):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Construct the full directory path
@@ -211,15 +218,17 @@ def project_directory(request, username, slug, directory, subpath=None):
     try:
         directory_path = directory_path.resolve()
         if not validate_path_in_project(project_path, directory_path):
-            messages.error(request, "Invalid directory path.")
+            messages.error(request, _("Invalid directory path."))
             return redirect("project_app:detail", username=username, slug=slug)
     except (OSError, RuntimeError):
-        messages.error(request, "Invalid directory path.")
+        messages.error(request, _("Invalid directory path."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Check if directory exists
     if not directory_path.exists():
-        messages.error(request, f"Directory '{breadcrumb_path}' not found.")
+        messages.error(
+            request, _("Directory '%(path)s' not found.") % {"path": breadcrumb_path}
+        )
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get directory contents
@@ -291,7 +300,7 @@ def project_directory(request, username, slug, directory, subpath=None):
                     }
                 )
     except PermissionError:
-        messages.error(request, "Permission denied accessing directory.")
+        messages.error(request, _("Permission denied accessing directory."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Sort contents: directories first, then files, both alphabetically

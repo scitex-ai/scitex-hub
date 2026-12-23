@@ -7,6 +7,7 @@ import logging
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.utils.translation import gettext as _
 
 from .email_app_review import AppReviewEmails
 from .email_common import (  # noqa: F401  (re-exported for existing importers)
@@ -69,38 +70,44 @@ class EmailService(AppReviewEmails):
 
     @staticmethod
     def send_otp_email(email, otp_code, verification_type="signup"):
-        """Send OTP verification email"""
+        """Send OTP verification email, in the active language."""
         try:
             # Determine email subject and context based on verification type
             if verification_type == "signup":
-                subject = "SciTeX - Verify Your Email Address"
+                subject = _("SciTeX - Verify Your Email Address")
                 template_name = "emails/signup_otp.html"
                 context = {
                     "otp_code": otp_code,
                     "email": email,
                     "site_name": "SciTeX",
                     "expires_minutes": _code_validity_minutes(),
-                    "verification_type": "account registration",
+                    "use_code": _(
+                        "Use this verification code to complete your account registration:"
+                    ),
                 }
             elif verification_type == "password_reset":
-                subject = "SciTeX - Reset Your Password"
+                subject = _("SciTeX - Reset Your Password")
                 template_name = "emails/password_reset_otp.html"
                 context = {
                     "otp_code": otp_code,
                     "email": email,
                     "site_name": "SciTeX",
                     "expires_minutes": _code_validity_minutes(),
-                    "verification_type": "password reset",
+                    "use_code": _(
+                        "Use this verification code to complete your password reset:"
+                    ),
                 }
             elif verification_type == "email_change":
-                subject = "SciTeX - Verify Your New Email Address"
+                subject = _("SciTeX - Verify Your New Email Address")
                 template_name = "emails/email_change_otp.html"
                 context = {
                     "otp_code": otp_code,
                     "email": email,
                     "site_name": "SciTeX",
                     "expires_minutes": _code_validity_minutes(),
-                    "verification_type": "email address change",
+                    "use_code": _(
+                        "Use this verification code to complete your email address change:"
+                    ),
                 }
             else:
                 raise ValueError(f"Unknown verification type: {verification_type}")
@@ -109,18 +116,30 @@ class EmailService(AppReviewEmails):
             # email-change flows have their own pages. Absolute, from SITE_URL,
             # because a mail client has no base URL to resolve a relative one.
             verify_link_html = verify_link_text = ""
-            expiry_hint = "If the code has expired, request a new one"
+            expiry_hint = _("If the code has expired, request a new one")
             if verification_type == "signup":
-                expiry_hint = (
+                expiry_hint = _(
                     "If the code has expired, request a new one on the "
                     "verification page, or sign in again and a new code is sent"
                 )
                 verify_url = _verify_page_url(email)
                 verify_link_html = (
                     f'<p style="text-align: center;"><a href="{verify_url}">'
-                    "Open the verification page</a></p>"
+                    f"{_('Open the verification page')}</a></p>"
                 )
-                verify_link_text = f"\n            Enter it at: {verify_url}\n"
+                enter_at = _("Enter it at: %(url)s") % {"url": verify_url}
+                verify_link_text = f"\n            {enter_at}\n"
+
+            hello = _("Hi there,")
+            important = _("Important:")
+            code_expires = _("This code expires in %(minutes)s minutes") % {
+                "minutes": context["expires_minutes"]
+            }
+            do_not_share = _("Do not share this code with anyone")
+            not_requested = _(
+                "If you didn't request this verification, please ignore this email."
+            )
+            automated = _("This is an automated message from SciTeX Hub.")
 
             # Create fallback plain text email if template doesn't exist
             html_message = f"""
@@ -132,12 +151,12 @@ class EmailService(AppReviewEmails):
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="text-align: left; margin-bottom: 30px;">
                     <img src="{EMAIL_HEADER_ICON_URL}" alt="SciTeX" width="48" height="48" style="height: 48px; width: 48px; margin-bottom: 20px;">
-                    <h2 style="margin-top: 20px;">Email Verification</h2>
+                    <h2 style="margin-top: 20px;">{_("Email Verification")}</h2>
                 </div>
 
                 <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <p>Hi there,</p>
-                    <p>Use this verification code to complete your {context["verification_type"]}:</p>
+                    <p>{hello}</p>
+                    <p>{context["use_code"]}</p>
 
                     <div style="text-align: center; margin: 30px 0;">
                         <div style="display: inline-block; background: #4a6baf; color: white; padding: 15px 30px; border-radius: 8px; font-size: 24px; font-weight: bold; letter-spacing: 3px;">
@@ -146,11 +165,11 @@ class EmailService(AppReviewEmails):
                     </div>
 
                     {verify_link_html}
-                    <p><strong>Important:</strong></p>
+                    <p><strong>{important}</strong></p>
                     <ul>
-                        <li>This code expires in {context["expires_minutes"]} minutes</li>
+                        <li>{code_expires}</li>
                         <li>{expiry_hint}</li>
-                        <li>Do not share this code with anyone</li>
+                        <li>{do_not_share}</li>
                     </ul>
                 </div>
 
@@ -158,8 +177,8 @@ class EmailService(AppReviewEmails):
                     <div style="text-align: center; margin-bottom: 15px;">
                         <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-icon/scitex-icon-navy-inverted-48x48.png" alt="SciTeX" style="height: 32px; opacity: 0.6;">
                     </div>
-                    <p>If you didn't request this verification, please ignore this email.</p>
-                    <p>This is an automated message from SciTeX Hub.</p>
+                    <p>{not_requested}</p>
+                    <p>{automated}</p>
                 </div>
             </div>
             </body>
@@ -167,22 +186,22 @@ class EmailService(AppReviewEmails):
             """
 
             plain_message = f"""
-            SciTeX - Email Verification
+            SciTeX - {_("Email Verification")}
 
-            Hi there,
+            {hello}
 
-            Use this verification code to complete your {context["verification_type"]}:
+            {context["use_code"]}
 
             {otp_code}
             {verify_link_text}
-            Important:
-            - This code expires in {context["expires_minutes"]} minutes
+            {important}
+            - {code_expires}
             - {expiry_hint}
-            - Do not share this code with anyone
+            - {do_not_share}
 
-            If you didn't request this verification, please ignore this email.
+            {not_requested}
 
-            This is an automated message from SciTeX Hub.
+            {automated}
             """
 
             # Send with a retry on transient failures, and record the outcome

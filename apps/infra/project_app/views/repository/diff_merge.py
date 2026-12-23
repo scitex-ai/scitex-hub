@@ -22,6 +22,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.http import JsonResponse, HttpResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
@@ -58,7 +59,9 @@ def diff_merge_view(request, username, slug):
 
             return redirect_to_login(request.get_full_path())
         else:
-            messages.error(request, "You don't have permission to access this project.")
+            messages.error(
+                request, _("You don't have permission to access this project.")
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
     context = {

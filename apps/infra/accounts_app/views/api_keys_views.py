@@ -32,7 +32,10 @@ def handle_create_api_key(request):
     allowed = allowed_scopes(request.user)
     unknown = [s for s in scopes if s not in allowed]
     if unknown:
-        messages.error(request, f"Unknown scope(s): {', '.join(unknown)}")
+        messages.error(
+            request,
+            gettext("Unknown scope(s): %(scopes)s") % {"scopes": ", ".join(unknown)},
+        )
         return None
 
     try:
@@ -45,7 +48,9 @@ def handle_create_api_key(request):
     except APIKeyLimitReached:
         messages.error(request, APIKey.limit_message(request.user))
         return None
-    messages.success(request, f'API key "{name}" created successfully!')
+    messages.success(
+        request, gettext('API key "%(name)s" created successfully!') % {"name": name}
+    )
     return full_key
 
 
@@ -56,7 +61,10 @@ def handle_delete_api_key(request):
         api_key = APIKey.objects.get(id=key_id, user=request.user)
         key_name = api_key.name
         api_key.delete()
-        messages.success(request, f'API key "{key_name}" deleted successfully!')
+        messages.success(
+            request,
+            gettext('API key "%(name)s" deleted successfully!') % {"name": key_name},
+        )
         return True
     except APIKey.DoesNotExist:
         messages.error(request, gettext("API key not found"))
@@ -70,8 +78,12 @@ def handle_toggle_api_key(request):
         api_key = APIKey.objects.get(id=key_id, user=request.user)
         api_key.is_active = not api_key.is_active
         api_key.save()
-        status = "activated" if api_key.is_active else "deactivated"
-        messages.success(request, f'API key "{api_key.name}" {status}')
+        text = (
+            gettext('API key "%(name)s" activated')
+            if api_key.is_active
+            else gettext('API key "%(name)s" deactivated')
+        )
+        messages.success(request, text % {"name": api_key.name})
         return True
     except APIKey.DoesNotExist:
         messages.error(request, gettext("API key not found"))
