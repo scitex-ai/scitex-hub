@@ -9,6 +9,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from . import service
@@ -51,7 +52,9 @@ def link_account(request):
     except service.SwitchRefused as refusal:
         messages.error(request, str(refusal))
         return _page(request, status=400, username=post.get("username", ""))
-    messages.success(request, f"Linked @{other.get_username()}.")
+    messages.success(
+        request, _("Linked @%(username)s.") % {"username": other.get_username()}
+    )
     return redirect("auth_app:linked_accounts")
 
 
@@ -59,7 +62,7 @@ def link_account(request):
 @require_POST
 def unlink_account(request):
     if service.unlink_account(request, request.POST.get("account")):
-        messages.success(request, "Account unlinked.")
+        messages.success(request, _("Account unlinked."))
     return redirect("auth_app:linked_accounts")
 
 
@@ -86,7 +89,9 @@ def switch_account(request):
     except service.SwitchRefused as refusal:
         messages.error(request, str(refusal))
         return redirect("auth_app:linked_accounts")
-    messages.success(request, f"Switched to @{target.get_username()}.")
+    messages.success(
+        request, _("Switched to @%(username)s.") % {"username": target.get_username()}
+    )
     # Pages are per account; start from Home rather than a page of the
     # previous account's project.
     return redirect(HOME_URL)

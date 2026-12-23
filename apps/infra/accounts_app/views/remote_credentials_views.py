@@ -201,7 +201,10 @@ def handle_add_remote_credential(request):
                 request.user.username, name
             )
         except Exception as e:
-            messages.error(request, f"Failed to generate key pair: {e}")
+            messages.error(
+                request,
+                gettext("Failed to generate key pair: %(error)s") % {"error": e},
+            )
             return False
     else:
         # Upload mode: paste or file
@@ -220,7 +223,9 @@ def handle_add_remote_credential(request):
                 request.user.username, name, private_key_content
             )
         except Exception as e:
-            messages.error(request, f"Failed to save private key: {e}")
+            messages.error(
+                request, gettext("Failed to save private key: %(error)s") % {"error": e}
+            )
             return False
 
         public_key = request.POST.get("ssh_public_key", "").strip()
@@ -251,19 +256,23 @@ def handle_add_remote_credential(request):
             request.session["new_credential_id"] = credential.id
             messages.success(
                 request,
-                f"Key pair generated for '{name}'. "
-                "Copy the public key below to your remote system's "
-                "~/.ssh/authorized_keys.",
+                gettext(
+                    "Key pair generated for '%(name)s'. Copy the public key below to your remote system's ~/.ssh/authorized_keys."
+                )
+                % {"name": name},
             )
         else:
             messages.success(
                 request,
-                f"Remote credential '{name}' added. Key saved to: {private_key_path}",
+                gettext("Remote credential '%(name)s' added. Key saved to: %(path)s")
+                % {"name": name, "path": private_key_path},
             )
         return True
 
     except Exception as e:
-        messages.error(request, f"Failed to add credential: {str(e)}")
+        messages.error(
+            request, gettext("Failed to add credential: %(error)s") % {"error": str(e)}
+        )
         return False
 
 
@@ -281,7 +290,10 @@ def handle_delete_remote_credential(request):
             key_path.unlink()
 
         credential.delete()
-        messages.success(request, f"Remote credential '{credential_name}' deleted")
+        messages.success(
+            request,
+            gettext("Remote credential '%(name)s' deleted") % {"name": credential_name},
+        )
         return True
 
     except RemoteCredential.DoesNotExist:
@@ -300,16 +312,25 @@ def handle_test_remote_credential(request):
             success, error = test_remote_credential_connection(credential)
 
             if success:
-                messages.success(request, f"Connection successful to {credential.name}")
+                messages.success(
+                    request,
+                    gettext("Connection successful to %(name)s")
+                    % {"name": credential.name},
+                )
             else:
                 messages.error(
-                    request, f"Connection failed to {credential.name}: {error}"
+                    request,
+                    gettext("Connection failed to %(name)s: %(error)s")
+                    % {"name": credential.name, "error": error},
                 )
 
         except subprocess.TimeoutExpired:
             messages.error(request, gettext("Connection timeout"))
         except Exception as e:
-            messages.error(request, f"Connection test failed: {str(e)}")
+            messages.error(
+                request,
+                gettext("Connection test failed: %(error)s") % {"error": str(e)},
+            )
 
         return True
 
@@ -356,7 +377,10 @@ def handle_ssh_copy_id(request):
         pub_key_path = credential.private_key_path + ".pub"
 
         if not Path(pub_key_path).exists():
-            messages.error(request, f"Public key not found: {pub_key_path}")
+            messages.error(
+                request,
+                gettext("Public key not found: %(path)s") % {"path": pub_key_path},
+            )
             return False
 
         result = run_ssh_copy_id(credential, ssh_password, pub_key_path)
@@ -364,14 +388,16 @@ def handle_ssh_copy_id(request):
         if result.returncode == 0:
             messages.success(
                 request,
-                f"Public key installed on {credential.name}! "
-                "You can now test the connection.",
+                gettext(
+                    "Public key installed on %(name)s! You can now test the connection."
+                )
+                % {"name": credential.name},
             )
         else:
             error = result.stderr.strip()
             messages.error(
                 request,
-                f"ssh-copy-id failed: {error}",
+                gettext("ssh-copy-id failed: %(error)s") % {"error": error},
             )
 
         return True
@@ -385,7 +411,9 @@ def handle_ssh_copy_id(request):
     except FileNotFoundError:
         messages.error(
             request,
-            gettext("sshpass not installed. Please install it or copy the public key manually."),
+            gettext(
+                "sshpass not installed. Please install it or copy the public key manually."
+            ),
         )
         return False
 

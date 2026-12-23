@@ -40,7 +40,9 @@ def handle_change_email(request):
         return False
 
     if User.objects.filter(email=new_email).exclude(pk=request.user.pk).exists():
-        messages.error(request, gettext("This email is already in use by another account."))
+        messages.error(
+            request, gettext("This email is already in use by another account.")
+        )
         return False
 
     # Send verification code to new email
@@ -51,7 +53,9 @@ def handle_change_email(request):
     # The same per-address mail budget as the signup resend: this form sends
     # mail on every submit.
     if not consume_resend_budget(new_email):
-        messages.error(request, gettext("Too many codes requested. Please wait and try again."))
+        messages.error(
+            request, gettext("Too many codes requested. Please wait and try again.")
+        )
         return False
 
     # Store current email and pending new email in session
@@ -72,11 +76,14 @@ def handle_change_email(request):
         verification_type="email_change",
     )
     if not success:
-        messages.error(request, gettext("We could not send the code. Please try again."))
+        messages.error(
+            request, gettext("We could not send the code. Please try again.")
+        )
         return False
     messages.success(
         request,
-        f"Verification code sent to {new_email}. Please check your inbox.",
+        gettext("Verification code sent to %(email)s. Please check your inbox.")
+        % {"email": new_email},
     )
     request.session["email_change_redirect"] = True
     return True
@@ -228,7 +235,9 @@ def git_integrations(request):
         profile.bitbucket_profile = request.POST.get("bitbucket_profile", "").strip()
 
         profile.save()
-        messages.success(request, gettext("Git platform integrations updated successfully!"))
+        messages.success(
+            request, gettext("Git platform integrations updated successfully!")
+        )
         return redirect("accounts_app:git_integrations")
 
     context = {

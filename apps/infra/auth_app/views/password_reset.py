@@ -10,7 +10,10 @@ from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.shortcuts import redirect, render
 from django.utils.encoding import force_str
+from django.utils.html import format_html
 from django.utils.http import urlsafe_base64_decode
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from apps.security import safe_log_field
 from config import branding
@@ -20,7 +23,7 @@ from config import branding
 #: could read from the page whether an address was registered — and the send
 #: outcome leaked as well. Both are facts about the INBOX OWNER, not about the
 #: person asking.
-_RESET_RESPONSE = (
+_RESET_RESPONSE = gettext_lazy(
     "If an account with this email exists, you will receive password reset "
     "instructions."
 )
@@ -45,11 +48,108 @@ def _reset_feedback(request, email: str, registered: bool, sent: bool) -> None:
         messages.success(request, _RESET_RESPONSE)
         return
     if not registered:
-        messages.warning(request, f"(debug) No account for {email}; no email sent.")
+        messages.warning(
+            request,
+            _("(debug) No account for %(email)s; no email sent.") % {"email": email},
+        )
     elif sent:
-        messages.success(request, f"(debug) Password reset email sent to {email}.")
+        messages.success(
+            request,
+            _("(debug) Password reset email sent to %(email)s.") % {"email": email},
+        )
     else:
-        messages.error(request, f"(debug) Send FAILED for {email} — see server log.")
+        messages.error(
+            request,
+            _("(debug) Send FAILED for %(email)s — see server log.") % {"email": email},
+        )
+
+
+def _reset_mail(user, reset_url: str) -> tuple[str, str, str]:
+    """(subject, text, HTML) of the reset mail, in the requester's language."""
+    site_url = getattr(settings, "SITE_URL", "http://127.0.0.1:8000")
+    names = {"username": user.username, "url": reset_url}
+    text = (
+        _(
+            """Hello %(username)s,
+
+You requested a password reset for your SciTeX account.
+
+Click the link below to reset your password:
+%(url)s
+
+This link will expire in 24 hours.
+
+If you didn't request this, please ignore this email.
+
+Best regards,
+The SciTeX Team
+"""
+        )
+        % names
+    )
+    html = format_html(
+        """
+            <!DOCTYPE html>
+            <html>
+            <head>
+            </head>
+            <body>
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="text-align: left; margin-bottom: 30px;">
+                    <img src="{site_url}/static/{header_icon}" alt="SciTeX" width="48" height="48" style="height: 48px; width: 48px; margin-bottom: 20px;">
+                    <h2 style="margin-top: 20px;">{title}</h2>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <p>{hello}</p>
+                    <p>{requested}</p>
+
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{reset_url}" style="display: inline-block; background: #4a6baf; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+                            {button}
+                        </a>
+                    </div>
+
+                    <p><strong>{important}</strong></p>
+                    <ul>
+                        <li>{expires}</li>
+                        <li>{ignore}</li>
+                        <li>{unchanged}</li>
+                    </ul>
+                </div>
+
+                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; color: #666; font-size: 14px;">
+                    <div style="text-align: center; margin-bottom: 15px;">
+                        <img src="{site_url}/static/shared/images/scitex_logos/scitex-icon/scitex-icon-navy-inverted-48x48.png" alt="SciTeX" style="height: 32px; opacity: 0.6;">
+                    </div>
+                    <p>{concerns}</p>
+                    <p>{regards}<br>{team}</p>
+                </div>
+            </div>
+            </body>
+            </html>
+            """,
+        site_url=site_url,
+        header_icon=branding.EMAIL_HEADER_ICON,
+        reset_url=reset_url,
+        title=_("Password Reset Request"),
+        hello=format_html(
+            _("Hello <strong>{username}</strong>,"), username=user.username
+        ),
+        requested=_("You requested a password reset for your SciTeX account."),
+        button=_("Reset Your Password"),
+        important=_("Important:"),
+        expires=_("This link will expire in 24 hours"),
+        ignore=_("If you didn't request this reset, please ignore this email"),
+        unchanged=_("Your password will not change unless you click the link above"),
+        concerns=_(
+            "If you didn't request this password reset, please ignore this email "
+            "or contact support if you have concerns."
+        ),
+        regards=_("Best regards,"),
+        team=_("The SciTeX Team"),
+    )
+    return _("Password Reset Request - SciTeX"), text, html
 
 
 def forgot_password(request):
@@ -66,7 +166,7 @@ def forgot_password(request):
         email = request.POST.get("email", "").strip()
 
         if not email:
-            messages.error(request, "Please provide an email address.")
+            messages.error(request, _("Please provide an email address."))
             return render(request, "auth_app/forgot_password.html")
 
         try:
@@ -94,70 +194,7 @@ def forgot_password(request):
             domain = request.get_host()
             reset_url = f"{protocol}://{domain}/auth/reset-password/{uid}/{token}/"
 
-            # Send email with HTML template
-            subject = "Password Reset Request - SciTeX"
-
-            # Get site URL from settings
-            site_url = getattr(settings, "SITE_URL", "http://127.0.0.1:8000")
-
-            # Plain text message
-            message = f"""Hello {user.username},
-
-You requested a password reset for your SciTeX account.
-
-Click the link below to reset your password:
-{reset_url}
-
-This link will expire in 24 hours.
-
-If you didn't request this, please ignore this email.
-
-Best regards,
-The SciTeX Team
-"""
-
-            # HTML message with styled template
-            html_message = f"""
-            <!DOCTYPE html>
-            <html>
-            <head>
-            </head>
-            <body>
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                <div style="text-align: left; margin-bottom: 30px;">
-                    <img src="{site_url}/static/{branding.EMAIL_HEADER_ICON}" alt="SciTeX" width="48" height="48" style="height: 48px; width: 48px; margin-bottom: 20px;">
-                    <h2 style="margin-top: 20px;">Password Reset Request</h2>
-                </div>
-
-                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <p>Hello <strong>{user.username}</strong>,</p>
-                    <p>You requested a password reset for your SciTeX account.</p>
-
-                    <div style="text-align: center; margin: 30px 0;">
-                        <a href="{reset_url}" style="display: inline-block; background: #4a6baf; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-                            Reset Your Password
-                        </a>
-                    </div>
-
-                    <p><strong>Important:</strong></p>
-                    <ul>
-                        <li>This link will expire in 24 hours</li>
-                        <li>If you didn't request this reset, please ignore this email</li>
-                        <li>Your password will not change unless you click the link above</li>
-                    </ul>
-                </div>
-
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; color: #666; font-size: 14px;">
-                    <div style="text-align: center; margin-bottom: 15px;">
-                        <img src="{site_url}/static/shared/images/scitex_logos/scitex-icon/scitex-icon-navy-inverted-48x48.png" alt="SciTeX" style="height: 32px; opacity: 0.6;">
-                    </div>
-                    <p>If you didn't request this password reset, please ignore this email or contact support if you have concerns.</p>
-                    <p>Best regards,<br>The SciTeX Team</p>
-                </div>
-            </div>
-            </body>
-            </html>
-            """
+            subject, message, html_message = _reset_mail(user, reset_url)
 
             try:
                 logger.info(
@@ -227,12 +264,12 @@ def reset_password(request, uidb64, token):
                 confirm_password = request.POST.get("confirm_password")
 
                 if not new_password or not confirm_password:
-                    messages.error(request, "Please provide both password fields.")
+                    messages.error(request, _("Please provide both password fields."))
                 elif new_password != confirm_password:
-                    messages.error(request, "Passwords do not match.")
+                    messages.error(request, _("Passwords do not match."))
                 elif len(new_password) < 8:
                     messages.error(
-                        request, "Password must be at least 8 characters long."
+                        request, _("Password must be at least 8 characters long.")
                     )
                 else:
                     # Update user password
@@ -241,7 +278,9 @@ def reset_password(request, uidb64, token):
 
                     messages.success(
                         request,
-                        "Your password has been reset successfully! You can now log in with your new password.",
+                        _(
+                            "Your password has been reset successfully! You can now log in with your new password."
+                        ),
                     )
                     return redirect("auth_app:login")
 
