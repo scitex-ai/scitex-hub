@@ -39,7 +39,7 @@ from django.utils.translation import gettext as _
 from apps.infra.platform_app.services.paths import resolve_within
 
 from . import keys_in_changes
-from .filesystem.permissions import names_vcs_metadata
+from .filesystem.permissions import in_vcs_metadata, names_vcs_metadata
 
 REFUSE, REPLACE, KEEP_BOTH = ON_CONFLICT = ("refuse", "replace", "keep_both")
 
@@ -196,7 +196,7 @@ def _place(root: Path, asked: str) -> _Place:
     folder = resolve_within(root, f"{parent}/.") if parent else root
     if folder is None or names_vcs_metadata(asked):
         raise InvalidPlace(asked)
-    if names_vcs_metadata(folder.relative_to(root)):
+    if in_vcs_metadata(root, folder.relative_to(root)):
         raise InvalidPlace(asked)
     # The nearest part that exists has to be a folder.
     there = folder

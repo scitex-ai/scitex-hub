@@ -85,12 +85,12 @@ def api_extract_bundle(request, username, slug):
     # prefix match. The sink below includes shutil.rmtree(output_full), so a
     # prefix escape is a cross-tenant DESTRUCTIVE primitive.
     from ....services.filesystem.permissions import (
-        changes_vcs_metadata,
+        in_vcs_metadata,
         names_vcs_metadata,
         validate_path_in_project,
     )
 
-    if changes_vcs_metadata(project_root, output_path):
+    if in_vcs_metadata(project_root, output_path):
         return JsonResponse(
             {"success": False, "error": "Invalid path"}, status=400
         )

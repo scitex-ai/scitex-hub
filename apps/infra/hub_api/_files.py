@@ -40,7 +40,7 @@ from apps.infra.project_app.services import grades
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
-    changes_vcs_metadata,
+    in_vcs_metadata,
     resolve_repository_path,
 )
 from apps.infra.project_app.services.placing_files import copy_new, move_new
@@ -239,7 +239,7 @@ def _item(call) -> Path:
 def resolve_change(call, value: str, *, param: str | None = None) -> Path:
     """:func:`resolve` for a change: no spelling of ``.git`` on any system."""
     target = resolve(call, value, param=param)
-    if not changes_vcs_metadata(_root(call), value):
+    if not in_vcs_metadata(_root(call), value):
         return target
     if param is None:
         raise not_found()
@@ -252,7 +252,7 @@ def resolve_change(call, value: str, *, param: str | None = None) -> Path:
 
 
 def _source(call) -> Path:
-    """The item that is moved or copied."""
+    """The item that is changed, moved, copied or deleted."""
     resolve_change(call, (call.id or "").replace("~", "/"))
     return _item(call)
 
@@ -399,7 +399,7 @@ def write_atomically(target: Path, content: bytes) -> None:
 
 
 def update_file(call) -> dict:
-    target = _item(call)
+    target = _source(call)
     if target.is_dir():
         raise ApiProblem(422, "hub.not_a_file", "a directory has no content")
     content = call.params["content"].encode("utf-8")
@@ -410,7 +410,7 @@ def update_file(call) -> dict:
 
 
 def delete_file(call) -> None:
-    target = _item(call)
+    target = _source(call)
     if target.is_dir():
         shutil.rmtree(target)
     else:

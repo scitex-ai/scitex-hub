@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.filesystem.permissions import (
-    changes_vcs_metadata,
+    in_vcs_metadata,
     names_vcs_metadata,
     validate_path_in_project,
 )
@@ -78,7 +78,7 @@ def api_save_file(request):
         # Component-wise containment, not a string prefix match.
         if not validate_path_in_project(
             project_path, file_full_path
-        ) or changes_vcs_metadata(project_path, file_path):
+        ) or in_vcs_metadata(project_path, file_path):
             return JsonResponse({"error": "Invalid file path"}, status=400)
 
         keys_in_changes.check_save(file_full_path, content)

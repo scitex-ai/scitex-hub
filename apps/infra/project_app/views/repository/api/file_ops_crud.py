@@ -22,7 +22,6 @@ from .file_ops_utils import (
     get_project_context,
     git_auto_commit,
     validate_change_path,
-    validate_path,
 )
 
 logger = logging.getLogger(__name__)
@@ -91,7 +90,7 @@ def api_file_delete(request, username, slug):
         if not file_path:
             return ERR_NO_PATH
 
-        full_path = validate_path(project_path, file_path)
+        full_path = validate_change_path(project_path, file_path)
         if not full_path:
             return ERR_INVALID_PATH
 

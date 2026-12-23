@@ -15,7 +15,8 @@ from config.data_roots import user_data_dir
 
 from ...models import Project
 
-VCS_METADATA_COMPONENTS = frozenset({".git", ".hg", ".svn", ".bzr", "_darcs", "cvs"})
+#: ``CVS`` is not here: "CVs" is an ordinary folder (:func:`is_vcs_metadata`).
+VCS_METADATA_COMPONENTS = frozenset({".git", ".hg", ".svn", ".bzr", "_darcs"})
 
 #: Characters a Mac's HFS+ leaves out when it compares names (as git's own check).
 _LEFT_OUT = dict.fromkeys(
@@ -36,6 +37,25 @@ def is_vcs_metadata_name(name: str) -> bool:
     return number.isdigit() and f".{stem}" in VCS_METADATA_COMPONENTS
 
 
+def _is_cvs_folder(folder: Path) -> bool:
+    """A folder ``CVS``, spelled so, with the two files CVS keeps in each."""
+    return folder.name == "CVS" and all(
+        (folder / name).is_file() for name in ("Entries", "Root")
+    )
+
+
+def _in_cvs_folder(root: Path, parts) -> bool:
+    return any(
+        part == "CVS" and _is_cvs_folder(root.joinpath(*parts[: number + 1]))
+        for number, part in enumerate(parts)
+    )
+
+
+def is_vcs_metadata(entry: Path) -> bool:
+    """Whether a listing leaves out *entry*: it is version control metadata."""
+    return entry.name.casefold() in VCS_METADATA_COMPONENTS or _is_cvs_folder(entry)
+
+
 def names_vcs_metadata(path) -> bool:
     """Whether a part of *path* is VCS metadata (:func:`is_vcs_metadata_name`)."""
     return any(
@@ -43,20 +63,24 @@ def names_vcs_metadata(path) -> bool:
     )
 
 
-def changes_vcs_metadata(root, path) -> bool:
-    """Whether a change at *path* in *root* would be one inside VCS metadata.
+def in_vcs_metadata(root, path) -> bool:
+    """Whether *path* in *root* is VCS metadata or lies inside it.
 
-    Also through a link in the project. For writers; whether the path stays in
-    *root* is asked elsewhere, and reading has its own rule
-    (:func:`resolve_repository_path`).
+    In every spelling some system takes for it, and also through a link in the
+    project. Whether the path stays in *root* is asked elsewhere.
     """
     if names_vcs_metadata(path):
         return True
     try:
-        real = Path(root, str(path)).resolve().relative_to(Path(root).resolve())
+        root = Path(root).resolve()
+        real = Path(root, str(path)).resolve().relative_to(root)
+        return (
+            names_vcs_metadata(real)
+            or _in_cvs_folder(root, real.parts)
+            or _in_cvs_folder(root, PurePosixPath(str(path)).parts)
+        )
     except (OSError, RuntimeError, ValueError):
         return False
-    return names_vcs_metadata(real)
 
 
 def canonical_repository_relative_path(value: str) -> PurePosixPath | None:
@@ -106,6 +130,10 @@ def resolve_repository_path(project_path: Path, value: str) -> Path | None:
             return None
     if any(
         part.casefold() in VCS_METADATA_COMPONENTS for part in resolved_relative.parts
+    ):
+        return None
+    if _in_cvs_folder(root, relative.parts) or _in_cvs_folder(
+        root, resolved_relative.parts
     ):
         return None
     return target

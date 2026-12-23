@@ -10,7 +10,7 @@ import logging
 import subprocess
 
 from ...services.file_findings import may_give
-from ...services.filesystem.permissions import VCS_METADATA_COMPONENTS
+from ...services.filesystem.permissions import is_vcs_metadata
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +156,7 @@ def get_directory_contents(project_path, skip_git=False):
         items = [
             item
             for item in project_path.iterdir()
-            if item.name.casefold() not in VCS_METADATA_COMPONENTS
+            if not is_vcs_metadata(item)
         ]
 
         # Batch-fetch git info for all items in a single subprocess call

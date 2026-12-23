@@ -81,13 +81,13 @@ def api_create_symlink(request, username, slug):
     # enforced by get_object_or_404(Project, slug, owner=user) +
     # check_project_write_access above.
     from ....services.filesystem.permissions import (
-        changes_vcs_metadata,
+        in_vcs_metadata,
         validate_path_in_project,
     )
 
     # A link that leads into .git would open it for later changes.
     if any(
-        changes_vcs_metadata(project_root, path)
+        in_vcs_metadata(project_root, path)
         for path in (source_path, target_path)
     ):
         return JsonResponse(

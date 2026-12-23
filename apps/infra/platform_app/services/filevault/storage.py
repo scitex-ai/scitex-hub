@@ -22,7 +22,7 @@ from apps.infra.project_app.services.filesystem.manager import (
     get_project_filesystem_manager,
 )
 from apps.infra.project_app.services.filesystem.permissions import (
-    changes_vcs_metadata,
+    in_vcs_metadata,
 )
 from apps.infra.project_app.services.filesystem.paths import (
     ensure_directory,
@@ -89,6 +89,8 @@ class FileVault:
             resolved.relative_to(vault.resolve())
         except ValueError:
             raise FileVaultError(f"Path traversal detected: {path!r}")
+        if in_vcs_metadata(vault, path.lstrip("/")):
+            raise FileVaultError(f"Invalid path: {path!r}")
         return resolved
 
     # ------------------------------------------------------------------
@@ -114,11 +116,9 @@ class FileVault:
             Absolute Path of the written file.
         """
         target = self._resolve(path)
-        vault = self._vault_root()
-        if changes_vcs_metadata(vault, path.lstrip("/")):
-            raise FileVaultError(f"Invalid path: {path!r}")
         if on_conflict != placing_files.REPLACE:
             data = content if isinstance(content, bytes) else content.encode("utf-8")
+            vault = self._vault_root()
             asked = target.relative_to(vault).as_posix()
             return vault / placing_files.place(vault, [(asked, [data])], on_conflict)[0].path
         ensure_directory(target.parent)

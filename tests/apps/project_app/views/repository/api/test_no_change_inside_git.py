@@ -1,10 +1,12 @@
-"""No way through the Hub's file API writes into ``.git`` or takes from it.
+"""No way through the Hub's file API changes ``.git`` or takes from it.
 
 Real projects on disk and real requests through the URLconf.
 """
 
 import json
+import subprocess
 import zipfile
+from urllib.parse import quote
 
 import pytest
 from django.contrib.auth.models import User
@@ -19,6 +21,8 @@ pytestmark = [pytest.mark.django_db, pytest.mark.security]
 
 API = "/in-git/lab/api/files"
 GIT_NAMES = [".git/hooks/post-commit", "a/.GIT/x", "git~1/x", ".git. /x", "in-git/x"]
+#: What is there, by its name and through a link.
+THERE = [".git", ".git/HEAD", "in-git", "in-git/HEAD"]
 
 
 @pytest.fixture
@@ -103,6 +107,11 @@ WAYS = {
         c,
         "/apps/store/dev/in-git/an-app/project/lab/files/write/",
         {"path": p, "content": "x"},
+    ),
+    "delete": lambda c, lab, p: _json(c, f"{API}/delete/", {"path": p}),
+    "console delete": lambda c, lab, p: _text(c, "console_app:api_delete_file", lab, p),
+    "developer app delete": lambda c, lab, p: c.delete(
+        f"/apps/store/dev/in-git/an-app/project/lab/files/delete/?path={quote(p)}"
     ),
 }
 
@@ -230,3 +239,120 @@ def test_a_project_named_like_a_version_control_folder_works(tmp_path):
     fs.rename(root, "proj/cvs/a.txt", "b.txt")
     # Assert
     assert (root / "proj/cvs/b.txt").exists()
+
+
+# -- deleting and reading what is there ----------------------------------------
+
+
+@pytest.mark.parametrize("way", ["delete", "console delete", "developer app delete"])
+def test_the_git_folder_is_not_deleted(lab, client, repository, way):
+    # Arrange
+    before = _tree(repository)
+    # Act
+    answers = [WAYS[way](client, lab, path).status_code for path in THERE]
+    # Assert
+    assert (answers, _tree(repository)) == ([400] * 4, before)
+
+
+def _git(root, *args):
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def real_repository(repository):
+    _git(repository, "init", "-q")
+    _git(repository, "config", "user.email", "a@example.org")
+    _git(repository, "config", "user.name", "a")
+    return repository
+
+
+def test_discarding_changes_does_not_delete_the_git_folder(client, real_repository):
+    # Arrange
+    (real_repository / "new.txt").write_text("x")
+    body = {"paths": [".git", ".git/HEAD", "new.txt"]}
+    # Act
+    data = _json(client, "/in-git/lab/api/git/discard/", body).json()
+    # Assert
+    assert (
+        data["discarded"],
+        (real_repository / ".git" / "HEAD").exists(),
+        (real_repository / "new.txt").exists(),
+    ) == (["new.txt"], True, False)
+
+
+def test_staging_and_committing_still_work(client, real_repository):
+    # Arrange
+    git = "/in-git/lab/api/git"
+    # Act
+    answers = [
+        _json(client, f"{git}/stage/", {"paths": ["S01.pdf"]}).json()["success"],
+        _json(client, f"{git}/commit/", {"message": "one"}).json()["success"],
+    ]
+    # Assert
+    assert answers == [True, True]
+
+
+def test_a_folder_that_holds_a_repository_can_be_deleted(client, repository):
+    # Arrange
+    (repository / "clone" / ".git").mkdir(parents=True)
+    # Act
+    answer = _json(client, f"{API}/delete/", {"path": "clone"})
+    # Assert
+    assert (answer.status_code, (repository / "clone").exists()) == (200, False)
+
+
+HUB = "/apps/my-projects/api"
+DEV = "/apps/store/dev/in-git/an-app/project/lab/files"
+READING = {
+    "file viewer": "/in-git/lab/blob/{}?mode=raw",
+    "folder page": "/in-git/lab/{}/",
+    "project pane, file": HUB + "/file/?path={}",
+    "project pane, folder": HUB + "/browse/?path={}",
+    "concatenate": "/in-git/lab/api/concatenate/{}",
+    "developer app, file": DEV + "/?path={}",
+    "developer app, folder": DEV + "/list/?path={}",
+}
+
+
+@pytest.mark.parametrize("way", READING)
+def test_nothing_is_read_out_of_the_git_folder(client, repository, way):
+    # Arrange
+    session = client.session
+    session["current_project_slug"] = "lab"
+    session.save()
+    # Act
+    answers = [client.get(READING[way].format(p)).status_code for p in THERE]
+    # Assert
+    assert answers == [404] * 4
+
+
+@pytest.mark.parametrize(
+    ("way", "path"),
+    [
+        ("file viewer", "notes/a.md"),
+        ("folder page", "notes"),
+        ("project pane, file", "notes/a.md"),
+        ("project pane, folder", "notes"),
+        ("concatenate", "notes"),
+        ("developer app, file", "notes/a.md"),
+        ("developer app, folder", "notes"),
+    ],
+)
+def test_ordinary_files_are_still_read(client, repository, way, path):
+    # Arrange
+    (repository / "notes").mkdir()
+    (repository / "notes" / "a.md").write_text("hello")
+    # Act
+    answer = client.get(READING[way].format(path))
+    # Assert
+    assert answer.status_code == 200
+
+
+def test_concatenating_the_project_leaves_the_git_folder_out(client, repository):
+    # Arrange
+    (repository / ".git" / "hooks" / "note.md").write_text("inside git")
+    (repository / "a.md").write_text("ordinary")
+    # Act
+    content = client.get("/in-git/lab/api/concatenate/").json()["content"]
+    # Assert
+    assert ("ordinary" in content, "inside git" in content) == (True, False)

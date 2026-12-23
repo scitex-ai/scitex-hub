@@ -14,7 +14,7 @@ from typing import Union
 
 from apps.infra.platform_app.services.paths import is_within, resolve_within
 from apps.infra.project_app.services.filesystem.permissions import (
-    changes_vcs_metadata,
+    in_vcs_metadata,
     get_user_data_root,
 )
 from apps.infra.project_app.services.keys_in_changes import (
@@ -91,6 +91,7 @@ def resolve_path(root: Path, rel: str, *, follow: bool = True) -> Path:
         candidate = parent / parts[-1] if parent is not None and parts else parent
     if candidate is None:
         raise WorkspacePathError("path leaves the workspace")
+    _refuse_vcs_metadata(root, candidate)
     return candidate
 
 
@@ -104,12 +105,12 @@ def _valid_name(name: str) -> str:
 
 
 def _refuse_vcs_metadata(root: Path, path: Path) -> None:
-    """No change inside ``.git`` and the like of a project, also not by a link."""
+    """Nothing inside ``.git`` and the like of a project, also not by a link."""
     parts = path.relative_to(root.resolve()).parts
     if parts[:1] != (PROJECTS,) or len(parts) < 3:
         return
     # proj/<project>/...: the name of the project itself does not count.
-    if changes_vcs_metadata(root / PROJECTS / parts[1], "/".join(parts[2:])):
+    if in_vcs_metadata(root / PROJECTS / parts[1], "/".join(parts[2:])):
         raise WorkspacePathError("version control metadata")
 
 

@@ -12,7 +12,11 @@ from typing import Optional
 
 from ..services import grades
 from ..services.git_status import get_git_status
-from .filesystem.permissions import VCS_METADATA_COMPONENTS, resolve_repository_path
+from .filesystem.permissions import (
+    VCS_METADATA_COMPONENTS,
+    is_vcs_metadata,
+    resolve_repository_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +38,8 @@ def is_listed_name(name: str) -> bool:
     """Whether a directory entry named ``name`` appears in a file listing.
 
     The one listing rule, shared by the workspace file tree and the
-    ``hub/files`` API. VCS metadata is never listed.
+    ``hub/files`` API. VCS metadata is never listed; whether a folder ``CVS``
+    is that, only its files tell (``resolve_repository_path``).
     """
     if name.casefold() in VCS_METADATA_COMPONENTS:
         return False
@@ -277,7 +282,7 @@ def _build_remote_file_tree(project) -> Optional[dict]:
                 for item in sorted(
                     path.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())
                 ):
-                    if item.name.casefold() in VCS_METADATA_COMPONENTS:
+                    if is_vcs_metadata(item):
                         continue
                     if item.name.startswith("."):
                         continue

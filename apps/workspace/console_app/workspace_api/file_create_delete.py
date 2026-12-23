@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.filesystem.permissions import (
-    changes_vcs_metadata,
+    in_vcs_metadata,
     names_vcs_metadata,
     validate_path_in_project,
 )
@@ -79,7 +79,7 @@ def api_create_file(request):
         # Security check: component-wise containment, not a string prefix.
         if not validate_path_in_project(
             project_path, file_full_path
-        ) or changes_vcs_metadata(project_path, file_path):
+        ) or in_vcs_metadata(project_path, file_path):
             return JsonResponse({"error": "Invalid file path"}, status=400)
 
         # Check if file already exists
@@ -127,6 +127,9 @@ def api_delete_file(request):
         if not project_id or not file_path:
             return JsonResponse({"error": "Missing required fields"}, status=400)
 
+        if names_vcs_metadata(file_path):
+            return JsonResponse({"error": "Invalid file path"}, status=400)
+
         project = Project.objects.select_related("owner").get(id=project_id)
 
         # Write access: owner or collaborator with write/admin permission_level
@@ -167,7 +170,9 @@ def api_delete_file(request):
         # Security check: component-wise containment, not a string prefix.
         # Sinks below are shutil.rmtree / Path.unlink -- a prefix match would
         # let an authorized-for-project-A caller DELETE another tenant's tree.
-        if not validate_path_in_project(project_path, file_full_path):
+        if not validate_path_in_project(
+            project_path, file_full_path
+        ) or in_vcs_metadata(project_path, file_path):
             return JsonResponse({"error": "Invalid file path"}, status=400)
 
         if not file_full_path.exists():
