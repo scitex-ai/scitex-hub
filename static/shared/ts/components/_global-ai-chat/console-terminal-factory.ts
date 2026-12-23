@@ -7,6 +7,7 @@
 
 import { registerZoomZone } from "../context-zoom";
 import { uploadFiles } from "../../utils/file-upload";
+import { showMediaOverlay } from "./console-osc-handler";
 import { speakText } from "./speech";
 import {
   nextReconnectDelay,
@@ -406,7 +407,7 @@ function handleOscEscapes(data: string, inst: TerminalInstance): string | null {
   remaining = extractOsc(remaining, "\x1b]9998;media:", (b64) => {
     try {
       const ref = JSON.parse(atob(b64));
-      showMediaOverlay(ref, inst);
+      showMediaOverlay(ref, inst.terminal?.element?.parentElement ?? null);
     } catch {
       /* ignore */
     }
@@ -426,39 +427,4 @@ function extractOsc(
   if (end === -1) return data;
   handler(data.slice(start, end));
   return data.slice(0, idx) + data.slice(end + 1);
-}
-
-function showMediaOverlay(
-  ref: { type: string; path: string; url?: string },
-  inst: TerminalInstance,
-): void {
-  const container = inst.terminal?.element?.parentElement;
-  if (!container) return;
-  const overlay = document.createElement("div");
-  overlay.className = "scitex-terminal-media-overlay";
-  const closeBtn = document.createElement("button");
-  closeBtn.className = "scitex-terminal-media-close";
-  closeBtn.innerHTML = "&times;";
-  closeBtn.onclick = () => overlay.remove();
-  overlay.appendChild(closeBtn);
-
-  const url = ref.url || ref.path;
-  if (ref.type === "image") {
-    const img = document.createElement("img");
-    img.src = url;
-    img.style.maxWidth = "100%";
-    img.style.maxHeight = "80%";
-    overlay.appendChild(img);
-  } else {
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.textContent = ref.path.split("/").pop() || ref.path;
-    link.style.color = "var(--color-accent-fg, #58a6ff)";
-    overlay.appendChild(link);
-  }
-
-  container.style.position = "relative";
-  container.appendChild(overlay);
-  setTimeout(() => overlay.remove(), 15000);
 }

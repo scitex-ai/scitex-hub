@@ -3,6 +3,7 @@
  * Handles PDF file display using PDF.js library
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { fileUrl } from "./file-url.js";
 
 export class PdfViewer {
@@ -130,7 +131,7 @@ export class PdfViewer {
           <div class="media-viewer-error">
             <i class="fas fa-exclamation-triangle"></i>
             <p>Failed to load PDF</p>
-            <small>${filePath}</small>
+            <small>${escapeHtml(filePath)}</small>
           </div>
         `;
       }
