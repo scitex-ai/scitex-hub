@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `manage.py create_showcase_project` makes the public example paper that `/demo/`
   shows, under the deployment's own account (`scitex/example-paper`, the new default of
   `SCITEX_HUB_SHOWCASE_PROJECT`). Its files ship with the Hub; nothing is computed.
+- "Start over, keep my sources" in a project's file pane: takes away what the apps
+  made and keeps everything else. The dialog names what goes and what stays;
+  published things go only when ticked. It can be brought back for 30 days and does
+  not count as storage meanwhile. Off by default
+  (`SCITEX_HUB_PROJECT_START_OVER_ENABLED`).
 - Japanese everywhere: the texts that stayed English on Japanese pages (project
   settings, file pages, invitations, workspace, tools, API pages, chat pane and
   the messages after saving a setting) are translated, and a test stops a new text without

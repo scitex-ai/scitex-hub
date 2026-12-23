@@ -164,6 +164,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 600.0,
         "options": {"expire_seconds": 590},
     },
+    # What "Start over, keep my sources" took is deleted after 30 days, also
+    # while the feature is off (project_app.services.start_over).
+    "delete-expired-start-overs": {
+        "task": "apps.infra.project_app.tasks.delete_expired_start_overs",
+        "schedule": crontab(hour=18, minute=40),
+        "options": {"expire_seconds": 3_300},
+    },
     "jupyter-service-maintenance": {
         "task": "apps.workspace.console_app.tasks.jupyter_service_maintenance",
         "schedule": 120.0,

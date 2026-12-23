@@ -41,6 +41,7 @@ def run_platform_job(self, job_id: str) -> Dict:
     from django.utils import timezone
 
     from apps.infra.platform_app.models import PlatformJob
+    from apps.infra.project_app.services import project_work
 
     try:
         job = PlatformJob.objects.get(pk=job_id)
@@ -56,7 +57,8 @@ def run_platform_job(self, job_id: str) -> Dict:
 
     try:
         callable_fn = _resolve_callable(job.app_name, job.job_name)
-        result = callable_fn(job_id=str(job.id), **job.params)
+        with project_work.working(job.project):
+            result = callable_fn(job_id=str(job.id), **job.params)
 
         job.status = PlatformJob.Status.COMPLETED
         job.result = result

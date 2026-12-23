@@ -295,14 +295,15 @@ Also on every page: scitex-web's operations (`assistant/web_operations.py`).
 
 ### Deleting a file and resetting the project
 
-With a selected project, the pane also offers two `hub` dock operations on
-any page, app pages included (`assistant/project_operations.py`). Both are
+With a selected project, the pane also offers these `hub` dock operations on
+any page, app pages included (`assistant/project_operations.py`). All are
 destructive, so the user confirms in the pane before they run:
 
 | Tool | Operation | Offered when |
 |---|---|---|
 | `hub_files_delete` | `DELETE /api/v1/hub/files/{file_id}` | the user can edit the project |
 | `hub_projects_reset` | `POST /api/v1/hub/projects/reset` | `SCITEX_HUB_PROJECT_RESET_ENABLED` is on and the user is the owner (or staff who can edit) |
+| `hub_projects_start_over` | `POST /api/v1/hub/projects/start-over` | `SCITEX_HUB_PROJECT_START_OVER_ENABLED` is on and the user is the owner (or staff who can edit) |
 
 `hub.projects.reset` (「初期状態に戻す」, a development aid, default off) puts
 the project's files back to its first commit as one new commit
@@ -312,6 +313,20 @@ are kept), and archives the AI conversations about the project. It needs
 `confirm` naming the project; `dry_run: true` lists what would change, with
 `confirm_text` in the caller's language. Switched off it answers 404.
 Code: `apps/infra/project_app/services/project_reset.py`.
+
+`hub.projects.start-over` (「資料を残して最初からやり直す」, default off) is for the
+people who work in a project. It takes away only what an app declares it made
+(`scitex_sdk.made`, `build_plugin(..., made=[...])`) and keeps everything else.
+Published things go only when they are ticked in the project's own dialog; from
+the pane they always stay. The confirm card shows both lists. Nothing is deleted
+at once: the files are moved to `<users' data>/.start-over/<project id>/`, which
+belongs to no project, user or Workspace, can be brought back from the dialog
+(`hub.start-overs.restore`) for 30 days, and is then deleted by the daily task
+`delete-expired-start-overs`. While work of the project runs (a writing request
+to an app or the API, a step of the pane, a compile, a job, a workflow;
+`services/project_work.py`) it does nothing and says so. A call with an API key
+may look (`dry_run`) but not take away or bring back: a person decides.
+Code: `apps/infra/project_app/services/start_over/`.
 
 ## 3b. Material grades: which AI may receive a file
 

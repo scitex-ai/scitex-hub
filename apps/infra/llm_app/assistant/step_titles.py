@@ -30,6 +30,7 @@ HUB_TITLES = {
     "hub.projects.delete": gettext_noop("Delete a project"),
     "hub.projects.rename": gettext_noop("Rename a project"),
     "hub.projects.reset": gettext_noop("Reset the project to its start"),
+    "hub.projects.start-over": gettext_noop("Start over and keep the sources"),
     "hub.projects.validate": gettext_noop("Check a project name"),
     "hub.projects.export": gettext_noop("Pack the project for download"),
 }

@@ -31,11 +31,19 @@ interface ResetAnswer {
   detail: string;
 }
 
-export async function callReset(
+export function callReset(
   project: string,
   body: Record<string, unknown>,
 ): Promise<ResetAnswer> {
-  const response = await fetch(RESET_URL, {
+  return postToHub(RESET_URL, { project, ...body });
+}
+
+/** One writing call of the Hub's API: its data, or why it was refused. */
+export async function postToHub(
+  url: string,
+  body: Record<string, unknown>,
+): Promise<ResetAnswer> {
+  const response = await fetch(url, {
     method: "POST",
     credentials: "same-origin",
     headers: {
@@ -43,7 +51,7 @@ export async function callReset(
       "X-CSRFToken": getCsrfToken(),
       "Idempotency-Key": crypto.randomUUID(),
     },
-    body: JSON.stringify({ project, ...body }),
+    body: JSON.stringify(body),
   });
   let payload: Record<string, any> = {};
   try {

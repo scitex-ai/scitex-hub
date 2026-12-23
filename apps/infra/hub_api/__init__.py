@@ -44,6 +44,7 @@ from . import (
     _push_subscriptions,
     _reviews,
     _spend_caps,
+    _start_over,
     _submissions,
     _tokens,
     _uploads,
@@ -59,6 +60,7 @@ _BEFORE_FILES = (
     *_projects.OPERATIONS,
     *_project_rename.OPERATIONS,
     *_project_reset.OPERATIONS,
+    *_start_over.OPERATIONS,
 )
 _AFTER_FILES = (
     *_image_versions.OPERATIONS,

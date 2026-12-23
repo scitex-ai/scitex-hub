@@ -67,4 +67,5 @@ verb_exceptions:
   # API-V003). scitex-sdk's contract test and scitex-dev's CLI audit both read
   # this key; each entry carries its justification inline.
   - rotate  # why: credential rotation (new secret, same grant) is the industry term for POST hub/tokens/{token_id}/rotate; neither create nor update says the old secret stops working
+  - start-over  # why: POST hub/projects/start-over is the name people see on the button ("Start over, keep my sources"); reset is taken by the return to the first commit, and clean or delete would hide that it can be brought back
   - grade  # why: a material grade (public < internal < confidential) is the domain term for POST hub/files/{file_id}/grade, the word the operator, the docs and scitex-hub's CLI use; update or tag would hide that it decides which AI may receive the file
