@@ -62,8 +62,10 @@ def scheduler(tmp_path):
 
 
 def _run(**kw) -> bool:
+    # A run that succeeds ends at once; 60 s only spares a loaded CI runner,
+    # where starting six real processes took more than 3 s (2026-12-23).
     return _retiring.cancel_until_gone(
-        USER, JOB, timeout=kw.get("timeout", 3.0), poll=0.02, recancel_every=0.05
+        USER, JOB, timeout=kw.get("timeout", 60.0), poll=0.02, recancel_every=0.05
     )
 
 
