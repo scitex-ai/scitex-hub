@@ -4,9 +4,10 @@
  * across pages and covered primary actions such as FigRecipe's "Plot" on a
  * phone.
  *
- * 1. A press anywhere on the page (outside the dock and its chat panel)
- *    collapses the open dock. The press itself is never swallowed: it still
- *    reaches the control under it.
+ * 1. A press anywhere on the page (outside the dock, its chat panel and the
+ *    chat's launcher) collapses the open dock. The press itself is never
+ *    swallowed: it still reaches the control under it. The launcher stands
+ *    above the open dock and moves down with it, away from under the finger.
  * 2. Following an app link in the dock saves the collapsed state, so the next
  *    page opens with the pill, never with the dock over its content.
  */
@@ -16,7 +17,9 @@ export function isOwnedByDock(dock: HTMLElement, target: EventTarget | null): bo
   return (
     target instanceof Element &&
     (dock.contains(target) ||
-      !!target.closest("[data-dock-chat-panel], [data-dock-menu]"))
+      !!target.closest(
+        "[data-dock-chat-panel], [data-dock-chat-launcher], [data-dock-menu]",
+      ))
   );
 }
 

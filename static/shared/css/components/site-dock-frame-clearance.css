@@ -12,8 +12,8 @@
    frames that end at the viewport bottom, so on a phone the minimized pill
    and the agent launcher sat on top of the last lines with no way to scroll
    them clear (Live Paper on iPhone, 2026-12-07). On those pages only, and
-   only at phone width, the workspace frame stops above the pill's band and
-   the launcher sits in that band beside the pill instead of over the page.
+   only at phone width, the workspace frame stops above the band of the pill
+   and the agent launcher (site-dock-chat.css).
    ============================================================ */
 
 :root {
@@ -37,18 +37,6 @@
   html.stx-site-dock body.stx-dock-clear-frame #main-content,
   html.stx-site-dock body.stx-dock-clear-frame #pane-module #main-content {
     margin-bottom: var(--site-dock-pill-clearance);
-  }
-
-  /* Expanded at the bottom (html.stx-site-dock-docked) the launcher keeps its
-     place above the full dock; once the dock is the pill or floating, the
-     launcher moves down into the reserved band, centred on the pill
-     (pill 44px tall at the dock gap, launcher 48px tall). */
-  html.stx-site-dock:not(.stx-site-dock-docked)
-    body.stx-dock-clear-frame
-    .site-agent-launcher {
-    bottom: calc(
-      var(--site-dock-gap, 10px) - 2px + env(safe-area-inset-bottom, 0px)
-    );
   }
 }
 
