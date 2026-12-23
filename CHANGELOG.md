@@ -147,11 +147,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   February 2026 as an archive. Numbers without a source are gone.
 - The contact page uses the same address as every other page. The About page shows its
   philosophy once. The demo page links to the repository of the Writer.
+- Old addresses of the console no longer end in a server error: `editor/` leads to the
+  console, `pricing/` to the prices. A test opens every address of the Hub that needs no
+  argument, signed in and signed out, and accepts no server error.
+- `/api-keys/` leads to the API keys in the account settings. The address of a sign-in
+  provider that is not set up answers 404.
 
 ### Removed
 
 - Unused modules of the console, the public pages and the app platform that nothing
   imported. A test keeps `apps` and `config` free of undefined names (ruff F821).
+- The console's old pages for jobs, notebooks, environments, workflows, analysis,
+  visualizations, templates and features. Their addresses say that the page no longer
+  exists and lead to the console.
 
 ## [0.22.0b1] - 2026-12-17
 

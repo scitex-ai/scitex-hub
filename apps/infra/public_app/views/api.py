@@ -14,14 +14,11 @@ __DIR__ = os.path.dirname(__FILE__)
 """
 API and Developer Pages Views
 
-Handles API documentation, API key management, and release notes.
+Handles API documentation and release notes.
 """
 
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils.translation import gettext as _
 
 
 def _interface_docs_context(request):
@@ -203,90 +200,6 @@ def api_docs_download(request, fmt="md"):
         f'attachment; filename="scitex-api-docs-v{version}.md"'
     )
     return response
-
-
-@login_required
-def scitex_api_keys(request):
-    """
-    SciTeX API Key Management Page
-
-    Allows users to create, view, and manage their SciTeX API keys
-    for programmatic access to Scholar, Code, Viz, and Writer services.
-    """
-    from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
-
-    # Handle POST requests (create new API key)
-    if request.method == "POST":
-        action = request.POST.get("action")
-
-        if action == "create":
-            name = request.POST.get("name", "").strip()
-            if not name:
-                messages.error(request, _("Please provide a name for your API key"))
-                return redirect("public_app:scitex_api_keys")
-
-            # Create new API key
-            try:
-                api_key, full_key = APIKey.create_key(
-                    user=request.user,
-                    name=name,
-                    scopes=["scholar:read", "scholar:write"],  # Default scopes
-                )
-            except APIKeyLimitReached:
-                messages.error(request, APIKey.limit_message(request.user))
-                return redirect("public_app:scitex_api_keys")
-
-            # Store the full key in session to show once
-            request.session["new_api_key"] = full_key
-            messages.success(
-                request, _('API key "%(name)s" created successfully!') % {"name": name}
-            )
-            return redirect("public_app:scitex_api_keys")
-
-        elif action == "delete":
-            key_id = request.POST.get("key_id")
-            try:
-                api_key = APIKey.objects.get(id=key_id, user=request.user)
-                key_name = api_key.name
-                api_key.delete()
-                messages.success(
-                    request, _('API key "%(name)s" deleted') % {"name": key_name}
-                )
-            except APIKey.DoesNotExist:
-                messages.error(request, _("API key not found"))
-            return redirect("public_app:scitex_api_keys")
-
-        elif action == "toggle":
-            key_id = request.POST.get("key_id")
-            try:
-                api_key = APIKey.objects.get(id=key_id, user=request.user)
-                api_key.is_active = not api_key.is_active
-                api_key.save()
-                text = (
-                    _('API key "%(name)s" activated')
-                    if api_key.is_active
-                    else _('API key "%(name)s" deactivated')
-                )
-                messages.success(request, text % {"name": api_key.name})
-            except APIKey.DoesNotExist:
-                messages.error(request, _("API key not found"))
-            return redirect("public_app:scitex_api_keys")
-
-    # Get user's API keys
-    api_keys = APIKey.objects.filter(user=request.user).order_by("-created_at")
-
-    # Get newly created key from session (show once)
-    new_api_key = request.session.pop("new_api_key", None)
-
-    context = {
-        "api_keys": api_keys,
-        "new_api_key": new_api_key,
-    }
-
-    return render(request, "public_app/pages/api_keys.html", context)
-
-
-# EOF
 
 
 def api_docs_skill(request):

@@ -1,27 +1,35 @@
-"""Code-execution endpoints that used to run user code inside the web server.
+"""The answer of console addresses that no longer have a function.
 
-The console's early "execute code / run analysis / run notebook / set up
-environment / run workflow" endpoints ran user-supplied Python, pip installs
-and notebook kernels in the web application's own process, with its
-privileges, filesystem and environment. User code now runs only where it is
-isolated per user: the project terminal and SLURM jobs (Apptainer, per-user
-accounts). These routes stay mounted so old clients get a clear answer.
+The addresses and their names stay, so an old bookmark or program gets a clear
+answer: a page for a person in a browser, JSON for a program.
 """
 
 from __future__ import annotations
 
 from django.http import JsonResponse
+from django.shortcuts import render
+
+
+def _is_browser_navigation(request) -> bool:
+    """A browser opening a page sends ``text/html``; scripts send ``*/*``."""
+    accept = request.headers.get("Accept", "")
+    return "text/html" in accept and "application/json" not in accept
 
 
 def retired_execution(request, *args, **kwargs):
     """Answer 410 Gone without touching the request body."""
-    return JsonResponse(
-        {
-            "success": False,
-            "error": (
-                "This endpoint has been retired. Run code in the project "
-                "terminal or submit it as a job."
-            ),
-        },
-        status=410,
-    )
+    if _is_browser_navigation(request):
+        response = render(request, "console_app/retired.html", status=410)
+    else:
+        response = JsonResponse(
+            {
+                "success": False,
+                "error": (
+                    "This endpoint has been retired. Run code in the project "
+                    "terminal or submit it as a job."
+                ),
+            },
+            status=410,
+        )
+    response["Vary"] = "Accept"
+    return response

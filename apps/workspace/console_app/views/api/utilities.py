@@ -20,7 +20,6 @@ from rest_framework import status
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
-    NotebookExecutor,
     NotebookConverter,
     NotebookTemplates,
     NotebookValidator,
@@ -37,6 +36,8 @@ class NotebookAPIView(View):
         return NotebookManager(self.request.user)
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def notebook_status_api(request, job_id):
     """Get notebook execution status via REST API."""
     try:
