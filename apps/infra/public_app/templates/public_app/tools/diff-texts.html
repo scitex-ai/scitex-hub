@@ -339,9 +339,7 @@
     let html = '', added = 0, removed = 0, unchanged = 0;
 
     diff.forEach(part => {
-      const escaped = part.value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace ( />/g,'&gt;');
-      // Preserve newlines in output
-      const text = escaped.replace(/\n/g, '\n');
+      const text = part.value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace ( />/g,'&gt;');
       if (part.added) { html += `<span class="diff-added">${text}</span>`; added += part.value.length; }
       else if (part.removed) { html += `<span class="diff-removed">${text}</span>`; removed += part.value.length; }
       else { html += text; unchanged += part.value.length; }

@@ -73,7 +73,7 @@
                 if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                     e.preventDefault();
                     if (window.parent !== window) {
-                        window.parent.postMessage({ type: 'scitex-ctrl-k' }, '*');
+                        window.parent.postMessage({ type: 'scitex-ctrl-k' }, window.location.origin);
                     }
                 }
             });
@@ -84,6 +84,7 @@
             //     // Populate your input fields with file paths
             //   });
             window.addEventListener('message', function(e) {
+                if (e.origin !== window.location.origin) return;
                 if (e.data?.type === 'scitex-file-drop') {
                     // Dispatch a custom event that individual tools can listen for
                     const event = new CustomEvent('scitex-file-drop', {

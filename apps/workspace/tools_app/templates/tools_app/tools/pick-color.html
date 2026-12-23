@@ -429,12 +429,15 @@
     cmykInput.value = `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`;
 
     const harmony = generateHarmony(hex);
-    paletteGrid.innerHTML = '';
+    paletteGrid.replaceChildren();
     harmony.forEach(color => {
       const div = document.createElement('div');
       div.className = 'palette-color';
       div.style.backgroundColor = color;
-      div.innerHTML = `<span class="palette-color-label">${color}</span>`;
+      const label = document.createElement('span');
+      label.className = 'palette-color-label';
+      label.textContent = color;
+      div.appendChild(label);
       div.addEventListener('click', () => {
         colorPicker.value = color;
         updateColor(color);
