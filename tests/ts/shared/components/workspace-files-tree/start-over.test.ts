@@ -79,7 +79,7 @@ describe("start over dialog", () => {
       [...part("stays").children].map((line) => line.textContent),
     ]).toEqual([
       [false, true, true],
-      ["Everything else in the project: data, README.md", "out/runs/3: Only copy."],
+      ["Everything else in the project (2)data, README.md", "out/runs/3: Only copy."],
     ]);
   });
 
@@ -138,6 +138,18 @@ describe("start over dialog", () => {
       before,
       reload.mock.calls.length,
     ]).toEqual([true, 0, 1]);
+  });
+
+  it("folds the long list and leaves out what follows when nothing goes", () => {
+    const open = part("stays").querySelector("details")!.open;
+    const before = part("after").hidden;
+    opened.showPlan({ ...PLAN, goes: [], published: [] });
+    expect([open, before, part("after").hidden, part("goes").textContent]).toEqual([
+      false,
+      false,
+      true,
+      "Nothing. Only what apps that support this have made can be taken away.",
+    ]);
   });
 
   it("shows a file name as text, never as HTML", () => {

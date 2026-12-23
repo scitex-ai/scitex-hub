@@ -16735,8 +16735,8 @@ msgid "Corrections made by hand go too. You can bring them back."
 msgstr "手で直した内容も一緒に取り除かれます。あとから元に戻せます。"
 
 #: project_app/services/start_over
-msgid "Nothing. The apps have made nothing here yet."
-msgstr "ありません。アプリが作ったものはまだありません。"
+msgid "Nothing. Only what apps that support this have made can be taken away."
+msgstr "ありません。取り除けるのは、この機能に対応したアプリが作ったものだけです。"
 
 #: project_app/services/start_over
 msgid "Everything else in the project, such as your sources"
@@ -16795,8 +16795,8 @@ msgid "Start over, keep my sources"
 msgstr "資料を残して最初からやり直す"
 
 #: start_over_dialog.html
-msgid "What the apps made in this project is taken away. Your sources stay."
-msgstr "このプロジェクトでアプリが作ったものを取り除きます。資料は残ります。"
+msgid "What apps made, as listed below, is taken away. Your sources stay."
+msgstr "アプリが作ったもののうち、下に示すものを取り除きます。資料は残ります。"
 
 #: start_over_dialog.html
 msgid "This did not work:"

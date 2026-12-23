@@ -4,7 +4,7 @@
         aria-labelledby="start-over-title"
         data-project="{{ current_project.owner.username }}/{{ current_project.slug }}"
         data-msg-failed="{% trans 'This did not work:' %}"
-        data-msg-nothing="{% trans 'Nothing. The apps have made nothing here yet.' %}"
+        data-msg-nothing="{% trans 'Nothing. Only what apps that support this have made can be taken away.' %}"
         data-msg-others="{% trans 'Everything else in the project' %}"
         data-msg-close="{% trans 'Close' %}"
         data-msg-until="{% trans 'Can be brought back until {date}' %}"
@@ -13,7 +13,7 @@
     <div class="start-over__body">
         <p class="start-over__status" data-start-over="status" role="status" hidden></p>
         <div data-start-over="plan">
-            <p>{% trans "What the apps made in this project is taken away. Your sources stay." %}</p>
+            <p>{% trans "What apps made, as listed below, is taken away. Your sources stay." %}</p>
             <section>
                 <h3>{% trans "This goes" %}</h3>
                 <ul data-start-over="goes"></ul>
@@ -27,8 +27,10 @@
                 <h3>{% trans "This stays" %}</h3>
                 <ul data-start-over="stays"></ul>
             </section>
-            <p class="start-over__after">{% trans "You can bring it back here for 30 days. Then it is deleted for good." %}</p>
-            <p>{% trans "The AI chat of this project starts anew; the earlier one is in the archived chats." %}</p>
+            <div data-start-over="after">
+                <p class="start-over__after">{% trans "You can bring it back here for 30 days. Then it is deleted for good." %}</p>
+                <p>{% trans "The AI chat of this project starts anew; the earlier one is in the archived chats." %}</p>
+            </div>
         </div>
         <section data-start-over="kept-part" hidden>
             <h3>{% trans "Taken away earlier" %}</h3>

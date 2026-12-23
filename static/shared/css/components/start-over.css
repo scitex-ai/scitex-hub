@@ -77,6 +77,12 @@
   font-size: 13px;
 }
 
+.start-over [data-start-over="stays"] details {
+  margin-left: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
 .start-over__hint[hidden] {
   display: none;
 }

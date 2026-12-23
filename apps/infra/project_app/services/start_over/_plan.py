@@ -172,7 +172,7 @@ def describe(plan: Plan) -> str:
             hint = _("Corrections made by hand go too. You can bring them back.")
             lines.append(f"  {hint}")
     if not plan.goes:
-        lines.append("- " + _("Nothing. The apps have made nothing here yet."))
+        lines.append("- " + _("Nothing. Only what apps that support this have made can be taken away."))
     lines += ["", _("This stays:")]
     lines += [
         "- " + _("%(things)s (published)") % {"things": _with_count(group)}

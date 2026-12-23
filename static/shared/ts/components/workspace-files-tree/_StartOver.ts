@@ -96,10 +96,15 @@ export class StartOverDialog {
     const others = plan.others.join(", ");
     const more = plan.others_count > plan.others.length ? ", …" : "";
     const rest = this.text("msgOthers");
-    this.line("stays", others ? `${rest}: ${others}${more}` : rest);
+    if (others) {
+      this.folded("stays", `${rest} (${plan.others_count})`, others + more);
+    } else {
+      this.line("stays", rest);
+    }
     for (const { path, reason } of plan.stays) {
       this.line("stays", `${path}: ${reason}`);
     }
+    this.part("after").hidden = !plan.goes.length && !plan.published.length;
     this.part("plan").hidden = false;
     this.say(plan.busy);
     this.go.dataset.busy = plan.busy ? "true" : "";
@@ -195,6 +200,16 @@ export class StartOverDialog {
   private line(list: string, text: string): void {
     const item = document.createElement("li");
     item.textContent = text;
+    this.part(list).append(item);
+  }
+
+  private folded(list: string, title: string, text: string): void {
+    const item = document.createElement("li");
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+    details.append(summary, text);
+    item.append(details);
     this.part(list).append(item);
   }
 
