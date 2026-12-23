@@ -43,3 +43,15 @@ def test_activation_removes_only_the_legacy_private_cache(worker_policy):
     assert worker_policy["deleted_caches"] == ["scitex-v1"]
     assert worker_policy["unrelated_cache_preserved"] is True
     assert worker_policy["clients_claimed"] is True
+
+
+def test_a_server_that_is_away_is_called_a_restart(worker_policy):
+    assert worker_policy["says_restarting_when_only_the_server_is_away"] is True
+
+
+def test_a_device_without_a_network_is_told_so(worker_policy):
+    assert worker_policy["says_no_connection_without_a_network"] is True
+
+
+def test_a_device_without_a_network_is_not_told_of_a_restart(worker_policy):
+    assert worker_policy["says_restarting_without_a_network"] is False
