@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import os
 
+from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
-from ..models import FileFinding
+from ..models import FileFinding, FileScan
 from .filesystem.paths import get_project_root_path
 from .filesystem.permissions import is_project_member
 
@@ -42,6 +43,14 @@ def findings_of(project) -> list[FileFinding]:
             row.target = os.path.realpath(path)
             current.append(row)
     return current
+
+
+def too_large_to_scan(project) -> int:
+    """How many files the scan left out because they are over its size limit."""
+    if not settings.SCITEX_HUB_FILE_SCAN_ENABLED:
+        return 0
+    row = FileScan.objects.filter(project_id=project.pk).first()
+    return sum(bool(n.get("large")) for n in row.not_scanned.values()) if row else 0
 
 
 def finding_in(project, path) -> FileFinding | None:
