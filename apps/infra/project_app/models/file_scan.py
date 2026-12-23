@@ -74,7 +74,10 @@ class FileScan(models.Model):
     finished_at = models.DateTimeField(null=True, blank=True)
     #: 8 bytes for each file already scanned as it is now (``file_scan._key``).
     seen = models.BinaryField(default=bytes, db_default=b"")
-    #: Files that could not be scanned: ``{path: {"why", "key", "at"}}``.
+    #: Files scanned before this are not in ``seen``: when the project was
+    #: first looked at, or its turn to be scanned again came.
+    since = models.DateTimeField(default=timezone.now, db_default=Now())
+    #: Files that could not be scanned: ``{path: {"why", "key", "at", "large"}}``.
     not_scanned = models.JSONField(default=dict, db_default={}, blank=True)
 
     def __str__(self) -> str:

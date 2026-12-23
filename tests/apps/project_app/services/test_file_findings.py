@@ -198,6 +198,54 @@ def test_the_project_page_names_the_finding_to_a_member(scanned):
     assert f"{BAD}: {FOUND}" in page.content.decode()
 
 
+@pytest.fixture
+def with_a_large_file(scanned, settings):
+    """After a scan that left one file out, because it is over the size limit."""
+    settings.SCITEX_HUB_FILE_SCAN_ENABLED = True
+    settings.SCITEX_HUB_FILE_SCAN_MAX_MB = 1
+    (scanned.root / "data.bin").write_bytes(b"1" * (1024 * 1024 + 1))
+    clamd = Clamd()
+    settings.SCITEX_SECURITY_CLAMD = clamd.address
+    sweep()
+    clamd.close()
+    return scanned
+
+
+NOT_CHECKED = "1 file over 1 MB was not checked"
+
+
+@pytest.mark.parametrize("who, told", [(None, False), ("member", True)])
+def test_the_project_page_tells_members_how_many_files_were_too_large(
+    with_a_large_file, who, told
+):
+    # Arrange
+    user = getattr(with_a_large_file, who) if who else None
+    # Act
+    page = _as(user).get(PAGE)
+    # Assert
+    assert (page.status_code, NOT_CHECKED in page.content.decode()) == (200, told)
+
+
+def test_it_tells_them_in_japanese_too(with_a_large_file, compiled_catalogs):
+    # Arrange
+    client = _as(with_a_large_file.member)
+    # Act
+    page = client.get(PAGE, headers={"Accept-Language": "ja"})
+    # Assert
+    assert "1 MB を超えるファイル 1 件は、ウイルス検査をしていません。" in (
+        page.content.decode()
+    )
+
+
+def test_it_says_nothing_of_it_while_the_scan_is_off(with_a_large_file, settings):
+    # Arrange
+    settings.SCITEX_HUB_FILE_SCAN_ENABLED = False
+    # Act
+    page = _as(with_a_large_file.member).get(PAGE)
+    # Assert
+    assert NOT_CHECKED not in page.content.decode()
+
+
 def test_the_project_page_does_not_name_it_to_a_visitor(scanned):
     # Arrange
     # Act

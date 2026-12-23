@@ -14323,9 +14323,6 @@ msgstr "SciTeX: プロジェクトのウイルス検査で検出がありまし�
 msgid "Our virus scan found something in these files of your project %(project)s:"
 msgstr "プロジェクト %(project)s の次のファイルから、ウイルス検査で検出がありました。"
 
-msgid "Other people cannot open these files on SciTeX now. You and the other members of the project still can."
-msgstr "これらのファイルは、いま SciTeX 上でほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
-
 #, python-format
 msgid "What to do: delete each file, or replace it with a clean one, which others can open after the next scan. If you use Git, commit and push that too. If you think the scan is wrong, write to %(contact)s."
 msgstr "各ファイルを削除するか、問題のないファイルに置き換えてください。置き換えたファイルは、次の検査のあとでほかの人も開けるようになります。Git をお使いの場合は、その変更のコミットとプッシュもお願いします。検出が誤りだと思われるときは、%(contact)s までご連絡ください。"
@@ -14333,3 +14330,17 @@ msgstr "各ファイルを削除するか、問題のないファイルに置き
 #, python-format
 msgid "Your project: %(url)s"
 msgstr "プロジェクト: %(url)s"
+
+#: apps/infra/project_app/services/file_finding_mail.py
+msgid "Other people cannot open these files on the pages of SciTeX now. You and the other members of the project still can."
+msgstr "これらのファイルは、いま SciTeX の画面からは、ほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
+
+#: apps/infra/project_app/services/file_finding_mail.py
+msgid "Your project is public. If you pushed such a file, everyone can still open it on our Git server, also in older versions. To stop this, remove the file from the whole Git history and push again, or make the project private. Deleting it in a new commit is not enough."
+msgstr "このプロジェクトは公開されています。これらのファイルをプッシュしていると、Git サーバーでは、古い版も含めて、まだだれでも開けます。開けないようにするには、Git の履歴全体からファイルを取り除いてプッシュし直すか、プロジェクトを非公開にしてください。新しいコミットで削除するだけでは足りません。"
+
+#: templates/global_base_partials/file_findings.html
+#, python-format
+msgid "%(n)s file over %(mb)s MB was not checked for viruses."
+msgid_plural "%(n)s files over %(mb)s MB were not checked for viruses."
+msgstr[0] "%(mb)s MB を超えるファイル %(n)s 件は、ウイルス検査をしていません。"
