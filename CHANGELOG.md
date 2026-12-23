@@ -70,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
   of 624 answers to hard questions, 597 instead of 560 were right.
-- Figures: FigRecipe 0.56.0. One figure works for up to 30 seconds and has size limits, and a
+- Figures: FigRecipe 0.56.1. One figure works for up to 30 seconds and has size limits, and a
   message says which one it met; a figure opens files of its own project only.
 - Pages no longer send the developers' HTML comments to visitors; the notes stay in
   the templates as Django comments.
