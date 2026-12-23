@@ -103,6 +103,50 @@ def test_a_result_in_another_form_is_a_source(reply, result):
     assert missing == []
 
 
+@pytest.mark.guards(defect="a bare 1 in the instructions passed as 1.35's source")
+def test_a_coarser_number_somewhere_is_no_source():
+    # Arrange
+    system = "Give 1 answer with at most 3 digits."
+    # Act
+    missing = _missing(
+        "8月は1.07倍、9月は1.35倍です。", '{"rows": [1.07, 1.09]}', system=system
+    )
+    # Assert
+    assert missing == ["1.35倍"]
+
+
+@pytest.mark.parametrize(
+    "reply, result",
+    [
+        ("約1.1倍です。", '{"r": 1.07}'),
+        ("1.10倍です。", '{"r": 1.1}'),
+        ("| 販売額（百万円） | 38,300 |", '{"text": "383億円"}'),
+    ],
+    ids=["rounded", "a zero more", "in full, in another scale"],
+)
+def test_a_value_as_exact_as_its_source_is_left_alone(reply, result):
+    # Arrange
+    # Act
+    missing = _missing(reply, result, ask="教えて", system="助手です。")
+    # Assert
+    assert missing == []
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ["9月は1.35倍です。", "資料によると、9月は98,765台です。"],
+    ids=["one value", "said to be read"],
+)
+def test_values_may_come_from_an_attached_image(reply):
+    # Arrange
+    image = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}}
+    question = [{"type": "text", "text": "この表を読んで"}, image]
+    # Act
+    missing = _missing(reply, ask=question)
+    # Assert
+    assert missing == []
+
+
 @pytest.mark.parametrize(
     "reply",
     [

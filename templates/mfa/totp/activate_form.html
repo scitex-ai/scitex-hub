@@ -1,28 +1,56 @@
 {% extends "mfa/totp/base.html" %}
 {% load i18n %}
+{% block extra_head %}
+<style>
+/* On a phone the authenticator app is on the same device, which cannot scan its own screen: the key comes first. */
+.ways{display:flex;flex-direction:column}.same-phone{display:none}
+.same-phone a.open{display:block;padding:14px;border-radius:8px;background:var(--main);color:var(--main-text);font-weight:700;text-align:center;text-decoration:none}
+.key{display:flex;gap:8px;align-items:center}.key code{flex:1;padding:12px;border:1px solid var(--line);border-radius:8px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.key button{width:auto;margin:0;white-space:nowrap}
+@media (hover:none) and (pointer:coarse){.by-key{order:-1}.open-app{order:-2}.same-phone{display:block}.other-device{display:none}}
+</style>
+{% endblock %}
 {% block content %}
-{% get_current_language as lang %}
-{% if lang == "ja" %}
-<h1>認証アプリの登録</h1>
-<ol><li>スマートフォンの認証アプリでアカウントを追加し、下のQRコードを読み取ります。</li>
-<li>アプリでこのアカウントの最新のコードを確認し、下に入力します。メールの確認リンクとは別です。</li></ol>
-{% else %}
-<h1>Set up your authenticator app</h1>
-<ol><li>Add an account in your authenticator app and scan the QR code below.</li>
-<li>Enter the current code from that app. The email confirmation link is a separate step.</li></ol>
-{% endif %}
+<h1>{% trans "Set up your authenticator app" %}</h1>
 {% if form.errors %}
-<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}
-{% if lang == "ja" %}この画面を開き直した場合は、新しいQRコードを読み取ってください。{% else %}If you reopened this page, scan the new QR code before trying again.{% endif %}</div>
+<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}</div>
 {% endif %}
 <form method="post" action="{% url 'mfa_activate_totp' %}">
 {% csrf_token %}
+<h2>{% trans "1. Add SciTeX to the app" %}</h2>
+<div class="ways">
+<div>
+<p class="other-device">{% trans "Add an account in the app on your phone and scan this QR code." %}</p>
+<p class="same-phone">{% trans "Or scan this QR code with the app on another device." %}</p>
 <img src="{{ totp_svg_data_uri }}" width="210" alt="{% translate 'Authenticator app QR code' %}">
-<details><summary>{% if lang == "ja" %}読み取れない場合は手動で登録{% else %}Enter a setup key manually{% endif %}</summary>
-<code dir="ltr">{{ form.secret }}</code></details>
-<small>{% if lang == "ja" %}QRコード、登録キー、認証コードを他人に送らないでください。{% else %}Keep the QR code, setup key and authenticator codes private.{% endif %}</small>
-<label for="{{ form.code.id_for_label }}">{% if lang == "ja" %}認証アプリのコード{% else %}Authenticator code{% endif %}</label>
-<input id="{{ form.code.id_for_label }}" name="{{ form.code.html_name }}" type="text" inputmode="numeric" autocomplete="one-time-code" required>
-<button type="submit">{% if lang == "ja" %}登録する{% else %}Activate authenticator{% endif %}</button>
+</div>
+<div class="same-phone open-app">
+<a class="open" href="{{ totp_url }}">{% trans "Open the authenticator app and add SciTeX" %}</a>
+<p>{% trans "Your authenticator app opens with everything filled in. Save it there, then come back to this page." %}</p>
+</div>
+<details class="by-key"><summary><span class="same-phone">{% trans "If no app opens, use the setup key" %}</span><span class="other-device">{% trans "Use a setup key instead" %}</span></summary>
+<p>{% trans "Copy the key. In the app, press “+”, choose to enter a setup key, and paste it (time based)." %}</p>
+<div class="key"><code dir="ltr" id="setup-key">{{ form.secret }}</code>
+<button type="button" id="copy-key" data-done="{% trans 'Copied' %}">{% trans "Copy" %}</button></div>
+</details>
+</div>
+<small>{% trans "Keep the QR code, setup key and codes private." %}</small>
+<h2>{% trans "2. Enter the 6 digits the app shows" %}</h2>
+<label for="{{ form.code.id_for_label }}">{% trans "Code from the app" %}</label>
+<div class="code-boxes"><input id="{{ form.code.id_for_label }}" name="{{ form.code.html_name }}" type="text" inputmode="numeric" autocomplete="one-time-code" required></div>
+<button type="submit">{% trans "Register" %}</button>
 </form>
+{% endblock %}
+{% block extra_body %}
+<script>
+document.getElementById("copy-key").addEventListener("click", async ({ currentTarget: button }) => {
+  const key = document.getElementById("setup-key");
+  try {
+    await navigator.clipboard.writeText(key.textContent);
+    button.textContent = button.dataset.done;
+  } catch {
+    getSelection().selectAllChildren(key); // no access to the clipboard: selected, ready to copy by hand
+  }
+});
+</script>
 {% endblock %}

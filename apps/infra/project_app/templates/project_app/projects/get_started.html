@@ -1,13 +1,14 @@
 {% extends "global_base.html" %}
-{% load static i18n %}
+{% load static i18n vite %}
 {% comment %}
 Where a freshly created project lands (UX audit M2): the project's name and
 its next steps. The panel is the shared onboarding partial, so it matches the
 home "Continue with <project>" card. While the creation's last step still runs
-(project_setup_background) the page says so and reloads itself.
+(project_setup_background) the page says so and loads once more
+when it has ended.
 {% endcomment %}
 {% block head_extra %}
-    {% if preparing %}<meta http-equiv="refresh" content="{{ reload_after_seconds }}" />{% endif %}
+    {% if preparing %}<noscript><meta http-equiv="refresh" content="{{ reload_after_seconds }}" /></noscript>{% endif %}
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'shared/css/components/first-login-welcome.css' %}?v={{ build_id }}" />
@@ -21,6 +22,7 @@ home "Continue with <project>" card. While the creation's last step still runs
         <div class="container">
             <div class="create-progress"
                  data-project-preparing="{{ project.slug }}"
+                 data-ask-again-seconds="{{ reload_after_seconds }}"
                  role="status"
                  aria-live="polite">
                 <span class="create-progress-spinner" aria-hidden="true"></span>
@@ -31,4 +33,7 @@ home "Continue with <project>" card. While the creation's last step still runs
             </div>
         </div>
     {% endif %}
+{% endblock %}
+{% block extra_js %}
+    {% if preparing %}{% vite_script 'project_app/projects/preparing-wait' %}{% endif %}
 {% endblock %}

@@ -3,6 +3,7 @@
  * Wires up commit list, branch switching, and diff viewing.
  * Corresponds to: templates/writer_app/version_control/index.html
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 class VersionControlPage {
   private container: HTMLElement | null;
@@ -99,8 +100,8 @@ class VersionControlPage {
         (file) => `
       <div class="diff-file">
         <div class="diff-file-header">
-          <span class="diff-file-name">${this.escapeHtml(file.path)}</span>
-          <span class="diff-file-status ${file.status}">${file.status}</span>
+          <span class="diff-file-name">${escapeHtml(file.path)}</span>
+          <span class="diff-file-status ${escapeHtml(file.status)}">${escapeHtml(file.status)}</span>
           <span class="commit-stats">
             <span class="stat-add">+${file.insertions}</span>
             <span class="stat-del">-${file.deletions}</span>
@@ -144,11 +145,6 @@ class VersionControlPage {
     return cookie ? cookie.split("=")[1] : "";
   }
 
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {

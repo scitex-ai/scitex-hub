@@ -138,6 +138,22 @@ def _cached_mount_table() -> tuple:
     return tuple(table)
 
 
+@lru_cache(maxsize=1)
+def _undeclared_project_pages() -> frozenset:
+    """Front pages of project apps whose manifest declares no mount policy.
+
+    A project app shows nothing without an account, so its front page asks for
+    sign-in like every other app's. Its other routes are left alone: its data
+    API answers 401 by itself, and it may serve public files (a README badge).
+    """
+    pages = set()
+    for config in _configs():
+        manifest = getattr(config, "manifest", None) or {}
+        if manifest.get("scope") == _PROJECT_SCOPE and not _policy_of(config):
+            pages.add(f"/{_route_of(config).strip('/')}/")
+    return frozenset(pages)
+
+
 def _mount_table():
     """The governing ``(prefix, label, policy)`` rows, test-overridable.
 
@@ -345,16 +361,19 @@ def _plugin_mount_rejection(request, mount_path: str):
     from django.http import JsonResponse
     from django.shortcuts import render
 
+    user = getattr(request, "user", None)
+    signed_in = user is not None and user.is_authenticated
     match = _match_mount(mount_path)
     if match is None:
+        if not signed_in and mount_path in _undeclared_project_pages():
+            return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
         return None
     prefix, label, policy = match
     gate = _READ_ONLY_GATES.get(prefix)
     if gate is not None and gate(request):
         return None
 
-    user = getattr(request, "user", None)
-    if user is None or not user.is_authenticated:
+    if not signed_in:
         return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
 
     if not plugin_access_allowed(user, policy):

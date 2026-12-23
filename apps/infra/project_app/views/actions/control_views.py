@@ -6,17 +6,10 @@ from django.shortcuts import get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import (
-#     Workflow,
-#     WorkflowRun,
-#     WorkflowJob,
-#     WorkflowStep,
-# )
+from apps.infra.project_app.models import Project, Workflow, WorkflowRun
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +54,10 @@ def workflow_trigger(request, username, slug, workflow_id):
         # Queue workflow execution (Celery task)
         execute_workflow_run.delay(run.id)
 
-        messages.success(request, f"Workflow '{workflow.name}' triggered successfully")
+        messages.success(
+            request,
+            _("Workflow '%(name)s' triggered successfully") % {"name": workflow.name},
+        )
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse(
@@ -100,8 +96,12 @@ def workflow_enable_disable(request, username, slug, workflow_id):
         workflow.enabled = not workflow.enabled
         workflow.save()
 
-        status = "enabled" if workflow.enabled else "disabled"
-        messages.success(request, f"Workflow '{workflow.name}' {status}")
+        text = (
+            _("Workflow '%(name)s' enabled")
+            if workflow.enabled
+            else _("Workflow '%(name)s' disabled")
+        )
+        messages.success(request, text % {"name": workflow.name})
 
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse(

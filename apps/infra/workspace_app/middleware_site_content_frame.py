@@ -92,18 +92,13 @@ def _leaf_header(request, body: str) -> str:
     # The standalone shell loads only the shared appearance controller, not
     # the full hub JS bundles, so the
     # command-palette search (shared/components/search.ts) has no wiring
-    # here. A live button would be a lie: disable the triggers honestly and
-    # say so in the markup. The hamburger keeps working — its fail-safe
-    # wiring is inline in global_header/hamburger_inline.html and arrives
-    # with the header itself.
+    # here. A live button would be a lie: disable the triggers honestly.
+    # The hamburger keeps working — its fail-safe wiring is inline in
+    # global_header/hamburger_inline.html and arrives with the header itself.
     header = header.replace(
         "data-search-open", 'data-search-open disabled aria-disabled="true"'
     )
-    return (
-        "<!-- leaf-hosted hub header: search needs the hub JS bundle, "
-        "so its triggers are disabled; the hamburger menu is inline-wired "
-        "and works -->\n" + header
-    )
+    return header
 
 
 def _hub_favicon(request, body: str) -> str:

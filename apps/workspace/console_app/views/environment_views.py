@@ -6,6 +6,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 import json
 from ..models import CodeExecutionJob
@@ -84,7 +85,7 @@ def environment_detail(request, env_id):
     env_info = env_manager.get_environment_info(env_id)
 
     if not env_info:
-        messages.error(request, "Environment not found.")
+        messages.error(request, _("Environment not found."))
         return redirect("console:environments")
 
     context = {"environment": env_info}

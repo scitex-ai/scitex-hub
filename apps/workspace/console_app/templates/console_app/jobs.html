@@ -132,7 +132,7 @@
                         <i class="fas fa-plus me-1"></i>New Code
                     </a>
                 </div>
-                <!-- Statistics -->
+                {# Statistics #}
                 <div class="stats-grid">
                     <div class="stat-card">
                         <div class="stat-value">{{ jobs.paginator.count }}</div>
@@ -168,7 +168,7 @@
                             <div class="stat-label">Failed</div>
                         </div>
                     </div>
-                    <!-- Filter Tabs -->
+                    {# Filter Tabs #}
                     <div class="filter-tabs">
                         <a href="{% url "console:jobs" %}"
                            class="filter-tab {% if not status_filter %}active{% endif %}">All Jobs</a>
@@ -179,7 +179,7 @@
                             </a>
                         {% endfor %}
                     </div>
-                    <!-- Jobs List -->
+                    {# Jobs List #}
                     {% if jobs %}
                         {% for job in jobs %}
                             <div class="job-card">
@@ -248,7 +248,7 @@
                                 </div>
                             </div>
                         {% endfor %}
-                        <!-- Pagination -->
+                        {# Pagination #}
                         {% if jobs.has_other_pages %}
                             <nav aria-label="Jobs pagination" class="mt-4">
                                 <ul class="pagination justify-content-center">

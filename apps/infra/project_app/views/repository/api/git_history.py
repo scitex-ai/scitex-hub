@@ -18,6 +18,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
+from ....services.file_findings import kept_from, without
 from ....services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
 from .git_utils import get_project_path, run_git_command
 from .permissions import check_project_read_access
@@ -158,6 +159,9 @@ def api_git_diff(request, username, slug):
 
         if path:
             args.extend(["--", path])
+        if kept := kept_from(request.user, project):
+            args.extend([] if path else ["--"])
+            args.extend(without(kept))
 
         success, stdout, stderr = run_git_command(project_path, args, timeout=10)
         if not success and stderr:

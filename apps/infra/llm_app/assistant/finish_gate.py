@@ -111,6 +111,13 @@ _LINT_LINE = gettext_noop(
     "Not done in this reply: SciTeX lint findings remain in %(files)s."
 )
 
+#: Without it the next reply apologised for numbers nobody had seen
+#: (dev, 2026-12-23: 「先ほどの返信に書いた数値は…」).
+_UNSEEN = (
+    "The user has not seen the refused reply: answer as if for the first time "
+    "and do not mention it, its values or this message."
+)
+
 #: FigRecipe's warning codes (``figrecipe._quality._figure_warnings.CODES``, a
 #: stable interface) and what the user reads when one stays. A code this Hub
 #: does not know is passed to the model only.
@@ -139,6 +146,13 @@ def warnings_of(result) -> tuple[str, list[dict]] | None:
         return None
     found = [w for w in report["warnings"] if isinstance(w, dict) and w.get("code")]
     return str(report.get("image_path") or ""), found
+
+
+def unsourced_line(numbers: list[str], *, japanese: bool) -> str:
+    """The line under a reply that names its *numbers* without a source."""
+    from django.utils.translation import gettext as _
+
+    return _(_NUMBERS_LINE) % {"numbers": ("、" if japanese else ", ").join(numbers)}
 
 
 def finish_rounds() -> int:
@@ -435,7 +449,7 @@ class FinishGate:
                 "role": "system",
                 "content": "FINISH REFUSED: "
                 + "; ".join(reasons)
-                + f". {remedy}",
+                + f". {remedy} {_UNSEEN}",
             },
         ]
 
@@ -460,9 +474,8 @@ class FinishGate:
             lines.insert(0, unknown_version_line(language))
         with translation.override(language or translation.get_language()):
             if UNSOURCED_NUMBERS in unmet:
-                numbers = "、" if self.japanese else ", "
-                numbers = numbers.join(self.numbers.missing(text))
-                lines.append(_(_NUMBERS_LINE) % {"numbers": numbers})
+                missing = self.numbers.missing(text)
+                lines.append(unsourced_line(missing, japanese=self.japanese))
             if NO_FIGURE in unmet:
                 lines.append(_(_NO_FIGURE_LINE))
             if LINT_FINDINGS in unmet:

@@ -17,6 +17,7 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext, gettext_noop
 
 from ...models import Project, RemoteCredential
 from ...services.project_creation import (
@@ -126,7 +127,9 @@ def _create_local_project(request, manager, fields):
         ):
             messages.error(
                 request,
-                "The project's repository could not be created on the Git server.",
+                gettext(
+                    "The project's repository could not be created on the Git server."
+                ),
             )
             return project, False
         if init_type == "gitea":
@@ -148,7 +151,7 @@ def _create_local_project(request, manager, fields):
         else:
             ok = handle_empty_creation(request, project, manager)
     except Exception as exc:
-        report_creation_failure(request, "Project creation failed.", exc)
+        report_creation_failure(request, gettext_noop("Project creation failed."), exc)
         ok = False
     return project, ok
 
@@ -242,7 +245,11 @@ def project_create(request):
             return _render_form(request, form_values)
 
         if init_type == "template" and template_type not in OFFERED_TEMPLATES:
-            messages.error(request, f'Unknown project template "{template_type}".')
+            messages.error(
+                request,
+                gettext('Unknown project template "%(name)s".')
+                % {"name": template_type},
+            )
             return _render_form(request, form_values)
 
         # Generate slug and verify Gitea availability
@@ -265,9 +272,10 @@ def project_create(request):
                 logger.exception("Could not move leftover folder %s", leftover)
                 messages.error(
                     request,
-                    f'Files from an earlier attempt named "{name}" are in the '
-                    "way and could not be cleared. Please choose another name "
-                    "or contact support.",
+                    gettext(
+                        'Files from an earlier attempt named "%(name)s" are in the way and could not be cleared. Please choose another name or contact support.'
+                    )
+                    % {"name": name},
                 )
                 return _render_form(request, form_values)
 
@@ -293,8 +301,10 @@ def project_create(request):
             )
             messages.error(
                 request,
-                "Nothing was kept, so you can try again with the same name. "
-                "Your entries are below.",
+                gettext(
+                    "Nothing was kept, so you can try again with the same name. "
+                    "Your entries are below."
+                ),
             )
             return _render_form(request, form_values)
 

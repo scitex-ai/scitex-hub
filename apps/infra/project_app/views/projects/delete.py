@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 
 from ...models import Project
 
@@ -25,11 +26,13 @@ def project_delete(request, username, slug):
 
     # Only project owner can delete
     if project.owner != request.user:
-        messages.error(request, "You don't have permission to delete this project.")
+        messages.error(
+            request, gettext("You don't have permission to delete this project.")
+        )
         return redirect("project_app:detail", username=username, slug=slug)
 
     if project.is_home:
-        messages.error(request, "The home project cannot be deleted.")
+        messages.error(request, gettext("The home project cannot be deleted."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -40,13 +43,19 @@ def project_delete(request, username, slug):
         if confirmation != expected_confirmation:
             messages.error(
                 request,
-                f'Confirmation text does not match. Please type "{expected_confirmation}" exactly.',
+                gettext(
+                    'Confirmation text does not match. Please type "%(text)s" exactly.'
+                )
+                % {"text": expected_confirmation},
             )
             return render(request, TEMPLATE, {"project": project})
 
         project_name = project.name
         project.delete()
-        messages.success(request, f'Project "{project_name}" deleted successfully')
+        messages.success(
+            request,
+            gettext('Project "%(name)s" deleted successfully') % {"name": project_name},
+        )
         return redirect("project_app:user_profile", username=request.user.username)
 
     return render(request, TEMPLATE, {"project": project})

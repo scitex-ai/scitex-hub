@@ -132,7 +132,7 @@
                     </div>
                     {% if form.password.errors %}<div class="text-danger small">{{ form.password.errors.0 }}</div>{% endif %}
                 </div>
-                <!-- Password Requirements.
+                {% comment %} Password Requirements.
                      NEUTRAL UNTIL THERE IS SOMETHING TO JUDGE. These five lines
                      used to render as "invalid" with a cross icon — five red
                      crosses on a form nobody had filled in yet, telling a
@@ -140,7 +140,7 @@
                      They now start neutral (no verdict class, no check/cross
                      icon) and the script below applies valid/invalid only once
                      the field has input, returning to neutral when it is
-                     cleared. The rules themselves are unchanged. -->
+                     cleared. The rules themselves are unchanged. {% endcomment %}
                 <div class="password-rules mb-3">
                     <div class="password-rules-title">{% trans "Password Requirements:" %}</div>
                     <div class="password-rule neutral" id="rule-length">
@@ -176,11 +176,11 @@
             {# gets a button exactly when allauth can actually serve its login. #}
             {% get_providers as socialaccount_providers %}
             {% if socialaccount_providers %}
-                <!-- Social Login Divider (inside the guard: a divider above nothing is its own defect) -->
+                {# Social Login Divider (inside the guard: a divider above nothing is its own defect) #}
                 <div class="social-login-divider">
                     <span>{% trans "or sign up with" %}</span>
                 </div>
-                <!-- Social Login Buttons -->
+                {# Social Login Buttons #}
                 <div class="social-login-buttons">
                     {% for provider in socialaccount_providers %}
                         {% if provider.id == "google" %}

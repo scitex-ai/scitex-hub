@@ -28,12 +28,12 @@ def _handle_create(request):
     default_model = request.POST.get("default_model", "").strip()
 
     if not service or service not in ALL_LLM_SERVICE_IDS:
-        messages.error(request, "Please select a valid provider.")
+        messages.error(request, _("Please select a valid provider."))
         return
 
     needs_key = LLM_PROVIDERS.get(service, {}).get("needs_key", True)
     if not api_key and needs_key:
-        messages.error(request, "API key is required.")
+        messages.error(request, _("API key is required."))
         return
 
     existing = IntegrationConnection.objects.filter(
@@ -42,7 +42,8 @@ def _handle_create(request):
     if existing:
         messages.error(
             request,
-            f"{existing.get_service_display()} is already connected. Delete it first.",
+            _("%(name)s is already connected. Delete it first.")
+            % {"name": existing.get_service_display()},
         )
         return
 
@@ -60,7 +61,9 @@ def _handle_create(request):
         default_model=default_model,
     )
     messages.success(
-        request, f"{connection.get_service_display()} connected successfully!"
+        request,
+        _("%(name)s connected successfully!")
+        % {"name": connection.get_service_display()},
     )
 
 
@@ -78,12 +81,12 @@ def _handle_update_limits(request):
         try:
             llm.daily_cost_limit_usd = Decimal(cost_str) if cost_str else None
         except InvalidOperation:
-            messages.error(request, "Invalid cost value.")
+            messages.error(request, _("Invalid cost value."))
             return
         llm.save(update_fields=["daily_cost_limit_usd"])
-        messages.success(request, "Rate limits updated.")
+        messages.success(request, _("Rate limits updated."))
     except IntegrationConnection.DoesNotExist:
-        messages.error(request, "Provider not found.")
+        messages.error(request, _("Provider not found."))
 
 
 def _handle_delete(request):
@@ -97,9 +100,9 @@ def _handle_delete(request):
         )
         name = connection.get_service_display()
         connection.delete()
-        messages.success(request, f"{name} disconnected.")
+        messages.success(request, _("%(name)s disconnected.") % {"name": name})
     except IntegrationConnection.DoesNotExist:
-        messages.error(request, "Provider not found.")
+        messages.error(request, _("Provider not found."))
 
 
 def _handle_chat_only(request):

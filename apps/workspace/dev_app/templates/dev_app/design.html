@@ -7,7 +7,7 @@
 
     <link rel="stylesheet" href="{% static 'shared/css/common.css' %}" />
     <link rel="stylesheet" href="{% static 'shared/css/components/code-blocks.css' %}" />
-    <!-- Design System CSS Modules (refactored from monolithic design.css) -->
+    {# Design System CSS Modules (refactored from monolithic design.css) #}
     <link rel="stylesheet" href="{% static 'dev_app/styles/design/00-design.css' %}" />
     <link rel="stylesheet"
           href="{% static 'dev_app/styles/design/01-component-library.css' %}" />
@@ -59,7 +59,7 @@
                 'dev_app/design_partial/code.html' %}
                 {% include
                 'dev_app/design_partial/theme.html' %}
-                <!-- Components Section -->
+                {# Components Section #}
                 {% include 'dev_app/design_partial/hero-guideline.html' %}
                 {% include
                 'dev_app/design_partial/badge.html' %}

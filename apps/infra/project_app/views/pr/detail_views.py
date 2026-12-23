@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import Http404
 from django.db.models import Prefetch
+from django.utils.translation import gettext as _
 import logging
 
 from apps.infra.project_app.models import (
@@ -87,7 +88,7 @@ def pr_detail(request, username, slug, pr_number):
     diff_data = None
     changed_files = []
     if active_tab == "files":
-        diff_data, changed_files = get_pr_diff(project, pr)
+        diff_data, changed_files = get_pr_diff(project, pr, request.user)
 
     # Get checks status (if checks are configured)
     checks = []
@@ -128,7 +129,7 @@ def pr_create(request, username, slug):
 
     # Check permissions
     if not project.can_edit(request.user):
-        messages.error(request, "You don't have permission to create pull requests")
+        messages.error(request, _("You don't have permission to create pull requests"))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get compare parameters (base and head branches)
@@ -149,16 +150,16 @@ def pr_create(request, username, slug):
 
         # Validation
         if not title:
-            messages.error(request, "PR title is required")
+            messages.error(request, _("PR title is required"))
         elif not head:
-            messages.error(request, "Source branch is required")
+            messages.error(request, _("Source branch is required"))
         elif base == head:
-            messages.error(request, "Source and target branches must be different")
+            messages.error(request, _("Source and target branches must be different"))
         elif not (is_valid_git_ref(base) and is_valid_git_ref(head)):
             # base/head are stored as target/source_branch and later reach
             # git (sync_pr_commits, check_pr_conflicts, get_pr_diff). Reject a
             # ``-``-leading value here so no argument-injecting ref is stored.
-            messages.error(request, "Invalid branch name")
+            messages.error(request, _("Invalid branch name"))
         else:
             try:
                 # Create PR
@@ -194,7 +195,9 @@ def pr_create(request, username, slug):
                 )
 
                 messages.success(
-                    request, f"Pull request #{pr.number} created successfully"
+                    request,
+                    _("Pull request #%(number)s created successfully")
+                    % {"number": pr.number},
                 )
                 return redirect(
                     "project_app:pr_detail",
@@ -205,7 +208,10 @@ def pr_create(request, username, slug):
 
             except Exception as e:
                 logger.error(f"Failed to create PR: {e}")
-                messages.error(request, f"Failed to create pull request: {str(e)}")
+                messages.error(
+                    request,
+                    _("Failed to create pull request: %(error)s") % {"error": str(e)},
+                )
 
     # Get comparison data if both branches are selected
     comparison = None

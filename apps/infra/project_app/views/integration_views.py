@@ -23,6 +23,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
+from django.utils.translation import gettext as _
 
 from ..models import Project
 
@@ -40,7 +41,7 @@ def repository_maintenance(request, username):
     # Only allow users to view their own maintenance dashboard
     user = get_object_or_404(User, username=username)
     if user != request.user and not request.user.is_staff:
-        messages.error(request, "You don't have permission to view this page.")
+        messages.error(request, _("You don't have permission to view this page."))
         return redirect("project_app:user_profile", username=request.user.username)
 
     context = {
@@ -64,7 +65,9 @@ def github_integration(request, username, slug):
     if project.owner != request.user:
         messages.error(
             request,
-            "You don't have permission to manage GitHub integration for this project.",
+            _(
+                "You don't have permission to manage GitHub integration for this project."
+            ),
         )
         return redirect("project_app:detail", username=username, slug=slug)
 

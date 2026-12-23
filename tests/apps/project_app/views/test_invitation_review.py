@@ -279,6 +279,17 @@ class _Invitation:
         self.permission_level = permission_level
         self.expires_at = expires_at
 
+    def _row(self):
+        from apps.infra.project_app.models import ProjectInvitation
+
+        return ProjectInvitation(role=self.role, permission_level=self.permission_level)
+
+    def get_role_display(self):
+        return self._row().get_role_display()
+
+    def get_permission_level_display(self):
+        return self._row().get_permission_level_display()
+
 
 def _owner_panel(invitations):
     project = type("P", (), {

@@ -21,6 +21,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 
 def _interface_docs_context(request):
@@ -161,8 +162,14 @@ def api_docs_section(request, section):
 
 
 def releases_view(request):
-    """Release Notes page showing comprehensive development history."""
-    return render(request, "public_app/release_note.html")
+    """Installed package versions, and the archive of the first release notes."""
+    from .landing import installed_ecosystem_versions
+
+    return render(
+        request,
+        "public_app/release_note.html",
+        {"ecosystem_versions": installed_ecosystem_versions()},
+    )
 
 
 def api_docs_download(request, fmt="md"):
@@ -215,7 +222,7 @@ def scitex_api_keys(request):
         if action == "create":
             name = request.POST.get("name", "").strip()
             if not name:
-                messages.error(request, "Please provide a name for your API key")
+                messages.error(request, _("Please provide a name for your API key"))
                 return redirect("public_app:scitex_api_keys")
 
             # Create new API key
@@ -231,7 +238,9 @@ def scitex_api_keys(request):
 
             # Store the full key in session to show once
             request.session["new_api_key"] = full_key
-            messages.success(request, f'API key "{name}" created successfully!')
+            messages.success(
+                request, _('API key "%(name)s" created successfully!') % {"name": name}
+            )
             return redirect("public_app:scitex_api_keys")
 
         elif action == "delete":
@@ -240,9 +249,11 @@ def scitex_api_keys(request):
                 api_key = APIKey.objects.get(id=key_id, user=request.user)
                 key_name = api_key.name
                 api_key.delete()
-                messages.success(request, f'API key "{key_name}" deleted')
+                messages.success(
+                    request, _('API key "%(name)s" deleted') % {"name": key_name}
+                )
             except APIKey.DoesNotExist:
-                messages.error(request, "API key not found")
+                messages.error(request, _("API key not found"))
             return redirect("public_app:scitex_api_keys")
 
         elif action == "toggle":
@@ -251,10 +262,14 @@ def scitex_api_keys(request):
                 api_key = APIKey.objects.get(id=key_id, user=request.user)
                 api_key.is_active = not api_key.is_active
                 api_key.save()
-                status = "activated" if api_key.is_active else "deactivated"
-                messages.success(request, f'API key "{api_key.name}" {status}')
+                text = (
+                    _('API key "%(name)s" activated')
+                    if api_key.is_active
+                    else _('API key "%(name)s" deactivated')
+                )
+                messages.success(request, text % {"name": api_key.name})
             except APIKey.DoesNotExist:
-                messages.error(request, "API key not found")
+                messages.error(request, _("API key not found"))
             return redirect("public_app:scitex_api_keys")
 
     # Get user's API keys

@@ -12,6 +12,9 @@ Gitea 1.25.2's ``REQUIRE_SIGNIN_VIEW=expensive`` does not fit: its route list
 has no ``/compare/`` and it also closes src, raw, issues, pulls and wiki. So the
 rule lives in ``gitea_front``, an nginx in gitea's network namespace. These
 tests pin that wiring; the policy regex is exercised against real gitea paths.
+
+Since 2026-12-23 files at an old commit need sign-in as well: crawlers walked
+every file of every commit, about 1.8 million requests a day.
 """
 
 from __future__ import annotations
@@ -101,6 +104,10 @@ def test_front_is_restarted_when_unhealthy():
         "/u/r/graph",
         "/u/r/archive/main.zip",
         "/u/r/archive/v1.0.tar.gz",
+        "/u/r/src/commit/0123abcd/README.md",
+        "/u/r/raw/commit/0123abcd/README.md",
+        "/u/r/media/commit/0123abcd/a.png",
+        "/u/r/rss/commit/0123abcd/README.md",
     ],
 )
 def test_heavy_pages_need_sign_in(path):
@@ -117,7 +124,8 @@ def test_heavy_pages_need_sign_in(path):
     [
         "/u/r",
         "/u/r/src/branch/main/README.md",
-        "/u/r/src/commit/0123abcd/README.md",
+        "/u/r/src/tag/v1.0/README.md",
+        "/u/r/src/branch/main/commit/notes.md",
         "/u/r/raw/branch/main/README.md",
         "/u/r/issues",
         "/u/r/pulls/1",

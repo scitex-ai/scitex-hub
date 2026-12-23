@@ -345,7 +345,7 @@
     </style>
 
     <div class="search-container">
-        <!-- Search Header -->
+        {# Search Header #}
         <div class="search-header">
             <h1 class="search-title">
                 {% if query %}
@@ -356,7 +356,7 @@
             </h1>
             {% if query %}<p class="search-meta">{{ total_results }} result{{ total_results|pluralize }} found</p>{% endif %}
         </div>
-        <!-- Search Input with Live Autocomplete -->
+        {# Search Input with Live Autocomplete #}
         <form action="/search/" method="get" class="search-input-form">
             <div class="search-input-wrap">
                 <i class="fas fa-search search-input-icon"></i>
@@ -373,7 +373,7 @@
             <div id="search-autocomplete-dropdown" class="search-ac-dropdown"></div>
         </form>
         {% if query %}
-            <!-- Filter Tabs -->
+            {# Filter Tabs #}
             <nav class="search-filters">
                 <a href="?q={{ query }}&type=all"
                    class="filter-tab {% if search_type == 'all' %}active{% endif %}">
@@ -391,7 +391,7 @@
                     <span class="filter-count">{{ repositories|length }}</span>
                 </a>
             </nav>
-            <!-- Users Results -->
+            {# Users Results #}
             {% if search_type in 'all,users' and users %}
                 <div class="results-section">
                     <h2 class="section-title">👤 Users</h2>
@@ -418,7 +418,7 @@
                     {% endfor %}
                 </div>
             {% endif %}
-            <!-- Repository Results -->
+            {# Repository Results #}
             {% if search_type in 'all,repositories' and repositories %}
                 <div class="results-section">
                     <h2 class="section-title">📘 Repositories</h2>
@@ -437,7 +437,7 @@
                     {% endfor %}
                 </div>
             {% endif %}
-            <!-- Empty State -->
+            {# Empty State #}
             {% if total_results == 0 %}
                 <div class="empty-state">
                     <div class="empty-icon">🔍</div>
@@ -450,7 +450,7 @@
                 </div>
             {% endif %}
         {% else %}
-            <!-- No query yet - show popular searches or suggestions -->
+            {# No query yet - show popular searches or suggestions #}
             <div class="empty-state">
                 <div class="empty-icon">🔍</div>
                 <h2 class="empty-title">Search SciTeX</h2>
@@ -508,23 +508,30 @@
         });
 
         let html = '';
+        const shown = [];
         Object.entries(groups).forEach(([cat, g], i) => {
           if (i > 0) html += '<div class="search-ac-divider"></div>';
-          html += '<div class="search-ac-category">' + cat + '</div>';
+          html += '<div class="search-ac-category">' + (catNames[g.type] || 'Other') + '</div>';
           g.items.forEach(item => {
             const icon = catIcons[item.type] || 'fas fa-search';
-            html += '<a href="' + item.url + '" class="search-ac-item">'
+            html += '<a class="search-ac-item">'
               + '<i class="search-ac-icon ' + icon + '"></i>'
               + '<div class="search-ac-text">'
-              + '<div class="search-ac-title">' + item.title + '</div>'
-              + '<div class="search-ac-subtitle">' + item.subtitle + '</div>'
+              + '<div class="search-ac-title"></div>'
+              + '<div class="search-ac-subtitle"></div>'
               + '</div>'
               + '<span class="search-ac-jump">Jump to</span>'
               + '</a>';
+            shown.push(item);
           });
         });
 
         dropdown.innerHTML = html;
+        dropdown.querySelectorAll('.search-ac-item').forEach((link, i) => {
+          link.setAttribute('href', shown[i].url);
+          link.querySelector('.search-ac-title').textContent = shown[i].title;
+          link.querySelector('.search-ac-subtitle').textContent = shown[i].subtitle;
+        });
         dropdown.classList.add('open');
       }
     })();

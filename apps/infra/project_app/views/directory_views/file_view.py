@@ -21,10 +21,13 @@ from __future__ import annotations
 import logging
 
 from django.contrib import messages
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 
 from ...models import Project
+from ...services.file_findings import KEPT_MESSAGE, finding_in
+from ...services.filesystem.permissions import is_project_member
 from ...services.syntax_highlighting import detect_language
 from ..repository.api.permissions import check_project_read_access
 from .file_view_modes import handle_blame_mode, handle_edit_mode, handle_raw_mode
@@ -88,10 +91,17 @@ def project_file_view(request, username, slug, file_path):
     if result is None:
         if mode in ("raw", "download"):
             raise Http404
-        messages.error(request, "File not found or invalid path.")
+        messages.error(request, gettext("File not found or invalid path."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     _, _, project_path, full_file_path = result
+
+    # A file the virus scan found something in is for the members only.
+    finding = finding_in(project, full_file_path)
+    if finding is not None and not is_project_member(request.user, project):
+        return HttpResponse(
+            str(KEPT_MESSAGE), status=403, content_type="text/plain; charset=utf-8"
+        )
 
     # Get Git info
     git_info = get_git_info(request, project, project_path, file_path)
@@ -129,6 +139,7 @@ def project_file_view(request, username, slug, file_path):
         file_ext,
         file_size,
         git_info,
+        finding,
     )
 
 
@@ -143,6 +154,7 @@ def _handle_view_mode(
     file_ext,
     file_size,
     git_info,
+    finding,
 ):
     """Handle view mode - display file with appropriate rendering."""
     MAX_DISPLAY_SIZE = 1024 * 1024  # 1MB
@@ -162,7 +174,7 @@ def _handle_view_mode(
             )
 
     except Exception as e:
-        messages.error(request, f"Error reading file: {e}")
+        messages.error(request, gettext("Error reading file: %(error)s") % {"error": e})
         return redirect("project_app:detail", username=username, slug=slug)
 
     breadcrumbs = build_breadcrumbs(project, username, slug, file_path)
@@ -180,6 +192,7 @@ def _handle_view_mode(
         "breadcrumbs": breadcrumbs,
         "can_edit": project.owner == request.user,
         "git_info": git_info,
+        "file_findings": [finding] if finding else [],
     }
 
     return render(request, "project_app/repository/file_view.html", context)
@@ -243,7 +256,10 @@ def _has_project_directory(project) -> bool:
         get_project_filesystem_manager,
     )
 
-    return get_project_filesystem_manager(project.owner).get_project_root_path(project) is not None
+    return (
+        get_project_filesystem_manager(project.owner).get_project_root_path(project)
+        is not None
+    )
 
 
 # EOF

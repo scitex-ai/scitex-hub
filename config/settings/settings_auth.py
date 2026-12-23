@@ -118,6 +118,7 @@ MFA_WEBAUTHN_USER_VERIFICATION = "required"
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = False
 MFA_ADAPTER = "apps.infra.auth_app.passkeys.adapter.HubMFAAdapter"
 MFA_FORMS = {
+    "activate_totp": "apps.infra.auth_app.totp_setup.SetupKeyForm",
     "add_webauthn": "apps.infra.auth_app.passkeys.forms.AddPasskeyForm",
     "login_webauthn": "apps.infra.auth_app.passkeys.forms.SignInPasskeyForm",
     "authenticate_webauthn": (

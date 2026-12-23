@@ -1,0 +1,20 @@
+{% load i18n %}
+{# What the virus scan found, shown to the project's members (services.file_findings). #}
+{% if file_findings %}
+    <div class="file-findings" role="alert" data-file-findings
+         style="padding: 8px 12px; border: 1px solid var(--status-warning, currentColor); border-radius: 6px; margin: 8px; overflow-wrap: anywhere">
+        <strong>{% trans "The virus scan found something. Other people cannot open:" %}</strong>
+        <ul style="margin: 4px 0 0; padding-left: 20px">
+            {% for finding in file_findings %}<li>{{ finding.shown_path }}: {{ finding.name }}</li>{% endfor %}
+        </ul>
+    </div>
+{% endif %}
+{% if files_not_scanned %}
+    <div data-files-not-scanned style="margin: 8px; font-size: 0.85em; color: var(--text-muted)">
+        {% blocktrans trimmed count n=files_not_scanned with mb=file_scan_max_mb %}
+            {{ n }} file over {{ mb }} MB was not checked for viruses.
+        {% plural %}
+            {{ n }} files over {{ mb }} MB were not checked for viruses.
+        {% endblocktrans %}
+    </div>
+{% endif %}

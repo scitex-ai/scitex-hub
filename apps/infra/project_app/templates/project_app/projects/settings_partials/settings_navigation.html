@@ -1,29 +1,29 @@
 {% load i18n %}
-<!-- Settings Navigation Sidebar -->
+{# Settings Navigation Sidebar #}
 <nav class="settings-nav">
     <div class="settings-nav-section">
-        <div class="settings-nav-title">General</div>
-        <button type="button" class="settings-nav-item active" data-section="general">General</button>
-        <button type="button" class="settings-nav-item" data-section="access">Access</button>
+        <div class="settings-nav-title">{% trans "General" %}</div>
+        <button type="button" class="settings-nav-item active" data-section="general">{% trans "General" %}</button>
+        <button type="button" class="settings-nav-item" data-section="access">{% trans "Access" context "permission" %}</button>
         <button type="button" class="settings-nav-item" data-section="environment">{% trans "Environment" %}</button>
-        <button type="button" class="settings-nav-item" data-section="collaborators">Collaborators</button>
+        <button type="button" class="settings-nav-item" data-section="collaborators">{% trans "Collaborators" %}</button>
         <button type="button" class="settings-nav-item" data-section="guests">{% trans "Guests" %}</button>
     </div>
     <div class="settings-nav-section">
-        <div class="settings-nav-title">Integrations</div>
+        <div class="settings-nav-title">{% trans "Integrations" %}</div>
         <button type="button"
                 class="settings-nav-item"
                 data-section="github"
                 disabled
-                title="Coming soon">GitHub</button>
+                title="{% trans 'Coming soon' %}">GitHub</button>
         <button type="button"
                 class="settings-nav-item"
                 data-section="webhooks"
                 disabled
-                title="Coming soon">Webhooks</button>
+                title="{% trans 'Coming soon' %}">{% trans "Webhooks" %}</button>
     </div>
     <div class="settings-nav-section">
-        <div class="settings-nav-title">Advanced</div>
-        <button type="button" class="settings-nav-item" data-section="danger">Danger Zone</button>
+        <div class="settings-nav-title">{% trans "Advanced" %}</div>
+        <button type="button" class="settings-nav-item" data-section="danger">{% trans "Danger Zone" %}</button>
     </div>
 </nav>

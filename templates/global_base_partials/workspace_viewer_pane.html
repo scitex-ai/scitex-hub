@@ -1,22 +1,22 @@
 {% load i18n %}
 {% if user.is_authenticated or project_tree_public_read %}
-    <!-- Monaco CSS bundled locally via Vite (imported by monaco-init.ts) -->
+    {# Monaco CSS bundled locally via Vite (imported by monaco-init.ts) #}
     <div class="ws-viewer-pane" id="ws-viewer-pane">
         <div class="stx-shell-sidebar"
              id="ws-viewer-sidebar"
              data-ai-hint="General Editor Pane: shared file viewer across all modules (Writer, Scholar, Console, etc.). Supports text (.py .js .ts .html .css .json .md .yaml .sh .tex .bib .txt), images (.png .jpg .gif .webp .svg), PDF (.pdf), tables (.csv .tsv), diagrams (.mmd .mermaid), audio (.mp3 .wav .ogg .flac), video (.mp4 .webm .avi .mov). Open files via ui_action(steps=[{action:'open-file', path:'relative/path'}]). The currently open file path is tracked in data-ai-viewer-active on this element."
              data-ai-viewer-active="">
-            <!-- Resizer removed: full-pane layout -->
+            {# Resizer removed: full-pane layout #}
             <div class="stx-shell-sidebar__header">
-                <button class="panel-toggle-btn" id="ws-viewer-toggle" title="Toggle viewer">
+                <button class="panel-toggle-btn" id="ws-viewer-toggle" title="{% trans 'Toggle viewer' %}">
                     <i class="fas fa-chevron-right"></i>
                 </button>
-                <span id="ws-viewer-title-short" class="stx-shell-sidebar__title" title="Viewer"><i class="fas fa-eye"></i> Viewer</span>
+                <span id="ws-viewer-title-short" class="stx-shell-sidebar__title" title="{% trans 'Viewer' context 'pane' %}"><i class="fas fa-eye"></i> {% trans "Viewer" context "pane" %}</span>
                 <button type="button"
                         id="ws-viewer-mode-toggle"
                         class="stx-shell-sidebar__title-full ws-viewer-mode-toggle-title ws-viewer-mode-toggle-btn"
                         style="border: 1px solid var(--workspace-border-default); border-radius: 6px; padding: 3px 8px; white-space: nowrap"
-                        title="Switch to Editor"><i class="fas fa-eye" aria-hidden="true"></i> Viewer</button>
+                        title="{% trans 'Switch to Editor' %}"><i class="fas fa-eye" aria-hidden="true"></i> {% trans "Viewer" context "pane" %}</button>
                 <div class="stx-shell-sidebar__header-actions ws-viewer-header-actions">
                     <div id="ws-viewer-tabs" class="ws-viewer-tabs"></div>
                     {% comment %}
@@ -28,14 +28,14 @@
                     partial was copied from theirs byte for byte.
                     {% endcomment %}
                     <button class="ws-viewer-formats-info-btn"
-                            aria-label="Supported file formats"
+                            aria-label="{% trans 'Supported file formats' %}"
                             data-tooltip="Supported formats:&#10;Text: .py .js .ts .html .css .json .md .yaml .sh .tex .bib .txt&#10;Image: .png .jpg .jpeg .gif .webp .svg .bmp .ico&#10;PDF: .pdf&#10;Table: .csv .tsv&#10;Diagram: .mmd .mermaid .dot .gv&#10;Audio: .mp3 .wav .ogg .flac .m4a .aac .wma&#10;Video: .mp4 .webm .avi .mov .mkv .ogv"
                             title="">
                         <i class="fas fa-info-circle"></i>
                     </button>
                     <button id="ws-viewer-shortcuts-btn"
                             class="ws-viewer-shortcuts-btn"
-                            title="Keyboard shortcuts (Alt+/)">
+                            title="{% trans 'Keyboard shortcuts (Alt+/)' %}">
                         <i class="fas fa-keyboard"></i>
                     </button>
                 </div>

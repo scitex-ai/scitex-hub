@@ -1,4 +1,4 @@
-<!-- Unified sidebar header for all workspace modules -->
+{# Unified sidebar header for all workspace modules #}
 <div class="stx-shell-sidebar__header">
     <button id="stx-shell-sidebar__toggle"
             class="stx-shell-sidebar__toggle panel-toggle-btn left-panel-toggle"
@@ -20,7 +20,7 @@
         <button class="sort-toggle" id="sort-toggle" title="Sort by recent (newest first)">
             <i class="fas fa-sort-alpha-down"></i>
         </button>
-        <!-- Context-aware module filter: lightbulb highlights relevant files -->
+        {# Context-aware module filter: lightbulb highlights relevant files #}
         <div class="module-filter-buttons" id="module-filter-buttons">
             {% if 'writer' in request.path %}
                 <button class="module-filter-btn"

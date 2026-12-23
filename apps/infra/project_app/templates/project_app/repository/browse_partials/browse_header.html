@@ -1,14 +1,15 @@
+{% load i18n %}
 {% load open_with_tags %}
-<!-- Repository Header -->
+{# Repository Header #}
 <div class="repo-header">
-    <!-- <div class="repo-header-main"> -->
-    <!-- Left: User / Repo + Branch Selector + Breadcrumbs -->
+    {# <div class="repo-header-main"> #}
+    {# Left: User / Repo + Branch Selector + Breadcrumbs #}
     <div class="repo-header-left">
         <a href="/{{ project.owner.username }}/" class="repo-header-owner">{{ project.owner.username }}</a>
         <span class="repo-header-separator">/</span>
         <a href="/{{ project.owner.username }}/{{ project.slug }}/" class="repo-title">{{ project.name }}</a>
         {% if project.is_app %}
-            <span class="badge badge-app" title="SciTeX App"><i class="fas fa-puzzle-piece"></i> App</span>
+            <span class="badge badge-app" title="{% trans 'SciTeX App' %}"><i class="fas fa-puzzle-piece"></i> {% trans "App" %}</span>
         {% endif %}
         {% if breadcrumbs %}
             {% for breadcrumb in breadcrumbs %}
@@ -22,7 +23,7 @@
                 {% endif %}
             {% endfor %}
         {% endif %}
-        <!-- Branch Selector Dropdown -->
+        {# Branch Selector Dropdown #}
         <div class="btn-group repo-branch-selector">
             <button class="repo-action-btn"
                     id="branch-dropdown-btn-header"
@@ -48,11 +49,11 @@
                 <div class="branch-search-container">
                     <input type="text"
                            id="branch-search-input"
-                           placeholder="Find or create a branch..."
+                           placeholder="{% trans 'Find or create a branch...' %}"
                            class="branch-search-input" />
                 </div>
                 <div class="branch-list-container">
-                    <div class="branch-list-header">Branches</div>
+                    <div class="branch-list-header">{% trans "Branches" %}</div>
                     <div id="branch-list">
                         {% for branch in branches %}
                             <a href="#" class="branch-item" data-branch="{{ branch }}">
@@ -65,7 +66,7 @@
                                         <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z" />
                                     </svg>
                                     <strong>{{ branch }}</strong>
-                                    {% if branch == 'main' or branch == 'develop' %}(default){% endif %}
+                                    {% if branch == 'main' or branch == 'develop' %}{% trans "(default)" %}{% endif %}
                                 {% else %}
                                     <span class="branch-item-indent">{{ branch }}</span>
                                 {% endif %}
@@ -75,7 +76,7 @@
                 </div>
             </div>
         </div>
-        <!-- Branch/Tags count links (GitHub-style) -->
+        {# Branch/Tags count links (GitHub-style) #}
         <div class="repo-branch-count-links">
             <a href="/{{ project.owner.username }}/{{ project.slug }}/branches/"
                class="repo-branch-count-link">
@@ -86,7 +87,7 @@
                      class="icon-inline">
                     <path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z" />
                 </svg>
-                <strong>{{ branches|length }}</strong> Branch{{ branches|length|pluralize:"es" }}
+                {% if branches %}{% blocktrans count n=branches|length %}<strong>{{ n }}</strong> Branch{% plural %}<strong>{{ n }}</strong> Branches{% endblocktrans %}{% else %}{% trans "Branches" %}{% endif %}
             </a>
             <a href="/{{ project.owner.username }}/{{ project.slug }}/tags/"
                class="repo-branch-count-link">
@@ -97,14 +98,14 @@
                      class="icon-inline">
                     <path d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775Zm1.5 0c0 .066.026.13.073.177l6.25 6.25a.25.25 0 0 0 .354 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25ZM6 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" />
                 </svg>
-                <strong>0</strong> Tags
+                {% trans "Tags" %}
             </a>
         </div>
     </div>
-    <!-- Right side: Action Buttons + Description -->
+    {# Right side: Action Buttons + Description #}
     <div class="repo-header-right">
         <div class="repo-action-buttons">
-            <!-- Watch Button -->
+            {# Watch Button #}
             <button class="repo-action-btn{% if is_watching %} active{% endif %}"
                     id="watch-btn"
                     onclick="handleWatch(event)"
@@ -116,14 +117,14 @@
                 </svg>
                 <span id="watch-text">
                     {% if is_watching %}
-                        Watching
+                        {% trans "Watching" %}
                     {% else %}
-                        Watch
+                        {% trans "Watch" %}
                     {% endif %}
                 </span>
                 <span class="repo-action-count" id="watch-count">{{ watch_count }}</span>
             </button>
-            <!-- Star Button -->
+            {# Star Button #}
             <button class="repo-action-btn{% if is_starred %} active{% endif %}"
                     id="star-btn"
                     onclick="handleStar(event)"
@@ -140,14 +141,14 @@
                 </svg>
                 <span id="star-text">
                     {% if is_starred %}
-                        Starred
+                        {% trans "Starred" %}
                     {% else %}
-                        Star
+                        {% trans "Star" %}
                     {% endif %}
                 </span>
                 <span class="repo-action-count" id="star-count">{{ star_count }}</span>
             </button>
-            <!-- Fork Button -->
+            {# Fork Button #}
             <button class="repo-action-btn"
                     id="fork-btn"
                     onclick="handleFork(event)"
@@ -157,14 +158,14 @@
                     <path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z">
                     </path>
                 </svg>
-                <span>Fork</span>
+                <span>{% trans "Fork" %}</span>
                 <span class="repo-action-count" id="fork-count">{{ fork_count }}</span>
             </button>
-            <!-- Clone Button -->
+            {# Clone Button #}
             {% include 'project_app/partials/clone_button.html' %}
-            <!-- Open with: apps whose manifest says they open this project -->
+            {# Open with: apps whose manifest says they open this project #}
             {% open_with_menu project %}
-            <!-- Private Install Button (app repos only) -->
+            {# Private Install Button (app repos only) #}
             {% if project.is_app and request.user.is_authenticated %}
                 {% if is_dev_installed %}
                     <button class="repo-action-btn repo-action-btn-installed"
@@ -173,7 +174,7 @@
                             data-repo="{{ project.slug }}"
                             disabled>
                         <i class="fas fa-check"></i>
-                        <span>Installed</span>
+                        <span>{% trans "Installed" %}</span>
                     </button>
                 {% else %}
                     <button class="repo-action-btn repo-action-btn-dev"
@@ -181,27 +182,27 @@
                             data-owner="{{ project.owner.username }}"
                             data-repo="{{ project.slug }}">
                         <i class="fas fa-download"></i>
-                        <span>Private Install</span>
+                        <span>{% trans "Private Install" %}</span>
                     </button>
                 {% endif %}
             {% endif %}
-            <!-- Submit to App Store (owner of app repos only) -->
+            {# Submit to App Store (owner of app repos only) #}
             {% if project.is_app and request.user == project.owner %}
                 <button class="repo-action-btn repo-action-btn-submit"
                         id="submit-app-btn"
                         onclick="submitToAppStore('{{ project.owner.username }}', '{{ project.slug }}')"
-                        title="Submit to App Store for review">
+                        title="{% trans 'Submit to App Store for review' %}">
                     <i class="fas fa-upload"></i>
-                    <span>Submit to App Store</span>
+                    <span>{% trans "Submit to App Store" %}</span>
                 </button>
             {% endif %}
         </div>
-        <!-- About: description + topics (inline editable for owner) -->
+        {# About: description + topics (inline editable for owner) #}
         <div class="repo-about-inline" id="repo-about-display">
             {% if project.description %}
                 <div class="repo-description">{{ project.description }}</div>
             {% else %}
-                <div class="repo-description repo-description-empty">No description</div>
+                <div class="repo-description repo-description-empty">{% trans "No description" %}</div>
             {% endif %}
             {% if project.topics_list %}
                 <div class="project-topics" style="margin-top:0.35rem">
@@ -209,18 +210,18 @@
                 </div>
             {% endif %}
             {% if request.user == project.owner %}
-                <button class="repo-about-edit-btn" id="repo-about-edit-btn" title="Edit About">
+                <button class="repo-about-edit-btn" id="repo-about-edit-btn" title="{% trans 'Edit About' %}">
                     <i class="fas fa-pencil-alt"></i>
                 </button>
             {% endif %}
         </div>
-        <!-- Edit form (hidden by default) -->
+        {# Edit form (hidden by default) #}
         <div class="repo-about-edit-form" id="repo-about-edit-form" style="display:none">
             <div style="margin-bottom:0.5rem">
                 <input type="text"
                        id="repo-about-desc-input"
                        value="{{ project.description }}"
-                       placeholder="Short description of this project"
+                       placeholder="{% trans 'Short description of this project' %}"
                        style="width:100%;
                               padding:4px 8px;
                               font-size:0.85rem;
@@ -233,7 +234,7 @@
                 <input type="text"
                        id="repo-about-topics-input"
                        value="{{ project.topics }}"
-                       placeholder="Topics (comma-separated, e.g. python, machine-learning)"
+                       placeholder="{% trans 'Topics (comma-separated, e.g. python, machine-learning)' %}"
                        style="width:100%;
                               padding:4px 8px;
                               font-size:0.85rem;
@@ -243,13 +244,13 @@
                               color:var(--workspace-text-primary)" />
             </div>
             <div style="display:flex;gap:6px">
-                <button id="repo-about-save-btn" class="btn btn-primary btn-sm">Save</button>
+                <button id="repo-about-save-btn" class="btn btn-primary btn-sm">{% trans "Save" %}</button>
                 <button id="repo-about-cancel-btn"
                         class="btn btn-sm"
                         style="border:1px solid var(--workspace-border-default);
-                               color:var(--workspace-text-muted)">Cancel</button>
+                               color:var(--workspace-text-muted)">{% trans "Cancel" %}</button>
             </div>
         </div>
-        <!-- </div> -->
+        {# </div> #}
     </div>
 </div>

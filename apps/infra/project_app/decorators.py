@@ -6,6 +6,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 
 from .models import Project
 
@@ -32,7 +33,9 @@ def project_required(view_func):
         if not user_projects.exists():
             messages.warning(
                 request,
-                "You need to create a project first. Projects help organize your research work across Scholar, Writer, Code, and Viz modules.",
+                _(
+                    "You need to create a project first. Projects help organize your research work across Scholar, Writer, Code, and Viz modules."
+                ),
             )
             return redirect("project_create")
 

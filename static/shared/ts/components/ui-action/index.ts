@@ -8,6 +8,7 @@
  */
 
 import { escapeHtml } from "@/utils/escape-html";
+import { safeLinkUrl } from "@/utils/safe-url";
 import { clearHighlights, highlightElement } from "../_product-tour/ui";
 
 export interface UIStep {
@@ -126,9 +127,12 @@ function sleep(ms: number): Promise<void> {
 
 async function executeStep(step: UIStep): Promise<void> {
   switch (step.action) {
-    case "navigate":
-      if (step.url) window.location.href = step.url;
+    case "navigate": {
+      const target = safeLinkUrl(step.url);
+      if (target !== null) window.location.href = target;
+      else if (step.url) console.warn("[ui-action] Address not opened");
       break;
+    }
 
     case "highlight": {
       if (!step.selector) break;

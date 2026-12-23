@@ -4,6 +4,7 @@ from typing import Any, Dict, Optional
 from django.utils import timezone
 
 from apps.infra.integrations_app.models import IntegrationConnection
+from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
 from apps.infra.llm_app.funded_chat.errors import (
     classify_provider_exception,
     provider_error_payload,
@@ -300,6 +301,7 @@ class UserLLMService:
         start_time = time.time()
         try:
             tools, scoped_tools = await turn_tools(self.user, request, app_name)
+            reply = DirectReply(messages, self.user)
             text, tools_used, loop_usage = await run_tool_loop(
                 litellm_model=litellm_model,
                 api_key=api_key,
@@ -344,7 +346,9 @@ class UserLLMService:
         )
 
         return {
-            "text": text,
+            "text": corrected(
+                text, reply.correction(text, project_tools=scoped_tools)
+            ),
             "tools_used": tools_used,
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
@@ -374,6 +378,7 @@ class UserLLMService:
           {"type": "chunk",      "text": "..."}
           {"type": "tool_start", "name": "tool_name"}
           {"type": "tool_end",   "name": "tool_name"}
+          {"type": "replace",    "text": "..."}  (instead of every chunk before)
           {"type": "done",       "tools_used": [...], "response_time_ms": N}
           {"type": "error",      "error": "..."}
         """
@@ -422,6 +427,7 @@ class UserLLMService:
 
         try:
             tools, scoped_tools = await turn_tools(self.user, request, app_name)
+            reply, streamed = DirectReply(messages, self.user), ""
             async for event in run_tool_loop_streaming(
                 litellm_model=litellm_model,
                 api_key=api_key,
@@ -435,6 +441,9 @@ class UserLLMService:
             ):
                 if event["type"] == "tool_start":
                     tools_used.append(event["name"])
+                    streamed += "\n"  # what follows stands in a part of its own
+                elif event["type"] == "chunk":
+                    streamed += event["text"]
                 if event["type"] == "done":
                     response_time_ms = int((time.time() - start_time) * 1000)
                     loop_usage = event.get("usage", {})
@@ -453,6 +462,9 @@ class UserLLMService:
                         estimated_cost_usd=estimated_cost_usd,
                         success=True,
                     )
+                    fix = reply.correction(streamed, project_tools=scoped_tools)
+                    if fix is not None:
+                        yield fix
                     yield {**event, "response_time_ms": response_time_ms}
                 else:
                     yield event

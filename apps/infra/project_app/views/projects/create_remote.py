@@ -12,9 +12,10 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.translation import gettext, gettext_noop
 
 from ...models import Project, RemoteCredential, RemoteProjectConfig
-from ...ssh_safety import validate_remote_path
+from ...ssh_safety import remote_directory_check, validate_remote_path
 from .create_helpers import report_creation_failure
 
 logger = logging.getLogger(__name__)
@@ -38,14 +39,12 @@ def create_remote_project(
     """
     # Validate inputs
     if not all([name, remote_credential_id, remote_path]):
-        messages.error(request, "All fields are required for remote projects")
+        messages.error(request, gettext("All fields are required for remote projects"))
         return redirect("project_create")
 
-    # SECURITY: remote_path reaches a remote shell unquoted-enough to
-    # matter — `test -d "{remote_path}"` below (command substitution still
-    # fires inside double quotes), `cd {remote_path}` in the terminal
-    # spawns, and rsync's shell-expanded remote path. Reject shell
-    # metacharacters BEFORE any of that. Fail loud.
+    # remote_path reaches a remote shell: remote_directory_check() below,
+    # `cd {remote_path}` in the terminal spawns, and rsync's shell-expanded
+    # remote path. Reject shell metacharacters BEFORE any of that. Fail loud.
     from django.core.exceptions import ValidationError
 
     try:
@@ -60,7 +59,7 @@ def create_remote_project(
             id=remote_credential_id, user=request.user
         )
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Invalid remote credential selected")
+        messages.error(request, gettext("Invalid remote credential selected"))
         return redirect("project_create")
 
     # Validate repository name
@@ -73,7 +72,10 @@ def create_remote_project(
     if Project.objects.filter(name=name, owner=request.user).exists():
         messages.error(
             request,
-            f'You already have a project named "{name}". Please choose a different name.',
+            gettext(
+                'You already have a project named "%(name)s". Please choose a different name.'
+            )
+            % {"name": name},
         )
         return redirect("project_create")
 
@@ -114,7 +116,7 @@ def _test_ssh_connection(request, credential, remote_path):
 
         # Test if remote path exists
         stdin, stdout, stderr = client.exec_command(
-            f'test -d "{remote_path}" && echo OK || echo NOT_FOUND'
+            remote_directory_check(remote_path)
         )
         result = stdout.read().decode().strip()
 
@@ -122,9 +124,11 @@ def _test_ssh_connection(request, credential, remote_path):
             messages.warning(
                 request,
                 format_html(
-                    "Remote directory not found: <code>{}</code><br>"
-                    "The directory will be created when you access the project.",
-                    remote_path,
+                    gettext(
+                        "Remote directory not found: <code>{path}</code><br>"
+                        "The directory will be created when you access the project."
+                    ),
+                    path=remote_path,
                 ),
             )
 
@@ -134,20 +138,24 @@ def _test_ssh_connection(request, credential, remote_path):
     except paramiko.AuthenticationException:
         messages.error(
             request,
-            "SSH authentication failed. Check your SSH key and credentials.",
+            gettext("SSH authentication failed. Check your SSH key and credentials."),
         )
         return False
     except paramiko.SSHException as e:
-        messages.error(request, f"SSH connection error: {e}")
+        messages.error(
+            request, gettext("SSH connection error: %(error)s") % {"error": e}
+        )
         return False
     except TimeoutError:
         messages.error(
             request,
-            "SSH connection timeout. Check your network and remote host.",
+            gettext("SSH connection timeout. Check your network and remote host."),
         )
         return False
     except Exception as e:
-        messages.error(request, f"Connection test failed: {e}")
+        messages.error(
+            request, gettext("Connection test failed: %(error)s") % {"error": e}
+        )
         return False
 
 
@@ -195,19 +203,23 @@ def _create_remote_project_db(
         messages.success(
             request,
             format_html(
-                '✅ Remote project "{}" created successfully!<br>'
-                "Files will be accessed from: {}@{}:{}",
-                name,
-                credential.ssh_username,
-                credential.ssh_host,
-                remote_path,
+                gettext(
+                    '✅ Remote project "{name}" created successfully!<br>'
+                    "Files will be accessed from: {username}@{host}:{path}"
+                ),
+                name=name,
+                username=credential.ssh_username,
+                host=credential.ssh_host,
+                path=remote_path,
             ),
         )
 
         return redirect("project_app:detail", username=request.user.username, slug=slug)
 
     except Exception as e:
-        report_creation_failure(request, "Failed to create the remote project.", e)
+        report_creation_failure(
+            request, gettext_noop("Failed to create the remote project."), e
+        )
         return redirect("project_create")
 
 

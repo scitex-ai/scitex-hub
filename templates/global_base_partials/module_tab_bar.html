@@ -7,7 +7,7 @@ Order is determined by each module's `order` field in registry.py.
 {% endcomment %}
 {% if user.is_authenticated and is_workspace_page %}
     <nav class="module-tab-bar"
-         aria-label="Workspace modules"
+         aria-label="{% trans 'Workspace modules' %}"
          data-workspace-modules="{{ workspace_module_names_csv }}">
         {% for mod in workspace_modules %}
             <a href="{{ mod.get_url }}"
@@ -18,9 +18,9 @@ Order is determined by each module's `order` field in registry.py.
                 {% module_icon mod.name %}
                 <span class="tab-label">{% trans mod.label context "app name" %}</span>
                 {# Deployed version next to the active app's name (dev-loop aid). #}
-                {% if mod.is_active and mod.version %}<span class="tab-version" title="Deployed version">v{{ mod.version }}</span>{% endif %}
+                {% if mod.is_active and mod.version %}<span class="tab-version" title="{% trans 'Deployed version' %}">v{{ mod.version }}</span>{% endif %}
                 {% if mod.status == "wip" or mod.name == "apps" %}
-                    <span class="tab-status-badge tab-status-wip" title="Work in progress">WIP</span>
+                    <span class="tab-status-badge tab-status-wip" title="{% trans 'Work in progress' %}">{% trans "WIP" %}</span>
                 {% endif %}
                 {% if mod.status == "beta" %}<span class="tab-status-badge tab-status-beta" title="Beta">Beta</span>{% endif %}
             </a>

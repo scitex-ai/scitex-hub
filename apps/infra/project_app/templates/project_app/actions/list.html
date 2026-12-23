@@ -16,7 +16,7 @@
     <div class="container-fluid browse-container">
         {% include 'project_app/repository/browse_partials/browse_header.html' %}
         {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='actions' %}
-        <!-- Actions Header -->
+        {# Actions Header #}
         <div class="actions-header">
             <div class="d-flex justify-content-between align-items-center">
                 <h1 class="actions-title">Actions</h1>
@@ -27,7 +27,7 @@
                     </a>
                 {% endif %}
             </div>
-            <!-- Statistics -->
+            {# Statistics #}
             <div class="actions-stats">
                 <div class="stat-item">
                     <div class="stat-value">{{ stats.total_workflows }}</div>
@@ -47,7 +47,7 @@
                 </div>
             </div>
         </div>
-        <!-- Workflows List -->
+        {# Workflows List #}
         <div class="workflow-list">
             <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem">Workflows</h2>
             {% if workflows %}
@@ -93,7 +93,7 @@
                 </div>
             {% endif %}
         </div>
-        <!-- Recent Runs -->
+        {# Recent Runs #}
         {% if recent_runs %}
             <div class="recent-runs">
                 <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem">Recent runs</h2>

@@ -1,6 +1,6 @@
 {% load static vite tree_preseed i18n %}
 
-<!-- Critical xterm helper rules — inline so they apply before xterm.open() with no CDN latency -->
+{# Critical xterm helper rules — inline so they apply before xterm.open() with no CDN latency #}
 <style>
     .xterm .xterm-helpers {
         position: absolute;
@@ -33,9 +33,9 @@
         line-height: normal;
     }
 </style>
-<!-- Console CSS — moved to <head> by unified-workspace.ts -->
+{# Console CSS — moved to <head> by unified-workspace.ts #}
 <link rel="stylesheet" href="{% static 'project_app/css/shared/sidebar.css' %}" />
-<!-- Shell CSS: now loaded globally via scitex-ui Vite imports -->
+{# Shell CSS: now loaded globally via scitex-ui Vite imports #}
 <link rel="stylesheet"
       href="{% static 'console_app/css/workspace/00-workspace.css' %}" />
 <link rel="stylesheet"
@@ -64,7 +64,7 @@
       href="{% static 'console_app/css/workspace/13-toolbar-buttons.css' %}" />
 <link rel="stylesheet"
       href="{% static 'console_app/css/workspace/14-monaco-editor.css' %}" />
-<!-- xterm.js CDN CSS — must load before xterm.open() or helpers div is visible -->
+{# xterm.js CDN CSS — must load before xterm.open() or helpers div is visible #}
 <link rel="stylesheet" href="{% static 'vendor/libs/xterm-xterm/5-5-0/xterm.css' %}" />
 <link rel="stylesheet" href="{% static 'console_app/css/workspace/15-xterm.css' %}" />
 <link rel="stylesheet"
@@ -96,9 +96,9 @@
 <link rel="stylesheet" href="{% static 'shared/css/components/media-viewer.css' %}" />
 <link rel="stylesheet"
       href="{% static 'shared/css/components/data-table/data-table.css' %}" />
-<!-- Monaco CSS bundled locally via Vite (imported by monaco-init.ts) -->
+{# Monaco CSS bundled locally via Vite (imported by monaco-init.ts) #}
 <link rel="stylesheet" href="{% static 'vendor/libs/xterm-xterm/5-5-0/xterm.css' %}" />
-<!-- Unified-workspace layout overrides: hide the module's own sidebar -->
+{# Unified-workspace layout overrides: hide the module's own sidebar #}
 <style>
     /* The unified workspace provides its own file tree sidebar */
     .code-sidebar {
@@ -126,13 +126,13 @@
         overflow: hidden;
     }
 </style>
-<!-- Config data for TypeScript -->
+{# Config data for TypeScript #}
 <div id="project-data"
      {% if current_project %} data-project-id="{{ current_project.id }}" data-project-name="{{ current_project.name }}" data-project-owner="{{ current_project.owner.username }}" data-project-slug="{{ current_project.slug }}" data-workspace-tree-url="/{{ current_project.owner.username }}/{{ current_project.slug }}/api/file-tree/" {% endif %}>
 </div>
 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}" />
 {% if needs_project_creation %}
-    <!-- No project available - prompt to create or select -->
+    {# No project available - prompt to create or select #}
     <div class="code-workspace pool-message-wrapper">
         <div class="pool-message-content">
             <svg xmlns="http://www.w3.org/2000/svg"
@@ -154,16 +154,16 @@
     </div>
 {% else %}
     <div class="code-workspace module-mobile-stack">
-        <!-- Center: Editor Area (sidebar omitted — unified workspace provides file tree) -->
+        {# Center: Editor Area (sidebar omitted — unified workspace provides file tree) #}
         <div class="code-editor-area">
-            <!-- Unified top bar: file tabs | toolbar actions | shortcuts -->
+            {# Unified top bar: file tabs | toolbar actions | shortcuts #}
             <div class="editor-panel-top" data-pane-type="module">
-                <!-- File Tabs (+ button at end, inside scrollable container) -->
+                {# File Tabs (+ button at end, inside scrollable container) #}
                 <div id="file-tabs" class="file-tabs">
                     <button id="btn-new-file-tab" class="file-tabs-plus-btn" title="New file">+</button>
                 </div>
                 <div class="editor-bar-divider"></div>
-                <!-- Toolbar actions -->
+                {# Toolbar actions #}
                 <div class="code-toolbar">
                     <button id="btn-save" class="btn-code-action" disabled title="Save (Ctrl+S)">
                         <i class="fas fa-save"></i>
@@ -194,9 +194,9 @@
                     <i class="fas fa-keyboard"></i>
                 </button>
             </div>
-            <!-- Editor Container -->
+            {# Editor Container #}
             <div id="editor-container" class="code-editor-container">
-                <!-- Welcome Screen (hidden by default - scratch buffer shown instead) -->
+                {# Welcome Screen (hidden by default - scratch buffer shown instead) #}
                 <div id="welcome-screen" class="code-welcome">
                     <svg class="code-welcome-icon"
                          xmlns="http://www.w3.org/2000/svg"
@@ -254,11 +254,11 @@
                         </div>
                     </div>
                 </div>
-                <!-- Monaco Editor -->
+                {# Monaco Editor #}
                 <div id="monaco-editor"></div>
             </div>
         </div>
-        <!-- Resizer between editor and terminal -->
+        {# Resizer between editor and terminal #}
         <div class="panel-resizer"
              id="editor-resizer"
              data-panel-resizer
@@ -270,11 +270,11 @@
              data-storage-key="terminal-width"
              data-collapse-key="code-terminal-collapsed"
              data-toggle-btn="terminal-toggle"></div>
-        <!-- Right: Terminal Panel (Terminal / Jobs) -->
+        {# Right: Terminal Panel (Terminal / Jobs) #}
         <div id="code-terminal-panel"
              class="code-terminal-panel collapsible-panel"
              data-hide-title-expanded>
-            <!-- Unified top bar: toggle | terminal tabs | ... | Jobs | shortcuts -->
+            {# Unified top bar: toggle | terminal tabs | ... | Jobs | shortcuts #}
             <div class="terminal-panel-top" data-pane-type="module">
                 <button class="terminal-toggle panel-toggle-btn right-panel-toggle"
                         id="terminal-toggle"
@@ -283,9 +283,9 @@
                 </button>
                 <span class="panel-title">Terminal</span>
                 <div class="terminal-bar-divider"></div>
-                <!-- Terminal tabs (+ button rendered dynamically at end) -->
+                {# Terminal tabs (+ button rendered dynamically at end) #}
                 <div id="terminal-tabs" class="terminal-tabs">
-                    <!-- Tabs + "+" button will be dynamically added here -->
+                    {# Tabs + "+" button will be dynamically added here #}
                 </div>
                 <div class="panel-tab-spacer"></div>
                 <button id="panel-tab-jobs" class="panel-tab" data-panel="jobs">
@@ -315,14 +315,14 @@
                     <i class="fas fa-keyboard"></i>
                 </button>
             </div>
-            <!-- Terminal View -->
+            {# Terminal View #}
             <div id="terminal-view" class="panel-view active">
-                <!-- PTY Terminal Container (xterm.js with inline image support) -->
+                {# PTY Terminal Container (xterm.js with inline image support) #}
                 <div id="pty-terminal" class="terminal-body"></div>
             </div>
-            <!-- Jobs View -->
+            {# Jobs View #}
             <div id="jobs-view" class="panel-view">
-                <!-- Jobs Toolbar -->
+                {# Jobs Toolbar #}
                 <div class="jobs-toolbar">
                     <button id="jobs-refresh" class="jobs-toolbar-btn" title="Refresh jobs">
                         <i class="fas fa-sync-alt"></i>
@@ -337,9 +337,9 @@
                         <span id="jobs-status-text">Loading...</span>
                     </span>
                 </div>
-                <!-- Jobs List -->
+                {# Jobs List #}
                 <div id="jobs-list" class="jobs-list">
-                    <!-- Jobs will be dynamically populated here -->
+                    {# Jobs will be dynamically populated here #}
                     <div class="jobs-loading">
                         <i class="fas fa-spinner fa-spin"></i>
                         <span>Loading jobs...</span>
@@ -349,7 +349,7 @@
         </div>
     </div>
 {% endif %}
-<!-- Shortcuts Help Modal (Editor) -->
+{# Shortcuts Help Modal (Editor) #}
 <div id="shortcuts-modal-overlay" class="file-modal-overlay">
     <div class="file-modal shortcuts-modal">
         <div class="file-modal-header">
@@ -360,7 +360,7 @@
                     onclick="document.getElementById('shortcuts-modal-overlay').classList.remove('active')">×</button>
         </div>
         <div class="file-modal-body shortcuts-modal-body" id="shortcuts-modal-body">
-            <!-- Content will be dynamically populated by JavaScript based on keybinding mode -->
+            {# Content will be dynamically populated by JavaScript based on keybinding mode #}
         </div>
         <div class="file-modal-footer">
             <button class="file-modal-btn file-modal-btn-primary"
@@ -370,7 +370,7 @@
         </div>
     </div>
 </div>
-<!-- Terminal Shortcuts Modal -->
+{# Terminal Shortcuts Modal #}
 <div id="terminal-shortcuts-modal" class="file-modal-overlay">
     <div class="file-modal terminal-shortcuts-modal">
         <div class="file-modal-header">
@@ -505,7 +505,7 @@
         </div>
     </div>
 </div>
-<!-- File Modal (for smooth CRUD operations) -->
+{# File Modal (for smooth CRUD operations) #}
 <div id="file-modal-overlay" class="file-modal-overlay">
     <div class="file-modal">
         <div class="file-modal-header">
@@ -530,7 +530,7 @@
         </div>
     </div>
 </div>
-<!-- Commit Modal -->
+{# Commit Modal #}
 <div id="commit-modal-overlay" class="file-modal-overlay">
     <div class="file-modal commit-modal">
         <div class="file-modal-header">
@@ -566,7 +566,7 @@
         </div>
     </div>
 </div>
-<!-- Signup Warning Modal (for visitor users) -->
+{# Signup Warning Modal (for visitor users) #}
 <div id="signup-warning-modal" class="file-modal-overlay">
     <div class="file-modal signup-warning-modal">
         <div class="file-modal-header">
@@ -618,13 +618,13 @@
         </div>
     </div>
 </div>
-<!-- xterm.js for real PTY terminal with addons -->
+{# xterm.js for real PTY terminal with addons #}
 <script src="{% static 'vendor/libs/xterm-xterm/5-5-0/xterm.js' %}" integrity="sha384-M169f14mRZOXm3hD/v2Ti0ThIT/RnAQagXA9nlE15yHAtrW19gdePJh/HaTzUOe/" crossorigin="anonymous"></script>
 <script src="{% static 'vendor/libs/xterm-addon-fit/0-10-0/addon-fit.js' %}" integrity="sha384-iF+jqbuti4XlB64clWgFWYEscb+UnSRv3VgVikGYZu+otNFnSHr7y7NcKfBnGizn" crossorigin="anonymous"></script>
 <script src="{% static 'vendor/libs/xterm-addon-image/0-8-0/addon-image.js' %}" integrity="sha384-c8cp6ttBbOCWdIK+9ah6WF5Z9Kl9UMfuRUneie8t3tsEPIBD3TkSP3e5CyNT22kI" crossorigin="anonymous"></script>
-<!-- Monaco loaded locally via Vite bundle (workspace-inline.ts imports monaco-init.ts) -->
-<!-- Tree preseed for file tree population -->
+{# Monaco loaded locally via Vite bundle (workspace-inline.ts imports monaco-init.ts) #}
+{# Tree preseed for file tree population #}
 {% tree_preseed_script current_project %}
-<!-- Load console workspace module via Vite -->
+{# Load console workspace module via Vite #}
 {% vite_hmr_client %}
 {% vite_script 'console_app/workspace' %}

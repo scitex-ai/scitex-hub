@@ -6,18 +6,11 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponseForbidden
+from django.utils.translation import gettext as _
 import yaml
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import (
-#     Workflow,
-#     WorkflowRun,
-#     WorkflowJob,
-#     WorkflowStep,
-# )
+from apps.infra.project_app.models import Project, Workflow
 from .helpers import (
     get_workflow_template,
     get_available_templates,
@@ -54,7 +47,7 @@ def workflow_create(request, username, slug):
         try:
             yaml_data = yaml.safe_load(yaml_content)
         except yaml.YAMLError as e:
-            messages.error(request, f"Invalid YAML: {str(e)}")
+            messages.error(request, _("Invalid YAML: %(error)s") % {"error": str(e)})
             return render(
                 request,
                 "project_app/workflows/editor.html",
@@ -89,7 +82,10 @@ def workflow_create(request, username, slug):
         # Save to filesystem
         save_workflow_to_filesystem(workflow)
 
-        messages.success(request, f"Workflow '{workflow_name}' created successfully")
+        messages.success(
+            request,
+            _("Workflow '%(name)s' created successfully") % {"name": workflow_name},
+        )
         return redirect(
             "project_app:workflow_detail",
             username=username,
@@ -130,7 +126,7 @@ def workflow_edit(request, username, slug, workflow_id):
         try:
             yaml_data = yaml.safe_load(yaml_content)
         except yaml.YAMLError as e:
-            messages.error(request, f"Invalid YAML: {str(e)}")
+            messages.error(request, _("Invalid YAML: %(error)s") % {"error": str(e)})
             return render(
                 request,
                 "project_app/workflows/editor.html",
@@ -163,7 +159,10 @@ def workflow_edit(request, username, slug, workflow_id):
         # Update filesystem
         save_workflow_to_filesystem(workflow)
 
-        messages.success(request, f"Workflow '{workflow_name}' updated successfully")
+        messages.success(
+            request,
+            _("Workflow '%(name)s' updated successfully") % {"name": workflow_name},
+        )
         return redirect(
             "project_app:workflow_detail",
             username=username,
@@ -204,7 +203,10 @@ def workflow_delete(request, username, slug, workflow_id):
         # Delete from filesystem
         delete_workflow_from_filesystem(project, workflow)
 
-        messages.success(request, f"Workflow '{workflow_name}' deleted successfully")
+        messages.success(
+            request,
+            _("Workflow '%(name)s' deleted successfully") % {"name": workflow_name},
+        )
         return redirect("project_app:actions_list", username=username, slug=slug)
 
     context = {

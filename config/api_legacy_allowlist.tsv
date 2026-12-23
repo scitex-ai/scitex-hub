@@ -44,11 +44,6 @@
 <str:username>/<slug:slug>/issues/api/<int:issue_number>/milestone/	internal	-
 <str:username>/<slug:slug>/issues/api/<int:issue_number>/reopen/	internal	-
 <str:username>/<slug:slug>/issues/api/search/	internal	-
-<str:username>/<slug:slug>/security/api/alerts/<int:alert_id>/dismiss/	internal	-
-<str:username>/<slug:slug>/security/api/alerts/<int:alert_id>/fix/	internal	-
-<str:username>/<slug:slug>/security/api/alerts/<int:alert_id>/reopen/	internal	-
-<str:username>/<slug:slug>/security/api/dependencies/<int:dependency_id>/tree/	internal	-
-<str:username>/<slug:slug>/security/api/scan/	internal	-
 <str:username>/api/repository-cleanup/	internal	-
 <str:username>/api/repository-health/	internal	-
 <str:username>/api/repository-restore/	internal	-

@@ -3,7 +3,7 @@
 {% if user.is_authenticated %}
     {% chat_allowance as chat_allowance %}
     <div class="ws-chat-pane" id="ws-chat-pane">
-        <!-- Welcome screen (shown when no conversation active) -->
+        {# Welcome screen (shown when no conversation active) #}
         <div class="chat-welcome" id="chat-welcome">
             <div class="chat-welcome-hero">
                 <div class="chat-welcome-logo-glow">
@@ -49,10 +49,10 @@
                                 title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
                             <i class="fas fa-paperclip"></i>
                         </button>
-                        <button class="chat-welcome-btn" id="chat-welcome-camera" title="Attach image">
+                        <button class="chat-welcome-btn" id="chat-welcome-camera" title="{% trans 'Attach image' %}">
                             <i class="fas fa-camera"></i>
                         </button>
-                        <button class="chat-welcome-btn" id="chat-welcome-sketch" title="Draw sketch">
+                        <button class="chat-welcome-btn" id="chat-welcome-sketch" title="{% trans 'Draw sketch' %}">
                             <i class="fas fa-pen"></i>
                         </button>
                         <span class="chat-welcome-model" id="chat-welcome-model">
@@ -69,31 +69,31 @@
                                     aria-label="{% trans 'AI model for this chat' %}"
                                     title="{% trans 'Switch the AI model at any time' %}"></select>
                         </span>
-                        <button class="chat-welcome-btn" id="chat-welcome-mic" title="Voice input">
+                        <button class="chat-welcome-btn" id="chat-welcome-mic" title="{% trans 'Voice input' %}">
                             <i class="fas fa-microphone"></i>
                         </button>
                     </div>
                 </div>
             </div>
         </div>
-        <!-- Chat messages area (shown during active conversation, hidden by CSS) -->
+        {# Chat messages area (shown during active conversation, hidden by CSS) #}
         <div class="chat-messages-area hidden" id="chat-messages-area">
             <div id="chat-messages" class="chat-messages"></div>
         </div>
-        <!-- Persistent input area (shown during conversation, hidden by CSS initially) -->
+        {# Persistent input area (shown during conversation, hidden by CSS initially) #}
         <div class="chat-input-area hidden" id="chat-input-area">
             {% include "chat/partials/chat_allowance.html" with allowance=chat_allowance %}
             <div class="chat-input-box">
                 <textarea id="chat-input"
                           class="chat-input"
                           rows="1"
-                          placeholder="Ask anything"
+                          placeholder="{% trans 'Ask anything' %}"
                           autocomplete="off"></textarea>
                 <div class="chat-input-actions">
                     <button class="chat-attach-btn" data-ai-attach title="{% trans 'Attach a file' %} (Ctrl/⌘+U)">
                         <i class="fas fa-plus"></i>
                     </button>
-                    <button class="chat-send-btn" id="chat-send" title="Send">
+                    <button class="chat-send-btn" id="chat-send" title="{% trans 'Send' %}">
                         <i class="fas fa-arrow-up"></i>
                     </button>
                 </div>

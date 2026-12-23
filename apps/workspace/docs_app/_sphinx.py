@@ -182,10 +182,13 @@ def _docs_unavailable():
 
 
 def register_sphinx_packages(docs_pages, pages_by_slug):
-    """Compose provider sidebar metadata; defer artifact resolution until opened."""
+    """List the packages whose built documentation can be opened in the sidebar."""
     from collections import Counter
 
-    from apps.infra.public_app.services.interface_catalog import documentation_providers
+    from apps.infra.public_app.services.interface_catalog import (
+        documentation_is_built,
+        documentation_providers,
+    )
 
     providers, state = documentation_providers()
     if state != "available":
@@ -194,6 +197,8 @@ def register_sphinx_packages(docs_pages, pages_by_slug):
     for provider in providers:
         pip_name = provider.name
         if counts[pip_name] != 1 or not re.fullmatch(r"[A-Za-z0-9_-]+", pip_name):
+            continue
+        if not documentation_is_built(provider.target):
             continue
         slug = f"pkg-{pip_name}"
         if slug in pages_by_slug:

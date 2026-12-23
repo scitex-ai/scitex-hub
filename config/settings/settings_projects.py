@@ -2,6 +2,8 @@
 # File: config/settings/settings_projects.py
 """Project-level deployment switches (star-imported by settings_shared)."""
 
+import os
+
 from config._env import getenv_with_legacy_alias as _getenv_alias
 
 # ── Project "Reset to initial state" (development aid) ──────────────────
@@ -43,4 +45,39 @@ SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR = (
 # See apps/workspace/console_app/services/user_workspace.py.
 SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS = int(
     _getenv_alias("SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS", "300") or "300"
+)
+
+# ── Pushes are checked for keys ─────────────────────────────────────────
+# Whether the Git server asks the Hub about every push. The Gitea container
+# reads the same variable (deployment/docker/common/gitea/start.sh). OFF by
+# default. Here it only lets the Hub name the commits it has checked itself.
+SCITEX_HUB_PUSH_CHECK_ENABLED = (
+    _getenv_alias("SCITEX_HUB_PUSH_CHECK_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
+# ── Virus scan of project files ─────────────────────────────────────────
+# New and changed files go through our own ClamAV server; a file with a finding stays with the project's members and its
+# owner is told. OFF by default. The server is host:port or a socket's path
+# (the name scitex-security reads too). A file over the size limit is recorded
+# as not scanned; keep the limit at or below clamd's StreamMaxLength (100M).
+# Every ten minutes one run scans for at most RUN_SECONDS (240 at most, half of
+# the task's own limit) and RUN_MB, and the next one goes on from there.
+# See apps/infra/project_app/services/file_scan.py.
+SCITEX_HUB_FILE_SCAN_ENABLED = (
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+SCITEX_SECURITY_CLAMD = os.environ.get("SCITEX_SECURITY_CLAMD", "").strip()
+SCITEX_HUB_FILE_SCAN_MAX_MB = int(
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_MAX_MB", "100") or "100"
+)
+SCITEX_HUB_FILE_SCAN_RUN_SECONDS = min(
+    240, int(_getenv_alias("SCITEX_HUB_FILE_SCAN_RUN_SECONDS", "60") or "60")
+)
+SCITEX_HUB_FILE_SCAN_RUN_MB = int(
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_RUN_MB", "1024") or "1024"
+)
+# A clean file is scanned again with new signatures: each project once in this
+# many days, on its own day, within the same runs. 0: never.
+SCITEX_HUB_FILE_SCAN_AGAIN_DAYS = int(
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_AGAIN_DAYS", "30") or "30"
 )

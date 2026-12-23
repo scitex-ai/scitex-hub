@@ -16,12 +16,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `manage.py create_showcase_project` makes the public example paper that `/demo/`
   shows, under the deployment's own account (`scitex/example-paper`, the new default of
   `SCITEX_HUB_SHOWCASE_PROJECT`). Its files ship with the Hub; nothing is computed.
+- Japanese everywhere: the texts that stayed English on Japanese pages (project
+  settings, file pages, invitations, workspace, tools, API pages, chat pane and
+  the messages after saving a setting) are translated, and a test stops a new text without
+  Japanese. Legal and price texts wait for approval.
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
 - Keys (API tokens, private keys) do not get into public projects: a save, a commit
   or making a project public is stopped and says where the key stands. In a private
   project it is saved and the owner gets one mail.
+- The same for `git push`: Gitea can ask the Hub about every push before it accepts
+  it. One switch for development and production, `SCITEX_HUB_PUSH_CHECK_ENABLED`
+  (off by default; `deployment/docker/common/docs/GITEA_SETUP.md`).
+- Virus scan of project files with your own ClamAV server: new and changed files, a
+  portion every ten minutes. A file with a finding opens only for the project's
+  members, and the owner gets one mail. Off by default
+  (`SCITEX_HUB_FILE_SCAN_ENABLED`, `SCITEX_SECURITY_CLAMD`).
+- ClamAV as an optional service of the development and production compose files
+  (`COMPOSE_PROFILES=clamav`; `deployment/docker/common/docs/FILE_SCAN_SETUP.md`).
+- The virus scan reads every project again with new signatures once in 30 days
+  (`SCITEX_HUB_FILE_SCAN_AGAIN_DAYS`). The project page tells its members how many
+  files were too large for it, and the mail about a finding tells the owner of a
+  public project that the Git server still gives the file out, and what to do.
 - AI chat: "Can act" / "Conversation only" in the pane's bar. It is the setting of
   AI Providers, stored in the account, so it holds on every device; also at
   `/api/v1/hub/assistant-settings/me`.
@@ -33,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pages no longer send the developers' HTML comments to visitors; the notes stay in
+  the templates as Django comments.
 - **Self-hosted Hubs with their own plugin apps:** an installed package no longer
   appears as an app by itself. Add its `scitex.apps` name to
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
@@ -50,9 +69,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A public example paper compares its source files with their recorded hashes for
   signed-out readers too.
 - The steps beside the example paper on `/demo/` are in Japanese on the Japanese site.
+- File names, titles and messages are shown as text on every page. Addresses that come
+  from a terminal, the chat or a file open when they are web addresses or pages of
+  this site; other kinds are shown as text.
+- Discarding a change, an app's files and a project's environment record stay inside
+  the project's folder.
+- An authenticator app on the same phone can be set up with one tap; the setup key
+  can be copied and stays the same when the page loads again. Fields for
+  6 digits show six boxes.
+- A new project's manuscript has its main file again: the server's git could not
+  finish a partial clone, so folders arrived and the files beside them not.
+- The assistant's steps have plain names instead of tool names, it calls the button
+  that waits for a yes by its text, and a guest's invitation is in Japanese too.
+- A half-written message in the chat survives a reload of the page, and the page
+  of a project being set up no longer reloads every three seconds.
+- A project's header no longer says "0 Branches, 0 Tags" where it does not know
+  the numbers.
+- The Git server no longer refuses visitors and clones while crawlers walk every
+  file of every old commit: old versions of files need sign-in, the current code
+  stays open.
 - AI chat: a reply that gives values as read from a material, when nothing was read,
   is no longer shown as an answer. The AI is asked once to read the material; if the
   values still stand nowhere, the pane says that they were not read from it.
+- AI chat with one's own AI key, and the free chat: the same check. The reply is
+  replaced at once, without a second request to the AI; with one's own key, single
+  numbers without a source are named under it.
+- AI chat: a rough number somewhere in the instructions ("1") no longer passes as the
+  source of an exact one (1.35), and values read from an attached image are left alone.
 - The Hub's containers switch off the usage reports that onnxruntime sends to
   Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
 - Development containers clean up finished processes (`init: true`).
@@ -75,6 +118,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   numbers, and the date of the review reads the same in every language.
 - Project pages on a phone: no empty space between the project's name, the buttons and
   the tabs.
+- `/search/` answers again, for everybody: it asked for fields that no longer exist. It
+  shows only people whose profile is public. In the header's search, Enter opens the
+  highlighted result.
+- The documentation overview links only to package pages and skills that are there, and
+  no longer shows notes meant for developers.
+- `/apps/clew/` leads a visitor to the sign-in page like the other apps.
+- The guide videos no longer show their captions twice.
+- `/security/` shows no "last verified" date, which was set by hand, and its cards are in
+  Japanese on the Japanese page.
+- `/releases/` shows the versions installed on the server and marks the notes up to
+  February 2026 as an archive. Numbers without a source are gone.
+- The contact page uses the same address as every other page. The About page shows its
+  philosophy once. The demo page links to the repository of the Writer.
 
 ## [0.22.0b1] - 2026-12-17
 

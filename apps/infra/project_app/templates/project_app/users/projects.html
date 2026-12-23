@@ -1,10 +1,11 @@
 {% extends 'project_app/user_project_list.html' %}
+{% load i18n %}
 {% block profile_content %}
-    <!-- Repository Section Header -->
+    {# Repository Section Header #}
     <div class="repo-section-header">
         <div class="repo-search">
             <input type="text"
-                   placeholder="Find a repository..."
+                   placeholder="{% trans 'Find a repository...' %}"
                    id="repo-search"
                    class="form-control repo-search-input" />
             <kbd class="repo-search-shortcut">Ctrl+K</kbd>
@@ -12,42 +13,42 @@
         {% if user.is_authenticated and user == profile_user %}
             <a href="{% url 'project_create' %}" class="btn btn-primary">
                 <i class="fas fa-book"></i>
-                New
+                {% trans "New" context "create" %}
             </a>
         {% endif %}
     </div>
-    <!-- Repository List -->
+    {# Repository List #}
     {% if projects %}
         <div class="repo-list">
             {% for project in projects %}
                 {% include 'project_app/users/projects_partials/user_projects_repo_item.html' %}
             {% endfor %}
         </div>
-        <!-- Pagination -->
+        {# Pagination #}
         {% if projects.has_other_pages %}
-            <nav aria-label="Repository pagination" style="margin-top: 32px">
+            <nav aria-label="{% trans 'Repository pagination' %}" style="margin-top: 32px">
                 <div style="display: flex; justify-content: center; gap: 8px">
                     {% if projects.has_previous %}
                         <a href="?page={{ projects.previous_page_number }}"
-                           class="pagination-link">Previous</a>
+                           class="pagination-link">{% trans "Previous" %}</a>
                     {% endif %}
                     <span class="pagination-info">{{ projects.number }} / {{ projects.paginator.num_pages }}</span>
-                    {% if projects.has_next %}<a href="?page={{ projects.next_page_number }}" class="pagination-link">Next</a>{% endif %}
+                    {% if projects.has_next %}<a href="?page={{ projects.next_page_number }}" class="pagination-link">{% trans "Next" %}</a>{% endif %}
                 </div>
             </nav>
         {% endif %}
         {% else %}
-            <!-- Empty State -->
+            {# Empty State #}
             <div class="empty-state">
                 <div class="empty-state-icon">
                     <i class="fas fa-book-open"></i>
                 </div>
-                <h3>{{ profile_user.username }} doesn't have any public repositories yet.</h3>
+                <h3>{% blocktrans with name=profile_user.username %}{{ name }} doesn't have any public repositories yet.{% endblocktrans %}</h3>
                 {% if user.is_authenticated and user == profile_user %}
-                    <p>Create your first repository to start building with SciTeX.</p>
+                    <p>{% trans "Create your first repository to start building with SciTeX." %}</p>
                     <a href="{% url 'project_create' %}" class="btn btn-primary">
                         <i class="fas fa-book"></i>
-                        Create a new repository
+                        {% trans "Create a new repository" %}
                     </a>
                 {% endif %}
             </div>

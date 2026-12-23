@@ -29,6 +29,9 @@ Rules, all enforced before the Live Paper leaf sees the request:
   never from the request (``?working_dir=`` is ignored), and every member
   the leaf reads must stay inside the project without symbolic links
   (``load_bundle_in_scope``). Nothing touches the Clew store.
+* **No virus finding.** The paper names project files itself and the leaf reads
+  them, so while the scan holds any file of the project back from this reader
+  (``file_findings.kept_from``), its Live Paper is not served to them.
 """
 
 from __future__ import annotations
@@ -249,6 +252,7 @@ def _read_only(view):
     @wraps(view)
     def gated(request, username, slug, endpoint=None):
         from apps.infra.project_app.decorators import visible_project_or_404
+        from apps.infra.project_app.services.file_findings import kept_from
 
         try:
             project = visible_project_or_404(request, username, slug)
@@ -257,6 +261,8 @@ def _read_only(view):
                 # Paper is not served to outsiders. (Private projects already
                 # got the missing-project 404 above, so nothing is revealed.)
                 raise Http404("Project not found")
+            if kept_from(request.user, project):
+                raise Http404("Not available")
         except Http404:
             if endpoint is None and request.method in READ_METHODS:
                 return unavailable_page(request)

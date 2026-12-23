@@ -3,6 +3,8 @@
  * Handles CSV/TSV file display and editing using DataTableManager
  */
 
+import { refusalReason } from "@/components/workspace-viewer/viewers/refusal";
+import { escapeHtml } from "@/utils/escape-html";
 import { fileUrl } from "./file-url.js";
 import { DataTableManager } from "@/components/data-table/index.js";
 import { LatexExporter } from "./LatexExporter.js";
@@ -92,7 +94,7 @@ export class CsvViewer {
       const url = fileUrl(filePath, projectId);
 
       const response = await fetch(url);
-      if (!response.ok) throw new Error("Failed to fetch CSV");
+      if (!response.ok) throw new Error(await refusalReason(response));
 
       const data = await response.json();
       const content = data.content || "";
@@ -121,7 +123,8 @@ export class CsvViewer {
         <div class="media-viewer-error">
           <i class="fas fa-exclamation-triangle"></i>
           <p>Failed to load CSV</p>
-          <small>${filePath}</small>
+          <small>${escapeHtml(filePath)}</small>
+          <p>${escapeHtml(error instanceof Error ? error.message : String(error))}</p>
         </div>
       `;
     }
@@ -161,7 +164,7 @@ export class CsvViewer {
     toggleRawBtn?.addEventListener("click", () => {
       showingRaw = !showingRaw;
       if (showingRaw) {
-        container.innerHTML = `<pre class="csv-raw-content">${this.escapeHtml(content)}</pre>`;
+        container.innerHTML = `<pre class="csv-raw-content">${escapeHtml(content)}</pre>`;
         toggleRawBtn.innerHTML = '<i class="fas fa-table"></i> Table';
       } else {
         if (this.dataTableManager) {
@@ -209,7 +212,7 @@ export class CsvViewer {
         },
       );
 
-      if (!response.ok) throw new Error("Failed to save CSV");
+      if (!response.ok) throw new Error(await refusalReason(response));
 
       const infoEl = document.getElementById("csv-info");
       if (infoEl) {
@@ -223,7 +226,7 @@ export class CsvViewer {
       console.log("[CsvViewer] CSV saved successfully");
     } catch (error) {
       console.error("[CsvViewer] Error saving CSV:", error);
-      alert("Failed to save CSV file");
+      alert(`Failed to save CSV file: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -238,15 +241,6 @@ export class CsvViewer {
       if (key === name) return value;
     }
     return "";
-  }
-
-  /**
-   * Escape HTML special characters
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   /**

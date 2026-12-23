@@ -294,9 +294,9 @@
             </p>
         </header>
     </div>
-    <!-- Primary Contact Options -->
+    {# Primary Contact Options #}
     <div class="contact-cards-primary">
-        <!-- Sales & Demos -->
+        {# Sales & Demos #}
         <div class="contact-card">
             <div class="contact-card-icon">
                 <i class="fas fa-users"></i>
@@ -305,11 +305,11 @@
             <p>
                 {% trans "Explore institutional plans, request a demo, or discuss enterprise solutions for your research team." %}
             </p>
-            <a href="mailto:sales@scitex.ai" class="contact-card-btn">
+            <a href="mailto:{{ CONTACT_EMAIL }}" class="contact-card-btn">
                 {% trans "Talk to sales" %} <i class="fas fa-arrow-right"></i>
             </a>
         </div>
-        <!-- Help & Support -->
+        {# Help & Support #}
         <div class="contact-card">
             <div class="contact-card-icon">
                 <i class="fas fa-headset"></i>
@@ -322,7 +322,7 @@
                 {% trans "Contact support" %} <i class="fas fa-arrow-right"></i>
             </a>
         </div>
-        <!-- General Inquiries -->
+        {# General Inquiries #}
         <div class="contact-card">
             <div class="contact-card-icon">
                 <i class="fas fa-comments"></i>
@@ -331,12 +331,12 @@
             <p>
                 {% trans "Questions about partnerships, media inquiries, or anything else? We would love to hear from you." %}
             </p>
-            <a href="mailto:hello@scitex.ai" class="contact-card-btn">
+            <a href="mailto:{{ CONTACT_EMAIL }}" class="contact-card-btn">
                 {% trans "Send us an email" %} <i class="fas fa-arrow-right"></i>
             </a>
         </div>
     </div>
-    <!-- Direct inquiry form -->
+    {# Direct inquiry form #}
     <div class="contact-form-section">
         <h2 class="contact-form-title">{% trans "Contact form" %}</h2>
         {% if submitted %}
@@ -379,11 +379,11 @@
         </form>
         {% endif %}
     </div>
-    <!-- Additional Resources -->
+    {# Additional Resources #}
     <div class="contact-resources">
         <h2 class="resources-title">{% trans "More Resources" %}</h2>
         <div class="resources-grid">
-            <!-- Community -->
+            {# Community #}
             <div class="resource-item">
                 <h4>
                     <i class="fab fa-slack" style="margin-right: 0.5rem; color: var(--_scitex-04)"></i>{% trans "Join our Community" %}
@@ -396,17 +396,17 @@
                     {% trans "Join Slack community" %} <i class="fas fa-external-link-alt"></i>
                 </a>
             </div>
-            <!-- Email -->
+            {# Email #}
             <div class="resource-item">
                 <h4>
                     <i class="fas fa-envelope" style="margin-right: 0.5rem; color: var(--_scitex-04)"></i>{% trans "Email Us Directly" %}
                 </h4>
-                <p>{% trans "Prefer email? Send us a message at hello@scitex.ai" %}</p>
-                <a href="mailto:hello@scitex.ai">
+                <p>{% blocktrans %}Prefer email? Send us a message at {{ CONTACT_EMAIL }}{% endblocktrans %}</p>
+                <a href="mailto:{{ CONTACT_EMAIL }}">
                     {% trans "Send an email" %} <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
-            <!-- Documentation -->
+            {# Documentation #}
             <div class="resource-item">
                 <h4>
                     <i class="fas fa-book" style="margin-right: 0.5rem; color: var(--_scitex-04)"></i>{% trans "Browse Documentation" %}
@@ -416,7 +416,7 @@
                     {% trans "View documentation" %} <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
-            <!-- Developer Resources -->
+            {# Developer Resources #}
             <div class="resource-item">
                 <h4>
                     <i class="fab fa-github" style="margin-right: 0.5rem; color: var(--_scitex-04)"></i>{% trans "Developer Resources" %}

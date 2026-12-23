@@ -1,8 +1,8 @@
 {% extends "global_base.html" %}
+{% load i18n %}
 {% load static %}
 {% block title %}
-    Page Not
-    Found - SciTeX
+    {% trans "Page Not Found" %} - SciTeX
 {% endblock %}
 {% block content %}
     <div style="max-width: 600px;
@@ -17,14 +17,14 @@
             <h2 style="font-size: 24px;
                        font-weight: 500;
                        margin-bottom: 16px;
-                       color: var(--text-primary)">Page Not Found</h2>
+                       color: var(--text-primary)">{% trans "Page Not Found" %}</h2>
             <p style="font-size: 16px;
                       color: var(--text-secondary);
-                      margin-bottom: 32px">{{ message|default:"The page you're looking for doesn't exist or has been removed." }}</p>
+                      margin-bottom: 32px">{% if message %}{{ message }}{% else %}{% trans "The page you're looking for doesn't exist or has been removed." %}{% endif %}</p>
         </div>
         <div style="display: flex; gap: 12px; justify-content: center">
-            <a href="/" class="btn btn-primary">Go Home</a>
-            <a href="/social/explore/" class="btn btn-outline-secondary">Explore</a>
+            <a href="/" class="btn btn-primary">{% trans "Go Home" %}</a>
+            <a href="/social/explore/" class="btn btn-outline-secondary">{% trans "Explore" %}</a>
         </div>
     </div>
 {% endblock %}

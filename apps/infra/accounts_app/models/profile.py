@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 from django.db import models
 
 from apps.infra.accounts_app.keymap_preferences import empty_preferences
+from apps.user_content import is_web_address
 
 # Japanese Academic domains to recognize
 JAPANESE_ACADEMIC_DOMAINS = [
@@ -410,7 +411,7 @@ class UserProfile(models.Model):
             links.append(("ResearchGate", self.researchgate))
         if self.twitter:
             links.append(("Twitter", f"https://twitter.com/{self.twitter}"))
-        return links
+        return [(name, url) for name, url in links if is_web_address(url)]
 
     def update_academic_status(self):
         """Update is_academic_ja flag based on user's email"""

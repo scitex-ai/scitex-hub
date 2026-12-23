@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
+from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.http import JsonResponse
@@ -21,10 +23,30 @@ from django.views.decorators.http import require_http_methods
 
 from ....models import Project
 from ....services import keys_in_changes
+from .file_ops_utils import validate_path
 from .git_utils import get_project_path, git_identity_env, run_git_command
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
+
+
+def _entry_in_project(project_path, path):
+    """The file or folder *path* names inside the project, or None.
+
+    Its folder is resolved, the entry itself is not: discarding a new link
+    removes the link and leaves what it points to.
+    """
+    name = Path(path).name
+    if name in ("", "..") or "\x00" in path:
+        return None
+    folder = validate_path(project_path, str(Path(path).parent))
+    if folder is None:
+        return None
+    root = os.path.realpath(project_path)
+    entry = os.path.normpath(os.path.join(os.path.realpath(folder), name))
+    if not entry.startswith(root + os.sep):
+        return None
+    return Path(entry)
 
 
 @require_http_methods(["POST"])
@@ -57,8 +79,11 @@ def api_git_discard(request, username, slug):
         discarded = []
         errors = []
         for path in paths:
-            full_path = project_path / path
-            file_exists = full_path.exists()
+            full_path = _entry_in_project(project_path, path)
+            if full_path is None:
+                errors.append({"path": path, "error": "Invalid path"})
+                continue
+            file_exists = full_path.exists() or full_path.is_symlink()
 
             # Try to restore from HEAD
             success, stdout, stderr = run_git_command(
@@ -72,7 +97,7 @@ def api_git_discard(request, username, slug):
                 if file_exists:
                     # Untracked file - need to remove it
                     try:
-                        if full_path.is_dir():
+                        if full_path.is_dir() and not full_path.is_symlink():
                             shutil.rmtree(full_path)
                         else:
                             full_path.unlink()
@@ -156,7 +181,7 @@ def api_git_commit(request, username, slug):
                 status=400,
             )
 
-        keys_in_changes.check_commit(project_path)
+        checked = keys_in_changes.check_commit(project_path)
 
         # Commit as the signed-in user (author AND committer), never as the
         # server: a host with no global identity otherwise fails the commit.
@@ -187,8 +212,9 @@ def api_git_commit(request, username, slug):
 
         # Push if requested
         if push:
+            options = keys_in_changes.checked_options(project_path, checked)
             push_success, push_out, push_err = run_git_command(
-                project_path, ["push", "origin", "HEAD"], timeout=60
+                project_path, ["push", *options, "origin", "HEAD"], timeout=60
             )
             if push_success:
                 result["pushed"] = True

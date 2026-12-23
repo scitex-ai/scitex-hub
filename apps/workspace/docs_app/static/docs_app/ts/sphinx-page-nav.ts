@@ -5,6 +5,7 @@
  * content replacement without needing to rebind.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { renderSphinxDiagrams } from "./sphinx-diagrams";
 
 import { syncDocsExportScope } from "./docs-export-scope";
@@ -112,7 +113,7 @@ function loadSphinxPage(
     .catch((err: Error) => {
       contentArea.innerHTML =
         '<div class="docs-error"><i class="fas fa-exclamation-triangle"></i> ' +
-        err.message +
+        escapeHtml(err.message) +
         "</div>";
       contentArea.style.opacity = "1";
     });

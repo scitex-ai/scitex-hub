@@ -15,10 +15,10 @@
     <link rel="stylesheet"
           href="{% static 'project_app/css/shared/file-tree/index.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
-    <!-- File view CSS modules -->
+    {# File view CSS modules #}
     <link rel="stylesheet"
           href="{% static 'project_app/css/repository/file-view/index.css' %}" />
-    <!-- Browse shared CSS needed for sidebar/tree -->
+    {# Browse shared CSS needed for sidebar/tree #}
     <link rel="stylesheet"
           href="{% static 'project_app/css/repository/browse/file-tree.css' %}" />
     <link rel="stylesheet"
@@ -29,9 +29,9 @@
           href="{% static 'project_app/css/repository/browse/icon-utilities.css' %}" />
     <link rel="stylesheet"
           href="{% static 'project_app/css/repository/browse/tabs.css' %}" />
-    <!-- Shell CSS: now loaded globally via scitex-ui Vite imports -->
-    <!-- Highlight.js for syntax highlighting - Multiple themes loaded -->
-    <!-- Dark Themes -->
+    {# Shell CSS: now loaded globally via scitex-ui Vite imports #}
+    {# Highlight.js for syntax highlighting - Multiple themes loaded #}
+    {# Dark Themes #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css"
           data-theme-name="tokyo-night-dark"
@@ -66,7 +66,7 @@
           data-theme-name="vs2015"
           class="hljs-theme"
           disabled />
-    <!-- Light Themes -->
+    {# Light Themes #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-light.min.css"
           data-theme-name="tokyo-night-light"
@@ -214,12 +214,13 @@
     <div class="container-fluid browse-container">
         {% include "project_app/repository/file_view_partials/file_view_breadcrumb.html" %}
         {% include "project_app/repository/file_view_partials/file_view_tabs.html" %}
-        <!-- Main Content Area with Sidebar -->
+        {# Main Content Area with Sidebar #}
         <div class="repo-layout" id="repo-layout">
             {% include 'project_app/repository/browse_partials/browse_sidebar.html' %}
-            <!-- File Content (RIGHT side) -->
+            {# File Content (RIGHT side) #}
             <div class="repo-main">
                 {% include "project_app/repository/file_view_partials/file_view_header.html" %}
+                {% include 'global_base_partials/file_findings.html' %}
                 <div class="file-container">
                     {% if render_type == 'markdown' %}
                         {% include "project_app/repository/file_view_partials/file_view_content_markdown.html" %}

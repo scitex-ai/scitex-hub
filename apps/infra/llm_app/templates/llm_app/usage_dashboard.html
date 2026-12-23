@@ -181,14 +181,14 @@
                         </p>
                     </div>
                 {% else %}
-                    <!-- Period Selector -->
+                    {# Period Selector #}
                     <div class="usage-period-selector">
                         <a href="?days=7"  class="usage-period-btn {% if days == 7 %}active{% endif %}">7d</a>
                         <a href="?days=30" class="usage-period-btn {% if days == 30 %}active{% endif %}">30d</a>
                         <a href="?days=90" class="usage-period-btn {% if days == 90 %}active{% endif %}">90d</a>
                     </div>
                     {% if stats %}
-                        <!-- Summary Cards -->
+                        {# Summary Cards #}
                         <div class="usage-cards">
                             <div class="usage-card">
                                 <div class="usage-card__label">Total Cost</div>
@@ -220,7 +220,7 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Charts (unified) -->
+                        {# Charts (unified) #}
                         <div class="usage-chart-section">
                             <div class="usage-chart-section__title">
                                 <i class="fas fa-chart-line"></i> Charts
@@ -237,7 +237,7 @@
                                      loading="lazy" />
                             </div>
                         </div>
-                        <!-- App Breakdown Table -->
+                        {# App Breakdown Table #}
                         {% if stats.by_app %}
                             <div class="usage-chart-section">
                                 <div class="usage-chart-section__title">
@@ -265,7 +265,7 @@
                                 </table>
                             </div>
                         {% endif %}
-                        <!-- Rate Limits (editable) -->
+                        {# Rate Limits (editable) #}
                         <div class="usage-chart-section">
                             <div class="usage-chart-section__title">
                                 <i class="fas fa-tachometer-alt"></i> Daily Limits

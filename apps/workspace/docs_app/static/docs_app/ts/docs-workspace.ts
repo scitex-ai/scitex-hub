@@ -5,6 +5,7 @@
  * Reads initial state from data-active-doc attribute on .docs-workspace.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { openPrintWindow } from "./docs-print";
 import { printAllDocs } from "./docs-batch-print";
 import { PRINT_CSS } from "./docs-export-style";
@@ -381,7 +382,7 @@ function downloadSelectedPdf(navItems: NodeListOf<HTMLAnchorElement>): void {
       return item?.querySelector("span")?.textContent ?? s;
     });
     const combined = pages
-      .map((html, i) => "<h1>" + labels[i] + "</h1>" + html)
+      .map((html, i) => "<h1>" + escapeHtml(labels[i]) + "</h1>" + html)
       .join('<hr class="docs-print-page-break" />');
     openPrintWindow(combined);
   });

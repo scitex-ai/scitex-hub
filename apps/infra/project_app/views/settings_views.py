@@ -10,6 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
@@ -26,6 +27,49 @@ def _collaborator_cap_message(project) -> str:
     except gate.Refused as exc:
         return exc.message
     return ""
+
+
+def _send_invitation_mail(request, invitation):
+    """Mail a collaborator invitation, in the language the owner is using."""
+    from apps.infra.project_app.services.email_service import EmailService
+
+    link = request.build_absolute_uri(f"/invitations/{invitation.token}/")
+    names = {"inviter": request.user.username, "project": invitation.project.name}
+    html_content = format_html(
+        """
+        <h2>{title}</h2>
+        <p>{lead}</p>
+        <p><strong>{role_label}</strong> {role} ({permission})</p>
+        <p><a href="{link}accept/" style="display: inline-block; padding: 12px 24px; background: #10b981; color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">{accept}</a></p>
+        <p><a href="{link}decline/" style="color: #6b7280;">{decline}</a></p>
+        <p style="color: #6b7280; font-size: 12px; margin-top: 24px;">{expiry}</p>
+        """,
+        title=_("You've been invited to collaborate!"),
+        lead=format_html(
+            _(
+                "<strong>{inviter}</strong> has invited you to collaborate on "
+                "the project <strong>{project}</strong>."
+            ),
+            **names,
+        ),
+        role_label=_("Role:"),
+        role=invitation.get_role_display(),
+        permission=invitation.get_permission_level_display(),
+        link=link,
+        accept=_("Accept Invitation"),
+        decline=_("Decline"),
+        expiry=_("This invitation expires in 7 days."),
+    )
+    return EmailService.send_email(
+        to_email=invitation.invited_user.email,
+        subject=_("%(inviter)s invited you to collaborate on %(project)s") % names,
+        html_content=html_content,
+        plain_content=_(
+            "%(inviter)s invited you to collaborate on %(project)s. "
+            "Visit %(link)s to accept."
+        )
+        % {**names, "link": f"{link}accept/"},
+    )
 
 
 def _rename(request, project, new_name):
@@ -71,9 +115,7 @@ def _update_environment(request, project) -> None:
     except agent_environment.ImageVersionRefused as exc:
         messages.error(request, str(exc))
         return
-    messages.success(
-        request, _("This project now runs on %(id)s.") % {"id": version}
-    )
+    messages.success(request, _("This project now runs on %(id)s.") % {"id": version})
 
 
 def _environment_context(project) -> dict:
@@ -109,7 +151,7 @@ def project_settings(request, username, slug):
 
     # Only project owner can access settings
     if project.owner != request.user:
-        messages.error(request, "You don't have permission to access settings.")
+        messages.error(request, _("You don't have permission to access settings."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -148,7 +190,7 @@ def project_settings(request, username, slug):
                 renamed = _rename(request, project, new_name)
                 if renamed is not None:
                     return renamed
-            messages.success(request, "General settings updated successfully")
+            messages.success(request, _("General settings updated successfully"))
 
         elif action == "update_visibility":
             # Update visibility
@@ -167,7 +209,9 @@ def project_settings(request, username, slug):
                 else:
                     messages.success(
                         request,
-                        f"Repository visibility updated to {new_visibility}",
+                        _("Repository visibility updated to public")
+                        if new_visibility == "public"
+                        else _("Repository visibility updated to private"),
                     )
 
         elif action == "update_environment":
@@ -175,8 +219,6 @@ def project_settings(request, username, slug):
 
         elif action == "add_collaborator":
             # Send invitation to collaborator
-            from apps.infra.project_app.services.email_service import EmailService
-
             collaborator_username = request.POST.get(
                 "collaborator_username", ""
             ).strip()
@@ -200,19 +242,21 @@ def project_settings(request, username, slug):
                     ).exists():
                         messages.warning(
                             request,
-                            f"{collaborator_username} is already a collaborator",
+                            _("%(username)s is already a collaborator")
+                            % {"username": collaborator_username},
                         )
                     elif collaborator == project.owner:
                         messages.warning(
                             request,
-                            "Repository owner is already a collaborator",
+                            _("Repository owner is already a collaborator"),
                         )
                     elif ProjectInvitation.objects.filter(
                         project=project, invited_user=collaborator, status="pending"
                     ).exists():
                         messages.warning(
                             request,
-                            f"Invitation already sent to {collaborator_username}",
+                            _("Invitation already sent to %(username)s")
+                            % {"username": collaborator_username},
                         )
                     elif _collaborator_cap_message(project):
                         messages.error(request, _collaborator_cap_message(project))
@@ -233,26 +277,8 @@ def project_settings(request, username, slug):
                             # Send email notification if user has email
                             if collaborator.email:
                                 try:
-                                    email_service = EmailService()
-                                    accept_url = request.build_absolute_uri(
-                                        f"/invitations/{invitation.token}/accept/"
-                                    )
-                                    decline_url = request.build_absolute_uri(
-                                        f"/invitations/{invitation.token}/decline/"
-                                    )
-
-                                    sent, detail = email_service.send_email(
-                                        to_email=collaborator.email,
-                                        subject=f"{request.user.username} invited you to collaborate on {project.name}",
-                                        html_content=f"""
-                                        <h2>You've been invited to collaborate!</h2>
-                                        <p><strong>{request.user.username}</strong> has invited you to collaborate on the project <strong>{project.name}</strong>.</p>
-                                        <p><strong>Role:</strong> {collaborator_role.title()} ({permission_level})</p>
-                                        <p><a href="{accept_url}" style="display: inline-block; padding: 12px 24px; background: #10b981; color: white; text-decoration: none; border-radius: 6px; font-weight: 600;">Accept Invitation</a></p>
-                                        <p><a href="{decline_url}" style="color: #6b7280;">Decline</a></p>
-                                        <p style="color: #6b7280; font-size: 12px; margin-top: 24px;">This invitation expires in 7 days.</p>
-                                        """,
-                                        plain_content=f"{request.user.username} invited you to collaborate on {project.name}. Visit {accept_url} to accept.",
+                                    sent, detail = _send_invitation_mail(
+                                        request, invitation
                                     )
                                     if not sent:
                                         raise RuntimeError(detail)
@@ -261,7 +287,13 @@ def project_settings(request, username, slug):
                                     )
                                     messages.success(
                                         request,
-                                        f"✓ Invitation sent to {collaborator_username}! They'll receive an email at {collaborator.email}",
+                                        _(
+                                            "✓ Invitation sent to %(username)s! They'll receive an email at %(email)s"
+                                        )
+                                        % {
+                                            "username": collaborator_username,
+                                            "email": collaborator.email,
+                                        },
                                     )
                                 except Exception as e:
                                     logger.error(
@@ -270,7 +302,10 @@ def project_settings(request, username, slug):
                                     )
                                     messages.warning(
                                         request,
-                                        f"Invitation created for {collaborator_username}, but email failed. They can check /invitations/",
+                                        _(
+                                            "Invitation created for %(username)s, but email failed. They can check /invitations/"
+                                        )
+                                        % {"username": collaborator_username},
                                     )
                             else:
                                 # No email - just notify
@@ -279,24 +314,38 @@ def project_settings(request, username, slug):
                                 )
                                 messages.success(
                                     request,
-                                    f"✓ Invitation created for {collaborator_username} (they have no email set - they can check /invitations/)",
+                                    _(
+                                        "✓ Invitation created for %(username)s (they have no email set - they can check /invitations/)"
+                                    )
+                                    % {"username": collaborator_username},
                                 )
                         except Exception as e:
                             logger.error(
                                 f"Failed to create invitation: {e}", exc_info=True
                             )
-                            messages.error(request, f"Failed to create invitation: {e}")
+                            messages.error(
+                                request,
+                                _("Failed to create invitation: %(error)s")
+                                % {"error": e},
+                            )
 
                 except User.DoesNotExist:
-                    messages.error(request, f'User "{collaborator_username}" not found')
+                    messages.error(
+                        request,
+                        _('User "%(username)s" not found')
+                        % {"username": collaborator_username},
+                    )
             else:
-                messages.error(request, "Please enter a username")
+                messages.error(request, _("Please enter a username"))
 
         elif action == "delete_repository":
             # Delete repository
             project_name = project.name
             project.delete()
-            messages.success(request, f'Repository "{project_name}" has been deleted')
+            messages.success(
+                request,
+                _('Repository "%(name)s" has been deleted') % {"name": project_name},
+            )
             return redirect(f"/{request.user.username}/")
 
         return redirect("project_app:settings", username=username, slug=slug)

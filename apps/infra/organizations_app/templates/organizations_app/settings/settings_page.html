@@ -14,7 +14,7 @@ Loaded via /<org-slug>/settings/ or /<org-slug>/settings/<section>/
     <link rel="stylesheet" href="{% static 'spend_app/css/credits.css' %}" />
 {% endblock %}
 {% block content %}
-    <!-- Org Mode Switcher — reuses hub-mode classes for visual consistency -->
+    {# Org Mode Switcher — reuses hub-mode classes for visual consistency #}
     <div class="org-profile-page">
         <div class="hub-mode-switcher" id="hub-mode-switcher">
             <a href="/{{ organization.slug }}/" class="hub-mode">
@@ -30,11 +30,11 @@ Loaded via /<org-slug>/settings/ or /<org-slug>/settings/<section>/
     </div>
     <div class="settings-page" id="org-settings">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'organizations_app/settings/settings_nav.html' %}
             </aside>
-            <!-- Right Content -->
+            {# Right Content #}
             <main class="settings-content" id="org-settings-content">
                 <div id="org-settings-message"></div>
                 <div id="org-settings-section-content">

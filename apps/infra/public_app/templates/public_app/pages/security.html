@@ -1,12 +1,12 @@
 {% extends "global_base.html" %}
 {% load static %}
 
-{% load i18n %}
+{% load i18n landing_i18n %}
 {% block title %}{% trans "Security &amp; Trust | SciTeX" %}{% endblock %}
 {% block meta_description %}
     How SciTeX protects your research: strict tenant isolation, project path
     containment, injection hardening, SSRF protection, sandboxed per-user
-    compute, and automated security tests that run on every commit.
+    compute, and automated security tests that run before a change is merged.
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'public_app/css/security.css' %}" />
@@ -14,63 +14,56 @@
 {% block content %}
     <div class="sec-page">
 
-        <!-- ============================================================ -->
-        <!-- Hero + live metric                                           -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Hero + live metric #}
+        {# ============================================================ #}
         <section class="sec-hero">
             <span class="sec-eyebrow">{% trans "Security & Trust" %}</span>
             <h1 class="sec-hero-title">{% trans "Security you can" %} <span class="sec-accent-text">{% trans "verify" %}</span>.</h1>
             <p class="sec-hero-copy">
-                {% trans "SciTeX is built so your projects, files, and compute stay yours. Below are the protections we actively implement in code — each one backed by automated tests that run on every commit." %}
+                {% trans "SciTeX is built so your projects, files, and compute stay yours. Below are the protections we actively implement in code — backed by automated tests that run before a change is merged." %}
             </p>
             <div class="sec-metric" role="status" aria-live="polite">
-                <span class="sec-metric-num">{{ security.test_count }}</span>
+                <span class="sec-metric-num">{{ security.test_count }}+</span>
                 <span class="sec-metric-label">
                     {% trans "automated security regression tests" %}
-                    <span class="sec-metric-stamp">
-                        {% trans "· last verified" %}
-                        <time datetime="{{ security.generated_at }}">{{ security.generated_at }}</time>
-                        {% blocktrans with commit=security.commit %}(commit {{ commit }}){% endblocktrans %}
-                    </span>
                 </span>
             </div>
         </section>
 
-        <!-- Trust strip -->
+        {# Trust strip #}
         <div class="sec-trust">
             <span class="sec-trust-item">{% trans "Tenant Isolation" %}</span>
             <span class="sec-trust-item">{% trans "Sandboxed Compute" %}</span>
             <span class="sec-trust-item">{% trans "Least Privilege" %}</span>
-            <span class="sec-trust-item">{% trans "Tested Every Commit" %}</span>
+            <span class="sec-trust-item">{% trans "Tested Before Every Merge" %}</span>
         </div>
 
-        <!-- ============================================================ -->
-        <!-- Protections we implement                                     -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Protections we implement #}
+        {# ============================================================ #}
         <section class="sec-section">
             <p class="sec-kicker">{% trans "What we do" %}</p>
             <h2>{% trans "Protections we implement" %}</h2>
             <p class="sec-section-desc">
-                {% trans "Every item below reflects code that ships today, guarded by the" %}
-                {{ security.test_count }} {% trans "automated security tests above across" %}
-                {{ security.test_files }} {% trans "focused suites." %}
+                {% trans "Every item below is in the code of this site." %}
             </p>
             <div class="sec-measures">
                 {% for cat in security.categories %}
                     <article class="sec-measure">
                         <span class="sec-measure-check" aria-hidden="true">&#10003;</span>
                         <div>
-                            <h3 class="sec-measure-name">{{ cat.name }}</h3>
-                            <p class="sec-measure-desc">{{ cat.description }}</p>
+                            <h3 class="sec-measure-name">{{ cat.name|translate_dynamic }}</h3>
+                            <p class="sec-measure-desc">{{ cat.description|translate_dynamic }}</p>
                         </div>
                     </article>
                 {% endfor %}
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- Closing note                                                 -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Closing note #}
+        {# ============================================================ #}
         <section class="sec-section sec-note-section">
             <p class="sec-note">
                 {% trans "This page describes protections we actively maintain in code and keep under automated testing. Questions about our security practices?" %}

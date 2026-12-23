@@ -37,7 +37,7 @@ async function checkZoteroStatus(): Promise<void> {
       );
       if (sel && cd.collections) {
         sel.innerHTML = cd.collections
-          .map((c: string) => `<option value="${c}">${c}</option>`)
+          .map((c: string) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
           .join("");
       }
     } else {
@@ -119,7 +119,7 @@ async function scholarZoteroImport(): Promise<void> {
     if (data.error) {
       result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error)}</span>`;
     } else {
-      result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Imported ${data.imported} / ${data.total} papers</span>`;
+      result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Imported ${escapeHtml(data.imported)} / ${escapeHtml(data.total)} papers</span>`;
     }
   } catch (err) {
     result.hidden = false;
@@ -179,7 +179,7 @@ async function scholarZoteroExport(): Promise<void> {
       if (data.error) {
         result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error)}</span>`;
       } else {
-        result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Exported ${data.exported} papers</span>`;
+        result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Exported ${escapeHtml(data.exported)} papers</span>`;
       }
     }
   } catch (err) {
@@ -230,7 +230,7 @@ async function scholarCPImport(): Promise<void> {
       result.innerHTML = `<span class="mig-status--danger"><i class="fas fa-times-circle"></i> ${escapeHtml(data.error)}</span>`;
     } else {
       const stats = data.stats || {};
-      result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Imported ${data.imported || 0} papers (${stats.node_count || 0} in graph)</span>`;
+      result.innerHTML = `<span class="mig-status--success"><i class="fas fa-check-circle"></i> Imported ${escapeHtml(data.imported || 0)} papers (${escapeHtml(stats.node_count || 0)} in graph)</span>`;
     }
   } catch (err) {
     result.hidden = false;
