@@ -158,6 +158,24 @@ class HubFilesTest(TestCase):
             ("data~sub~x.txt", "data/sub/x.txt", 1),
         ]
 
+    def test_listing_one_file_gives_that_file(self):
+        # Arrange
+        path = "data/raw.csv"
+        # Act
+        response = self._get("", prefix=path)
+        # Assert
+        assert [(r["id"], r["path"]) for r in response.json()["data"]] == [
+            ("data~raw.csv", path)
+        ]
+
+    def test_listing_what_does_not_exist_is_not_found(self):
+        # Arrange
+        path = "data/no-such.csv"
+        # Act
+        response = self._get("", prefix=path)
+        # Assert
+        assert response.status_code == 404
+
     def test_get_returns_metadata_and_a_working_download_url(self):
         # Arrange
         file_id = "data~raw.csv"

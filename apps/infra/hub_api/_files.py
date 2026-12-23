@@ -66,7 +66,7 @@ _OPERATIONS = (
         f"{_H}:list_files",
         summary="Entries of a project directory, sorted by path",
         params=(
-            ApiField("prefix", "string", False, "Directory to list; default the root"),
+            ApiField("prefix", "string", False, "Directory to list, or one file; default the root"),
             ApiField("recursive", "boolean", False, "Include subdirectories' entries"),
         ),
         project_scoped=True,
@@ -302,13 +302,18 @@ def _entries(call, directory: Path, recursive: bool):
 
 def list_files(call) -> ApiPage:
     prefix = call.params.get("prefix")
-    directory = resolve(call, prefix, param="prefix") if prefix else _root(call)
-    if not directory.is_dir():
+    place = resolve(call, prefix, param="prefix") if prefix else _root(call)
+    if place.is_dir():
+        paths = sorted(
+            _entries(call, place, bool(call.params.get("recursive"))),
+            key=lambda p: p.relative_to(_root(call)).as_posix(),
+        )
+    elif place.is_file():
+        # As ``ls`` does. A 404 made the AI say that a file in the tree does not
+        # exist, when it looked for the file to delete (dev, 2026-12-23).
+        paths = [place]
+    else:
         raise not_found()
-    paths = sorted(
-        _entries(call, directory, bool(call.params.get("recursive"))),
-        key=lambda p: p.relative_to(_root(call)).as_posix(),
-    )
     page = paths[call.offset : call.offset + call.limit]
     rows = []
     for path in page:

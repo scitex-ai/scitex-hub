@@ -13842,3 +13842,111 @@ msgstr "中に「%(name)s」の資料があります"
 #, python-format
 msgid "receives materials graded up to %(name)s"
 msgstr "「%(name)s」までの資料を受け取れます"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Run"
+msgstr "実行"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Cut"
+msgstr "切り取り"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Paste"
+msgstr "貼り付け"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Create Symlink"
+msgstr "リンクを作る"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Extract Bundle"
+msgstr "まとめを展開"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "New File"
+msgstr "新しいファイル"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "New Folder"
+msgstr "新しいフォルダー"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Filter"
+msgstr "絞り込み"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Grade"
+msgstr "等級"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Stage"
+msgstr "ステージに追加"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Unstage"
+msgstr "ステージから外す"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Discard"
+msgstr "変更を取り消す"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "History"
+msgstr "履歴"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Diff"
+msgstr "差分"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Stage All"
+msgstr "すべてステージに追加"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Unstage All"
+msgstr "すべてステージから外す"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Commit"
+msgstr "コミット"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Commit & Push"
+msgstr "コミットしてプッシュ"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Push"
+msgstr "プッシュ"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Pull"
+msgstr "プル"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "done"
+msgstr "完了"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "failed"
+msgstr "失敗"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "timed out"
+msgstr "時間切れ"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "not run (limit)"
+msgstr "未実行（上限）"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "waiting for your confirmation"
+msgstr "確認待ち"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "skipped"
+msgstr "省略"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "running"
+msgstr "実行中"
