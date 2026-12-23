@@ -25,6 +25,8 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext
 
+from apps.infra.project_app.services.failed_answer import told
+
 from ...models import Project
 from ...services.file_findings import KEPT_MESSAGE, finding_in
 from ...services.filesystem.permissions import is_project_member
@@ -174,7 +176,8 @@ def _handle_view_mode(
             )
 
     except Exception as e:
-        messages.error(request, gettext("Error reading file: %(error)s") % {"error": e})
+        logger.exception("_handle_view_mode failed")
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     breadcrumbs = build_breadcrumbs(project, username, slug, file_path)

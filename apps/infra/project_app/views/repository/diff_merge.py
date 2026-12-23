@@ -25,6 +25,15 @@ from django.http import JsonResponse, HttpResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import (
+    FILE_NOT_FOUND,
+    NOT_A_FILE,
+    NOT_A_TEXT_FILE,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    PROJECT_FOLDER_NOT_FOUND,
+    told,
+)
 from apps.infra.project_app.models import Project
 
 logger = logging.getLogger(__name__)
@@ -96,7 +105,7 @@ def api_compute_diff(request, username, slug):
     )
 
     if not has_access:
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         content_left = request.POST.get("content_left", "")
@@ -130,7 +139,7 @@ def api_compute_diff(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error computing diff: {e}")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @require_http_methods(["POST"])
@@ -156,7 +165,7 @@ def api_merge_contents(request, username, slug):
     )
 
     if not has_access:
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         content_left = request.POST.get("content_left", "")
@@ -181,7 +190,7 @@ def api_merge_contents(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error merging contents: {e}")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @require_http_methods(["POST"])
@@ -205,7 +214,7 @@ def api_load_file_from_repo(request, username, slug):
     )
 
     if not has_access:
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         file_path = request.POST.get("file_path", "")
@@ -219,7 +228,7 @@ def api_load_file_from_repo(request, username, slug):
         project_path = manager.get_project_root_path(project)
 
         if not project_path or not project_path.exists():
-            return JsonResponse({"error": "Project directory not found"}, status=404)
+            return JsonResponse({"error": PROJECT_FOLDER_NOT_FOUND}, status=404)
 
         full_path = project_path / file_path
 
@@ -231,24 +240,23 @@ def api_load_file_from_repo(request, username, slug):
             full_path = full_path.resolve()
             project_path = project_path.resolve()
             if not validate_path_in_project(project_path, full_path):
-                return JsonResponse(
-                    {"error": "Access denied: path outside project"}, status=403
-                )
+                return JsonResponse({"error": PATH_NOT_ALLOWED}, status=403)
         except (OSError, RuntimeError) as e:
-            return JsonResponse({"error": f"Invalid path: {e}"}, status=400)
+            logger.exception("api_load_file_from_repo failed")
+            return JsonResponse({"error": told(e)}, status=400)
 
         if not full_path.exists():
-            return JsonResponse({"error": "File not found"}, status=404)
+            return JsonResponse({"error": FILE_NOT_FOUND}, status=404)
 
         if not full_path.is_file():
-            return JsonResponse({"error": "Not a file"}, status=400)
+            return JsonResponse({"error": NOT_A_FILE}, status=400)
 
         # Read file content
         try:
             content = full_path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             return JsonResponse(
-                {"error": "File is not a text file (binary content detected)"},
+                {"error": NOT_A_TEXT_FILE},
                 status=400,
             )
 
@@ -264,7 +272,7 @@ def api_load_file_from_repo(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error loading file from repo: {e}")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 def _compute_unified_diff(

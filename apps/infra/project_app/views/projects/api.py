@@ -22,6 +22,12 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    UNREADABLE_REQUEST,
+    told,
+)
+
 from ...models import Project
 from ...services.project_utils import set_current_project
 
@@ -79,7 +85,8 @@ def api_project_create(request):
         )
 
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)})
+        logger.exception("api_project_create failed")
+        return JsonResponse({"success": False, "error": told(e)})
 
 
 @login_required
@@ -98,7 +105,8 @@ def api_project_detail(request, pk):
         }
         return JsonResponse({"success": True, "project": data})
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)})
+        logger.exception("api_project_detail failed")
+        return JsonResponse({"success": False, "error": told(e)})
 
 
 @login_required
@@ -116,7 +124,7 @@ def api_switch_active_project(request):
         project_id = data.get("project_id")
 
         if not project_id:
-            return JsonResponse({"success": False, "error": "Project ID is required"})
+            return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST})
 
         # Get the project and verify ownership
         project = get_object_or_404(Project, pk=project_id, owner=request.user)
@@ -149,10 +157,10 @@ def api_switch_active_project(request):
         )
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
         logger.error(f"Error switching active project: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # ============================================================================
@@ -285,7 +293,7 @@ def api_project_create_jwt(request):
 
     except Exception as exc:
         logger.error(f"api_project_create_jwt error for user {request.user}: {exc}")
-        return Response({"success": False, "error": str(exc)}, status=500)
+        return Response({"success": False, "error": told(exc)}, status=500)
 
 
 @api_view(["GET"])

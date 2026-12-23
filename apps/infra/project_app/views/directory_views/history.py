@@ -24,6 +24,7 @@ from django.core.paginator import Paginator
 from django.contrib.auth.models import User
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from ...models import Project
 from ...services.file_findings import KEPT_MESSAGE, kept_from
 from ...services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
@@ -188,9 +189,7 @@ def file_history_view(request, username, slug, branch, file_path):
         messages.error(request, _("Timeout while fetching file history."))
     except Exception as e:
         logger.error(f"Error getting file history for {file_path}: {e}")
-        messages.error(
-            request, _("Error fetching file history: %(error)s") % {"error": str(e)}
-        )
+        messages.error(request, told(e))
 
     # Pagination
     paginator = Paginator(commits, 30)
@@ -406,9 +405,7 @@ def commit_detail(request, username, slug, commit_hash):
         return redirect("project_app:detail", username=username, slug=slug)
     except Exception as e:
         logger.error(f"Error fetching commit details: {e}")
-        messages.error(
-            request, _("Error fetching commit details: %(error)s") % {"error": e}
-        )
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     context = {
