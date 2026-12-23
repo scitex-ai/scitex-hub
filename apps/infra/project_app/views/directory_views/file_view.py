@@ -23,6 +23,7 @@ import logging
 from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 
 from ...models import Project
 from ...services.file_findings import KEPT_MESSAGE, finding_in
@@ -90,7 +91,7 @@ def project_file_view(request, username, slug, file_path):
     if result is None:
         if mode in ("raw", "download"):
             raise Http404
-        messages.error(request, "File not found or invalid path.")
+        messages.error(request, gettext("File not found or invalid path."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     _, _, project_path, full_file_path = result
@@ -173,7 +174,7 @@ def _handle_view_mode(
             )
 
     except Exception as e:
-        messages.error(request, f"Error reading file: {e}")
+        messages.error(request, gettext("Error reading file: %(error)s") % {"error": e})
         return redirect("project_app:detail", username=username, slug=slug)
 
     breadcrumbs = build_breadcrumbs(project, username, slug, file_path)
@@ -255,7 +256,10 @@ def _has_project_directory(project) -> bool:
         get_project_filesystem_manager,
     )
 
-    return get_project_filesystem_manager(project.owner).get_project_root_path(project) is not None
+    return (
+        get_project_filesystem_manager(project.owner).get_project_root_path(project)
+        is not None
+    )
 
 
 # EOF

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_noop, ngettext
 
 from .create_helpers import report_creation_failure
 
@@ -46,8 +46,10 @@ def _publish(request, project_dir, message, label):
         logger.error("Publishing the %s scaffold failed: %s", label, detail)
         messages.error(
             request,
-            f'The "{label}" files were created but could not be saved to the '
-            "project's repository.",
+            gettext(
+                'The "%(label)s" files were created but could not be saved to the project\'s repository.'
+            )
+            % {"label": label},
         )
     return published
 
@@ -84,13 +86,15 @@ def handle_gitea_creation(request, project):
         if success:
             messages.success(
                 request,
-                f'Project "{project.name}" created successfully!',
+                gettext('Project "%(name)s" created successfully!')
+                % {"name": project.name},
             )
             return True
         else:
             messages.error(
                 request,
-                f"Gitea repository created but clone failed: {result}",
+                gettext("Gitea repository created but clone failed: %(error)s")
+                % {"error": result},
             )
             logger.error(f"Clone failed for {project.slug}: {result}")
             return False
@@ -100,10 +104,15 @@ def handle_gitea_creation(request, project):
         if "already exists" in error_msg.lower() or "409" in error_msg:
             messages.error(
                 request,
-                f'Repository "{project.name}" already exists in Gitea. Please choose a different name.',
+                gettext(
+                    'Repository "%(name)s" already exists in Gitea. Please choose a different name.'
+                )
+                % {"name": project.name},
             )
         else:
-            report_creation_failure(request, "The repository could not be created.", e)
+            report_creation_failure(
+                request, gettext_noop("The repository could not be created."), e
+            )
         return False
 
 
@@ -120,15 +129,19 @@ def handle_github_import(request, project, manager, git_url):
         if success:
             messages.success(
                 request,
-                f'Project "{project.name}" imported from Git repository successfully',
+                gettext('Project "%(name)s" imported from Git repository successfully')
+                % {"name": project.name},
             )
             return True
         else:
-            messages.error(request, f"Failed to clone repository: {error_msg}")
+            messages.error(
+                request,
+                gettext("Failed to clone repository: %(error)s") % {"error": error_msg},
+            )
             return False
 
     except Exception as e:
-        report_creation_failure(request, "Importing from Git failed.", e)
+        report_creation_failure(request, gettext_noop("Importing from Git failed."), e)
         return False
 
 
@@ -152,7 +165,8 @@ def handle_template_creation(
     if not success:
         messages.error(
             request,
-            f'Could not create the project from the "{label}" template.',
+            gettext('Could not create the project from the "%(label)s" template.')
+            % {"label": label},
         )
         return False
 
@@ -182,7 +196,8 @@ def handle_template_creation(
 
     messages.success(
         request,
-        f'Project "{project.name}" created with the {label} template',
+        gettext('Project "%(name)s" created with the %(label)s template')
+        % {"name": project.name, "label": label},
     )
     return True
 
@@ -212,7 +227,9 @@ def _starter_run_then_publish(request, project, root, project_dir):
 def handle_git_clone(request, project, manager, git_url):
     """Handle Git repository cloning."""
     if not git_url:
-        messages.error(request, gettext("Repository URL is required for cloning from Git"))
+        messages.error(
+            request, gettext("Repository URL is required for cloning from Git")
+        )
         return False
 
     # Create empty directory first
@@ -226,10 +243,15 @@ def handle_git_clone(request, project, manager, git_url):
     if success:
         messages.success(
             request,
-            f'Project "{project.name}" created and cloned from Git repository',
+            gettext('Project "%(name)s" created and cloned from Git repository')
+            % {"name": project.name},
         )
     else:
-        messages.error(request, f"Project created but cloning failed: {error_msg}")
+        messages.error(
+            request,
+            gettext("Project created but cloning failed: %(error)s")
+            % {"error": error_msg},
+        )
     return True
 
 
@@ -237,7 +259,10 @@ def handle_empty_creation(request, project, manager):
     """Handle empty project creation."""
     success, path = manager.create_project_directory(project, use_template=False)
     if success:
-        messages.success(request, f'Project "{project.name}" created successfully')
+        messages.success(
+            request,
+            gettext('Project "%(name)s" created successfully') % {"name": project.name},
+        )
         return True
     else:
         messages.error(request, gettext("Failed to create project directory"))
@@ -291,7 +316,9 @@ def handle_app_template_creation(request, project, manager):
         )
         logger.info("Scaffolded %d files for app %s", len(created), app_name)
     except Exception as e:
-        report_creation_failure(request, "Could not create the app scaffold.", e)
+        report_creation_failure(
+            request, gettext_noop("Could not create the app scaffold."), e
+        )
         return False
 
     if not _publish(request, project_dir, "Initialize SciTeX app scaffold", "app"):
@@ -311,7 +338,12 @@ def handle_app_template_creation(request, project, manager):
 
     messages.success(
         request,
-        f'App project "{project.name}" created with {len(created)} boilerplate files',
+        ngettext(
+            'App project "%(name)s" created with %(count)d boilerplate file',
+            'App project "%(name)s" created with %(count)d boilerplate files',
+            len(created),
+        )
+        % {"name": project.name, "count": len(created)},
     )
     return True
 

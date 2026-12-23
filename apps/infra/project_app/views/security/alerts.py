@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
@@ -103,7 +104,7 @@ def dismiss_alert(request, username, slug, alert_id):
     reason = request.POST.get("reason", "")
     alert.dismiss(user=request.user, reason=reason)
 
-    messages.success(request, "Alert dismissed successfully")
+    messages.success(request, _("Alert dismissed successfully"))
 
     return JsonResponse(
         {
@@ -133,7 +134,7 @@ def reopen_alert(request, username, slug, alert_id):
     alert.dismissed_reason = ""
     alert.save()
 
-    messages.success(request, "Alert reopened successfully")
+    messages.success(request, _("Alert reopened successfully"))
 
     return JsonResponse(
         {
@@ -169,7 +170,7 @@ def create_fix_pr(request, username, slug, alert_id):
         # 3. Commit changes
         # 4. Create PR via Gitea API
 
-        messages.info(request, "Automatic fix PR creation is not yet implemented")
+        messages.info(request, _("Automatic fix PR creation is not yet implemented"))
 
         return JsonResponse(
             {
