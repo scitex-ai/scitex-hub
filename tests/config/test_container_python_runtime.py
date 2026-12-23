@@ -148,3 +148,26 @@ def test_full_suite_status_store_uses_the_same_disposable_database_as_django(
     )
     # Assert
     assert env["SCITEX_STORE_DSN"] == expected
+
+
+def _full_run_job():
+    matrix = WORKFLOW.with_name("pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml")
+    return yaml.safe_load(matrix.read_text())["jobs"]["test"]
+
+
+def test_versions_run_one_after_the_other_after_a_merge_into_develop():
+    # Arrange
+    strategy = _full_run_job()["strategy"]
+    # Act
+    limit = strategy["max-parallel"]
+    # Assert
+    assert "github.ref == 'refs/heads/develop') && 1 || 3" in limit
+
+
+def test_temporary_files_of_the_tests_stay_in_memory():
+    # Arrange
+    container = _full_run_job()["container"]
+    # Act
+    options = container["options"]
+    # Assert
+    assert "--tmpfs /tmp:rw,exec," in options
