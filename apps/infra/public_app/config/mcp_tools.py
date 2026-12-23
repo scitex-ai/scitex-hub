@@ -28,7 +28,7 @@ _MODULE_META: dict[str, tuple[str, str]] = {
     "social": ("Social", "fa-share-alt"),
     "stats": ("Statistics", "fa-calculator"),
     "template": ("Templates", "fa-file-code"),
-    "ui": ("UI / Notifications", "fa-bell"),
+    "ui": ("Interface Components", "fa-puzzle-piece"),
     "usage": ("Usage", "fa-tachometer-alt"),
     "writer": ("Writer / LaTeX", "fa-file-alt"),
 }

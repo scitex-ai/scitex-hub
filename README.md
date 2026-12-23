@@ -26,7 +26,7 @@
 </p>
 <!-- scitex-badges:end -->
 
-> **Alpha.** Core features work and are under active development. Data formats
+> **Beta.** Core features work and are under active development. Data formats
 > and APIs may change between releases; keep separate backups of important work.
 
 ---

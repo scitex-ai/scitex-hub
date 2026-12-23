@@ -222,7 +222,8 @@ def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
     the engine around a template-shipped manuscript (additive only). The
     template version follows ``SCITEX_WRITER_TEMPLATE_BRANCH`` /
     ``SCITEX_WRITER_TEMPLATE_TAG`` like ``WriterService``. Ready means the
-    manuscript directory the Writer opens exists afterwards.
+    manuscript the Writer opens and compiles (``base.tex``) exists afterwards;
+    the directory alone does not compile.
     """
     from apps.infra.project_app.services.writer_workspace_layout import (
         ensure_writer_workspace_at,
@@ -240,7 +241,8 @@ def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
     except Exception:
         logger.exception("Writer workspace initialization failed")
         return None
-    if not get_manuscript_path(project_root).is_dir():
+    if not (get_manuscript_path(project_root) / "base.tex").is_file():
+        logger.error("Writer workspace %s has no 01_manuscript/base.tex", workspace)
         return None
     return workspace
 
