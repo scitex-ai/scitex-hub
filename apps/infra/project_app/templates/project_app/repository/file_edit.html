@@ -1,10 +1,11 @@
 {% extends "global_base.html" %}
+{% load i18n %}
 {# body.browse-page: container-header.css page scrolling (no body:has()) #}
 {% block body_class %}browse-page{% endblock %}
 
 {% load static vite %}
 
-{% block title %}Edit {{ file_name }} - {{ project.name }}{% endblock %}
+{% block title %}{% blocktrans with name=file_name %}Edit {{ name }}{% endblocktrans %} - {{ project.name }}{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
@@ -37,7 +38,7 @@
             <form method="POST">
                 {% csrf_token %}
                 <div class="editor-header">
-                    <span>Edit {{ file_name }}</span>
+                    <span>{% blocktrans with name=file_name %}Edit {{ name }}{% endblocktrans %}</span>
                     {% if file_name|slice:"-3:" == ".md" %}
                         <div class="btn-group btn-group-sm" role="group">
                             <button type="button"
@@ -50,7 +51,7 @@
                                             height: 16px;
                                             vertical-align: text-bottom;
                                             margin-right: 4px" />
-                                Edit
+                                {% trans "Edit" %}
                             </button>
                             <button type="button"
                                     class="btn btn-outline-secondary"
@@ -62,7 +63,7 @@
                                             height: 16px;
                                             vertical-align: text-bottom;
                                             margin-right: 4px" />
-                                Preview
+                                {% trans "Preview" %}
                             </button>
                         </div>
                     {% endif %}
@@ -78,7 +79,7 @@
                 </div>
                 <div class="editor-footer">
                     <a href="/{{ project.owner.username }}/{{ project.slug }}/blob/{{ file_path }}"
-                       class="btn btn-secondary">Cancel</a>
+                       class="btn btn-secondary">{% trans "Cancel" %}</a>
                     <button type="submit" class="btn btn-success">
                         <svg xmlns="http://www.w3.org/2000/svg"
                              viewBox="0 0 16 16"
@@ -88,7 +89,7 @@
                                     margin-right: 4px">
                             <path fill="currentColor" d="M2 1.75C2 .784 2.784 0 3.75 0h5.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 12.25 16h-8.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 8 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011ZM5.75 7.5a.75.75 0 0 0 0 1.5h4a.75.75 0 0 0 0-1.5h-4Z" />
                         </svg>
-                        Save changes
+                        {% trans "Save changes" %}
                     </button>
                 </div>
             </form>

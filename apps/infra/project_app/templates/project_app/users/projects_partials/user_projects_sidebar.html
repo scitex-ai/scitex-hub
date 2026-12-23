@@ -1,3 +1,4 @@
+{% load i18n %}
 <!-- Profile Sidebar Component -->
 <aside class="profile-sidebar">
     {% if user.is_authenticated and user == profile_user %}
@@ -6,14 +7,14 @@
            style="cursor: pointer;
                   text-decoration: none;
                   color: inherit"
-           title="Edit your profile">
+           title="{% trans 'Edit your profile' %}">
         {% else %}
             <a href="/{{ profile_user.username }}/"
                class="profile-avatar"
                style="cursor: pointer;
                       text-decoration: none;
                       color: inherit"
-               title="Go to {{ profile_user.username }}'s repositories">
+               title="{% blocktrans with name=profile_user.username %}Go to {{ name }}'s repositories{% endblocktrans %}">
             {% endif %}
             {% if profile_user.profile.avatar %}
                 <img src="{{ profile_user.profile.avatar.url }}"
@@ -32,10 +33,10 @@
                     onclick="toggleFollow()">
                 {% if is_following %}
                     <i class="fas fa-user-check"></i>
-                    Following
+                    {% trans "Following" %}
                 {% else %}
                     <i class="fas fa-user-plus"></i>
-                    Follow
+                    {% trans "Follow" %}
                 {% endif %}
             </button>
         {% endif %}
@@ -61,22 +62,22 @@
             {% endif %}
             <div class="profile-meta-item">
                 <i class="fas fa-calendar-alt"></i>
-                <span>Joined {{ profile_user.date_joined|date:"M Y" }}</span>
+                <span>{% trans "M Y" context "date format" as joined_format %}{% blocktrans with date=profile_user.date_joined|date:joined_format %}Joined {{ date }}{% endblocktrans %}</span>
             </div>
         </div>
         <div class="profile-stats" style="color: var(--text-secondary);">
             <div class="profile-stat">
-                <strong>{{ followers_count }}</strong> <a href="#" style="color: var(--text-secondary); text-decoration: none;">followers</a>
+                <strong>{{ followers_count }}</strong> <a href="#" style="color: var(--text-secondary); text-decoration: none;">{% trans "followers" %}</a>
             </div>
             <div class="profile-stat">
-                <strong>{{ following_count }}</strong> <a href="#" style="color: var(--text-secondary); text-decoration: none;">following</a>
+                <strong>{{ following_count }}</strong> <a href="#" style="color: var(--text-secondary); text-decoration: none;">{% trans "following" %}</a>
             </div>
         </div>
         <div class="profile-stats"
              style="margin-top: 8px;
                     color: var(--text-secondary)">
             <div class="profile-stat">
-                <strong>{{ projects.paginator.count }}</strong> repositories
+                <strong>{{ projects.paginator.count }}</strong> {% trans "repositories" %}
             </div>
         </div>
     </aside>

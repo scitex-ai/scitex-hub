@@ -1,13 +1,14 @@
+{% load i18n %}
 <!-- File Browser - GitHub Style with Git Status -->
 {% if directories or files %}
     <div class="file-browser" data-username="{{ project.owner.username }}" data-slug="{{ project.slug }}">
         <table class="file-browser-table">
             <thead>
                 <tr>
-                    <th class="file-browser-header file-browser-status-col" style="width: 24px; padding: 8px 4px;" title="Git Status"></th>
-                    <th class="file-browser-header file-browser-name-col">Name</th>
-                    <th class="file-browser-header file-browser-message-col">Last commit message</th>
-                    <th class="file-browser-header file-browser-time-col">Last commit date</th>
+                    <th class="file-browser-header file-browser-status-col" style="width: 24px; padding: 8px 4px;" title="{% trans 'Git Status' %}"></th>
+                    <th class="file-browser-header file-browser-name-col">{% trans "Name" context "file" %}</th>
+                    <th class="file-browser-header file-browser-message-col">{% trans "Last commit message" %}</th>
+                    <th class="file-browser-header file-browser-time-col">{% trans "Last commit date" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -50,7 +51,7 @@
                                        data-hash="{{ dir.hash }}">{{ dir.hash|slice:":7" }}</a>
                                 {% endif %}
                             {% else %}
-                                <span class="file-browser-no-commit">No commit message</span>
+                                <span class="file-browser-no-commit">{% trans "No commit message" %}</span>
                             {% endif %}
                         </td>
                         <td class="file-browser-cell file-browser-time-cell">
@@ -97,7 +98,7 @@
                                        data-hash="{{ file.hash }}">{{ file.hash|slice:":7" }}</a>
                                 {% endif %}
                             {% else %}
-                                <span class="file-browser-no-commit">No commit message</span>
+                                <span class="file-browser-no-commit">{% trans "No commit message" %}</span>
                             {% endif %}
                         </td>
                         <td class="file-browser-cell file-browser-time-cell">

@@ -11,6 +11,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.utils.translation import gettext
 
 from ...models import Project
 
@@ -27,7 +28,7 @@ def project_settings(request, username, slug):
 
     # Only project owner can access settings
     if project.owner != request.user:
-        messages.error(request, "You don't have permission to access project settings.")
+        messages.error(request, gettext("You don't have permission to access project settings."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -40,7 +41,7 @@ def project_settings(request, username, slug):
             except ValidationError as refused:
                 messages.error(request, " ".join(refused.messages))
             else:
-                messages.success(request, "Project settings updated successfully")
+                messages.success(request, gettext("Project settings updated successfully"))
             return redirect("project_app:settings", username=username, slug=slug)
 
     context = {"project": project}

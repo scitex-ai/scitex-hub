@@ -1,9 +1,10 @@
+{% load i18n %}
 <!-- Edit Form Actions Partial -->
 <div class="form-actions">
-    <button type="submit" class="btn btn-primary">Save Changes</button>
+    <button type="submit" class="btn btn-primary">{% trans "Save Changes" %}</button>
     <a href="/{{ project.owner.username }}/{{ project.slug }}/"
-       class="btn btn-secondary">Cancel</a>
+       class="btn btn-secondary">{% trans "Cancel" %}</a>
     <a href="/{{ project.owner.username }}/{{ project.slug }}/delete/"
        class="btn btn-danger"
-       style="margin-left: auto">Delete Project</a>
+       style="margin-left: auto">{% trans "Delete Project" %}</a>
 </div>
