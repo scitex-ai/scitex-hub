@@ -14,10 +14,7 @@ from django.utils.translation import gettext as _
 import yaml
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import Workflow
+from apps.infra.project_app.models import Project, Workflow
 from .utils import (
     get_workflow_template,
     get_available_templates,
