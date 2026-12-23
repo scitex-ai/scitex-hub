@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Figures: FigRecipe 0.56.0. One figure works for up to 30 seconds and has size limits, and a
+  message says which one it met; a figure opens files of its own project only.
 - Pages no longer send the developers' HTML comments to visitors; the notes stay in
   the templates as Django comments.
 - When the AI or a program in the workspace wants to press a button or fill in a field
