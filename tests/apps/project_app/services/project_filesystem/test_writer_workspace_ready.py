@@ -58,3 +58,14 @@ def test_a_workspace_without_manuscript_content_is_not_ready(tmp_path):
     ready = ensure_writer_workspace(tmp_path)
     # Assert
     assert ready is None
+
+
+def test_a_manuscript_folder_whose_main_file_is_missing_is_not_ready(tmp_path):
+    # Arrange: a folder stands in the main file's place, so no scaffold can be put there
+    workspace = _complete_workspace(tmp_path)
+    (workspace / "01_manuscript" / "base.tex").unlink()
+    (workspace / "01_manuscript" / "base.tex").mkdir()
+    # Act
+    ready = ensure_writer_workspace(tmp_path)
+    # Assert
+    assert ready is None
