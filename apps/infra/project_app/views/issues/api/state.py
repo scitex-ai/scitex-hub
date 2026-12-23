@@ -18,7 +18,9 @@ def api_issue_close(request, username, slug, issue_number):
 
     POST /<username>/<slug>/api/issues/<issue_number>/close/
     """
-    _, issue = get_project_and_issue(username, slug, issue_number)
+    _, issue = get_project_and_issue(
+        request, username, slug, issue_number
+    )
 
     # Check permissions
     if not issue.can_edit(request.user):
@@ -50,7 +52,9 @@ def api_issue_reopen(request, username, slug, issue_number):
 
     POST /<username>/<slug>/api/issues/<issue_number>/reopen/
     """
-    _, issue = get_project_and_issue(username, slug, issue_number)
+    _, issue = get_project_and_issue(
+        request, username, slug, issue_number
+    )
 
     # Check permissions
     if not issue.can_edit(request.user):

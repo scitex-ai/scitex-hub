@@ -6,7 +6,7 @@ IssueComment - Issue comments
 """
 
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -118,12 +118,17 @@ class Issue(models.Model):
 
     def save(self, *args, **kwargs):
         # Auto-increment issue number per project
-        if not self.number:
+        if self.number:
+            super().save(*args, **kwargs)
+            return
+        with transaction.atomic():
+            # One at a time for a project: two at once took the same number.
+            type(self.project).objects.select_for_update().get(pk=self.project_id)
             last_issue = (
                 Issue.objects.filter(project=self.project).order_by("-number").first()
             )
             self.number = (last_issue.number + 1) if last_issue else 1
-        super().save(*args, **kwargs)
+            super().save(*args, **kwargs)
 
     @property
     def is_open(self):
@@ -179,6 +184,10 @@ class Issue(models.Model):
     def can_edit(self, user):
         """Check if user can edit this issue"""
         if not user.is_authenticated:
+            return False
+        # Who may no longer see the project may not change its issues either,
+        # also not their own: the form shows the text.
+        if not self.project.can_view(user):
             return False
         # Author or project owner/editor can edit
         return user == self.author or self.project.can_edit(user)
