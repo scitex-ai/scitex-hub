@@ -13,6 +13,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.infra.project_app.services.failed_answer import NO_PERMISSION, did_not_work
 from apps.infra.project_app.models.repository.project import Project
 from apps.workspace.console_app.models import ProjectService
 from apps.workspace.console_app.services.project_service_manager import (
@@ -63,7 +64,7 @@ class ServiceListAPI(ProjectServiceAPIView):
             manager = self.get_service_manager()
             if not manager._has_project_access(request.user, project):
                 return JsonResponse(
-                    {"success": False, "error": "Access denied"}, status=403
+                    {"success": False, "error": NO_PERMISSION}, status=403
                 )
 
             # Get active services
@@ -92,9 +93,7 @@ class ServiceListAPI(ProjectServiceAPIView):
 
         except Exception as e:
             logger.error(f"Failed to list services: {e}", exc_info=True)
-            return JsonResponse(
-                {"success": False, "error": "Internal server error"}, status=500
-            )
+            return JsonResponse({"success": False, "error": did_not_work()}, status=500)
 
 
 @api_view(["GET"])

@@ -66,7 +66,9 @@ class FileContentMissingProjectDirTest(TestCase):
         # Act
         response = self._read(file_path)
         # Assert
-        assert json.loads(response.content)["error"] == "Project directory not found"
+        assert json.loads(response.content)["error"] == (
+            "The files of this project were not found."
+        )
 
 
 if __name__ == "__main__":

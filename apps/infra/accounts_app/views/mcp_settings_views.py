@@ -13,6 +13,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.integrations_app.web_search_key import has_key
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST, told
 from apps.workspace.console_app.services.agents_config import DEFAULT_MCP_GROUPS
 from config.data_roots import owner_folder
 
@@ -180,7 +181,8 @@ def _get_mcp_status() -> dict:
             "count": count,
         }
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        logger.exception("_get_mcp_status failed")
+        return {"status": "error", "message": told(e)}
 
 
 def _build_categories_context(prefs: dict) -> list[dict]:
@@ -339,7 +341,7 @@ def mcp_settings_api(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     new_prefs = {}
     for name in DEFAULT_MCP_GROUPS:
@@ -380,7 +382,7 @@ def auto_response_prefs_api(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     # Only accept known keys, coerce to string
     new_prefs = {}

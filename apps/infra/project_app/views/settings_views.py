@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
 
 logger = logging.getLogger(__name__)
@@ -325,8 +326,7 @@ def project_settings(request, username, slug):
                             )
                             messages.error(
                                 request,
-                                _("Failed to create invitation: %(error)s")
-                                % {"error": e},
+                                told(e),
                             )
 
                 except User.DoesNotExist:

@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   published things go only when ticked. It can be brought back for 30 days and does
   not count as storage meanwhile. Off by default
   (`SCITEX_HUB_PROJECT_START_OVER_ENABLED`).
+- Errors in plain words, in English and Japanese: when a commit, push, pull or
+  another action fails, the page says what to do. Paths and addresses of the
+  server, the text of an exception and what Git wrote go to the log only.
 - Japanese everywhere: the texts that stayed English on Japanese pages (project
   settings, file pages, invitations, workspace, tools, API pages, chat pane and
   the messages after saving a setting) are translated, and a test stops a new text without

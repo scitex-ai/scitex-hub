@@ -12,11 +12,18 @@ from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.views import View
+from django.utils.translation import gettext
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
+from apps.infra.project_app.services.failed_answer import (
+    NOTEBOOK_NOT_FOUND,
+    TITLE_TAKEN,
+    UNREADABLE_REQUEST,
+    told,
+)
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
@@ -48,7 +55,7 @@ class NotebookDetailAPI(NotebookAPIView):
 
             if not notebook:
                 return JsonResponse(
-                    {"status": "error", "message": "Notebook not found"}, status=404
+                    {"status": "error", "message": NOTEBOOK_NOT_FOUND}, status=404
                 )
 
             return JsonResponse(
@@ -78,7 +85,7 @@ class NotebookDetailAPI(NotebookAPIView):
 
         except Exception as e:
             logger.error(f"Error getting notebook {notebook_id}: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
     def put(self, request, notebook_id):
         """Update notebook content."""
@@ -93,7 +100,7 @@ class NotebookDetailAPI(NotebookAPIView):
 
             if not notebook:
                 return JsonResponse(
-                    {"status": "error", "message": "Notebook not found"}, status=404
+                    {"status": "error", "message": NOTEBOOK_NOT_FOUND}, status=404
                 )
 
             # Update metadata if provided
@@ -108,7 +115,7 @@ class NotebookDetailAPI(NotebookAPIView):
                     return JsonResponse(
                         {
                             "status": "error",
-                            "message": "A notebook with this title already exists",
+                            "message": TITLE_TAKEN,
                         },
                         status=400,
                     )
@@ -127,7 +134,9 @@ class NotebookDetailAPI(NotebookAPIView):
                     return JsonResponse(
                         {
                             "status": "error",
-                            "message": "Invalid notebook content",
+                            "message": gettext(
+                                "This is not a notebook that can be read."
+                            ),
                             "errors": errors,
                         },
                         status=400,
@@ -138,7 +147,7 @@ class NotebookDetailAPI(NotebookAPIView):
                     return JsonResponse(
                         {
                             "status": "error",
-                            "message": "Failed to save notebook content",
+                            "message": gettext("The notebook could not be saved."),
                         },
                         status=500,
                     )
@@ -153,11 +162,11 @@ class NotebookDetailAPI(NotebookAPIView):
 
         except json.JSONDecodeError:
             return JsonResponse(
-                {"status": "error", "message": "Invalid JSON"}, status=400
+                {"status": "error", "message": UNREADABLE_REQUEST}, status=400
             )
         except Exception as e:
             logger.error(f"Error updating notebook {notebook_id}: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
     def delete(self, request, notebook_id):
         """Delete a notebook."""
@@ -167,7 +176,7 @@ class NotebookDetailAPI(NotebookAPIView):
 
             if not notebook:
                 return JsonResponse(
-                    {"status": "error", "message": "Notebook not found"}, status=404
+                    {"status": "error", "message": NOTEBOOK_NOT_FOUND}, status=404
                 )
 
             # Delete file if exists
@@ -193,7 +202,7 @@ class NotebookDetailAPI(NotebookAPIView):
 
         except Exception as e:
             logger.error(f"Error deleting notebook {notebook_id}: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
 
 # EOF

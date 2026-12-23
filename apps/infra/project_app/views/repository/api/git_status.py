@@ -10,7 +10,9 @@ This module contains API endpoints for retrieving git status information.
 """
 
 from __future__ import annotations
+
 import logging
+import os
 import subprocess
 
 from django.shortcuts import get_object_or_404
@@ -19,6 +21,13 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
+from ....services.failed_answer import (
+    NO_PERMISSION,
+    PROJECT_FOLDER_NOT_FOUND,
+    TOOK_TOO_LONG,
+    did_not_work,
+)
+from ....services.git_words import GIT_IN_ENGLISH, git_failed
 from .permissions import check_project_read_access
 
 logger = logging.getLogger(__name__)
@@ -107,7 +116,7 @@ def api_git_status(request, username, slug):
 
     # Check access
     if not check_project_read_access(request, project):
-        return JsonResponse({"success": False, "error": "Permission denied"})
+        return JsonResponse({"success": False, "error": NO_PERMISSION})
 
     # Get project directory
     from apps.infra.project_app.services.project_filesystem import (
@@ -118,7 +127,7 @@ def api_git_status(request, username, slug):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        return JsonResponse({"success": False, "error": "Project directory not found"})
+        return JsonResponse({"success": False, "error": PROJECT_FOLDER_NOT_FOUND})
 
     try:
         # Get current branch
@@ -162,6 +171,7 @@ def api_git_status(request, username, slug):
         result = subprocess.run(
             ["git", "status", "--porcelain"],
             cwd=project_path,
+            env={**os.environ, **GIT_IN_ENGLISH},
             capture_output=True,
             text=True,
             timeout=10,
@@ -171,7 +181,7 @@ def api_git_status(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "Failed to get git status",
+                    "error": git_failed(result.stderr, project, what="status"),
                     "branch": current_branch,
                 }
             )
@@ -218,10 +228,10 @@ def api_git_status(request, username, slug):
         )
 
     except subprocess.TimeoutExpired:
-        return JsonResponse({"success": False, "error": "Git command timed out"})
-    except Exception as e:
-        logger.error(f"Error getting git status: {e}")
-        return JsonResponse({"success": False, "error": str(e)})
+        return JsonResponse({"success": False, "error": TOOK_TOO_LONG})
+    except Exception:
+        logger.exception("Error getting git status")
+        return JsonResponse({"success": False, "error": did_not_work()})
 
 
 # EOF

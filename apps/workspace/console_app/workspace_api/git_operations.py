@@ -11,6 +11,12 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    PROJECT_NOT_FOUND,
+    told,
+)
 from apps.infra.project_app.services.git_service import git_commit_and_push
 from apps.infra.project_app.services.git_status import get_file_diff, get_git_status
 
@@ -23,12 +29,12 @@ def api_get_git_status(request):
     project_id = request.GET.get("project_id")
 
     if not project_id:
-        return JsonResponse({"error": "project_id required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         project = Project.objects.select_related("owner").get(id=project_id)
     except Project.DoesNotExist:
-        return JsonResponse({"error": "Project not found"}, status=404)
+        return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
     # Check permissions
     if not (
@@ -36,7 +42,7 @@ def api_get_git_status(request):
         or request.user in project.collaborators.all()
         or project.visibility == "public"
     ):
-        return JsonResponse({"error": "Unauthorized"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         statuses = get_git_status(Path(project.git_clone_path))
@@ -53,7 +59,7 @@ def api_get_git_status(request):
 
     except Exception as e:
         logger.error(f"Error getting git status: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @require_http_methods(["GET"])
@@ -62,12 +68,12 @@ def api_get_file_diff(request, file_path):
     project_id = request.GET.get("project_id")
 
     if not project_id:
-        return JsonResponse({"error": "project_id required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         project = Project.objects.select_related("owner").get(id=project_id)
     except Project.DoesNotExist:
-        return JsonResponse({"error": "Project not found"}, status=404)
+        return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
     # Check permissions
     if not (
@@ -75,7 +81,7 @@ def api_get_file_diff(request, file_path):
         or request.user in project.collaborators.all()
         or project.visibility == "public"
     ):
-        return JsonResponse({"error": "Unauthorized"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         diffs = get_file_diff(Path(project.git_clone_path), file_path)
@@ -89,7 +95,7 @@ def api_get_file_diff(request, file_path):
 
     except Exception as e:
         logger.error(f"Error getting file diff for {file_path}: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @login_required
@@ -103,15 +109,13 @@ def api_git_commit(request):
         push = data.get("push", True)
 
         if not project_id or not message:
-            return JsonResponse(
-                {"error": "project_id and message required"}, status=400
-            )
+            return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):
-            return JsonResponse({"error": "Unauthorized"}, status=403)
+            return JsonResponse({"error": NO_PERMISSION}, status=403)
 
         # Commit all changes
         success, output = git_commit_and_push(
@@ -140,7 +144,7 @@ def api_git_commit(request):
 
     except Exception as e:
         logger.error(f"Error committing changes: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 # EOF

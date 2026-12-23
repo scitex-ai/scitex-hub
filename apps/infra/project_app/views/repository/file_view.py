@@ -21,6 +21,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.filesystem.permissions import (
     resolve_repository_path,
 )
@@ -297,7 +298,8 @@ def project_file_view(request, username, slug, file_path):
                     language = None
 
     except Exception as e:
-        messages.error(request, _("Error reading file: %(error)s") % {"error": e})
+        logger.exception("project_file_view failed")
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb

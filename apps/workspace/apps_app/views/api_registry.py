@@ -20,6 +20,11 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    UNREADABLE_REQUEST,
+)
+
 from ..models import AppsModule, ModuleSubmission
 
 logger = logging.getLogger(__name__)
@@ -55,9 +60,7 @@ def api_submit_jwt(request):
         manifest = request.data.get("manifest", {})
 
         if not project_name:
-            return Response(
-                {"success": False, "error": "project_name is required"}, status=400
-            )
+            return Response({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
         from apps.infra.project_app.models import Project
 
@@ -152,7 +155,7 @@ def api_registry_webhook(request):
     try:
         payload = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     action = payload.get("action")
     pr = payload.get("pull_request", {})

@@ -2,6 +2,7 @@
 Research workflow management views.
 """
 
+import logging
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -9,8 +10,13 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.conf import settings
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext
 import json
 from pathlib import Path
+
+from apps.infra.project_app.services.failed_answer import told
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -48,10 +54,12 @@ def create_workflow(request):
         steps = data.get("steps", [])
 
         if not name:
-            return JsonResponse({"error": "Workflow name is required"}, status=400)
+            return JsonResponse({"error": gettext("Enter a name first.")}, status=400)
 
         if not steps:
-            return JsonResponse({"error": "At least one step is required"}, status=400)
+            return JsonResponse(
+                {"error": gettext("Add at least one step.")}, status=400
+            )
 
         workflow_manager = WorkflowManager(request.user)
         workflow = workflow_manager.create_workflow(name, description, steps)
@@ -59,7 +67,8 @@ def create_workflow(request):
         return JsonResponse({"success": True, "workflow": workflow})
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("create_workflow failed")
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @login_required
@@ -75,7 +84,8 @@ def execute_workflow(request, workflow_id):
         return JsonResponse({"success": success, "results": results})
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        logger.exception("execute_workflow failed")
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 @login_required
@@ -92,7 +102,8 @@ def workflow_detail(request, workflow_id):
         with open(workflow_file) as f:
             workflow = json.load(f)
     except Exception as e:
-        messages.error(request, _("Error loading workflow: %(error)s") % {"error": e})
+        logger.exception("workflow_detail failed")
+        messages.error(request, told(e))
         return redirect("console:workflows")
 
     context = {"workflow": workflow}

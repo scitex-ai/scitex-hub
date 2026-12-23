@@ -21,6 +21,7 @@ from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project
 
 logger = logging.getLogger(__name__)
@@ -183,9 +184,7 @@ def file_history_view(request, username, slug, branch, file_path):
         messages.error(request, _("Timeout while fetching file history."))
     except Exception as e:
         logger.error(f"Error getting file history for {file_path}: {e}")
-        messages.error(
-            request, _("Error fetching file history: %(error)s") % {"error": str(e)}
-        )
+        messages.error(request, told(e))
 
     # Pagination
     paginator = Paginator(commits, 30)

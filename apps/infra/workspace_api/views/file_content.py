@@ -8,6 +8,16 @@ from pathlib import Path
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import (
+    FILE_NOT_FOUND,
+    FILE_NOT_READABLE,
+    INCOMPLETE_REQUEST,
+    NOT_A_FILE,
+    NOT_A_TEXT_FILE,
+    NO_PERMISSION,
+    PROJECT_FOLDER_NOT_FOUND,
+    PROJECT_NOT_FOUND,
+)
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.file_findings import (
     KEPT_MESSAGE,
@@ -38,29 +48,29 @@ def api_get_file_content(request, file_path):
     """
     canonical_path = canonical_repository_relative_path(file_path)
     if canonical_path is None:
-        return JsonResponse({"error": "File not found"}, status=404)
+        return JsonResponse({"error": FILE_NOT_FOUND}, status=404)
     file_path = canonical_path.as_posix()
     project_id = request.GET.get("project_id")
     raw = request.GET.get("raw", "").lower() == "true"
     download = request.GET.get("download", "").lower() == "true"
 
     if not project_id:
-        return JsonResponse({"error": "project_id required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         project = Project.objects.select_related("owner").get(id=project_id)
     except Project.DoesNotExist:
-        return JsonResponse({"error": "Project not found"}, status=404)
+        return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
     # Check permissions
     member = is_project_member(request.user, project)
     if not (member or project.visibility == "public"):
-        return JsonResponse({"error": "Unauthorized"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
     # Public visibility covers the project's published files only: hidden
     # paths (per-user tool config such as .mcp.json or .agents/) are for the
     # owner and collaborators. Answer 404 so existence is not disclosed.
     if not member and is_hidden_repository_path(canonical_path):
-        return JsonResponse({"error": "File not found"}, status=404)
+        return JsonResponse({"error": FILE_NOT_FOUND}, status=404)
 
     try:
         # TRIP projects: on-demand SSH file access
@@ -73,9 +83,9 @@ def api_get_file_content(request, file_path):
 
             backend = get_trip_backend(project)
             if not backend.exists(file_path):
-                return JsonResponse({"error": "File not found"}, status=404)
+                return JsonResponse({"error": FILE_NOT_FOUND}, status=404)
             if not backend.is_file(file_path):
-                return JsonResponse({"error": "Not a file"}, status=400)
+                return JsonResponse({"error": NOT_A_FILE}, status=400)
             if raw:
                 return user_file_response(
                     backend.read_file_bytes(file_path),
@@ -108,7 +118,7 @@ def api_get_file_content(request, file_path):
         # TypeError and surface as a 500 (site audit 2026-09-14, D11).
         if project_path is None:
             return JsonResponse(
-                {"success": False, "error": "Project directory not found"},
+                {"success": False, "error": PROJECT_FOLDER_NOT_FOUND},
                 status=404,
             )
 
@@ -121,13 +131,13 @@ def api_get_file_content(request, file_path):
         # boundary before any existence check or file read.
         file_full_path = resolve_repository_path(project_path, file_path)
         if file_full_path is None:
-            return JsonResponse({"error": "File not found"}, status=404)
+            return JsonResponse({"error": FILE_NOT_FOUND}, status=404)
 
         if not file_full_path.exists():
-            return JsonResponse({"error": "File not found"}, status=404)
+            return JsonResponse({"error": FILE_NOT_FOUND}, status=404)
 
         if not file_full_path.is_file():
-            return JsonResponse({"error": "Not a file"}, status=400)
+            return JsonResponse({"error": NOT_A_FILE}, status=400)
 
         # A file the virus scan found something in is for the members only.
         finding = finding_in(project, file_full_path)
@@ -155,10 +165,10 @@ def api_get_file_content(request, file_path):
         )
 
     except UnicodeDecodeError:
-        return JsonResponse({"error": "Binary file cannot be edited"}, status=400)
+        return JsonResponse({"error": NOT_A_TEXT_FILE}, status=400)
     except Exception:
         logger.exception("Error reading file %s", safe_log_field(file_path))
-        return JsonResponse({"error": "Unable to read file."}, status=500)
+        return JsonResponse({"error": FILE_NOT_READABLE}, status=500)
 
 
 def _serve_raw_file(file_path: Path, original_path: str, download: bool = False):

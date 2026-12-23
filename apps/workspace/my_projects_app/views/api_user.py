@@ -15,6 +15,13 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_FILE_CHOSEN,
+    NO_PERMISSION,
+    NO_PROJECT_SELECTED,
+    UNREADABLE_REQUEST,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,9 +66,7 @@ def api_user_profile(request):
 
     username = request.GET.get("username", "")
     if not username:
-        return JsonResponse(
-            {"success": False, "error": "username required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     profile_user = get_object_or_404(User, username=username)
 
@@ -108,20 +113,18 @@ def api_update_about(request):
     current_project = get_current_project(request, user=request.user)
     if not current_project:
         return JsonResponse(
-            {"success": False, "error": "No project selected"}, status=400
+            {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
     if current_project.owner != request.user:
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     import json
 
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     update_fields = []
     if "description" in data:
@@ -154,9 +157,7 @@ def api_avatar_upload(request):
     from apps.infra.accounts_app.models import UserProfile
 
     if "avatar" not in request.FILES:
-        return JsonResponse(
-            {"success": False, "error": "No avatar file provided"}, status=400
-        )
+        return JsonResponse({"success": False, "error": NO_FILE_CHOSEN}, status=400)
 
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     profile.avatar = request.FILES["avatar"]

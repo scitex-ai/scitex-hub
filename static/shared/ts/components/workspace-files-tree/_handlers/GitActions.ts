@@ -191,7 +191,12 @@ export class GitActions {
 
       const data = await response.json();
       if (data.success) {
-        this.showMessage(data.message || "Changes committed", "success");
+        // Committed, but the push that was asked for may have failed.
+        if (data.push_error) {
+          this.showMessage(`${data.message} ${data.push_error}`, "error");
+        } else {
+          this.showMessage(data.message || "Changes committed", "success");
+        }
         await this.refresh();
         return true;
       } else {

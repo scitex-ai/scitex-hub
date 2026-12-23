@@ -12,13 +12,18 @@ This module contains API endpoints for project CRUD operations.
 from __future__ import annotations
 
 import json
+import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import told
+
 from ...models import Project
+
+logger = logging.getLogger(__name__)
 
 # ============================================================================
 # Project CRUD APIs
@@ -72,7 +77,8 @@ def api_project_create(request):
         )
 
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)})
+        logger.exception("api_project_create failed")
+        return JsonResponse({"success": False, "error": told(e)})
 
 
 @login_required
@@ -91,7 +97,8 @@ def api_project_detail(request, pk):
         }
         return JsonResponse({"success": True, "project": data})
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)})
+        logger.exception("api_project_detail failed")
+        return JsonResponse({"success": False, "error": told(e)})
 
 
 # EOF

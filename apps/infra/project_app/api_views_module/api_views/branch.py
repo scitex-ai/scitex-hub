@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.failed_answer import told
 
 from .utils import error_response
 
@@ -85,7 +86,7 @@ def api_switch_branch(request, username, slug):
         return error_response("Git command timed out", status=500)
     except Exception as e:
         logger.error(f"Error switching branch: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 def get_current_branch_from_session(request, project):

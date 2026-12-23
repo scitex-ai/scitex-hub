@@ -30,6 +30,7 @@ from apps.infra.platform_app.services.external_api.registry import (
     APINotFoundError,
     get_api,
 )
+from apps.infra.project_app.services.failed_answer import told
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +137,7 @@ def external_proxy(request, api_name: str) -> JsonResponse:
             api_name,
             exc,
         )
-        return JsonResponse({"success": False, "error": str(exc)}, status=502)
+        return JsonResponse({"success": False, "error": told(exc)}, status=502)
 
     return JsonResponse({"success": True, "data": result})
 

@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.utils.translation import gettext as _
 import logging
 
+from apps.infra.project_app.services.failed_answer import NO_PERMISSION
 from apps.infra.project_app.models import Project, Workflow, WorkflowRun
 
 logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def workflow_trigger(request, username, slug, workflow_id):
 
     # Check permissions
     if not project.can_edit(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     if request.method == "POST":
         # Check if workflow is enabled
@@ -90,7 +91,7 @@ def workflow_enable_disable(request, username, slug, workflow_id):
 
     # Check permissions
     if not project.can_edit(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     if request.method == "POST":
         workflow.enabled = not workflow.enabled
