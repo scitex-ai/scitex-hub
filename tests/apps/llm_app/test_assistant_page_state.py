@@ -6,7 +6,10 @@ import pytest
 from asgiref.sync import async_to_sync
 from django.contrib.auth.models import User
 
-from apps.infra.llm_app.assistant.page_state import split_state
+from apps.infra.llm_app.assistant.page_state import (
+    split_state,
+    without_old_answers,
+)
 from apps.infra.llm_app.views.chat_managed import _chat_messages
 from apps.infra.workspace_app.registry import register_module, unregister_module
 from apps.infra.workspace_app.module_config import ModuleConfig
@@ -96,3 +99,87 @@ def test_the_model_gets_it_between_the_conversation_and_the_question(app_with_st
         ("system", True),
         ("user", False),
     ]
+
+
+def _talk(*turns):
+    return [
+        {"role": role, "text": text, "clearance": "confidential"}
+        for question, answer in turns
+        for role, text in (("user", question), ("assistant", answer))
+    ]
+
+
+TALK = _talk(
+    ("台数は２万台に直して", "数値と出典を調べる · done 0.1 s\n\n10月1万4,008台です。"),
+    ("並べ替えて", "記事を直す · done 4.4 s\n記事を直す · done 0.5 s\n\nv14 です。"),
+    ("短くして", "短くしました。"),
+    ("ありがとう", "どういたしまして。"),
+)
+
+
+def test_what_the_person_wrote_all_stays():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "次は？")
+    # Assert
+    assert [t for t in kept if t["role"] == "user"] == TALK[::2]
+
+
+def test_the_newest_answers_stay_as_they_are():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "次は？")
+    # Assert
+    assert [kept[5], kept[7]] == [TALK[5], TALK[7]]
+
+
+def test_an_older_answer_becomes_its_operations():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "次は？")
+    # Assert
+    assert kept[3]["text"].startswith(
+        "（以前の回答は省略しました。実行した操作：記事を直す（2 回）。"
+    )
+
+
+def test_an_older_answer_s_figures_are_gone():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "次は？")
+    # Assert
+    assert "4,008" not in str(kept)
+
+
+def test_the_newest_answer_to_the_same_question_is_left_out_too():
+    # Arrange
+    talk = _talk(("台数は２万台に直して。", "10月1万4,008台です。"))
+    # Act
+    kept = without_old_answers(talk, "台数は2万台に直して")
+    # Assert
+    assert "4,008" not in kept[1]["text"]
+
+
+def test_the_clearance_of_a_message_is_kept():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "次は？")
+    # Assert
+    assert {t["clearance"] for t in kept} == {"confidential"}
+
+
+@pytest.mark.parametrize("history", [None, "text", [], [None, 3]])
+def test_an_odd_conversation_is_left_as_it_is(history):
+    # Arrange
+    # Act
+    kept = without_old_answers(history, "次は？")
+    # Assert
+    assert kept == history
+
+
+def test_the_model_is_told_to_ask_about_an_answer_it_no_longer_sees():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "さっきの案の2番目で")
+    # Assert
+    assert "推測せず、どの内容かを聞き返します" in kept[1]["text"]
