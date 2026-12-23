@@ -4,10 +4,13 @@
  *
  * One place for the agent on every page (operator, 2026-12-06): a side panel
  * that narrows the page on a wide screen, a bottom sheet with two heights on a
- * narrow one. Open/collapsed, the side width and the sheet height are kept per
- * browser in localStorage, so they hold across pages and visits. On a first
- * visit nothing is kept yet: a signed-in user starts with the panel open
- * (`opensOnFirstVisit`), everybody else with it collapsed.
+ * narrow one. Open/collapsed beside the page, the side width and the sheet
+ * height are kept per browser in localStorage, so they hold across pages and
+ * visits. On a first visit nothing is kept yet: a signed-in user starts with the
+ * side panel open (`opensOnFirstVisit`), everybody else with it collapsed.
+ *
+ * The sheet lies over the page, so it never opens by itself: on a narrow screen
+ * every page starts with it closed (operator, 2026-12-23).
  */
 
 export const PANEL_STATE_KEY = "stx-agent-panel";
@@ -28,6 +31,7 @@ export const DEFAULT_SIDE: PanelSide = "left";
 export type SheetHeight = "peek" | "tall";
 
 export interface PanelState {
+  /** Open beside the page. The sheet is open only on the page it was opened on. */
   open: boolean;
   width: number;
   sheet: SheetHeight;
