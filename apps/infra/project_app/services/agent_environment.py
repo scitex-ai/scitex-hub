@@ -121,7 +121,8 @@ def record_environment(project_path: Path, *, image: Optional[dict] = None) -> P
     An existing ``container:`` block is kept as it is: the snapshot belongs to
     the moment of creation. Other top-level keys are preserved.
     """
-    target = _record_file(project_path)
+    Path(project_path).mkdir(parents=True, exist_ok=True)
+    target = _owned_record(project_path)
     data = _load(target)
     if data.get("container"):
         return target

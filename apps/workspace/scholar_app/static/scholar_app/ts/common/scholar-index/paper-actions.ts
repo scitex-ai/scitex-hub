@@ -2,6 +2,8 @@
  * Paper Actions
  * Handles paper-related user actions like opening external links
  */
+import { safeLinkUrl } from "@/utils/safe-url";
+
 export function openPaperLinks(event) {
     const link = event.currentTarget;
     event.preventDefault();
@@ -36,7 +38,7 @@ export function openPaperLinks(event) {
         });
     }
     urls.forEach((item) => {
-        window.open(item.url, "_blank");
+        if (safeLinkUrl(item.url)) window.open(item.url, "_blank");
     });
     return false;
 }

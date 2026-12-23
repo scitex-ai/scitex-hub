@@ -465,7 +465,8 @@ async function renderPlot() {
     statusDiv.innerHTML = '<div class="status-message success-message">Plot rendered successfully</div>';
 
   } catch (error) {
-    statusDiv.innerHTML = `<div class="status-message error-message">Error: ${error.message}</div>`;
+    statusDiv.innerHTML = '<div class="status-message error-message"></div>';
+    statusDiv.firstChild.textContent = `Error: ${error.message}`;
     resultContainer.innerHTML = `<p style="color: var(--status-error); font-size: 12px;">Failed to render plot</p>`;
   }
 }

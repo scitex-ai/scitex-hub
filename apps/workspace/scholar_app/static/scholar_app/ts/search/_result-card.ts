@@ -7,6 +7,8 @@
  * - Click/keyboard handlers
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+import { safeLinkUrl } from "@/utils/safe-url";
 import { SearchResult } from "./types";
 import { updateToolbarState } from "./_results-toolbar";
 import { hideSearchLoading } from "./_search-loading";
@@ -19,15 +21,6 @@ function debouncedToolbarUpdate(): void {
     updateToolbarState();
     toolbarUpdateTimeout = null;
   }, 100); // Update at most every 100ms
-}
-
-/**
- * Escape HTML to prevent XSS
- */
-function escapeHtml(text: string): string {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 /**
@@ -67,7 +60,7 @@ export function createResultCard(result: SearchResult): HTMLElement {
   // Source badge
   if (result.source) {
     metaParts.push(
-      `<span class="source-badge">${result.source.toUpperCase()}</span>`,
+      `<span class="source-badge">${escapeHtml(result.source.toUpperCase())}</span>`,
     );
   }
 
@@ -79,7 +72,7 @@ export function createResultCard(result: SearchResult): HTMLElement {
     result.source === "biorxiv" ||
     result.source === "doaj" ||
     result.source === "plos";
-  const pdfBadgeData = `data-status="unknown" data-doi="${result.doi || ""}" data-arxiv-id="${result.arxivId || ""}" data-pmid="${result.pmid || ""}" data-is-open-access="${isOpenAccess}" data-source="${result.source || ""}" data-pdf-url="${result.pdf_url || ""}"`;
+  const pdfBadgeData = `data-status="unknown" data-doi="${escapeHtml(result.doi || "")}" data-arxiv-id="${escapeHtml(result.arxivId || "")}" data-pmid="${escapeHtml(result.pmid || "")}" data-is-open-access="${isOpenAccess}" data-source="${escapeHtml(result.source || "")}" data-pdf-url="${escapeHtml(result.pdf_url || "")}"`;
   metaParts.push(
     `<span class="pdf-status-badge" ${pdfBadgeData} title="PDF status"><i class="fas fa-file-pdf"></i><span class="pdf-status-text">PDF</span></span>`,
   );
@@ -90,7 +83,9 @@ export function createResultCard(result: SearchResult): HTMLElement {
 
   // External URL
   const externalUrl =
-    result.externalUrl || (result.doi ? `https://doi.org/${result.doi}` : "#");
+    safeLinkUrl(
+      result.externalUrl || (result.doi ? `https://doi.org/${result.doi}` : "#"),
+    ) ?? "#";
 
   // Build ranking reasons for "why this rank?" hint
   const rankReasons: string[] = [];
@@ -115,7 +110,7 @@ export function createResultCard(result: SearchResult): HTMLElement {
     </div>
     <div class="result-content">
       <div class="result-title">
-        <a href="${externalUrl}" target="_blank" rel="noopener">${escapeHtml(result.title || "Unknown Title")}</a>
+        <a href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener">${escapeHtml(result.title || "Unknown Title")}</a>
       </div>
       <div class="result-meta">
         ${metaParts.join(" · ")}
@@ -124,14 +119,18 @@ export function createResultCard(result: SearchResult): HTMLElement {
       ${rankHint ? `<div class="result-rank-hint">${rankHint}</div>` : ""}
     </div>
     <div class="result-right">
-      <span class="year-badge">${result.year || "—"}</span>
+      <span class="year-badge">${escapeHtml(result.year || "—")}</span>
       <div class="result-actions">
         <button type="button" title="Copy citation" class="cite-btn"><i class="fas fa-quote-left"></i></button>
         <button type="button" title="Save to library" class="save-btn"><i class="fas fa-bookmark"></i></button>
-        <button type="button" title="Open external" class="external-btn" onclick="window.open('${externalUrl}', '_blank')"><i class="fas fa-external-link-alt"></i></button>
+        <button type="button" title="Open external" class="external-btn"><i class="fas fa-external-link-alt"></i></button>
       </div>
     </div>
   `;
+
+  cardDiv
+    .querySelector(".external-btn")
+    ?.addEventListener("click", () => window.open(externalUrl, "_blank"));
 
   // Setup abstract expansion handler
   const snippetEl = cardDiv.querySelector(
