@@ -9,7 +9,7 @@ import { initContextMeter } from "./components/_global-ai-chat/context-usage";
 import { recallStep } from "./components/_global-ai-chat/history";
 import { AIPanelChatMode } from "./components/_global-ai-chat/chat-mode";
 import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mode";
-import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
+import { initPageStepsRelay } from "./components/_global-ai-chat/page-steps-relay";
 import { initFileDrop } from "./components/_global-ai-chat/file-drop";
 import { initComposerKeys } from "./components/_global-ai-chat/composer-keys";
 import { keepMessageDraft } from "./components/_global-ai-chat/message-draft";
@@ -272,8 +272,8 @@ class GlobalAIChat {
 
     void refreshChatDestination(this.modelBadge);
 
-    // Start eval-js WebSocket relay for MCP tool bridge
-    initEvalJsRelay();
+    // Receive page steps from the MCP tools of the workspace
+    initPageStepsRelay();
 
     // Restore AI panel mode on back/forward navigation
     window._appNav?.onRestore((state) => {

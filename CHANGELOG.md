@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- When the AI or a program in the workspace wants to press a button or fill in a field
+  on a page, the page asks you first and names the button, or the field and the text.
+  Fields for passwords, codes, payments and typed confirmations are left to you.
+- Page steps open pages of the Hub only. `eval_js` (Python, `scitex-hub context eval`,
+  the MCP tool `onsite_eval_js` and its address) is removed.
 - **Self-hosted Hubs with their own plugin apps:** an installed package no longer
   appears as an app by itself. Add its `scitex.apps` name to
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
@@ -49,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The MCP tool `project_switch` sends its page step in the right form.
 - File names, titles and messages are shown as text on every page. Addresses that come
   from a terminal, the chat or a file open when they are web addresses or pages of
   this site; other kinds are shown as text.

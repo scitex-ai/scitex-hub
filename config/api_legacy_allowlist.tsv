@@ -149,7 +149,6 @@ apps/llm/api/chat/funded-allowance/	internal	24
 apps/llm/api/chat/stream/	internal	24
 apps/llm/api/context/	internal	24
 apps/llm/api/copy-files/	internal	24
-apps/llm/api/eval-js/	internal	24
 apps/llm/api/model/	internal	24
 apps/llm/api/providers/	internal	24
 apps/llm/api/providers/<int:provider_id>/delete/	internal	24

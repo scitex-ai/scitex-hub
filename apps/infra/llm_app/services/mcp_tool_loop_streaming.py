@@ -181,7 +181,10 @@ async def run_tool_loop_streaming(
                 content = (
                     "Speaking... (audio delivered to browser)"
                     if tool_name == "audio_speak"
-                    else "UI action delivered to browser."
+                    else (
+                        "Sent to the user's page. A click or a fill is done only "
+                        "if the user agrees there; do not say that it was done."
+                    )
                 )
                 messages.append(
                     {
