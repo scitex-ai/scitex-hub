@@ -113,7 +113,9 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
 
     api_ping = reverse("live_paper:api_dispatch", kwargs={"endpoint": "api/ping"})
     try:
-        bundle = load_bundle_in_scope(resolved, inside_scope)
+        bundle = load_bundle_in_scope(
+            resolved, inside_scope, project_root or resolved
+        )
     except BundleNotFound:
         if view_selection is None:
             raise
@@ -375,11 +377,13 @@ def bundle_directory(root: Path) -> Path:
     return root
 
 
-def load_bundle_in_scope(resolved: Path, inside_scope):
+def load_bundle_in_scope(resolved: Path, inside_scope, root: Path):
     """Parse the bundle at ``resolved``; every member the leaf reads stays in scope.
 
     ``inside_scope(path) -> bool`` is the caller's containment rule (a
-    project's root, or the caller's data jail). Raises the leaf's resolver
+    project's root, or the caller's data jail). ``root`` is the folder the leaf
+    opens the files in, without following a link: the project, or the bundle
+    itself when it was opened by its path. Raises the leaf's resolver
     errors: ``BundleAccessDenied`` for anything outside the scope,
     ``BundleNotFound`` when the directory holds no bundle and
     ``BundleResolverError`` for a malformed one.
@@ -414,7 +418,7 @@ def load_bundle_in_scope(resolved: Path, inside_scope):
             member.is_symlink() for member in figures.rglob("*")
         ):
             raise BundleAccessDenied("paper figures must not contain symbolic links")
-        return load(resolved)
+        return load(resolved, inside=root)
 
     # A directory need not be a LivePaper bundle. Let the leaf's parser
     # decide once, before rendering a shell that would start failing every
