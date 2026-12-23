@@ -140,9 +140,9 @@ def test_a_file_outside_every_project_is_not_looked_at(public, tmp_path):
     assert result is None
 
 
-def test_a_file_moved_in_from_outside_is_stopped(public, tmp_path):
-    # Arrange
-    folder = tmp_path / "Downloads" / "set"
+def test_a_file_moved_in_from_the_users_downloads_is_stopped(public):
+    # Arrange: <user>/Downloads stands beside <user>/proj/<project>
+    folder = public.parents[1] / "Downloads" / "set"
     folder.mkdir(parents=True)
     (folder / "a.env").write_text(KEY)
     # Act
@@ -487,3 +487,15 @@ def test_a_key_written_while_merging_is_found(private):
     found = _log(private)
     # Assert
     assert found == [("notes.md", 2)]
+
+
+def test_a_file_outside_the_projects_is_never_read(tmp_path):
+    # Arrange
+    from apps.infra.project_app.services.keys_in_changes import _on_disk
+
+    outside = tmp_path / "outside.txt"
+    outside.write_text("anything\n")
+    # Act
+    content = _on_disk(outside)
+    # Assert
+    assert content == b""

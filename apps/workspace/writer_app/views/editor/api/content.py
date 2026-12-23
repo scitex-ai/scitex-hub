@@ -375,7 +375,7 @@ def save_sections_view(request, project_id):
                     error_list.append(f"{section_id}: write_section returned False")
 
             except KeysInChange as stopped:
-                error_list.append(f"{section_id}: {stopped}")
+                error_list.append(f"{section_id}: {stopped.words()}")
             except Exception:
                 logger.exception(
                     "Error saving section %s", safe_log_field(section_id)

@@ -256,7 +256,7 @@ class GiteaAutoSync:
         try:
             keys_in_changes.check_commit(self.workspace_path)
         except keys_in_changes.KeysInChange as stopped:
-            return False, str(stopped)
+            return False, stopped.words()
 
         # Commit with auto-generated message
         timestamp = timezone.now().strftime("%Y-%m-%d %H:%M:%S")

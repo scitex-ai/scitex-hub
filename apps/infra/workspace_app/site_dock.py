@@ -245,6 +245,8 @@ def should_render_dock(request) -> bool:
     """The dock is for signed-in top-level documents only."""
     if is_embedded_request(request):
         return False  # no recursive Hub chrome inside a frame
+    if request.path.startswith("/security/"):
+        return False  # secrets are approved here: nothing beside it, no AI chat
     user = getattr(request, "user", None)
     if not getattr(user, "is_authenticated", False):
         return False

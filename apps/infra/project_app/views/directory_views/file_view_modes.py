@@ -245,7 +245,7 @@ def handle_edit_mode(
                 file_path=file_path,
             )
         except KeysInChange as stopped:
-            messages.error(request, str(stopped))
+            messages.error(request, stopped.words())
             typed = new_content  # stays in the form, to be corrected there
         except Exception as e:
             messages.error(request, f"Error saving file: {e}")
