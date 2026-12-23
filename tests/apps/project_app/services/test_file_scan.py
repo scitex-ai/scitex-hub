@@ -4,63 +4,29 @@ Real projects on disk, a real server speaking clamd's protocol, real rows and
 Django's own mail outbox.
 """
 
+# ruff: noqa: F811  (a test names a fixture by its argument)
 import logging
 import os
 import time
-from datetime import timedelta
-from pathlib import Path
 
 import pytest
 from django.conf import settings as django_settings
-from django.contrib.auth.models import User
-from django.core import mail
-from django.core.cache import cache
 from django.db import connection
-from django.utils import timezone
 
-from apps.infra.project_app.models import FileFinding, FileScan, Project
+from apps.infra.project_app.models import FileScan
 from apps.infra.project_app.services import file_scan
-from apps.infra.project_app.services.file_findings import findings_of
 from apps.infra.project_app.services.file_scan import sweep
 from apps.infra.project_app.tasks import scan_project_files
-from tests.apps.project_app.services._fixtures.clamd import EICAR, FOUND, Clamd
+from tests.apps.project_app.services._fixtures.clamd import EICAR, Clamd
+from tests.apps.project_app.services._fixtures.scan import (  # noqa: F401
+    clamd,
+    make_project,
+    owner,
+    project,
+    root,
+)
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture
-def clamd(settings):
-    server = Clamd()
-    settings.SCITEX_SECURITY_CLAMD = server.address
-    yield server
-    server.close()
-
-
-@pytest.fixture
-def owner(settings, tmp_path):
-    settings.BASE_DIR = tmp_path
-    cache.clear()
-    return User.objects.create_user("scan-owner", "owner@example.org", "x")
-
-
-def make_project(owner, name):
-    """A project and its directory, empty."""
-    row = Project.objects.create(name=name, slug=name, owner=owner)
-    root = Path(django_settings.BASE_DIR) / f"data/users/{owner.username}/proj/{name}"
-    root.mkdir(parents=True, exist_ok=True)
-    for path in sorted(root.rglob("*"), reverse=True):
-        path.rmdir() if path.is_dir() else path.unlink()
-    return row, root
-
-
-@pytest.fixture
-def project(owner):
-    return make_project(owner, "paper")[0]
-
-
-@pytest.fixture
-def root(owner, project):
-    return Path(django_settings.BASE_DIR) / "data/users/scan-owner/proj/paper"
 
 
 # --- what is scanned --------------------------------------------------------
@@ -337,208 +303,6 @@ def test_files_left_by_a_stopped_scanner_are_scanned_by_the_next_run(
     again.close()
     # Assert
     assert (again.sent, FileScan.objects.get().not_scanned) == ([b"two", b"zzz"], {})
-
-
-# --- findings ---------------------------------------------------------------
-
-
-def test_a_finding_is_remembered_by_name(clamd, project, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    # Act
-    sweep()
-    # Assert
-    assert [(f.path, f.name) for f in findings_of(project)] == [("tool.exe", FOUND)]
-
-
-def test_a_file_name_that_is_not_text_is_remembered(clamd, project, root):
-    # Arrange
-    (root / os.fsdecode(b"\xff\xfe.exe")).write_bytes(EICAR)
-    # Act
-    sweep()
-    # Assert
-    assert [os.fsencode(f.path) for f in findings_of(project)] == [b"\xff\xfe.exe"]
-
-
-def test_a_changed_file_keeps_its_finding_until_it_is_scanned(clamd, project, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    # Act
-    (root / "tool.exe").write_bytes(b"clean now")
-    # Assert
-    assert [f.path for f in findings_of(project)] == ["tool.exe"]
-
-
-def test_a_deleted_file_has_no_current_finding(clamd, project, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    # Act
-    (root / "tool.exe").unlink()
-    # Assert
-    assert findings_of(project) == []
-
-
-def test_a_file_written_to_while_it_was_read_keeps_its_finding(clamd, project, root):
-    # Arrange
-    path = root / "tool.exe"
-    path.write_bytes(EICAR)
-    sweep()
-    path.write_bytes(b"clean now")
-    clamd.on_sent = lambda: path.write_bytes(b"other bytes")
-    # Act
-    sweep()
-    # Assert
-    assert [f.path for f in findings_of(project)] == ["tool.exe"]
-
-
-def test_a_changed_file_that_is_too_large_keeps_its_finding(
-    clamd, project, root, settings
-):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    settings.SCITEX_HUB_FILE_SCAN_MAX_MB = 1
-    (root / "tool.exe").write_bytes(b"x" * (1024 * 1024 + 1))
-    # Act
-    sweep()
-    # Assert
-    assert [f.path for f in findings_of(project)] == ["tool.exe"]
-
-
-def test_a_changed_file_that_is_refused_keeps_its_finding(clamd, project, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    clamd.refuses = b"odd"
-    (root / "tool.exe").write_bytes(b"odd")
-    # Act
-    sweep()
-    # Assert
-    assert [f.path for f in findings_of(project)] == ["tool.exe"]
-
-
-def test_a_changed_file_that_cannot_be_read_keeps_its_finding(clamd, project, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    (root / "tool.exe").write_bytes(b"clean now")
-    (root / "tool.exe").chmod(0)
-    # Act
-    sweep()
-    # Assert
-    assert [f.path for f in findings_of(project)] == ["tool.exe"]
-
-
-def test_a_moved_file_is_held_again_after_the_next_run(clamd, project, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    (root / "tool.exe").rename(root / "other.exe")
-    # Act
-    sweep()
-    # Assert
-    assert [f.path for f in findings_of(project)] == ["other.exe"]
-
-
-def test_a_file_found_clean_loses_its_finding(clamd, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    (root / "tool.exe").write_bytes(b"clean now")
-    # Act
-    sweep()
-    # Assert
-    assert FileFinding.objects.count() == 0
-
-
-def test_a_deleted_file_loses_its_finding(clamd, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    (root / "tool.exe").unlink()
-    # Act
-    sweep()
-    # Assert
-    assert FileFinding.objects.count() == 0
-
-
-def test_a_finding_stays_when_a_folder_cannot_be_read(clamd, root):
-    # Arrange
-    folder = root / "tools"
-    folder.mkdir()
-    (folder / "tool.exe").write_bytes(EICAR)
-    sweep()
-    folder.chmod(0)
-    # Act
-    sweep()
-    folder.chmod(0o755)
-    # Assert
-    assert FileFinding.objects.count() == 1
-
-
-# --- the owner is told ------------------------------------------------------
-
-
-def test_the_owner_is_told_the_file_and_the_finding(clamd, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    # Act
-    sweep()
-    # Assert
-    message = mail.outbox[0]
-    assert (message.to, f"tool.exe: {FOUND}" in message.body) == (
-        ["owner@example.org"],
-        True,
-    )
-
-
-def test_the_owner_is_told_once(clamd, root):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    sweep()
-    (root / "tool.exe").write_bytes(EICAR + b" ")
-    # Act
-    sweep()
-    # Assert
-    assert len(mail.outbox) == 1
-
-
-def test_a_file_name_cannot_put_markup_in_the_mail(clamd, root):
-    # Arrange
-    (root / "<b>x").write_bytes(EICAR)
-    # Act
-    sweep()
-    # Assert
-    assert "<b>x" not in mail.outbox[0].alternatives[0][0]
-
-
-def test_a_mail_that_failed_is_not_tried_again_at_once(clamd, root, settings):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    backend = settings.EMAIL_BACKEND
-    settings.EMAIL_BACKEND = "no.such.Backend"
-    sweep()
-    settings.EMAIL_BACKEND = backend
-    # Act
-    sweep()
-    # Assert
-    assert len(mail.outbox) == 0
-
-
-def test_a_mail_that_failed_is_tried_again_later(clamd, root, settings):
-    # Arrange
-    (root / "tool.exe").write_bytes(EICAR)
-    backend = settings.EMAIL_BACKEND
-    settings.EMAIL_BACKEND = "no.such.Backend"
-    sweep()
-    settings.EMAIL_BACKEND = backend
-    FileFinding.objects.update(mail_tried_at=timezone.now() - timedelta(hours=7))
-    # Act
-    sweep()
-    # Assert
-    assert len(mail.outbox) == 1
 
 
 # --- off by default ---------------------------------------------------------
