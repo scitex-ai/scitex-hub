@@ -114,7 +114,6 @@ Validation runs against the local filesystem first; falls back to Gitea API for 
 | `apps/infra/workspace_app/registry.py` | ModuleConfig + register/discover |
 | `apps/workspace/apps_app/services/app_loader.py` | Approved app loading |
 | `apps/workspace/apps_app/services/dev_app_loader.py` | Dev app loading |
-| `apps/infra/platform_app/manifest/loader.py` | YAML manifest parser + validator |
 | `apps/infra/project_app/services/app_validator.py` | Structure + security validation |
 
 ## Cross-References

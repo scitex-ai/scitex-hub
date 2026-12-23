@@ -6,10 +6,9 @@ Card: hub-signup-email-stripe-funnel-20260917 — "Remove confirm-password field
 untouched password requirements neutral, validate after interaction; server/client
 policy identical".
 
-Measured before this change: `password2` existed as a required CharField in BOTH
-signup forms (auth_app/forms.py:35 and public_app/forms.py:130), each with a
-`clean()` that raised "Passwords do not match.", and signup.html rendered the
-field with five separate JS references to `#id_password2` — a match check on
+Measured before this change: `password2` existed as a required CharField in the
+signup form (auth_app/forms.py:35), with a `clean()` that raised "Passwords do
+not match.", and signup.html rendered the field with five separate JS references to `#id_password2` — a match check on
 submit, an input listener, a toggle button and two lookups. The client already
 advertised "password requirements: ..." rules, so the field was pure friction
 with two places to keep in step.
@@ -27,6 +26,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 SIGNUP_TEMPLATE = REPO / "apps/infra/auth_app/templates/auth_app/signup.html"
+CODE_TEMPLATE = SIGNUP_TEMPLATE.with_name("email_verification.html")
 
 VALID = {
     "username": "researcher01",
@@ -39,17 +39,10 @@ VALID = {
 def _signup_forms():
     from apps.infra.auth_app.forms import SignupForm as AuthSignupForm
 
-    forms = [AuthSignupForm]
-    try:
-        from apps.infra.public_app.forms import SignupForm as PublicSignupForm
-
-        forms.append(PublicSignupForm)
-    except ImportError:  # pragma: no cover — the public copy is the same form
-        pass
-    return forms
+    return [AuthSignupForm]
 
 
-def test_neither_signup_form_defines_a_confirmation_field():
+def test_the_signup_form_defines_no_confirmation_field():
     for form in _signup_forms():
         assert "password2" not in form.base_fields, (
             f"{form.__module__}.{form.__name__} still requires a confirmation field"
@@ -105,10 +98,9 @@ def test_the_fields_carry_correct_autocomplete_hints():
 
 
 def test_the_email_code_field_asks_for_one_time_code():
-    from apps.infra.public_app.forms import VerifyCodeForm
+    html = CODE_TEMPLATE.read_text()
 
-    widget_attrs = VerifyCodeForm.base_fields["code"].widget.attrs
-    assert widget_attrs.get("autocomplete") == "one-time-code", (
+    assert 'autocomplete="one-time-code"' in html, (
         "the six-digit email code must not switch autofill off"
     )
 
