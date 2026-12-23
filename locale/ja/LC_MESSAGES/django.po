@@ -16700,3 +16700,1284 @@ msgstr "基本のテンプレートだけが入った、非公開のアプリプ
 
 msgid "Whatever your description above asks for, starting from the plain template."
 msgstr "基本のテンプレートから始めて、上の説明に書いたものを作ります。"
+
+#: apps/infra/accounts_app/views/ai_providers_views.py
+#, python-format
+msgid "%(name)s is already connected. Delete it first."
+msgstr "%(name)s はすでに接続されています。先に今の接続を削除してください。"
+
+#: apps/infra/accounts_app/views/ai_providers_views.py
+#, python-format
+msgid "%(name)s disconnected."
+msgstr "%(name)s の接続を解除しました。"
+
+#: apps/infra/accounts_app/views/ai_providers_views.py
+#, python-format
+msgid "%(name)s connected successfully!"
+msgstr "%(name)s を接続しました。"
+
+#: apps/infra/accounts_app/views/api_keys_views.py
+#, python-format
+msgid "Unknown scope(s): %(scopes)s"
+msgstr "使えないスコープです: %(scopes)s"
+
+#: apps/infra/accounts_app/views/api_keys_views.py apps/infra/public_app/views/api.py
+#, python-format
+msgid "API key \"%(name)s\" created successfully!"
+msgstr "API キー「%(name)s」を作成しました。"
+
+#: apps/infra/accounts_app/views/api_keys_views.py apps/infra/public_app/views/api.py
+#, python-format
+msgid "API key \"%(name)s\" activated"
+msgstr "API キー「%(name)s」を有効にしました。"
+
+#: apps/infra/accounts_app/views/api_keys_views.py apps/infra/public_app/views/api.py
+#, python-format
+msgid "API key \"%(name)s\" deactivated"
+msgstr "API キー「%(name)s」を無効にしました。"
+
+#: apps/infra/accounts_app/views/api_keys_views.py
+#, python-format
+msgid "API key \"%(name)s\" deleted successfully!"
+msgstr "API キー「%(name)s」を削除しました。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Public key installed on %(name)s! You can now test the connection."
+msgstr "%(name)s に公開鍵を登録しました。接続テストができます。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Connection failed to %(name)s: %(error)s"
+msgstr "%(name)s に接続できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Key pair generated for '%(name)s'. Copy the public key below to your remote system's ~/.ssh/authorized_keys."
+msgstr "「%(name)s」の鍵ペアを作成しました。下の公開鍵を、リモートシステムの ~/.ssh/authorized_keys にコピーしてください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Remote credential '%(name)s' deleted"
+msgstr "リモート認証情報「%(name)s」を削除しました。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Failed to save private key: %(error)s"
+msgstr "秘密鍵を保存できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "ssh-copy-id failed: %(error)s"
+msgstr "ssh-copy-id が失敗しました: %(error)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Remote credential '%(name)s' added. Key saved to: %(path)s"
+msgstr "リモート認証情報「%(name)s」を追加しました。鍵の保存先: %(path)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Connection successful to %(name)s"
+msgstr "%(name)s に接続できました。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py apps/infra/project_app/views/projects/create_remote.py apps/infra/project_app/views/projects/create_trip.py
+#, python-format
+msgid "Connection test failed: %(error)s"
+msgstr "接続テストに失敗しました: %(error)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Failed to generate key pair: %(error)s"
+msgstr "鍵ペアを作成できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Failed to add credential: %(error)s"
+msgstr "認証情報を追加できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Public key not found: %(path)s"
+msgstr "公開鍵が見つかりません: %(path)s"
+
+#: apps/infra/accounts_app/views/settings_views.py
+#, python-format
+msgid "Verification code sent to %(email)s. Please check your inbox."
+msgstr "確認コードを %(email)s に送りました。受信トレイを確認してください。"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "SSH key \"%(title)s\" added successfully! You can now use it to connect to your workspace."
+msgstr "SSH キー「%(title)s」を追加しました。このキーでワークスペースに接続できます。"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "Invalid SSH key: %(error)s"
+msgstr "この SSH キーは使えません: %(error)s"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "SSH key \"%(title)s\" deleted successfully!"
+msgstr "SSH キー「%(title)s」を削除しました。"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "Workspace key added but Gitea sync failed: %(error)s. You can add it manually in Gitea."
+msgstr "ワークスペースのキーは追加しましたが、Gitea に登録できませんでした: %(error)s。Gitea の画面から登録できます。"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "Failed to generate SSH key: %(error)s"
+msgstr "SSH キーを作成できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "SSH key deleted locally but Gitea removal failed: %(error)s"
+msgstr "SSH キーは削除しましたが、Gitea からは削除できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "Failed to delete SSH key: %(error)s"
+msgstr "SSH キーを削除できませんでした: %(error)s"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+#, python-format
+msgid "SSH key created but Gitea sync failed: %(error)s. You may need to add the key manually to Gitea."
+msgstr "SSH キーは作成しましたが、Gitea に登録できませんでした: %(error)s。Gitea の画面から登録してください。"
+
+#: apps/infra/accounts_app/views/ssh_views.py
+msgid "SSH key also synced to Gitea! You can now use it for: git clone ssh://git@127.0.0.1:2222/..."
+msgstr "SSH キーを Gitea にも登録しました。次のように使えます: git clone ssh://git@127.0.0.1:2222/..."
+
+#: apps/infra/auth_app/account_switching/service.py
+msgid "Enter this account's password to switch to it."
+msgstr "切り替えるには、このアカウントのパスワードを入力してください。"
+
+#: apps/infra/auth_app/account_switching/service.py
+msgid "That account is not linked to yours."
+msgstr "そのアカウントは、あなたのアカウントと連携していません。"
+
+#: apps/infra/auth_app/account_switching/service.py
+msgid "Those accounts are already linked."
+msgstr "このアカウントは、すでに連携しています。"
+
+#: apps/infra/auth_app/account_switching/service.py
+#, python-format
+msgid "You can link at most %(max)s accounts."
+msgstr "連携できるアカウントは %(max)s 個までです。"
+
+#: apps/infra/auth_app/account_switching/service.py
+msgid "Too many attempts. Try again in a few minutes."
+msgstr "試した回数が多すぎます。数分後にもう一度お試しください。"
+
+#: apps/infra/auth_app/account_switching/service.py
+msgid "Those credentials did not match."
+msgstr "ユーザー名、パスワード、コードのいずれかが正しくありません。"
+
+#: apps/infra/auth_app/account_switching/views.py
+msgid "Account unlinked."
+msgstr "アカウントの連携を解除しました。"
+
+#: apps/infra/auth_app/account_switching/views.py
+#, python-format
+msgid "Linked @%(username)s."
+msgstr "@%(username)s を連携しました。"
+
+#: apps/infra/auth_app/account_switching/views.py
+#, python-format
+msgid "Switched to @%(username)s."
+msgstr "@%(username)s に切り替えました。"
+
+#: apps/infra/auth_app/views/authentication.py
+msgid "If that address can be used for a SciTeX account, we've sent a verification code to it — check your inbox and spam folder. The code is valid for {minutes} minutes. If you already have an account, sign in instead, or reset your password if you've forgotten it."
+msgstr "このメールアドレスが SciTeX で使える場合は、確認コードを送りました。受信トレイと迷惑メールフォルダを確認してください。コードの有効期限は {minutes} 分です。すでにアカウントをお持ちの方は、サインインしてください。パスワードをお忘れの場合は、再設定してください。"
+
+#: apps/infra/auth_app/views/authentication.py
+msgid "Invalid username or password."
+msgstr "ユーザー名またはパスワードが正しくありません。"
+
+#: apps/infra/auth_app/views/authentication.py
+#, python-format
+msgid "Too many failed sign-in attempts. Try again in %(minutes)d minute."
+msgid_plural "Too many failed sign-in attempts. Try again in %(minutes)d minutes."
+msgstr[0] "サインインの失敗が続いたため、一時的に止めています。%(minutes)d 分後にもう一度お試しください。"
+
+#: apps/infra/auth_app/views/authentication.py
+#, python-format
+msgid "Welcome back, @%(username)s!"
+msgstr "おかえりなさい、@%(username)s さん。"
+
+#: apps/infra/auth_app/views/authentication.py
+#, python-format
+msgid "Your email address is not verified yet. If that address can receive mail, a new verification code is on its way. It is valid for %(minutes)s minutes. Check your inbox and spam folder."
+msgstr "メールアドレスの確認がまだ終わっていません。このアドレスでメールを受け取れる場合は、新しい確認コードが届きます。有効期限は %(minutes)s 分です。受信トレイと迷惑メールフォルダを確認してください。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Password Reset Request - SciTeX"
+msgstr "パスワードの再設定 - SciTeX"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "This link will expire in 24 hours"
+msgstr "リンクの有効期限は 24 時間です"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "You requested a password reset for your SciTeX account."
+msgstr "SciTeX アカウントのパスワード再設定を受け付けました。"
+
+#: apps/infra/auth_app/views/password_reset.py
+#, python-format
+msgid "(debug) No account for %(email)s; no email sent."
+msgstr "（デバッグ）%(email)s のアカウントはありません。メールは送っていません。"
+
+#: apps/infra/auth_app/views/password_reset.py
+#, python-format
+msgid "(debug) Send FAILED for %(email)s — see server log."
+msgstr "（デバッグ）%(email)s への送信に失敗しました。サーバーのログを確認してください。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Please provide both password fields."
+msgstr "新しいパスワードを、2 つの欄の両方に入力してください。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "If you didn't request this reset, please ignore this email"
+msgstr "お心当たりがない場合は、このメールを無視してください"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Your password will not change unless you click the link above"
+msgstr "上のリンクを開かない限り、パスワードは変わりません"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Your password has been reset successfully! You can now log in with your new password."
+msgstr "パスワードを再設定しました。新しいパスワードでサインインできます。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Passwords do not match."
+msgstr "パスワードが一致しません。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Please provide an email address."
+msgstr "メールアドレスを入力してください。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Password Reset Request"
+msgstr "パスワードの再設定"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "If an account with this email exists, you will receive password reset instructions."
+msgstr "このメールアドレスのアカウントがある場合は、パスワードを再設定するためのメールが届きます。"
+
+#: apps/infra/auth_app/views/password_reset.py
+#, python-format
+msgid "(debug) Password reset email sent to %(email)s."
+msgstr "（デバッグ）パスワード再設定のメールを %(email)s に送りました。"
+
+#: apps/infra/auth_app/views/password_reset.py
+#, python-format
+msgid ""
+"Hello %(username)s,\n"
+"\n"
+"You requested a password reset for your SciTeX account.\n"
+"\n"
+"Click the link below to reset your password:\n"
+"%(url)s\n"
+"\n"
+"This link will expire in 24 hours.\n"
+"\n"
+"If you didn't request this, please ignore this email.\n"
+"\n"
+"Best regards,\n"
+"The SciTeX Team\n"
+msgstr ""
+"%(username)s さん\n"
+"\n"
+"SciTeX アカウントのパスワード再設定を受け付けました。\n"
+"\n"
+"次のリンクを開いて、パスワードを再設定してください。\n"
+"%(url)s\n"
+"\n"
+"リンクの有効期限は 24 時間です。\n"
+"\n"
+"お心当たりがない場合は、このメールを無視してください。\n"
+"\n"
+"よろしくお願いいたします。\n"
+"SciTeX チーム\n"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "If you didn't request this password reset, please ignore this email or contact support if you have concerns."
+msgstr "お心当たりがない場合は、このメールを無視してください。気になることがあれば、サポートまでご連絡ください。"
+
+#: apps/infra/auth_app/views/password_reset.py apps/infra/project_app/services/email_service.py
+msgid "Important:"
+msgstr "ご確認ください:"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Best regards,"
+msgstr "よろしくお願いいたします。"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "Hello <strong>{username}</strong>,"
+msgstr "<strong>{username}</strong> さん"
+
+#: apps/infra/auth_app/views/password_reset.py
+msgid "The SciTeX Team"
+msgstr "SciTeX チーム"
+
+#: apps/infra/integrations_app/views.py
+msgid "No ORCID connection found."
+msgstr "ORCID との接続が見つかりません。"
+
+#: apps/infra/integrations_app/views.py
+msgid "Successfully connected your ORCID account!"
+msgstr "ORCID アカウントを接続しました。"
+
+#: apps/infra/integrations_app/views.py
+msgid "Webhook URL is required."
+msgstr "Webhook の URL を入力してください。"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "ORCID authorization failed: %(error)s"
+msgstr "ORCID の認証に失敗しました: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+msgid "Test notification sent successfully!"
+msgstr "テスト通知を送りました。"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "Failed to send test notification: %(error)s"
+msgstr "テスト通知を送れませんでした: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+msgid "ORCID account disconnected."
+msgstr "ORCID アカウントの接続を解除しました。"
+
+#: apps/infra/integrations_app/views.py
+msgid "ORCID profile synced successfully."
+msgstr "ORCID のプロフィールを取り込みました。"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "Failed to configure Slack webhook: %(error)s"
+msgstr "Slack の Webhook を設定できませんでした: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "Failed to delete webhook: %(error)s"
+msgstr "Webhook を削除できませんでした: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+msgid "No active ORCID connection found."
+msgstr "有効な ORCID との接続が見つかりません。"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "Failed to export bibliography: %(error)s"
+msgstr "参考文献を書き出せませんでした: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "Failed to sync ORCID profile: %(error)s"
+msgstr "ORCID のプロフィールを取り込めませんでした: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+msgid "Unknown error"
+msgstr "不明なエラー"
+
+#: apps/infra/integrations_app/views.py
+msgid "Slack webhook deleted."
+msgstr "Slack の Webhook を削除しました。"
+
+#: apps/infra/integrations_app/views.py
+msgid "Invalid OAuth state. Please try again."
+msgstr "連携の手続きを確認できませんでした。もう一度お試しください。"
+
+#: apps/infra/integrations_app/views.py
+#, python-format
+msgid "Failed to connect ORCID: %(error)s"
+msgstr "ORCID に接続できませんでした: %(error)s"
+
+#: apps/infra/integrations_app/views.py
+msgid "Slack webhook configured successfully!"
+msgstr "Slack の Webhook を設定しました。"
+
+#: apps/infra/project_app/decorators.py
+msgid "You need to create a project first. Projects help organize your research work across Scholar, Writer, Code, and Viz modules."
+msgstr "先にプロジェクトを作成してください。Scholar、Writer、Code、Viz での研究作業を、プロジェクトごとにまとめられます。"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Administrator"
+msgstr "管理者"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Owner"
+msgstr "オーナー"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Read/Write"
+msgstr "編集可"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Full Admin"
+msgstr "すべて（管理を含む）"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Read Only"
+msgstr "閲覧のみ"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Collaborator"
+msgstr "共同作業者"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Do not share this code with anyone"
+msgstr "このコードは、誰にも教えないでください"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "If you didn't request this verification, please ignore this email."
+msgstr "お心当たりがない場合は、このメールを無視してください。"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Use this verification code to complete your account registration:"
+msgstr "次の確認コードを入力して、アカウントの登録を完了してください:"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "If the code has expired, request a new one on the verification page, or sign in again and a new code is sent"
+msgstr "コードの期限が切れたときは、確認ページで新しいコードを請求してください。もう一度サインインしても、新しいコードが届きます"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "SciTeX - Verify Your New Email Address"
+msgstr "SciTeX - 新しいメールアドレスの確認"
+
+#: apps/infra/project_app/services/email_service.py
+#, python-format
+msgid "Enter it at: %(url)s"
+msgstr "入力するページ: %(url)s"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "SciTeX - Reset Your Password"
+msgstr "SciTeX - パスワードの再設定"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Email Verification"
+msgstr "メールアドレスの確認"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Use this verification code to complete your email address change:"
+msgstr "次の確認コードを入力して、メールアドレスの変更を完了してください:"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Use this verification code to complete your password reset:"
+msgstr "次の確認コードを入力して、パスワードを再設定してください:"
+
+#: apps/infra/project_app/services/email_service.py
+#, python-format
+msgid "This code expires in %(minutes)s minutes"
+msgstr "コードの有効期限は %(minutes)s 分です"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Open the verification page"
+msgstr "確認ページを開く"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "If the code has expired, request a new one"
+msgstr "コードの期限が切れたときは、新しいコードを請求してください"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "SciTeX - Verify Your Email Address"
+msgstr "SciTeX - メールアドレスの確認"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "Hi there,"
+msgstr "SciTeX をご利用いただき、ありがとうございます。"
+
+#: apps/infra/project_app/services/email_service.py
+msgid "This is an automated message from SciTeX Hub."
+msgstr "このメールは SciTeX Hub から自動で送信しています。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "An invite to this address is already pending."
+msgstr "このメールアドレスには、すでに招待を送っています。相手の返事を待っています。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Sign in to accept this invite."
+msgstr "この招待を受けるには、サインインしてください。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Only the project owner can invite guests."
+msgstr "ゲストを招待できるのは、プロジェクトのオーナーだけです。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+#, python-format
+msgid "Access length must be %(low)s-%(high)s days."
+msgstr "利用期間は %(low)s〜%(high)s 日で指定してください。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Only the project owner can revoke guest access."
+msgstr "ゲストのアクセスを取り消せるのは、プロジェクトのオーナーだけです。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Choose viewer or editor."
+msgstr "「閲覧のみ」か「編集可」を選んでください。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Access length must be a number of days."
+msgstr "利用期間は、日数を数字で入力してください。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "You already own this project."
+msgstr "あなたはこのプロジェクトのオーナーです。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "This invite was sent to a different email address."
+msgstr "この招待は、別のメールアドレスに送られたものです。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "This invite is no longer valid."
+msgstr "この招待は、もう使えません。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Too many pending invites. Revoke some or wait for them to expire."
+msgstr "返事待ちの招待が多すぎます。いくつか取り消すか、期限が切れるのを待ってください。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "Enter a valid email address."
+msgstr "正しいメールアドレスを入力してください。"
+
+#: apps/infra/project_app/services/guest_access/_lifecycle.py
+msgid "You already have access to this project."
+msgstr "あなたは、すでにこのプロジェクトを利用できます。"
+
+#: apps/infra/project_app/views/actions/control_views.py apps/infra/project_app/views/workflows/runs.py
+#, python-format
+msgid "Workflow '%(name)s' triggered successfully"
+msgstr "ワークフロー「%(name)s」の実行を始めました。"
+
+#: apps/infra/project_app/views/actions/control_views.py apps/infra/project_app/views/workflows/runs.py
+#, python-format
+msgid "Workflow '%(name)s' enabled"
+msgstr "ワークフロー「%(name)s」を有効にしました。"
+
+#: apps/infra/project_app/views/actions/control_views.py apps/infra/project_app/views/workflows/runs.py
+#, python-format
+msgid "Workflow '%(name)s' disabled"
+msgstr "ワークフロー「%(name)s」を無効にしました。"
+
+#: apps/infra/project_app/views/actions/crud_views.py apps/infra/project_app/views/workflows/editor.py
+#, python-format
+msgid "Workflow '%(name)s' updated successfully"
+msgstr "ワークフロー「%(name)s」を更新しました。"
+
+#: apps/infra/project_app/views/actions/crud_views.py apps/infra/project_app/views/workflows/editor.py
+#, python-format
+msgid "Workflow '%(name)s' created successfully"
+msgstr "ワークフロー「%(name)s」を作成しました。"
+
+#: apps/infra/project_app/views/actions/crud_views.py apps/infra/project_app/views/workflows/delete.py
+#, python-format
+msgid "Workflow '%(name)s' deleted successfully"
+msgstr "ワークフロー「%(name)s」を削除しました。"
+
+#: apps/infra/project_app/views/actions/crud_views.py apps/infra/project_app/views/workflows/editor.py
+#, python-format
+msgid "Invalid YAML: %(error)s"
+msgstr "YAML の書き方に誤りがあります: %(error)s"
+
+#: apps/infra/project_app/views/collaboration_views.py
+msgid "Invitation has already been responded to"
+msgstr "この招待には、すでに返答済みです。"
+
+#: apps/infra/project_app/views/collaboration_views.py
+#, python-format
+msgid "You're now a collaborator on %(project)s!"
+msgstr "%(project)s に共同作業者として参加しました。"
+
+#: apps/infra/project_app/views/collaboration_views.py
+msgid "This invitation is not for you"
+msgstr "この招待は、あなた宛てではありません。"
+
+#: apps/infra/project_app/views/collaboration_views.py
+#, python-format
+msgid "Invitation to %(project)s declined"
+msgstr "%(project)s への招待を辞退しました。"
+
+#: apps/infra/project_app/views/collaboration_views.py
+msgid "You don't have permission to manage members for this project."
+msgstr "このプロジェクトのメンバーを管理する権限がありません。"
+
+#: apps/infra/project_app/views/directory_views/browse.py apps/infra/project_app/views/directory_views/helpers.py apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/browse.py apps/infra/project_app/views/repository/commit_detail.py apps/infra/project_app/views/repository/file_edit.py apps/infra/project_app/views/repository/file_history.py apps/infra/project_app/views/repository/file_view.py
+msgid "Project directory not found."
+msgstr "プロジェクトのフォルダが見つかりません。"
+
+#: apps/infra/project_app/views/directory_views/browse.py apps/infra/project_app/views/repository/browse.py
+msgid "Permission denied accessing directory."
+msgstr "このフォルダを開く権限がありません。"
+
+#: apps/infra/project_app/views/directory_views/browse.py apps/infra/project_app/views/directory_views/helpers.py apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/browse.py apps/infra/project_app/views/repository/commit_detail.py apps/infra/project_app/views/repository/diff_merge.py
+msgid "You don't have permission to access this project."
+msgstr "このプロジェクトを開く権限がありません。"
+
+#: apps/infra/project_app/views/directory_views/browse.py apps/infra/project_app/views/directory_views/helpers.py apps/infra/project_app/views/repository/browse.py
+msgid "Invalid directory path."
+msgstr "フォルダの場所が正しくありません。"
+
+#: apps/infra/project_app/views/directory_views/browse.py apps/infra/project_app/views/repository/browse.py
+#, python-format
+msgid "Directory '%(path)s' not found."
+msgstr "フォルダ「%(path)s」が見つかりません。"
+
+#: apps/infra/project_app/views/directory_views/file_view.py
+msgid "File not found or invalid path."
+msgstr "ファイルが見つからないか、場所が正しくありません。"
+
+#: apps/infra/project_app/views/directory_views/file_view.py apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py apps/infra/project_app/views/repository/file_view.py
+#, python-format
+msgid "Error reading file: %(error)s"
+msgstr "ファイルを読み込めませんでした: %(error)s"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py
+#, python-format
+msgid "Error getting blame information: %(error)s"
+msgstr "行ごとの変更者を取得できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
+msgid "Only project owner can edit files."
+msgstr "ファイルを編集できるのは、プロジェクトのオーナーだけです。"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py
+msgid "Git blame timed out. File may be too large."
+msgstr "行ごとの変更者の取得が時間切れになりました。ファイルが大きすぎる可能性があります。"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py
+msgid "Unable to get blame information. File may not be tracked in git."
+msgstr "行ごとの変更者を取得できませんでした。このファイルは Git で管理されていない可能性があります。"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
+#, python-format
+msgid "Error saving file: %(error)s"
+msgstr "ファイルを保存できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py
+msgid "Git repository not available for blame. Please ensure the project is cloned from Gitea."
+msgstr "行ごとの変更者を表示するための Git リポジトリがありません。プロジェクトが Gitea からクローンされているか確認してください。"
+
+#: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
+#, python-format
+msgid "File '%(name)s' saved successfully!"
+msgstr "ファイル「%(name)s」を保存しました。"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/file_history.py
+msgid "Timeout while fetching file history."
+msgstr "ファイルの履歴の取得が時間切れになりました。もう一度お試しください。"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
+msgid "Invalid commit reference."
+msgstr "コミットの指定が正しくありません。"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/file_history.py apps/infra/project_app/views/repository/file_view.py
+msgid "You don't have permission to access this file."
+msgstr "このファイルを開く権限がありません。"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/file_history.py
+#, python-format
+msgid "Error fetching file history: %(error)s"
+msgstr "ファイルの履歴を取得できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
+#, python-format
+msgid "Commit %(commit)s not found."
+msgstr "コミット %(commit)s が見つかりません。"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
+msgid "Git command timed out."
+msgstr "Git の処理が時間切れになりました。もう一度お試しください。"
+
+#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
+#, python-format
+msgid "Error fetching commit details: %(error)s"
+msgstr "コミットの詳細を取得できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/guest_views.py
+#, python-format
+msgid "Invite sent to %(email)s."
+msgstr "%(email)s に招待を送りました。"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "Unknown action."
+msgstr "この操作は使えません。"
+
+#: apps/infra/project_app/views/guest_views.py
+#, python-format
+msgid "%(inviter)s invited you to %(project)s on SciTeX. Open: %(link)s (works once, expires in %(days)d day)."
+msgid_plural "%(inviter)s invited you to %(project)s on SciTeX. Open: %(link)s (works once, expires in %(days)d days)."
+msgstr[0] "%(inviter)s さんが、SciTeX のプロジェクト %(project)s に招待しています。リンクは一度だけ使え、有効期限は %(days)d 日間です。次のリンクを開いてください: %(link)s"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "Invite created, but the email failed. Copy the link below."
+msgstr "招待を作成しましたが、メールを送れませんでした。下のリンクをコピーして、相手に送ってください。"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "{inviter} invited you to <strong>{project}</strong> on SciTeX as a {role} for {days} day."
+msgid_plural "{inviter} invited you to <strong>{project}</strong> on SciTeX as a {role} for {days} days."
+msgstr[0] "{inviter} さんが、SciTeX のプロジェクト <strong>{project}</strong> に招待しています。権限は「{role}」、利用期間は {days} 日間です。"
+
+#: apps/infra/project_app/views/guest_views.py
+#, python-format
+msgid "%(who)s has just accepted this invite. Nothing was changed; use Remove access to end their access."
+msgstr "%(who)s さんが、ちょうどこの招待を受けました。何も変更していません。利用を終わらせるには「アクセスを削除」を押してください。"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "Invite link created. Copy it now; it is shown once."
+msgstr "招待リンクを作成しました。表示は一度だけなので、今コピーしてください。"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "The guest"
+msgstr "ゲスト"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "This invite changed since the page loaded. Nothing was changed."
+msgstr "ページを開いたあとに、この招待の状態が変わりました。何も変更していません。"
+
+#: apps/infra/project_app/views/guest_views.py
+#, python-format
+msgid "You will sign in or create a free guest account first. The link works once and expires in %(days)d day."
+msgid_plural "You will sign in or create a free guest account first. The link works once and expires in %(days)d days."
+msgstr[0] "はじめに、サインインするか無料のゲストアカウントを作成します。リンクは一度だけ使え、有効期限は %(days)d 日間です。"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "Invite cancelled."
+msgstr "招待を取り消しました。"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "Open the invite"
+msgstr "招待を開く"
+
+#: apps/infra/project_app/views/guest_views.py
+msgid "Access removed."
+msgstr "アクセスを削除しました。"
+
+#: apps/infra/project_app/views/guest_views.py
+#, python-format
+msgid "%(inviter)s shared a project with you on SciTeX"
+msgstr "%(inviter)s さんが、SciTeX のプロジェクトを共有しました"
+
+#: apps/infra/project_app/views/integration_views.py
+msgid "You don't have permission to view this page."
+msgstr "このページを見る権限がありません。"
+
+#: apps/infra/project_app/views/integration_views.py
+msgid "You don't have permission to manage GitHub integration for this project."
+msgstr "このプロジェクトの GitHub 連携を管理する権限がありません。"
+
+#: apps/infra/project_app/views/issues/form.py
+#, python-format
+msgid "Issue #%(number)s updated successfully"
+msgstr "課題 #%(number)s を更新しました。"
+
+#: apps/infra/project_app/views/issues/form.py
+msgid "Comment added successfully"
+msgstr "コメントを追加しました。"
+
+#: apps/infra/project_app/views/issues/form.py
+#, python-format
+msgid "Issue #%(number)s created successfully"
+msgstr "課題 #%(number)s を作成しました。"
+
+#: apps/infra/project_app/views/issues/form.py
+msgid "You do not have permission to edit this issue"
+msgstr "この課題を編集する権限がありません。"
+
+#: apps/infra/project_app/views/issues/form.py
+msgid "Issue title is required"
+msgstr "課題のタイトルを入力してください。"
+
+#: apps/infra/project_app/views/issues/form.py
+msgid "You do not have permission to comment on this issue"
+msgstr "この課題にコメントする権限がありません。"
+
+#: apps/infra/project_app/views/issues/form.py
+msgid "Comment content is required"
+msgstr "コメントを入力してください。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Milestone \"%(title)s\" already exists"
+msgstr "マイルストーン「%(title)s」は、すでにあります。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Label \"%(name)s\" created successfully"
+msgstr "ラベル「%(name)s」を作成しました。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Label \"%(name)s\" already exists"
+msgstr "ラベル「%(name)s」は、すでにあります。"
+
+#: apps/infra/project_app/views/issues/management.py
+msgid "Milestone deleted successfully"
+msgstr "マイルストーンを削除しました。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Milestone \"%(title)s\" closed"
+msgstr "マイルストーン「%(title)s」を完了にしました。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Milestone \"%(title)s\" updated successfully"
+msgstr "マイルストーン「%(title)s」を更新しました。"
+
+#: apps/infra/project_app/views/issues/management.py
+msgid "Label name is required"
+msgstr "ラベルの名前を入力してください。"
+
+#: apps/infra/project_app/views/issues/management.py
+msgid "Milestone title is required"
+msgstr "マイルストーンのタイトルを入力してください。"
+
+#: apps/infra/project_app/views/issues/management.py
+msgid "Milestone not found"
+msgstr "マイルストーンが見つかりません。"
+
+#: apps/infra/project_app/views/issues/management.py
+msgid "Label not found"
+msgstr "ラベルが見つかりません。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Milestone \"%(title)s\" created successfully"
+msgstr "マイルストーン「%(title)s」を作成しました。"
+
+#: apps/infra/project_app/views/issues/management.py
+msgid "Label deleted successfully"
+msgstr "ラベルを削除しました。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Label \"%(name)s\" updated successfully"
+msgstr "ラベル「%(name)s」を更新しました。"
+
+#: apps/infra/project_app/views/issues/management.py
+#, python-format
+msgid "Milestone \"%(title)s\" reopened"
+msgstr "マイルストーン「%(title)s」を再開しました。"
+
+#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
+#, python-format
+msgid "Pull request #%(number)s created successfully"
+msgstr "プルリクエスト #%(number)s を作成しました。"
+
+#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
+msgid "Source branch is required"
+msgstr "変更元のブランチを選んでください。"
+
+#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
+#, python-format
+msgid "Failed to create pull request: %(error)s"
+msgstr "プルリクエストを作成できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
+msgid "You don't have permission to create pull requests"
+msgstr "プルリクエストを作成する権限がありません。"
+
+#: apps/infra/project_app/views/pr/detail_views.py
+msgid "Invalid branch name"
+msgstr "ブランチの名前が正しくありません。"
+
+#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
+msgid "Source and target branches must be different"
+msgstr "変更元と取り込み先には、別のブランチを選んでください。"
+
+#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
+msgid "PR title is required"
+msgstr "プルリクエストのタイトルを入力してください。"
+
+#: apps/infra/project_app/views/projects/create.py
+#, python-format
+msgid "Unknown project template \"%(name)s\"."
+msgstr "プロジェクトのテンプレート「%(name)s」はありません。"
+
+#: apps/infra/project_app/views/projects/create.py
+#, python-format
+msgid "Files from an earlier attempt named \"%(name)s\" are in the way and could not be cleared. Please choose another name or contact support."
+msgstr "前に「%(name)s」を作ろうとしたときのファイルが残っていて、消せませんでした。別の名前にするか、サポートまでご連絡ください。"
+
+#: apps/infra/project_app/views/projects/create.py
+msgid "Project creation failed."
+msgstr "プロジェクトを作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+msgid "Importing from Git failed."
+msgstr "Git から取り込めませんでした。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Project \"%(name)s\" created and cloned from Git repository"
+msgstr "プロジェクト「%(name)s」を作成し、Git リポジトリからクローンしました。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Gitea repository created but clone failed: %(error)s"
+msgstr "Gitea のリポジトリを作成しましたが、クローンできませんでした: %(error)s"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "App project \"%(name)s\" created with %(count)d boilerplate file"
+msgid_plural "App project \"%(name)s\" created with %(count)d boilerplate files"
+msgstr[0] "アプリプロジェクト「%(name)s」を作成しました。ひな形のファイルは %(count)d 個です。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Project \"%(name)s\" imported from Git repository successfully"
+msgstr "Git リポジトリから、プロジェクト「%(name)s」を取り込みました。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Repository \"%(name)s\" already exists in Gitea. Please choose a different name."
+msgstr "リポジトリ「%(name)s」は、すでに Gitea にあります。別の名前にしてください。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+msgid "Could not create the app scaffold."
+msgstr "アプリのひな形を作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Failed to clone repository: %(error)s"
+msgstr "リポジトリをクローンできませんでした: %(error)s"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "The \"%(label)s\" files were created but could not be saved to the project's repository."
+msgstr "「%(label)s」のファイルを作成しましたが、プロジェクトのリポジトリに保存できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Could not create the project from the \"%(label)s\" template."
+msgstr "「%(label)s」テンプレートからプロジェクトを作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+msgid "The repository could not be created."
+msgstr "リポジトリを作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Project \"%(name)s\" created successfully!"
+msgstr "プロジェクト「%(name)s」を作成しました。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Project \"%(name)s\" created with the %(label)s template"
+msgstr "%(label)s テンプレートで、プロジェクト「%(name)s」を作成しました。"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Project created but cloning failed: %(error)s"
+msgstr "プロジェクトを作成しましたが、クローンできませんでした: %(error)s"
+
+#: apps/infra/project_app/views/projects/create_handlers.py
+#, python-format
+msgid "Project \"%(name)s\" created successfully"
+msgstr "プロジェクト「%(name)s」を作成しました。"
+
+#: apps/infra/project_app/views/projects/create_helpers.py
+#, python-format
+msgid "%(summary)s Please try again; if it keeps failing, contact support with reference %(reference)s."
+msgstr "%(summary)sもう一度お試しください。何度も失敗する場合は、番号 %(reference)s を添えてサポートまでご連絡ください。"
+
+#: apps/infra/project_app/views/projects/create_helpers.py
+msgid "Repository \"{name}\" already exists in Gitea. This is likely an orphaned repository from a previous project. Please visit your <a href=\"/{username}/settings/repositories/\">repository maintenance page</a> to clean it up."
+msgstr "リポジトリ「{name}」は、すでに Gitea にあります。以前のプロジェクトのリポジトリが残っている可能性があります。<a href=\"/{username}/settings/repositories/\">リポジトリの整理ページ</a>で削除してください。"
+
+#: apps/infra/project_app/views/projects/create_helpers.py
+msgid "Could not verify repository name with Gitea. Proceeding with caution."
+msgstr "リポジトリの名前を Gitea で確認できませんでした。このまま続けます。"
+
+#: apps/infra/project_app/views/projects/create_helpers.py apps/infra/project_app/views/projects/create_remote.py apps/infra/project_app/views/projects/create_trip.py
+#, python-format
+msgid "You already have a project named \"%(name)s\". Please choose a different name."
+msgstr "「%(name)s」という名前のプロジェクトは、すでにあります。別の名前にしてください。"
+
+#: apps/infra/project_app/views/projects/create_remote.py
+msgid "✅ Remote project \"{name}\" created successfully!<br>Files will be accessed from: {username}@{host}:{path}"
+msgstr "✅ リモートプロジェクト「{name}」を作成しました。<br>ファイルの場所: {username}@{host}:{path}"
+
+#: apps/infra/project_app/views/projects/create_remote.py
+msgid "Failed to create the remote project."
+msgstr "リモートプロジェクトを作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_remote.py
+msgid "Remote directory not found: <code>{path}</code><br>The directory will be created when you access the project."
+msgstr "リモートのフォルダが見つかりません: <code>{path}</code><br>プロジェクトを開いたときに作成します。"
+
+#: apps/infra/project_app/views/projects/create_remote.py
+#, python-format
+msgid "SSH connection error: %(error)s"
+msgstr "SSH で接続できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/projects/create_template.py
+#, python-format
+msgid "Template structure created successfully for \"%(name)s\"!"
+msgstr "「%(name)s」にテンプレートのファイルを作成しました。"
+
+#: apps/infra/project_app/views/projects/create_template.py
+msgid "Failed to create the template structure."
+msgstr "テンプレートのファイルを作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_trip.py
+#, python-format
+msgid "SSH authentication failed to %(username)s@%(host)s using key: %(path)s. Ensure the public key is in the remote ~/.ssh/authorized_keys."
+msgstr "%(username)s@%(host)s への SSH の認証に失敗しました（使った鍵: %(path)s）。リモートの ~/.ssh/authorized_keys に公開鍵があるか確認してください。"
+
+#: apps/infra/project_app/views/projects/create_trip.py
+#, python-format
+msgid "SSH connection timeout to %(host)s:%(port)s. Check your network and remote host."
+msgstr "%(host)s:%(port)s への SSH 接続が時間切れになりました。ネットワークとリモートホストを確認してください。"
+
+#: apps/infra/project_app/views/projects/create_trip.py
+msgid "Remote directory not found: <code>{path}</code><br>It will be accessible once created on the remote system."
+msgstr "リモートのフォルダが見つかりません: <code>{path}</code><br>リモートシステムでフォルダを作成すると、使えるようになります。"
+
+#: apps/infra/project_app/views/projects/create_trip.py
+msgid "Failed to create the TRIP project."
+msgstr "TRIP プロジェクトを作成できませんでした。"
+
+#: apps/infra/project_app/views/projects/create_trip.py
+msgid "TRIP project \"{name}\" created!<br>SSH: {username}@{host}:{path}"
+msgstr "TRIP プロジェクト「{name}」を作成しました。<br>SSH: {username}@{host}:{path}"
+
+#: apps/infra/project_app/views/projects/create_trip.py
+#, python-format
+msgid "SSH error connecting to %(host)s: %(error)s"
+msgstr "%(host)s に SSH で接続できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/projects/delete.py
+#, python-format
+msgid "Confirmation text does not match. Please type \"%(text)s\" exactly."
+msgstr "確認の文字が一致しません。「%(text)s」と正確に入力してください。"
+
+#: apps/infra/project_app/views/projects/delete.py
+#, python-format
+msgid "Project \"%(name)s\" deleted successfully"
+msgstr "プロジェクト「%(name)s」を削除しました。"
+
+#: apps/infra/project_app/views/repository/file_edit.py apps/infra/project_app/views/repository/file_view.py apps/workspace/scholar_app/views/bibtex/download.py
+msgid "File not found."
+msgstr "ファイルが見つかりません。"
+
+#: apps/infra/project_app/views/repository/file_edit.py
+msgid "Invalid file path."
+msgstr "ファイルの場所が正しくありません。"
+
+#: apps/infra/project_app/views/reviews.py
+msgid "Your paper is open for review."
+msgstr "論文の査読の受け付けを始めました。"
+
+#: apps/infra/project_app/views/reviews.py
+msgid "Review is closed. Tickets are kept."
+msgstr "査読の受け付けを終了しました。チケットは残ります。"
+
+#: apps/infra/project_app/views/security/alerts.py
+msgid "Automatic fix PR creation is not yet implemented"
+msgstr "修正のプルリクエストを自動で作る機能は、まだありません。"
+
+#: apps/infra/project_app/views/security/alerts.py
+msgid "Alert reopened successfully"
+msgstr "アラートを再び開きました。"
+
+#: apps/infra/project_app/views/security/alerts.py
+msgid "Alert dismissed successfully"
+msgstr "アラートを非表示にしました。"
+
+#: apps/infra/project_app/views/security/policy.py
+msgid "Failed to save SECURITY.md file"
+msgstr "SECURITY.md を保存できませんでした。"
+
+#: apps/infra/project_app/views/security/policy.py
+msgid "Security policy updated successfully"
+msgstr "セキュリティポリシーを更新しました。"
+
+#: apps/infra/project_app/views/security/scan.py
+#, python-format
+msgid "Security scan completed. Found %(count)d critical/high severity issue."
+msgid_plural "Security scan completed. Found %(count)d critical/high severity issues."
+msgstr[0] "セキュリティ検査が終わりました。緊急または重要な問題は %(count)d 件です。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Repository visibility updated to private"
+msgstr "リポジトリを非公開にしました。"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Role:"
+msgstr "役割:"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "You've been invited to collaborate!"
+msgstr "共同作業に招待されました"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Repository visibility updated to public"
+msgstr "リポジトリを公開にしました。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "%(inviter)s invited you to collaborate on %(project)s. Visit %(link)s to accept."
+msgstr "%(inviter)s さんが、%(project)s の共同作業に招待しています。参加するには、次のページを開いてください: %(link)s"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "Invitation already sent to %(username)s"
+msgstr "%(username)s さんには、すでに招待を送っています。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "Invitation created for %(username)s, but email failed. They can check /invitations/"
+msgstr "%(username)s さんへの招待を作成しましたが、メールを送れませんでした。/invitations/ で確認してもらってください。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "User \"%(username)s\" not found"
+msgstr "ユーザー「%(username)s」が見つかりません。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "%(inviter)s invited you to collaborate on %(project)s"
+msgstr "%(inviter)s さんが、%(project)s の共同作業に招待しています"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "Accept Invitation"
+msgstr "招待を受ける"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "<strong>{inviter}</strong> has invited you to collaborate on the project <strong>{project}</strong>."
+msgstr "<strong>{inviter}</strong> さんが、プロジェクト <strong>{project}</strong> の共同作業に招待しています。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "✓ Invitation sent to %(username)s! They'll receive an email at %(email)s"
+msgstr "✓ %(username)s さんに招待を送りました。%(email)s にメールが届きます。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "Failed to create invitation: %(error)s"
+msgstr "招待を作成できませんでした: %(error)s"
+
+#: apps/infra/project_app/views/settings_views.py
+msgid "This invitation expires in 7 days."
+msgstr "この招待の有効期限は 7 日間です。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "✓ Invitation created for %(username)s (they have no email set - they can check /invitations/)"
+msgstr "✓ %(username)s さんへの招待を作成しました（メールアドレスが未登録のため、/invitations/ で確認してもらってください）。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "%(username)s is already a collaborator"
+msgstr "%(username)s さんは、すでに参加しています。"
+
+#: apps/infra/project_app/views/settings_views.py
+#, python-format
+msgid "Repository \"%(name)s\" has been deleted"
+msgstr "リポジトリ「%(name)s」を削除しました。"
+
+#: apps/infra/public_app/views/api.py
+#, python-format
+msgid "API key \"%(name)s\" deleted"
+msgstr "API キー「%(name)s」を削除しました。"
+
+#: apps/infra/public_app/views/api.py
+msgid "Please provide a name for your API key"
+msgstr "API キーの名前を入力してください。"
+
+#: apps/infra/workspace_app/admin.py
+#, python-format
+msgid "%(count)d environment stopped"
+msgid_plural "%(count)d environments stopped"
+msgstr[0] "%(count)d 件の環境を停止しました。"
+
+#: apps/infra/workspace_app/admin.py
+#, python-format
+msgid "%(count)d environment deleted"
+msgid_plural "%(count)d environments deleted"
+msgstr[0] "%(count)d 件の環境を削除しました。"
+
+#: apps/workspace/console_app/views/analysis_views.py
+#, python-format
+msgid "Analysis \"%(name)s\" started successfully!"
+msgstr "解析「%(name)s」を始めました。"
+
+#: apps/workspace/console_app/views/analysis_views.py
+#, python-format
+msgid "Error starting analysis: %(error)s"
+msgstr "解析を始められませんでした: %(error)s"
+
+#: apps/workspace/console_app/views/environment_views.py
+msgid "Environment not found."
+msgstr "環境が見つかりません。"
+
+#: apps/workspace/console_app/views/navigation_views.py
+msgid "Please select or create a project to use Code."
+msgstr "Code を使うには、プロジェクトを選ぶか、新しく作成してください。"
+
+#: apps/workspace/console_app/views/workflow_views.py
+#, python-format
+msgid "Error loading workflow: %(error)s"
+msgstr "ワークフローを読み込めませんでした: %(error)s"
+
+#: apps/workspace/console_app/views/workflow_views.py
+msgid "Workflow not found."
+msgstr "ワークフローが見つかりません。"
+
+#: apps/workspace/scholar_app/views/bibtex/download.py
+msgid "Original BibTeX file not available."
+msgstr "元の BibTeX ファイルがありません。"
+
+#: apps/workspace/scholar_app/views/bibtex/download.py
+msgid "Enriched BibTeX file not available yet."
+msgstr "情報を補った BibTeX ファイルは、まだできていません。しばらくしてからもう一度お試しください。"
+
+#: apps/workspace/scholar_app/views/bibtex/upload.py
+msgid "Selected project not found."
+msgstr "選んだプロジェクトが見つかりません。"
+
+#: apps/workspace/scholar_app/views/bibtex/upload.py
+msgid "This file was already enriched. Returning cached result."
+msgstr "このファイルは処理済みです。前回の結果を表示します。"
+
+#: apps/workspace/scholar_app/views/bibtex/upload.py
+msgid "Please select a BibTeX file to upload."
+msgstr "アップロードする BibTeX ファイルを選んでください。"
+
+#: apps/workspace/scholar_app/views/bibtex/upload.py
+msgid "Please upload a .bib file."
+msgstr ".bib ファイルをアップロードしてください。"
+
+#: apps/workspace/scholar_app/views/library/views.py
+#, python-format
+msgid "Paper '%(title)s' removed from library"
+msgstr "論文「%(title)s」をライブラリから削除しました。"
+
+#: apps/workspace/scholar_app/views/library/views.py
+#, python-format
+msgid "Paper '%(title)s' added to library"
+msgstr "論文「%(title)s」をライブラリに追加しました。"
+
+#: apps/workspace/scholar_app/views/workspace/api_key_views.py
+#, python-format
+msgid "%(source)s API key cleared."
+msgstr "%(source)s の API キーを消去しました。"
+
+#: apps/workspace/scholar_app/views/workspace/api_key_views.py
+msgid "Unpaywall email updated successfully!"
+msgstr "Unpaywall 用のメールアドレスを更新しました。"
+
+#: apps/workspace/scholar_app/views/workspace/api_key_views.py
+#, python-format
+msgid "%(source)s API key updated successfully!"
+msgstr "%(source)s の API キーを更新しました。"
+
+#: apps/workspace/scholar_app/views/workspace/api_key_views.py
+msgid "Invalid API source specified."
+msgstr "指定した API の提供元は使えません。"
