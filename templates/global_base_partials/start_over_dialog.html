@@ -10,24 +10,30 @@
         data-msg-until="{% trans 'Can be brought back until {date}' %}"
         data-msg-beside="{% trans 'These were made again meanwhile. The older ones now lie beside them:' %}">
     <h2 class="start-over__title" id="start-over-title">{% trans "Start over, keep my sources" %}</h2>
-    <p class="start-over__status" data-start-over="status" role="status" hidden></p>
-    <div data-start-over="plan">
-        <p>{% trans "What the apps made in this project is taken away. Your sources stay." %}</p>
-        <section>
-            <h3>{% trans "This goes" %}</h3>
-            <ul data-start-over="goes"></ul>
+    <div class="start-over__body">
+        <p class="start-over__status" data-start-over="status" role="status" hidden></p>
+        <div data-start-over="plan">
+            <p>{% trans "What the apps made in this project is taken away. Your sources stay." %}</p>
+            <section>
+                <h3>{% trans "This goes" %}</h3>
+                <ul data-start-over="goes"></ul>
+            </section>
+            <section data-start-over="published-part" hidden>
+                <h3>{% trans "Published" %}</h3>
+                <p>{% trans "This stays unless you tick it, because others may be reading it." %}</p>
+                <ul data-start-over="published"></ul>
+            </section>
+            <section>
+                <h3>{% trans "This stays" %}</h3>
+                <ul data-start-over="stays"></ul>
+            </section>
+            <p class="start-over__after">{% trans "You can bring it back here for 30 days. Then it is deleted for good." %}</p>
+            <p>{% trans "The AI chat of this project starts anew; the earlier one is in the archived chats." %}</p>
+        </div>
+        <section data-start-over="kept-part" hidden>
+            <h3>{% trans "Taken away earlier" %}</h3>
+            <ul data-start-over="kept"></ul>
         </section>
-        <section data-start-over="published-part" hidden>
-            <h3>{% trans "Published" %}</h3>
-            <p>{% trans "This stays unless you tick it, because others may be reading it." %}</p>
-            <ul data-start-over="published"></ul>
-        </section>
-        <section>
-            <h3>{% trans "This stays" %}</h3>
-            <ul data-start-over="stays"></ul>
-        </section>
-        <p class="start-over__after">{% trans "You can bring it back here for 30 days. Then it is deleted for good." %}</p>
-        <p>{% trans "The AI chat of this project starts anew; the earlier one is in the archived chats." %}</p>
     </div>
     <div class="start-over__actions">
         <button type="button" class="start-over__btn" data-start-over="close">{% trans "Cancel" %}</button>
@@ -36,10 +42,6 @@
                 data-start-over="go"
                 disabled>{% trans "Start over" %}</button>
     </div>
-    <section data-start-over="kept-part" hidden>
-        <h3>{% trans "Taken away earlier" %}</h3>
-        <ul data-start-over="kept"></ul>
-    </section>
     <template data-start-over="thing">
         <li>
             <label>

@@ -5,8 +5,8 @@
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   margin: auto;
-  padding: 20px;
-  overflow-y: auto;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--workspace-border-default);
   border-radius: 12px;
   background: var(--workspace-bg-elevated, var(--workspace-bg-secondary, #fff));
@@ -15,12 +15,26 @@
   line-height: 1.6;
 }
 
+/* The text scrolls between the title and the buttons, which always show. */
+.start-over[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.start-over__body {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0 20px;
+  overflow-y: auto;
+}
+
 .start-over::backdrop {
   background: rgba(0, 0, 0, 0.45);
 }
 
 .start-over__title {
-  margin: 0 0 8px;
+  margin: 0;
+  padding: 16px 20px 8px;
   font-size: 18px;
 }
 
@@ -83,7 +97,9 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  flex: none;
+  padding: 12px 20px;
+  border-top: 1px solid var(--workspace-border-default);
 }
 
 .start-over__run {
