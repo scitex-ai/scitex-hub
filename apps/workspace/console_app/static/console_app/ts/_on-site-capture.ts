@@ -54,6 +54,8 @@ function showPermissionModal(
 
     const overlay = document.createElement("div");
     overlay.className = "on-site-permission-overlay";
+    // No step of the AI or of a program answers this (ui-action/target.ts).
+    overlay.setAttribute("data-person-only", "");
 
     const modal = document.createElement("div");
     modal.className = "on-site-permission-modal";

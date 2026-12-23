@@ -1,8 +1,6 @@
 """Who may ACT on the fleet — now through the generic audience gate.
 
-Reads are login-only since 2026-09-26: the leaf scopes every read by
-identity (upstream ``resolve_identity`` + ``scope_rows``), so an ordinary
-signed-in user only ever sees their own agents. Control stays gated
+The leaf decides who may read: since 0.47.2 listed operators only. Control stays gated
 upstream (``can_control``). What these tests pin is the HUB side of that
 contract, generically — no test names the agents views, which no longer
 exist:
@@ -11,7 +9,8 @@ exist:
   accounts and admits staff, superusers, and listed operators (the CONTROL
   boundary the old ``_fleet_access_required`` decorator held);
 - an open (login-only) policy admits ordinary signed-in users — the hub
-  must not re-gate reads the leaf scopes itself;
+  does not re-gate what a leaf decides itself. The Agents leaf (0.47.2) opens for
+  listed operators only (tests/config/test_agents_free_install.py);
 - the operator allowlist lives in ``SCITEX_HUB_PLUGIN_OPERATORS``, which
   defaults to the fleet-operator env var so the operator's account keeps
   working without Django staff.
@@ -159,21 +158,26 @@ def test_operator_allowlist_defaults_to_the_fleet_operator_env():
     assert "SCITEX_AGENT_CONTAINER_LIFECYCLE_OPERATORS" in text
 
 
-def test_sac_resolves_the_authenticated_hub_identity():
-    authorization = pytest.importorskip(
-        "scitex_agent_container._django._authorization"
-    )
-    request = SimpleNamespace(
-        user=SimpleNamespace(is_authenticated=True, username="alice")
-    )
-
-    assert authorization.resolve_identity(request) == "alice"
+@pytest.mark.parametrize(
+    ("flags", "identity"),
+    [
+        ({"is_authenticated": True, "is_active": True}, "alice"),
+        ({"is_authenticated": True, "is_active": False}, ""),
+        ({"is_authenticated": False, "is_active": True}, ""),
+    ],
+)
+def test_sac_resolves_the_authenticated_hub_identity(flags, identity):
+    # Arrange
+    authorization = pytest.importorskip("scitex_agent_container._django._authorization")
+    request = SimpleNamespace(user=SimpleNamespace(username="alice", **flags))
+    # Act
+    found = authorization.resolve_identity(request)
+    # Assert
+    assert found == identity
 
 
 def test_sac_scope_hides_cross_host_rows_from_an_ordinary_identity(monkeypatch):
-    authorization = pytest.importorskip(
-        "scitex_agent_container._django._authorization"
-    )
+    authorization = pytest.importorskip("scitex_agent_container._django._authorization")
     monkeypatch.delenv("SCITEX_AGENT_CONTAINER_CROSSHOST_OPERATORS", raising=False)
     rows = [
         {"name": "own", "host": "local"},

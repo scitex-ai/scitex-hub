@@ -9,7 +9,6 @@ from django.http import JsonResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 import json
-from ..models import CodeExecutionJob
 
 
 @login_required
@@ -58,25 +57,6 @@ def create_environment(request):
 
 
 @login_required
-@require_http_methods(["POST"])
-def setup_environment(request, env_id):
-    """Set up an environment with packages."""
-    try:
-        from ..services.environment_manager import EnvironmentManager
-
-        env_manager = EnvironmentManager(request.user)
-        success, message = env_manager.setup_environment(env_id)
-
-        if success:
-            return JsonResponse({"success": True, "message": message})
-        else:
-            return JsonResponse({"success": False, "error": message}, status=400)
-
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
-
-
-@login_required
 def environment_detail(request, env_id):
     """View environment details."""
     from ..services.environment_manager import EnvironmentManager
@@ -90,47 +70,3 @@ def environment_detail(request, env_id):
 
     context = {"environment": env_info}
     return render(request, "console_app/environment_detail.html", context)
-
-
-@login_required
-@require_http_methods(["POST"])
-def execute_in_environment(request, env_id):
-    """Execute code in a specific environment."""
-    try:
-        from ..services.environment_manager import EnvironmentManager
-
-        data = json.loads(request.body)
-        code = data.get("code", "").strip()
-        timeout = min(int(data.get("timeout", 300)), 600)
-
-        if not console:
-            return JsonResponse({"error": "Code is required"}, status=400)
-
-        env_manager = EnvironmentManager(request.user)
-        success, result = env_manager.execute_in_environment(env_id, code, timeout)
-
-        if success:
-            # Create execution job record
-            job = CodeExecutionJob.objects.create(
-                user=request.user,
-                execution_type="script",
-                source_code=code,
-                status="completed",
-                output=result.get("stdout", ""),
-                error_output=result.get("stderr", ""),
-                return_code=result.get("return_code", 0),
-                execution_time=result.get("execution_time", 0),
-                timeout_seconds=timeout,
-            )
-
-            return JsonResponse(
-                {"success": True, "job_id": str(job.job_id), "result": result}
-            )
-        else:
-            return JsonResponse(
-                {"success": False, "error": result.get("error", "Unknown error")},
-                status=400,
-            )
-
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)

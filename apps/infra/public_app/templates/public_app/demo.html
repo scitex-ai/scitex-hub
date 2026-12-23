@@ -15,8 +15,11 @@
         <p class="guided-demo-eyebrow">{% trans "Guided demo · read-only · no sign-up" %}</p>
         <h1 id="guided-demo-title">{% trans "See a finished paper verify itself" %}</h1>
         <p class="guided-demo-lead">
-            {% blocktrans with name=showcase.name %}<strong>{{ name }}</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. Nothing runs here: you are reading the recorded result.{% endblocktrans %}
+            {% blocktrans with name=showcase.name %}<strong>{{ name }}</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes.{% endblocktrans %}
         </p>
+        {% if showcase.slug == "example-paper" %}
+            <p class="guided-demo-lead">{% trans "It is an example: the data are made up, and nothing was measured." %}</p>
+        {% endif %}
     </header>
 
     <div class="guided-demo-layout">

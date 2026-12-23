@@ -7,10 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_http_methods
-from django.utils import timezone
 import json
-import threading
-from ..models import CodeExecutionJob, Notebook
+from ..models import Notebook
 
 
 @login_required
@@ -88,57 +86,6 @@ def create_notebook(request):
                 "success": True,
                 "notebook_id": str(notebook.notebook_id),
                 "redirect_url": f"/console/notebooks/{notebook.notebook_id}/",
-            }
-        )
-
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
-
-
-@login_required
-@require_http_methods(["POST"])
-def execute_notebook(request, notebook_id):
-    """Execute a Jupyter notebook."""
-    try:
-        from ..services.jupyter import NotebookExecutor
-
-        notebook = get_object_or_404(
-            Notebook, notebook_id=notebook_id, user=request.user
-        )
-
-        # Create execution job
-        job = CodeExecutionJob.objects.create(
-            user=request.user,
-            execution_type="notebook",
-            source_code=json.dumps(notebook.content),
-            timeout_seconds=600,
-            max_memory_mb=1024,
-        )
-
-        # Execute notebook in background
-        def run_notebook_execution():
-            executor = NotebookExecutor(timeout=600)
-            success, result = executor.execute_notebook(notebook, job)
-
-            if success:
-                job.status = "completed"
-                job.output = json.dumps(result, indent=2)
-            else:
-                job.status = "failed"
-                job.error_output = result.get("error", "Unknown error")
-
-            job.completed_at = timezone.now()
-            job.save()
-
-        execution_thread = threading.Thread(target=run_notebook_execution)
-        execution_thread.daemon = True
-        execution_thread.start()
-
-        return JsonResponse(
-            {
-                "success": True,
-                "job_id": str(job.job_id),
-                "message": "Notebook execution started",
             }
         )
 

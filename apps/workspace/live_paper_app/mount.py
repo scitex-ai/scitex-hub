@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from django.utils.translation import gettext as _
 from scitex_live_paper import (
     BundleContext,
     BundleError,
@@ -61,6 +62,8 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             if exc.status in {401, 403}:
                 raise BundleAccessDenied("paper access is denied") from exc
             raise BundleResolverError(str(exc)) from exc
+        # Before anything can fail: also a page without a paper names its project.
+        _name_project(request, access.id)
         if "endpoint" not in url_kwargs:
             # The page (not its API calls) brings the built bundle up to date.
             _refresh_project_bundle(request, access)
@@ -99,35 +102,26 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         raise BundleAccessDenied("paper is outside your workspace")
     # Presentation follows this authorized resource, not a different tab's
     # globally remembered project. Keep it even when the bundle is absent.
-    request.live_paper_view_selection = view_selection or ProjectSelection("user", None)
-    if view_selection is not None:
-        # The tab title and workspace panes read ``request.project`` before
-        # the remembered project, so the title names the paper on screen.
-        viewed = viewed_project(
-            view_selection.id, getattr(request.user, "username", "") or ""
-        )
-        if viewed is not None:
-            request.project = viewed
+    if view_selection is None:
+        request.live_paper_view_selection = ProjectSelection("user", None)
 
     from django.urls import reverse
 
     api_ping = reverse("live_paper:api_dispatch", kwargs={"endpoint": "api/ping"})
     try:
-        bundle = load_bundle_in_scope(
-            resolved, inside_scope, project_root or resolved
-        )
+        bundle = load_bundle_in_scope(resolved, inside_scope, project_root or resolved)
     except BundleNotFound:
         if view_selection is None:
             raise
         # Compiled, but no bundle could be built: say what to do, not why.
         raise BundleNotFound(
-            "Compile your manuscript again, then reopen this page.",
-            title="Your Live Paper is not ready yet",
-            action_label="Open Writer",
+            _("Compile your manuscript again, then reopen this page."),
+            title=_("Your Live Paper is not ready yet"),
+            action_label=_("Open Writer"),
             action_url=writer_url(view_selection.id),
         ) from None
     if view_selection is not None:
-        owner, _, slug = view_selection.id.rpartition("/")
+        owner, _sep, slug = view_selection.id.rpartition("/")
         project = {"username": owner or request.user.username, "slug": slug}
         if not url_kwargs:
             request.live_paper_project_tools_url = reverse(
@@ -142,7 +136,10 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         # An app-built bundle opened by path names its project too; with the
         # project authorized and the bundle inside it, the reader can re-check
         # claims against the project's current files.
-        project_root = _authorized_project_root(request, resolved)
+        access = _authorized_project(request, resolved)
+        if access is not None:
+            project_root = Path(access.root)
+            _name_project(request, access.id)
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
         paper_state=PaperState(),
@@ -245,8 +242,23 @@ def live_check_triggers() -> tuple[str, ...]:
     return tuple(dict.fromkeys(chosen)) or DEFAULT_CHECK_TRIGGERS
 
 
-def _authorized_project_root(request, bundle_dir: Path):
-    """The named project's root when the caller may read it and the bundle is inside."""
+def _name_project(request, project_id: str) -> None:
+    """Show the project *project_id*, which the caller has authorized, around the page.
+
+    The project picker follows ``live_paper_view_selection``. The tab title and
+    the workspace panes read ``request.project`` before the remembered project,
+    so they name the paper on screen, not the one of another tab.
+    """
+    from scitex_sdk.ui.project_scope import ProjectSelection
+
+    request.live_paper_view_selection = ProjectSelection("project", project_id)
+    viewed = viewed_project(project_id, getattr(request.user, "username", "") or "")
+    if viewed is not None:
+        request.project = viewed
+
+
+def _authorized_project(request, bundle_dir: Path):
+    """Access to the named project when the caller may read it and the bundle is inside."""
     from scitex_sdk.host import project_access
 
     from apps.infra.project_app.services.filesystem.permissions import (
@@ -262,7 +274,7 @@ def _authorized_project_root(request, bundle_dir: Path):
         inside = validate_path_in_project(root, bundle_dir)
     except Exception:  # noqa: BLE001
         inside = False
-    return root if inside else None
+    return access if inside else None
 
 
 def viewed_project(selection_id: str, default_owner: str = ""):
@@ -273,7 +285,7 @@ def viewed_project(selection_id: str, default_owner: str = ""):
     project registry cannot be read (the page then keeps its default title,
     as the workspace context processor does for the remembered project).
     """
-    owner, _, slug = selection_id.rpartition("/")
+    owner, _sep, slug = selection_id.rpartition("/")
     owner = owner or default_owner
     if not owner or not slug:
         return None
@@ -355,10 +367,12 @@ def _refresh_project_bundle(request, access) -> None:
         refresh_built_bundle(request, access.id, Path(access.root))
     except NotCompiled:
         raise BundleNotFound(
-            "Compile it once in Writer to read it here, "
-            "with its numbers linked to their sources.",
-            title="Your paper is not compiled yet",
-            action_label="Open Writer",
+            _(
+                "Compile it once in Writer to read it here, "
+                "with its numbers linked to their sources."
+            ),
+            title=_("Your paper is not compiled yet"),
+            action_label=_("Open Writer"),
             action_url=writer_url(access.id),
         ) from None
 

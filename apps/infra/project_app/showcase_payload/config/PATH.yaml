@@ -1,0 +1,19 @@
+# Every file the starter pipeline reads or writes, in one place.
+# Each value is an f-string literal; scripts resolve it with
+# eval(CONFIG.PATH.<KEY>). Run scripts from the project root.
+#
+# Relative output paths are anchored by scitex-io to the writing script's
+# <script>_out/ directory; `symlink_from_cwd=True` adds a stable link at the
+# path below.
+
+DATA:
+  SAMPLE: f"./data/sample.csv"
+
+RESULTS:
+  SUMMARY: f"./results/sample_summary.json"
+
+FIGURES:
+  SAMPLE_PLOT: f"./figures/sample_plot.png"
+
+PAPER:
+  WORKSPACE: f"./.scitex/writer"

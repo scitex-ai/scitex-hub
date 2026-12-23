@@ -16,6 +16,10 @@ import pytest
 from django.template.loader import render_to_string
 from django.utils import translation
 
+# The provenance section asks the database whether there is a public example
+# paper to show (public_app.templatetags.demo_link).
+pytestmark = pytest.mark.django_db
+
 ROOT = Path(__file__).resolve().parents[3]
 TEMPLATE_DIR = ROOT / "apps/infra/public_app/templates/public_app"
 STATIC_DIR = ROOT / "apps/infra/public_app/static/public_app"
@@ -146,8 +150,8 @@ def test_v2_uses_real_product_captures_and_clew_dag_with_provenance():
             "Source data → inputs–executable–outputs steps",
             "Claims → outputs–executable–inputs steps → source data",
             # The provenance section opens the guided demo of the public
-            # showcase (operator 2026-11-29), not the unpublished paper project.
-            "{% url 'public_app:demo' %}",
+            # showcase (operator 2026-11-29), or the videos when there is none.
+            "{% demo_link as demo %}",
         )
     )
     assert all(

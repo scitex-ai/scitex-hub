@@ -769,7 +769,7 @@ RUN uv pip install --system --no-cache \
     # writer 2.52.8 needs >=1.30.0).
     # 0.5.61 (2026-12-23): evidence pane colours follow the theme; 0.5.60: an article can state its own version; 0.5.59: check levels have names.
     # 0.5.64 (2026-12-23): text from outside in graph labels is shown as text; a number whose source changed no longer counts as verified; versions have names.
-    "scitex-live-paper==0.5.65" \
+    "scitex-live-paper==0.5.66" \
     # 0.5.25 (2026-12-16): URL-grammar checks and the catalogue grammar section.
     # 0.5.26 (2026-12-16): the API client uses each operation's declared method.
     # 0.5.30 (2026-12-23): files shown exactly as text; 0.5.29: scitex_sdk.grades, field labels (0.5.28), localized() (0.5.27).
@@ -798,6 +798,9 @@ RUN uv pip install --system --no-cache \
     # 0.8.2 (2026-12-23): a run's folder moves to FINISHED_* before its records
     # are closed, so they name its final place.
     "scitex-session==0.8.2" \
+    # 0.47.2 (2026-12-24): the Agents pages open only for the listed operators.
+    # Exact: this package decides who may control agents.
+    "scitex-agent-container==0.47.2" \
     # 0.10.1 (2026-12-16): compute.jobs.* API (log action: tail); runner off unless
     # SCITEX_HUB_LIGHT_JOBS_ENABLED and the isolated helper are configured.
     # 0.10.2 (2026-12-17, release 14): Grid Engine reports a qdel'd job as
@@ -838,6 +841,9 @@ RUN uv pip install --system --no-cache --upgrade \
     # Nothing here asks for it, but --upgrade also lifts what the others need:
     # 0.8.2 came in over the exact C0 pin hours after it was published.
     "scitex-session==0.8.2" \
+    # 0.47.2 (2026-12-24): the Agents pages open only for the listed operators.
+    # Exact: this package decides who may control agents.
+    "scitex-agent-container==0.47.2" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \

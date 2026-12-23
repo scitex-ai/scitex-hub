@@ -29,15 +29,13 @@ if __name__ == "__main__":
 # Start of Source Code from: apps/console_app/views/job_views.py
 # --------------------------------------------------------------------------------
 # """
-# Job management views for code execution and monitoring.
+# Job management views.
 # """
+#
 # from django.shortcuts import render, get_object_or_404
 # from django.contrib.auth.decorators import login_required
 # from django.http import JsonResponse
 # from django.core.paginator import Paginator
-# from django.views.decorators.http import require_http_methods
-# import json
-# import threading
 # from ..models import CodeExecutionJob
 #
 #
@@ -82,50 +80,6 @@ if __name__ == "__main__":
 #
 #
 # @login_required
-# @require_http_methods(["POST"])
-# def execute_code(request):
-#     """Execute code via web interface."""
-#     try:
-#         data = json.loads(request.body)
-#         code = data.get("code", "").strip()
-#         execution_type = data.get("type", "script")
-#         timeout = min(int(data.get("timeout", 300)), 600)
-#         max_memory = min(int(data.get("max_memory", 512)), 2048)
-#
-#         if not console:
-#             return JsonResponse({"error": "Code is required"}, status=400)
-#
-#         # Create execution job
-#         job = CodeExecutionJob.objects.create(
-#             user=request.user,
-#             execution_type=execution_type,
-#             source_code=code,
-#             timeout_seconds=timeout,
-#             max_memory_mb=max_memory,
-#         )
-#
-#         # Start execution in background
-#         def run_execution():
-#             execute_code_safely(job)  # noqa: F821 - Legacy code, function not available
-#
-#         execution_thread = threading.Thread(target=run_execution)
-#         execution_thread.daemon = True
-#         execution_thread.start()
-#
-#         return JsonResponse(
-#             {
-#                 "success": True,
-#                 "job_id": str(job.job_id),
-#                 "status": job.status,
-#                 "message": "Code execution started",
-#             }
-#         )
-#
-#     except Exception as e:
-#         return JsonResponse({"error": str(e)}, status=500)
-#
-#
-# @login_required
 # def job_status(request, job_id):
 #     """Get job status via AJAX."""
 #     try:
@@ -163,7 +117,6 @@ if __name__ == "__main__":
 #         "cancelled": 0,
 #     }
 #     return progress_map.get(status, 0)
-
 # --------------------------------------------------------------------------------
 # End of Source Code from: apps/console_app/views/job_views.py
 # --------------------------------------------------------------------------------
