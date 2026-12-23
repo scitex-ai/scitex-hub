@@ -1,0 +1,257 @@
+{
+  "schema": "scitex-writer.pdf-anchors/v1",
+  "pdf": "manuscript.pdf",
+  "pdf_sha256": "b65da9481560bc7e34eda454d6ee77967840ac21299e7e58b7936c64a6a15ff7",
+  "anchors": {
+    "sample_response_max": {
+      "page": 1,
+      "bbox": [
+        110.85,
+        440.32,
+        125.81,
+        457.66
+      ],
+      "rects": [
+        {
+          "page": 1,
+          "bbox": [
+            110.85,
+            440.32,
+            125.81,
+            457.66
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "page": 1,
+          "bbox": [
+            110.85,
+            440.32,
+            125.81,
+            457.66
+          ]
+        },
+        {
+          "page": 2,
+          "bbox": [
+            430.3,
+            360.75,
+            445.26,
+            378.08
+          ]
+        }
+      ]
+    },
+    "sample_response_min": {
+      "page": 1,
+      "bbox": [
+        349.68,
+        457.66,
+        364.64,
+        474.99
+      ],
+      "rects": [
+        {
+          "page": 1,
+          "bbox": [
+            349.68,
+            457.66,
+            364.64,
+            474.99
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "page": 1,
+          "bbox": [
+            349.68,
+            457.66,
+            364.64,
+            474.99
+          ]
+        },
+        {
+          "page": 2,
+          "bbox": [
+            311.69,
+            360.75,
+            326.64,
+            378.08
+          ]
+        }
+      ]
+    },
+    "\\clew@iconpath": {
+      "page": 1,
+      "bbox": [
+        291.07,
+        164.19,
+        300.38,
+        173.51
+      ],
+      "kind": "figure",
+      "bar_x": 106.2
+    },
+    "\\ScitexWriterIcon": {
+      "page": 3,
+      "bbox": [
+        433.36,
+        11.34,
+        439.71,
+        17.69
+      ],
+      "kind": "figure",
+      "bar_x": 106.2
+    },
+    "fig_1c72e59a": {
+      "page": 3,
+      "bbox": [
+        130.28,
+        299.02,
+        479.97,
+        597.61
+      ],
+      "kind": "figure",
+      "bar_x": 106.2
+    },
+    "fig:01_dose_response": {
+      "page": 3,
+      "bbox": [
+        130.28,
+        299.02,
+        479.97,
+        597.61
+      ],
+      "kind": "figure",
+      "bar_x": 106.2
+    }
+  },
+  "figures": {
+    "\\clew@iconpath": {
+      "page": 1,
+      "bbox": [
+        291.07,
+        164.19,
+        300.38,
+        173.51
+      ],
+      "bar_x": 106.2,
+      "image": "\\clew@iconpath",
+      "figrecipe": false
+    },
+    "\\ScitexWriterIcon": {
+      "page": 3,
+      "bbox": [
+        433.36,
+        11.34,
+        439.71,
+        17.69
+      ],
+      "bar_x": 106.2,
+      "image": "\\ScitexWriterIcon",
+      "figrecipe": false
+    },
+    "fig_1c72e59a": {
+      "page": 3,
+      "bbox": [
+        130.28,
+        299.02,
+        479.97,
+        597.61
+      ],
+      "bar_x": 106.2,
+      "image": "01_manuscript/contents/figures/caption_and_media/jpg_for_compilation/01_dose_response.jpg",
+      "label": "fig:01_dose_response",
+      "source_image": "../../scripts/analyze_sample_out/figures/sample_plot.png",
+      "recipe": "../../scripts/analyze_sample_out/figures/sample_plot.yaml",
+      "figrecipe": true,
+      "clew_tracked": true,
+      "claim_id": "fig:01_dose_response"
+    }
+  },
+  "noclaim": [
+    {
+      "page": 1,
+      "bbox": [
+        110.85,
+        611.91,
+        499.4,
+        632.97
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        110.31,
+        140.77,
+        115.76,
+        157.03
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        156.19,
+        140.77,
+        161.65,
+        157.03
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        203.32,
+        140.77,
+        214.23,
+        157.03
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        340.62,
+        140.77,
+        356.99,
+        157.03
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        470.49,
+        140.77,
+        481.39,
+        157.03
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        176.34,
+        123.44,
+        187.25,
+        139.7
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        254.61,
+        123.44,
+        265.52,
+        139.7
+      ]
+    },
+    {
+      "page": 1,
+      "bbox": [
+        323.58,
+        123.44,
+        334.49,
+        139.7
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
@@ -24,6 +25,7 @@ from apps.infra.project_app.models import Project
 pytest.importorskip("scitex_live_paper", reason="scitex-live-paper not installed")
 
 OWNER = "demo-showcase-owner"
+TEMPLATES = Path(settings.BASE_DIR) / "apps/infra/public_app/templates"
 
 
 def _write_project(root: Path, with_bundle: bool = True) -> None:
@@ -154,14 +156,42 @@ class GuidedDemoTest(TestCase):
         # Assert
         assert response["Location"] == "/demos/"
 
+    def _landing(self, project):
+        with override_settings(SCITEX_HUB_SHOWCASE_PROJECT=project):
+            return Client().get("/landing/").content.decode()
+
     def test_landing_provenance_section_opens_the_guided_demo(self):
         # Arrange: the Clew section used to send visitors to an unpublished
         # paper project (404); it now shows the public showcase instead.
-        client = Client()
+        project = f"{OWNER}/showcase"
         # Act
-        body = client.get("/landing/").content.decode()
+        body = self._landing(project)
         # Assert: the provenance section's button
-        assert 'href="/demo/"' in body
+        assert 'href="/demo/">See a finished paper verify itself' in body
+
+    def test_without_a_showcase_the_landing_page_promises_no_paper(self):
+        # Arrange
+        project = f"{OWNER}/no-such-project"
+        # Act
+        body = self._landing(project)
+        # Assert
+        assert "verify itself" not in body
+
+    def test_without_a_showcase_the_landing_button_leads_to_the_videos(self):
+        # Arrange
+        project = f"{OWNER}/no-such-project"
+        # Act
+        body = self._landing(project)
+        # Assert
+        assert 'href="/demos/">Watch the demo videos' in body
+
+    def test_every_demo_button_takes_its_words_from_demo_link(self):
+        # Arrange: a button with its own words would promise the paper always.
+        address = "{% url 'public_app:demo' %}"
+        # Act
+        pages = [p.name for p in TEMPLATES.rglob("*.html") if address in p.read_text()]
+        # Assert
+        assert pages == []
 
     def test_landing_no_longer_links_the_unpublished_paper_project(self):
         # Arrange

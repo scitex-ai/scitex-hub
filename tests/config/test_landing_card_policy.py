@@ -46,6 +46,10 @@ from apps.infra.public_app.pricing import (
     published_price_rows,
 )
 
+# The provenance section asks the database whether there is a public example
+# paper to show (public_app.templatetags.demo_link).
+pytestmark = pytest.mark.django_db
+
 REPO = Path(__file__).resolve().parents[2]
 
 def _expected_unified_table(language: str) -> tuple:

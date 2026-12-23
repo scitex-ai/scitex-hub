@@ -37,7 +37,7 @@ real project; without it they open each app with no project selected.
 
 The visitor's first wow (CP02) is the guided read-only demo of the PUBLIC
 showcase project, ``SCITEX_E2E_SHOWCASE_PROJECT`` (default
-``ywatanabe/example-project-mnist``): its Live Paper must open signed out,
+``scitex/example-paper``): its Live Paper must open signed out,
 and clicking a registered number must show where it came from.
 """
 
@@ -62,7 +62,7 @@ CRITICAL_PATH_DIR = SCREENSHOT_DIR / "critical-path"
 
 PROJECT = os.getenv("SCITEX_E2E_PROJECT", "").strip()
 SHOWCASE = os.getenv(
-    "SCITEX_E2E_SHOWCASE_PROJECT", "ywatanabe/example-project-mnist"
+    "SCITEX_E2E_SHOWCASE_PROJECT", "scitex/example-paper"
 ).strip()
 
 #: Wording that tells a user they have reached a dead end. Matched

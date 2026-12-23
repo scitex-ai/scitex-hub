@@ -19,7 +19,7 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-from django.test import SimpleTestCase
+from django.test import TestCase
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 THEME_SWITCHER_TS = REPO_ROOT / "static/shared/ts/utils/theme-switcher.ts"
@@ -81,7 +81,7 @@ def _has_class(name):
     return lambda attrs: name in (attrs.get("class") or "").split()
 
 
-class LandingHeaderFooterTodoBatchTest(SimpleTestCase):
+class LandingHeaderFooterTodoBatchTest(TestCase):
     """Render the anonymous landing once per test and slice its regions."""
 
     def _page(self):

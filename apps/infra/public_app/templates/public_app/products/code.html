@@ -1,5 +1,5 @@
 {% extends "public_app/hub_base.html" %}
-{% load static %}
+{% load static demo_link %}
 {%block title%}
     SciTeX-PyTools - Scientific Python Toolkit
 {% endblock %}
@@ -189,7 +189,7 @@ mngs.plt.plot_results(results, save_path='analysis.pdf')</code></pre>
                 </p>
                 <div class="cta-buttons">
                     <a href="https://github.com/ywatanabe1989/mngs" class="btn btn-black">View on GitHub</a>
-                    <a href="{% url 'public_app:demo' %}" class="btn btn-secondary">Try Demo</a>
+                    {% demo_link as demo %}<a href="{{ demo.url }}" class="btn btn-secondary">{{ demo.text }}</a>
                 </div>
             </div>
         </div>
