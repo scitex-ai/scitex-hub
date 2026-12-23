@@ -7,6 +7,7 @@ Thin Django wrapper delegating to scitex.writer.Writer for core logic.
 from scitex import logging
 
 from apps.infra.platform_app.services.paths import resolve_within
+from apps.infra.project_app.services.keys_in_changes import check_save
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,8 @@ class FileOperationsMixin:
         Returns:
             True if successful
         """
-        self._validated_section_path(section_name, doc_type)
+        target = self._validated_section_path(section_name, doc_type)
+        check_save(target, content)
         result = self.writer.write_section(section_name, content, doc_type)
 
         if not result:

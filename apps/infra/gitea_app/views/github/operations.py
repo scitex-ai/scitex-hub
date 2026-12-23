@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.gitea_app.models import GitFileStatus
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes
 
 
 @login_required
@@ -62,6 +63,8 @@ def github_commit_files(request, project_id):
         if add_result.returncode != 0:
             return JsonResponse({"error": "Failed to stage files"}, status=400)
 
+        keys_in_changes.check_commit(project_path)
+
         # Commit changes
         commit_result = subprocess.run(
             ["git", "commit", "-m", commit_message],
@@ -89,6 +92,8 @@ def github_commit_files(request, project_id):
             }
         )
 
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except subprocess.TimeoutExpired:
         return JsonResponse({"error": "Git command timed out"}, status=500)
     except Exception as e:

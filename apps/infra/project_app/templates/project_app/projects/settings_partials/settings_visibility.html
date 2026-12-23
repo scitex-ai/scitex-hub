@@ -38,12 +38,9 @@
             <div style="margin-top: 16px;
                         padding-top: 16px;
                         border-top: 1px solid var(--color-border-default)">
-                {% if request.session.keys_found_in == project.pk %}
-                    <label style="display: block; margin-bottom: 12px">
-                        <input type="checkbox" name="keys_are_not_real" value="1" />
-                        {% trans "I have looked: what was found is not a real key (a test or an example). Make the project public." %}
-                    </label>
-                {% endif %}
+                <p>
+                    <a href="{% url 'project_app:keys' username=project.owner.username slug=project.slug %}">{% trans "Keys found in this project" %}</a>
+                </p>
                 <button type="submit"
                         name="action"
                         value="update_visibility"

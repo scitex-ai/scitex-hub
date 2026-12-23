@@ -2,8 +2,9 @@
 
 Operator, 2026-12-23 (uid 3685): do as GitHub and Hugging Face do. GitHub stops
 a push with a key into a public repository, and lets its owner say that the key
-is not a real one. Here the step to "public" is stopped the same way, for the
-files as they are and for every earlier version, which visitors can read too.
+is not a real one (``key_findings.not_real``). Here the step to "public" is
+stopped the same way, for the files as they are and for every earlier version,
+which visitors can read too.
 
 ``Project.save`` calls :func:`check_before_public`, so no page, API or command
 can go around it. The finder is ``scitex_security.secrets_in_text``; it runs on
@@ -20,40 +21,38 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
-from scitex_security.secrets_in_text import (
-    MAX_FILE_BYTES,
-    Secret,
-    find_secrets,
-    find_secrets_in_files,
+from scitex_security.secrets_in_text import MAX_FILE_BYTES, find_secrets_in_files
+
+from .key_findings import (
+    Found,
+    KeysFound,
+    answer_hint,
+    find_in_bytes,
+    places,
+    remember,
+    without_answered,
 )
 
 logger = logging.getLogger(__name__)
 
 #: A project that takes longer to read is not published unread.
 SECONDS = 90
-#: This many places are named in the message.
-_NAMED = 5
 
 
-class KeysInProject(ValidationError):
+class KeysInProject(KeysFound):
     """The project holds keys, so it was not made public."""
 
-    def __init__(self, found: list[Secret]):
-        self.found = found
-        places = [
-            _("%(kind)s in %(path)s, line %(line)s")
-            % {"kind": s.kind, "path": s.path, "line": s.line}
-            for s in found[:_NAMED]
-        ]
-        if len(found) > _NAMED:
-            places.append(_("and %(n)s more") % {"n": len(found) - _NAMED})
+    def __init__(self, project, found: list[Found]):
         super().__init__(
             _(
                 "Not made public: the project holds keys that everyone could "
                 "read: %(places)s. Make a new key at the service, then remove "
                 "the old one here, from earlier versions too."
             )
-            % {"places": "; ".join(places)},
+            % {"places": places(found)}
+            + " "
+            + answer_hint(project),
+            found,
             code="keys_in_project",
         )
 
@@ -124,28 +123,40 @@ def _earlier_versions(root: Path, until: float):
                 raise NotChecked
             data = reader.stdout.read(int(head[2]))
             reader.stdout.read(1)
-            if b"\x00" not in data[:8192]:
-                yield from find_secrets(data.decode("utf-8", "replace"), names[sha])
+            yield from find_in_bytes(data, names[sha])
     finally:
         reader.stdin.close()
         reader.stdout.close()
         reader.wait()
 
 
-def keys_in(root: Path) -> list[Secret]:
-    """The keys in the project's files and in their earlier versions, each place once."""
-    until = time.monotonic() + SECONDS
-    found = []
+def _in_files(root: Path, until: float):
+    """The keys in the files as they are now."""
+    seen = set()
     for secret in find_secrets_in_files(root, _files(root)):
-        found.append(secret)
+        if secret.path not in seen:
+            seen.add(secret.path)
+            try:
+                yield from find_in_bytes((root / secret.path).read_bytes(), secret.path)
+            except OSError:
+                raise NotChecked from None
         if time.monotonic() > until:
             raise NotChecked
+
+
+def keys_in(root: Path) -> list[Found]:
+    """The keys in the project's files and in their earlier versions, each place once."""
+    until = time.monotonic() + SECONDS
+    found = list(_in_files(root, until))
     if (root / ".git").exists():
         try:
             found.extend(_earlier_versions(root, until))
         except subprocess.TimeoutExpired:
             raise NotChecked from None
-    return list(dict.fromkeys(found))
+    once: dict[str, Found] = {}
+    for f in found:
+        once.setdefault(f.place, f)
+    return list(once.values())
 
 
 def check_before_public(project) -> None:
@@ -153,14 +164,15 @@ def check_before_public(project) -> None:
     root = project.get_local_path()
     if not root or not Path(root).is_dir():
         return
-    found = keys_in(Path(root))
+    found = without_answered(project, keys_in(Path(root)))
     if found:
+        remember(project, found, saved=False)
         logger.warning(
             "project %s was not made public: %s",
             project.pk,
-            sorted({secret.kind for secret in found}),
+            sorted({f.kind for f in found}),
         )
-        raise KeysInProject(found)
+        raise KeysInProject(project, found)
 
 
 # EOF

@@ -457,14 +457,10 @@ class Project(
         if "visibility" in self.__dict__:
             self._stored_visibility = self.visibility
 
-    #: Set by a page after its owner said that the keys found are not real ones.
-    keys_are_not_real = False
-
     def _becomes_public(self) -> bool:
         """Whether this save opens files that only members could read before."""
         return (
             not self._state.adding
-            and not self.keys_are_not_real
             and self.__dict__.get("visibility") == "public"
             and getattr(self, "_stored_visibility", None) != "public"
         )

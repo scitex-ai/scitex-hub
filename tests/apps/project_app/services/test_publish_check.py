@@ -10,7 +10,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
 
-from apps.infra.project_app.models import Project
+from apps.infra.project_app.models import KeyFinding, Project
 from apps.infra.project_app.services import publish_check
 from apps.infra.project_app.services.publish_check import KeysInProject, NotChecked
 
@@ -136,13 +136,19 @@ def test_the_page_names_the_place_and_offers_the_answer(project, client):
     # Act
     page = _send(client, project).content.decode()
     # Assert
-    assert ("run.py" in page, 'name="keys_are_not_real"' in page) == (True, True)
+    assert ("run.py" in page, 'name="finding"' in page) == (True, True)
 
 
 def test_its_owner_can_say_that_the_key_is_not_real(project, client):
     # Arrange
     (project.get_local_path() / "run.py").write_text(KEY)
     # Act
-    _send(client, project, keys_are_not_real="1")
+    _send(client, project)
+    finding = KeyFinding.objects.get().pk
+    client.post(
+        f"/{project.owner.username}/{project.slug}/settings/keys/",
+        {"finding": finding},
+    )
+    _send(client, project)
     # Assert
     assert Project.objects.get(pk=project.pk).visibility == "public"

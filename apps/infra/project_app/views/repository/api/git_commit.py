@@ -20,6 +20,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
+from ....services import keys_in_changes
 from .git_utils import get_project_path, git_identity_env, run_git_command
 from .permissions import check_project_write_access
 
@@ -155,6 +156,8 @@ def api_git_commit(request, username, slug):
                 status=400,
             )
 
+        keys_in_changes.check_commit(project_path)
+
         # Commit as the signed-in user (author AND committer), never as the
         # server: a host with no global identity otherwise fails the commit.
         success, stdout, stderr = run_git_command(
@@ -197,6 +200,8 @@ def api_git_commit(request, username, slug):
 
     except json.JSONDecodeError:
         return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"Error committing: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)

@@ -10,6 +10,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes
 from apps.infra.spend_app.decorators import storage_write
 from config.data_roots import owner_folder, users_data_root
 
@@ -62,6 +63,10 @@ def api_paste_upload(request):
         filename = f"{timestamp}_{safe_name}"
         filepath = downloads_dir / filename
 
+        try:
+            keys_in_changes.check_save(filepath, f)
+        except keys_in_changes.KeysInChange as stopped:
+            return stopped.as_json()
         with open(filepath, "wb") as dest:
             for chunk in f.chunks():
                 dest.write(chunk)

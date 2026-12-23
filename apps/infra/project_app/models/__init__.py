@@ -23,6 +23,9 @@ from .issues import (
     IssueTemplate,
 )
 
+# Keys found in a project's files (told once, answered once)
+from .key_finding import KeyFinding
+
 # Pull Request models
 from .project_copy import ProjectCopy
 from .slug_history import ProjectSlugHistory
@@ -89,6 +92,7 @@ __all__ = [
     "ProjectFork",
     "ProjectCopy",
     "ProjectSlugHistory",
+    "KeyFinding",
     "ProjectInvitation",
     "GuestInvite",
     "GuestAccessEvent",

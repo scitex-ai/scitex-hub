@@ -154,21 +154,17 @@ def project_settings(request, username, slug):
             # Update visibility
             new_visibility = request.POST.get("visibility")
             if new_visibility in ["public", "private"]:
-                from apps.infra.project_app.services.publish_check import (
-                    KeysInProject,
-                )
-
                 project.visibility = new_visibility
-                project.keys_are_not_real = bool(request.POST.get("keys_are_not_real"))
                 try:
                     project.save()
                 except ValidationError as refused:
                     messages.error(request, " ".join(refused.messages))
-                    if isinstance(refused, KeysInProject):
-                        # The page then offers "these are not real keys".
-                        request.session["keys_found_in"] = project.pk
+                    if getattr(refused, "code", "") == "keys_in_project":
+                        # Every place, and the owner's answer to each.
+                        return redirect(
+                            "project_app:keys", username=username, slug=slug
+                        )
                 else:
-                    request.session.pop("keys_found_in", None)
                     messages.success(
                         request,
                         f"Repository visibility updated to {new_visibility}",

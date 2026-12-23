@@ -8,6 +8,7 @@ Patterns:
 - /<username>/<slug>/edit/ - Edit project
 - /<username>/<slug>/delete/ - Delete project
 - /<username>/<slug>/settings/ - Project settings
+- /<username>/<slug>/settings/keys/ - Keys found, and the owner's answers
 - /<username>/<slug>/settings/collaboration/ - Collaboration settings
 - /<username>/<slug>/settings/members/ - Member management
 - /<username>/<slug>/settings/guests/ - Invite / revoke guests (POST)
@@ -25,6 +26,7 @@ from ..views.guest_views import project_guests
 from ..views.integration_views import (
     github_integration,
 )
+from ..views.keys import project_keys
 from ..views.projects import (
     project_create_from_template,
     project_delete,
@@ -58,6 +60,7 @@ urlpatterns = [
     path("copy/<int:copy_id>/", project_copy_status, name="copy_status"),
     # Settings URLs (GitHub-style /settings/ pattern)
     path("settings/", project_settings, name="settings"),
+    path("settings/keys/", project_keys, name="keys"),
     path("settings/collaboration/", project_collaborate, name="collaborate"),
     path("settings/members/", project_members, name="members"),
     path("settings/guests/", project_guests, name="guests"),

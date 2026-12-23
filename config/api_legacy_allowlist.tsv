@@ -71,6 +71,7 @@ api/csp-report/	standard	-
 api/docx2tex/	public	68
 api/events/	public	34-35
 api/events/list/	public	34-35
+api/gitea/webhook/push-check/	standard	-
 api/gitea/webhook/sync/	standard	37
 api/landing/github-counts/	internal	45
 api/mcp/tools/	public	47

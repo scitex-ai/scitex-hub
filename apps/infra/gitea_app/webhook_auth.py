@@ -68,6 +68,38 @@ def reject_unsigned_gitea_webhook(request) -> JsonResponse | None:
     return None
 
 
+def reject_unsigned_gitea_stream(request, target, max_bytes: int):
+    """The same check for a body too large for memory, copied into *target*.
+
+    Returns ``None`` with *target* at its start, or the refusal (413 past
+    *max_bytes*); then nothing in *target* may be used.
+    """
+    secret = gitea_webhook_secret()
+    if not secret:
+        logger.error(
+            "Gitea call refused: the webhook signing key is not configured "
+            "(fail closed)"
+        )
+        return JsonResponse({"error": "Receiver is not configured."}, status=503)
+    sent = request.headers.get(SIGNATURE_HEADER, "")
+    digest = hmac.new(secret.encode(), digestmod=hashlib.sha256)
+    size = 0
+    # Without a signature there is no reason to read the body.
+    while sent and (chunk := request.read(1 << 20)):
+        size += len(chunk)
+        if size > max_bytes:
+            return JsonResponse({"error": "Too large."}, status=413)
+        digest.update(chunk)
+        target.write(chunk)
+    if not sent or not hmac.compare_digest(
+        sent.lower().encode("utf-8"), digest.hexdigest().encode("ascii")
+    ):
+        logger.warning("Gitea call refused: missing or invalid signature")
+        return JsonResponse({"error": "Invalid webhook signature."}, status=403)
+    target.seek(0)
+    return None
+
+
 def require_gitea_signature(view):
     """Wrap a webhook view so it only runs for correctly signed Gitea requests."""
 

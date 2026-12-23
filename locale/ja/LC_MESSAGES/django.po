@@ -12305,10 +12305,6 @@ msgid "No operation was run in this reply (no tool was called). Ask again to run
 msgstr "この返事では操作を実行していません（道具を呼んでいません）。実行するにはもう一度お願いします"
 
 #: apps/infra/project_app/services/publish_check.py
-msgid "I have looked: what was found is not a real key (a test or an example). Make the project public."
-msgstr "確かめました。見つかったものは、本物のキーではありません（試し用や例です）。プロジェクトを公開します。"
-
-#: apps/infra/project_app/services/publish_check.py
 #, python-format
 msgid "%(kind)s in %(path)s, line %(line)s"
 msgstr "%(path)s の %(line)s 行目（%(kind)s）"
@@ -12326,6 +12322,113 @@ msgstr "公開していません。だれでも読めてしまうキーが、プ
 #: apps/infra/project_app/services/publish_check.py
 msgid "Not made public: the project could not be checked for keys. Try again."
 msgstr "公開していません。キーが入っていないかを、確かめられませんでした。もう一度お試しください。"
+
+#: apps/infra/project_app/services/key_findings.py
+#, python-format
+msgid "Not a real key? The owner of the project can say so here: %(url)s"
+msgstr "本物のキーではないときは、プロジェクトの所有者が、ここでそう答えられます：%(url)s"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+#, python-format
+msgid "Not saved: the change brings a key into a public project, where everyone could read it: %(places)s. Make a new key at the service, take this one out, and save again."
+msgstr "保存していません。公開プロジェクトにキーが入り、だれでも読めてしまいます：%(places)s。まず、そのサービスで新しいキーを作ってください。そのあとで、ここにあるキーを消して、もう一度保存してください。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+#, python-format
+msgid "Not committed: the change brings a key into a public project, where everyone could read it: %(places)s. Make a new key at the service, take this one out of the file, and commit again."
+msgstr "コミットしていません。公開プロジェクトにキーが入り、だれでも読めてしまいます：%(places)s。まず、そのサービスで新しいキーを作ってください。そのあとで、ファイルにあるキーを消して、もう一度コミットしてください。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "This push was stopped: it brings a key into a public project."
+msgstr "プッシュを止めました。公開プロジェクトに、キーが入ってしまうためです。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+#, python-format
+msgid "%(kind)s in %(path)s, line %(line)s (commit %(commit)s)"
+msgstr "%(path)s の %(line)s 行目（%(kind)s、コミット %(commit)s）"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "What to do:"
+msgstr "次のようにしてください："
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Make a new key at the service, and stop using this one."
+msgstr "そのサービスで新しいキーを作り、今のキーは使うのをやめます。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Take the key out of these commits (git commit --amend, or git rebase -i)."
+msgstr "これらのコミットから、キーを消します（git commit --amend または git rebase -i）。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Push again."
+msgstr "もう一度プッシュします。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Not a real key? The owner of the project can say so here, then push again:"
+msgstr "本物のキーではないときは、プロジェクトの所有者がここでそう答えてから、もう一度プッシュしてください："
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "SciTeX: a key was found in your project"
+msgstr "SciTeX：プロジェクトにキーが見つかりました"
+
+#: apps/infra/project_app/services/key_mail.py
+#, python-format
+msgid "We found a key in your project %(project)s:"
+msgstr "プロジェクト %(project)s に、キーが見つかりました："
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "The project is public, so everyone can read it."
+msgstr "このプロジェクトは公開なので、だれでも読めます。"
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "The change was saved. The project is private, so only its members can read it."
+msgstr "変更は保存しました。このプロジェクトは非公開なので、読めるのはメンバーだけです。"
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "What to do: make a new key at the service, stop using this one, and take it out of the file. Keep keys outside the project."
+msgstr "まず、そのサービスで新しいキーを作り、今のキーは使うのをやめてください。そのあとで、ファイルから消してください。キーは、プロジェクトの外に置いてください。"
+
+#: apps/infra/project_app/services/key_mail.py
+#, python-format
+msgid "Not a real key? You can say so here: %(url)s"
+msgstr "本物のキーではないときは、ここでそう答えられます：%(url)s"
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "We write to you only once about each place."
+msgstr "同じ場所について、お知らせするのは一度だけです。"
+
+#: apps/infra/project_app/views/keys.py
+msgid "Noted: not a real key. Now you can push, save or publish again."
+msgstr "本物のキーではないと記録しました。もう一度、プッシュ、保存、公開ができます。"
+
+#: apps/infra/project_app/views/keys.py
+msgid "Choose at least one place."
+msgstr "一つ以上、選んでください。"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "Keys found in this project"
+msgstr "このプロジェクトで見つかったキー"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "A real key: make a new one at the service, stop using this one, and take it out of the project, from earlier versions too."
+msgstr "本物のキーのとき：そのサービスで新しいキーを作り、今のキーは使うのをやめてください。そのあとで、プロジェクトから、前の版も含めて消してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "A test or an example: tick it below. We do not stop it again at that place."
+msgstr "試し用や例のとき：下で選んでください。その場所では、もう止めません。"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+#, python-format
+msgid "line %(line)s: %(kind)s"
+msgstr "%(line)s 行目：%(kind)s"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "The ticked ones are not real keys"
+msgstr "選んだものは、本物のキーではありません"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "Nothing to answer here."
+msgstr "ここで答えるものは、ありません。"
 
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "Nothing was changed in this reply."
