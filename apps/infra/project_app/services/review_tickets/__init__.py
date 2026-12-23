@@ -43,6 +43,7 @@ from ._common import (
     VIAS,
     Poster,
     ReviewError,
+    via_of,
     viewer_of,
 )
 from ._describe import describe, describe_submission, status_of, thread, ticket_id
@@ -50,7 +51,9 @@ from ._store import HubReviewStore
 from ._submissions import open_submission, submit, withdraw
 from ._tickets import (
     get_ticket,
+    is_ticket,
     list_tickets,
+    may_settle,
     open_ticket,
     reply,
     set_status,
@@ -59,12 +62,18 @@ from ._tickets import (
 
 #: The open-review contract (``scitex_agentic_journal.open_review``) this hub
 #: code was written for.
-CONTRACT = "1.0"
+CONTRACT = "2.0"
+#: Also accepted until scitex-agentic-journal 0.5.0 is required: there the
+#: paper's authors may still resolve a ticket.
+CONTRACT_BEFORE = "1.0"
 
 
 def check_contract() -> str:
-    """Fail loudly if the installed leaf does not offer ``CONTRACT``."""
-    return _aj.check_contract(CONTRACT)
+    """Fail loudly if the installed leaf offers neither known contract."""
+    try:
+        return _aj.check_contract(CONTRACT)
+    except _aj.ContractMismatch:
+        return _aj.check_contract(CONTRACT_BEFORE)
 
 
 __all__ = [
@@ -85,7 +94,9 @@ __all__ = [
     "describe",
     "describe_submission",
     "get_ticket",
+    "is_ticket",
     "list_tickets",
+    "may_settle",
     "open_submission",
     "open_ticket",
     "reply",
@@ -95,6 +106,7 @@ __all__ = [
     "thread",
     "ticket_id",
     "ticket_queryset",
+    "via_of",
     "viewer_of",
     "withdraw",
 ]

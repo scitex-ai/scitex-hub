@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Issue
+from apps.infra.project_app.services import review_tickets
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
 
 
@@ -46,6 +47,15 @@ def _history(issue) -> list[dict]:
         if words := _what_happened(event):
             entries.append({"at": event.created_at, "event": event, "words": words})
     return sorted(entries, key=lambda entry: entry["at"])
+
+
+def _may_close(request, issue) -> bool:
+    """Whether the page offers to close or reopen the issue."""
+    if review_tickets.is_ticket(issue):
+        return review_tickets.may_settle(
+            issue, request.user, review_tickets.via_of(request)
+        )
+    return issue.can_edit(request.user)
 
 
 def issue_detail(request, username, slug, issue_number):
@@ -86,6 +96,7 @@ def issue_detail(request, username, slug, issue_number):
         "milestones": milestones,
         "assignable_users": assignable_users,
         "can_edit": issue.can_edit(request.user),
+        "can_close": _may_close(request, issue),
         "can_comment": issue.can_comment(request.user),
     }
 

@@ -7,7 +7,20 @@ from __future__ import annotations
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 
+from ....services import review_tickets as rt
 from .utils import error_response, get_project_and_issue, success_response
+
+
+def _settle(request, issue, status: str):
+    """Close or reopen *issue*; the refusal, when a review ticket's rules say no."""
+    if not rt.is_ticket(issue):
+        issue.close(request.user) if status == "resolved" else issue.reopen(request.user)
+        return None
+    try:
+        rt.set_status(issue, request.user, status, via=rt.via_of(request))
+    except rt.ReviewError as exc:
+        return error_response(exc.message.capitalize() + ".", status=exc.status)
+    return None
 
 
 @require_POST
@@ -23,7 +36,7 @@ def api_issue_close(request, username, slug, issue_number):
     )
 
     # Check permissions
-    if not issue.can_edit(request.user):
+    if not rt.is_ticket(issue) and not issue.can_edit(request.user):
         return error_response(
             "You do not have permission to close this issue", status=403
         )
@@ -32,7 +45,8 @@ def api_issue_close(request, username, slug, issue_number):
         return error_response("Issue is already closed")
 
     # Close issue (Issue.close records the "closed" IssueEvent)
-    issue.close(request.user)
+    if refused := _settle(request, issue, "resolved"):
+        return refused
 
     return success_response(
         "Issue closed successfully",
@@ -57,7 +71,7 @@ def api_issue_reopen(request, username, slug, issue_number):
     )
 
     # Check permissions
-    if not issue.can_edit(request.user):
+    if not rt.is_ticket(issue) and not issue.can_edit(request.user):
         return error_response(
             "You do not have permission to reopen this issue", status=403
         )
@@ -66,7 +80,8 @@ def api_issue_reopen(request, username, slug, issue_number):
         return error_response("Issue is already open")
 
     # Reopen issue (Issue.reopen records the "reopened" IssueEvent)
-    issue.reopen(request.user)
+    if refused := _settle(request, issue, "open"):
+        return refused
 
     return success_response(
         "Issue reopened successfully",

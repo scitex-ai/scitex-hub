@@ -27,7 +27,7 @@ def open_ticket(project, poster: Poster, *, title, body, kind, claim=""):
     """Open a review ticket on ``project``'s current submission."""
     ticket = aj.open_ticket(
         HubReviewStore(project),
-        viewer_of(project, poster.user),
+        viewer_of(project, poster.user, poster.via),
         title=title,
         body=body,
         kind=kind,
@@ -43,7 +43,7 @@ def reply(issue, poster: Poster, *, body, commit=""):
     project = issue.project
     comment = aj.reply(
         HubReviewStore(project),
-        viewer_of(project, poster.user),
+        viewer_of(project, poster.user, poster.via),
         record(issue),
         body=body,
         commit=commit,
@@ -53,11 +53,22 @@ def reply(issue, poster: Poster, *, body, commit=""):
     return comment.ref
 
 
-def set_status(issue, user, status: str):
+def is_ticket(issue) -> bool:
+    """Whether ``issue`` is a review ticket (else an ordinary issue)."""
+    return aj.is_ticket(record(issue))
+
+
+def may_settle(issue, user, via: str) -> bool:
+    """Whether ``user`` may resolve or reopen the ticket ``issue``."""
+    viewer = viewer_of(issue.project, user, via)
+    return viewer.can_view and aj.may_resolve_or_reopen(viewer, record(issue))
+
+
+def set_status(issue, user, status: str, *, via: str = "agent"):
     """Move a ticket to ``status`` (rules: ``open_review.transition``)."""
     project = issue.project
     aj.set_status(
-        HubReviewStore(project), viewer_of(project, user), record(issue), status
+        HubReviewStore(project), viewer_of(project, user, via), record(issue), status
     )
     issue.refresh_from_db()
     return issue

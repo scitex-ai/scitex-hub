@@ -105,7 +105,7 @@
                                     justify-content: flex-end;
                                     gap: 0.5rem;
                                     margin-top: 0.5rem">
-                            {% if can_edit %}
+                            {% if can_close %}
                                 {% if issue.state == 'open' %}
                                     <button type="button" class="btn-close-issue" onclick="closeIssue()">{% trans "Close issue" %}</button>
                                 {% else %}

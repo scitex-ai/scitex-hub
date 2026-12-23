@@ -43,7 +43,7 @@ def _list_post(request, project):
     elif action == "open":
         issue = rt.open_ticket(
             project,
-            rt.Poster(user=user, via="human"),
+            rt.Poster(user=user, via=rt.via_of(request)),
             title=request.POST.get("title", ""),
             body=request.POST.get("body", ""),
             kind=request.POST.get("type", ""),
@@ -119,11 +119,16 @@ def review_detail(request, username, slug, number):
     if request.method == "POST":
         try:
             if request.POST.get("action") == "status":
-                rt.set_status(issue, request.user, request.POST.get("status", ""))
+                rt.set_status(
+                    issue,
+                    request.user,
+                    request.POST.get("status", ""),
+                    via=rt.via_of(request),
+                )
             else:
                 rt.reply(
                     issue,
-                    rt.Poster(user=request.user, via="human"),
+                    rt.Poster(user=request.user, via=rt.via_of(request)),
                     body=request.POST.get("body", ""),
                     commit=request.POST.get("commit", ""),
                 )
@@ -137,7 +142,7 @@ def review_detail(request, username, slug, number):
         "ticket": _with_html(ticket),
         "thread": [_with_html(post) for post in rt.thread(issue)],
         "is_editor": editor,
-        "can_close": editor or issue.author_id == request.user.pk,
+        "can_close": rt.may_settle(issue, request.user, rt.via_of(request)),
         "claim_text": rt.claims_of(project).get(ticket["claim"] or "", ""),
         "live_paper_url": f"/{project.owner.username}/{project.slug}/live/",
     }
