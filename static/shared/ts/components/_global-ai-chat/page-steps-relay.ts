@@ -1,9 +1,9 @@
 /**
- * JS Eval WebSocket Relay
+ * Relay of page steps
  *
- * Connects to ws://.../ws/llm/eval-js/ to receive JavaScript evaluation
- * requests from MCP tools. Evaluates the code in the browser context
- * and sends the result back.
+ * Connects to ws://.../ws/llm/page-steps/ to receive the steps a program in the
+ * user's workspace sends (MCP tool ``onsite_ui_action``). A click or a fill
+ * among them asks the user first (../ui-action/index.ts).
  */
 
 import { runUIActions, UIActionArgs } from "../ui-action/index";
@@ -15,34 +15,14 @@ const MAX_RECONNECT_MS = 60000;
 
 function getWsUrl(): string {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${location.host}/ws/llm/eval-js/`;
-}
-
-function handleEvalJs(data: { code: string; request_id: string }): void {
-  let result: unknown;
-  try {
-    result = new Function(data.code)();
-  } catch (err) {
-    result = { error: String(err) };
-  }
-
-  // Send result back to server
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(
-      JSON.stringify({
-        type: "eval_js_result",
-        request_id: data.request_id,
-        result: result,
-      }),
-    );
-  }
+  return `${proto}//${location.host}/ws/llm/page-steps/`;
 }
 
 function handleUiAction(data: { steps: unknown[]; delay_ms: number }): void {
-  void runUIActions({
-    steps: data.steps,
-    delay_ms: data.delay_ms,
-  } as UIActionArgs);
+  void runUIActions(
+    { steps: data.steps, delay_ms: data.delay_ms } as UIActionArgs,
+    "workspace",
+  );
 }
 
 function onMessage(event: MessageEvent): void {
@@ -53,13 +33,8 @@ function onMessage(event: MessageEvent): void {
     return;
   }
 
-  switch (data.type) {
-    case "eval_js":
-      handleEvalJs(data as unknown as { code: string; request_id: string });
-      break;
-    case "ui_action":
-      handleUiAction(data as unknown as { steps: unknown[]; delay_ms: number });
-      break;
+  if (data.type === "ui_action") {
+    handleUiAction(data as unknown as { steps: unknown[]; delay_ms: number });
   }
 }
 
@@ -98,9 +73,9 @@ function scheduleReconnect(): void {
 }
 
 /**
- * Initialize the eval-js WebSocket relay.
+ * Initialize the relay of page steps.
  * Call once when the page loads (after authentication).
  */
-export function initEvalJsRelay(): void {
+export function initPageStepsRelay(): void {
   connect();
 }

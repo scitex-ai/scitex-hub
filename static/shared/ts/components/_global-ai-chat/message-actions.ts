@@ -10,6 +10,7 @@ import {
   sameSiteTarget,
 } from "./markdown-render";
 import { postParentNavigation } from "../_site-dock/embed-navigation";
+import { PERSON_ONLY } from "../ui-action/target";
 import { type DeclineResult, declineConfirmation } from "./chat-request";
 
 /** Copy text; falls back to a selection copy where the Clipboard API is refused. */
@@ -189,6 +190,7 @@ export function appendConfirmButton(
 ): void {
   const box = document.createElement("div");
   box.className = "stx-shell-ai-msg-confirm";
+  box.setAttribute(PERSON_ONLY, "");
   const text = document.createElement("span");
   // The server's sentence (the user's language, and why it asks) when given.
   text.textContent = question || `"${label}" deletes or overwrites data. Run it?`;

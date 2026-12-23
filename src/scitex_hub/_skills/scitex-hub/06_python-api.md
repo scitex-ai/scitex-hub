@@ -49,8 +49,7 @@ result = client.project_list_files(project_id: str, path: str = "") -> dict
 result = client.get_context(page: str = "") -> dict
 # Returns: username, active_skill, all_skills, available_actions, context
 
-result = client.eval_js(code: str, timeout: int = 10) -> dict
-
+# The user is asked in the page before every click and fill.
 result = client.ui_action(
     steps: list,    # each: {"action": "click"|"fill"|"navigate"|..., ...}
     delay_ms: int = 900,
