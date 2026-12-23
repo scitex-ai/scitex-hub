@@ -10,6 +10,7 @@ from django.http import JsonResponse
 from django.utils import translation
 
 from apps.infra.llm_app.assistant import destinations
+from apps.infra.llm_app.assistant.page_state import split_state
 from apps.infra.llm_app.assistant.actions import (
     ActionContext,
     resolve_project,
@@ -104,6 +105,8 @@ async def _chat_messages(
             )
             if part
         )
+    # The page's present state stands after the conversation, not before it.
+    system_prompt, state = split_state(system_prompt)
     log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
     # Only what was exchanged with an AI cleared for no more than this one.
     entries = await sync_to_async(destinations.catalog)(user) if entry else []
@@ -129,6 +132,7 @@ async def _chat_messages(
         {"role": "system", "content": system_prompt},
         *kept,
         *switched,
+        *state,
         build_multimodal_user_msg(
             data.get("prompt", "").strip(), data.get("attachments", [])
         ),

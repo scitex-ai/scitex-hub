@@ -12264,9 +12264,17 @@ msgstr "キーを削除"
 msgid "Your web search key was removed."
 msgstr "ウェブ検索のキーを削除しました。"
 
-#: apps/infra/accounts_app
-msgid "Your web search key was saved."
-msgstr "ウェブ検索のキーを保存しました。"
+#: apps/infra/accounts_app/views/mcp_settings_views.py
+msgid "Brave refused this key, so it was not saved. Copy it again."
+msgstr "Brave がこのキーを受け付けなかったので、保存していません。もう一度コピーしてください。"
+
+#: apps/infra/accounts_app/views/mcp_settings_views.py
+msgid "Your web search key works and was saved. The AI can search now."
+msgstr "キーを試して、使えることを確かめました。保存したので、AI がウェブ検索を使えます。"
+
+#: apps/infra/accounts_app/views/mcp_settings_views.py
+msgid "Your key was saved, but Brave did not answer, so it is not tested."
+msgstr "キーを保存しました。ただし Brave から応答がなく、使えるかどうかは確かめられていません。"
 
 #: apps/infra/accounts_app
 msgid "This does not look like a key. Copy it again."
