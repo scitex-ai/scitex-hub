@@ -25,7 +25,6 @@ ENTRYPOINTS = (
     "deployment/docker/docker_dev/entrypoint.sh",
     "deployment/docker/common/scripts/entrypoint-dev.sh",
     "deployment/docker/common/scripts/entrypoint-prod.sh",
-    "deployment/docker/docker_prod/entrypoint.sh",
 )
 CALL = re.compile(r"(?m)^run_tenant_store_migrations[ \t]*$")
 

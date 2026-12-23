@@ -18,7 +18,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 NGINX_PROD = REPO / "deployment" / "docker" / "common" / "nginx" / "nginx_prod.conf"
-ENTRYPOINT_PROD = REPO / "deployment" / "docker" / "docker_prod" / "entrypoint.sh"
+ENTRYPOINT_PROD = REPO / "deployment/docker/common/scripts/entrypoint-prod.sh"
 DEV_APP_PORT = "5174"
 
 
