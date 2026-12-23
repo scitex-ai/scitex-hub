@@ -276,7 +276,7 @@ def test_a_waiting_request_names_the_account_and_the_entry_for_the_code(
         words in page
         for words in (
             "signed in as su-look",
-            "use the keeper&#x27;s entry",
+            "for example “SciTeX: keeper@…”",
             'value="g-20261223000000-abcdef01"',
             "about 45 min",
         )
