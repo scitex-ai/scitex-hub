@@ -11,6 +11,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from scitex_sdk.app import chat as sdk_chat
 
+from apps.infra.llm_app.chat_limits import MAX_CHAT_HTTP_BODY_BYTES
 from apps.infra.llm_app.funded_chat.config import (
     PUBLIC_LABEL,
     FundedChatConfigurationError,
@@ -47,7 +48,6 @@ from apps.infra.llm_app.views.chat_prompt import (  # noqa: F401 (re-exported)
 from apps.infra.llm_app.views.speech import api_tts, api_tts_relay  # noqa: F401
 from apps.infra.llm_app.views.sse_utils import with_keepalive
 
-MAX_CHAT_HTTP_BODY_BYTES = 131_072
 #: What a user on the SciTeX-funded allowance sees instead of a provider/model id.
 FUNDED_MODEL_LABEL = PUBLIC_LABEL
 

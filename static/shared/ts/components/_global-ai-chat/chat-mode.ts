@@ -28,7 +28,7 @@ import {
   openForUser,
 } from "./message-actions";
 import { copyTranscript, printTranscript } from "./chat-transcript";
-import { postChatTurn, withPageContext } from "./chat-request";
+import { type ChatTurn, postChatTurn, turnBytes, withPageContext } from "./chat-request";
 import { renderRequestError } from "./request-error";
 import {
   collectHistory,
@@ -146,6 +146,13 @@ export class AIPanelChatMode {
 
   setSessionsPanel(sp: SessionsPanel): void {
     this.sessionsPanel = sp;
+  }
+
+  /** An answer is running: nothing else is sent, no conversation goes away. */
+  private setBusy(busy: boolean): void {
+    this.busy = busy;
+    if (this.sendBtn) this.sendBtn.disabled = busy;
+    this.sessionsPanel?.setBusy(busy);
   }
 
   private resetConversationAttachments(): void {
@@ -353,6 +360,26 @@ export class AIPanelChatMode {
       this.notedScope,
       isWithheld(history, destinationId),
     );
+    withPageContext(this.context, project, this.collectPageHints());
+    const turn: ChatTurn = {
+      prompt: modelPrompt,
+      destinationId,
+      context: this.context,
+      history,
+      images: [],
+      modelSwitched,
+    };
+    if (this.imageInput?.hasAttachments()) {
+      this.setBusy(true);
+      const images = await this.imageInput.fitInto(turnBytes(turn));
+      this.setBusy(false);
+      if (!images) {
+        // The pane says why; the draft stays. A confirmation is not kept.
+        this.pendingConfirmToken = null;
+        return;
+      }
+      turn.images = images;
+    }
     if (noteText) {
       // A neutral line (not an error) in the user's language, once per change.
       const notice = this.createMsgEl("note");
@@ -371,14 +398,13 @@ export class AIPanelChatMode {
     // Show inline thumbnails in the user message if images attached
     this.imageInput?.renderInlineThumbsInto(userEl);
 
-    // Collect image attachments before clearing
-    const images = this.imageInput?.hasAttachments()
-      ? await this.imageInput.getAttachmentsAsBase64()
-      : [];
     this.imageInput?.clearAttachments();
 
     this.inputEl.value = "";
     this.inputEl.style.height = "auto";
+
+    // From here on a new chat or a delete would lose the answer.
+    this.setBusy(true);
 
     // Auto-create session if none active. In the agent panel it is the
     // project's one conversation, named after the project (else the page).
@@ -390,25 +416,13 @@ export class AIPanelChatMode {
     }
 
     const working = showWorking(this.messagesEl);
-    this.busy = true;
-    if (this.sendBtn) this.sendBtn.disabled = true;
-
-    withPageContext(this.context, project, this.collectPageHints());
 
     setChatRequestState(this.modelBadge, "sending");
     const confirmToken = this.pendingConfirmToken ?? undefined;
     this.pendingConfirmToken = null;
     try {
       clearAttachments();
-      const resp = await postChatTurn({
-        prompt: modelPrompt,
-        destinationId,
-        context: this.context,
-        history,
-        images,
-        confirmToken,
-        modelSwitched,
-      });
+      const resp = await postChatTurn({ ...turn, confirmToken });
 
       if (!resp.ok || !resp.body) {
         setChatRequestState(this.modelBadge, "failed");
@@ -476,8 +490,7 @@ export class AIPanelChatMode {
     } finally {
       working.remove();
       document.getElementById("pane-chat")?.classList.remove("ai-streaming");
-      this.busy = false;
-      if (this.sendBtn) this.sendBtn.disabled = false;
+      this.setBusy(false);
       this.inputEl?.focus();
     }
   }
@@ -490,8 +503,7 @@ export class AIPanelChatMode {
     saveMessage({ role: "user", text: `! ${command}` });
     this.inputEl!.value = "";
     this.inputEl!.style.height = "auto";
-    this.busy = true;
-    if (this.sendBtn) this.sendBtn.disabled = true;
+    this.setBusy(true);
     try {
       const text = await runBashInto(
         command,
@@ -501,8 +513,7 @@ export class AIPanelChatMode {
       );
       if (text !== null) saveMessage({ role: "assistant", text });
     } finally {
-      this.busy = false;
-      if (this.sendBtn) this.sendBtn.disabled = false;
+      this.setBusy(false);
       this.inputEl?.focus();
     }
   }

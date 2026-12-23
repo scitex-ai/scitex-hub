@@ -13817,3 +13817,57 @@ msgstr "プロジェクトの名前を確かめる"
 #: apps/infra/llm_app/assistant/step_titles.py
 msgid "Pack the project for download"
 msgstr "プロジェクトをまとめてダウンロードできるようにする"
+
+#: templates/chat/partials/chat_only_switch.html
+msgid "Conversation only"
+msgstr "会話のみ"
+
+#: templates/chat/partials/chat_only_switch.html
+msgid "Can act"
+msgstr "操作可"
+
+#: templates/chat/partials/chat_only_switch.html
+msgid "The AI only talks and does nothing for you. Press to let it act again. Applies from your next message, on all your devices."
+msgstr "AIは会話だけで、操作はしません。押すと操作できるようになります。次のメッセージから、すべての端末で有効です。"
+
+#: templates/chat/partials/chat_only_switch.html
+msgid "The AI can act for you. Press to let it only talk. Applies from your next message, on all your devices."
+msgstr "AIが操作もします。押すと会話だけになります。次のメッセージから、すべての端末で有効です。"
+
+#: templates/chat/partials/chat_only_switch.html
+msgid "The setting could not be read. Press to try again."
+msgstr "設定を確認できませんでした。押すともう一度確認します。"
+
+#: templates/chat/partials/chat_only_switch.html
+msgid "The setting could not be saved. Try again."
+msgstr "設定を保存できませんでした。もう一度お試しください。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Delete this conversation? It cannot be restored. Your files stay."
+msgstr "この会話を削除しますか？ 元には戻せません。ファイルは残ります。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Delete the selected conversations? They cannot be restored. Your files stay."
+msgstr "選んだ会話を削除しますか？ 元には戻せません。ファイルは残ります。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "The conversation could not be deleted. Try again."
+msgstr "会話を削除できませんでした。もう一度お試しください。"
+
+#: templates/chat/partials/assistant_status.html
+#, python-format
+msgid "You can attach up to %(max)s images to a message."
+msgstr "画像は1つのメッセージに%(max)s枚まで添付できます。"
+
+#: templates/chat/partials/assistant_status.html
+#, python-format
+msgid "An image may be at most %(mb)s MB."
+msgstr "画像は1枚%(mb)s MBまでです。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "This image cannot be read. Use a PNG or JPEG image."
+msgstr "この画像は読み込めません。PNGかJPEGの画像を使ってください。"
+
+#: templates/chat/partials/assistant_status.html
+msgid "There is no room for the images in this message. Remove an image or start a new chat."
+msgstr "画像がこのメッセージに入りきりません。画像を減らすか、新しい会話を始めてください。"

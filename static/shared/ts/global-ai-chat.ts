@@ -3,6 +3,7 @@
 export {}; // Make this a module so declare global augmentation is valid
 
 import { readActiveProjectSlug } from "./components/_global-ai-chat/context";
+import { initChatOnlySwitch } from "./components/_global-ai-chat/chat-only-switch";
 import { initChatShell } from "./components/_global-ai-chat/chat-shell";
 import { initContextMeter } from "./components/_global-ai-chat/context-usage";
 import { recallStep } from "./components/_global-ai-chat/history";
@@ -132,6 +133,7 @@ class GlobalAIChat {
     if (!this.panel) return;
     initEmbedNavigationBridge();
     initChatShell();
+    initChatOnlySwitch();
     initContextMeter();
 
     // File drop support — attach to entire chat view for a bigger drop target

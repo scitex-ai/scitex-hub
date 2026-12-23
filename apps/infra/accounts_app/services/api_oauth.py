@@ -19,8 +19,9 @@ request: the token's scopes are whatever the person approved.
 Which clients' tokens act on ``/api/v1`` (:func:`api_client_allowed`): a
 self-registered connector, an app the token's own user registered, or an app
 staff listed in ``OAUTH_API_TRUSTED_CLIENT_IDS``. A member's app authorised
-by someone else does not. Minting API keys and setting spend caps are never
-delegated to an OAuth client (:data:`DELEGATION_EXCLUDED_RESOURCES`).
+by someone else does not. Minting API keys, setting spend caps and lifting the
+limit on the assistant are never delegated to an OAuth client
+(:data:`DELEGATION_EXCLUDED_RESOURCES`).
 """
 
 from __future__ import annotations
