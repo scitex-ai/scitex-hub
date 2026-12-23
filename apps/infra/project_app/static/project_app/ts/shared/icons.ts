@@ -59,7 +59,9 @@ import type { IconOptions } from "./global";
 
       // Add title for accessibility
       if (title) {
-        svg = svg.replace(">", `><title>${escapeHtml(title)}</title>`);
+        // Behind the opening tag.
+        const inside = svg.indexOf(">") + 1;
+        svg = `${svg.slice(0, inside)}<title>${escapeHtml(title)}</title>${svg.slice(inside)}`;
       }
 
       return svg;

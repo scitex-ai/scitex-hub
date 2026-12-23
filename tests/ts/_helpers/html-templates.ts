@@ -202,7 +202,7 @@ export function scanScript(source: string, fileName = "script.ts"): Finding[] {
 /** The scripts written inside an HTML page, at the lines they have there. */
 export function scanPage(html: string): Finding[] {
   const found: Finding[] = [];
-  for (const match of html.matchAll(/(<script\b([^>]*)>)([\s\S]*?)<\/script>/gi)) {
+  for (const match of html.matchAll(/(<script\b([^>]*)>)([\s\S]*?)<\/script[^>]*>/gi)) {
     if (/type=["'](?!module|text\/javascript)/i.test(match[2])) continue;
     const before = html.slice(0, match.index + match[1].length).split("\n").length - 1;
     const code = match[3]

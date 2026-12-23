@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 from pathlib import Path
 
@@ -39,7 +40,13 @@ def _entry_in_project(project_path, path):
     if name in ("", "..") or "\x00" in path:
         return None
     folder = validate_path(project_path, str(Path(path).parent))
-    return folder / name if folder else None
+    if folder is None:
+        return None
+    root = os.path.realpath(project_path)
+    entry = os.path.normpath(os.path.join(os.path.realpath(folder), name))
+    if not entry.startswith(root + os.sep):
+        return None
+    return Path(entry)
 
 
 @require_http_methods(["POST"])
