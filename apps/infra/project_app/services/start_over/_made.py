@@ -13,7 +13,8 @@ An app declares it beside its operations (``scitex_sdk.made.Made``);
 * An app may say why one thing has to stay (``keep``). If it cannot say it, the
   thing stays.
 * Whatever an app declared, the grades file, the project's identities, a
-  source's own record and nested Git repositories stay (:func:`must_stay`).
+  source's own record and nested Git repositories stay (:func:`must_stay`). A
+  record directly in a made thing is that thing's own and goes with it.
 """
 
 from __future__ import annotations
@@ -134,11 +135,15 @@ def _matches(folder: int, names: list[str], above: str = "") -> Iterator[tuple]:
                     yield from _matches(below, rest, path + "/")
 
 
-def must_stay(folder: int, path: str) -> dict[str, str]:
-    """``{path: why}`` of what stays inside the thing at *path*, or is it."""
+def must_stay(folder: int, path: str, things: set[str]) -> dict[str, str]:
+    """``{path: why}`` of what stays inside the thing at *path*, or is it.
+
+    *things* are the paths of all made things: a record directly in one of them
+    says how confidential that thing is, so it goes and comes back with it.
+    """
     *parents, name = path.split("/")
     with open_folder(folder, parents) as parent:
-        return dict(_staying(parent, name, path))
+        return dict(_staying(parent, name, path, things))
 
 
 def leaves_something(folder: int, path: str, inside: dict[str, str]) -> bool:
@@ -152,14 +157,17 @@ def leaves_something(folder: int, path: str, inside: dict[str, str]) -> bool:
     return any(leaves_something(folder, f"{path}/{name}", inside) for name in names)
 
 
-def _staying(parent: int, name: str, path: str) -> Iterator[tuple[str, str]]:
+def _staying(
+    parent: int, name: str, path: str, things: set[str]
+) -> Iterator[tuple[str, str]]:
     info = look(parent, name)
     if info is None:
         return
     if path in _ALWAYS_STAY:
         yield path, _("It belongs to the project itself.")
     elif name == SOURCE_RECORD:
-        yield path, _("It is the record of a source.")
+        if path.rpartition("/")[0] not in things or path in things:
+            yield path, _("It is the record of a source.")
     elif stat.S_ISDIR(info.st_mode):
         if not may(parent, name, os.R_OK | os.X_OK):
             yield path, _unreadable()
@@ -169,7 +177,7 @@ def _staying(parent: int, name: str, path: str) -> Iterator[tuple[str, str]]:
                 yield path, _repository()
                 return
             for child in sorted(os.listdir(folder)):
-                yield from _staying(folder, child, f"{path}/{child}")
+                yield from _staying(folder, child, f"{path}/{child}", things)
 
 
 def closed_folder(folder: int, path: str, staying: set[str]) -> str | None:

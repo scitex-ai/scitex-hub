@@ -134,9 +134,9 @@ def test_a_thing_the_app_cannot_judge_stays(client, root):
     assert (root / ".scitex/maker/runs/r1/out.json").exists()
 
 
-def test_source_records_and_nested_repositories_stay_inside_a_made_folder(client, root):
+def test_deeper_source_records_and_nested_repositories_stay_inside_a_made_folder(client, root):
     # Arrange
-    write(root, "report/source.json", "{}")
+    write(root, "report/deep/source.json", "{}")
     (root / "report" / "own").mkdir()
     git(root / "report" / "own", "init", "-q")
     write(root, "report/own/a.txt", "mine")
@@ -145,12 +145,12 @@ def test_source_records_and_nested_repositories_stay_inside_a_made_folder(client
     start(client)
     # Assert
     left = [name for name in files(root) if name.startswith("report/")]
-    assert left == ["report/own/a.txt", "report/source.json"]
+    assert left == ["report/deep/source.json", "report/own/a.txt"]
 
 
 def test_a_made_folder_with_nothing_but_what_stays_is_not_offered(client, root):
     # Arrange
-    write(root, "report/source.json", "{}")
+    write(root, "report/deep/source.json", "{}")
     (root / "report" / "index.html").unlink()
     # Act
     plan = post(client, START, dry_run=True).json()["data"]

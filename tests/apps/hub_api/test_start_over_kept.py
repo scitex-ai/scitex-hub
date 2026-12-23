@@ -13,7 +13,11 @@ import pytest
 
 pytest.importorskip("scitex_sdk.made", reason="this SciTeX SDK has no `made` yet")
 
-from apps.infra.project_app.services import project_work, start_over  # noqa: E402
+from apps.infra.project_app.services import (  # noqa: E402
+    grades,
+    project_work,
+    start_over,
+)
 from apps.infra.project_app.services.start_over import _kept  # noqa: E402
 from apps.infra.project_app.services.start_over._made import Thing  # noqa: E402
 from tests.apps.hub_api.start_over_hub import (  # noqa: E402, F401
@@ -160,7 +164,7 @@ def test_a_single_file_is_put_beside_the_newer_one(client, root):
 
 def test_a_thing_that_went_in_part_is_merged_with_what_never_left(client, root):
     # Arrange
-    write(root, f"{VERSION}/source.json", "stays")
+    write(root, f"{VERSION}/parts/source.json", "stays")
     _version(root, facts="old facts", edits="old edits")
     start(client)
     _version(root, facts="new facts")
@@ -172,10 +176,45 @@ def test_a_thing_that_went_in_part_is_merged_with_what_never_left(client, root):
             "edits.json": "old edits",
             "facts.json": "new facts",
             "facts.restored.json": "old facts",
-            "source.json": "stays",
+            "parts/source.json": "stays",
         },
         ["Versions"],
     )
+
+
+def test_a_versions_own_record_goes_and_comes_back_with_it(client, root):
+    # Arrange
+    _version(root, facts="old", source='{"confidentiality": "confidential"}')
+    before = grades.grade_of(root, f"{VERSION}/facts.json")
+    start(client)
+    gone = not (root / VERSION).exists()
+    _version(root, facts="new")
+    # Act
+    restore(client)
+    # Assert
+    old, new = (f"{VERSION}{end}/facts.json" for end in (".restored", ""))
+    assert (
+        gone,
+        before,
+        grades.grade_of(root, old),
+        grades.grade_of(root, new),
+        (root / VERSION / "source.json").exists(),
+    ) == (True, "confidential", "confidential", grades.unmarked(), False)
+
+
+def test_what_was_put_beside_goes_with_a_second_start_and_comes_back(client, root):
+    # Arrange: v1 is made again and the old one lies beside it.
+    _version(root, facts="old", edits="old")
+    start(client)
+    _version(root, facts="new")
+    restore(client)
+    before = _below(root, "issues")
+    # Act
+    start(client)
+    gone = _below(root, "issues")
+    back = restore(client).json()["data"]
+    # Assert
+    assert (gone, _below(root, "issues"), back["beside"]) == ({}, before, [])
 
 
 def test_a_cut_off_run_does_not_mix_with_a_newer_version_either(client, root, owner, project):

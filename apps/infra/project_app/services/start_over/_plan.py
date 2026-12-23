@@ -105,7 +105,9 @@ def look_through(root: Path, folder: int, declared: tuple) -> Plan:
     """The plan for the project at *root*, open as *folder*, by what is *declared*."""
     plan = Plan()
     whole: dict[str, Thing] = {}  # what stays, or goes only when picked, as a whole
-    for thing in _made.find(root, folder, declared):  # a folder comes first
+    found = _made.find(root, folder, declared)
+    things = {thing.path for thing in found}
+    for thing in found:  # a folder comes first
         around = next((whole[p] for p in and_above(thing.path) if p in whole), None)
         if around and (around.reason or not (thing.published or thing.reason)):
             continue  # a part of it: it stays with it, or goes with it
@@ -114,7 +116,7 @@ def look_through(root: Path, folder: int, declared: tuple) -> Plan:
         if thing.reason:
             plan.stays.append(thing)
             continue
-        inside = _made.must_stay(folder, thing.path)
+        inside = _made.must_stay(folder, thing.path, things)
         plan.stays += [Thing(p, "", reason=why) for p, why in sorted(inside.items())]
         if _made.leaves_something(folder, thing.path, inside):
             (plan.published if thing.published else plan.goes).append(thing)
