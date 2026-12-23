@@ -230,6 +230,26 @@ def unknown_version_line(language: str | None) -> str:
         return _("The version named here is not in the results of this reply.")
 
 
+def invented_data_line(language: str | None, *, can_read: bool = True) -> str:
+    """Shown instead of a reply whose values were read nowhere (number_check.py);
+    *can_read*: the turn had tools, so asking to read the source can help."""
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(language or translation.get_language()):
+        said = _("The numbers in this reply were not read from the material.")
+        if can_read:
+            todo = _(
+                "So they are not shown. Name the material and ask again to read it."
+            )
+        else:
+            todo = _(
+                "So they are not shown. The AI cannot open materials in this "
+                "conversation now: paste the values into your message."
+            )
+    return f"{said}\n\n{todo}"
+
+
 def empty_reply_line(language: str | None, *, changed: bool) -> str:
     """Shown when the model wrote no reply; *changed*: a step may have changed something."""
     from django.utils import translation

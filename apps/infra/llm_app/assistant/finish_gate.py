@@ -25,7 +25,11 @@ shown, :meth:`FinishGate.unmet` checks:
   quotation. Asked for once; after that the reply is shown as it is;
 * :data:`UNSOURCED_NUMBERS` - the reply gives numbers that stand in nothing the
   model was given (number_check.py). Asked for once; what stays is named in a
-  line under the reply.
+  line under the reply;
+* :data:`INVENTED_DATA` - the reply presents values as read from a source, no
+  tool returned any this turn, and most of them stand nowhere; or tools
+  answered and not one of its dated values stands anywhere. Asked for once;
+  if it stays the reply is replaced (:func:`.reply_check.invented_data_line`).
 
 On a failure the reply is not shown: the SAME model gets one continuation
 message (:meth:`FinishGate.continuation`, "FINISH REFUSED: ..."), at most
@@ -45,7 +49,7 @@ from django.conf import settings
 from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
-from .number_check import UNSOURCED_NUMBERS, NumberSources
+from .number_check import INVENTED_DATA, UNSOURCED_NUMBERS, NumberSources
 from .reply_check import (
     EMPTY_REPLY,
     FOREIGN_IN_REPLY,
@@ -57,6 +61,7 @@ from .reply_check import (
     claims_done,
     claims_edit,
     empty_reply_line,
+    invented_data_line,
     is_japanese,
     no_tool_called_line,
     new_versions,
@@ -247,7 +252,9 @@ class FinishGate:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
             self.versions.update(int(n) for n in re.findall(r"\d{1,6}", data))
             changes = action is not None and not only_reads(action)
-            self.numbers.add(data, changes=changes)
+            self.numbers.add(
+                data, changes=changes, read=status == "ok" and not is_read(action)
+            )
         if self.japanese and result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
             self.given.update(not_japanese(data))
@@ -296,7 +303,11 @@ class FinishGate:
             failed.append(NO_CHANGE_MADE)
         elif self.called and unknown:
             failed.append(UNKNOWN_VERSION)
-        if NO_TOOL_CLAIM not in failed and self.numbers.missing(text):
+        if NO_TOOL_CLAIM in failed:
+            pass  # replaced as a whole; its numbers are not looked at
+        elif self.numbers.invented(text):
+            failed.append(INVENTED_DATA)
+        elif self.numbers.missing(text):
             failed.append(UNSOURCED_NUMBERS)
         if self.figure_request and not self.figure_made:
             failed.append(NO_FIGURE)
@@ -314,7 +325,7 @@ class FinishGate:
     def may_refuse(self, unmet: list[str]) -> bool:
         asked = {FIGURE_WARNINGS} if self.warnings_asked else set()
         asked |= {NO_TOOL_EDIT, NO_CHANGE_MADE, UNKNOWN_VERSION} if self.edit_asked else set()
-        asked |= {UNSOURCED_NUMBERS} if self.numbers_asked else set()
+        asked |= {UNSOURCED_NUMBERS, INVENTED_DATA} if self.numbers_asked else set()
         if set(unmet) <= asked:
             return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
@@ -363,6 +374,22 @@ class FinishGate:
                 f"{', '.join(self.numbers.missing(text))}. Your earlier answers "
                 "are no source. Look them up with a tool, or leave them out; if "
                 "you calculated one, name the numbers it comes from"
+            )
+        if INVENTED_DATA in unmet:
+            self.numbers_asked = True
+            returned = (
+                "the tools of this answer returned no such value"
+                if self.numbers.read
+                else "no tool returned any data in this answer"
+            )
+            reasons.append(
+                "your reply presents values as if they had been read, but "
+                f"{returned}: "
+                f"{', '.join(self.numbers.missing(text))}. Your earlier answers "
+                "are no source. Read the source with a tool now (if a result names "
+                "a file, read that file) and give its values, or say that you could not read it and give no values. "
+                "Only if the user asked for no material of theirs: say in the "
+                "reply that the values are general knowledge or examples"
             )
         if NO_FIGURE in unmet:
             tools = ", ".join(self.figure_tools) or "none is offered"
@@ -419,7 +446,11 @@ class FinishGate:
 
         if EMPTY_REPLY in unmet:
             return empty_reply_line(language, changed=self.changed)
-        lines = [no_tool_called_line(language) if NO_TOOL_CLAIM in unmet else text]
+        if NO_TOOL_CLAIM in unmet:
+            text = no_tool_called_line(language)
+        elif INVENTED_DATA in unmet:
+            text = invented_data_line(language)
+        lines = [text]
         if NO_TOOL_EDIT in unmet:
             # First: a reader who sees "I edited it" may stop there.
             lines.insert(0, no_tool_called_line(language))

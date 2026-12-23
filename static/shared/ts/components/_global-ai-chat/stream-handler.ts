@@ -173,6 +173,13 @@ export async function processStream(
         textBuf += chunk;
         fullText += chunk;
         schedulePreview();
+      } else if (event.type === "replace") {
+        // The server takes the streamed words back: this text is the answer on
+        // the screen, in the saved message and in the history of the next turn.
+        msgEl.querySelectorAll(".ai-md-segment").forEach((el) => el.remove());
+        previewEl = null;
+        textBuf = fullText = event.text as string;
+        schedulePreview();
       } else if (event.type === "tool_start") {
         // Flush text before tool tag
         finalizeTextSegment();
