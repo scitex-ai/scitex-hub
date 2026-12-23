@@ -31,8 +31,11 @@ entry (``assistant.serving``).
 
 ``clearance`` is the highest material grade the entry may receive
 (``project_app.services.grades``: ``public`` < ``internal`` <
-``confidential``; default ``internal``, the default destination's from
-``SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE``). Give an endpoint inside the
+``confidential``; the default destination's comes from
+``SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE``). One that names none gets public
+material only, and is logged once (operator, 2026-12-23, uid 3730): a file
+without a mark is ``internal``, so forgetting either lets nothing out. Give an
+endpoint inside the
 deployment ``confidential``, and a public external API ``public`` when only
 public material may leave.
 
@@ -113,7 +116,7 @@ class AssistantDestination:
     wait_through_gap_seconds: int = 0
     #: The highest material grade this destination may receive
     #: (``project_app.services.grades``: public < internal < confidential).
-    clearance: str = "internal"
+    clearance: str = "public"
     #: Characters of one tool result this destination reads (0: derived from
     #: ``context_tokens``, else SCITEX_HUB_ASSISTANT_RESULT_CHARS).
     result_chars: int = 0
@@ -251,19 +254,29 @@ def _default_clearance() -> str:
     """SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE; ``public`` (strictest) if invalid."""
     try:
         return _clearance(
-            getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", None)
+            getattr(settings, "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", None),
+            "the default destination (SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE)",
         )
     except ValueError as exc:
         logger.error("default destination: %s; treating it as 'public'", exc)
         return "public"
 
 
-def _clearance(value) -> str:
-    """A destination's clearance: a grade name, ``internal`` when unset."""
-    from apps.infra.project_app.services.grades import DEFAULT_GRADE, GRADES
+#: Destinations already logged for naming no clearance.
+_WARNED_NO_CLEARANCE: set = set()
+
+
+def _clearance(value, label: str) -> str:
+    """A destination's clearance: a grade name, the lowest when unset."""
+    from apps.infra.project_app.services.grades import GRADES
 
     if value in (None, ""):
-        return DEFAULT_GRADE
+        if label not in _WARNED_NO_CLEARANCE:
+            _WARNED_NO_CLEARANCE.add(label)
+            logger.warning(
+                "assistant: %s names no clearance; it gets public material only", label
+            )
+        return GRADES[0]
     if value not in GRADES:
         raise ValueError(f"clearance must be one of {', '.join(GRADES)}")
     return value
@@ -311,7 +324,7 @@ def _entry(raw) -> AssistantDestination:
         staff_only=raw.get("staff_only") is True,
         users=tuple(str(name) for name in users),
         default_for=tuple(str(name) for name in default_for),
-        clearance=_clearance(raw.get("clearance")),
+        clearance=_clearance(raw.get("clearance"), label),
         history_tokens=_tokens(raw, "history_tokens"),
         context_tokens=_tokens(raw, "context_tokens"),
         shown_context_tokens=_tokens(raw, "shown_context_tokens"),
