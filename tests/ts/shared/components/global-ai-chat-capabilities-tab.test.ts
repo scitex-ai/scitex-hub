@@ -83,6 +83,17 @@ describe("What can I do here? tab", () => {
     ]);
   });
 
+  it("returns to the empty conversation from its own New chat tab", () => {
+    // Arrange: no conversation yet; the list draws the tab itself (CSS).
+    el("#stx-shell-ai-sessions-list").replaceChildren();
+    initCapabilitiesTab();
+    el("[data-capabilities-tab]").click();
+    // Act
+    el("#stx-shell-ai-sessions-list").click();
+    // Assert
+    expect(screen()).toEqual([false, true, "false"]);
+  });
+
   it("marks the bar so the conversation chip does not look active", () => {
     initCapabilitiesTab();
     el("[data-capabilities-tab]").click();

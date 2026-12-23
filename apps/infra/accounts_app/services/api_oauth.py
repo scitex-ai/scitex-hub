@@ -19,8 +19,9 @@ request: the token's scopes are whatever the person approved.
 Which clients' tokens act on ``/api/v1`` (:func:`api_client_allowed`): a
 self-registered connector, an app the token's own user registered, or an app
 staff listed in ``OAUTH_API_TRUSTED_CLIENT_IDS``. A member's app authorised
-by someone else does not. Minting API keys and setting spend caps are never
-delegated to an OAuth client (:data:`DELEGATION_EXCLUDED_RESOURCES`).
+by someone else does not. Minting API keys, setting spend caps and lifting the
+limit on the assistant are never delegated to an OAuth client
+(:data:`DELEGATION_EXCLUDED_RESOURCES`).
 """
 
 from __future__ import annotations
@@ -31,9 +32,12 @@ from .api_key_scope_choices import FULL_ACCESS, scope_groups
 from .api_scopes import effective_scopes, is_v1_scope
 
 #: ``(package, resource)`` an OAuth client is never granted, even under
-#: ``*:read``: API keys (``hub:tokens``) and spend caps (``hub:spend-caps``)
-#: stay with the person's own key or browser session.
-DELEGATION_EXCLUDED_RESOURCES = frozenset({("hub", "tokens"), ("hub", "spend-caps")})
+#: ``*:read``: API keys (``hub:tokens``), spend caps (``hub:spend-caps``) and
+#: the limit on the assistant (``hub:assistant-settings``) stay with the
+#: person's own key or browser session.
+DELEGATION_EXCLUDED_RESOURCES = frozenset(
+    {("hub", "tokens"), ("hub", "spend-caps"), ("hub", "assistant-settings")}
+)
 
 
 def _delegable(scope: str) -> bool:

@@ -160,6 +160,40 @@
   min-width: 0;
 }
 
+/* ── "Can act" / "Conversation only" (chat-only-switch.ts) ── */
+#pane-chat .stx-shell-ai-chat-only {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border-default, #30363d);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary, #f0f6fc);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#pane-chat .stx-shell-ai-chat-only:hover {
+  border-color: var(--text-muted, #8b949e);
+}
+
+#pane-chat .stx-shell-ai-chat-only[aria-pressed="true"] {
+  border-color: var(--status-warning, #b54708);
+  color: var(--status-warning, #b54708);
+}
+
+#pane-chat .stx-shell-ai-sessions-bar button:focus-visible {
+  outline: 2px solid var(--text-link, #58a6ff);
+  outline-offset: -2px;
+}
+
+/* While an answer is running a new chat and a delete do nothing. */
+#pane-chat .stx-shell-ai-sessions-bar button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* ── Mobile: compact tab bars ── */
 @media (max-width: 768px) {
   #pane-chat .stx-shell-ai-sessions-bar,

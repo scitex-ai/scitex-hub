@@ -39,13 +39,12 @@ it.each(["new", "saved"])("isolates attachments when opening a %s conversation",
   expect(composeMessage("question").modelPrompt).not.toMatch(/previous|late/);
 });
 
-it("ignores a thumbnail read completed after the draft was cleared", () => {
-  let finish!: () => void;
-  vi.stubGlobal("FileReader", class {
-    result = "data:image/png;base64,AA==";
-    onload!: () => void;
-    readAsDataURL() { finish = () => this.onload(); }
-  });
+it("drops an attached image with the draft", () => {
+  URL.createObjectURL = () => "blob:mock";
+  URL.revokeObjectURL = () => undefined;
+  const limits = document.createElement("span");
+  Object.assign(limits.dataset, { aiImageLimits: "", images: "4", imageMb: "20" });
+  document.body.append(limits);
   const preview = document.createElement("div");
   const picker = document.createElement("input");
   const images = new ImageInputManager(preview, picker);
@@ -53,8 +52,8 @@ it("ignores a thumbnail read completed after the draft was cleared", () => {
     value: [new File(["x"], "mock.png", { type: "image/png" })],
   });
   picker.dispatchEvent(new Event("change"));
+  expect(images.hasAttachments()).toBe(true);
   images.clearAttachments();
-  finish();
   expect(images.hasAttachments()).toBe(false);
   expect(preview.childElementCount).toBe(0);
 });

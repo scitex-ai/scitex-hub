@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n assistant_pane %}
 {% comment %}
 The assistant's destination line, with the switcher (hub-wide, every page).
 
@@ -32,6 +32,22 @@ conversation itself.
     <span hidden data-ai-login-expired data-reload-label="{% trans 'Reload' %}">{% trans "Your login has expired. Reload the page and log in." %}</span>
     {# The copy icon on each answer and its right-click menu (message-actions.ts). #}
     <span hidden data-ai-copy-words data-copy="{% trans 'Copy' %}" data-copied="{% trans 'Copied' %}" data-copy-failed="{% trans 'Select the text to copy' %}"></span>
+    {# Asked before a conversation is deleted (sessions-panel.ts). #}
+    <span hidden data-ai-delete-words
+          data-label="{% trans 'Delete' %}"
+          data-one="{% trans 'Delete this conversation? It cannot be restored. Your files stay.' %}"
+          data-many="{% trans 'Delete the selected conversations? They cannot be restored. Your files stay.' %}"
+          data-failed="{% trans 'The conversation could not be deleted. Try again.' %}"></span>
+    {# The server's limits for attached images, and what the pane says about them (image-input.ts). #}
+    {% chat_limits as limits %}
+    <span hidden data-ai-image-limits
+          data-request-bytes="{{ limits.request_bytes|stringformat:'d' }}"
+          data-images="{{ limits.images|stringformat:'d' }}"
+          data-image-mb="{{ limits.image_mb|stringformat:'d' }}"
+          data-text-too-many="{% blocktrans with max=limits.images %}You can attach up to {{ max }} images to a message.{% endblocktrans %}"
+          data-text-too-big="{% blocktrans with mb=limits.image_mb %}An image may be at most {{ mb }} MB.{% endblocktrans %}"
+          data-text-unreadable="{% trans 'This image cannot be read. Use a PNG or JPEG image.' %}"
+          data-text-no-room="{% trans 'There is no room for the images in this message. Remove an image or start a new chat.' %}"></span>
     {# Shown when the user switched the AI model: the conversation continues, or its earlier messages are not passed on. #}
     <span hidden data-ai-history-withheld>{% blocktrans with label="%(label)s" %}Switched the AI model to {{ label }}. It may receive less than the AI before, so the earlier messages are not passed on.{% endblocktrans %}</span>
     <span hidden data-ai-model-switched>{% blocktrans with label="%(label)s" %}Switched the AI model to {{ label }} (the conversation continues).{% endblocktrans %}</span>

@@ -23,13 +23,17 @@ import { isFocusChord } from "../_site-dock/agent-panel-keys";
 /** The message box grows up to this share of the window height. */
 export const MAX_COMPOSER_SHARE = 0.4;
 
-/** The message box the user sees: the welcome box before the first message. */
+/**
+ * The message box the user sees: the welcome box before the first message,
+ * unless the "What can I do here?" list stands in its place.
+ */
 export function visibleComposer(doc: Document = document): HTMLTextAreaElement | null {
   const welcome = doc.querySelector<HTMLElement>(".ws-chat-pane");
   const welcomeInput = doc.getElementById("chat-welcome-input");
   if (
     welcome &&
     !welcome.classList.contains("has-messages") &&
+    !doc.querySelector(".stx-shell-ai-sessions-bar.capabilities-open") &&
     welcomeInput instanceof HTMLTextAreaElement
   ) {
     return welcomeInput;

@@ -39,6 +39,9 @@ UNBOOKED_OPERATIONS = frozenset(
         "hub.spend-caps.update",
         # the assistant pane's own usage on a project (reading a bill, too)
         "hub.assistant-months.get",
+        # the user's own limit on the assistant: setting it costs nothing
+        "hub.assistant-settings.get",
+        "hub.assistant-settings.update",
     }
 )
 

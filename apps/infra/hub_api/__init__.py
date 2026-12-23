@@ -26,6 +26,7 @@ from . import (
     _academic_eligibility,
     _artifact_openers,
     _assistant_confirmations,
+    _assistant_settings,
     _assistant_usage,
     _capabilities,
     _changes,
@@ -73,6 +74,7 @@ _AFTER_FILES = (
     *_reviews.OPERATIONS,
     *_assistant_usage.OPERATIONS,
     *_assistant_confirmations.OPERATIONS,
+    *_assistant_settings.OPERATIONS,
 )
 
 

@@ -387,3 +387,14 @@
     min-height: 44px;
   }
 }
+
+/* Why an image was not attached or sent (image-input.ts). */
+.stx-shell-ai-image-note {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 6px;
+  border-left: 3px solid var(--status-error, #b42318);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-primary, inherit);
+}

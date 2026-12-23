@@ -410,18 +410,21 @@ def test_every_billing_read_is_unbooked_by_the_meter():
     # Arrange
     from apps.infra.hub_api import (
         _academic_eligibility,
+        _assistant_settings,
         _assistant_usage,
         _credits,
         _spend_caps,
     )
     from apps.infra.spend_app.credits.meter import UNBOOKED_OPERATIONS
 
-    # Act: the assistant pane's monthly usage is a bill read too.
+    # Act: the assistant pane's monthly usage is a bill read too, and limiting
+    # the assistant costs nothing.
     ops = (
         *_credits.OPERATIONS,
         *_spend_caps.OPERATIONS,
         *_academic_eligibility.OPERATIONS,
         *_assistant_usage.OPERATIONS,
+        *_assistant_settings.OPERATIONS,
     )
     ids = {op.operation_id for op in ops}
     # Assert
