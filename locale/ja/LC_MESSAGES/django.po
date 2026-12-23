@@ -13753,3 +13753,67 @@ msgstr "断る"
 #: templates/scitex_security/keeper_review.html
 msgid "No requests are waiting for approval."
 msgstr "いま、待っている依頼はありません。"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Look at the project's files"
+msgstr "プロジェクトのファイルを見る"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Open a file"
+msgstr "ファイルを開く"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Create a file"
+msgstr "ファイルを作る"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Change a file"
+msgstr "ファイルを書き換える"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Delete a file"
+msgstr "ファイルを消す"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Move a file"
+msgstr "ファイルを移す"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Copy a file"
+msgstr "ファイルを写す"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Set who may read a file"
+msgstr "ファイルの等級を決める"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Look at your projects"
+msgstr "プロジェクトの一覧を見る"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Look at a project"
+msgstr "プロジェクトを見る"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Change a project's settings"
+msgstr "プロジェクトの設定を変える"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Delete a project"
+msgstr "プロジェクトを消す"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Rename a project"
+msgstr "プロジェクトの名前を変える"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Reset the project to its start"
+msgstr "プロジェクトを最初の状態に戻す"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Check a project name"
+msgstr "プロジェクトの名前を確かめる"
+
+#: apps/infra/llm_app/assistant/step_titles.py
+msgid "Pack the project for download"
+msgstr "プロジェクトをまとめてダウンロードできるようにする"

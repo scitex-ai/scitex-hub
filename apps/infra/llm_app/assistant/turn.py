@@ -59,6 +59,7 @@ from .step_events import (  # noqa: F401  (re-exported)
     returned_urls,
 )
 from .step_records import step_detail
+from .step_titles import shown_title
 from .step_runner import (  # noqa: F401  (re-exported)
     DEFAULT_STEP_MAX_TIMEOUT_SECONDS,
     DEFAULT_STEP_TIMEOUT_SECONDS,
@@ -138,7 +139,11 @@ async def _run_step(
         steps = run.progress.steps()
         if not done and steps != shown:
             shown = steps
-            yield {"type": "tool_progress", "name": action.title, "steps": steps}
+            yield {
+                "type": "tool_progress",
+                "name": shown_title(action, language),
+                "steps": steps,
+            }
     if worker in done:
         result = worker.result()
         status = status_of(result)
@@ -221,7 +226,8 @@ async def assistant_events(
     try:
         if confirmed is not None:
             action, arguments = confirmed
-            yield _start_event(action.title, action)
+            label = shown_title(action, language)
+            yield _start_event(label, action)
             async for event in _run_step(action, ctx, entry, arguments, language):
                 if isinstance(event, tuple):
                     result, status, elapsed = event
@@ -231,7 +237,7 @@ async def assistant_events(
             gate.saw(action, result, status)
             user_notes.collect(notes, result.data)
             for event in _step_events(
-                action.title, result, status, elapsed, action, ctx
+                label, result, status, elapsed, action, ctx
             ):
                 yield event
             conversation += [
@@ -294,7 +300,7 @@ async def assistant_events(
             for call in calls:
                 name = (call.get("function") or {}).get("name")
                 action = by_name.get(name)
-                label = action.title if action else str(name)[:64]
+                label = shown_title(action, language) if action else str(name)[:64]
                 arguments = _arguments(call)
                 yield _start_event(label, action)
                 if action is None:
