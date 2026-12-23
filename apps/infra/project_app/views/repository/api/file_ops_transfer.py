@@ -11,9 +11,11 @@ import os
 
 import requests
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from ....services import placing_files
+from ....services.failed_answer import failed_json
 from .file_ops_utils import (
     ERR_EXISTS,
     ERR_INVALID_PATH,
@@ -71,7 +73,7 @@ def api_file_move(request, username, slug):
             _move_symlink(source_full, dest_full, source_path, dest_path)
         else:
             dest_full.parent.mkdir(parents=True, exist_ok=True)
-            placing_files.move_new(source_full, dest_full)
+            placing_files.move_new(project_path, source_full, dest_full)
 
         git_auto_commit(project, project_path, dest_path, "Moved")
         return JsonResponse(
@@ -89,7 +91,7 @@ def api_file_move(request, username, slug):
         return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error moving file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 def _move_symlink(source_full, dest_full, source_path, dest_path):
@@ -186,7 +188,7 @@ def api_file_upload(request, username, slug):
         return stopped.as_json()
     except Exception as e:
         logger.error(f"Error uploading file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 class _TooLarge(Exception):
@@ -249,10 +251,14 @@ def api_file_upload_url(request, username, slug):
                 headers={"User-Agent": "Mozilla/5.0 (compatible; SciTeX/1.0)"},
             )
             resp.raise_for_status()
-        except ValueError as e:
-            return _wrong(str(e))
-        except requests.RequestException as e:
-            return _wrong(f"Failed to download: {str(e)}")
+        except ValueError:
+            logger.warning("An address to download was refused", exc_info=True)
+            return _wrong(
+                _("This address cannot be used. Give a public http or https address.")
+            )
+        except requests.RequestException:
+            logger.warning("A download failed", exc_info=True)
+            return _wrong(_("The file could not be downloaded from this address."))
 
         placed = _place_download(
             project_path, file_path, url, resp, request.user, on_conflict
@@ -273,7 +279,7 @@ def api_file_upload_url(request, username, slug):
         return gate.refusal_json(refused)
     except Exception as e:
         logger.error(f"Error downloading file from URL: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
     finally:
         if resp is not None:
             resp.close()

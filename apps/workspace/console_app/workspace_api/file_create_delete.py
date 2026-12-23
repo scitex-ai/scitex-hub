@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
+from apps.infra.project_app.services.failed_answer import failed_json
 from apps.infra.project_app.services.filesystem.permissions import (
     in_vcs_metadata,
     names_vcs_metadata,
@@ -112,7 +113,7 @@ def api_create_file(request):
         return JsonResponse({"error": "File already exists"}, status=400)
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return failed_json()
 
 
 @login_required
@@ -200,7 +201,7 @@ def api_delete_file(request):
 
     except Exception as e:
         logger.error(f"Error deleting: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return failed_json()
 
 
 # EOF

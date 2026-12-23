@@ -214,7 +214,7 @@ def rename(root: Path, rel: str, new_name: str) -> Path:
         raise WorkspacePathError("path leaves the workspace")
     _refuse_vcs_metadata(root, source)
     _refuse_vcs_metadata(root, target)
-    move_new(source, target)
+    move_new(root, source, target)
     return target
 
 
@@ -234,7 +234,7 @@ def move(root: Path, rel: str, dest_folder_rel: str) -> Path:
     _refuse_vcs_metadata(root, source)
     _refuse_vcs_metadata(root, target)
     check_move(source, target)
-    move_new(source, target)
+    move_new(root, source, target)
     return target
 
 

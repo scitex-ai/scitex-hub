@@ -13,6 +13,9 @@ from django.test import Client, override_settings
 from apps.infra.accounts_app.models.api_key import APIKey
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import project_archive
+from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
+)
 from apps.infra.project_app.services.project_tree_ui import project_is_empty
 
 pytestmark = pytest.mark.django_db
@@ -152,3 +155,16 @@ def test_real_cvs_metadata_is_neither_read_nor_changed(client, root):
         [404, 404, 400, 400, 400, 400],
         ["Entries", "Repository", "Root"],
     )
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_the_answer_does_not_tell_what_a_neighbour_has(root, there):
+    # Arrange
+    neighbour = root.parent / "neighbour"
+    neighbour.mkdir()
+    if there:
+        _metadata(neighbour)
+    # Act
+    answer = in_vcs_metadata(root, "a/../../neighbour/CVS/../../lab/x")
+    # Assert
+    assert answer is False

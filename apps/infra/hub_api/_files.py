@@ -436,7 +436,7 @@ def move_file(call) -> dict:
     source = _source(call)
     target = _to(call, source)
     try:
-        move_new(source, target)
+        move_new(_root(call), source, target)
     except FileExistsError:
         _absent(target, "to_path")
         raise
@@ -451,7 +451,7 @@ def copy_file(call) -> dict:
         if source.is_dir():
             shutil.copytree(source, target, symlinks=True)
         else:
-            copy_new(source, target)
+            copy_new(_root(call), source, target)
     except FileExistsError:
         _absent(target, "to_path")
         raise

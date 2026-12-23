@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
+from apps.infra.project_app.services.failed_answer import failed_json
 from apps.infra.project_app.services.filesystem.permissions import (
     in_vcs_metadata,
     names_vcs_metadata,
@@ -103,7 +104,7 @@ def api_save_file(request):
         return stopped.as_json()
     except Exception as e:
         logger.error(f"Error saving file: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return failed_json()
 
 
 # EOF

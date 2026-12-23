@@ -12,6 +12,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ....services import keys_in_changes, placing_files
+from ....services.failed_answer import failed_json
 from ....services.filesystem.permissions import names_vcs_metadata
 from .file_ops_utils import (
     ERR_EXISTS,
@@ -73,7 +74,7 @@ def api_file_create(request, username, slug):
         return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 @require_http_methods(["POST"])
@@ -111,7 +112,7 @@ def api_file_delete(request, username, slug):
         return ERR_JSON
     except Exception as e:
         logger.error(f"Error deleting file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 @require_http_methods(["POST"])
@@ -154,7 +155,7 @@ def api_file_rename(request, username, slug):
         if new_full_path.exists():
             return ERR_EXISTS
 
-        placing_files.move_new(old_full_path, new_full_path)
+        placing_files.move_new(project_path, old_full_path, new_full_path)
         git_auto_commit(project, project_path, new_path, "Renamed")
 
         return JsonResponse(
@@ -172,7 +173,7 @@ def api_file_rename(request, username, slug):
         return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error renaming file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 @require_http_methods(["POST"])
@@ -209,7 +210,7 @@ def api_file_copy(request, username, slug):
         if source_full.is_dir():
             shutil.copytree(source_full, dest_full)
         else:
-            placing_files.copy_new(source_full, dest_full)
+            placing_files.copy_new(project_path, source_full, dest_full)
 
         git_auto_commit(project, project_path, dest_path, "Copied")
 
@@ -228,7 +229,7 @@ def api_file_copy(request, username, slug):
         return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error copying file: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 # EOF

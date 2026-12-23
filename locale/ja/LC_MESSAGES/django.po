@@ -18173,3 +18173,15 @@ msgstr "置き換える"
 #, python-format
 msgid "Nothing was saved. SciTeX Hub has no permission to write here: %(names)s. Change the permissions of the file and its folder, or choose another name."
 msgstr "何も保存していません。SciTeX Hub にはここへ書き込む権限がありません: %(names)s。ファイルとフォルダの権限を変えるか、別の名前を選んでください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This did not work. Please try again, and tell us if it happens again."
+msgstr "うまくいきませんでした。もう一度お試しください。続く場合はお知らせください。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+msgid "This address cannot be used. Give a public http or https address."
+msgstr "このアドレスは使えません。公開されている http または https のアドレスを入れてください。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+msgid "The file could not be downloaded from this address."
+msgstr "このアドレスからファイルをダウンロードできませんでした。"

@@ -354,7 +354,7 @@ def test_moving_and_copying_do_not_replace(root, step):
     (root / "link.txt").symlink_to("not-there")
     # Act
     for target in ("other.txt", "link.txt"):
-        _refused(lambda: step(root / "S01.pdf", root / target), FileExistsError)
+        _refused(lambda: step(root, root / "S01.pdf", root / target), FileExistsError)
     # Assert
     assert ((root / "S01.pdf").exists(), (root / "other.txt").read_bytes()) == (
         True,
@@ -368,9 +368,9 @@ def test_a_file_a_folder_and_a_link_are_moved(root):
     (root / "folder" / "in.txt").write_bytes(b"in")
     (root / "link").symlink_to("a.pdf")
     # Act
-    move_new(root / "S01.pdf", root / "a.pdf")
-    move_new(root / "folder", root / "moved")
-    move_new(root / "link", root / "link2")
+    move_new(root, root / "S01.pdf", root / "a.pdf")
+    move_new(root, root / "folder", root / "moved")
+    move_new(root, root / "link", root / "link2")
     # Assert
     assert (_files(root), os.readlink(root / "link2")) == (
         {
@@ -381,3 +381,46 @@ def test_a_file_a_folder_and_a_link_are_moved(root):
         },
         "a.pdf",
     )
+
+
+@pytest.mark.parametrize("step", [copy_new, move_new])
+@pytest.mark.parametrize(
+    ("source", "target"),
+    [
+        ("S01.pdf", "../beside/x"),
+        ("S01.pdf", "out/x"),
+        ("../beside/kept.txt", "x"),
+        ("out/kept.txt", "x"),
+        ("S01.pdf", ".."),
+    ],
+)
+def test_nothing_is_moved_or_copied_across_the_root(root, step, source, target):
+    # Arrange
+    beside = root.parent / "beside"
+    beside.mkdir()
+    (beside / "kept.txt").write_bytes(b"kept")
+    (root / "out").symlink_to(beside)
+    # Act
+    _refused(lambda: step(root, root / source, f"{root}/{target}"), InvalidPlace)
+    # Assert
+    assert (sorted(p.name for p in root.iterdir()), _files(beside)) == (
+        ["S01.pdf", "out"],
+        {"kept.txt": b"kept"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("umask", "mode"), [(0o022, 0o644), (0o002, 0o664), (0o007, 0o660), (0, 0o664)]
+)
+def test_a_new_file_gets_the_usual_mode_and_never_one_for_all_to_write(
+    root, umask, mode
+):
+    # Arrange
+    before = os.umask(umask)
+    # Act
+    try:
+        place(root, [("new.txt", [b"x"])])
+    finally:
+        os.umask(before)
+    # Assert
+    assert (root / "new.txt").stat().st_mode & 0o777 == mode

@@ -42,8 +42,11 @@ from . import keys_in_changes
 from .filesystem.permissions import in_vcs_metadata, names_vcs_metadata
 
 REFUSE, REPLACE, KEEP_BOTH = ON_CONFLICT = ("refuse", "replace", "keep_both")
+_CHOICES = "on_conflict must be one of: " + ", ".join(ON_CONFLICT)
 
 _NAME_BYTES = 255
+#: What the umask leaves of it is the mode, as for the Hub's other files.
+_FILE_MODE = 0o664
 _NAMED = 10
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 
@@ -118,7 +121,7 @@ class UnknownChoice(ValueError):
     """``on_conflict`` is none of :data:`ON_CONFLICT`."""
 
     def as_json(self) -> JsonResponse:
-        return _bad_request(str(self))
+        return _bad_request(_CHOICES)
 
 
 #: Everything that stops :func:`place` before a file is saved, each with
@@ -154,7 +157,7 @@ def on_conflict_of(value) -> str:
     """The request's choice; none is ``refuse``. Raises :class:`UnknownChoice`."""
     value = value or REFUSE
     if value not in ON_CONFLICT:
-        raise UnknownChoice("on_conflict must be one of: " + ", ".join(ON_CONFLICT))
+        raise UnknownChoice(_CHOICES)
     return value
 
 
@@ -270,7 +273,7 @@ class _Batch:
         fd = os.open(
             str(number),
             os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-            0o666,
+            _FILE_MODE,
             dir_fd=self.stage_fd,
         )
         with os.fdopen(fd, "wb") as out:
@@ -434,27 +437,44 @@ def place(
 # --------------------------------------------------------------------------
 
 
-def copy_new(source, target) -> None:
-    """Copy a file. ``FileExistsError`` when *target* exists, also as a link."""
+def _entry(root, path) -> str:
+    """*path* as an entry of a folder inside *root*, or :class:`InvalidPlace`.
+
+    Links on the way are followed, one at the entry itself is not.
+    """
+    root = os.path.realpath(root)
+    folder, name = os.path.split(os.fspath(path))
+    if name in ("", ".", ".."):
+        raise InvalidPlace(path)
+    entry = os.path.normpath(os.path.join(os.path.realpath(folder), name))
+    if not entry.startswith(root + os.sep):
+        raise InvalidPlace(path)
+    return entry
+
+
+def copy_new(root, source, target) -> None:
+    """Copy a file inside *root*. ``FileExistsError`` when *target* exists."""
+    source, target = _entry(root, source), _entry(root, target)
     with open(source, "rb") as original, open(target, "xb") as copy:
         shutil.copyfileobj(original, copy)
     shutil.copystat(source, target)
 
 
-def move_new(source, target) -> None:
-    """Move a file or folder. ``FileExistsError`` when *target* exists."""
+def move_new(root, source, target) -> None:
+    """Move an entry inside *root*. ``FileExistsError`` when *target* exists."""
+    source, target = _entry(root, source), _entry(root, target)
     if os.path.lexists(target):
-        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(target))
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), target)
     if os.path.isdir(source) and not os.path.islink(source):
         # A rename never replaces a file, or a folder that holds something.
-        shutil.move(str(source), str(target))
+        shutil.move(source, target)
         return
     try:
         os.link(source, target, follow_symlinks=False)
     except OSError as problem:
         if problem.errno != errno.EXDEV or os.path.islink(source):
             raise
-        copy_new(source, target)
+        copy_new(root, source, target)
     os.unlink(source)
 
 

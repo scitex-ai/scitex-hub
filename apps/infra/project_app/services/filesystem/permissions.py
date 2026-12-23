@@ -5,6 +5,7 @@ This module handles all permission-related validation.
 """
 
 import errno
+import os
 import posixpath
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
@@ -37,23 +38,33 @@ def is_vcs_metadata_name(name: str) -> bool:
     return number.isdigit() and f".{stem}" in VCS_METADATA_COMPONENTS
 
 
-def _is_cvs_folder(folder: Path) -> bool:
+def _is_cvs_folder(folder: str) -> bool:
     """A folder ``CVS``, spelled so, with the two files CVS keeps in each."""
-    return folder.name == "CVS" and all(
-        (folder / name).is_file() for name in ("Entries", "Root")
+    return os.path.basename(folder) == "CVS" and all(
+        os.path.isfile(os.path.join(folder, name)) for name in ("Entries", "Root")
     )
 
 
-def _in_cvs_folder(root: Path, parts) -> bool:
-    return any(
-        part == "CVS" and _is_cvs_folder(root.joinpath(*parts[: number + 1]))
-        for number, part in enumerate(parts)
-    )
+def _in_cvs_folder(root: str, place: str) -> bool:
+    """Whether *place* in *root* is a CVS folder or lies in one.
+
+    Nothing outside *root* is looked at: the answer would tell what is there.
+    """
+    place = os.path.normpath(place)
+    if not place.startswith(root + os.sep):
+        return False
+    while len(place) > len(root):
+        if _is_cvs_folder(place):
+            return True
+        place = os.path.dirname(place)
+    return False
 
 
 def is_vcs_metadata(entry: Path) -> bool:
     """Whether a listing leaves out *entry*: it is version control metadata."""
-    return entry.name.casefold() in VCS_METADATA_COMPONENTS or _is_cvs_folder(entry)
+    return entry.name.casefold() in VCS_METADATA_COMPONENTS or _is_cvs_folder(
+        os.fspath(entry)
+    )
 
 
 def names_vcs_metadata(path) -> bool:
@@ -71,16 +82,18 @@ def in_vcs_metadata(root, path) -> bool:
     """
     if names_vcs_metadata(path):
         return True
-    try:
-        root = Path(root).resolve()
-        real = Path(root, str(path)).resolve().relative_to(root)
-        return (
-            names_vcs_metadata(real)
-            or _in_cvs_folder(root, real.parts)
-            or _in_cvs_folder(root, PurePosixPath(str(path)).parts)
-        )
-    except (OSError, RuntimeError, ValueError):
+    if "\0" in str(path):
         return False
+    root = os.path.realpath(root)
+    given = os.path.join(root, str(path))
+    real = os.path.realpath(given)
+    if not real.startswith(root + os.sep):
+        return False
+    return (
+        names_vcs_metadata(real[len(root) :])
+        or _in_cvs_folder(root, real)
+        or _in_cvs_folder(root, given)
+    )
 
 
 def canonical_repository_relative_path(value: str) -> PurePosixPath | None:
@@ -132,8 +145,8 @@ def resolve_repository_path(project_path: Path, value: str) -> Path | None:
         part.casefold() in VCS_METADATA_COMPONENTS for part in resolved_relative.parts
     ):
         return None
-    if _in_cvs_folder(root, relative.parts) or _in_cvs_folder(
-        root, resolved_relative.parts
+    if _in_cvs_folder(str(root), str(root / relative)) or _in_cvs_folder(
+        str(root), str(target)
     ):
         return None
     return target

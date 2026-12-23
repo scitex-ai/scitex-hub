@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import placing_files
 from apps.workspace.console_app.models import CaptureRequest
+from apps.security import safe_log_field
 from config.data_roots import owner_folder, users_data_root
 
 logger = logging.getLogger(__name__)
@@ -169,7 +170,11 @@ def api_capture_upload(request):
         capture_req.description = f"Page capture at {timestamp}"
     capture_req.save()
 
-    logger.info("Capture saved: %s -> %s", request_id, rel_path)
+    logger.info(
+        "Capture saved: %s -> %s",
+        safe_log_field(request_id),
+        safe_log_field(rel_path),
+    )
     return JsonResponse({"success": True, "filepath": rel_path})
 
 

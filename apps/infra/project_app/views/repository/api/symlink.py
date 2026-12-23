@@ -20,6 +20,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
+from ....services.failed_answer import failed_json
 from .permissions import check_project_write_access
 
 logger = logging.getLogger(__name__)
@@ -117,9 +118,6 @@ def api_create_symlink(request, username, slug):
             status=400,
         )
 
-    # Create parent directory for target if needed
-    target_full.parent.mkdir(parents=True, exist_ok=True)
-
     # Calculate relative path from target to source
     try:
         relative_source = os.path.relpath(source_full, target_full.parent)
@@ -134,6 +132,7 @@ def api_create_symlink(request, username, slug):
 
     # Create symlink
     try:
+        target_full.parent.mkdir(parents=True, exist_ok=True)
         target_full.symlink_to(relative_source)
         logger.info(
             f"Created symlink: {target_path} -> {relative_source} "
@@ -148,12 +147,9 @@ def api_create_symlink(request, username, slug):
                 "relative_link": relative_source,
             }
         )
-    except OSError as e:
-        logger.error(f"Failed to create symlink: {e}")
-        return JsonResponse(
-            {"success": False, "error": f"Failed to create symlink: {str(e)}"},
-            status=500,
-        )
+    except OSError:
+        logger.exception("Failed to create symlink")
+        return failed_json()
 
 
 # EOF

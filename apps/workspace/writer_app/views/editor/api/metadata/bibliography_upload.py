@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.text_decoding import decode_text
 from apps.infra.project_app.services import placing_files
+from apps.infra.project_app.services.failed_answer import failed_json
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_writer_workspace_path,
 )
@@ -123,7 +124,7 @@ def upload_bibliography(request, project_id):
         return stopped.as_json()
     except Exception as e:
         logger.error(f"[Bibliography Upload] Error: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return failed_json()
 
 
 def _merge_bibliography(bib_dir):
