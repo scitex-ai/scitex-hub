@@ -1,7 +1,8 @@
 # Secret keeper approval page
 
-`/security/keeper/` lets the operator (an active superuser) approve or refuse
-requests for fleet secrets. The keeper runs on its own server; the page reaches
+`/security/keeper/review/` lets the operator approve or refuse requests for fleet
+secrets; `/security/keeper/` shows past ones. Both need an active superuser: any
+other signed-in account gets 403. The keeper runs on its own server; the page reaches
 it over SSH. Until that is configured the page says "Keeper not connected" and
 the rest of the site is unaffected.
 
@@ -73,8 +74,9 @@ Recreate the Django container so the mounts and settings reload.
 
 ## Order
 
-The keeper's setup turns approval by mail off. Deploy this side first, then set
-up the keeper; otherwise nothing can approve a request.
+Deploy this side first, then set up the keeper, so the page works as soon as the
+keeper is ready. The keeper's setup leaves approval by mail on (`mail_replies:
+true`). Turn it off, if at all, only after a request was approved on the page.
 
 The keeper admits this key from one address only: the public IPv4 address the
 web container connects from. Measure it inside the container:
