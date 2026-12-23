@@ -16,6 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
+- Keys (API tokens, private keys) do not get into public projects: a save, a commit
+  or making a project public is stopped and says where the key stands. In a private
+  project it is saved and the owner gets one mail.
+
+### Changed
+
+- **Self-hosted Hubs with their own plugin apps:** an installed package no longer
+  appears as an app by itself. Add its `scitex.apps` name to
+  `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
+- The page that approves the keeper's requests has the look of the account pages and
+  says which account is signed in and which code it asks for.
 
 ### Fixed
 
