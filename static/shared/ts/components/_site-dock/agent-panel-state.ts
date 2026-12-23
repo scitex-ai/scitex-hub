@@ -10,7 +10,7 @@
  * side panel open (`opensOnFirstVisit`), everybody else with it collapsed.
  *
  * The sheet lies over the page, so it never opens by itself: on a narrow screen
- * every page starts with it closed (operator, 2026-12-23).
+ * every page starts with it closed (it hid a third of a ticket, 2026-12-23).
  */
 
 export const PANEL_STATE_KEY = "stx-agent-panel";
