@@ -9,11 +9,11 @@ from apps.infra.project_app.services import review_tickets as rt
 
 def test_the_installed_leaf_offers_the_hub_contract():
     # Arrange
-    known = (rt.CONTRACT, rt.CONTRACT_BEFORE)
+    expected = rt.CONTRACT
     # Act
     offered = rt.check_contract()
     # Assert
-    assert any(aj.is_compatible(version, offered) for version in known)
+    assert aj.is_compatible(expected, offered)
 
 
 def test_a_hub_written_for_another_major_would_refuse_to_start():
