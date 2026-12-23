@@ -179,8 +179,12 @@ urlpatterns = [
     path("status/", views.public_status_view, name="public-status"),
     path("server-status/", views.server_status, name="server_status"),
     path("healthz/", views.healthz, name="healthz"),
-    # SciTeX API Key Management
-    path("api-keys/", views.scitex_api_keys, name="scitex_api_keys"),
+    # Old address of the API keys page in the account settings
+    path(
+        "api-keys/",
+        RedirectView.as_view(pattern_name="accounts_app:api_keys"),
+        name="scitex_api_keys",
+    ),
     # Release Notes
     path("releases/", views.releases_view, name="releases"),
     # Staff-only internal demo library (card hub-internal-demo-video-library-20260917).

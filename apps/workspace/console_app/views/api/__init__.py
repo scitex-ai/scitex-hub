@@ -5,7 +5,6 @@
 from .base import NotebookAPIView
 from .list import NotebookListAPI
 from .detail import NotebookDetailAPI
-from .execution import NotebookExecutionAPI
 from .conversion import NotebookConversionAPI
 from .sharing import NotebookSharingAPI
 from .templates import NotebookTemplatesAPI
@@ -15,7 +14,6 @@ __all__ = [
     "NotebookAPIView",
     "NotebookListAPI",
     "NotebookDetailAPI",
-    "NotebookExecutionAPI",
     "NotebookConversionAPI",
     "NotebookSharingAPI",
     "NotebookTemplatesAPI",

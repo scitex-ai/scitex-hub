@@ -37,6 +37,10 @@ import logging
 
 from django.conf import settings
 
+from apps.infra.project_app.models.repository.project import (
+    active_membership_q,
+    member_of_q,
+)
 from apps.security import safe_log_field
 
 logger = logging.getLogger(__name__)
@@ -94,7 +98,7 @@ def is_my_project(user, project) -> bool:
         return False
     if project.owner_id == user.pk:
         return True
-    return project.memberships.filter(user=user).exists()
+    return project.memberships.filter(active_membership_q(), user=user).exists()
 
 
 def nav_projects(request):
@@ -109,9 +113,7 @@ def nav_projects(request):
     from apps.infra.project_app.models import Project
 
     return list(
-        Project.objects.filter(
-            Q(owner=request.user) | Q(memberships__user=request.user)
-        )
+        Project.objects.filter(Q(owner=request.user) | member_of_q(request.user))
         .distinct()
         .select_related("owner")
         .order_by("-updated_at")[:MAX_NAV_PROJECTS]
@@ -192,9 +194,7 @@ def build_project_tree_context(
             f"/{current_project.owner.username}/{current_project.slug}/"
             f"?view={REPOSITORY_VIEW}"
         )
-    is_member = current_project is not None and is_project_member(
-        user, current_project
-    )
+    is_member = current_project is not None and is_project_member(user, current_project)
     my_projects = nav_projects(request)
     pane_projects, pane_is_public = tree_projects(request, current_project, my_projects)
     return {

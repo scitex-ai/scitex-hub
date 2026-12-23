@@ -19,6 +19,7 @@ from apps.infra.project_app.models import (
     IssueMilestone,
     IssueTemplate,
 )
+from apps.infra.project_app.models.repository.project import active_membership_q
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
 
 
@@ -96,7 +97,7 @@ def issue_create(request, username, slug):
     templates = project.issue_templates.filter(is_active=True)
 
     # Get potential assignees
-    potential_assignees = project.memberships.select_related("user").values_list(
+    potential_assignees = project.memberships.filter(active_membership_q()).values_list(
         "user", flat=True
     )
     assignable_users = User.objects.filter(

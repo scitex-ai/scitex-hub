@@ -32,6 +32,7 @@ keeper (scitex-security), never from code, config or logs.
 from __future__ import annotations
 
 import atexit
+import faulthandler
 import os
 import secrets
 import shutil
@@ -54,6 +55,9 @@ SERVER_ENV = "SCITEX_HUB_TEST_POSTGRES_SERVER"
 USER = "scitex"
 STORE_DB = "scitex_store_test"
 IMAGE = "postgres:16"
+#: A pytest process that has not started Django and its plugins by then hangs.
+START_LIMIT_ENV = "SCITEX_HUB_TEST_START_LIMIT_SECONDS"
+START_LIMIT_SECONDS = 600.0
 LABEL = "scitex-hub-test-postgres"
 # Durability is worthless for a database deleted at the end of the run.
 SERVER_OPTIONS = (
@@ -400,8 +404,19 @@ def pytest_load_initial_conftests(early_config, parser, args):
     at import time. Loaded by ``-p tests._test_postgres`` in pyproject's
     addopts; tests/conftest.py calls ``provide_test_environment`` again for
     runs that clear addopts.
+
+    A process that hangs while Django starts prints every thread's stack and
+    exits: no test runs yet, so no test timeout applies, and an xdist run would
+    wait for that worker for ever (2026-12-24, 90 minutes).
     """
+    limit = float(os.environ.get(START_LIMIT_ENV) or START_LIMIT_SECONDS)
+    faulthandler.dump_traceback_later(limit, exit=True, file=sys.__stderr__)
     provide_test_environment()
+
+
+def pytest_sessionstart(session):
+    """The process has started: hang_watchdog.py and test timeouts take over."""
+    faulthandler.cancel_dump_traceback_later()
 
 
 def run_database_name() -> str:

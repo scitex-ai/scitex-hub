@@ -72,6 +72,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of 624 answers to hard questions, 597 instead of 560 were right.
 - Figures: FigRecipe 0.56.1. One figure works for up to 30 seconds and has size limits, and a
   message says which one it met; a figure opens files of its own project only.
+- The account pages have the usual menu at the top right; signing out is inside it, no longer
+  a button at the top.
+- A project made by the assistant or the API (`hub.projects.create`) is the same as one
+  made on the page: folders, example files, repository. `template` (`minimal`, `research`,
+  `blank`) and `samples` choose otherwise; `blank` is what the API made before. The answer
+  names the address of the project in an app (`app_url_template`).
+- The assistant knows the user's date, time and time zone.
 - Pages no longer send the developers' HTML comments to visitors; the notes stay in
   the templates as Django comments.
 - When the AI or a program in the workspace wants to press a button or fill in a field
@@ -91,6 +98,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Lists and checks all count a time-limited membership of a project until it expires, and no
+  longer (one shared rule, `member_of_q`).
+- Adding an authenticator app on an iPhone can be finished: the page says what to press in the
+  Passwords app, the password is not asked again when it takes more than five minutes, and
+  a code that has just changed still counts.
 - A review ticket is resolved or reopened by whoever opened it, or by the project's owner
   signed in themselves; the paper's authors reply and mark it addressed. The ordinary
   issue page and its calls follow the same rule, and only the reviewer edits the text of
@@ -174,11 +186,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   February 2026 as an archive. Numbers without a source are gone.
 - The contact page uses the same address as every other page. The About page shows its
   philosophy once. The demo page links to the repository of the Writer.
+- Old addresses of the console no longer end in a server error: `editor/` leads to the
+  console, `pricing/` to the prices. A test opens every address of the Hub that needs no
+  argument, signed in and signed out, and accepts no server error.
+- `/api-keys/` leads to the API keys in the account settings. The address of a sign-in
+  provider that is not set up answers 404.
 
 ### Removed
 
 - Unused modules of the console, the public pages and the app platform that nothing
   imported. A test keeps `apps` and `config` free of undefined names (ruff F821).
+- The console's old pages for jobs, notebooks, environments, workflows, analysis,
+  visualizations, templates and features. Their addresses say that the page no longer
+  exists and lead to the console.
 
 ## [0.22.0b1] - 2026-12-17
 

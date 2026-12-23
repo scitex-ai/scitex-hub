@@ -16,11 +16,17 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
-  schedule:
-    # Templates come from released packages (scitex-template, scitex-writer):
-    # a new release can break creation with no commit here.
-    - cron: "30 17 * * *"
   workflow_dispatch:
+  # Templates come from released packages (scitex-template, scitex-writer): a
+  # new release can break creation with no commit here. newest-packages.yml
+  # runs this daily with the newest ones.
+  workflow_call:
+    inputs:
+      newest_packages:
+        description: Install the newest published packages instead of .github/ci/constraints.txt
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -53,10 +59,16 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.newest_packages && github.event_name == 'schedule' && 'develop' || github.sha }}
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
       - name: Install dependencies
+        env:
+          UV_CONSTRAINT: ${{ !inputs.newest_packages && '.github/ci/constraints.txt' || '' }}
         run: |
           set -euo pipefail
           uv venv --seed --python 3.12 .venv
