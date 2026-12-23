@@ -71,7 +71,7 @@ jobs:
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
       # workspace files stay removable by the runner and root-bypass of file
       # permissions cannot mask a test.
-      options: --user 1000:1000 --cpus 8 --memory 16g
+      options: --user 1000:1000 --cpus 8 --memory 16g --memory-swap 16g
       # The docker CLI only, read-only and WITHOUT the daemon socket: the
       # compose tests run `docker compose config`, which needs no daemon.
       volumes:
@@ -376,7 +376,7 @@ jobs:
       image: >-
         ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
             && '' || 'buildpack-deps:noble' }}
-      options: --user 1000:1000 --cpus 4 --memory 8g
+      options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
     defaults:
       run:
         shell: bash

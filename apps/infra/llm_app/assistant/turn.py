@@ -7,6 +7,8 @@ Events are the chat stream's own (``chunk``, ``tool_start``, ``tool_end``,
   such as ``live_paper_open``;
 * ``context_usage`` - how much context the turn used, and what used it
   (context_usage.py);
+* ``replace`` - the text that stands in place of every ``chunk`` before it: a
+  streamed reply whose values were read nowhere is taken back;
 * ``confirm`` - a destructive action the model asked for, NOT run: the pane
   shows a Confirm button that sends the next message with its ``token``.
 
@@ -49,7 +51,8 @@ from .actions import (
 from .destinations import AssistantDestination
 from .errors import error_event
 from .finish_gate import FINISH_GATE, FinishGate
-from .reply_check import NO_TOOL_CLAIM, without_step_lines
+from .number_check import INVENTED_DATA, NumberSources
+from .reply_check import NO_TOOL_CLAIM, invented_data_line, without_step_lines
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
 from .skill_budget import is_read, read_cap, read_limit_result
 from .step_events import (  # noqa: F401  (re-exported)
@@ -203,8 +206,22 @@ async def assistant_events(
     """
     actions = actions or []
     if not (entry.tools and actions and ctx is not None):
+        streamed = ""
         async with aclosing(_streamed(entry, messages, language, meter)) as events:
             async for event in events:
+                if event["type"] == "chunk":
+                    streamed += event["text"]
+                elif event["type"] == "done" and NumberSources(messages).invented(
+                    streamed
+                ):
+                    # Already on the screen, and no tool could read anything: the
+                    # reply is replaced at once, the model is not asked again.
+                    if ctx is not None:
+                        await _check(
+                            ctx, entry, INVENTED_DATA, "replaced", [INVENTED_DATA]
+                        )
+                    text = invented_data_line(language, can_read=False)
+                    yield {"type": "replace", "text": text}
                 yield event
         return
     by_name = {action.name: action for action in actions}
@@ -424,6 +441,8 @@ async def _shown(gate, text: str, unmet: list, ctx, entry, language) -> str:
         # Replaced, not followed: a copied count would still read as this
         # turn's result (reply_check.py).
         await _check(ctx, entry, NO_TOOL_CLAIM, "replaced", unmet)
+    if INVENTED_DATA in unmet:
+        await _check(ctx, entry, INVENTED_DATA, "replaced", unmet)
     await _check(ctx, entry, FINISH_GATE, "unmet", unmet)
     return gate.shown(text, unmet, language)
 

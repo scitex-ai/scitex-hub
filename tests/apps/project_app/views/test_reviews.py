@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -94,6 +95,14 @@ class ReviewPagesTest(TestCase):
             "<strong>Changed</strong>" in page,
         ) == (True, True, True, True)
 
+    def test_a_numbered_list_after_a_bulleted_one_keeps_its_numbers(self):
+        # Arrange
+        body = "- Table 1\n\n1. Run it"
+        # Act
+        page = self._ticket_page(body)
+        # Assert
+        assert re.search(r"<ol>\s*<li>Run it</li>\s*</ol>", page)
+
     def test_a_ticket_cannot_bring_active_html_into_the_page(self):
         # Arrange
         body = "<img src=x onerror=boom()> <script>boom()</script> [x](javascript:boom())"
@@ -123,6 +132,29 @@ class ReviewPagesTest(TestCase):
             b"New ticket" in after.content,
             b"Whole paper" in after.content,
         ) == (True, True, True)
+
+    def test_the_list_shows_the_tickets_in_the_order_they_were_opened(self):
+        # Arrange
+        owner = self._as(self.owner)
+        owner.post(self.url, {"action": "submit"})
+        for title in ("First finding", "Second finding", "Third finding"):
+            owner.post(
+                self.url,
+                {"action": "open", "type": "concern", "title": title, "body": "x"},
+            )
+        # Act
+        page = owner.get(self.url).content.decode()
+        # Assert
+        assert re.findall(r"(\w+) finding</a>", page) == ["First", "Second", "Third"]
+
+    def test_the_date_of_the_review_reads_the_same_in_every_language(self):
+        # Arrange
+        owner = self._as(self.owner)
+        owner.post(self.url, {"action": "submit"})
+        # Act
+        page = owner.get(self.url, headers={"accept-language": "ja"}).content.decode()
+        # Assert
+        assert re.search(r">since \d{4}-\d\d-\d\d<", page)
 
     def test_a_stranger_gets_404_on_a_private_paper(self):
         # Arrange

@@ -61,6 +61,16 @@ describe("site dock collapses when the user works on the page", () => {
     expect(dock.classList.contains(MINIMIZED_CLASS)).toBe(false);
   });
 
+  it("stays open for a press on the chat's launcher, which would move away", () => {
+    // Arrange
+    const { dock } = setup();
+    document.body.insertAdjacentHTML("beforeend", "<button data-dock-chat-launcher></button>");
+    // Act
+    press(document.querySelector<HTMLElement>("[data-dock-chat-launcher]")!);
+    // Assert
+    expect(dock.classList.contains(MINIMIZED_CLASS)).toBe(false);
+  });
+
   it("opens the next page with the pill after following a dock app link", () => {
     const { app } = setup();
     app.click();

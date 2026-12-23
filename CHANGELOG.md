@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AI chat: a reply that gives values as read from a material, when nothing was read,
+  is no longer shown as an answer. The AI is asked once to read the material; if the
+  values still stand nowhere, the pane says that they were not read from it.
 - The Hub's containers switch off the usage reports that onnxruntime sends to
   Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
 - Development containers clean up finished processes (`init: true`).
@@ -57,8 +60,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   both reads and imports. Reuse the existing library service's path policy
   without initializing storage during listing; retain login gating and reject
   unsafe owner path components before resolving a directory.
-- On a phone the AI chat is closed on every page until you open it, and its button no
-  longer covers the end of a page. What you chose on a wide screen stays as it was.
+- On a phone the AI chat is closed on every page until you open it, and its button
+  stands beside the dock's instead of over the text. What you chose on a wide screen
+  stays as it was.
+- Review tickets are listed in the order they were opened, their lists show bullets and
+  numbers, and the date of the review reads the same in every language.
 - Project pages on a phone: no empty space between the project's name, the buttons and
   the tabs.
 

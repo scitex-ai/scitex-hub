@@ -12,7 +12,8 @@ launcher open the same panel; it is an iframe of the canonical
 | 1024px and wider | Side panel on the right. The page is narrowed by the panel's width; nothing of the page sits under it. | 380px by default, 320 to 720px by dragging the left edge (arrow keys on the edge; double-click resets). The page always keeps 560px. |
 | Narrower | Bottom sheet. | Peek (about 30% of the height: the composer) or tall (86%). The header's arrow switches; dragging the header up or down does the same, and down from peek dismisses. |
 
-Collapsed, the panel is a small launcher on the right edge; one press restores
+Collapsed, the panel is a small launcher: a tab on the panel's edge, or on a
+narrow screen a circle beside the dock pill. One press restores
 it. Sizes and the page-name rule are pure functions in
 `_site-dock/agent-panel-state.ts`; the DOM controller is
 `_site-dock/chat-panel.ts`.

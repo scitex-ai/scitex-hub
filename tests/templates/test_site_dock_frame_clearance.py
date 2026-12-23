@@ -8,7 +8,7 @@ end at the viewport bottom, so scrolling could never bring that text clear.
 
 The fix is opt-in: an app manifest adds ``stx-dock-clear-frame`` to its
 body_class; at phone width that page's workspace frame stops above the pill's
-band (pill + gap + iOS home-bar inset) and the launcher moves into the band.
+band (pill + gap + iOS home-bar inset).
 Every other page keeps the true-overlay contract
 (test_site_dock_overlay_contract.py), and nothing uses an ancestor ``:has()``
 (test_no_ancestor_has_selectors.py).
@@ -70,10 +70,6 @@ def _frame_rule() -> tuple[str, str]:
 
 def _frame_body() -> str:
     return _frame_rule()[1]
-
-
-def _launcher_rules() -> list[tuple[str, str]]:
-    return [(s, b) for s, b in _phone_rules() if s.endswith(".site-agent-launcher")]
 
 
 def test_live_paper_no_longer_declares_the_marker():
@@ -142,24 +138,6 @@ def test_frame_rule_outranks_the_workspace_pane_margin_reset():
     parts = _selector_parts(_frame_rule()[0])
     # Assert
     assert pane_form in parts, parts
-
-
-def test_launcher_joins_the_band_only_when_the_dock_is_not_expanded():
-    # Arrange: expanded at the bottom, the launcher must stay above the full dock.
-    prefix = f"html.stx-site-dock:not(.stx-site-dock-docked) body.{MARKER} "
-    # Act
-    selectors = [s for s, _b in _launcher_rules()]
-    # Assert
-    assert selectors == [prefix + ".site-agent-launcher"], selectors
-
-
-def test_launcher_band_position_includes_the_home_bar_inset():
-    # Arrange
-    inset = "env(safe-area-inset-bottom"
-    # Act
-    bodies = [b for _s, b in _launcher_rules()]
-    # Assert
-    assert bodies and all(inset in b for b in bodies), bodies
 
 
 def test_every_phone_rule_is_scoped_to_the_marker():
