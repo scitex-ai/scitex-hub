@@ -3,6 +3,7 @@
  * Renders limit inputs and handles debounced save to /accounts/api/ai-limits/.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { API_URLS } from "../../utils/api-urls";
 
 /** Get CSRF token from cookie or hidden form field. */
@@ -26,7 +27,7 @@ export function renderLimits(resp: any): string {
       `</div><div class="ai-config-grid">` +
       `<div class="ai-config-limits-unconfigured">` +
       `<i class="fas fa-cog"></i> No AI provider configured. ` +
-      `<a href="${url}">Set up provider</a></div>` +
+      `<a href="${escapeHtml(url)}">Set up provider</a></div>` +
       `</div></div>`
     );
   }

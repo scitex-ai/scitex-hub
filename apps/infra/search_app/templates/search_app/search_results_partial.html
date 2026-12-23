@@ -508,23 +508,30 @@
         });
 
         let html = '';
+        const shown = [];
         Object.entries(groups).forEach(([cat, g], i) => {
           if (i > 0) html += '<div class="search-ac-divider"></div>';
-          html += '<div class="search-ac-category">' + cat + '</div>';
+          html += '<div class="search-ac-category">' + (catNames[g.type] || 'Other') + '</div>';
           g.items.forEach(item => {
             const icon = catIcons[item.type] || 'fas fa-search';
-            html += '<a href="' + item.url + '" class="search-ac-item">'
+            html += '<a class="search-ac-item">'
               + '<i class="search-ac-icon ' + icon + '"></i>'
               + '<div class="search-ac-text">'
-              + '<div class="search-ac-title">' + item.title + '</div>'
-              + '<div class="search-ac-subtitle">' + item.subtitle + '</div>'
+              + '<div class="search-ac-title"></div>'
+              + '<div class="search-ac-subtitle"></div>'
               + '</div>'
               + '<span class="search-ac-jump">Jump to</span>'
               + '</a>';
+            shown.push(item);
           });
         });
 
         dropdown.innerHTML = html;
+        dropdown.querySelectorAll('.search-ac-item').forEach((link, i) => {
+          link.setAttribute('href', shown[i].url);
+          link.querySelector('.search-ac-title').textContent = shown[i].title;
+          link.querySelector('.search-ac-subtitle').textContent = shown[i].subtitle;
+        });
         dropdown.classList.add('open');
       }
     })();

@@ -5,6 +5,7 @@
  *   - `.selected` CSS class on `.docs-nav-item` elements
  *   - Custom `docs:sync-selection` event to trigger bar update
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 // ── State ────────────────────────────────────────────────────
 
@@ -186,7 +187,7 @@ function downloadSelectedPdf(): void {
       "table{border-collapse:collapse;width:100%}" +
       "th,td{border:1px solid #ddd;padding:8px;text-align:left}";
     const combined = pages
-      .map((html, i) => "<h1>" + labels[i] + "</h1>" + html)
+      .map((html, i) => "<h1>" + escapeHtml(labels[i]) + "</h1>" + html)
       .join('<hr class="docs-print-page-break" />');
     const win = window.open("", "_blank");
     if (!win) return;

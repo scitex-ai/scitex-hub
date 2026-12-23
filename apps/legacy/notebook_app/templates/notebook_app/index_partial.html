@@ -72,7 +72,7 @@
 
   function statusBadge(s) {
     var colors = {planned:"#8b949e", running:"#d4a87a", completed:"#6ba89a", failed:"#c08888"};
-    return '<span style="color:' + (colors[s] || "#8b949e") + '">' + s + '</span>';
+    return '<span style="color:' + (colors[s] || "#8b949e") + '"></span>';
   }
 
   function loadList() {
@@ -90,12 +90,19 @@
         el.innerHTML = items.map(function(e) {
           var d = e.data || e;
           return '<div class="notebook-item">'
-            + '<strong>' + (d.title || "Untitled") + '</strong>'
-            + ' <span class="notebook-date">' + (d.date || "") + '</span>'
+            + '<strong></strong>'
+            + ' <span class="notebook-date"></span>'
             + ' ' + statusBadge(d.status || "planned")
-            + '<p class="notebook-notes">' + (d.notes || "") + '</p>'
+            + '<p class="notebook-notes"></p>'
             + '</div>';
         }).join("");
+        el.querySelectorAll(".notebook-item").forEach(function(item, i) {
+          var d = items[i].data || items[i];
+          item.querySelector("strong").textContent = d.title || "Untitled";
+          item.querySelector(".notebook-date").textContent = d.date || "";
+          item.querySelector(".notebook-date + span").textContent = d.status || "planned";
+          item.querySelector(".notebook-notes").textContent = d.notes || "";
+        });
       })
       .catch(function(e){ document.getElementById("nb-list").textContent = "Error: " + e.message; });
   }

@@ -6,7 +6,7 @@
  */
 
 import { loadZipBundle, loadFolderBundle as loadFolderBundleImpl, BundleState } from './_BundleLoader';
-import { setText, setStyle, showElement, hideElement, formatFileSize } from './_viewer-utils';
+import { setText, setStyle, showElement, hideElement, formatFileSize, drawing } from './_viewer-utils';
 
 // State variables
 let currentImage: HTMLImageElement | null = null;
@@ -249,7 +249,7 @@ function loadSvg(file: File): void {
   const reader = new FileReader();
   reader.onload = (e) => {
     const svgContent = e.target?.result as string;
-    svgPreview.innerHTML = svgContent;
+    svgPreview.replaceChildren(drawing(svgContent));
     svgPreview.style.display = 'block';
     imagePreview.style.display = 'none';
     pdfCanvas.style.display = 'none';

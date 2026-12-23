@@ -6,6 +6,7 @@
  * @author SciTeX Development Team
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { CompilationStatus } from "./types";
 
 export class PreviewRenderer {
@@ -28,7 +29,7 @@ export class PreviewRenderer {
    */
   showPDFPreview(pdfUrl: string): void {
     this.previewContent.innerHTML = `
-            <iframe src="${pdfUrl}" width="100%" height="100%" class="iframe-borderless"></iframe>
+            <iframe src="${escapeHtml(pdfUrl)}" width="100%" height="100%" class="iframe-borderless"></iframe>
         `;
   }
 
@@ -45,7 +46,7 @@ export class PreviewRenderer {
    */
   updateStatus(text: string, className: string): void {
     if (this.statusIndicator) {
-      this.statusIndicator.innerHTML = `<i class="fas fa-circle ${className} me-1"></i>${text}`;
+      this.statusIndicator.innerHTML = `<i class="fas fa-circle ${escapeHtml(className)} me-1"></i>${escapeHtml(text)}`;
     }
   }
 

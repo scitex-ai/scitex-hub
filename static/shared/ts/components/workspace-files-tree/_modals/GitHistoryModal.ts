@@ -2,6 +2,7 @@
  * Git History Modal
  * Displays commit history for a file or directory
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 export class GitHistoryModal {
   private modal: HTMLElement | null = null;
@@ -71,13 +72,13 @@ export class GitHistoryModal {
     message: string;
   }>): string {
     const commitRows = commits.map(commit => `
-      <tr class="wft-history-row" data-hash="${commit.hash}">
+      <tr class="wft-history-row" data-hash="${escapeHtml(commit.hash)}">
         <td class="wft-history-hash">
-          <code>${commit.hash.substring(0, 7)}</code>
+          <code>${escapeHtml(commit.hash.substring(0, 7))}</code>
         </td>
-        <td class="wft-history-message">${this.escapeHtml(commit.message)}</td>
-        <td class="wft-history-author">${this.escapeHtml(commit.author)}</td>
-        <td class="wft-history-date">${this.formatDate(commit.date)}</td>
+        <td class="wft-history-message">${escapeHtml(commit.message)}</td>
+        <td class="wft-history-author">${escapeHtml(commit.author)}</td>
+        <td class="wft-history-date">${escapeHtml(this.formatDate(commit.date))}</td>
       </tr>
     `).join('');
 
@@ -85,7 +86,7 @@ export class GitHistoryModal {
       <div class="wft-modal-header">
         <div class="wft-modal-title">
           <i class="fas fa-history"></i>
-          <span>History: ${this.escapeHtml(path || 'Repository')}</span>
+          <span>History: ${escapeHtml(path || 'Repository')}</span>
         </div>
         <button class="wft-modal-close" title="Close">
           <i class="fas fa-times"></i>
@@ -133,11 +134,6 @@ export class GitHistoryModal {
     }
   }
 
-  private escapeHtml(str: string): string {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
 }
 
 // Auto-initialize when module is loaded

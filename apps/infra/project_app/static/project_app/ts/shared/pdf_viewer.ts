@@ -1,6 +1,7 @@
 /**
  * PDF.js Viewer for Repository Files
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 (function () {
   "use strict";
@@ -427,8 +428,8 @@
         const errorHtml = `
                 <div style="text-align: center; padding: 2rem; color: #d73a49;">
                     <i class="fas fa-exclamation-triangle"></i>
-                    <p>Error loading PDF: ${error.message}</p>
-                    <p><a href="/${projectData.owner}/${projectData.slug}/blob/${filePath}?mode=raw" class="btn btn-primary" download>Download PDF</a></p>
+                    <p>Error loading PDF: ${escapeHtml(error.message)}</p>
+                    <p><a href="/${escapeHtml(projectData.owner)}/${escapeHtml(projectData.slug)}/blob/${escapeHtml(filePath)}?mode=raw" class="btn btn-primary" download>Download PDF</a></p>
                 </div>
             `;
         if (container) container.innerHTML = errorHtml;
