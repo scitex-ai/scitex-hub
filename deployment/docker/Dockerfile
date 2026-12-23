@@ -30,7 +30,10 @@ LABEL description="SciTeX Hub - Development Environment"
 # ============================================
 # Set first - rarely changes
 
-ENV PYTHONUNBUFFERED=1 \
+# onnxruntime's official Linux wheels report usage to Microsoft unless this is
+# set before they load (measured 2026-12-23: 3 connections, 0 with it).
+ENV ORT_DISABLE_TELEMETRY=1 \
+    PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=0 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \

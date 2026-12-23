@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Hub's containers switch off the usage reports that onnxruntime sends to
+  Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
+- Development containers clean up finished processes (`init: true`).
 - Bind the mounted Scholar library to Hub's persistent per-user directory for
   both reads and imports. Reuse the existing library service's path policy
   without initializing storage during listing; retain login gating and reject
