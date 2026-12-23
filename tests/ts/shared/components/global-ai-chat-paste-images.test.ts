@@ -72,8 +72,7 @@ function drawingBrowser(): void {
 
 beforeEach(() => {
   document.body.innerHTML = PAGE;
-  URL.createObjectURL = () => "blob:shot";
-  URL.revokeObjectURL = () => undefined;
+  drawingBrowser();
 });
 
 afterEach(() => {
@@ -120,6 +119,30 @@ describe("pasting images", () => {
     paste("stx-shell-ai-input", [image(10), image(10)]);
     // Assert
     expect([thumbs(), note()]).toEqual([3, "4枚まで"]);
+  });
+
+  it("draws the preview, so that no address of the file is in the page", () => {
+    // Arrange
+    initImageCapture(refs());
+    // Act
+    paste("stx-shell-ai-input", [image(10)]);
+    // Assert
+    const thumb = document.querySelector(".stx-shell-ai-image-thumb")!;
+    expect([thumb.querySelectorAll("canvas").length, thumb.querySelector("[src]")]).toEqual([1, null]);
+  });
+
+  it("takes a file back that is no picture, and says so", async () => {
+    // Arrange
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("createImageBitmap", async () => {
+      throw new Error("not a picture");
+    });
+    initImageCapture(refs());
+    // Act
+    paste("stx-shell-ai-input", [image(10, "image/svg+xml")]);
+    await vi.waitFor(() => expect(note()).not.toBeNull());
+    // Assert
+    expect([thumbs(), note()]).toEqual([0, "読み込めません"]);
   });
 
   it("takes no image over the size limit and says so", () => {

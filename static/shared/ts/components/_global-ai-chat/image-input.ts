@@ -10,11 +10,10 @@
  */
 
 import { visibleComposer } from "./composer-keys";
-import { fitImage, toBase64 } from "./image-fit";
+import { fitImage, imagePreview, toBase64 } from "./image-fit";
 
 interface Attachment {
   file: File;
-  url: string;
   thumbEl: HTMLElement;
 }
 
@@ -104,7 +103,6 @@ export class ImageInputManager {
   }
 
   clearAttachments(): void {
-    for (const a of this.attachments) URL.revokeObjectURL(a.url);
     this.attachments = [];
     this.previewEl.innerHTML = "";
   }
@@ -115,11 +113,9 @@ export class ImageInputManager {
     const strip = document.createElement("div");
     strip.className = "stx-shell-ai-msg-thumbs";
     for (const a of this.attachments) {
-      const img = document.createElement("img");
-      // Its own address: the draft's is given back when the draft is cleared.
-      img.src = URL.createObjectURL(a.file);
-      img.className = "stx-shell-ai-msg-thumb";
-      strip.appendChild(img);
+      const preview = imagePreview(a.file, () => preview.remove());
+      preview.className = "stx-shell-ai-msg-thumb";
+      strip.appendChild(preview);
     }
     container.appendChild(strip);
   }
@@ -149,13 +145,16 @@ export class ImageInputManager {
   }
 
   private addAttachment(file: File): void {
-    const url = URL.createObjectURL(file);
     const thumb = document.createElement("div");
     thumb.className = "stx-shell-ai-image-thumb";
 
-    const img = document.createElement("img");
-    img.src = url;
-    thumb.appendChild(img);
+    thumb.appendChild(
+      imagePreview(file, () => {
+        if (!this.attachments.includes(att)) return;
+        this.removeAttachment(att);
+        this.say("textUnreadable");
+      }),
+    );
 
     const removeBtn = document.createElement("button");
     removeBtn.className = "stx-shell-ai-image-thumb-remove";
@@ -164,14 +163,13 @@ export class ImageInputManager {
     thumb.appendChild(removeBtn);
 
     this.previewEl.appendChild(thumb);
-    const att: Attachment = { file, url, thumbEl: thumb };
+    const att: Attachment = { file, thumbEl: thumb };
     this.attachments.push(att);
   }
 
   private removeAttachment(att: Attachment): void {
     const idx = this.attachments.indexOf(att);
     if (idx >= 0) this.attachments.splice(idx, 1);
-    URL.revokeObjectURL(att.url);
     att.thumbEl.remove();
     this.unsay();
   }

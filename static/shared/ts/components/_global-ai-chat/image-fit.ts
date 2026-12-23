@@ -1,4 +1,4 @@
-/** Shrink an image in the browser until its file is small enough to send. */
+/** Images in the browser: a small preview, and a file small enough to send. */
 
 const MAX_EDGE_PX = 1920;
 const ATTEMPTS = 8;
@@ -33,6 +33,33 @@ export async function fitImage(file: Blob, budget: number): Promise<Blob | null>
   } finally {
     bitmap.close();
   }
+}
+
+/** Pixels of a preview's edge; it is shown at most 72 px wide, also on fine screens. */
+const PREVIEW_PX = 144;
+
+/**
+ * A square preview of *file*, drawn when it is decoded. A drawing has no address:
+ * nothing of the file but its pixels gets into the page. *unreadable* is called
+ * for a file that is no picture, whatever its name says.
+ */
+export function imagePreview(file: Blob, unreadable: () => void): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = PREVIEW_PX;
+  void createImageBitmap(file)
+    .then((bitmap) => {
+      const edge = Math.min(bitmap.width, bitmap.height);
+      const [x, y] = [(bitmap.width - edge) / 2, (bitmap.height - edge) / 2];
+      canvas
+        .getContext("2d")!
+        .drawImage(bitmap, x, y, edge, edge, 0, 0, PREVIEW_PX, PREVIEW_PX);
+      bitmap.close();
+    })
+    .catch((error) => {
+      console.error("[AI Chat] image:", error);
+      unreadable();
+    });
+  return canvas;
 }
 
 /** The bytes of *blob* in base64, without the ``data:`` prefix. */

@@ -388,6 +388,14 @@
   }
 }
 
+/* The preview of an attached image is drawn (image-fit.ts). */
+.stx-shell-ai-image-thumb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+}
+
 /* Why an image was not attached or sent (image-input.ts). */
 .stx-shell-ai-image-note {
   flex-basis: 100%;

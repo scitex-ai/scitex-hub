@@ -40,8 +40,8 @@ it.each(["new", "saved"])("isolates attachments when opening a %s conversation",
 });
 
 it("drops an attached image with the draft", () => {
-  URL.createObjectURL = () => "blob:mock";
-  URL.revokeObjectURL = () => undefined;
+  // A decoder that has not answered yet: jsdom has none.
+  vi.stubGlobal("createImageBitmap", () => new Promise(() => undefined));
   const limits = document.createElement("span");
   Object.assign(limits.dataset, { aiImageLimits: "", images: "4", imageMb: "20" });
   document.body.append(limits);
