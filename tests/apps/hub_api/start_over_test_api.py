@@ -42,5 +42,7 @@ PLUGIN = build_plugin(
         Made(".scitex/maker/runs/*", "Runs", keep=keep_scans),
         Made(".scitex/maker/published", "Published articles", published=True),
         Made("report", "Report"),
+        Made("issues/*/*/*", "Versions"),
+        Made("summary.md", "Summary"),
     ],
 )

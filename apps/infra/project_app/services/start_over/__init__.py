@@ -10,7 +10,7 @@ development aid; this one is for the people who work in it.
 * **Nothing is deleted.** Things are moved to a folder of the Hub outside every
   project, ``<users' data>/.start-over/<project id>/<id>/files``, at the same
   relative paths (:mod:`._kept`). :func:`bring_back` puts them back; what was
-  made at the same place meanwhile is never overwritten. After
+  made at the same place meanwhile is never overwritten or mixed with it. After
   :data:`KEPT_DAYS` days :func:`delete_expired` deletes them. With the project
   or its owner's account they go too (:func:`forget`).
 * **All or nothing.** When a step fails, what was moved is put back. What cannot

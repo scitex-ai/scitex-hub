@@ -2,8 +2,14 @@
 
 One run is one folder, ``<project_work.folder_of(project)>/<id>``: ``files``
 holds the things at their paths in the project, ``record.json`` says when, by
-whom and what. The record is written before the first file moves, so a run that
-was cut off is listed like any other and can be brought back.
+whom, what, and whether each thing goes whole or in part. The record is written
+before the first file moves, so a run that was cut off is listed like any other
+and can be brought back.
+
+What a declaration matched is one thing: it comes back whole, to its place or
+beside what is there now, and is never mixed with it (an old version of an
+article into a new one). Only the folders above the things are merged, and a
+thing that went in part because something in it had to stay.
 """
 
 from __future__ import annotations
@@ -21,7 +27,7 @@ from django.utils.translation import gettext as _
 
 from .. import project_work
 from ..safe_move import drop_leftover, is_folder, move, open_folder
-from ._made import Thing
+from ._made import Thing, and_above
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +43,10 @@ class NotKept(LookupError):
     """Nothing is kept under this id."""
 
 
-def new_run(project, user, things: list[Thing]) -> tuple[Path, dict]:
+def new_run(
+    project, user, things: list[Thing], staying=frozenset()
+) -> tuple[Path, dict]:
+    """A folder for *things*, whose record is written; *staying* does not go."""
     now = datetime.now(timezone.utc)
     run = project_work.folder_of(project.pk) / (
         f"{now.strftime(_STAMP)}-{uuid.uuid4().hex[:8]}"
@@ -47,7 +56,14 @@ def new_run(project, user, things: list[Thing]) -> tuple[Path, dict]:
     record = {
         "at": now.isoformat(timespec="seconds"),
         "by": user.username,
-        "things": [{"path": t.path, "label": t.label} for t in things],
+        "things": [
+            {
+                "path": t.path,
+                "label": t.label,
+                "whole": not any(s.startswith(t.path + "/") for s in staying),
+            }
+            for t in things
+        ],
         "commit": "",
     }
     write_record(run, record)
@@ -99,15 +115,25 @@ def kept_runs(project) -> list[dict]:
 class Back:
     """How many entries came back, and which were put beside something newer."""
 
+    things: dict[str, dict]  # the record's, by path
     count: int = 0
     beside: list[dict] = field(default_factory=list)
+
+    def is_whole(self, path: str) -> bool:
+        """Whether *path* is one thing that must not be mixed with another."""
+        return path in self.things and self.things[path]["whole"]
+
+    def label_of(self, path: str) -> str:
+        """What people call the thing that *path* is or lies in, "" for none."""
+        around = (self.things.get(p) for p in reversed(and_above(path)))
+        return next((_(thing["label"]) for thing in around if thing), "")
 
 
 def bring_back(project, run_id: str) -> dict:
     """Put what the run *run_id* took back into the project.
 
-    What was made at the same place meanwhile stays as it is: the older file is
-    put beside it, and the answer names both.
+    What was made at the same place meanwhile stays as it is: the older thing is
+    put beside it, and the answer names it.
     """
     from ._plan import project_folder
 
@@ -127,7 +153,8 @@ def bring_back(project, run_id: str) -> dict:
 
 def put_back(folder: int, run: Path) -> Back:
     """Move everything of *run* into the open project *folder*, then forget it."""
-    back = Back()
+    record = json.loads((run / _RECORD).read_text())
+    back = Back({thing["path"]: thing for thing in record["things"]})
     with open_folder(run / "files") as kept:
         for name in sorted(os.listdir(kept)):
             _put_back(kept, name, folder, name, back)
@@ -141,20 +168,28 @@ def _put_back(kept: int, name: str, target: int, path: str, back: Back) -> None:
     try:
         move(kept, name, target)
     except FileExistsError:
-        if is_folder(kept, name) and is_folder(target, name):
+        merges = not back.is_whole(path)
+        if merges and is_folder(kept, name) and is_folder(target, name):
             with open_folder(kept, [name]) as old, open_folder(target, [name]) as new:
                 for child in sorted(os.listdir(old)):
                     _put_back(old, child, new, f"{path}/{child}", back)
             os.rmdir(name, dir_fd=kept)
             return
-        put_at = path.removesuffix(name) + _move_beside(kept, name, target)
-        back.beside.append({"path": path, "put_at": put_at})
+        new_name = _move_beside(kept, name, target)
+        back.beside.append(
+            {
+                "label": back.label_of(path),
+                "path": path,
+                "name": new_name,
+                "put_at": path.removesuffix(name) + new_name,
+            }
+        )
     back.count += 1
 
 
 def _move_beside(kept: int, name: str, target: int) -> str:
-    """``article.md`` as ``article.restored.md``, else ``article.restored-2.md`` ..."""
-    stem, ending = os.path.splitext(name)
+    """``v1`` as ``v1.restored``, ``a.md`` as ``a.restored.md``, then ``-2`` ..."""
+    stem, ending = (name, "") if is_folder(kept, name) else os.path.splitext(name)
     number = 1
     while True:
         free = f"{stem}.restored{'' if number == 1 else f'-{number}'}{ending}"

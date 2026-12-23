@@ -38,7 +38,7 @@ export interface KeptRun {
 }
 
 interface BroughtBack {
-  beside: { path: string; put_at: string }[];
+  beside: { label: string; name: string; put_at: string }[];
   beside_count: number;
 }
 
@@ -151,7 +151,9 @@ export class StartOverDialog {
     this.go.hidden = true;
     this.part("close").textContent = this.text("msgClose");
     const more = back.beside_count > back.beside.length ? "\n…" : "";
-    const places = back.beside.map((file) => file.put_at).join("\n");
+    const places = back.beside
+      .map(({ label, name, put_at }) => `${label || name}: ${put_at}`)
+      .join("\n");
     this.say(`${this.text("msgBeside")}\n${places}${more}`);
     this.dialog.addEventListener("close", () => this.reload(), { once: true });
   }

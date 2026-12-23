@@ -124,14 +124,17 @@ describe("start over dialog", () => {
   });
 
   it("names what was put beside a newer file before it reloads", async () => {
-    answers({ beside: [{ path: "a.md", put_at: "a.restored.md" }], beside_count: 1 });
+    answers({
+      beside: [{ label: "Articles", name: "v1.restored", put_at: "out/v1.restored" }],
+      beside_count: 1,
+    });
 
     await opened.bringBack("run-1");
     const before = reload.mock.calls.length;
     dialog.dispatchEvent(new Event("close"));
 
     expect([
-      part("status").textContent!.includes("a.restored.md"),
+      part("status").textContent!.includes("Articles: out/v1.restored"),
       before,
       reload.mock.calls.length,
     ]).toEqual([true, 0, 1]);

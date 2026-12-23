@@ -48,7 +48,8 @@ def start_over(project, user, paths: list[str] | None = None) -> dict:
             )
         # What was not picked stays, also when it lies inside something picked.
         staying = {t.path for t in plan.stays} | (set(offered) - set(wanted))
-        run, record = _kept.new_run(project, user, [offered[p] for p in wanted])
+        things = [offered[path] for path in wanted]
+        run, record = _kept.new_run(project, user, things, staying)
         moved: set[str] = set()
         try:
             with open_folder(run / "files") as kept:

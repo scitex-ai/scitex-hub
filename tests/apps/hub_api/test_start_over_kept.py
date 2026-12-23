@@ -69,19 +69,132 @@ def test_a_run_that_was_cut_off_is_listed_and_can_be_brought_back(
     assert (answer.status_code, files(root)) == (200, before)
 
 
-def test_a_file_made_since_is_kept_and_the_older_one_put_beside_it(client, root):
+VERSION = "issues/2027-01/economy/v1"
+
+
+def _version(root, **texts):
+    """A version of an article: a folder whose files belong together."""
+    for name, text in texts.items():
+        write(root, f"{VERSION}/{name}.json", text)
+
+
+def _below(root, folder):
+    return {
+        str(p.relative_to(root / folder)): p.read_text()
+        for p in sorted((root / folder).rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_an_old_version_is_put_whole_beside_the_new_one_and_never_mixed(client, root):
     # Arrange
+    _version(root, facts="old facts", edits="old edits")
     start(client)
-    write(root, ARTICLE, "made again\n")
+    _version(root, facts="new facts")
     # Act
     back = restore(client).json()["data"]
     # Assert
-    beside = ".scitex/maker/articles/1/article.restored.md"
+    assert (_below(root, "issues"), back["beside"]) == (
+        {
+            "2027-01/economy/v1/facts.json": "new facts",
+            "2027-01/economy/v1.restored/edits.json": "old edits",
+            "2027-01/economy/v1.restored/facts.json": "old facts",
+        },
+        [
+            {
+                "label": "Versions",
+                "path": VERSION,
+                "name": "v1.restored",
+                "put_at": f"{VERSION}.restored",
+            }
+        ],
+    )
+
+
+def test_an_old_version_returns_to_its_place_beside_other_new_versions(client, root):
+    # Arrange
+    _version(root, facts="old")
+    start(client)
+    write(root, "issues/2027-01/economy/v2/facts.json", "new")
+    # Act
+    back = restore(client).json()["data"]
+    # Assert
+    assert (_below(root, "issues"), back["beside"]) == (
+        {"2027-01/economy/v1/facts.json": "old", "2027-01/economy/v2/facts.json": "new"},
+        [],
+    )
+
+
+def test_two_runs_brought_back_one_after_the_other_stay_apart(client, root, project):
+    # Arrange
+    for text in ("first", "second"):
+        _version(root, facts=text)
+        start(client, paths=[VERSION])
+    _version(root, facts="now")
+    runs = [run["id"] for run in start_over.kept_runs(project)]
+    # Act
+    for run in runs:
+        post(client, f"{KEPT}/{run}/restore")
+    # Assert
+    texts = _below(root, "issues/2027-01/economy")
+    assert (texts.pop("v1/facts.json"), sorted(texts), sorted(texts.values())) == (
+        "now",
+        ["v1.restored-2/facts.json", "v1.restored/facts.json"],
+        ["first", "second"],
+    )
+
+
+def test_a_single_file_is_put_beside_the_newer_one(client, root):
+    # Arrange
+    write(root, "summary.md", "old")
+    start(client)
+    write(root, "summary.md", "new")
+    # Act
+    restore(client)
+    # Assert
     assert (
-        back["beside"],
-        (root / ARTICLE).read_text(),
-        (root / beside).read_text(),
-    ) == ([{"path": ARTICLE, "put_at": beside}], "made again\n", "corrected by hand\n")
+        (root / "summary.md").read_text(),
+        (root / "summary.restored.md").read_text(),
+    ) == ("new", "old")
+
+
+def test_a_thing_that_went_in_part_is_merged_with_what_never_left(client, root):
+    # Arrange
+    write(root, f"{VERSION}/source.json", "stays")
+    _version(root, facts="old facts", edits="old edits")
+    start(client)
+    _version(root, facts="new facts")
+    # Act
+    back = restore(client).json()["data"]
+    # Assert
+    assert (_below(root, VERSION), [b["label"] for b in back["beside"]]) == (
+        {
+            "edits.json": "old edits",
+            "facts.json": "new facts",
+            "facts.restored.json": "old facts",
+            "source.json": "stays",
+        },
+        ["Versions"],
+    )
+
+
+def test_a_cut_off_run_does_not_mix_with_a_newer_version_either(client, root, owner, project):
+    # Arrange: the version has moved, the end came before the run was finished.
+    _version(root, facts="old", edits="old")
+    with project_work.alone(project.pk):
+        run, _record = _kept.new_run(project, owner, [Thing(VERSION, "Versions")])
+    kept = run / "files" / VERSION
+    kept.parent.mkdir(parents=True)
+    (root / VERSION).rename(kept)
+    _version(root, facts="new")
+    # Act
+    restore(client)
+    # Assert
+    assert _below(root, "issues/2027-01/economy") == {
+        "v1/facts.json": "new",
+        "v1.restored/edits.json": "old",
+        "v1.restored/facts.json": "old",
+    }
 
 
 @pytest.mark.parametrize("run", ["..", "20260101t000000z-00000000", "lock"])
