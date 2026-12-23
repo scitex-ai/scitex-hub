@@ -421,6 +421,49 @@ services:
       - scitex-dev
 
   # ============================================
+  # ClamAV
+  # ============================================
+  # Virus scan of project files (services/file_scan.py). Started only with the
+  # profile, COMPOSE_PROFILES=clamav in the env file; how to switch it on and
+  # what it covers: ../common/docs/FILE_SCAN_SETUP.md.
+  # No `ports:`: only containers on scitex-dev reach it. ClamAV asks nobody who
+  # they are, so it does not take the command to shut down either.
+  clamav:
+    image: clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+    profiles: ["clamav"]
+    volumes:
+      # The signatures. Starts with those of the image; freshclam, in the same
+      # container, looks for new ones once a day.
+      - clamav_data:/var/lib/clamav
+    environment:
+      # The Hub sends no larger file. A file over MaxFileSize would be answered
+      # as clean without being read, so the two are always the same.
+      - CLAMD_CONF_StreamMaxLength=${SCITEX_HUB_FILE_SCAN_MAX_MB:-100}M
+      - CLAMD_CONF_MaxFileSize=${SCITEX_HUB_FILE_SCAN_MAX_MB:-100}M
+      # New signatures replace the old ones instead of being loaded beside them,
+      # which would take twice the memory. Scans wait meanwhile.
+      - CLAMD_CONF_ConcurrentDatabaseReload=no
+      - CLAMD_CONF_EnableShutdownCommand=no
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 1
+    restart: unless-stopped
+    healthcheck:
+      # The answer names the signatures only when they are loaded.
+      test: ["CMD-SHELL", "echo VERSION | nc -w 5 127.0.0.1 3310 | grep -Eq '^ClamAV [^/]+/[1-9][0-9]*/'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 600s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - scitex-dev
+
+  # ============================================
   # Redis Cache
   # ============================================
   redis:
@@ -819,6 +862,11 @@ volumes:
 
   # Per-project Clew store (clew_store service, `clew-store` profile).
   clew_store_data:
+    driver: local
+
+  # Virus signatures (clamav service, `clamav` profile). Can be deleted: they
+  # are fetched again.
+  clamav_data:
     driver: local
 
   redis_data:

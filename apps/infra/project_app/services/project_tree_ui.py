@@ -22,6 +22,7 @@ shell shows for a request:
                                 delete) are offered. The server already refuses
                                 writes; this only stops offering them.
 - ``file_findings``          -> what the virus scan found, for members only.
+- ``files_not_scanned``      -> how many files are too large for it, likewise.
 - ``project_tree_is_empty``  -> the "No files yet" empty state.
 - ``tree_focus_path`` / ``tree_open_file`` -> /tree/ and /blob/ deep links.
 
@@ -33,6 +34,8 @@ reachable and retired gradually.
 from __future__ import annotations
 
 import logging
+
+from django.conf import settings
 
 from apps.security import safe_log_field
 
@@ -182,7 +185,7 @@ def build_project_tree_context(
     repository_view_url: str = "",
 ) -> dict:
     """Template context that switches the worktree pane to the Project UI."""
-    from .file_findings import findings_of
+    from .file_findings import findings_of, too_large_to_scan
     from .filesystem.permissions import is_project_member
 
     user = request.user
@@ -192,6 +195,9 @@ def build_project_tree_context(
             f"/{current_project.owner.username}/{current_project.slug}/"
             f"?view={REPOSITORY_VIEW}"
         )
+    is_member = current_project is not None and is_project_member(
+        user, current_project
+    )
     my_projects = nav_projects(request)
     pane_projects, pane_is_public = tree_projects(request, current_project, my_projects)
     return {
@@ -206,11 +212,9 @@ def build_project_tree_context(
         "project_tree_is_empty": (
             project_is_empty(current_project) if current_project is not None else False
         ),
-        "file_findings": (
-            findings_of(current_project)
-            if current_project is not None and is_project_member(user, current_project)
-            else []
-        ),
+        "file_findings": findings_of(current_project) if is_member else [],
+        "files_not_scanned": too_large_to_scan(current_project) if is_member else 0,
+        "file_scan_max_mb": settings.SCITEX_HUB_FILE_SCAN_MAX_MB,
         "tree_focus_path": focus_path.strip("/"),
         "tree_open_file": open_file.strip("/"),
         "repository_view_url": repository_view_url,
