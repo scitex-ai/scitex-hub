@@ -94,7 +94,7 @@
             </div>
             <div class="ap-detail-actions">
                 {% if user.is_authenticated %}
-                    <!-- Install / Uninstall -->
+                    {# Install / Uninstall #}
                     {% if is_installed %}
                         {% if not app_module.is_builtin %}
                             <button class="ap-btn-action ap-btn-danger"
@@ -116,7 +116,7 @@
                             <i class="fas fa-download" aria-hidden="true"></i> {% trans "Install" %}
                         </button>
                     {% endif %}
-                    <!-- Star / Unstar -->
+                    {# Star / Unstar #}
                     <button class="ap-btn-action {% if is_starred %}ap-btn-star--active{% endif %}"
                             id="ap-star-btn"
                             data-module="{{ app_module.module_name }}"
@@ -130,7 +130,7 @@
                             {% trans "Star" %}
                         {% endif %}
                     </button>
-                    <!-- Enable / Disable (only if installed) -->
+                    {# Enable / Disable (only if installed) #}
                     {% if is_installed %}
                         <button class="ap-btn-action"
                                 id="ap-toggle-btn"
@@ -177,7 +177,7 @@
                 </a>
             </div>
         </div>
-        <!-- About: DB long_description, fallback to skill.description -->
+        {# About: DB long_description, fallback to skill.description #}
         {% if app_module.long_description or skill and skill.description %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">
@@ -192,7 +192,7 @@
                 </div>
             </section>
         {% endif %}
-        <!-- README (from project dir) -->
+        {# README (from project dir) #}
         {% if readme_html %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">
@@ -201,7 +201,7 @@
                 <div class="ap-detail-readme">{{ readme_html }}</div>
             </section>
         {% endif %}
-        <!-- Capabilities (from skill registry) -->
+        {# Capabilities (from skill registry) #}
         {% if skill and skill.capabilities %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">
@@ -216,7 +216,7 @@
                 </ul>
             </section>
         {% endif %}
-        <!-- Supported file types (from module registry) -->
+        {# Supported file types (from module registry) #}
         {% if reg_module and reg_module.allowed_extensions %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">
@@ -227,7 +227,7 @@
                 </div>
             </section>
         {% endif %}
-        <!-- AI integration (from skill registry) -->
+        {# AI integration (from skill registry) #}
         {% if skill and skill.tool_prefixes or skill and skill.mcp_tool_examples %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">
@@ -268,7 +268,7 @@
                 {% endif %}
             </section>
         {% endif %}
-        <!-- External links -->
+        {# External links #}
         {% if app_module.homepage_url or app_module.repository_url %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">{% trans "Links" %}</h2>
@@ -292,7 +292,7 @@
                 </div>
             </section>
         {% endif %}
-        <!-- Version history -->
+        {# Version history #}
         {% if versions %}
             <section class="ap-detail-section">
                 <h2 class="ap-section-title">{% trans "Version History" %}</h2>
@@ -311,7 +311,7 @@
                 </ul>
             </section>
         {% endif %}
-        <!-- Reviews -->
+        {# Reviews #}
         <section class="ap-detail-section" id="ap-reviews">
             <h2 class="ap-section-title">{% trans "Reviews" %}</h2>
             {% if user.is_authenticated %}

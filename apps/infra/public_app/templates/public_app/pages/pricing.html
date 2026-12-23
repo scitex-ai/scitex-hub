@@ -33,8 +33,8 @@
 
     <div class="container py-4">
         {# Prices are always USD; the legacy yen paid-plan list is removed (operator 2026-12-05). #}
-            <!-- Honest state (pricing.json _subscription_status): prices are
-                 published, card billing is not open yet. /tokushoho/ says the same. -->
+            {% comment %} Honest state (pricing.json _subscription_status): prices are
+                 published, card billing is not open yet. /tokushoho/ says the same. {% endcomment %}
             <div class="pricing-alpha-notice pricing-paid-plans-pending">
                 <i class="fas fa-flask"></i>
                 <div>
@@ -49,7 +49,7 @@
                 </div>
             </div>
 
-        <!-- Plans: SciTeX Cloud / SciTeX Self-Hosted / Professional services -->
+        {# Plans: SciTeX Cloud / SciTeX Self-Hosted / Professional services #}
         <section class="pricing-tiers">
             <div class="pricing-cards-wrapper">
                 {% for tier in tiers %}
@@ -107,7 +107,7 @@
         {% include "public_app/pricing_partials/policies.html" %}
     </div>
 
-    <!-- FAQ Section -->
+    {# FAQ Section #}
     <div class="container py-5">
         <h2 class="text-center mb-4 faq-section-title">FAQ</h2>
         <div class="row justify-content-center">
@@ -133,7 +133,7 @@
         </div>
     </div>
 
-    <!-- CTA Section -->
+    {# CTA Section #}
     <section class="pricing-cta-section">
         <div class="container text-center">
             <h2>{% trans "Try SciTeX" %}</h2>

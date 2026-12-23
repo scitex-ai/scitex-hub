@@ -3,7 +3,7 @@
 {% if user.is_authenticated %}
     {% chat_allowance as chat_allowance %}
     <div class="ws-chat-pane" id="ws-chat-pane">
-        <!-- Welcome screen (shown when no conversation active) -->
+        {# Welcome screen (shown when no conversation active) #}
         <div class="chat-welcome" id="chat-welcome">
             <div class="chat-welcome-hero">
                 <div class="chat-welcome-logo-glow">
@@ -76,11 +76,11 @@
                 </div>
             </div>
         </div>
-        <!-- Chat messages area (shown during active conversation, hidden by CSS) -->
+        {# Chat messages area (shown during active conversation, hidden by CSS) #}
         <div class="chat-messages-area hidden" id="chat-messages-area">
             <div id="chat-messages" class="chat-messages"></div>
         </div>
-        <!-- Persistent input area (shown during conversation, hidden by CSS initially) -->
+        {# Persistent input area (shown during conversation, hidden by CSS initially) #}
         <div class="chat-input-area hidden" id="chat-input-area">
             {% include "chat/partials/chat_allowance.html" with allowance=chat_allowance %}
             <div class="chat-input-box">

@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{% static 'shared/css/components/theme-cards.css' %}" />
     <link rel="stylesheet" href="{% static 'accounts_app/css/account-modals.css' %}" />
     <link rel="stylesheet" href="{% static 'accounts_app/css/appearance.css' %}" />
-    <!-- Highlight.js themes for code preview -->
+    {# Highlight.js themes for code preview #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css"
           data-code-theme="tokyo-night-dark"
@@ -78,11 +78,11 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='appearance' %}
             </aside>
-            <!-- Right Content -->
+            {# Right Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Appearance" %}</h1>
@@ -125,7 +125,7 @@
                         </div>
                     </div>
                 </details>
-                <!-- Code Highlighting Themes Section -->
+                {# Code Highlighting Themes Section #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-code"></i> {% trans "Code highlighting themes" %}
@@ -137,7 +137,7 @@
                                 different themes for light and dark modes.
                             {% endblocktrans %}
                         </p>
-                        <!-- Dark Mode Code Theme -->
+                        {# Dark Mode Code Theme #}
                         <div class="code-theme-section">
                             <label for="code-theme-dark-selector" class="code-theme-label">{% trans "Dark mode code theme" %}</label>
                             <select id="code-theme-dark-selector" class="form-select code-theme-selector">
@@ -150,7 +150,7 @@
                                 <option value="vs2015">VS2015</option>
                             </select>
                         </div>
-                        <!-- Light Mode Code Theme -->
+                        {# Light Mode Code Theme #}
                         <div>
                             <label for="code-theme-light-selector" class="code-theme-label">{% trans "Light mode code theme" %}</label>
                             <select id="code-theme-light-selector" class="form-select code-theme-selector">
@@ -162,7 +162,7 @@
                                 <option value="xcode">Xcode</option>
                             </select>
                         </div>
-                        <!-- Code Preview -->
+                        {# Code Preview #}
                         <div class="code-theme-section">
                             <h3 class="code-preview-header">{% trans "Preview" %}</h3>
                             <p class="code-preview-description">
@@ -201,7 +201,7 @@ print(f"Mean: {stats['mean']:.2f}")</code></pre>
             </main>
         </div>
     </div>
-    <!-- Load highlight.js for code preview -->
+    {# Load highlight.js for code preview #}
     <script src="{% static 'vendor/markdown/highlight-11.9.0.min.js' %}"></script>
     <script>
   {% trans "Preferences saved" as t_saved %}{% trans "Failed to save" as t_failed %}{% trans "Error saving" as t_error %}

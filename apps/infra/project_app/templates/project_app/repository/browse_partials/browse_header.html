@@ -1,9 +1,9 @@
 {% load i18n %}
 {% load open_with_tags %}
-<!-- Repository Header -->
+{# Repository Header #}
 <div class="repo-header">
-    <!-- <div class="repo-header-main"> -->
-    <!-- Left: User / Repo + Branch Selector + Breadcrumbs -->
+    {# <div class="repo-header-main"> #}
+    {# Left: User / Repo + Branch Selector + Breadcrumbs #}
     <div class="repo-header-left">
         <a href="/{{ project.owner.username }}/" class="repo-header-owner">{{ project.owner.username }}</a>
         <span class="repo-header-separator">/</span>
@@ -23,7 +23,7 @@
                 {% endif %}
             {% endfor %}
         {% endif %}
-        <!-- Branch Selector Dropdown -->
+        {# Branch Selector Dropdown #}
         <div class="btn-group repo-branch-selector">
             <button class="repo-action-btn"
                     id="branch-dropdown-btn-header"
@@ -76,7 +76,7 @@
                 </div>
             </div>
         </div>
-        <!-- Branch/Tags count links (GitHub-style) -->
+        {# Branch/Tags count links (GitHub-style) #}
         <div class="repo-branch-count-links">
             <a href="/{{ project.owner.username }}/{{ project.slug }}/branches/"
                class="repo-branch-count-link">
@@ -102,10 +102,10 @@
             </a>
         </div>
     </div>
-    <!-- Right side: Action Buttons + Description -->
+    {# Right side: Action Buttons + Description #}
     <div class="repo-header-right">
         <div class="repo-action-buttons">
-            <!-- Watch Button -->
+            {# Watch Button #}
             <button class="repo-action-btn{% if is_watching %} active{% endif %}"
                     id="watch-btn"
                     onclick="handleWatch(event)"
@@ -124,7 +124,7 @@
                 </span>
                 <span class="repo-action-count" id="watch-count">{{ watch_count }}</span>
             </button>
-            <!-- Star Button -->
+            {# Star Button #}
             <button class="repo-action-btn{% if is_starred %} active{% endif %}"
                     id="star-btn"
                     onclick="handleStar(event)"
@@ -148,7 +148,7 @@
                 </span>
                 <span class="repo-action-count" id="star-count">{{ star_count }}</span>
             </button>
-            <!-- Fork Button -->
+            {# Fork Button #}
             <button class="repo-action-btn"
                     id="fork-btn"
                     onclick="handleFork(event)"
@@ -161,11 +161,11 @@
                 <span>{% trans "Fork" %}</span>
                 <span class="repo-action-count" id="fork-count">{{ fork_count }}</span>
             </button>
-            <!-- Clone Button -->
+            {# Clone Button #}
             {% include 'project_app/partials/clone_button.html' %}
-            <!-- Open with: apps whose manifest says they open this project -->
+            {# Open with: apps whose manifest says they open this project #}
             {% open_with_menu project %}
-            <!-- Private Install Button (app repos only) -->
+            {# Private Install Button (app repos only) #}
             {% if project.is_app and request.user.is_authenticated %}
                 {% if is_dev_installed %}
                     <button class="repo-action-btn repo-action-btn-installed"
@@ -186,7 +186,7 @@
                     </button>
                 {% endif %}
             {% endif %}
-            <!-- Submit to App Store (owner of app repos only) -->
+            {# Submit to App Store (owner of app repos only) #}
             {% if project.is_app and request.user == project.owner %}
                 <button class="repo-action-btn repo-action-btn-submit"
                         id="submit-app-btn"
@@ -197,7 +197,7 @@
                 </button>
             {% endif %}
         </div>
-        <!-- About: description + topics (inline editable for owner) -->
+        {# About: description + topics (inline editable for owner) #}
         <div class="repo-about-inline" id="repo-about-display">
             {% if project.description %}
                 <div class="repo-description">{{ project.description }}</div>
@@ -215,7 +215,7 @@
                 </button>
             {% endif %}
         </div>
-        <!-- Edit form (hidden by default) -->
+        {# Edit form (hidden by default) #}
         <div class="repo-about-edit-form" id="repo-about-edit-form" style="display:none">
             <div style="margin-bottom:0.5rem">
                 <input type="text"
@@ -251,6 +251,6 @@
                                color:var(--workspace-text-muted)">{% trans "Cancel" %}</button>
             </div>
         </div>
-        <!-- </div> -->
+        {# </div> #}
     </div>
 </div>

@@ -1,11 +1,11 @@
 {% load i18n %}
-<!-- Collaborators Section -->
+{# Collaborators Section #}
 <div class="settings-section" id="collaborators">
     <div class="settings-section-header">
         <h2 class="settings-title">{% trans "Manage access" %}</h2>
         <p class="settings-description">{% trans "Control who has access to this repository" %}</p>
     </div>
-    <!-- Pending Invitations -->
+    {# Pending Invitations #}
     {% if project.invitations.all %}
         {% comment %}The three steps the recipient actually goes through. Card
            hub-project-collaboration-invite-links-20260917 / SSOT §9: the same
@@ -106,7 +106,7 @@
     document.querySelectorAll("[data-copy-invite-link]").forEach(wire);
 })();
 </script>
-<!-- Current Collaborators -->
+{# Current Collaborators #}
 {% if project.memberships.count > 0 %}
     <div style="margin-bottom: 16px">
         <h6 style="color: var(--color-fg-muted);
@@ -149,7 +149,7 @@
         {% endfor %}
     </div>
 {% endif %}
-<!-- Add Collaborator Form -->
+{# Add Collaborator Form #}
 <div style="margin-top: 16px;
             padding: 16px;
             border: 1px solid var(--color-border-default);
@@ -171,7 +171,7 @@
                           background: var(--color-canvas-default);
                           color: var(--color-fg-default);
                           font-size: 14px" />
-            <!-- Autocomplete dropdown -->
+            {# Autocomplete dropdown #}
             <div id="collaborator-autocomplete"
                  style="display: none;
                         position: absolute;
@@ -186,7 +186,7 @@
                         max-height: 200px;
                         overflow-y: auto;
                         z-index: 1000">
-                <!-- Suggestions appear here -->
+                {# Suggestions appear here #}
             </div>
         </div>
         <select name="collaborator_role"
@@ -228,6 +228,6 @@
     </p>
 </div>
 {% load static vite %}
-<!-- Autocomplete Script (TypeScript-compiled) -->
+{# Autocomplete Script (TypeScript-compiled) #}
 {% vite_script 'project_app/projects/settings_collaborators' %}
 </div>

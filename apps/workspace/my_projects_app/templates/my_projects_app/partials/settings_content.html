@@ -5,7 +5,7 @@ Renders project settings within the Hub workspace pane.
 <div class="hub-tab-content">
     {% if is_owner %}
         <div class="settings-layout" style="display:flex;gap:1.5rem">
-            <!-- Settings Navigation -->
+            {# Settings Navigation #}
             <nav style="width:180px;flex-shrink:0">
                 <a href="#"
                    class="hub-settings-nav-item active"
@@ -39,9 +39,9 @@ Renders project settings within the Hub workspace pane.
                           border-radius:4px;
                           margin-bottom:2px">Danger Zone</a>
             </nav>
-            <!-- Settings Content -->
+            {# Settings Content #}
             <div style="flex:1;min-width:0">
-                <!-- General Section -->
+                {# General Section #}
                 <div class="hub-settings-section" data-section="general">
                     <h3 style="font-size:1rem;margin:0 0 1rem;color:var(--workspace-text-primary)">General</h3>
                     <div style="margin-bottom:1rem">
@@ -94,7 +94,7 @@ Renders project settings within the Hub workspace pane.
                         <div style="font-size:0.9rem;color:var(--workspace-text-primary);padding:6px 0">{{ project.project_type }}</div>
                     </div>
                 </div>
-                <!-- Access Section -->
+                {# Access Section #}
                 <div class="hub-settings-section" data-section="access" style="display:none">
                     <h3 style="font-size:1rem;margin:0 0 1rem;color:var(--workspace-text-primary)">Access & Visibility</h3>
                     <form method="post"
@@ -147,7 +147,7 @@ Renders project settings within the Hub workspace pane.
                         <button type="submit" class="btn btn-primary btn-sm">Save changes</button>
                     </form>
                 </div>
-                <!-- Danger Zone -->
+                {# Danger Zone #}
                 <div class="hub-settings-section" data-section="danger" style="display:none">
                     <h3 style="font-size:1rem;margin:0 0 1rem;color:#ef4444">Danger Zone</h3>
                     <div style="border:1px solid #ef4444;border-radius:6px;padding:1rem">

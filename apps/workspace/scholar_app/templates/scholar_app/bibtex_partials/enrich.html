@@ -2,20 +2,20 @@
 
 <link rel="stylesheet"
       href="{% static 'scholar_app/css/bibtex/bibtex-enrichment.css' %}?v={{ build_id }}" />
-<!-- BibTeX Enrichment - Single Column for Main Panel -->
+{# BibTeX Enrichment - Single Column for Main Panel #}
 <div class="bibtex-enrichment-container">
-    <!-- Single Column Layout (status tiles moved to right panel) -->
+    {# Single Column Layout (status tiles moved to right panel) #}
     <div class="bibtex-main-area">
-        <!-- Left Column: Main Upload Area -->
+        {# Left Column: Main Upload Area #}
         <div class="bibtex-main-column">
-            <!-- Upload Card (header moved to pane header) -->
+            {# Upload Card (header moved to pane header) #}
             <div class="bibtex-card bibtex-card--upload bibtex-card--no-header">
                 <form id="bibtexEnrichmentForm"
                       method="post"
                       action="{% url 'scholar_app:bibtex_upload' %}"
                       enctype="multipart/form-data">
                     {% csrf_token %}
-                    <!-- Drop Zone -->
+                    {# Drop Zone #}
                     <div id="dropZone" class="bibtex-dropzone">
                         <i class="fas fa-cloud-upload-alt bibtex-dropzone__icon"></i>
                         <h4 class="bibtex-dropzone__title">Upload your .bib file here</h4>
@@ -33,7 +33,7 @@
                                class="bibtex-dropzone__input" />
                     </div>
                     {% include "scholar_app/search_partials/asta_tooltip.html" %}
-                    <!-- Action Buttons -->
+                    {# Action Buttons #}
                     <div class="bibtex-actions">
                         <button id="downloadBtn" onclick="handleDownload()" disabled class="btn btn-success">
                             <i class="fas fa-file-download"></i> Download Enriched
@@ -49,7 +49,7 @@
                             <i class="fas fa-external-link-alt"></i> <span id="urlButtonText">Open All URLs</span>
                         </button>
                     </div>
-                    <!-- Hidden fields -->
+                    {# Hidden fields #}
                     {% if current_project %}
                         <input type="hidden"
                                name="project_id"
@@ -62,7 +62,7 @@
         </div>
     </div>
 </div>
-<!-- Diff View Modal -->
+{# Diff View Modal #}
 <div id="bibtexDiffModal" class="bibtex-modal bibtex-modal--large hidden">
     <div class="bibtex-modal__backdrop" onclick="closeBibtexDiff()"></div>
     <div class="bibtex-modal__content">
@@ -77,9 +77,9 @@
         <div id="bibtexDiffContent" class="bibtex-diff-content">Loading...</div>
     </div>
 </div>
-<!-- Scripts loaded via Vite -->
+{# Scripts loaded via Vite #}
 {% vite_script 'shared/components/confirm-modal' %}
 {% vite_script 'scholar_app/shared/collapsible-panels' %}
 {% vite_script 'scholar_app/bibtex/bibtex-enrichment' %}
 {% vite_script 'scholar_app/bibtex/queue-management' %}
-<!-- Toggle is handled by window._toggleInlinePanel with localStorage persistence -->
+{# Toggle is handled by window._toggleInlinePanel with localStorage persistence #}

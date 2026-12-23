@@ -1,7 +1,7 @@
 {% load i18n %}
 {% load static vite %}
 
-<!-- Git Clone Button Component - GitHub Style -->
+{# Git Clone Button Component - GitHub Style #}
 <div class="git-clone-button-container">
     <div class="btn-group">
         <button type="button" class="btn btn-code-success" aria-expanded="false">
@@ -28,7 +28,7 @@
             </svg>
         </button>
         <div class="dropdown-menu dropdown-menu-end p-0">
-            <!-- Tabs Navigation with Help Icon -->
+            {# Tabs Navigation with Help Icon #}
             <div class="code-dropdown-tabs-wrapper">
                 <ul class="nav nav-tabs code-dropdown-tabs" role="tablist">
                     <li class="nav-item" role="presentation">
@@ -61,11 +61,11 @@
                     </svg>
                 </a>
             </div>
-            <!-- Tabs Content -->
+            {# Tabs Content #}
             <div class="tab-content">
-                <!-- Local Tab -->
+                {# Local Tab #}
                 <div class="tab-pane fade show active" id="local-panel" role="tabpanel">
-                    <!-- Clone Section Header with Clone Icon -->
+                    {# Clone Section Header with Clone Icon #}
                     <div class="clone-section-header">
                         <svg aria-hidden="true"
                              height="16"
@@ -81,13 +81,13 @@
                         </svg>
                         <span>{% trans "Clone" %}</span>
                     </div>
-                    <!-- Clone Method Sub-tabs (HTTPS, SSH, SciTeX CLI) -->
+                    {# Clone Method Sub-tabs (HTTPS, SSH, SciTeX CLI) #}
                     <div class="clone-method-tabs">
                         <button type="button" class="clone-method-tab active" data-target="https-panel">HTTPS</button>
                         <button type="button" class="clone-method-tab" data-target="ssh-panel">SSH</button>
                         <button type="button" class="clone-method-tab" data-target="cli-panel">SciTeX CLI</button>
                     </div>
-                    <!-- HTTPS Panel -->
+                    {# HTTPS Panel #}
                     <div class="clone-method-panel active" id="https-panel">
                         <div class="clone-url-container">
                             <input type="text"
@@ -113,7 +113,7 @@
                             </button>
                         </div>
                     </div>
-                    <!-- SSH Panel -->
+                    {# SSH Panel #}
                     <div class="clone-method-panel" id="ssh-panel">
                         <p class="clone-ssh-hint mb-2">
                             <strong>{% trans "Via cloudflared tunnel:" %}</strong>
@@ -177,7 +177,7 @@
                             </button>
                         </div>
                     </div>
-                    <!-- SciTeX CLI Panel -->
+                    {# SciTeX CLI Panel #}
                     <div class="clone-method-panel" id="cli-panel">
                         <div class="clone-url-container">
                             <input type="text"
@@ -206,9 +206,9 @@
                             <a href="/docs/scitex-cli/" target="_blank">{% trans "Learn about SciTeX CLI →" %}</a>
                         </p>
                     </div>
-                    <!-- Divider -->
+                    {# Divider #}
                     <hr class="clone-divider" />
-                    <!-- Open with Desktop / Download ZIP -->
+                    {# Open with Desktop / Download ZIP #}
                     <a class="clone-action-item" href="{{ download_zip_url }}">
                         <svg aria-hidden="true"
                              height="16"
@@ -224,7 +224,7 @@
                         <span>{% trans "Download ZIP" %}</span>
                     </a>
                 </div>
-                <!-- Workspace Tab -->
+                {# Workspace Tab #}
                 <div class="tab-pane fade" id="workspace-panel" role="tabpanel">
                     <div class="workspace-tab-content">
                         <div class="workspace-empty-state">

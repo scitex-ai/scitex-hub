@@ -8,13 +8,13 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid">
-        <!-- Breadcrumb -->
+        {# Breadcrumb #}
         <nav class="breadcrumb">
             {% include "project_app/shared/owner_projects_link.html" %} /
             <a href="/{{ project.owner.username }}/{{ project.slug }}/">{{ project.name }}</a>
             / Files
         </nav>
-        <!-- File Manager -->
+        {# File Manager #}
         <div class="file-manager">
             <div class="file-manager-header">
                 <h3>
@@ -70,7 +70,7 @@
                 </div>
             </div>
             <div class="file-manager-content">
-                <!-- File Upload Zone -->
+                {# File Upload Zone #}
                 <div class="upload-zone" id="upload-zone">
                     <div class="upload-icon">
                         <svg xmlns="http://www.w3.org/2000/svg"
@@ -87,15 +87,15 @@
                     </p>
                     <p class="text-muted">Supports documents, images, code files, and data files</p>
                 </div>
-                <!-- Hidden file input -->
+                {# Hidden file input #}
                 <input type="file"
                        id="file-upload"
                        multiple
                        style="display: none"
                        onchange="handleFileUpload(event)" />
-                <!-- File Grid -->
+                {# File Grid #}
                 <div id="file-grid" class="file-grid">
-                    <!-- Sample files for demonstration -->
+                    {# Sample files for demonstration #}
                     <div class="file-item" onclick="openFile('README.md')">
                         <div class="file-icon">
                             <img src="{% static 'project_app/icons/file.svg' %}"
@@ -137,7 +137,7 @@
                         <div class="file-meta">12 KB • 2 days ago</div>
                     </div>
                 </div>
-                <!-- Empty State (hidden by default) -->
+                {# Empty State (hidden by default) #}
                 <div class="empty-state" id="empty-state" style="display: none">
                     <h4>No Files Yet</h4>
                     <p>Upload files to get started with your project.</p>

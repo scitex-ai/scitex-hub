@@ -1,6 +1,6 @@
 {% load static vite %}
 
-<!-- Project Data (for TypeScript modules) -->
+{# Project Data (for TypeScript modules) #}
 <div id="project-data"
      style="display: none"
      data-project-id="{{ project.id }}"
@@ -8,7 +8,7 @@
      data-project-owner="{{ project.owner.username }}"
      data-project-slug="{{ project.slug }}"
      data-breadcrumb-path="{{ breadcrumb_path|default:'' }}"></div>
-<!-- Pass Django template variables to JavaScript via data attributes -->
+{# Pass Django template variables to JavaScript via data attributes #}
 <script>
   // Make project data available globally for JS modules
   window.SCITEX_PROJECT_DATA = {
@@ -16,7 +16,7 @@
     slug: "{{ project.slug }}",
   };
 </script>
-<!-- Load TypeScript modules via Vite -->
+{# Load TypeScript modules via Vite #}
 {% vite_script 'project_app/shared/project_app' %}
 {% vite_script 'project_app/repository/browse_toolbar' %}
 {% vite_script 'project_app/repository/colorful-icons' %}

@@ -6,7 +6,7 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
-    <!-- Browse CSS Modules - Refactored 2025-11-28 -->
+    {# Browse CSS Modules - Refactored 2025-11-28 #}
     <link rel="stylesheet"
           href="{% static 'project_app/css/repository/browse/container-header.css' %}?v=20251129" />
     <link rel="stylesheet"
@@ -35,12 +35,12 @@
           href="{% static 'project_app/css/repository/browse/toolbar.css' %}" />
     <link rel="stylesheet"
           href="{% static 'project_app/css/repository/browse/trip-info.css' %}" />
-    <!-- Shared CSS -->
+    {# Shared CSS #}
     <link rel="stylesheet" href="{% static 'project_app/css/shared/sidebar.css' %}" />
     <link rel="stylesheet"
           href="{% static 'project_app/css/shared/file-tree/index.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
-    <!-- Shell CSS: now loaded globally via scitex-ui Vite imports -->
+    {# Shell CSS: now loaded globally via scitex-ui Vite imports #}
     <link rel="stylesheet"
           href="{% static 'project_app/css/repository/file_browser.css' %}" />
 {% endblock %}
@@ -48,7 +48,7 @@
     <div class="container-fluid browse-container">
         {% include 'project_app/repository/browse_partials/browse_header.html' %}
         {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='code' %}
-        <!-- Main Content Area with Sidebar -->
+        {# Main Content Area with Sidebar #}
         <div class="repo-layout" id="repo-layout">
             {% include 'project_app/repository/browse_partials/browse_sidebar.html' %}
             <div class="repo-main">

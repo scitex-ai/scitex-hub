@@ -12,7 +12,7 @@
          style="max-width: 1280px"
          data-issue-close-url="{% url 'project_app:issue_api_close' username=project.owner.username slug=project.slug issue_number=issue.number %}"
          data-issue-reopen-url="{% url 'project_app:issue_api_reopen' username=project.owner.username slug=project.slug issue_number=issue.number %}">
-        <!-- Breadcrumb -->
+        {# Breadcrumb #}
         <div style="padding: 1rem 0">
             <a href="/{{ project.owner.username }}/"
                style="color: var(--color-accent-fg);
@@ -28,7 +28,7 @@
             <span style="color: var(--color-fg-muted)">/</span>
             <span style="color: var(--color-fg-default); font-weight: 600">#{{ issue.number }}</span>
         </div>
-        <!-- Issue Header -->
+        {# Issue Header #}
         <div class="issue-header">
             <h1 class="issue-title">
                 {{ issue.title }}
@@ -55,7 +55,7 @@
                 {% if issue.comments.count > 0 %}· {{ issue.comments.count }} comment{{ issue.comments.count|pluralize }}{% endif %}
             </div>
         </div>
-        <!-- Issue Body -->
+        {# Issue Body #}
         <div class="issue-body">
             <div class="comment-box">
                 <div class="comment-header">
@@ -66,7 +66,7 @@
                 </div>
                 <div class="comment-body">{{ issue.description|linebreaks }}</div>
             </div>
-            <!-- Comments -->
+            {# Comments #}
             {% for comment in comments %}
                 <div class="comment-box" id="comment-{{ comment.id }}">
                     <div class="comment-header">
@@ -78,7 +78,7 @@
                     <div class="comment-body">{{ comment.content|linebreaks }}</div>
                 </div>
             {% endfor %}
-            <!-- New Comment Form -->
+            {# New Comment Form #}
             {% if can_comment %}
                 <div class="new-comment-form">
                     <form method="POST"

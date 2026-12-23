@@ -1,6 +1,6 @@
-<!-- Citations Panel -->
+{# Citations Panel #}
 <div class="citations-panel-container">
-    <!-- Drop Zone for .bib File Upload -->
+    {# Drop Zone for .bib File Upload #}
     <div id="citations-drop-zone" class="media-drop-zone">
         <input type="file"
                id="citations-file-input"
@@ -17,14 +17,14 @@
         </p>
         <small>Supported: .bib, .bibtex</small>
     </div>
-    <!-- Citations List (Scrollable Cards) -->
+    {# Citations List (Scrollable Cards) #}
     <div class="citations-list" id="citations-list">
-        <!-- Loading State -->
+        {# Loading State #}
         <div id="citations-loading" class="citations-empty-state">
             <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
             <p>Loading citations...</p>
         </div>
-        <!-- Empty State (No Citations) -->
+        {# Empty State (No Citations) #}
         <div id="citations-empty" class="citations-empty-state" style="display: none">
             <i class="fas fa-book-open fa-2x mb-3 text-muted"></i>
             <p class="text-muted mb-2" style="font-weight: 600">No citations found</p>
@@ -57,17 +57,17 @@
                 </p>
             </div>
         </div>
-        <!-- No Search Results -->
+        {# No Search Results #}
         <div id="citations-no-results" class="citations-empty-state" style="display: none">
             <i class="fas fa-search fa-2x mb-2 text-muted"></i>
             <p class="text-muted">No citations match your search</p>
         </div>
-        <!-- Citation Cards Container -->
+        {# Citation Cards Container #}
         <div id="citations-cards-container">
-            <!-- Cards will be dynamically inserted here -->
+            {# Cards will be dynamically inserted here #}
         </div>
     </div>
-    <!-- Quick Help -->
+    {# Quick Help #}
     <div class="citations-help">
         <small class="text-muted">
             <i class="fas fa-info-circle me-1"></i>

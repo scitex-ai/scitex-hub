@@ -10,7 +10,7 @@ projects; no write is offered (data-read-only="true").
     <div class="ws-worktree-pane{% if project_tree_ui %} ws-worktree-pane--projects{% endif %}"
          id="ws-worktree-pane">
         <div class="stx-shell-sidebar" id="ws-worktree-sidebar">
-            <!-- Resizer removed: full-pane layout -->
+            {# Resizer removed: full-pane layout #}
             <div class="stx-shell-sidebar__header" style="border-bottom-color: var(--workspace-border-default, var(--workspace-border-subtle))">
                 <button class="panel-toggle-btn" id="ws-worktree-toggle" title="{% trans 'Toggle file tree' %}">
                     <i class="fas fa-chevron-right"></i>
@@ -97,7 +97,7 @@ projects; no write is offered (data-read-only="true").
                         {% include 'global_base_partials/workspace_worktree_tree.html' %}
                     {% endif %}
                 </div>
-                <!-- Vertical resizer: tree / repo monitor split -->
+                {# Vertical resizer: tree / repo monitor split #}
                 <div class="v-resizer"
                      id="repo-monitor-resizer"
                      data-v-resizer
@@ -107,7 +107,7 @@ projects; no write is offered (data-read-only="true").
                      data-most-bottom
                      data-threshold="48"
                      data-storage-key="ws-recent-split"></div>
-                <!-- Repository Monitor -->
+                {# Repository Monitor #}
                 {# No project id for anonymous visitors: the live change feed is a #}
                 {# signed-in workspace feature, so the monitor never connects.      #}
                 {# Open from the start; the divider above is its only control (operator, 2026-12-23). #}

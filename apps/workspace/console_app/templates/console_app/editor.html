@@ -130,7 +130,7 @@
 {% endblock %}
 {% block code_content %}
     <div class="editor-container">
-        <!-- Sidebar -->
+        {# Sidebar #}
         <div class="editor-sidebar">
             <h5>
                 <i class="fas fa-history me-2"></i>Recent Jobs
@@ -176,9 +176,9 @@
                 </a>
             </div>
         </div>
-        <!-- Main Editor -->
+        {# Main Editor #}
         <div class="editor-main">
-            <!-- Toolbar -->
+            {# Toolbar #}
             <div class="editor-toolbar">
                 <div class="me-3">
                     <a href="{% url "console:templates" %}"
@@ -233,12 +233,12 @@
                     <span id="status-text" class="text-muted">Ready</span>
                 </div>
             </div>
-            <!-- Code Editor -->
+            {# Code Editor #}
             <div class="code-editor">
                 <textarea id="code-editor"
                           placeholder="# Write your Python code here... import numpy as np import pandas as pd import matplotlib.pyplot as plt  # Your code here print('Hello, SciTeX!')"></textarea>
             </div>
-            <!-- Output Panel -->
+            {# Output Panel #}
             <div class="output-panel" id="output-panel">
                 <div class="text-muted">Output will appear here when you run code...</div>
             </div>
@@ -426,6 +426,6 @@
     };
   });
     </script>
-    <!-- CSRF token -->
+    {# CSRF token #}
     {% csrf_token %}
 {% endblock %}

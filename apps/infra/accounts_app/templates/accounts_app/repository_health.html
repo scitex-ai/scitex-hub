@@ -369,31 +369,31 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='repository_health' %}
             </aside>
-            <!-- Right Content -->
+            {# Right Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Project Health" %}</h1>
                     <p class="settings-subtitle">{% trans "Monitor and manage the health of your projects." %}</p>
                 </div>
                 {% csrf_token %}
-                <!-- Username data for TypeScript -->
+                {# Username data for TypeScript #}
                 <div id="maintenance-data" style="display: none" data-username="{{ username }}"></div>
-                <!-- Error message -->
+                {# Error message #}
                 <div id="error-message" class="error-message" style="display: none">
                     <strong>{% trans "Error:" %}</strong> <span id="error-text"></span>
                 </div>
-                <!-- Health status cards -->
+                {# Health status cards #}
                 <div class="health-status" id="health-status">
                     <div class="health-card">
                         <div class="loading-spinner"></div>
                         <div class="health-card-label">{% trans "Loading..." %}</div>
                     </div>
                 </div>
-                <!-- Issues list -->
+                {# Issues list #}
                 <div class="issues-section">
                     <h2>{% trans "Project Status" %}</h2>
                     <div class="issues-list" id="issues-list">
@@ -406,7 +406,7 @@
             </main>
         </div>
     </div>
-    <!-- Confirmation dialog -->
+    {# Confirmation dialog #}
     <div class="confirmation-dialog" id="confirmation-dialog">
         <div class="dialog-content">
             <div class="dialog-title">{% trans "Confirm Action" %}</div>
@@ -423,8 +423,8 @@
             </div>
         </div>
     </div>
-    <!-- Translated strings for the client-rendered list (read by ts/repository/admin/i18n.ts) -->
+    {# Translated strings for the client-rendered list (read by ts/repository/admin/i18n.ts) #}
     {{ project_health_i18n|json_script:"project-health-i18n" }}
-    <!-- Project Health maintenance script (TypeScript-compiled) -->
+    {# Project Health maintenance script (TypeScript-compiled) #}
     {% vite_script 'project_app/repository/admin/index' %}
 {% endblock %}

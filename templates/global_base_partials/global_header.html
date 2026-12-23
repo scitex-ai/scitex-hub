@@ -5,8 +5,8 @@
 {% hub_release_stage as release_stage %}
 <link rel="stylesheet" href="{% app_static 'shared/css/components/cloud-release-stage-notice.css' %}" />
 
-<!-- hook-bypass: inline-style -->
-<!-- GitHub-Style Global Header -->
+{# hook-bypass: inline-style #}
+{# GitHub-Style Global Header #}
 <style>
     @keyframes pulse {
 
@@ -24,7 +24,7 @@
 </style>
 <header class="global-header">
     <div class="global-header-inner">
-        <!-- Left: Logo + Main Navigation -->
+        {# Left: Logo + Main Navigation #}
         <div class="header-left">
             {# Logo IS the favicon: same brand mark, same per-environment colour #}
             {# (navy=prod+dev, navy-on-white=staging), resolved once from #}
@@ -64,7 +64,7 @@
                 {% endif %}
             </span>
             {% if user.is_authenticated and not request.is_guest_account %}
-                <!-- SciTeX Cloud Agent toggle (right of logo) -->
+                {# SciTeX Cloud Agent toggle (right of logo) #}
                 <button id="stx-shell-ai-fab"
                         class="header-ai-toggle"
                         data-shortcut="A"
@@ -97,7 +97,7 @@
                 {# the logo is the way Home, and the site dock carries Home, My   #}
                 {# Projects, Chat and App Store on every page.                    #}
             {% endif %}
-            <!-- Module navigation handled by module_tab_bar.html below header -->
+            {# Module navigation handled by module_tab_bar.html below header #}
         </div>
         {% include 'global_base_partials/global_header/search.html' %}
         {# This page's API operations (SDK catalogue); renders nothing when it has none. #}
@@ -111,11 +111,11 @@
                 <i class="fas fa-comment-alt" aria-hidden="true"></i>
             </a>
         {% endif %}
-        <!-- Mobile-only Read-Only / Visitor badge removed 2026-09-11 (visitor
+        {% comment %} Mobile-only Read-Only / Visitor badge removed 2026-09-11 (visitor
              retirement, card drop-visitor-readonly-freemium-20260911): there is
              no longer a visitor/readonly role, so the badge, popover, and its
              inline handler are dead. Anonymous users get the Sign in / Sign up
-             buttons in the shared menu below. -->
+             buttons in the shared menu below. {% endcomment %}
         {# Desktop account entry for anonymous visitors (beta review 2026-12-15: #}
         {# no Sign in / Sign up above the fold). Phones keep them in the shared #}
         {# menu below, which carries the same two links at every width.         #}
@@ -125,9 +125,9 @@
                 <a href="{% url 'auth_app:signup' %}" class="header-btn header-btn-primary">{% trans "Sign up" %}</a>
             </nav>
         {% endif %}
-        <!-- Shared Hamburger Button (rightmost at every viewport width).
+        {% comment %} Shared Hamburger Button (rightmost at every viewport width).
              Inline fail-safe wiring lives in global_header/hamburger_inline.html
-             (included after the menu markup below). -->
+             (included after the menu markup below). {% endcomment %}
         {# The same button is the close control while the menu is open: the #}
         {# inline handler swaps the icon, aria-expanded and aria-label.      #}
         <button type="button"
@@ -141,7 +141,7 @@
             <i class="fas fa-bars" aria-hidden="true"></i>
         </button>
     </div>
-    <!-- Shared menu: identical control and actions at every viewport width. -->
+    {# Shared menu: identical control and actions at every viewport width. #}
     <div class="mobile-header-menu" id="mobile-header-menu" role="navigation" aria-label="{% trans 'Menu' %}">
         {% if user.is_authenticated %}
             <div class="mobile-menu-item mobile-menu-item--section">{% trans "User & Profile" %}</div>
@@ -246,8 +246,8 @@
             </a>
         {% endif %}
         <div class="mobile-menu-divider"></div>
-        <!-- Visitor-mode row removed 2026-09-11 (visitor retirement): there is
-             no longer a visitor/readonly role. -->
+        {% comment %} Visitor-mode row removed 2026-09-11 (visitor retirement): there is
+             no longer a visitor/readonly role. {% endcomment %}
         {% if not user.is_authenticated %}
             <div class="mobile-menu-item mobile-menu-item--section">{% trans "Account" %}</div>
             <a href="{% url 'auth_app:signin' %}" class="mobile-menu-item mobile-menu-item--indent">
@@ -303,6 +303,6 @@
 {% if user.is_authenticated and not request.is_guest_account %}
     {% include 'workspace_app/quick_feedback.html' %}
 {% endif %}
-<!-- JavaScript for dropdown menu -->
+{# JavaScript for dropdown menu #}
 {% comment %} JavaScript functionality extracted to separate partial {% endcomment %}
 {% include 'global_base_partials/global_header/scripts.html' %}

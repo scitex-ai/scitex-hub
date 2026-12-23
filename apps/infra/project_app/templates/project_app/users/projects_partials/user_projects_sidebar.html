@@ -1,5 +1,5 @@
 {% load i18n %}
-<!-- Profile Sidebar Component -->
+{# Profile Sidebar Component #}
 <aside class="profile-sidebar">
     {% if user.is_authenticated and user == profile_user %}
         <a href="{% url 'accounts_app:profile_edit' %}"

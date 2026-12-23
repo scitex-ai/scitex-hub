@@ -1,7 +1,7 @@
 {% extends 'project_app/user_project_list.html' %}
 {% load i18n %}
 {% block profile_content %}
-    <!-- Repository Section Header -->
+    {# Repository Section Header #}
     <div class="repo-section-header">
         <div class="repo-search">
             <input type="text"
@@ -17,14 +17,14 @@
             </a>
         {% endif %}
     </div>
-    <!-- Repository List -->
+    {# Repository List #}
     {% if projects %}
         <div class="repo-list">
             {% for project in projects %}
                 {% include 'project_app/users/projects_partials/user_projects_repo_item.html' %}
             {% endfor %}
         </div>
-        <!-- Pagination -->
+        {# Pagination #}
         {% if projects.has_other_pages %}
             <nav aria-label="{% trans 'Repository pagination' %}" style="margin-top: 32px">
                 <div style="display: flex; justify-content: center; gap: 8px">
@@ -38,7 +38,7 @@
             </nav>
         {% endif %}
         {% else %}
-            <!-- Empty State -->
+            {# Empty State #}
             <div class="empty-state">
                 <div class="empty-state-icon">
                     <i class="fas fa-book-open"></i>

@@ -278,7 +278,7 @@
     <div class="tool-detail-container stx-tool" data-stx-needs-js>
         {% trans "CSV Plot Viewer" as stx_title %}{% trans "Plot a CSV file in your browser." as stx_lead %}
         {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
-        <!-- Upload Section -->
+        {# Upload Section #}
         <div class="upload-section" id="uploadSection">
             <h3>Upload CSV File</h3>
             <p style="margin-bottom: 12px;">Drop a CSV file here or choose one.</p>
@@ -286,9 +286,9 @@
             <button class="upload-button btn btn-primary" onclick="document.getElementById('csvFileInput').click()">Select CSV File</button>
             <a href="#" class="example-link" onclick="loadDemoData(); return false;">or try with demo data</a>
         </div>
-        <!-- Settings Toggle Button -->
+        {# Settings Toggle Button #}
         <button class="toggle-settings btn btn-sm" id="toggleSettings" onclick="toggleSettingsPanel()">Adjust Figure Settings</button>
-        <!-- Settings Panel -->
+        {# Settings Panel #}
         <div class="settings-panel" id="settingsPanel">
             <div class="settings-header">
                 <h3>Figure settings (journal defaults)</h3>
@@ -315,7 +315,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Figure Dimensions -->
+                    {# Figure Dimensions #}
                     <tr class="settings-category">
                         <td colspan="3">Figure Dimensions</td>
                     </tr>
@@ -349,7 +349,7 @@
                         </td>
                         <td class="setting-value-cell" id="heightValue">24.5 mm</td>
                     </tr>
-                    <!-- Line Properties -->
+                    {# Line Properties #}
                     <tr class="settings-category">
                         <td colspan="3">Line Properties</td>
                     </tr>
@@ -409,7 +409,7 @@
                         </td>
                         <td class="setting-value-cell" id="axisWidthValue">0.20 mm</td>
                     </tr>
-                    <!-- Font Sizes -->
+                    {# Font Sizes #}
                     <tr class="settings-category">
                         <td colspan="3">Font Sizes</td>
                     </tr>
@@ -455,7 +455,7 @@
                         </td>
                         <td class="setting-value-cell" id="tickFontValue">7 pt</td>
                     </tr>
-                    <!-- Other Settings -->
+                    {# Other Settings #}
                     <tr class="settings-category">
                         <td colspan="3">Other Settings</td>
                     </tr>
@@ -487,7 +487,7 @@
                         </td>
                         <td class="setting-value-cell" id="numTicksValue">4</td>
                     </tr>
-                    <!-- Axis Labels -->
+                    {# Axis Labels #}
                     <tr class="settings-category">
                         <td colspan="3">Axis Labels</td>
                     </tr>
@@ -516,7 +516,7 @@
                 </tbody>
             </table>
         </div>
-        <!-- Plot Info -->
+        {# Plot Info #}
         <div class="plot-info" id="plotInfo" style="display: none;">
             <h3>File Information</h3>
             <div class="stats-grid">
@@ -540,7 +540,7 @@
             <h4>Detected Columns:</h4>
             <div class="column-list" id="columnList"></div>
         </div>
-        <!-- Plot Container -->
+        {# Plot Container #}
         <div class="plot-container" id="plotContainer" style="display: none;">
             <canvas id="plotCanvas"></canvas>
             <div style="text-align: center;">
