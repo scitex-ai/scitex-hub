@@ -27,6 +27,7 @@ import mimetypes
 import re
 from functools import lru_cache
 from typing import IO, Iterable
+from urllib.parse import urlsplit
 
 from django.http import FileResponse, HttpResponse
 from django.utils.http import content_disposition_header
@@ -35,6 +36,7 @@ from django.utils.safestring import SafeString, mark_safe
 __all__ = [
     "SANDBOX_CSP",
     "harden_user_file_headers",
+    "is_web_address",
     "render_user_markdown",
     "sanitize_user_html",
     "user_file_response",
@@ -128,6 +130,14 @@ def _attribute_filter(tag: str, attr: str, value: str) -> str | None:
     ):
         return "#" + ID_PREFIX + value[1:]
     return value
+
+
+def is_web_address(value: str | None) -> bool:
+    """True for an http(s) or a relative address: the kinds a page may link to."""
+    try:
+        return bool(value) and urlsplit(value).scheme in {"", "http", "https"}
+    except ValueError:
+        return False
 
 
 def sanitize_user_html(html: str) -> SafeString:

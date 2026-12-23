@@ -61,6 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- File names, titles and messages are shown as text on every page. Addresses that come
+  from a terminal, the chat or a file open when they are web addresses or pages of
+  this site; other kinds are shown as text.
+- Discarding a change, an app's files and a project's environment record stay inside
+  the project's folder.
 - An authenticator app on the same phone can be set up with one tap; the setup key
   can be copied and stays the same when the page loads again. Fields for
   6 digits show six boxes.

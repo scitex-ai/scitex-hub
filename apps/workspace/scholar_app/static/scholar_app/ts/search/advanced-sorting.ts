@@ -8,6 +8,7 @@
  *
  * @version 1.0.0
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 /**
  * Sort criterion structure
@@ -226,7 +227,7 @@ function renderSortCriteria(): void {
             <div class="list-group-item d-flex justify-content-between align-items-center p-2">
                 <div>
                     <strong>${index + 1}.</strong>
-                    <span class="badge bg-primary">${fieldLabel}</span>
+                    <span class="badge bg-primary">${escapeHtml(fieldLabel)}</span>
                     <span class="badge bg-secondary">${orderLabel}</span>
                 </div>
                 <div class="btn-group btn-group-sm" role="group">

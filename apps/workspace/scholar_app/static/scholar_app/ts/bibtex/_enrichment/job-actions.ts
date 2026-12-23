@@ -6,6 +6,8 @@
  * @module job-actions
  */
 
+import { safeLinkUrl } from "@/utils/safe-url";
+import { escapeHtml } from "@/utils/escape-html";
 import { showConfirm } from "@/components/confirm-modal";
 import { showAlert, getCsrfToken, formatFileSize } from "./ui-utils";
 
@@ -58,7 +60,7 @@ export async function autoDownloadBibtexFile(url: string): Promise<void> {
     // Show error alert with details
     showAlert(
       `❌ <strong>Download failed</strong><br><br>` +
-        `${error.message || "Unknown error occurred"}<br><br>` +
+        `${escapeHtml(error.message || "Unknown error occurred")}<br><br>` +
         `Please try again or contact support if the problem persists.`,
       "error",
     );
@@ -124,7 +126,8 @@ function openUrlsInTabs(urls: any[], jobId: string): void {
     );
     // Use a unique target name for each tab so they all stay separate
     const targetName = `scitex_paper_${jobId}_${index}`;
-    const tab = window.open(paper.url, targetName);
+    const url = safeLinkUrl(paper.url);
+    const tab = url && window.open(url, targetName);
     if (tab) {
       // Immediately blur the new tab to keep focus on current page
       tab.blur();
@@ -204,15 +207,15 @@ export async function saveJobToProject(jobId: string): Promise<void> {
       const projectName = data.project || "project";
 
       // Build detailed success message with file paths
-      let message = `✓ Successfully saved to <strong>${projectName}</strong>`;
+      let message = `✓ Successfully saved to <strong>${escapeHtml(projectName)}</strong>`;
 
       if (data.paths) {
         message += "<br><br><strong>Files saved:</strong><br>";
         if (data.paths.enriched) {
-          message += `📄 <code>${data.paths.enriched}</code><br>`;
+          message += `📄 <code>${escapeHtml(data.paths.enriched)}</code><br>`;
         }
         if (data.paths.merged && data.committed) {
-          message += `📚 <code>${data.paths.merged}</code> (merged bibliography)`;
+          message += `📚 <code>${escapeHtml(data.paths.merged)}</code> (merged bibliography)`;
         }
       }
 

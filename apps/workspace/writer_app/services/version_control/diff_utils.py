@@ -2,6 +2,8 @@
 
 from typing import Dict, List
 
+from django.utils.html import escape
+
 
 class DiffUtils:
     """Helper methods for diff calculations and analysis."""
@@ -81,12 +83,12 @@ class DiffUtils:
         if diff_data["type"] == "unified":
             for change in diff_data["changes"]:
                 html_parts.append('<div class="diff-hunk">')
-                html_parts.append(f'<div class="diff-header">{change["header"]}</div>')
+                html_parts.append(f'<div class="diff-header">{escape(change["header"])}</div>')
 
                 for line in change["lines"]:
                     css_class = f"diff-{line['type']}"
                     html_parts.append(
-                        f'<div class="{css_class}">{line["content"]}</div>'
+                        f'<div class="{css_class}">{escape(line["content"])}</div>'
                     )
 
                 html_parts.append("</div>")
@@ -95,22 +97,22 @@ class DiffUtils:
             for change in diff_data["changes"]:
                 if change["type"] == "equal":
                     html_parts.append(
-                        f'<span class="diff-equal">{" ".join(change["words"])}</span>'
+                        f'<span class="diff-equal">{escape(" ".join(change["words"]))}</span>'
                     )
                 elif change["type"] == "insert":
                     html_parts.append(
-                        f'<span class="diff-insert">{" ".join(change["words"])}</span>'
+                        f'<span class="diff-insert">{escape(" ".join(change["words"]))}</span>'
                     )
                 elif change["type"] == "delete":
                     html_parts.append(
-                        f'<span class="diff-delete">{" ".join(change["words"])}</span>'
+                        f'<span class="diff-delete">{escape(" ".join(change["words"]))}</span>'
                     )
                 elif change["type"] == "replace":
                     html_parts.append(
-                        f'<span class="diff-delete">{" ".join(change["old_words"])}</span>'
+                        f'<span class="diff-delete">{escape(" ".join(change["old_words"]))}</span>'
                     )
                     html_parts.append(
-                        f'<span class="diff-insert">{" ".join(change["new_words"])}</span>'
+                        f'<span class="diff-insert">{escape(" ".join(change["new_words"]))}</span>'
                     )
 
         html_parts.append("</div>")

@@ -4,6 +4,7 @@
  * Handles commit timeline, branch management, and status display.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { GitDiffViewer } from "./_git-history/diff-viewer";
 import type {
   GitBranch,
@@ -143,7 +144,7 @@ export class GitHistoryManager {
       this.timelineContainer.innerHTML = `
         <div class="alert alert-danger">
           <i class="fas fa-exclamation-triangle me-2"></i>
-          Failed to load commit history: ${this.escapeHtml(error.message)}
+          Failed to load commit history: ${escapeHtml(error.message)}
         </div>
       `;
     }
@@ -164,8 +165,8 @@ export class GitHistoryManager {
       this.branchSelect.innerHTML = branches
         .map(
           (branch) =>
-            `<option value="${this.escapeHtml(branch.name)}" ${branch.is_current ? "selected" : ""}>` +
-            `${this.escapeHtml(branch.name)}${branch.is_current ? " (current)" : ""}` +
+            `<option value="${escapeHtml(branch.name)}" ${branch.is_current ? "selected" : ""}>` +
+            `${escapeHtml(branch.name)}${branch.is_current ? " (current)" : ""}` +
             `</option>`,
         )
         .join("");
@@ -274,27 +275,27 @@ export class GitHistoryManager {
   private renderCommitItem(commit: GitCommit): string {
     const ins =
       commit.stats.insertions > 0
-        ? `<span class="stat additions"><i class="fas fa-plus"></i>+${commit.stats.insertions}</span>`
+        ? `<span class="stat additions"><i class="fas fa-plus"></i>+${escapeHtml(commit.stats.insertions)}</span>`
         : "";
     const del =
       commit.stats.deletions > 0
-        ? `<span class="stat deletions"><i class="fas fa-minus"></i>-${commit.stats.deletions}</span>`
+        ? `<span class="stat deletions"><i class="fas fa-minus"></i>-${escapeHtml(commit.stats.deletions)}</span>`
         : "";
 
     return `
-      <div class="git-commit-item" data-sha="${commit.sha}"
-           onclick="window.gitHistoryManager.showCommitDiff('${commit.sha}')">
+      <div class="git-commit-item" data-sha="${escapeHtml(commit.sha)}"
+           onclick="window.gitHistoryManager.showCommitDiff('${escapeHtml(commit.sha)}')">
         <div class="d-flex justify-content-between align-items-start mb-2">
-          <div class="git-commit-message">${this.escapeHtml(commit.message)}</div>
-          <span class="git-commit-sha">${commit.sha_short}</span>
+          <div class="git-commit-message">${escapeHtml(commit.message)}</div>
+          <span class="git-commit-sha">${escapeHtml(commit.sha_short)}</span>
         </div>
         <div class="git-commit-author">
-          <i class="fas fa-user me-1"></i>${this.escapeHtml(commit.author_name)}
-          <span class="ms-3"><i class="far fa-clock me-1"></i>${commit.date_relative}</span>
+          <i class="fas fa-user me-1"></i>${escapeHtml(commit.author_name)}
+          <span class="ms-3"><i class="far fa-clock me-1"></i>${escapeHtml(commit.date_relative)}</span>
         </div>
         <div class="git-commit-stats">
           <span class="stat">
-            <i class="fas fa-file me-1"></i>${commit.stats.files_changed} file${commit.stats.files_changed !== 1 ? "s" : ""}
+            <i class="fas fa-file me-1"></i>${escapeHtml(commit.stats.files_changed)} file${commit.stats.files_changed !== 1 ? "s" : ""}
           </span>
           ${ins}${del}
         </div>
@@ -341,7 +342,7 @@ export class GitHistoryManager {
       this.diffContent.innerHTML = `
         <div class="alert alert-danger">
           <i class="fas fa-exclamation-triangle me-2"></i>
-          Failed to load diff: ${this.escapeHtml(error.message)}
+          Failed to load diff: ${escapeHtml(error.message)}
         </div>
       `;
     }
@@ -363,11 +364,6 @@ export class GitHistoryManager {
 
   // ── Utilities ──────────────────────────────────────────────────────
 
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
 }
 
 // Export for global access from onclick handlers
