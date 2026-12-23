@@ -144,6 +144,43 @@ def test_malformed_leaf_content_remains_a_real_server_error(tmp_path, surface):
     )
 
 
+@pytest.mark.parametrize(
+    ("project", "named"),
+    [("selected", ("project", "selected")), ("remembered", ("user", None))],
+)
+def test_an_article_opened_by_its_path_names_its_own_project_only(
+    tmp_path, project, named
+):
+    # Arrange: the bundle lies in "selected"; the address names *project*.
+    projects = tmp_path / "data/users/bundle-reader/proj"
+    article = _bundle(projects / "selected" / "published" / "v2")
+    (projects / "remembered").mkdir()
+    (tmp_path / "project-preference.json").write_text('{"project": "remembered"}')
+
+    class FilesystemStorage:
+        def project_path(self, project_id, request):
+            return str(projects / project_id)
+
+        def can_write(self, project_id, request):
+            return False
+
+    request = RequestFactory().get(
+        "/apps/live-paper/", {"working_dir": str(article), "project": project}
+    )
+    request.user = SimpleNamespace(username="bundle-reader", is_authenticated=True)
+    # Act
+    with override_settings(
+        BASE_DIR=tmp_path,
+        SCITEX_APP_MODE="hub",
+        SCITEX_PROJECT_PROVIDER=f"{__name__}.FixtureProjectProvider",
+        SCITEX_PROJECT_STORAGE=FilesystemStorage(),
+    ):
+        hub_resolver(request)
+    # Assert
+    selection = request.live_paper_view_selection
+    assert (selection.scope, selection.id) == named
+
+
 def test_explicit_project_resource_read_preserves_committed_selection(tmp_path):
     import json
 

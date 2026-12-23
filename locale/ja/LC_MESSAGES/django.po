@@ -18254,3 +18254,23 @@ msgstr "このアドレスからファイルをダウンロードできません
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "It is an example: the data are made up, and nothing was measured."
 msgstr "これは例です。データは作りもので、何も測定していません。"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Compile your manuscript again, then reopen this page."
+msgstr "原稿をもう一度コンパイルしてから、このページを開き直してください。"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Your Live Paper is not ready yet"
+msgstr "Live Paper はまだ用意できていません"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Compile it once in Writer to read it here, with its numbers linked to their sources."
+msgstr "Writer で一度コンパイルすると、数値と元資料がつながった形で、ここで読めます。"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Your paper is not compiled yet"
+msgstr "論文はまだコンパイルされていません"
+
+#: apps/workspace/live_paper_app/mount.py
+msgid "Open Writer"
+msgstr "Writer を開く"

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.test import RequestFactory, override_settings
+from django.utils import translation
 from scitex_live_paper import BundleNotFound
 from scitex_sdk.ui.project_scope import LocalProjectProvider
 
@@ -110,6 +111,30 @@ def test_uncompiled_project_is_told_to_compile(project, owner):
     html = _viewer_html(owner)
     # Assert
     assert expected in html
+
+
+def test_a_page_without_a_paper_names_the_project_of_its_address(project):
+    # Arrange: the picker must not fall back to the project used last.
+    request = _request()
+    # Act
+    with pytest.raises(BundleNotFound):
+        hub_resolver(request)
+    # Assert
+    selection = request.live_paper_view_selection
+    assert (selection.scope, selection.id) == ("project", PROJECT_ID)
+
+
+def test_the_empty_page_speaks_japanese(project):
+    # Arrange
+    request = _request()
+    # Act
+    with translation.override("ja"), pytest.raises(BundleNotFound) as missing:
+        hub_resolver(request)
+    # Assert
+    assert (missing.value.title, missing.value.action_label) == (
+        "論文はまだコンパイルされていません",
+        "Writer を開く",
+    )
 
 
 def test_uncompiled_project_gets_one_action_into_writer(project, owner):
