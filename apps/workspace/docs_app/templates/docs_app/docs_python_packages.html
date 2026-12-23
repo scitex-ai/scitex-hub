@@ -43,7 +43,7 @@
                             </a>
                         {% endif %}
                         {% if not pkg.docs_url %}<span class="text-muted">Provider reference unavailable or ambiguous</span>{% endif %}
-                        <a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>
+                        {% if pkg.api_docs_url %}<a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>{% endif %}
                         {% if pkg.github_url %}
                             <a href="{{ pkg.github_url }}" target="_blank" rel="noopener" class="pkg-link">
                                 <i class="fab fa-github"></i> Repository
@@ -87,7 +87,7 @@
                             </a>
                         {% endif %}
                         {% if not pkg.docs_url %}<span class="text-muted">Provider reference unavailable or ambiguous</span>{% endif %}
-                        <a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>
+                        {% if pkg.api_docs_url %}<a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>{% endif %}
                         {% if pkg.github_url %}
                             <a href="{{ pkg.github_url }}" target="_blank" rel="noopener" class="pkg-link">
                                 <i class="fab fa-github"></i> Repository

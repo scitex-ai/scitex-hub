@@ -1,3 +1,4 @@
+{% load i18n %}
 {# PDF Content #}
 {# PDF Overlay (for mobile) #}
 <div id="pdf-overlay" class="pdf-overlay" onclick="toggleSidebar()"></div>
@@ -5,14 +6,14 @@
     {# PDF Sidebar (visible by default on desktop) #}
     <div id="pdf-sidebar" class="pdf-sidebar">
         <div class="pdf-stx-shell-sidebar__header">
-            <h5 style="margin: 0; font-size: 1rem">Outline</h5>
+            <h5 style="margin: 0; font-size: 1rem">{% trans "Outline" %}</h5>
             <button onclick="toggleSidebar()"
                     class="btn btn-sm btn-outline-secondary d-md-none">✕</button>
         </div>
         <div id="pdf-outline" class="pdf-outline">
             <div style="text-align: center;
                         padding: 2rem;
-                        color: var(--color-fg-muted)">Loading outline...</div>
+                        color: var(--color-fg-muted)">{% trans "Loading outline..." %}</div>
         </div>
     </div>
     {# PDF Main Content #}
@@ -24,7 +25,7 @@
         <div class="pdf-controls">
             <button onclick="toggleSidebar()"
                     class="btn btn-sm btn-outline-secondary d-md-none"
-                    id="outline-btn">📑 Outline</button>
+                    id="outline-btn">📑 {% trans "Outline" %}</button>
             <div style="display: flex; align-items: center; gap: 0.5rem">
                 <button onclick="zoomOut()" class="btn btn-sm btn-outline-secondary">−</button>
                 <span id="zoom-level"
@@ -32,12 +33,12 @@
                              text-align: center;
                              font-size: 0.875rem">150%</span>
                 <button onclick="zoomIn()" class="btn btn-sm btn-outline-secondary">+</button>
-                <button onclick="fitWidth()" class="btn btn-sm btn-outline-secondary">Fit Width</button>
+                <button onclick="fitWidth()" class="btn btn-sm btn-outline-secondary">{% trans "Fit Width" %}</button>
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem">
                 <button onclick="prevPage()" class="btn btn-sm btn-outline-secondary">◀</button>
                 <span style="font-size: 0.875rem">
-                    Page
+                    {% trans "Page" %}
                     <input type="number"
                            id="page-input"
                            min="1"

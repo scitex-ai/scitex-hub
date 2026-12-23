@@ -17,6 +17,7 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from ...models import Project, RemoteCredential
 from ...services.project_creation import (
@@ -126,7 +127,7 @@ def _create_local_project(request, manager, fields):
         ):
             messages.error(
                 request,
-                "The project's repository could not be created on the Git server.",
+                gettext("The project's repository could not be created on the Git server."),
             )
             return project, False
         if init_type == "gitea":
@@ -293,8 +294,8 @@ def project_create(request):
             )
             messages.error(
                 request,
-                "Nothing was kept, so you can try again with the same name. "
-                "Your entries are below.",
+                gettext("Nothing was kept, so you can try again with the same name. "
+                "Your entries are below."),
             )
             return _render_form(request, form_values)
 

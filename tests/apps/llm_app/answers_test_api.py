@@ -19,6 +19,17 @@ OPERATIONS = (
         item=False,
         project_scoped=True,
     ),
+    # Only admitted where a test enables it (values an answer may repeat).
+    ApiOperation(
+        PACKAGE,
+        "surveys",
+        "ratios",
+        f"{__name__}:read_ratios",
+        summary="Read the monthly ratios",
+        item=False,
+        project_scoped=True,
+        read_only=True,
+    ),
 )
 
 PLUGIN = build_plugin(
@@ -32,3 +43,7 @@ PLUGIN = build_plugin(
 
 def count_surveys(call):
     return {"surveys": 0}
+
+
+def read_ratios(call):
+    return {"rows": [["2026年8月", 1.07], ["2026年9月", 1.09]]}

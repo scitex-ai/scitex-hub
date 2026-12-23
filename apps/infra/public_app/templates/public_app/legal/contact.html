@@ -305,7 +305,7 @@
             <p>
                 {% trans "Explore institutional plans, request a demo, or discuss enterprise solutions for your research team." %}
             </p>
-            <a href="mailto:sales@scitex.ai" class="contact-card-btn">
+            <a href="mailto:{{ CONTACT_EMAIL }}" class="contact-card-btn">
                 {% trans "Talk to sales" %} <i class="fas fa-arrow-right"></i>
             </a>
         </div>
@@ -331,7 +331,7 @@
             <p>
                 {% trans "Questions about partnerships, media inquiries, or anything else? We would love to hear from you." %}
             </p>
-            <a href="mailto:hello@scitex.ai" class="contact-card-btn">
+            <a href="mailto:{{ CONTACT_EMAIL }}" class="contact-card-btn">
                 {% trans "Send us an email" %} <i class="fas fa-arrow-right"></i>
             </a>
         </div>
@@ -401,8 +401,8 @@
                 <h4>
                     <i class="fas fa-envelope" style="margin-right: 0.5rem; color: var(--_scitex-04)"></i>{% trans "Email Us Directly" %}
                 </h4>
-                <p>{% trans "Prefer email? Send us a message at hello@scitex.ai" %}</p>
-                <a href="mailto:hello@scitex.ai">
+                <p>{% blocktrans %}Prefer email? Send us a message at {{ CONTACT_EMAIL }}{% endblocktrans %}</p>
+                <a href="mailto:{{ CONTACT_EMAIL }}">
                     {% trans "Send an email" %} <i class="fas fa-arrow-right"></i>
                 </a>
             </div>

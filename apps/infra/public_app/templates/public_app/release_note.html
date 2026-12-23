@@ -22,7 +22,7 @@
         {# SciTeX Ecosystem Section #}
         <div class="ecosystem-releases">
             <h2 class="ecosystem-header">
-                <i class="fas fa-cubes"></i> SciTeX Ecosystem — Latest Releases
+                <i class="fas fa-cubes"></i> {% trans "Versions this site runs on" %}
             </h2>
             <div class="ecosystem-grid">
                 {# scitex (Python toolkit) #}
@@ -31,19 +31,17 @@
                         <h3>
                             <i class="fab fa-python"></i> scitex
                         </h3>
-                        <span class="version-badge">v2.15.1</span>
+                        {% if ecosystem_versions.scitex %}<span class="version-badge">v{{ ecosystem_versions.scitex }}</span>{% endif %}
                     </div>
                     <p class="ecosystem-desc">Python toolkit + MCP server for research automation</p>
                     <ul class="ecosystem-highlights">
-                        <li>106 MCP tools across 10 modules</li>
-                        <li>Scholar: 23 tools for literature search</li>
-                        <li>70% less code for common tasks</li>
+                        <li>Figures, statistics, files and literature</li>
+                        <li>MCP server for AI agents</li>
                     </ul>
                     <div class="ecosystem-links">
                         <a href="https://pypi.org/project/scitex/" target="_blank"><i class="fab fa-python"></i> PyPI</a>
                         <a href="https://github.com/scitex-ai/scitex-python/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
-                    <span class="release-date">January 24, 2026</span>
                 </div>
                 {# figrecipe #}
                 <div class="ecosystem-card">
@@ -51,7 +49,7 @@
                         <h3>
                             <i class="fas fa-chart-bar"></i> figrecipe
                         </h3>
-                        <span class="version-badge">v0.19.0</span>
+                        {% if ecosystem_versions.figrecipe %}<span class="version-badge">v{{ ecosystem_versions.figrecipe }}</span>{% endif %}
                     </div>
                     <p class="ecosystem-desc">Reproducible scientific figures as first-class objects</p>
                     <ul class="ecosystem-highlights">
@@ -63,7 +61,6 @@
                         <a href="https://pypi.org/project/figrecipe/" target="_blank"><i class="fab fa-python"></i> PyPI</a>
                         <a href="https://github.com/scitex-ai/figrecipe/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
-                    <span class="release-date">January 25, 2026</span>
                 </div>
                 {# crossref-local #}
                 <div class="ecosystem-card">
@@ -71,7 +68,7 @@
                         <h3>
                             <i class="fas fa-database"></i> crossref-local
                         </h3>
-                        <span class="version-badge">v0.4.0</span>
+                        {% if ecosystem_versions.crossref_local %}<span class="version-badge">v{{ ecosystem_versions.crossref_local }}</span>{% endif %}
                     </div>
                     <p class="ecosystem-desc">Local database of 167M+ academic works</p>
                     <ul class="ecosystem-highlights">
@@ -82,7 +79,6 @@
                     <div class="ecosystem-links">
                         <a href="https://github.com/scitex-ai/crossref-local/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
-                    <span class="release-date">January 24, 2026</span>
                 </div>
                 {# scitex-writer #}
                 <div class="ecosystem-card">
@@ -90,18 +86,17 @@
                         <h3>
                             <i class="fas fa-file-alt"></i> scitex-writer
                         </h3>
-                        <span class="version-badge">v2.2.1</span>
+                        {% if ecosystem_versions.scitex_writer %}<span class="version-badge">v{{ ecosystem_versions.scitex_writer }}</span>{% endif %}
                     </div>
                     <p class="ecosystem-desc">LaTeX manuscript writing for AI agents</p>
                     <ul class="ecosystem-highlights">
-                        <li>13 MCP tools for manuscripts</li>
+                        <li>MCP tools for manuscripts</li>
                         <li>Automated compilation</li>
                         <li>Revision tracking</li>
                     </ul>
                     <div class="ecosystem-links">
                         <a href="https://github.com/scitex-ai/scitex-writer/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
-                    <span class="release-date">January 19, 2025</span>
                 </div>
                 {# scitex-hub #}
                 <div class="ecosystem-card">
@@ -120,32 +115,17 @@
                     <div class="ecosystem-links">
                         <a href="https://github.com/scitex-ai/scitex-hub" target="_blank"><i class="fab fa-github"></i> GitHub</a>
                     </div>
-                    <span class="release-date">Active Development</span>
                 </div>
             </div>
         </div>
         <hr class="section-divider" />
         <h2 class="cloud-header">
-            <i class="fas fa-cloud"></i> SciTeX Hub — Detailed Changelog
+            <i class="fas fa-cloud"></i> {% trans "SciTeX Hub: June 2025 to February 2026" %}
         </h2>
-        <div class="stats-box">
-            <div class="stat-item">
-                <span class="stat-number">2,125</span>
-                <span class="stat-label">Total Commits</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number">9</span>
-                <span class="stat-label">Months of Development</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number">46</span>
-                <span class="stat-label">Pull Requests</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number">6</span>
-                <span class="stat-label">Core Modules</span>
-            </div>
-        </div>
+        <p>
+            {% trans "This part is an archive. Newer changes are in the changelog of the repository:" %}
+            <a href="https://github.com/scitex-ai/scitex-hub/blob/develop/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
+        </p>
         {# Development Timeline Chart #}
         <div class="chart-container">
             <h2>Development Timeline</h2>
@@ -157,7 +137,6 @@
         <div class="release-month">
             <div class="month-header">
                 <h2>February 2026 — v0.9.1-alpha</h2>
-                <span class="month-badge">Latest Release</span>
             </div>
             <ul class="feature-list">
                 <li class="feature-item">

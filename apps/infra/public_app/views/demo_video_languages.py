@@ -30,7 +30,7 @@ def rendition_code(language: str, ui_locale: str) -> str:
 
 
 def _entry(*, language: str, ui_locale: str, url: str, captions: str, label: str = "",
-           note: str = "") -> dict:
+           note: str = "", burned_in: bool = False) -> dict:
     return {
         "code": rendition_code(language, ui_locale),
         "language": language,
@@ -41,6 +41,9 @@ def _entry(*, language: str, ui_locale: str, url: str, captions: str, label: str
         # Captions follow the narration, not the UI: a Japanese-narrated
         # recording over the English UI still shows the Japanese subtitles.
         "captionCode": language,
+        # The picture already shows the captions, so the track stays off until
+        # the viewer turns it on; both together show every line twice.
+        "captionsBurnedIn": burned_in,
         "note": note,
         "canonical": ui_locale == language,
     }
@@ -63,6 +66,7 @@ def _declared(video: dict) -> list[dict]:
                 captions=str(item.get("captions", "")),
                 label=str(item.get("label", "")),
                 note=str(item.get("note", "")),
+                burned_in=bool(video.get("captions_burned_in")),
             )
         )
     return entries
@@ -78,6 +82,7 @@ def _from_flat_keys(video: dict) -> list[dict]:
                 ui_locale=str(video.get("url_ui_locale", DEFAULT_UI_LOCALE)),
                 url=str(video["url"]),
                 captions=str(video.get("captions", "")),
+                burned_in=bool(video.get("captions_burned_in")),
             )
         )
     if video.get("ja_url"):
@@ -87,6 +92,7 @@ def _from_flat_keys(video: dict) -> list[dict]:
                 ui_locale=str(video.get("ja_url_ui_locale", "ja")),
                 url=str(video["ja_url"]),
                 captions=str(video.get("ja_captions", "")),
+                burned_in=bool(video.get("captions_burned_in")),
             )
         )
     return entries
@@ -117,11 +123,13 @@ def default_language(entries: list[dict], site_language: str = "en") -> str:
 
 
 def default_captions(entries: list[dict], site_language: str = "en") -> str:
-    """The caption language to start with, empty when that file does not exist."""
+    """The caption language to start with; empty when there is no caption file or
+    when the captions are already in the picture."""
     code = default_language(entries, site_language)
     for entry in entries:
         if entry["code"] == code:
-            return entry["captionCode"] if entry["captions"] else ""
+            wanted = entry["captions"] and not entry["captionsBurnedIn"]
+            return entry["captionCode"] if wanted else ""
     return ""
 
 

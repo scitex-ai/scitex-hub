@@ -1,6 +1,7 @@
+{% load i18n %}
 {# Edit Description Field Partial #}
 <div class="form-group">
-    <label for="description">Description</label>
-    <textarea class="form-control" id="description" name="description" placeholder="Describe your research project...">
+    <label for="description">{% trans "Description" %}</label>
+    <textarea class="form-control" id="description" name="description" placeholder="{% trans 'Describe your research project...' %}">
 {{ project.description }}</textarea>
 </div>

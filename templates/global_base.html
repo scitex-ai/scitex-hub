@@ -127,7 +127,7 @@
         <div id="app-loading-screen">
             <div class="stx-loading-content">
                 <div class="stx-loading-spinner"></div>
-                <div class="stx-loading-text">Loading...</div>
+                <div class="stx-loading-text">{% trans "Loading..." %}</div>
             </div>
         </div>
         {% comment %} Safety net: dismiss loading screen even if Vite/JS bundle fails to load.
@@ -158,7 +158,7 @@
                         <div class="django-alert alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}"
                              role="alert">
                             {{ message }}
-                            <button type="button" class="alert-close-btn" aria-label="Close">&times;</button>
+                            <button type="button" class="alert-close-btn" aria-label="{% trans 'Close' %}">&times;</button>
                         </div>
                     {% endif %}
                 {% endfor %}

@@ -7,6 +7,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from apps.infra.project_app.models import RemoteCredential
 from apps.infra.project_app.ssh_safety import (
@@ -173,13 +174,13 @@ def handle_add_remote_credential(request):
 
     # Validate common inputs
     if not all([name, ssh_host, ssh_username]):
-        messages.error(request, "Name, host, and username are required")
+        messages.error(request, gettext("Name, host, and username are required"))
         return False
 
     try:
         ssh_port = int(ssh_port)
     except ValueError:
-        messages.error(request, "Invalid SSH port number")
+        messages.error(request, gettext("Invalid SSH port number"))
         return False
 
     # SECURITY: reject argument-injection-prone host/username BEFORE any
@@ -211,7 +212,7 @@ def handle_add_remote_credential(request):
             )
 
         if not private_key_content:
-            messages.error(request, "Private key content is required")
+            messages.error(request, gettext("Private key content is required"))
             return False
 
         try:
@@ -284,7 +285,7 @@ def handle_delete_remote_credential(request):
         return True
 
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Credential not found")
+        messages.error(request, gettext("Credential not found"))
         return False
 
 
@@ -306,14 +307,14 @@ def handle_test_remote_credential(request):
                 )
 
         except subprocess.TimeoutExpired:
-            messages.error(request, "Connection timeout")
+            messages.error(request, gettext("Connection timeout"))
         except Exception as e:
             messages.error(request, f"Connection test failed: {str(e)}")
 
         return True
 
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Credential not found")
+        messages.error(request, gettext("Credential not found"))
         return False
 
 
@@ -347,7 +348,7 @@ def handle_ssh_copy_id(request):
     ssh_password = request.POST.get("ssh_password", "")
 
     if not ssh_password:
-        messages.error(request, "Password is required for ssh-copy-id")
+        messages.error(request, gettext("Password is required for ssh-copy-id"))
         return False
 
     try:
@@ -376,15 +377,15 @@ def handle_ssh_copy_id(request):
         return True
 
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Credential not found")
+        messages.error(request, gettext("Credential not found"))
         return False
     except subprocess.TimeoutExpired:
-        messages.error(request, "ssh-copy-id timed out")
+        messages.error(request, gettext("ssh-copy-id timed out"))
         return False
     except FileNotFoundError:
         messages.error(
             request,
-            "sshpass not installed. Please install it or copy the public key manually.",
+            gettext("sshpass not installed. Please install it or copy the public key manually."),
         )
         return False
 

@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Delete Confirmation Form Partial #}
 <form method="post" id="deleteForm">
     {% csrf_token %}
@@ -6,12 +7,12 @@
                style="display: block;
                       font-weight: 600;
                       margin-bottom: 0.5rem">
-            Please type
+            {% trans "Please type" %}
             <code style="background: var(--bg-muted);
                          padding: 0.2rem 0.4rem;
                          border-radius: 3px;
                          color: #dc3545">{{ project.owner.username }}/{{ project.slug }}</code>
-            to confirm:
+            {% trans "to confirm:" %}
         </label>
         <input type="text"
                id="confirmText"
@@ -27,8 +28,8 @@
                       font-family: monospace" />
     </div>
     <div class="form-actions">
-        <button type="submit" id="deleteBtn" class="btn btn-danger" disabled>Delete this project</button>
+        <button type="submit" id="deleteBtn" class="btn btn-danger" disabled>{% trans "Delete this project" %}</button>
         <a href="/{{ project.owner.username }}/{{ project.slug }}/"
-           class="btn btn-secondary">Cancel</a>
+           class="btn btn-secondary">{% trans "Cancel" %}</a>
     </div>
 </form>

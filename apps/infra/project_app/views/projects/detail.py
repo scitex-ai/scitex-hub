@@ -132,7 +132,9 @@ def project_detail(request, username, slug):
         files, dirs, readme_content, readme_html = _get_trip_contents(project)
     elif project_path and project_path.exists():
         files, dirs = get_directory_contents(project_path, skip_git=is_remote_type)
-        readme_content, readme_html = get_readme_content(project_path)
+        readme_content, readme_html = get_readme_content(
+            project_path, project, request.user
+        )
     else:
         files, dirs = [], []
         readme_content, readme_html = None, None

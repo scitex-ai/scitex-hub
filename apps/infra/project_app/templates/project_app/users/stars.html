@@ -1,4 +1,5 @@
 {% extends 'project_app/user_project_list.html' %}
+{% load i18n %}
 {% block profile_content %}
     {% if stars %}
         <div class="repo-list">
@@ -13,7 +14,7 @@
                     <div class="repo-meta">
                         <span class="repo-meta-item">
                             <i class="fas fa-star"></i>
-                            Starred {{ star.starred_at|timesince }} ago
+                            {% blocktrans with time=star.starred_at|timesince %}Starred {{ time }} ago{% endblocktrans %}
                         </span>
                     </div>
                 </article>
@@ -24,15 +25,13 @@
             <div class="empty-state-icon">
                 <i class="fas fa-star"></i>
             </div>
-            <h3>No starred repositories yet</h3>
+            <h3>{% trans "No starred repositories yet" %}</h3>
             <p>
                 {% if is_own_profile %}
-                    You haven't
+                    {% trans "You haven't starred any repositories yet." %}
                 {% else %}
-                    {{ profile_user.username }}
-                    hasn't
+                    {% blocktrans with name=profile_user.username %}{{ name }} hasn't starred any repositories yet.{% endblocktrans %}
                 {% endif %}
-                starred any repositories yet.
             </p>
         </div>
     {% endif %}

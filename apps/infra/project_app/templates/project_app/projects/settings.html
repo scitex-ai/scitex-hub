@@ -1,10 +1,10 @@
 {% extends "global_base.html" %}
+{% load i18n %}
 
 {% load static vite %}
 
 {% block title %}
-    Settings -
-    {{ project.name }} - SciTeX
+    {% trans "Settings" %} - {{ project.name }} - SciTeX
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
@@ -18,7 +18,7 @@
             <span style="color: var(--color-fg-muted)">/</span>
             <a href="{{ project.get_absolute_url }}" style="color: var(--color-accent-fg)">{{ project.name }}</a>
             <span style="color: var(--color-fg-muted)">/</span>
-            <span style="color: var(--color-fg-default); font-weight: 600">Settings</span>
+            <span style="color: var(--color-fg-default); font-weight: 600">{% trans "Settings" %}</span>
         </div>
         {# Django Messages Display #}
         {% if messages %}

@@ -1,8 +1,8 @@
 {% extends 'global_base.html' %}
+{% load i18n %}
 {% load static %}
 {% block title %}
-    Edit {{
-    project.name }} - SciTeX Hub
+    {% blocktrans with name=project.name %}Edit {{ name }}{% endblocktrans %} - SciTeX Hub
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet"
@@ -14,7 +14,7 @@
     <div class="container-fluid">
         {# Breadcrumb #}
         {% include 'project_app/projects/edit_partials/edit_breadcrumb.html' %}
-        <h1>Edit Project</h1>
+        <h1>{% trans "Edit Project" %}</h1>
         <div class="edit-form">
             <form method="post">
                 {% csrf_token %}

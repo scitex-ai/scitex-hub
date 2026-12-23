@@ -32,48 +32,42 @@ docker exec -u git scitex-hub-dev-gitea-1 gitea admin user generate-access-token
 it. Into a public project, a push that brings in an API key, a token or a
 private key is stopped, with the file, the line and what to do. Into a private
 project it is let in, and the owner gets a mail. Gitea's own hooks run as
-before.
+before. A commit that the Hub made and checked itself is not checked again.
+
+The compose files of development and production mount the hooks and start Gitea
+through `../gitea/start.sh`, which switches the check on or off at every start.
 
 Turn it on:
 
-1. Set `SCITEX_HUB_GITEA_WEBHOOK_SECRET` for the Hub, if it is not set yet.
-2. Write `/data/gitea/push-check.conf` in the Gitea container. It must belong
-   to the user `git`, with mode 600. The Git server started by SSH has no
-   container environment, so these values cannot come from there:
+1. Set in the env file (`.env.dev`, `.env.prod`):
 
    ```bash
-   hub_url=http://django:8000
-   gitea_url=http://127.0.0.1:3000
-   secret='<the value of SCITEX_HUB_GITEA_WEBHOOK_SECRET>'
+   SCITEX_HUB_PUSH_CHECK_ENABLED=true
+   SCITEX_HUB_GITEA_WEBHOOK_SECRET=<a long random value, if it is not set yet>
    ```
 
-3. Check, as `git` in the container, that the Hub answers. 403 is right here
-   (the call is not signed); anything else means that no public project could
-   be pushed to:
+   With the first and without the second, Gitea does not start and says why in
+   its log.
+
+2. Start the Hub again (`django`, `celery_worker`), then check from the Gitea
+   container that it answers. 403 is right here (the call is not signed);
+   anything else means that no public project could be pushed to:
 
    ```bash
-   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://django:8000/api/gitea/webhook/push-check/
+   docker exec -u git <gitea container> \
+     curl -s -o /dev/null -w '%{http_code}\n' -X POST http://django:8000/api/gitea/webhook/push-check/
    ```
 
-4. Add to the `gitea` service in the compose file, and start it again:
+3. Start Gitea again with the usual compose command: `up -d --no-deps gitea`;
+   on production `up -d --no-deps --force-recreate gitea gitea_front`. Its log
+   says "Pushes are checked for keys."
 
-   ```yaml
-   volumes:
-     - ../common/gitea/hooks:/etc/scitex-git-hooks:ro
-   environment:
-     - GITEA__git_0X2E_config__core_0X2E_hooksPath=/etc/scitex-git-hooks
-   ```
-
-5. Push a commit with a made-up key into a public test project. It must be
+4. Push a commit with a made-up key into a public test project. It must be
    stopped. Push one without a key. It must arrive, and Gitea must show it.
 
-Turn it off, in this order. Gitea keeps the setting in its Git configuration
-after the environment variable is gone, and without the folder no hook would
-run, Gitea's own included:
-
-1. Take the environment variable out, and start `gitea` again.
-2. `docker exec -u git -e HOME=/data/gitea/home <container> git config --global --unset core.hooksPath`
-3. Take the volume out.
+Turn it off: set `SCITEX_HUB_PUSH_CHECK_ENABLED=false` and start Gitea again.
+Do not take the mounts out while it is on: without the folder no hook would
+run, Gitea's own included.
 
 When the Hub does not answer (5 s to connect, 90 s in all), pushes into public
 projects are not accepted, and the user is told to try again. Pushes into

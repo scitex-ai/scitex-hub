@@ -1,6 +1,7 @@
 {% extends 'global_base.html' %}
+{% load i18n %}
 {% load static %}
-{% block title %}Delete {{ project.name }} - SciTeX Hub{% endblock %}
+{% block title %}{% blocktrans with name=project.name %}Delete {{ name }}{% endblocktrans %} - SciTeX Hub{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet"
           href="{% static 'project_app/css/project_app.css' %}" />
@@ -12,7 +13,7 @@
     <div class="container-fluid">
         {# Breadcrumb #}
         {% include 'project_app/projects/delete_partials/delete_breadcrumb.html' %}
-        <h1>Delete Project</h1>
+        <h1>{% trans "Delete Project" %}</h1>
         <div class="delete-form">
             {# Warning Box #}
             {% include 'project_app/projects/delete_partials/delete_warning_box.html' %}

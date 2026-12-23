@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load open_with_tags %}
 {# GitHub-style File Header (two-row structure) #}
 <div class="file-header-enhanced">
@@ -14,7 +15,7 @@
                        class="commit-message"
                        title="{{ git_info.message }}">{{ git_info.message }}</a>
                 {% else %}
-                    <span class="no-commits-text">No commits yet</span>
+                    <span class="no-commits-text">{% trans "No commits yet" %}</span>
                 {% endif %}
             </div>
             <div class="commit-info-right">
@@ -26,12 +27,12 @@
                 {% if git_info.time_ago %}<span class="commit-time">{{ git_info.time_ago }}</span>{% endif %}
                 <a href="/{{ project.owner.username }}/{{ project.slug }}/commits/{{ git_info.current_branch }}/{{ file_path }}"
                    class="history-button"
-                   title="View file history">
+                   title="{% trans 'View file history' %}">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                         <path fill-rule="evenodd" d="M1.643 3.143L.427 1.927A.25.25 0 000 2.104V5.75c0 .138.112.25.25.25h3.646a.25.25 0 00.177-.427L2.715 4.215a6.5 6.5 0 11-1.18 4.458.75.75 0 10-1.493.154 8.001 8.001 0 101.6-5.684zM7.75 4a.75.75 0 01.75.75v2.992l2.028.812a.75.75 0 01-.557 1.392l-2.5-1A.75.75 0 017 8.25v-3.5A.75.75 0 017.75 4z">
                         </path>
                     </svg>
-                    History
+                    {% trans "History" %}
                 </a>
             </div>
         </div>
@@ -41,9 +42,9 @@
         <div class="file-actions-left">
             {# Code/Blame tabs #}
             <div class="file-view-tabs">
-                <button type="button" class="file-tab active">Code</button>
+                <button type="button" class="file-tab active">{% trans "Code" %}</button>
                 {% if render_type == 'code' or render_type == 'text' %}
-                    <a href="?mode=blame" class="file-tab">Blame</a>
+                    <a href="?mode=blame" class="file-tab">{% trans "Blame" %}</a>
                 {% endif %}
             </div>
             {# File info #}
@@ -53,11 +54,11 @@
                     <button type="button"
                             class="btn btn-sm btn-outline-primary active"
                             id="previewBtn"
-                            onclick="showPreview()">Preview</button>
+                            onclick="showPreview()">{% trans "Preview" %}</button>
                     <button type="button"
                             class="btn btn-sm btn-outline-secondary"
                             id="codeBtn"
-                            onclick="showCode()">Code</button>
+                            onclick="showCode()">{% trans "Code" %}</button>
                 </div>
             {% endif %}
         </div>
@@ -65,21 +66,21 @@
             {% open_with_menu project file_path %}
             <a href="/{{ project.owner.username }}/{{ project.slug }}/blob/{{ file_path }}?mode=raw"
                class="btn btn-sm btn-outline-secondary"
-               target="_blank">Raw</a>
+               target="_blank">{% trans "Raw" %}</a>
             {% if render_type == 'code' or render_type == 'text' or render_type == 'markdown' %}
-                <button onclick="copyToClipboard()" class="btn btn-sm btn-icon" title="Copy">
+                <button onclick="copyToClipboard()" class="btn btn-sm btn-icon" title="{% trans 'Copy' %}">
                     <i class="fas fa-copy"></i>
                 </button>
             {% endif %}
             <a href="/{{ project.owner.username }}/{{ project.slug }}/blob/{{ file_path }}?mode=download"
                class="btn btn-sm btn-icon"
-               title="Download">
+               title="{% trans 'Download' %}">
                 <i class="fas fa-download"></i>
             </a>
             {% if can_edit and render_type != 'image' and render_type != 'pdf' and render_type != 'binary' %}
                 <a href="/{{ project.owner.username }}/{{ project.slug }}/blob/{{ file_path }}?mode=edit"
                    class="btn btn-sm btn-icon"
-                   title="Edit">
+                   title="{% trans 'Edit' %}">
                     <i class="fas fa-edit"></i>
                 </a>
             {% endif %}

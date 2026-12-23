@@ -65,7 +65,7 @@ Stripe rejected a previous application, so treat every ✗ as a possible reason.
 | Check | Page | Status |
 |---|---|---|
 | Contact page | `/contact/` with inquiry form | ✓ |
-| Every address shown delivers | `/contact/` shows `sales@scitex.ai` and `hello@scitex.ai`; only `info@scitex.ai` is operator-confirmed | ✗ send a test mail to each or show only `info@` |
+| Every address shown delivers | `/contact/` shows only `info@scitex.ai` (`CONTACT_EMAIL`), which is operator-confirmed | ✓ |
 | Phone reachable in business hours | `/tokushoho/` | ✓ (make sure it is answered during review) |
 
 ## 6. Working product demo

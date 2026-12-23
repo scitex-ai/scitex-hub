@@ -1,0 +1,11 @@
+{% load i18n %}
+{# What the virus scan found, shown to the project's members (services.file_findings). #}
+{% if file_findings %}
+    <div class="file-findings" role="alert" data-file-findings
+         style="padding: 8px 12px; border: 1px solid var(--status-warning, currentColor); border-radius: 6px; margin: 8px; overflow-wrap: anywhere">
+        <strong>{% trans "The virus scan found something. Other people cannot open:" %}</strong>
+        <ul style="margin: 4px 0 0; padding-left: 20px">
+            {% for finding in file_findings %}<li>{{ finding.shown_path }}: {{ finding.name }}</li>{% endfor %}
+        </ul>
+    </div>
+{% endif %}

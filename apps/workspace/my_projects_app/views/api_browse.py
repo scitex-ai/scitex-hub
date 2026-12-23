@@ -66,7 +66,7 @@ def api_browse(request):
     for f in files:
         f["path"] = f"{rel_path}/{f['name']}" if rel_path else f["name"]
 
-    _, readme_html = get_readme_content(browse_path)
+    _, readme_html = get_readme_content(browse_path, current_project, request.user)
 
     # Build breadcrumb parts
     breadcrumbs = []

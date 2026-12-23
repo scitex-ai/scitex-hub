@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Sidebar (LEFT side like GitHub) - File Tree Navigation #}
 <aside class="repo-sidebar" id="repo-sidebar">
     {# File Tree #}
@@ -18,7 +19,7 @@
             </a>
             <button class="hidden-files-toggle"
                     id="hidden-files-toggle"
-                    title="Toggle hidden files">
+                    title="{% trans 'Toggle hidden files' %}">
                 <i class="fas fa-eye-slash"></i>
             </button>
         </div>
@@ -26,7 +27,7 @@
         <div id="file-tree" class="file-tree-container">
             {# Placeholder: File tree will be dynamically loaded by loadFileTree() #}
             <div class="tree-loading">
-                <i class="fas fa-spinner fa-spin"></i> Loading file tree...
+                <i class="fas fa-spinner fa-spin"></i> {% trans "Loading file tree..." %}
             </div>
         </div>
     </div>

@@ -337,6 +337,64 @@ def test_an_answer_that_is_not_signed_by_the_hub_does_not_count(desk):
     assert pushed.returncode != 0
 
 
+# -- what the Hub has checked itself -----------------------------------------
+
+
+@pytest.fixture
+def unasked(no_hub):
+    """A public project; the Hub does not answer, so only a push that needs no
+    answer arrives."""
+    no_hub.conf.write_text(
+        no_hub.conf.read_text().replace("secret=x", f"secret='{SECRET}'")
+    )
+    no_hub.visitors["status"] = 200
+    _git("-C", str(no_hub.bare), "config", "receive.advertisePushOptions", "true")
+    return no_hub
+
+
+def _checked(desk, secret=SECRET):
+    commit = desk.git("rev-parse", "HEAD").stdout.strip()
+    signature = sign_gitea_body(f"scitex-checked {commit}".encode(), secret)
+    return f"scitex-checked={commit}:{signature}"
+
+
+def test_a_commit_the_hub_has_checked_is_not_checked_again(unasked):
+    # Arrange
+    option = _checked(unasked)
+    # Act
+    pushed = unasked.push("-o", option, "main")
+    # Assert
+    assert (pushed.returncode, pushed.stderr) == (0, "")
+
+
+def test_another_commit_beside_the_checked_one_is_checked(unasked):
+    # Arrange
+    unasked.commit("b.md", "text\n")
+    # Act
+    pushed = unasked.push("-o", _checked(unasked), "main")
+    # Assert
+    assert pushed.returncode != 0
+
+
+@pytest.mark.parametrize("secret", ["another secret", ""])
+def test_only_the_hub_can_say_that_a_commit_was_checked(unasked, secret):
+    # Arrange
+    option = _checked(unasked, secret)
+    # Act
+    pushed = unasked.push("-o", option, "main")
+    # Assert
+    assert pushed.returncode != 0
+
+
+def test_without_a_secret_no_commit_counts_as_checked(unasked):
+    # Arrange
+    unasked.conf.write_text(f"gitea_url={unasked.visitors['url']}\n")
+    # Act
+    pushed = unasked.push("-o", _checked(unasked, ""), "main")
+    # Assert
+    assert pushed.returncode != 0
+
+
 # -- Gitea's own hooks -------------------------------------------------------
 
 

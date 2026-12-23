@@ -1,9 +1,10 @@
+{% load i18n %}
 {% load static %}
 {# Single Repository List Item #}
 <article class="repo-item repo-item-clickable">
     <a href="{{ project.get_absolute_url }}"
        class="repo-item-link"
-       aria-label="View {{ project.name }}"></a>
+       aria-label="{% blocktrans with name=project.name %}View {{ name }}{% endblocktrans %}"></a>
     <div class="repo-header"
          style="display: flex;
                 justify-content: space-between;
@@ -21,7 +22,7 @@
                                 height: 14px;
                                 vertical-align: text-bottom;
                                 margin-right: 4px" />
-                    Private
+                    {% trans "Private" %}
                 {% else %}
                     <svg xmlns="http://www.w3.org/2000/svg"
                          viewBox="0 0 16 16"
@@ -31,12 +32,12 @@
                                 margin-right: 4px">
                         <path fill="#6c8ba0" d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm6.5-3a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 8 5Zm0-2.5a.875.875 0 1 1 0 1.75.875.875 0 0 1 0-1.75Z" />
                     </svg>
-                    Public
+                    {% trans "Public" %}
                 {% endif %}
             </span>
             <span class="repo-updated"
                   style="color: var(--text-muted);
-                         font-size: 0.875rem">Updated {{ project.updated_at|timesince }} ago</span>
+                         font-size: 0.875rem">{% blocktrans with time=project.updated_at|timesince %}Updated {{ time }} ago{% endblocktrans %}</span>
         </div>
         {% if user.is_authenticated %}
             <button class="btn btn-outline-secondary btn-sm"
@@ -44,7 +45,7 @@
                     data-project-slug="{{ project.slug }}"
                     onclick="toggleStar(this)">
                 <img src="{% static 'project_app/icons/star.svg' %}" alt="" />
-                Star
+                {% trans "Star" %}
             </button>
         {% endif %}
     </div>

@@ -156,7 +156,7 @@ def api_git_commit(request, username, slug):
                 status=400,
             )
 
-        keys_in_changes.check_commit(project_path)
+        checked = keys_in_changes.check_commit(project_path)
 
         # Commit as the signed-in user (author AND committer), never as the
         # server: a host with no global identity otherwise fails the commit.
@@ -187,8 +187,9 @@ def api_git_commit(request, username, slug):
 
         # Push if requested
         if push:
+            options = keys_in_changes.checked_options(project_path, checked)
             push_success, push_out, push_err = run_git_command(
-                project_path, ["push", "origin", "HEAD"], timeout=60
+                project_path, ["push", *options, "origin", "HEAD"], timeout=60
             )
             if push_success:
                 result["pushed"] = True

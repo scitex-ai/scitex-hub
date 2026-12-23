@@ -1,16 +1,17 @@
+{% load i18n %}
 {# Project Info Box Partial #}
 <div class="project-info">
-    <h4>Project to be deleted:</h4>
+    <h4>{% trans "Project to be deleted:" %}</h4>
     <p>
-        <strong>Name:</strong> {{ project.name }}
+        <strong>{% trans "Name:" context "project" %}</strong> {{ project.name }}
     </p>
     <p>
-        <strong>Description:</strong> {{ project.description }}
+        <strong>{% trans "Description:" %}</strong> {{ project.description }}
     </p>
     <p>
-        <strong>Created:</strong> {{ project.created_at|date:"M j, Y" }}
+        <strong>{% trans "Created:" %}</strong> {{ project.created_at|date:"M j, Y" }}
     </p>
     <p>
-        <strong>Last Updated:</strong> {{ project.updated_at|date:"M j, Y" }}
+        <strong>{% trans "Last Updated:" %}</strong> {{ project.updated_at|date:"M j, Y" }}
     </p>
 </div>

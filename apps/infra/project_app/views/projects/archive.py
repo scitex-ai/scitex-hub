@@ -26,7 +26,9 @@ def project_archive_zip(request, username, slug):
     root = project_archive.project_root(project)
     if root is None:
         raise Http404("this project has no files on the Hub")
-    files = project_archive.members(root)
+    files, left_out = project_archive.for_user(
+        project, project_archive.members(root), request.user
+    )
     limit = project_archive.limit_bytes(request.user)
     if project_archive.total_bytes(files) > limit:
         return HttpResponse(
@@ -34,4 +36,4 @@ def project_archive_zip(request, username, slug):
             status=413,
             content_type="text/plain; charset=utf-8",
         )
-    return project_archive.response(project, files)
+    return project_archive.response(project, files, left_out)

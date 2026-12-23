@@ -9,7 +9,7 @@ the project with ``?project=``.
 
 A creation's last step may still be running when the user lands here
 (project_setup_background). The page then says the project is almost ready
-and reloads itself until it is; the next steps already work, since an app
+and loads once more when it is; the next steps already work, since an app
 opened meanwhile waits on "Preparing your project".
 """
 
@@ -55,6 +55,7 @@ def project_get_started(request, username, slug):
     )
     if preparing:
         response["Cache-Control"] = "no-store"
+        response["Retry-After"] = str(RELOAD_AFTER_SECONDS)
     return response
 
 

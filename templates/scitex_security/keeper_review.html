@@ -7,7 +7,6 @@
 .who{display:inline-block;margin:0;padding:4px 12px;border:1px solid var(--line);border-radius:12px;color:var(--soft)}
 .request{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.request h2{margin:0 0 8px;font-size:1.1rem;overflow-wrap:anywhere}
 .request dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}.request dt{color:var(--soft)}.request dd{margin:0}
-.request input[name=totp]{font-size:1.4rem;letter-spacing:.25em}
 @media (max-width:480px){.request dl{grid-template-columns:1fr;gap:0}.request dd{margin-bottom:8px}}
 </style>
 {% endblock %}
@@ -38,7 +37,7 @@
       {% csrf_token %}
       {{ item.form.grant_id }}
       <label for="totp-{{ forloop.counter }}">{% trans "6 digits of the keeper" %}</label>
-      <input id="totp-{{ forloop.counter }}" name="totp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-describedby="entry-{{ forloop.counter }}" required>
+      <div class="code-boxes"><input id="totp-{{ forloop.counter }}" name="totp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" aria-describedby="entry-{{ forloop.counter }}" required></div>
       <p id="entry-{{ forloop.counter }}"><small>{% trans "In the app, use the keeper's entry (for example “SciTeX: keeper@…”), not the one you signed in with." %}</small></p>
       <button type="submit" name="decision" value="approve">{% trans "Approve" %}</button>
     </form>

@@ -1,6 +1,7 @@
 import json
 import uuid
 from contextlib import aclosing
+from dataclasses import replace
 from functools import partial
 
 from asgiref.sync import sync_to_async
@@ -11,6 +12,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from scitex_sdk.app import chat as sdk_chat
 
+from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
 from apps.infra.llm_app.chat_limits import MAX_CHAT_HTTP_BODY_BYTES
 from apps.infra.llm_app.funded_chat.config import (
     PUBLIC_LABEL,
@@ -69,12 +71,15 @@ def _execute_funded_chat(
     request_body = json.dumps(
         {"messages": messages}, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
-    return FundedChatService(config=config).execute(
+    result = FundedChatService(config=config).execute(
         user,
         idempotency_key=idempotency_key,
         request_body=request_body,
         provider_call=partial(litellm_provider_call, api_base=destination.api_base),
     )
+    # The ledger keeps what the provider sent; a replay is checked again here.
+    fix = DirectReply(messages, user).correction(result.text, name_missing=False)
+    return replace(result, text=corrected(result.text, fix))
 
 
 def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:

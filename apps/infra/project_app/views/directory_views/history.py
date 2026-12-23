@@ -24,6 +24,7 @@ from django.core.paginator import Paginator
 from django.contrib.auth.models import User
 
 from ...models import Project
+from ...services.file_findings import KEPT_MESSAGE, kept_from
 from ...services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
 
 logger = logging.getLogger(__name__)
@@ -264,6 +265,7 @@ def commit_detail(request, username, slug, commit_hash):
     # Fetch commit information using git
     commit_info = {}
     changed_files = []
+    kept = {finding.path for finding in kept_from(request.user, project)}
 
     try:
         # Get commit metadata: author, email, date, message
@@ -346,7 +348,11 @@ def commit_detail(request, username, slug, commit_hash):
 
                     # Parse unified diff to get line-by-line changes
                     diff_lines = []
-                    if diff_result.returncode == 0 and diff_result.stdout:
+                    if filepath in kept:
+                        diff_lines.append(
+                            {"content": str(KEPT_MESSAGE), "type": "context"}
+                        )
+                    elif diff_result.returncode == 0 and diff_result.stdout:
                         for diff_line in diff_result.stdout.split("\n"):
                             line_type = "context"
                             if diff_line.startswith("+++") or diff_line.startswith(
