@@ -70,8 +70,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
   of 624 answers to hard questions, 597 instead of 560 were right.
-- Figures: FigRecipe 0.56.1. One figure works for up to 30 seconds and has size limits, and a
-  message says which one it met; a figure opens files of its own project only.
 - The account pages have the usual menu at the top right; signing out is inside it, no longer
   a button at the top.
 - A project made by the assistant or the API (`hub.projects.create`) is the same as one
