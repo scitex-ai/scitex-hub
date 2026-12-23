@@ -1,25 +1,22 @@
 {% load i18n %}
 <section id="interface-architecture" class="api-section" data-interface-architecture>
-    <h2>{% trans "One ecosystem, five predictable interfaces" %}</h2>
-    <p>{% trans "Use Python, CLI, MCP, Web API and installed skills to reach the same leaf-owned capabilities. Each package owns its domain behavior; shared dispatchers organize discovery and enforcement." %}</p>
+    <h2>{% trans "One ecosystem, five interfaces" %}</h2>
+    <p>{% trans "Use the SciTeX packages from Python, the command line, MCP, the Web API or skills for AI agents. Not every package offers all five." %}</p>
     <dl>
         <dt><code>scitex-dev</code></dt>
-        <dd>{% trans "Discovers package documentation, skills, auditors and hooks. It dispatches shared checks and leaf-provided rules." %}</dd>
+        <dd>{% trans "Finds the documentation and skills of the installed packages." %}</dd>
         <dt><code>scitex-sdk</code></dt>
-        <dd>{% trans "Owns shared GUI and Web API contracts: descriptors, routes, schemas, operation IDs, errors and scope. Hosts explicitly admit API handlers." %}</dd>
+        <dd>{% trans "The kit for building apps and Web APIs that run in SciTeX Hub." %}</dd>
         <dt><code>scitex-hub</code></dt>
-        <dd>{% trans "Hosts the browser workspace, authenticates requests and supplies authorized project capabilities. These pages compose installed providers rather than implement leaf operations." %}</dd>
-        <dt>{% trans "Leaf packages" %}</dt>
-        <dd>{% trans "Own their Python functions, commands, MCP tools, Web handlers and skills. Registration does not grant access or enable a route." %}</dd>
+        <dd>{% trans "The workspace in the browser: sign-in, projects and the apps." %}</dd>
+        <dt>{% trans "The other packages" %}</dt>
+        <dd>{% trans "Do the work: figures, statistics, literature, manuscripts and more." %}</dd>
     </dl>
 </section>
 <section id="interface-discovery" class="api-section">
-    <h2>{% trans "Discover first, then choose an interface" %}</h2>
-    <p>{% trans "Read the installed package skill, inspect its Python or CLI help, and use the published MCP tool catalog or Web descriptor. Use a justified package exception where an interface does not apply." %}</p>
+    <h2>{% trans "Find out what a package can do" %}</h2>
+    <p>{% trans "Read the package's skills, or its Python or command-line help:" %}</p>
+    <pre><code class="language-bash">scitex-dev dev skills list --package scitex-dev --json</code></pre>
     <p><a href="/apps/docs/#context-exposure">{% trans "Inspect a local context exposure report" %}</a></p>
-    <p>{% trans "Select an explicit owner to keep ambiguous registrations visible; discovery does not silently choose between owners." %}</p>
-    <pre><code class="language-bash">scitex-dev dev skills list --package scitex-dev --json
-scitex-dev ecosystem audit-project PACKAGE --path CHECKOUT --json</code></pre>
-    <p>{% trans "Documentation uses scitex_dev.docs providers. Web declarations use scitex.apis and SDK ApiPlugin data. An installed declaration, valid inert schema, host admission and a responding endpoint are separate observations." %}</p>
 </section>
 {% include "docs_app/partials/interface_provider_catalog.html" %}

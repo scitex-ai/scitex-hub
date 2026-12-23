@@ -23,7 +23,8 @@ OG_BASE_URL = "https://scitex.ai"
 
 # Video catalog for demo pages
 VIDEO_CATALOG = {
-    # Captioned how-to guides, rendered by scripts/demo_videos/record.py
+    # Captioned how-to guides, rendered by scripts/demo_videos/record.py, which
+    # burns the captions into the picture and writes the same text as a .vtt file
     "guide-create-first-project": {
         "title": "Create your first project",
         "url": "/media/videos/demos/projects-2026-09-14.en.mp4",
@@ -33,6 +34,7 @@ VIDEO_CATALOG = {
         "thumbnail": "/media/videos/demos/projects-2026-09-14-thumbnail.png",
         "captions": "/media/videos/demos/projects-2026-09-14.en.vtt",
         "ja_captions": "/media/videos/demos/projects-2026-09-14.ja.vtt",
+        "captions_burned_in": True,
         "narrated": True,
         "playback_rate": 1,
         "date": "2026-09-14",
@@ -49,6 +51,7 @@ VIDEO_CATALOG = {
         "thumbnail": "/media/videos/demos/writer-2026-09-14-thumbnail.png",
         "captions": "/media/videos/demos/writer-2026-09-14.en.vtt",
         "ja_captions": "/media/videos/demos/writer-2026-09-14.ja.vtt",
+        "captions_burned_in": True,
         "narrated": True,
         "playback_rate": 1,
         "date": "2026-09-14",

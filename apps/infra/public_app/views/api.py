@@ -161,8 +161,14 @@ def api_docs_section(request, section):
 
 
 def releases_view(request):
-    """Release Notes page showing comprehensive development history."""
-    return render(request, "public_app/release_note.html")
+    """Installed package versions, and the archive of the first release notes."""
+    from .landing import installed_ecosystem_versions
+
+    return render(
+        request,
+        "public_app/release_note.html",
+        {"ecosystem_versions": installed_ecosystem_versions()},
+    )
 
 
 def api_docs_download(request, fmt="md"):

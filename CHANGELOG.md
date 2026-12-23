@@ -86,6 +86,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   numbers, and the date of the review reads the same in every language.
 - Project pages on a phone: no empty space between the project's name, the buttons and
   the tabs.
+- `/search/` answers again, for everybody: it asked for fields that no longer exist. It
+  shows only people whose profile is public. In the header's search, Enter opens the
+  highlighted result.
+- The documentation overview links only to package pages and skills that are there, and
+  no longer shows notes meant for developers.
+- `/apps/clew/` leads a visitor to the sign-in page like the other apps.
+- The guide videos no longer show their captions twice.
+- `/security/` shows no "last verified" date, which was set by hand, and its cards are in
+  Japanese on the Japanese page.
+- `/releases/` shows the versions installed on the server and marks the notes up to
+  February 2026 as an archive. Numbers without a source are gone.
+- The contact page uses the same address as every other page. The About page shows its
+  philosophy once. The demo page links to the repository of the Writer.
 
 ## [0.22.0b1] - 2026-12-17
 
