@@ -87,6 +87,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A review ticket is resolved or reopened by whoever opened it, or by the project's owner
+  signed in themselves; the paper's authors reply and mark it addressed. The ordinary
+  issue page and its calls follow the same rule, and only the reviewer edits the text of
+  a finding. In force with scitex-agentic-journal 0.5.0.
+- An issue's page shows its history: who closed or reopened it, changed its title, label,
+  milestone or assignee, and when. It is in Japanese on Japanese pages.
+- The issue pages and calls answer 404 to everybody without access to the project, and
+  an issue's author can edit it only while they have access.
+- Saving a label or a milestone no longer ends on an error page.
+- Two issues created at the same moment get two numbers; one of them failed.
 - The buttons that promise a paper that verifies itself do so only when the deployment
   has one to show; otherwise they lead to the demo videos and say so.
 - A public example paper compares its source files with their recorded hashes for

@@ -4,12 +4,11 @@
 
 from __future__ import annotations
 
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
-from .utils import error_response
 
 
 @require_http_methods(["GET"])
@@ -23,9 +22,7 @@ def api_issue_search(request, username, slug):
 
     # Check permissions
     if not project.can_view(request.user):
-        return error_response(
-            "You do not have permission to view this project", status=403
-        )
+        raise Http404("Project not found")
 
     query = request.GET.get("q", "").strip()
     state = request.GET.get("state", "open")

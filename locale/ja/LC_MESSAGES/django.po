@@ -18794,3 +18794,77 @@ msgstr "今回だけ許可する"
 
 msgid "No, do not do it"
 msgstr "許可しない"
+
+msgctxt "issue"
+msgid "Open"
+msgstr "未解決"
+
+msgctxt "issue"
+msgid "Closed"
+msgstr "解決済み"
+
+#, python-format
+msgid "opened this issue %(ago)s ago"
+msgstr "が %(ago)s前に作成しました"
+
+#, python-format
+msgid "commented %(ago)s ago"
+msgstr "が %(ago)s前にコメントしました"
+
+#, python-format
+msgid "%(n)s comment"
+msgid_plural "%(n)s comments"
+msgstr[0] "コメント %(n)s 件"
+
+#, python-format
+msgid "%(ago)s ago"
+msgstr "%(ago)s前"
+
+msgid "A former user"
+msgstr "以前のユーザー"
+
+msgid "Leave a comment..."
+msgstr "コメントを書く…"
+
+msgid "Close issue"
+msgstr "解決済みにする"
+
+msgid "Reopen issue"
+msgstr "もう一度開く"
+
+msgid "Comment"
+msgstr "コメントする"
+
+msgid "closed this issue"
+msgstr "が解決済みにしました"
+
+msgid "reopened this issue"
+msgstr "がもう一度開きました"
+
+#, python-format
+msgid "changed the title from “%(old)s” to “%(new)s”"
+msgstr "が題名を「%(old)s」から「%(new)s」に変えました"
+
+#, python-format
+msgid "assigned %(who)s"
+msgstr "が %(who)s を担当にしました"
+
+#, python-format
+msgid "took %(who)s off this issue"
+msgstr "が %(who)s を担当から外しました"
+
+#, python-format
+msgid "added the label %(label)s"
+msgstr "がラベル %(label)s を付けました"
+
+#, python-format
+msgid "took the label %(label)s off"
+msgstr "がラベル %(label)s を外しました"
+
+#, python-format
+msgid "set the milestone %(milestone)s"
+msgstr "がマイルストーン %(milestone)s を付けました"
+
+#, python-format
+msgid "took the milestone %(milestone)s off"
+msgstr "がマイルストーン %(milestone)s を外しました"

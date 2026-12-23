@@ -237,7 +237,7 @@ class ReviewTicketsTest(TestCase):
             (self.owner, "open"),
         ):
             try:
-                rt.set_status(issue, user, status)
+                rt.set_status(issue, user, status, via="human")
                 outcomes.append(rt.status_of(issue))
             except rt.ReviewError as exc:
                 outcomes.append(exc.status)
@@ -248,7 +248,7 @@ class ReviewTicketsTest(TestCase):
         # Arrange
         a = self._open(claim="memory", kind="concern")
         rt.open_ticket(self.project, self.human, title="t", body="b", kind="question")
-        rt.set_status(a, self.owner, "resolved")
+        rt.set_status(a, self.owner, "resolved", via="human")
         # Act
         resolved = [t.number for t in rt.list_tickets(self.project, status="resolved")]
         on_memory = [t.number for t in rt.list_tickets(self.project, claim="memory")]
