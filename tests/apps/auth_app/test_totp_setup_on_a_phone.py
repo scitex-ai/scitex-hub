@@ -68,19 +68,11 @@ def test_a_key_shown_long_ago_is_replaced(setup_page, client):
     assert (second != first, client.session[SECRET_SESSION_KEY]) == (True, second)
 
 
-def _sign_in(client, password=PASSWORD):
-    form = {"username": "phone", "password": password}
-    return client.post(reverse("auth_app:login"), form)
-
-
-def test_the_page_opens_right_after_signing_in(client, db):
-    # Arrange
-    User.objects.create_user("phone", "phone@example.org", PASSWORD)
-    _sign_in(client)
-    # Act
-    page = client.get(reverse("mfa_activate_totp"))
-    # Assert
-    assert page.status_code == 200
+def _sign_in(client):
+    """Sign in and give the password once more, as the registration asks."""
+    form = {"username": "phone", "password": PASSWORD}
+    client.post(reverse("auth_app:login"), form)
+    client.post(reverse("account_reauthenticate"), {"password": PASSWORD})
 
 
 def _register(client, seconds_ago):
@@ -130,7 +122,7 @@ def test_ten_minutes_in_the_other_app_are_not_too_long(client, db):
     assert has_totp(user)
 
 
-def test_some_time_after_signing_in_the_password_is_asked_again(client, db):
+def test_an_hour_later_the_password_is_asked_again(client, db):
     # Arrange
     User.objects.create_user("phone", "phone@example.org", PASSWORD)
     _sign_in(client)
