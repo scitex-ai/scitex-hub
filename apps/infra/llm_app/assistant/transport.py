@@ -13,8 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
-import re
-import time
+from http.client import HTTPException
 from threading import Event
 from typing import Any, Callable, Iterator
 from urllib.error import HTTPError, URLError
@@ -22,9 +21,16 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 from . import reply_end, reply_limit
 from .destinations import AssistantDestination
+from .provider_errors import (
+    LIMITS,
+    ORG,
+    ProviderError,
+    TransportError,
+    retry_after_of,
+)
+from .round_stream import RoundStream
 
 USER_AGENT = "SciTeX-Hub-Assistant/1.0"
-TIMEOUT_SECONDS = reply_limit.ANSWER_SECONDS
 
 
 #: Most attempts of one completion while the provider is at its per-minute limit.
@@ -56,84 +62,6 @@ MALFORMED_CALL_NOTE = {
 logger = logging.getLogger(__name__)
 
 
-class TransportError(Exception):
-    """The destination failed; the message is safe to show.
-
-    ``category`` is what the pane tells the user: ``rate_limited`` (the
-    provider's per-minute limit), ``too_large`` (one request over it),
-    ``timeout``, ``unavailable`` (5xx / network) or ``provider``.
-    """
-
-    def __init__(
-        self,
-        message: str = "The configured AI endpoint failed.",
-        *,
-        category: str = "provider",
-        status: int | None = None,
-        retry_after: float | None = None,
-    ):
-        super().__init__(message)
-        self.category = category
-        self.status = status
-        self.retry_after = retry_after
-
-
-class ProviderError(Exception):
-    """An HTTP error answer of the provider: status, its error object, headers."""
-
-    def __init__(self, status: int, error: dict, headers):
-        super().__init__(f"provider answered {status}")
-        self.status = status
-        self.error = error
-        self.headers = headers
-
-    def as_transport_error(self) -> TransportError:
-        code = str(self.error.get("code") or self.error.get("type") or "")
-        if self.status == 413 or "too large" in self.message().lower():
-            category = "too_large"
-        elif self.status == 429 or "rate_limit" in code:
-            category = "rate_limited"
-        elif self.status >= 500:
-            category = "unavailable"
-        else:
-            category = "provider"
-        return TransportError(
-            category=category,
-            status=self.status,
-            retry_after=_retry_after(self),
-        )
-
-    def message(self) -> str:
-        return str(self.error.get("message") or "")
-
-    def is_malformed_tool_call(self) -> bool:
-        """The model answered, but with a tool call the provider cannot parse."""
-        return self.status == 400 and self.error.get("code") == "tool_use_failed"
-
-    def is_beyond_context(self) -> bool:
-        """The request and the reply asked for do not fit the model together."""
-        return self.status == 400 and bool(_BEYOND_CONTEXT.search(self.message()))
-
-
-_ORG = re.compile(r"organization `[^`]*`")
-_LIMITS = re.compile(r"Limit (\d+), Used (\d+), Requested (\d+)")
-#: vLLM: "This model's maximum context length is ...", "'max_tokens' ... is too large".
-_BEYOND_CONTEXT = re.compile(r"context length|max_tokens.{0,60}too large", re.I | re.S)
-_TRY_AGAIN = re.compile(r"try again in (?:(\d+)m)?([\d.]+)s")
-
-
-def _retry_after(exc: ProviderError) -> float | None:
-    header = (exc.headers.get("retry-after") if exc.headers else None) or ""
-    try:
-        return max(0.0, float(header))
-    except ValueError:
-        pass
-    found = _TRY_AGAIN.search(exc.message())
-    if found:
-        return int(found.group(1) or 0) * 60 + float(found.group(2))
-    return None
-
-
 def wait_budget() -> float:
     """Seconds one completion may wait out a provider's per-minute limit."""
     from django.conf import settings
@@ -160,7 +88,7 @@ def _rate_limit_retry(
     """
     if exc.status not in (413, 429):
         return None
-    limits = _LIMITS.search(exc.message())
+    limits = LIMITS.search(exc.message())
     shrunk = False
     if limits:
         limit, used, requested = (int(v) for v in limits.groups())
@@ -177,7 +105,7 @@ def _rate_limit_retry(
             return None
     elif exc.status == 413:
         return None  # too large, and nothing to shrink by
-    wait = _retry_after(exc)
+    wait = retry_after_of(exc)
     if wait is None:
         wait = (
             0.0
@@ -194,30 +122,55 @@ def _rate_limit_retry(
 def _smaller_reply(exc: ProviderError, payload: dict, smallest: int) -> bool:
     """Whether to ask again, for a reply of *smallest* tokens (set in *payload*):
     a larger limit must not fail a request that the small one lets through."""
-    if not exc.is_beyond_context() or payload["max_tokens"] <= smallest:
+    if not exc.asks_for_too_much() or payload["max_tokens"] <= smallest:
         return False
     payload["max_tokens"] = smallest
     return True
 
 
-def _post(
-    entry: AssistantDestination, payload: dict, timeout: float = TIMEOUT_SECONDS
-) -> dict:
-    """POST one completion; a provider error answer becomes ProviderError (logged)."""
+def _post(entry: AssistantDestination, payload: dict, stop, came: RoundStream) -> dict:
+    """POST one completion; a provider error answer becomes ProviderError (logged).
+
+    A model of our own is asked for a stream, put together in *came*."""
     try:
+        if entry.self_hosted:
+            return _read_round(entry, payload, stop, came)
         request = _request(entry, payload, accept="application/json")
-        with _open(request, timeout) as response:
+        with _open(entry, request) as response:
             return json.loads(response.read())
     except HTTPError as exc:
         raise _provider_error(entry, exc) from exc
     except TimeoutError as exc:
         raise TransportError(category="timeout") from exc
-    except (URLError, OSError) as exc:
+    except (URLError, OSError, HTTPException) as exc:
         if isinstance(getattr(exc, "reason", None), TimeoutError):
             raise TransportError(category="timeout") from exc
         raise TransportError(category="unavailable") from exc
     except ValueError as exc:
         raise TransportError() from exc
+
+
+def _streamed(entry: AssistantDestination, payload: dict) -> dict:
+    """*payload* as a request for a stream."""
+    return {**payload, "stream": True}
+
+
+def _read_round(entry, payload: dict, stop: Event, came: RoundStream) -> dict:
+    """One streamed round as the body of one that is not; ends when *stop* is set."""
+    request = _request(entry, _streamed(entry, payload), accept="text/event-stream")
+    with _open(entry, request) as response:
+        for line in response:
+            if stop.is_set():
+                raise TransportError(category="cancelled")
+            if not line.startswith(b"data:"):
+                continue
+            data = line[5:].strip()
+            if data == b"[DONE]":
+                return came.body()
+            came.read(data)
+    if came.reason is None:
+        raise TransportError(category="unavailable")  # it broke off
+    return came.body()
 
 
 def _provider_error(entry: AssistantDestination, exc: HTTPError) -> ProviderError:
@@ -235,7 +188,7 @@ def _provider_error(entry: AssistantDestination, exc: HTTPError) -> ProviderErro
         entry.provider,
         exc.code,
         error.get("code") or error.get("type") or "",
-        _ORG.sub("organization <redacted>", str(error.get("message") or ""))[:300],
+        ORG.sub("organization <redacted>", str(error.get("message") or ""))[:300],
     )
     return ProviderError(exc.code, error, exc.headers)
 
@@ -261,8 +214,10 @@ def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Requ
     )
 
 
-def _open(request: Request, timeout: float = TIMEOUT_SECONDS):
-    return build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=timeout)
+def _open(entry: AssistantDestination, request: Request):
+    return build_opener(ProxyHandler({}), _NoRedirect()).open(
+        request, timeout=reply_limit.silence_seconds(entry)
+    )
 
 
 def complete(
@@ -274,8 +229,9 @@ def complete(
     temperature: float = 0.3,
     on_wait: Callable[[float], None] | None = None,
     stop: Event | None = None,
+    came: RoundStream | None = None,
 ) -> dict[str, Any]:
-    """One non-streamed completion; returns the assistant message.
+    """One completion; returns the whole assistant message.
 
     A provider's per-minute limit (429, or 413 for one request larger than
     the limit) is waited out within ``wait_budget()`` seconds: the provider's
@@ -285,19 +241,21 @@ def complete(
     asked for once more, with ``MALFORMED_CALL_NOTE``. Setting ``stop`` ends a wait
     and sends nothing more.
 
-    A message that ended at the output limit carries ``cut_off`` (``limit``,
-    ``tool_call``: it stopped inside a tool call), see ``reply_end``.
+    A message that ended before the model was done carries ``cut_off``: the
+    ``limit``, ``why`` (``reply_end``) and ``tool_call``, whether it holds a call.
+    So does the answer to a request the model cannot read at all. *came* shows
+    another thread how far a streamed one is.
     """
     smallest = reply_limit.small_limit()
     payload: dict[str, Any] = {
         "messages": messages,
-        "max_tokens": reply_limit.fitted(entry, max_tokens, smallest, messages, tools),
+        "max_tokens": max_tokens,
         "temperature": temperature,
     }
     if tools:
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
-    stop = stop or Event()
+    stop, came = stop or Event(), came or RoundStream()
     waited = 0.0
     asked_again = False
     for attempt in range(RATE_LIMIT_ATTEMPTS):
@@ -305,8 +263,7 @@ def complete(
             raise TransportError(category="cancelled")
         last = attempt == RATE_LIMIT_ATTEMPTS - 1
         try:
-            timeout = reply_limit.answer_seconds(entry, payload["max_tokens"])
-            body = _post(entry, payload, timeout)
+            body = _post(entry, payload, stop, came)
             break
         except ProviderError as exc:
             if exc.is_malformed_tool_call() and not (asked_again or last):
@@ -315,6 +272,10 @@ def complete(
                 continue
             if not last and _smaller_reply(exc, payload, smallest):
                 continue
+            if exc.is_beyond_context():
+                message = as_cut_off(entry, {}, max_tokens, reply_end.CONTEXT)
+                message["cut_off"]["refused"] = True  # nothing was generated
+                return message
             retry = _rate_limit_retry(exc, payload, waited, attempt)
             if retry is None or last:
                 raise exc.as_transport_error() from exc
@@ -334,27 +295,28 @@ def complete(
     if isinstance(usage, dict):
         # The provider's count for this round, logged per step (not sent on).
         message = {**message, "usage": usage}
-    if reply_end.cut_off(choice.get("finish_reason")):
-        message = _as_cut_off(entry, message, payload["max_tokens"])
+    if reply_end.cut_off(reason := choice.get("finish_reason")):
+        limit = payload["max_tokens"]
+        why = reply_end.why_cut(reason, usage, limit, entry.context_window())
+        message = as_cut_off(entry, message, limit, why)
     return message
 
 
-def _as_cut_off(entry: AssistantDestination, message: dict, limit: int) -> dict:
-    """*message*, which ended at *limit*: what can be read of it, the tool call it
-    broke off in, and ``cut_off``. Logged without its content."""
+def as_cut_off(entry: AssistantDestination, message: dict, limit: int, why: str) -> dict:
+    """*message*, which ended before the model was done: what can be read of it, its
+    tool calls (none may run) and ``cut_off``. Logged without its content."""
     content = message.get("content")
-    text, broken = reply_end.split_text(content if isinstance(content, str) else "")
+    text, in_text, broken = reply_end.split_text(
+        content if isinstance(content, str) else ""
+    )
     calls = [c for c in message.get("tool_calls") or [] if isinstance(c, dict)]
     if broken is not None:
         calls.append(broken)
-    in_call = any(
-        reply_end.whole_arguments((c.get("function") or {}).get("arguments"), cut=True)
-        is None
-        for c in calls
-    )
+    cut = {"limit": limit, "tool_call": bool(calls) or in_text, "why": why}
     visible = bool(text.strip())
-    reply_end.log_cut_off(entry.model, limit, visible=visible, tool_call=in_call)
-    cut = {"limit": limit, "tool_call": in_call}
+    reply_end.log_cut_off(
+        entry.model, limit, visible=visible, tool_call=cut["tool_call"], why=why
+    )
     return {**message, "content": text, "tool_calls": calls, "cut_off": cut}
 
 
@@ -369,7 +331,8 @@ def stream(
     """Stream text events: ``chunk`` ..., then ``done`` (or one ``error``).
 
     A provider that counts the request adds ``usage`` before ``done``; an answer
-    that ended at the output limit has ``cut_off`` (``visible``) before that.
+    that ended before the model was done has ``cut_off`` (``visible``, ``why``)
+    before that.
 
     A per-minute limit before the first chunk is waited out as in
     ``complete``; each wait is a ``waiting`` event (``seconds``) first. Setting
@@ -378,22 +341,27 @@ def stream(
     smallest = reply_limit.small_limit(streamed=True)
     payload = {
         "messages": messages,
-        "max_tokens": reply_limit.fitted(entry, max_tokens, smallest, messages),
+        "max_tokens": max_tokens,
         "temperature": temperature,
-        "stream": True,
     }
+    payload = _streamed(entry, payload)
     stop = stop or Event()
     waited = 0.0
     for attempt in range(RATE_LIMIT_ATTEMPTS):
         if stop.is_set():
             return
         try:
-            response = _open(_request(entry, payload, accept="text/event-stream"))
+            request = _request(entry, payload, accept="text/event-stream")
+            response = _open(entry, request)
             break
         except HTTPError as exc:
             failure = _provider_error(entry, exc)
             if _smaller_reply(failure, payload, smallest):
                 continue
+            if failure.is_beyond_context():
+                yield cut_off(entry, max_tokens, reply_end.CONTEXT, visible=False)
+                yield {"type": "done"}
+                return
             retry = _rate_limit_retry(failure, payload, waited, attempt)
             if retry is None or attempt == RATE_LIMIT_ATTEMPTS - 1:
                 error = failure.as_transport_error()
@@ -414,11 +382,30 @@ def stream(
         with response:
             for event in read_events(response):
                 if event["type"] == reply_end.CUT_OFF:
-                    limit, visible = payload["max_tokens"], event["visible"]
-                    reply_end.log_cut_off(entry.model, limit, visible=visible)
+                    limit, window = payload["max_tokens"], entry.context_window()
+                    why = reply_end.why_cut(
+                        event["reason"], event["usage"], limit, window
+                    )
+                    event = cut_off(entry, limit, why, visible=event["visible"])
                 yield event
-    except (URLError, OSError, ValueError, KeyError, TypeError, AttributeError):
+    except TimeoutError:
+        yield {"type": "error", "category": "timeout"}
+    except (
+        URLError,
+        OSError,
+        HTTPException,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ):
         yield {"type": "error", "error": "The configured AI endpoint failed."}
+
+
+def cut_off(entry: AssistantDestination, limit: int, why: str, *, visible: bool):
+    """The ``cut_off`` event of a streamed answer, counted."""
+    reply_end.log_cut_off(entry.model, limit, visible=visible, why=why)
+    return {"type": reply_end.CUT_OFF, "visible": visible, "why": why}
 
 
 def read_events(lines) -> Iterator[dict[str, Any]]:
@@ -434,7 +421,8 @@ def read_events(lines) -> Iterator[dict[str, Any]]:
         data = line[5:].strip()
         if data == b"[DONE]":
             if reply_end.cut_off(reason):
-                yield {"type": reply_end.CUT_OFF, "visible": visible}
+                cut = {"visible": visible, "reason": reason, "usage": usage}
+                yield {"type": reply_end.CUT_OFF, **cut}
             if usage:
                 yield {"type": "usage", "usage": usage}
             yield {"type": "done"}

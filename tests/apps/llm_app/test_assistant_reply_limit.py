@@ -9,7 +9,7 @@ from django.test import override_settings
 
 from apps.infra.llm_app.assistant import transport
 from apps.infra.llm_app.assistant.destinations import _entry, configured_default
-from apps.infra.llm_app.assistant.reply_limit import answer_seconds, reply_limit
+from apps.infra.llm_app.assistant.reply_limit import reply_limit
 from apps.infra.llm_app.views.chat_prompt import _history_messages
 from tests.apps.llm_app.limited_answers import LimitedProvider
 
@@ -88,22 +88,6 @@ def test_the_default_destination_is_ours_when_the_host_says_so(
 
 
 @pytest.mark.parametrize("streamed, small", [(False, 1000), (True, 2048)])
-def test_a_long_request_leaves_a_smaller_reply(streamed, small):
-    # Arrange: about 25 000 of 32 768 tokens, on the high side.
-    messages = [{"role": "user", "content": "word" * 20_000}]
-    # Act
-    (limit,) = _sent(
-        [ANSWER],
-        streamed=streamed,
-        messages=messages,
-        self_hosted=True,
-        context_tokens=32768,
-    )
-    # Assert
-    assert small < limit < 8192
-
-
-@pytest.mark.parametrize("streamed, small", [(False, 1000), (True, 2048)])
 def test_a_reply_that_does_not_fit_is_asked_for_smaller(streamed, small):
     # Arrange
     # Act
@@ -112,30 +96,23 @@ def test_a_reply_that_does_not_fit_is_asked_for_smaller(streamed, small):
     assert sent == [8192, small]
 
 
-def test_a_request_too_long_for_the_small_limit_too_is_the_error():
+def test_a_request_too_long_for_the_small_limit_too_is_said_to_be():
+    # Arrange
+    with LimitedProvider([TOO_LONG, TOO_LONG, ANSWER]) as provider:
+        entry = _destination(provider.base, self_hosted=True)
+        # Act
+        message = transport.complete(entry, QUESTION, max_tokens=8192)
+    # Assert
+    assert message["cut_off"]["why"] == "context"
+
+
+@pytest.mark.parametrize("own", [{}, {"self_hosted": True}], ids=["paid", "ours"])
+def test_nothing_else_is_asked_for_again(own):
     # Arrange
     # Act
     # Assert
     with pytest.raises(transport.TransportError):
-        _sent([TOO_LONG, TOO_LONG, ANSWER], self_hosted=True)
-
-
-@pytest.mark.parametrize("own, reply", [({}, TOO_LONG), ({"self_hosted": True}, OTHER)])
-def test_nothing_else_is_asked_for_again(own, reply):
-    # Arrange
-    # Act
-    # Assert
-    with pytest.raises(transport.TransportError):
-        _sent([reply, ANSWER], **own)
-
-
-def test_a_longer_reply_of_our_own_model_is_waited_for():
-    # Arrange: it is not streamed, so nothing comes before all of it is written.
-    ours, paid = _destination(self_hosted=True), _destination()
-    # Act
-    seconds = [answer_seconds(entry, reply_limit(entry)) for entry in (ours, paid)]
-    # Assert
-    assert (seconds[0] > 300, seconds[1]) == (True, 60)
+        _sent([OTHER, ANSWER], **own)
 
 
 @pytest.mark.parametrize("budget, each", [(None, 1500), (100_000, 8000)])

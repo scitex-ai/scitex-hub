@@ -15,7 +15,7 @@ from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
 
-from . import transport
+from . import reply_end, transport
 from .actions import ActionContext
 from .errors import error_event, waiting_event
 from .reply_limit import (  # noqa: F401  (re-exported)
@@ -23,6 +23,7 @@ from .reply_limit import (  # noqa: F401  (re-exported)
     reply_budget,
     reply_limit,
 )
+from .round_stream import RoundStream
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,13 @@ def _record(ctx: ActionContext, entry, **fields):
 
 
 async def _complete(
-    entry, conversation, ctx, *, tools=None, waits: asyncio.Queue | None = None
+    entry,
+    conversation,
+    ctx,
+    *,
+    tools=None,
+    waits: asyncio.Queue | None = None,
+    came: RoundStream | None = None,
 ) -> dict:
     """One model round, logged with its duration and the provider's usage.
 
@@ -84,8 +91,11 @@ async def _complete(
             on_wait=on_wait,
             stop=stop,
             max_tokens=reply_limit(entry),
+            came=came,
         )
-        status = "ok"
+        # A request longer than the model can read was refused.
+        refused = (message.get("cut_off") or {}).get("refused")
+        status = "too_large" if refused else "ok"
         return message
     except transport.TransportError as exc:
         # rate_limited / too_large / timeout / unavailable / provider
@@ -94,6 +104,8 @@ async def _complete(
     finally:
         # Cancelling to_thread alone would leave its worker free to ask again.
         stop.set()
+        if came is not None and came.out_of_time:
+            status = "timeout"
         if waited[0]:
             usage = message.get("usage") or {}
             logger.info(
@@ -119,9 +131,14 @@ async def _complete(
             )
 
 
-async def _round(entry, conversation, ctx, language, *, tools=None, meter=None):
+async def _round(
+    entry, conversation, ctx, language, *, tools=None, meter=None, seconds=None
+):
     """One model round as events: ``waiting`` while the provider's limit is
     waited out, then ``("message", message)``; a TransportError is raised.
+
+    After *seconds* the round is stopped, and its message is what had come of a
+    streamed one, marked as cut off by time (reply_end.py).
 
     *meter* (context_usage.ContextMeter) adds the round's ``context_usage``:
     estimated while it runs, then as the provider counted it."""
@@ -129,16 +146,28 @@ async def _round(entry, conversation, ctx, language, *, tools=None, meter=None):
     if meter and (event := meter.started(conversation, tools=measured)):
         yield event
     waits: asyncio.Queue = asyncio.Queue()
+    came = RoundStream()
     task = asyncio.create_task(
-        _complete(entry, conversation, ctx, tools=tools, waits=waits)
+        _complete(entry, conversation, ctx, tools=tools, waits=waits, came=came)
     )
+    until = None if seconds is None else time.monotonic() + seconds
     getter = None
     try:
         while True:
             getter = asyncio.create_task(waits.get())
             done, _pending = await asyncio.wait(
-                {task, getter}, return_when=asyncio.FIRST_COMPLETED
+                {task, getter},
+                timeout=None if until is None else max(0.0, until - time.monotonic()),
+                return_when=asyncio.FIRST_COMPLETED,
             )
+            if not done:
+                came.out_of_time = True
+                limit = reply_limit(entry)
+                yield (
+                    "message",
+                    transport.as_cut_off(entry, came.message(), limit, reply_end.TIME),
+                )
+                return
             if getter in done:
                 yield waiting_event(getter.result(), language)
                 continue
@@ -167,17 +196,29 @@ def _count(value) -> int | None:
     return value if isinstance(value, int) and value >= 0 else None
 
 
-async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator[dict]:
+async def _streamed(
+    entry, messages, language=None, meter=None, seconds=None
+) -> AsyncIterator[dict]:
+    """The events of a plain streamed answer; after *seconds* it is stopped, and
+    what came stays (``cut_off`` by time)."""
     if meter and (started := meter.started(messages, tools=False)):
         yield started
     stop = Event()
     limit = reply_limit(entry, streamed=True)
     events = transport.stream(entry, messages, max_tokens=limit, stop=stop)
-    pending = None
+    pending, visible = None, False
+    until = None if seconds is None else time.monotonic() + seconds
     try:
         while True:
             pending = asyncio.create_task(asyncio.to_thread(next, events, None))
-            event = await asyncio.shield(pending)
+            left = None if until is None else max(0.0, until - time.monotonic())
+            # Waiting does not cancel it: a generator is not closed mid-read.
+            done, _pending = await asyncio.wait({pending}, timeout=left)
+            if not done:
+                yield transport.cut_off(entry, limit, reply_end.TIME, visible=visible)
+                yield {"type": "done"}
+                return
+            event = pending.result()
             pending = None
             if event is None:
                 return
@@ -200,6 +241,8 @@ async def _streamed(entry, messages, language=None, meter=None) -> AsyncIterator
                     language,
                 )
                 return
+            if event["type"] == "chunk":
+                visible = visible or bool(event["text"].strip())
             yield event
             if event["type"] == "done":
                 return

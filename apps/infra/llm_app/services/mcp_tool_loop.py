@@ -5,14 +5,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from apps.infra.llm_app.assistant.chat_only import offered_names, refusal
-from apps.infra.llm_app.assistant.reply_end import (
-    CUT_CALL_ERROR,
-    cut_off,
-    log_cut_off,
-    whole_arguments,
-    without_cut_arguments,
+from apps.infra.llm_app.assistant.call_arguments import (
+    parameters_of,
+    read_call,
+    sendable,
 )
+from apps.infra.llm_app.assistant.chat_only import offered_names, refusal
+from apps.infra.llm_app.assistant.reply_end import cut_off, log_cut_off
 
 from .mcp_tools import MAX_TOOL_ROUNDS, build_tool_result_message, execute_tool_call
 
@@ -84,7 +83,7 @@ async def run_tool_loop(
         return True
 
     cut_in_a_call = False  # the model may write a cut-off call once more
-    offered = offered_names(tools)
+    offered, schemas = offered_names(tools), parameters_of(tools)
     for _round in range(MAX_TOOL_ROUNDS):
         response = await litellm.acompletion(
             model=litellm_model,
@@ -107,22 +106,20 @@ async def run_tool_loop(
 
         # Append assistant message with tool_calls to conversation
         said = assistant_msg.model_dump()
-        said["tool_calls"] = without_cut_arguments(said["tool_calls"], cut=cut)
-        messages.append(said)
+        calls = said["tool_calls"]
+        messages.append({**said, "tool_calls": sendable(calls)})
 
         # Execute each tool call
-        incomplete = False
-        for tc in assistant_msg.tool_calls:
+        for tc, call in zip(assistant_msg.tool_calls, calls):
             tool_name = tc.function.name
             refused = refusal(tool_name, offered)
             if refused is not None:
                 logger.warning("Refused a tool call not offered: %s", tool_name)
                 messages.append(build_tool_result_message(tc, refused))
                 continue
-            args = whole_arguments(tc.function.arguments, cut=cut)
-            if args is None:  # never run with a part of its arguments
-                incomplete = True
-                messages.append(build_tool_result_message(tc, CUT_CALL_ERROR))
+            args, fault = read_call(call, schemas.get(tool_name), cut=cut)
+            if fault:  # never run with a part of its arguments
+                messages.append(build_tool_result_message(tc, fault))
                 continue
 
             tools_used.append(tool_name)
@@ -136,7 +133,7 @@ async def run_tool_loop(
 
             messages.append(build_tool_result_message(tc, result_text))
 
-        if cut and incomplete:
+        if cut:
             if cut_in_a_call:
                 return "", tools_used, _usage(cut)
             cut_in_a_call = True

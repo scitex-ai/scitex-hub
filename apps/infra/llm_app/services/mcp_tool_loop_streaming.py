@@ -6,17 +6,19 @@ import json
 import logging
 from typing import Any
 
+from apps.infra.llm_app.assistant.call_arguments import (
+    parameters_of,
+    read_call,
+    sendable,
+)
 from apps.infra.llm_app.assistant.chat_only import offered_names, refusal
 from apps.infra.llm_app.assistant.reply_end import (
-    CUT_CALL_ERROR,
     cut_call_line,
     cut_off,
     log_cut_off,
-    whole_arguments,
-    without_cut_arguments,
 )
 
-from .mcp_tools import MAX_TOOL_ROUNDS, build_tool_result_message, execute_tool_call
+from .mcp_tools import MAX_TOOL_ROUNDS, execute_tool_call
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +76,7 @@ async def run_tool_loop_streaming(
         return True
 
     cut_in_a_call = False  # the model may write a cut-off call once more
-    offered = offered_names(tools)
+    offered, schemas = offered_names(tools), parameters_of(tools)
     for _round in range(MAX_TOOL_ROUNDS):
         response = await litellm.acompletion(
             model=litellm_model,
@@ -152,14 +154,11 @@ async def run_tool_loop_streaming(
             {
                 "role": "assistant",
                 "content": accumulated_content or None,
-                "tool_calls": without_cut_arguments(
-                    list(accumulated_tool_calls.values()), cut=cut
-                ),
+                "tool_calls": sendable(list(accumulated_tool_calls.values())),
             }
         )
 
         # Execute each tool call
-        incomplete = False
         for idx in sorted(accumulated_tool_calls):
             tc = accumulated_tool_calls[idx]
             tool_name = tc["function"]["name"]
@@ -171,13 +170,12 @@ async def run_tool_loop_streaming(
                     {"role": "tool", "tool_call_id": tc["id"], "content": refused}
                 )
                 continue
-            args = whole_arguments(tc["function"]["arguments"], cut=cut)
-            if args is None:
+            args, fault = read_call(tc, schemas.get(tool_name), cut=cut)
+            if fault:
                 # Never run with a part of its arguments, here or in the browser.
-                incomplete = True
                 logger.warning("MCP tool %s not run: incomplete arguments", tool_name)
                 messages.append(
-                    {"role": "tool", "tool_call_id": tc["id"], "content": CUT_CALL_ERROR}
+                    {"role": "tool", "tool_call_id": tc["id"], "content": fault}
                 )
                 yield {"type": "tool_start", "name": tool_name}
                 end = {"type": "tool_end", "name": tool_name, "status": "failed"}
@@ -262,7 +260,7 @@ async def run_tool_loop_streaming(
                 }
             )
 
-        if cut and incomplete:
+        if cut:
             if cut_in_a_call:
                 yield _done(cut)
                 return

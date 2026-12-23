@@ -8,22 +8,19 @@ showed nothing at all, because the model's thinking counts as output too.
   ``SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS`` (default 8192): four times
   the limit that cut 22 % of the answers, a quarter of the room the history
   budget leaves free in the context (``SCITEX_HUB_ASSISTANT_CONTEXT_RESERVE_
-  TOKENS``, 32768), and an answer that uses all of it still ends within the
-  turn's 600 seconds.
+  TOKENS``, 32768), and at the 13 to 17 tokens a second that one person gets
+  when 30 send a long report at once, about what a turn's 600 seconds hold.
 * Every other destination keeps its small limits: 1000 for a round that may call
   tools, 2048 for a plain streamed answer.
 * An entry's own ``"reply_tokens"`` wins over both.
 
-The request and the reply share the model's context. A larger limit is therefore
-made smaller when a long conversation leaves less room (:func:`fitted`), and a
-server that still finds the request too long is asked once more with the small
-limit (``transport.py``): no request fails that the small limit would have let
-through.
+The request and the reply share the model's context. A server that finds the
+limit itself too large is asked once more with the small one (``transport.py``);
+one that has less room left (vLLM) answers all the same and stops there, which
+``reply_end.why_cut`` tells apart.
 """
 
 from __future__ import annotations
-
-import json
 
 from django.conf import settings
 
@@ -35,14 +32,13 @@ DEFAULT_STREAMED_REPLY_TOKENS = 2048
 #: A reply of a model of our own, its thinking included.
 DEFAULT_SELF_HOSTED_REPLY_TOKENS = 8192
 
-#: Seconds a provider may take before it answers.
-ANSWER_SECONDS = 60
-#: The slowest one answer is expected to be written on a model of our own. A
-#: reply that is not streamed comes only when all of it is written.
-TOKENS_PER_SECOND = 30
-
-#: The estimate of a request is raised by this: tokenizers differ.
-MARGIN = 1.25
+#: Seconds a provider may stay silent. For an answer that is not streamed that is
+#: all the time it is written in.
+SILENCE_SECONDS = 60
+#: The same for a model of our own, whose answers are always streamed: before the
+#: first word many long requests may stand in its queue. The turn's own time
+#: (``SCITEX_HUB_ASSISTANT_TURN_TIMEOUT_SECONDS``) ends an answer that takes longer.
+SELF_HOSTED_SILENCE_SECONDS = 300
 
 
 def _positive(name: str, default: int) -> int:
@@ -75,30 +71,9 @@ def reply_limit(entry, *, streamed: bool = False) -> int:
     return small_limit(streamed=streamed)
 
 
-def request_tokens(messages: list[dict], tools: list[dict] | None) -> int:
-    """The estimated tokens of a request, on the high side."""
-    from .context_usage import _message_tokens, _tokens
-
-    size = sum(_message_tokens(message)[0] for message in messages)
-    if tools:
-        size += _tokens(json.dumps(tools, ensure_ascii=False))
-    return int(size * MARGIN)
-
-
-def fitted(entry, limit: int, smallest: int, messages, tools=None) -> int:
-    """*limit*, or what the context has left beside the request; never less than
-    *smallest*. A limit that is not above *smallest* stays as it is."""
-    if limit <= smallest or entry.context_tokens <= 0:
-        return limit
-    room = entry.context_tokens - request_tokens(messages, tools)
-    return max(smallest, min(limit, room))
-
-
-def answer_seconds(entry, limit: int) -> float:
-    """How long a reply that is not streamed may take."""
-    if not entry.self_hosted:
-        return ANSWER_SECONDS
-    return ANSWER_SECONDS + limit / TOKENS_PER_SECOND
+def silence_seconds(entry) -> float:
+    """How long *entry* may stay silent before it counts as gone."""
+    return SELF_HOSTED_SILENCE_SECONDS if entry.self_hosted else SILENCE_SECONDS
 
 
 # EOF

@@ -17,11 +17,12 @@ from django.test import Client, override_settings
 from django.urls import reverse
 
 from apps.infra.integrations_app.models import IntegrationConnection
-from apps.infra.llm_app.assistant.reply_end import (
+from apps.infra.llm_app.assistant.call_arguments import (
     CUT_CALL_ERROR,
-    split_text,
+    read_call,
     whole_arguments,
 )
+from apps.infra.llm_app.assistant.reply_end import split_text
 from apps.infra.llm_app.models import AssistantStep, LLMConnection
 from tests.apps.llm_app.answers_test_api import PACKAGE as ANSWERS
 from tests.apps.llm_app.limited_answers import LimitedProvider, cut_call
@@ -96,28 +97,35 @@ def _text(events):
     return "".join(e["text"] for e in events if e["type"] == "chunk")
 
 
-@pytest.fixture(params=[True, False], ids=["with tools", "streamed"])
+@pytest.fixture(
+    params=[(True, False), (False, False), (True, True), (False, True)],
+    ids=["tools", "no tools", "own with tools", "own without tools"],
+)
 def pane(request, demo_app, default_destination, compiled_catalogs):
     """The managed pane, on a destination with and without tools."""
-    user, _project, root = _user_project(demo_app, "limit")
+    user, *_ = _user_project(demo_app, "limit")
 
     def ask(replies, view="api_chat_stream"):
         return _ask(user, replies, view=view, service=default_destination)
 
-    ask.root, ask.user, ask.tools = root, user, request.param
-    with override_settings(SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=request.param):
+    tools, own = request.param
+    ask.limit = 8192 if own else 1000 if tools else 2048
+    with override_settings(
+        SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=tools,
+        SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED=own,
+    ):
         yield ask
 
 
-@pytest.fixture
-def tools_pane(demo_app, default_destination, compiled_catalogs):
-    user, _project, root = _user_project(demo_app, "limit")
+@pytest.fixture(params=[False, True], ids=["whole", "own, streamed"])
+def tools_pane(request, demo_app, default_destination, compiled_catalogs):
+    user, *_ = _user_project(demo_app, "limit")
 
     def ask(replies):
         return _ask(user, replies, service=default_destination)
 
-    ask.root, ask.user = root, user
-    yield ask
+    with override_settings(SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED=request.param):
+        yield ask
 
 
 # --- (a) after some text, (b) after thinking only: the managed pane ---------------
@@ -185,12 +193,11 @@ def test_the_answer_sent_whole_has_the_sentence_too(pane):
 )
 def test_it_is_counted_with_model_limit_and_visibility(pane, caplog, reply, visible):
     # Arrange
-    limit = 1000 if pane.tools else 2048
     # Act
     pane([reply])
     # Assert
     assert (
-        f"output limit: model=default-model limit={limit} visible={visible}"
+        f"output limit: model=default-model limit={pane.limit} visible={visible}"
         in caplog.text
     )
 
@@ -215,7 +222,7 @@ def test_half_a_call_does_not_run_and_its_tag_says_why(tools_pane):
     events, _provider = tools_pane(replies)
     # Assert
     end = next(e for e in events if e["type"] == "tool_end")
-    note = "実行していません（AI が書いている途中で長さの上限に達しました）"
+    note = "実行していません（AI の答えが途中で切れました）"
     assert (end["status"], end["note"]) == ("refused", note)
 
 
@@ -298,27 +305,36 @@ def test_a_call_the_server_left_in_the_text_is_no_answer(tools_pane):
 def test_only_an_open_part_is_taken_out_of_the_text(text, readable):
     # Arrange
     # Act
-    shown, _call = split_text(text)
+    shown, *_ = split_text(text)
     # Assert
     assert shown == readable
 
 
 @pytest.mark.parametrize(
-    "raw, cut, arguments",
+    "raw, arguments",
     [
-        ('{"a": 1}', True, {"a": 1}),
-        ("", False, {}),
-        ("", True, None),
-        ('{"a": 1', False, None),
-        ("[1]", False, None),
+        ('{"a": 1}', {"a": 1}),
+        ("", {}),
+        (None, {}),
+        ('{"a": 1', None),
+        ("[1]", None),
     ],
 )
-def test_arguments_are_a_whole_object_or_nothing(raw, cut, arguments):
+def test_arguments_are_a_whole_object_or_nothing(raw, arguments):
     # Arrange
     # Act
-    found = whole_arguments(raw, cut=cut)
+    found = whole_arguments(raw)
     # Assert
     assert found == arguments
+
+
+def test_a_tool_without_a_schema_takes_any_object():
+    # Arrange
+    call = cut_call("a", '{"x": 1}')
+    # Act
+    read = read_call(call, None, cut=False)
+    # Assert
+    assert read == ({"x": 1}, "")
 
 
 # --- a user's own key: OpenAI's word and Anthropic's, whole and streamed ----------
@@ -373,16 +389,37 @@ def own_openai(own_key, compiled_catalogs):  # noqa: F811
     return ask
 
 
+def _results(provider):
+    """What the model read of its calls."""
+    return [
+        m["content"] for m in provider.requests[1]["messages"] if m["role"] == "tool"
+    ]
+
+
 @pytest.mark.guards(defect="half a call ran without arguments on a user's own key")
 @VIEWS
-def test_half_a_call_of_an_own_key_chat_does_not_run(own_openai, view):
+@pytest.mark.parametrize("arguments", ['{"a": "x', "{}", '{"a": "x"}', ""])
+def test_no_call_of_a_cut_off_own_key_answer_runs(own_openai, view, arguments):
     # Arrange
-    call = {"tool_calls": [cut_call(RATIOS, '{"a": "x')], "finish": "length"}
+    call = {"tool_calls": [cut_call(RATIOS, arguments)], "finish": "length"}
     # Act
     _answer, provider = own_openai([call, {"content": "短くします。"}], view)
     # Assert
-    results = [m for m in provider.requests[1]["messages"] if m["role"] == "tool"]
-    assert [m["content"] for m in results] == [CUT_CALL_ERROR]
+    assert _results(provider) == [CUT_CALL_ERROR]
+
+
+@VIEWS
+def test_an_own_key_call_without_a_required_field_does_not_run(own_openai, view):
+    # Arrange: a tool the browser would carry out; the answer was not cut off.
+    call = {"tool_calls": [cut_call("ui_action", '{"delay_ms": 1}')]}
+    # Act
+    answer, provider = own_openai([call, {"content": "すみません。"}], view)
+    # Assert
+    sent = [e for e in answer if isinstance(e, dict) and "args" in e]
+    assert (_results(provider), sent) == (
+        ["Not run: missing required argument(s): steps."],
+        [],
+    )
 
 
 @VIEWS
@@ -409,6 +446,15 @@ def test_a_funded_user_is_told(funded, compiled_catalogs, view, reply, can_conti
     # Assert
     said = _said(answer)
     assert (said[0], said[1].startswith(STOPPED)) == (can_continue, True)
+
+
+def test_a_call_in_a_cut_off_funded_answer_is_nothing_to_run(funded, compiled_catalogs):  # noqa: F811
+    # Arrange: this chat offers no tools.
+    call = {"tool_calls": [cut_call(RATIOS, "{}")], "finish": "length"}
+    # Act
+    answer, provider = _ask(funded, [call], service="openai")
+    # Assert
+    assert (len(provider.requests), _said(answer)) == (1, (False, SPLIT))
 
 
 # EOF
