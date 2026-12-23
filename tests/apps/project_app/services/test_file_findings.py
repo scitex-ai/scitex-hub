@@ -229,8 +229,9 @@ def test_the_project_page_tells_members_how_many_files_were_too_large(
 def test_it_tells_them_in_japanese_too(with_a_large_file, compiled_catalogs):
     # Arrange
     client = _as(with_a_large_file.member)
+    client.cookies["django_language"] = "ja"
     # Act
-    page = client.get(PAGE, headers={"Accept-Language": "ja"})
+    page = client.get(PAGE)
     # Assert
     assert "1 MB を超えるファイル 1 件は、ウイルス検査をしていません。" in (
         page.content.decode()
