@@ -48,7 +48,11 @@ _UI_ACTION_TOOL: dict[str, Any] = {
             "Use this when the user asks how to use a feature or requests a walkthrough. "
             "Supported actions: navigate (go to URL), highlight (focus an element with optional message), "
             "scroll (scroll element into view), fill (type into an input), click (click an element), "
-            "clear (remove all highlights). Steps execute sequentially with delay_ms between each."
+            "clear (remove all highlights). Steps execute sequentially with delay_ms between each. "
+            "navigate opens pages of this site only and ends the steps. "
+            "The user is asked in the page before every click and fill, and may say no. "
+            "Fields for passwords, codes, payments and typed confirmations, and the buttons "
+            "beside them, are left to the user: highlight them instead."
         ),
         "parameters": {
             "type": "object",

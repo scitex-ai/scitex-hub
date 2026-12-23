@@ -211,11 +211,7 @@ export async function processStream(
           }
         }
         if (event.name === "ui_action" && event.args) {
-          try {
-            void runUIActions(JSON.parse(event.args as string) as UIActionArgs);
-          } catch {
-            /**/
-          }
+          void runPageSteps(msgEl, event.args as string);
         }
       } else if (event.type === "tool_progress") {
         // What the running step does now, under its tag.
@@ -416,6 +412,19 @@ export async function processStream(
     contextUsage,
     cutOff,
   };
+}
+
+/** Run the AI's steps on this page; their tag says whether all of them ran. */
+async function runPageSteps(msgEl: HTMLElement, args: string): Promise<void> {
+  let steps: UIActionArgs;
+  try {
+    steps = JSON.parse(args) as UIActionArgs;
+  } catch {
+    markToolStatus(msgEl, "ui_action", "failed");
+    return;
+  }
+  const all = await runUIActions(steps, "ai");
+  markToolStatus(msgEl, "ui_action", all ? "ok" : "skipped");
 }
 
 /** A ``tool_end`` event as the tag it ends (``ToolStep``). */

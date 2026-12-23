@@ -56,10 +56,29 @@ STEP_ENDS = (
     gettext_noop("running"),
 )
 
+#: ui-action/question.ts: asked before a step presses or fills something.
+STEP_QUESTION = (
+    gettext_noop("Press this for you?"),
+    gettext_noop("Fill this in for you?"),
+    gettext_noop("The AI wants to press this on the page:"),
+    gettext_noop("The AI wants to fill in this field on the page:"),
+    gettext_noop("A program in your workspace wants to press this on the page:"),
+    gettext_noop("A program in your workspace wants to fill in this field on the page:"),
+    gettext_noop("Button or link"),
+    gettext_noop("Field"),
+    gettext_noop("Text to fill in"),
+    gettext_noop("(empty)"),
+    gettext_noop("Leads to"),
+    gettext_noop("Under the heading"),
+    gettext_noop("Agree only if this is what you want. Without an answer within a minute, nothing is done."),
+    gettext_noop("Yes, this once"),
+    gettext_noop("No, do not do it"),
+)
+
 
 def page_words() -> dict[str, str]:
     """English word -> the word in the page's language, where it is another one."""
-    shown = {word: gettext(word) for word in (*FILE_MENU, *STEP_ENDS)}
+    shown = {word: gettext(word) for word in (*FILE_MENU, *STEP_ENDS, *STEP_QUESTION)}
     return {word: text for word, text in shown.items() if text != word}
 
 

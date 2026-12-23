@@ -18278,3 +18278,47 @@ msgstr "論文はまだコンパイルされていません"
 #: apps/workspace/live_paper_app/mount.py
 msgid "Open Writer"
 msgstr "Writer を開く"
+msgid "Press this for you?"
+msgstr "代わりに押しますか？"
+
+msgid "Fill this in for you?"
+msgstr "代わりに入力しますか？"
+
+msgid "The AI wants to press this on the page:"
+msgstr "AI が、このページで次のものを押そうとしています。"
+
+msgid "The AI wants to fill in this field on the page:"
+msgstr "AI が、このページの次の欄に入力しようとしています。"
+
+msgid "A program in your workspace wants to press this on the page:"
+msgstr "ワークスペースのプログラムが、このページで次のものを押そうとしています。"
+
+msgid "A program in your workspace wants to fill in this field on the page:"
+msgstr "ワークスペースのプログラムが、このページの次の欄に入力しようとしています。"
+
+msgid "Button or link"
+msgstr "ボタンまたはリンク"
+
+msgid "Field"
+msgstr "入力欄"
+
+msgid "Text to fill in"
+msgstr "入力する内容"
+
+msgid "(empty)"
+msgstr "（空欄）"
+
+msgid "Leads to"
+msgstr "リンク先"
+
+msgid "Under the heading"
+msgstr "ページ内の見出し"
+
+msgid "Agree only if this is what you want. Without an answer within a minute, nothing is done."
+msgstr "ご自分が望む操作の場合だけ、許可してください。1 分以内に回答がなければ、何も行いません。"
+
+msgid "Yes, this once"
+msgstr "今回だけ許可する"
+
+msgid "No, do not do it"
+msgstr "許可しない"

@@ -78,8 +78,8 @@ describe("a picture or file named by the terminal", () => {
 describe("a navigation step", () => {
   it("opens an address on this page and leaves other kinds alone", async () => {
     window.location.hash = "";
-    await runUIActions({ steps: [{ action: "navigate", url: "#opened" }], delay_ms: 0 });
-    await runUIActions({ steps: [{ action: "navigate", url: "javascript:void(window.ran=1)" }], delay_ms: 0 });
+    await runUIActions({ steps: [{ action: "navigate", url: "#opened" }], delay_ms: 0 }, "ai");
+    await runUIActions({ steps: [{ action: "navigate", url: "javascript:void(window.ran=1)" }], delay_ms: 0 }, "ai");
     expect([window.location.hash, (window as { ran?: number }).ran]).toEqual(["#opened", undefined]);
   });
 });

@@ -12,6 +12,7 @@ from apps.infra.project_app.templatetags import page_words as pw
 SHARED = Path(__file__).resolve().parents[3] / "static/shared/ts/components"
 MENU = SHARED / "workspace-files-tree/_handlers/ContextMenuItems.ts"
 STEPS = SHARED / "_global-ai-chat/tool-tags.ts"
+QUESTION = SHARED / "ui-action/question.ts"
 
 
 def test_every_word_of_the_file_menu_is_listed():
@@ -33,7 +34,16 @@ def test_every_end_of_a_step_is_listed():
     assert used == set(pw.STEP_ENDS)
 
 
-@pytest.mark.parametrize("word", [*pw.FILE_MENU, *pw.STEP_ENDS])
+def test_every_text_of_the_question_before_a_step_is_listed():
+    # Arrange
+    source = QUESTION.read_text(encoding="utf-8")
+    # Act
+    shown = set(re.findall(r'"([A-Z(][^"]*[a-z][^"]*)"', source))
+    # Assert
+    assert shown == set(pw.STEP_QUESTION)
+
+
+@pytest.mark.parametrize("word", [*pw.FILE_MENU, *pw.STEP_ENDS, *pw.STEP_QUESTION])
 def test_the_word_reads_in_japanese(word):
     # Arrange
     with translation.override("ja"):
