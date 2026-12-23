@@ -118,6 +118,7 @@ def legal_facts(catalog: dict | None = None) -> dict:
         },
         "free_budget": _usd(settings.CREDITS["free_usage_cap_usd"]),
         "anon_per_minute": anon.get("per_minute"),
+        "anon_per_hour": anon.get("per_hour"),
         "anon_per_day": anon.get("per_day"),
         "paid_plans": [_paid_plan(rows[pid]) for pid in PAID_PLAN_IDS],
         "packs": [pack.price_text for pack in facts.packs],
