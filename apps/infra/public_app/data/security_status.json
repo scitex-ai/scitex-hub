@@ -1,8 +1,6 @@
 {
-  "test_count": 109,
-  "test_files": 11,
-  "generated_at": "2026-07-23T15:45:04Z",
-  "commit": "4ec568b3f",
+  "test_count": 712,
+  "test_files": 65,
   "categories": [
     {
       "name": "Tenant isolation",
@@ -34,7 +32,7 @@
     },
     {
       "name": "Automated regression gates",
-      "description": "Automated security tests run on every commit to keep these protections from regressing."
+      "description": "Automated security tests run before a change is merged, so that these protections stay in place."
     }
   ]
 }
