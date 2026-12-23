@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.infra.push_app.models import PushAnnouncement, PushSubscription
 from apps.infra.push_app.services import notify_user
 from apps.infra.push_app.tasks import tidy_announcements
+from config.celery_app import app
 
 pytestmark = pytest.mark.django_db
 
@@ -28,6 +29,14 @@ def tell(django_capture_on_commit_callbacks):
             )
 
     return tell
+
+
+@pytest.fixture
+def a_worker_retries():
+    """A task that asks for another try gets it, as from a worker."""
+    app.conf.task_eager_propagates = False
+    yield
+    app.conf.task_eager_propagates = True
 
 
 def test_the_device_can_read_the_message(
@@ -126,7 +135,9 @@ def test_a_device_that_is_gone_is_forgotten(
     assert PushSubscription.objects.count() == 0
 
 
-def test_a_busy_service_is_tried_again(tell, person, add_device, push_service):
+def test_a_busy_service_is_tried_again(
+    tell, person, add_device, push_service, a_worker_retries
+):
     # Arrange
     device = add_device(person)
     push_service.statuses = [503, 429, 201]
@@ -138,7 +149,7 @@ def test_a_busy_service_is_tried_again(tell, person, add_device, push_service):
 
 
 def test_a_service_that_stays_busy_is_given_up_and_the_device_kept(
-    tell, person, add_device, push_service
+    tell, person, add_device, push_service, a_worker_retries
 ):
     # Arrange
     add_device(person)

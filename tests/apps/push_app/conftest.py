@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -49,20 +48,7 @@ def key_file(tmp_path):
 
 
 @pytest.fixture
-def tasks_keep_the_connection():
-    """Tasks run inside the test here and must not close its connection."""
-    name = "CELERY_DB_CONN_MAX_AGE"
-    before = os.environ.get(name)
-    os.environ[name] = "3600"
-    yield
-    if before is None:
-        del os.environ[name]
-    else:
-        os.environ[name] = before
-
-
-@pytest.fixture
-def push_site(settings, key_file, tasks_keep_the_connection):
+def push_site(settings, key_file):
     """This site has a key: notifications are on."""
     private, public = read_vapid_keys({"SCITEX_HUB_PUSH_VAPID_KEY_FILE": str(key_file)})
     settings.PUSH_VAPID_PRIVATE_KEY = private

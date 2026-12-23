@@ -158,7 +158,9 @@ def test_a_device_is_removed(client, person, add_device):
     device = add_device(person)
     client.force_login(person)
     # Act
-    response = client.delete(f"{API}/{device.public_id}")
+    response = client.delete(
+        f"{API}/{device.public_id}", headers={"Idempotency-Key": "k"}
+    )
     # Assert
     assert (response.status_code, PushSubscription.objects.count()) == (204, 0)
 
@@ -172,7 +174,7 @@ def test_a_device_of_another_person_is_not_found(
     client.force_login(person)
     ident = other.public_id if name != "no id" else "x"
     # Act
-    response = client.delete(f"{API}/{ident}")
+    response = client.delete(f"{API}/{ident}", headers={"Idempotency-Key": "k"})
     # Assert
     assert (response.status_code, PushSubscription.objects.count()) == (404, 1)
 
