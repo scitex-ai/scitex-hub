@@ -31,6 +31,7 @@ from ._kept import (
     bring_back,
     delete_expired,
     forget,
+    kept_in,
     kept_runs,
 )
 from ._made import app_made, made_of
@@ -49,6 +50,7 @@ __all__ = [
     "delete_expired",
     "describe",
     "forget",
+    "kept_in",
     "kept_runs",
     "made_of",
     "may_start_over",

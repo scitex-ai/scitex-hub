@@ -125,6 +125,11 @@ def kept_runs(project) -> list[dict]:
     ]
 
 
+def kept_in(users_root: Path) -> int:
+    """How many runs of all projects are kept in this folder of users' data."""
+    return sum(1 for _r in (users_root / project_work.FOLDER).glob(f"*/*/{_RECORD}"))
+
+
 # --------------------------------------------------------------------------
 # bring back
 # --------------------------------------------------------------------------
