@@ -408,3 +408,19 @@ def test_the_answer_is_signed_together_with_the_question(project):
     assert answer[ANSWER_HEADER] == sign_gitea_body(
         signature.encode() + b"\nok\n", SECRET
     )
+
+
+@pytest.mark.parametrize("header", ["X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP"])
+def test_a_call_through_the_public_front_door_is_not_answered(project, header):
+    # Arrange
+    body = b"scitex-push-check 1\npc-owner\nlab\nprivate\n\n"
+    signature = sign_gitea_body(body, SECRET)
+    # Act
+    answer = Client().post(
+        URL,
+        body,
+        content_type="application/octet-stream",
+        headers={"X-Gitea-Signature": signature, header: "192.0.2.7"},
+    )
+    # Assert
+    assert answer.status_code == 404

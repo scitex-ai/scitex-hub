@@ -211,11 +211,12 @@ def _judge(project, found: list[Found], *, committing: bool = False) -> None:
 
 def look_at(project, root, paths: Iterable[str]) -> None:
     """Files of *project* that a program has written already: tell the owner."""
-    root = Path(root)
+    root = Path(os.path.realpath(root))
     found = []
     for path in paths:
         file = root / path
-        if file.is_file() and not file.is_symlink():
+        # A link, also of a folder above the file, may lead into another project.
+        if file.is_file() and Path(os.path.realpath(file)) == file:
             found += find_in_bytes(_content(file), path)
     found = without_answered(project, found)
     if found:

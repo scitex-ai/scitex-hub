@@ -13,6 +13,10 @@ commits and waits for the answer. Its body::
 It is signed like every call from Gitea (``X-Gitea-Signature``). The answer is
 signed too, together with the question's signature, so the hook takes no other
 answer for the Hub's: ``ok``, or ``stopped`` and the words for the user.
+
+The Git server calls the Hub directly. A call through the public front door is
+not from it: the front door says whom it speaks for, and nobody outside can take
+that away. Such a call ends before its body, up to 200 MB, is read.
 """
 
 from __future__ import annotations
@@ -38,6 +42,8 @@ _FIRST_LINE = b"scitex-push-check 1"
 #: The hook sends at most 200 MB of changes (``max_bytes`` there), and its head.
 MAX_BYTES = 201_000_000
 _HEAD_LINE = 1_000
+#: What the front door (nginx, Cloudflare) adds to every call it passes on.
+_FROM_OUTSIDE = ("X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP")
 
 
 def _answer(request, text: str) -> HttpResponse:
@@ -56,6 +62,8 @@ def push_check(request):
     """``ok``, or ``stopped`` with what the user should do."""
     from apps.infra.project_app.services.keys_in_changes import check_push
 
+    if any(name in request.headers for name in _FROM_OUTSIDE):
+        return HttpResponse("Not found.", status=404)
     with tempfile.TemporaryFile() as body:
         denied = reject_unsigned_gitea_stream(request, body, MAX_BYTES)
         if denied:
