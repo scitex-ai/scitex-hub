@@ -7,16 +7,16 @@
     {% if current_project %}- {{ current_project.name }}{% endif %}
 {% endblock %}
 {% block extra_css %}
-    <!-- Shell CSS: stx-shell-sidebar, workspace-files-tree — now loaded
+    {% comment %} Shell CSS: stx-shell-sidebar, workspace-files-tree — now loaded
          globally from scitex-ui via Vite (see global_head_styles.html and
          static/shared/ts/shell-css-imports.ts); do not reintroduce the
-         standalone <link> tags here. -->
+         standalone <link> tags here. {% endcomment %}
     {% if app_mount_css %}
         <link rel="stylesheet" href="{% static app_mount_css %}" />
     {% endif %}
 {% endblock %}
 {% block content %}
-    <!-- App mount point (generic for all workspace apps) -->
+    {# App mount point (generic for all workspace apps) #}
     <div id="app-mount"
          data-app-slug="{{ app_slug }}"
          data-embedded="true"

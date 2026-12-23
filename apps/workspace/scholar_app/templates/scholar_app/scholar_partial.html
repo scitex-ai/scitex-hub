@@ -1,6 +1,6 @@
 {% load static vite %}
 
-<!-- Scholar CSS — moved to <head> by unified-workspace.ts -->
+{# Scholar CSS — moved to <head> by unified-workspace.ts #}
 <link rel="stylesheet" href="{% static 'shared/css/primitives/variables.css' %}" />
 <link rel="stylesheet"
       href="{% static 'scholar_app/css/common/01-workspace-colors.css' %}?v={{ build_id }}" />
@@ -39,8 +39,8 @@
       href="{% static 'scholar_app/css/library/library-detail-panel.css' %}" />
 <link href="{% static 'vendor/libs/noUiSlider/15-7-1/nouislider.min.css' %}"
       rel="stylesheet" />
-<!-- Scholar main content (no sidebar/right-panel: unified workspace provides those) -->
-<!-- Note: #workspace-project-config is already present in the unified workspace shell -->
+{# Scholar main content (no sidebar/right-panel: unified workspace provides those) #}
+{# Note: #workspace-project-config is already present in the unified workspace shell #}
 <section class="scholar-main">
     <div class="pane-header" data-pane-type="module">
         <nav class="scholar-tabs">
@@ -69,7 +69,7 @@
         </div>
     </div>
     <div class="pane-content">
-        <!-- Search Tab -->
+        {# Search Tab #}
         <div id="tab-search" class="scholar-tab-content" data-tab="search">
             <div class="scholar-search-container">
                 {% include "scholar_app/search_partials/search.html" with show_results=True %}
@@ -85,7 +85,7 @@
             <div class="search-controls-inline" id="search-controls-panel">
                 {% include "scholar_app/search_partials/search_controls.html" %}
             </div>
-            <!-- Configuration for JavaScript (hidden, not a flex child) -->
+            {# Configuration for JavaScript (hidden, not a flex child) #}
             <div id="scholar-config-data" class="hidden" data-bibtex-upload-url="{% url 'scholar_app:bibtex_upload' %}" data-resource-status-url="{% url 'scholar_app:bibtex_resource_status' %}" data-scitex-search-url="{% url 'scholar_app:api_scitex_search' %}" data-scitex-capabilities-url="{% url 'scholar_app:api_scitex_capabilities' %}" data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}" data-user-projects='[{% for project in user_projects %}{"id": {{ project.id }}, "name": "{{ project.name|escapejs }}"}
                 {% if not forloop.last %},{% endif %}
             {% endfor %}
@@ -95,7 +95,7 @@
         {% endif %}
         '></div>
 </div>
-<!-- Graph Tab -->
+{# Graph Tab #}
 <div id="tab-graph" class="scholar-tab-content" data-tab="graph">
     <div class="citation-graph-container">
         <div class="graph-input-section">
@@ -116,7 +116,7 @@
                         </button>
                     </div>
                     <form id="graphForm" class="graph-form">
-                        <!-- Search input (default) -->
+                        {# Search input (default) #}
                         <div id="graphInputSearch" class="graph-input-panel">
                             <div class="form-row">
                                 <div class="form-group form-group--doi">
@@ -142,7 +142,7 @@
                             </div>
                             <div id="graphSearchResults" class="graph-search-results hidden"></div>
                         </div>
-                        <!-- Library picker -->
+                        {# Library picker #}
                         <div id="graphInputLibrary" class="graph-input-panel hidden">
                             <div id="graphLibraryList" class="graph-library-list">
                                 <p class="empty-message">No papers in library yet. Add papers from Search or import BibTeX.</p>
@@ -253,7 +253,7 @@
         </div>
     </div>
 </div>
-<!-- Library Tab -->
+{# Library Tab #}
 <div id="tab-library" class="scholar-tab-content" data-tab="library">
     <div class="library-tab-inner">{% include "scholar_app/library_partials/library_main.html" %}</div>
     <div class="h-resizer library-resizer"
@@ -271,7 +271,7 @@
 </div>
 </div>
 </section>
-<!-- Scholar global config -->
+{# Scholar global config #}
 <div id="scholar-global-config"
      class="hidden"
      data-url-bibtex-upload="{% url 'scholar_app:bibtex_upload' %}"
@@ -280,7 +280,7 @@
      data-url-scitex-capabilities="{% url 'scholar_app:api_scitex_capabilities' %}"
      data-user-is-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}"
      {% if current_project %}data-project-id="{{ current_project.id }}"{% endif %}></div>
-<!-- Citation graph config -->
+{# Citation graph config #}
 <div id="citation-graph-config"
      class="hidden"
      data-url-build-network="{% url 'scholar_app:citation_graph_network' %}"
@@ -295,10 +295,10 @@
      data-url-rename-graph="/apps/scholar/api/graph/saved/__ID__/rename/"
      data-url-delete-graph="/apps/scholar/api/graph/saved/__ID__/delete/"
      data-url-refresh-graph="/apps/scholar/api/graph/saved/__ID__/refresh/"></div>
-<!-- External libraries -->
+{# External libraries #}
 <script src="{% static 'vendor/libs/noUiSlider/15-7-1/nouislider.min.js' %}" integrity="sha384-/gBUOLHADjY2rp6bHB0IyW9AC28q4OsnirJScje4l1crgYW7Qarx3dH8zcqcUgmy" crossorigin="anonymous"></script>
 {% vite_script 'scholar_app/init/plotly-init' %}
-<!-- Scholar scripts -->
+{# Scholar scripts #}
 {% vite_script 'scholar_app/search/source-health-check' %}
 {% vite_script 'scholar_app/scholar-config' %}
 {% vite_script 'scholar_app/common/project-selector' %}

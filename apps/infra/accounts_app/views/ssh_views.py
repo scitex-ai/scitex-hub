@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import UserProfile, WorkspaceSSHKey
 from apps.infra.accounts_app.utils.ssh_key_validator import SSHKeyValidator
@@ -27,14 +28,13 @@ def handle_git_ssh_key_actions(request, ssh_manager, profile):
     if action == "generate":
         success, public_key, error = ssh_manager.get_or_create_user_key()
         if success:
-            messages.success(request, "SSH key generated successfully!")
+            messages.success(request, gettext("SSH key generated successfully!"))
 
             # Sync SSH key to Gitea
             sync_success, sync_error = sync_ssh_key_to_gitea(request.user)
             if sync_success:
                 messages.success(
-                    request, "SSH key synced to Gitea - you can now use SSH clone!"
-                )
+                    request, gettext("SSH key synced to Gitea - you can now use SSH clone!"))
             else:
                 messages.warning(
                     request,
@@ -46,12 +46,12 @@ def handle_git_ssh_key_actions(request, ssh_manager, profile):
     elif action == "delete":
         success, error = ssh_manager.delete_user_key()
         if success:
-            messages.success(request, "SSH key deleted successfully!")
+            messages.success(request, gettext("SSH key deleted successfully!"))
 
             # Remove SSH key from Gitea
             remove_success, remove_error = remove_ssh_key_from_gitea(request.user)
             if remove_success:
-                messages.success(request, "SSH key removed from Gitea")
+                messages.success(request, gettext("SSH key removed from Gitea"))
             else:
                 messages.warning(
                     request,
@@ -71,7 +71,7 @@ def handle_workspace_ssh_key_actions(request):
         sync_to_gitea = request.POST.get("sync_to_gitea") == "on"
 
         if not title or not public_key:
-            messages.error(request, "Both title and public key are required")
+            messages.error(request, gettext("Both title and public key are required"))
             return
 
         # Validate SSH key
@@ -86,8 +86,7 @@ def handle_workspace_ssh_key_actions(request):
             user=request.user, fingerprint=result["fingerprint"]
         ).exists():
             messages.error(
-                request, "This SSH key is already registered to your account"
-            )
+                request, gettext("This SSH key is already registered to your account"))
             return
 
         # Create new workspace SSH key
@@ -127,8 +126,7 @@ def handle_workspace_ssh_key_actions(request):
                     )
                 else:
                     messages.info(
-                        request, "SSH key already exists in Gitea - no sync needed"
-                    )
+                        request, gettext("SSH key already exists in Gitea - no sync needed"))
             except Exception as e:
                 messages.warning(
                     request,
@@ -143,7 +141,7 @@ def handle_workspace_ssh_key_actions(request):
             key.delete()
             messages.success(request, f'SSH key "{key_title}" deleted successfully!')
         except WorkspaceSSHKey.DoesNotExist:
-            messages.error(request, "SSH key not found")
+            messages.error(request, gettext("SSH key not found"))
 
 
 @login_required

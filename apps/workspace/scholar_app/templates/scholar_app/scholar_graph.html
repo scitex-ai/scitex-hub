@@ -12,7 +12,7 @@
 {% block pane_header_actions %}{% endblock %}
 {% block search_content %}
     <div class="citation-graph-container">
-        <!-- Input Section -->
+        {# Input Section #}
         <div class="graph-input-section">
             <div class="graph-card">
                 <div class="graph-card__header">
@@ -56,10 +56,10 @@
                 </div>
             </div>
         </div>
-        <!-- Graph Visualization Area -->
+        {# Graph Visualization Area #}
         {% include "scholar_app/graph_partials/graph_stage.html" %}
     </div>
-    <!-- Configuration for JavaScript (read by scholar-config.ts) -->
+    {# Configuration for JavaScript (read by scholar-config.ts) #}
     <div id="citation-graph-config"
          class="hidden"
          data-url-build-network="{% url 'scholar_app:citation_graph_network' %}"

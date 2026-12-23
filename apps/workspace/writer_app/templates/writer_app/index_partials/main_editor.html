@@ -1,15 +1,15 @@
 {% load i18n %}
-<!-- Main Editor -->
+{# Main Editor #}
 <div class="writer-main" id="editor-main">
     <div class="writer-editor">
-        <!-- Split View Only -->
+        {# Split View Only #}
         <div class="editor-content-wrapper">
-            <!-- Split View -->
+            {# Split View #}
             <div id="editor-view-split" class="editor-view split-view active">
                 <div class="latex-panel collapsible-panel" data-hide-title-expanded>
                     <div class="panel-header" data-pane-type="module">
                         <div class="header-left">
-                            <!-- Editor Toggle Button -->
+                            {# Editor Toggle Button #}
                             <button id="editor-toggle-btn"
                                     class="panel-toggle-btn left-panel-toggle"
                                     onclick="toggleWriterPanel('editor')"
@@ -17,19 +17,19 @@
                                 <i class="fas fa-chevron-left"></i>
                             </button>
                             <span class="panel-title"><i class="fas fa-code"></i> Writer Editor</span>
-                            <!-- Current File Display - hidden since file tree shows selection -->
+                            {# Current File Display - hidden since file tree shows selection #}
                             <div class="current-file-display hidden" id="current-file-display">
                                 <i class="fas fa-file-alt"></i>
                                 <span id="current-file-name">Select a file</span>
                             </div>
-                            <!-- Doctype Selector -->
+                            {# Doctype Selector #}
                             <select id="doctype-selector" class="form-select form-select-sm toolbar-doctype-select">
                                 <option value="shared">Shared</option>
                                 <option value="manuscript" selected>Manuscript</option>
                                 <option value="supplementary">Supplementary</option>
                                 <option value="revision">Revision</option>
                             </select>
-                            <!-- Section Selector -->
+                            {# Section Selector #}
                             <div class="custom-section-selector section-selector-wrapper">
                                 <button id="section-selector-toggle" class="section-selector-btn" type="button">
                                     <span id="section-selector-text">Loading...</span>
@@ -41,11 +41,11 @@
                             </div>
                         </div>
                         <div class="header-right">
-                            <!-- Word Count -->
+                            {# Word Count #}
                             <div class="word-count-inline" title="Current section word count">
                                 <span id="current-word-count">0</span> words
                             </div>
-                            <!-- Font Size Controls -->
+                            {# Font Size Controls #}
                             <select id="font-size-select" class="form-select form-select-sm" aria-label="Font Size">
                                 <option value="12">12px</option>
                                 <option value="13">13px</option>
@@ -57,13 +57,13 @@
                                 <option value="19">19px</option>
                                 <option value="20">20px</option>
                             </select>
-                            <!-- Monaco Editor Theme Toggle -->
+                            {# Monaco Editor Theme Toggle #}
                             <button id="monaco-theme-toggle"
                                     class="btn btn-sm btn-outline-secondary"
                                     title="Toggle editor theme">
                                 <i class="fas fa-moon theme-icon"></i>
                             </button>
-                            <!-- Keyboard Shortcuts Button -->
+                            {# Keyboard Shortcuts Button #}
                             <button id="shortcuts-btn"
                                     class="btn btn-sm btn-outline-secondary"
                                     title="View keyboard shortcuts"
@@ -71,7 +71,7 @@
                                     data-bs-target="#shortcuts-modal">
                                 <i class="fas fa-keyboard"></i>
                             </button>
-                            <!-- Keybinding Selector - Hidden -->
+                            {# Keybinding Selector - Hidden #}
                             <label for="keybinding-selector" class="form-label hidden-selector-label">
                                 <i class="fas fa-keyboard"></i>
                                 <span class="visually-hidden">Keybinding</span>
@@ -81,7 +81,7 @@
                                     aria-label="Keybinding">
                                 <option value="default">Keymap: Default</option>
                             </select>
-                            <!-- Theme Selector - Hidden -->
+                            {# Theme Selector - Hidden #}
                             <label for="theme-selector" class="form-label hidden-selector-label">
                                 <i class="fas fa-palette"></i>
                                 <span class="visually-hidden">Theme</span>
@@ -93,23 +93,23 @@
                             </select>
                         </div>
                     </div>
-                    <!-- File Tabs hidden: Writer uses section sidebar, not file tabs -->
-                    <!-- Monaco Editor Container (replaces textarea) -->
+                    {# File Tabs hidden: Writer uses section sidebar, not file tabs #}
+                    {# Monaco Editor Container (replaces textarea) #}
                     <div id="writer-monaco-editor" class="writer-monaco-editor"></div>
                     <div id="writer-loading-overlay" class="writer-loading-overlay" role="status" aria-live="polite">
                         <div class="writer-loading-spinner" aria-hidden="true"></div>
                         <span>{% translate "Opening manuscript…" %}</span>
                     </div>
-                    <!-- Hidden textarea for fallback/compatibility -->
+                    {# Hidden textarea for fallback/compatibility #}
                     <textarea id="latex-editor-textarea"
                               class="latex-editor-textarea hidden"
                               placeholder="LaTeX code..."></textarea>
                 </div>
-                <!-- Editor/Preview resizer (drag resize only;
+                {% comment %} Editor/Preview resizer (drag resize only;
                      collapse/expand handled by panel-toggle.ts;
-                     programmatic init in ComponentInitializer for PDF hooks) -->
+                     programmatic init in ComponentInitializer for PDF hooks) {% endcomment %}
                 <div class="h-resizer" id="writer-editor-resizer"></div>
-                <!-- Writer Mode Selector (independent full-height column) -->
+                {# Writer Mode Selector (independent full-height column) #}
                 <nav class="selector-nav"
                      id="writer-mode-selector"
                      data-indicator="right"
@@ -158,14 +158,14 @@
                         <span class="selector-nav-label">History</span>
                     </button>
                 </nav>
-                <!-- Preview resizer (right side of mode-selector;
+                {% comment %} Preview resizer (right side of mode-selector;
                      mirrors writer-editor-resizer for the preview side;
-                     programmatic init in ComponentInitializer for PDF hooks) -->
+                     programmatic init in ComponentInitializer for PDF hooks) {% endcomment %}
                 <div class="h-resizer" id="writer-preview-resizer"></div>
                 <div class="preview-panel collapsible-panel" data-hide-title-expanded>
-                    <!-- Shared Right Panel Header (changes content based on active panel) -->
+                    {# Shared Right Panel Header (changes content based on active panel) #}
                     <div class="panel-header" data-pane-type="module" id="right-panel-header">
-                        <!-- Preview Toggle Button -->
+                        {# Preview Toggle Button #}
                         <div class="header-left">
                             <button id="preview-toggle-btn"
                                     class="panel-toggle-btn right-panel-toggle"
@@ -174,20 +174,20 @@
                                 <i class="fas fa-chevron-right"></i>
                             </button>
                             <span class="panel-title"><i class="fas fa-eye"></i> Writer Preview+</span>
-                            <!-- Dynamic left content injected by switchRightPanel() -->
+                            {# Dynamic left content injected by switchRightPanel() #}
                         </div>
                         <div class="header-right">
-                            <!-- Dynamic right content injected by switchRightPanel() -->
+                            {# Dynamic right content injected by switchRightPanel() #}
                         </div>
                     </div>
-                    <!-- Preview body: view content area -->
+                    {# Preview body: view content area #}
                     <div class="preview-body">
-                        <!-- PDF View (default visible) -->
+                        {# PDF View (default visible) #}
                         <div id="pdf-view" class="right-panel-view">
-                            <!-- PDF Header (hidden template - content copied to shared header) -->
+                            {# PDF Header (hidden template - content copied to shared header) #}
                             <div class="panel-header panel-header-template" id="pdf-panel-header">
                                 <div class="header-left">
-                                    <!-- Compile Button (hidden, triggered from dropdown) -->
+                                    {# Compile Button (hidden, triggered from dropdown) #}
                                     <button id="compile-btn-toolbar"
                                             class="btn btn-sm btn-primary hidden"
                                             title="Compile entire manuscript to PDF (all sections combined)">
@@ -195,16 +195,16 @@
                                     </button>
                                 </div>
                                 <div class="header-right">
-                                    <!-- Compilation Status Indicators (wrapped for tour highlight) -->
+                                    {# Compilation Status Indicators (wrapped for tour highlight) #}
                                     <div class="compilation-status-indicators">
-                                        <!-- 1. Preview Compilation Status LED -->
+                                        {# 1. Preview Compilation Status LED #}
                                         <div class="status-indicator-group"
                                              onclick="if(window.handlePreviewClick){window.handlePreviewClick()}else{togglePreviewLog()}"
                                              title="Click to compile preview">
                                             <span class="status-indicator-label">Preview</span>
                                             <span class="status-lamp-dot" id="preview-status-lamp" data-status="idle"></span>
                                         </div>
-                                        <!-- 2. Full Compilation Status LED -->
+                                        {# 2. Full Compilation Status LED #}
                                         <div class="status-indicator-group"
                                              onclick="if(window.handleFullCompileClick){window.handleFullCompileClick()}else{toggleFullLog()}"
                                              title="Click to compile full manuscript">
@@ -212,7 +212,7 @@
                                             <span class="status-lamp-dot" id="fullcompile-status-lamp" data-status="idle"></span>
                                         </div>
                                     </div>
-                                    <!-- 6. Download Current PDF Button -->
+                                    {# 6. Download Current PDF Button #}
                                     <button id="download-btn-toolbar"
                                             class="btn btn-sm btn-outline-success"
                                             title="Download PDF"
@@ -222,19 +222,19 @@
                                         <i class="fas fa-download"></i>
                                         <span class="visually-hidden">Download PDF</span>
                                     </button>
-                                    <!-- 3. Compilation Settings Gear -->
+                                    {# 3. Compilation Settings Gear #}
                                     <button id="compilation-settings-btn"
                                             class="btn btn-sm btn-outline-secondary"
                                             title="Compilation Settings">
                                         <i class="fas fa-cog"></i>
                                     </button>
-                                    <!-- Hidden checkboxes (controlled by settings modal) -->
+                                    {# Hidden checkboxes (controlled by settings modal) #}
                                     <input type="checkbox"
                                            id="auto-preview-checkbox-panel"
                                            class="form-check-input hidden"
                                            checked />
                                     <input type="checkbox" id="auto-fullcompile-checkbox" class="form-check-input hidden" />
-                                    <!-- 4. PDF Zoom Selector (Size Dropdown) -->
+                                    {# 4. PDF Zoom Selector (Size Dropdown) #}
                                     <select id="pdf-zoom-select"
                                             class="form-select form-select-sm"
                                             aria-label="PDF Zoom Level">
@@ -246,7 +246,7 @@
                                         <option value="150">150%</option>
                                         <option value="200">200%</option>
                                     </select>
-                                    <!-- 4.2 PDF Render Quality (DPI) Selector -->
+                                    {# 4.2 PDF Render Quality (DPI) Selector #}
                                     <select id="pdf-dpi-select"
                                             class="form-select form-select-sm"
                                             aria-label="PDF Render Quality"
@@ -256,7 +256,7 @@
                                         <option value="3.0">High</option>
                                         <option value="4.0">Ultra</option>
                                     </select>
-                                    <!-- 4.5 PDF Pan Mode Toggle Button -->
+                                    {# 4.5 PDF Pan Mode Toggle Button #}
                                     <button id="pdf-pan-mode-btn"
                                             class="btn btn-sm btn-outline-secondary"
                                             onclick="togglePdfPanMode()"
@@ -265,7 +265,7 @@
                                             data-bs-placement="bottom">
                                         <i class="fas fa-hand-paper"></i>
                                     </button>
-                                    <!-- 5. PDF Theme Toggle (Light/Dark) -->
+                                    {# 5. PDF Theme Toggle (Light/Dark) #}
                                     <button id="pdf-color-mode-btn"
                                             class="btn btn-sm btn-outline-secondary"
                                             title="PDF Theme: Light (Click to toggle)"
@@ -274,20 +274,20 @@
                                     </button>
                                 </div>
                             </div>
-                            <!-- PDF Content -->
+                            {# PDF Content #}
                             <div id="text-preview" class="text-preview"></div>
                         </div>
-                        <!-- Citations View (hidden by default) -->
+                        {# Citations View (hidden by default) #}
                         <div id="citations-view" class="right-panel-view" hidden>
-                            <!-- Citations Header (hidden template - content copied to shared header) -->
+                            {# Citations Header (hidden template - content copied to shared header) #}
                             <div class="panel-header panel-header-template" id="citations-panel-header">
                                 <div class="header-left"></div>
                                 <div class="header-right">
-                                    <!-- 1. Citations Selection Count -->
+                                    {# 1. Citations Selection Count #}
                                     <span id="citations-selected-toolbar">
                                         <span id="citations-selected-count-toolbar">0</span>/<span id="citations-total-for-selection-toolbar">0</span> Selected
                                     </span>
-                                    <!-- 2. Search Input (Compact) -->
+                                    {# 2. Search Input (Compact) #}
                                     <div>
                                         <i class="fas fa-search"></i>
                                         <input type="text"
@@ -296,7 +296,7 @@
                                                placeholder="Search Citations..." />
                                         <kbd>Ctrl+K</kbd>
                                     </div>
-                                    <!-- 3. Sort Select (Compact) -->
+                                    {# 3. Sort Select (Compact) #}
                                     <div>
                                         <i class="fas fa-sort-amount-down"></i>
                                         <select id="citations-sort-toolbar" class="form-select form-select-sm">
@@ -306,7 +306,7 @@
                                             <option value="alpha">A→Z</option>
                                         </select>
                                     </div>
-                                    <!-- 4. Download Citations as BibTeX Button (Far Right) -->
+                                    {# 4. Download Citations as BibTeX Button (Far Right) #}
                                     <button class="btn btn-sm btn-outline-secondary"
                                             id="download-citations-bibtex"
                                             title="Download Citations (BibTeX)"
@@ -316,20 +316,20 @@
                                     </button>
                                 </div>
                             </div>
-                            <!-- Citations Content -->
+                            {# Citations Content #}
                             {% include "writer_app/index_partials/citations_panel.html" %}
                         </div>
-                        <!-- Figures View (hidden by default) -->
+                        {# Figures View (hidden by default) #}
                         <div id="figures-view" class="right-panel-view" hidden>
-                            <!-- Figures Header (hidden template - content copied to shared header) -->
+                            {# Figures Header (hidden template - content copied to shared header) #}
                             <div class="panel-header panel-header-template" id="figures-panel-header">
                                 <div class="header-left"></div>
                                 <div class="header-right">
-                                    <!-- 1. Figures Selection Count -->
+                                    {# 1. Figures Selection Count #}
                                     <span id="figures-selected-toolbar">
                                         <span id="figures-selected-count-toolbar">0</span>/<span id="figures-total-for-selection-toolbar">0</span> Selected
                                     </span>
-                                    <!-- 2. Search Input (Compact) -->
+                                    {# 2. Search Input (Compact) #}
                                     <div>
                                         <i class="fas fa-search"></i>
                                         <input type="text"
@@ -338,7 +338,7 @@
                                                placeholder="Search Figures..." />
                                         <kbd>Ctrl+Shift+F</kbd>
                                     </div>
-                                    <!-- 3. Sort Select (Compact) -->
+                                    {# 3. Sort Select (Compact) #}
                                     <div>
                                         <i class="fas fa-sort-amount-down"></i>
                                         <select id="figures-sort-toolbar" class="form-select form-select-sm">
@@ -349,7 +349,7 @@
                                             <option value="recent">Recently Added</option>
                                         </select>
                                     </div>
-                                    <!-- 4. Upload Figure Button (Far Right) -->
+                                    {# 4. Upload Figure Button (Far Right) #}
                                     <button class="btn btn-sm btn-outline-secondary"
                                             id="upload-figure-btn"
                                             title="Upload Figure"
@@ -359,59 +359,59 @@
                                     </button>
                                 </div>
                             </div>
-                            <!-- Figures Content -->
+                            {# Figures Content #}
                             {% include "writer_app/index_partials/figures_panel.html" %}
                         </div>
-                        <!-- Tables View (hidden by default) -->
+                        {# Tables View (hidden by default) #}
                         <div id="tables-view" class="right-panel-view" hidden>
-                            <!-- Tables Panel Header (hidden template - content copied to shared header) -->
+                            {# Tables Panel Header (hidden template - content copied to shared header) #}
                             <div class="panel-header panel-header-template" id="tables-panel-header">
                                 <div class="header-left"></div>
                                 <div class="header-right">
-                                    <!-- 1. Tables Selection Count -->
+                                    {# 1. Tables Selection Count #}
                                     <span id="tables-selected-toolbar">
                                         <span id="tables-selected-count-toolbar">0</span>/<span id="tables-total-for-selection-toolbar">0</span> Selected
                                     </span>
                                 </div>
                             </div>
-                            <!-- Tables Content -->
+                            {# Tables Content #}
                             {% include "writer_app/index_partials/tables_panel.html" %}
                         </div>
-                        <!-- History View (hidden by default) -->
+                        {# History View (hidden by default) #}
                         <div id="history-view" class="right-panel-view" hidden>
-                            <!-- History Panel Header (hidden template - content copied to shared header) -->
+                            {# History Panel Header (hidden template - content copied to shared header) #}
                             <div class="panel-header panel-header-template" id="history-panel-header">
                                 <div class="header-left"></div>
                                 <div class="header-right">
-                                    <!-- Branch Selector -->
+                                    {# Branch Selector #}
                                     <select id="gitBranchSelect" class="form-select form-select-sm">
                                         <option value="main">Current Branch</option>
                                     </select>
-                                    <!-- Refresh Button -->
+                                    {# Refresh Button #}
                                     <button id="gitRefreshBtn"
                                             class="btn btn-sm btn-outline-secondary"
                                             title="Refresh history">
                                         <i class="fas fa-sync-alt"></i>
                                     </button>
-                                    <!-- Git Status Badge -->
+                                    {# Git Status Badge #}
                                     <span id="gitStatusBadge" class="badge bg-success">
                                         <i class="fas fa-check-circle"></i> Working directory clean
                                     </span>
                                 </div>
                             </div>
-                            <!-- History Content -->
+                            {# History Content #}
                             {% include "writer_app/index_partials/history_panel.html" %}
                         </div>
-                        <!-- Collaboration View (hidden by default) -->
+                        {# Collaboration View (hidden by default) #}
                         {% include "writer_app/index_partials/collaboration_pane.html" %}
                     </div>
-                    <!-- end preview-body -->
+                    {# end preview-body #}
                 </div>
             </div>
         </div>
     </div>
 </div>
-<!-- Add Section Modal -->
+{# Add Section Modal #}
 <div class="modal fade"
      id="add-section-modal"
      tabindex="-1"
@@ -459,7 +459,7 @@
         </div>
     </div>
 </div>
-<!-- Delete Section Modal -->
+{# Delete Section Modal #}
 <div class="modal fade"
      id="delete-section-modal"
      tabindex="-1"
@@ -495,7 +495,7 @@
         </div>
     </div>
 </div>
-<!-- Git Commit Modal -->
+{# Git Commit Modal #}
 <div class="scitex-modal-overlay" id="git-commit-modal">
     <div class="scitex-modal-content">
         <div class="scitex-modal-header">
@@ -525,7 +525,7 @@
         </div>
     </div>
 </div>
-<!-- Keyboard Shortcuts Modal -->
+{# Keyboard Shortcuts Modal #}
 <div class="modal fade"
      id="shortcuts-modal"
      tabindex="-1"
@@ -540,7 +540,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <!-- Global Navigation Shortcuts (Always Active) -->
+                {# Global Navigation Shortcuts (Always Active) #}
                 <div class="alert alert-info mb-3">
                     <h6 class="alert-heading mb-2">
                         <i class="fas fa-globe me-2"></i>Global Shortcuts (Always Active)

@@ -22,7 +22,7 @@
         </header>
     </div>
     <div class="container py-2">
-        <!-- What You Get -->
+        {# What You Get #}
         <span id="what-you-get"></span>
         <section class="api-section">
             <h2>
@@ -89,7 +89,7 @@
                 </tbody>
             </table>
         </section>
-        <!-- Architecture -->
+        {# Architecture #}
         <span id="architecture"></span>
         <section class="api-section">
             <h2>
@@ -200,7 +200,7 @@
                     </tr>
                 </tbody>
             </table>
-            <!-- Infrastructure Diagram -->
+            {# Infrastructure Diagram #}
             <div style="margin-top: 1.5rem; text-align: center">
                 <img src="{% static 'public_app/images/architecture/ARCHITECTURE_02.svg' %}"
                      alt="Infrastructure Deployment Diagram"
@@ -209,7 +209,7 @@
                      loading="lazy" />
             </div>
         </section>
-        <!-- Quick Start -->
+        {# Quick Start #}
         <span id="quick-start"></span>
         <section class="api-section">
             <h2>
@@ -229,7 +229,7 @@ make start</code></pre>
                 </div>
             </div>
         </section>
-        <!-- Prerequisites -->
+        {# Prerequisites #}
         <span id="prerequisites"></span>
         <section class="api-section">
             <h2>
@@ -270,7 +270,7 @@ make start</code></pre>
                 </tbody>
             </table>
         </section>
-        <!-- Development Setup -->
+        {# Development Setup #}
         <span id="dev-setup"></span>
         <section class="api-section">
             <h2>
@@ -299,7 +299,7 @@ make status</code></pre>
                 </div>
             </div>
         </section>
-        <!-- Production Setup -->
+        {# Production Setup #}
         <span id="prod-setup"></span>
         <section class="api-section">
             <h2>
@@ -339,7 +339,7 @@ make status</code></pre>
                 </div>
             </div>
         </section>
-        <!-- Environment Configuration -->
+        {# Environment Configuration #}
         <span id="environment"></span>
         <section class="api-section">
             <h2>
@@ -424,7 +424,7 @@ make status</code></pre>
                 </tbody>
             </table>
         </section>
-        <!-- Ports & Services -->
+        {# Ports & Services #}
         <span id="ports"></span>
         <section class="api-section">
             <h2>
@@ -512,7 +512,7 @@ make status</code></pre>
                 </div>
             </div>
         </section>
-        <!-- Apptainer -->
+        {# Apptainer #}
         <span id="apptainer"></span>
         <section class="api-section">
             <h2>
@@ -568,7 +568,7 @@ apptainer build scitex-hub-shared-v0.1.0.sif scitex-hub-shared-v0.1.0.def</code>
             </p>
             <pre><code>apptainer exec --fakeroot --writable current-sandbox/ python3 -c "import scitex; print(scitex.__version__)"</code></pre>
         </section>
-        <!-- Host Setup -->
+        {# Host Setup #}
         <span id="host-setup"></span>
         <section class="api-section">
             <h2>
@@ -594,7 +594,7 @@ sudo deployment/host-setup/scripts/restart-slurm-for-new-user.sh
 # Test terminal connectivity
 deployment/host-setup/scripts/test-terminal-connection.sh</code></pre>
         </section>
-        <!-- CLI-Only Install -->
+        {# CLI-Only Install #}
         <span id="cli-only"></span>
         <section class="api-section">
             <h2>
@@ -608,7 +608,7 @@ pip install scitex[all]         # Everything
 scitex --version
 scitex --help</code></pre>
         </section>
-        <!-- MCP Server -->
+        {# MCP Server #}
         <span id="mcp-server"></span>
         <section class="api-section">
             <h2>
@@ -625,7 +625,7 @@ scitex mcp installation          # Client config</code></pre>
                 </div>
             </div>
         </section>
-        <!-- Common Commands -->
+        {# Common Commands #}
         <span id="commands"></span>
         <section class="api-section">
             <h2>

@@ -9,3 +9,12 @@
         </ul>
     </div>
 {% endif %}
+{% if files_not_scanned %}
+    <div data-files-not-scanned style="margin: 8px; font-size: 0.85em; color: var(--text-muted)">
+        {% blocktrans trimmed count n=files_not_scanned with mb=file_scan_max_mb %}
+            {{ n }} file over {{ mb }} MB was not checked for viruses.
+        {% plural %}
+            {{ n }} files over {{ mb }} MB were not checked for viruses.
+        {% endblocktrans %}
+    </div>
+{% endif %}

@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static %}
 {% if open_with_entries %}
     <link rel="stylesheet"
@@ -5,10 +6,10 @@
     <details class="open-with-menu">
         <summary class="repo-action-btn" aria-haspopup="true">
             <i class="fas fa-up-right-from-square" aria-hidden="true"></i>
-            <span>Open with</span>
+            <span>{% trans "Open with" %}</span>
             <span class="open-with-caret" aria-hidden="true">▸</span>
         </summary>
-        <ul class="open-with-list" aria-label="Open with">
+        <ul class="open-with-list" aria-label="{% trans 'Open with' %}">
             {% for entry in open_with_entries %}
                 <li>
                     <a class="open-with-item" href="{{ entry.url }}">

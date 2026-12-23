@@ -76,3 +76,8 @@ SCITEX_HUB_FILE_SCAN_RUN_SECONDS = min(
 SCITEX_HUB_FILE_SCAN_RUN_MB = int(
     _getenv_alias("SCITEX_HUB_FILE_SCAN_RUN_MB", "1024") or "1024"
 )
+# A clean file is scanned again with new signatures: each project once in this
+# many days, on its own day, within the same runs. 0: never.
+SCITEX_HUB_FILE_SCAN_AGAIN_DAYS = int(
+    _getenv_alias("SCITEX_HUB_FILE_SCAN_AGAIN_DAYS", "30") or "30"
+)

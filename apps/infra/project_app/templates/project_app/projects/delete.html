@@ -1,6 +1,7 @@
 {% extends 'global_base.html' %}
+{% load i18n %}
 {% load static %}
-{% block title %}Delete {{ project.name }} - SciTeX Hub{% endblock %}
+{% block title %}{% blocktrans with name=project.name %}Delete {{ name }}{% endblocktrans %} - SciTeX Hub{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet"
           href="{% static 'project_app/css/project_app.css' %}" />
@@ -10,19 +11,19 @@
 {% block content %}
     {# Django template tags cannot span lines: keep every include on one line. #}
     <div class="container-fluid">
-        <!-- Breadcrumb -->
+        {# Breadcrumb #}
         {% include 'project_app/projects/delete_partials/delete_breadcrumb.html' %}
-        <h1>Delete Project</h1>
+        <h1>{% trans "Delete Project" %}</h1>
         <div class="delete-form">
-            <!-- Warning Box -->
+            {# Warning Box #}
             {% include 'project_app/projects/delete_partials/delete_warning_box.html' %}
-            <!-- Project Info -->
+            {# Project Info #}
             {% include 'project_app/projects/delete_partials/delete_project_info.html' %}
-            <!-- Consequences List -->
+            {# Consequences List #}
             {% include 'project_app/projects/delete_partials/delete_consequences_list.html' %}
-            <!-- Confirmation Form -->
+            {# Confirmation Form #}
             {% include 'project_app/projects/delete_partials/delete_confirmation_form.html' %}
-            <!-- Confirmation Script -->
+            {# Confirmation Script #}
             {% include 'project_app/projects/delete_partials/delete_confirmation_script.html' %}
         </div>
     </div>

@@ -1,6 +1,7 @@
-<!-- Delete Breadcrumb Partial -->
+{% load i18n %}
+{# Delete Breadcrumb Partial #}
 <nav class="breadcrumb">
     {% include "project_app/shared/owner_projects_link.html" %} /
     <a href="/{{ project.owner.username }}/{{ project.slug }}/">{{ project.name }}</a>
-    / Delete
+    / {% trans "Delete" %}
 </nav>

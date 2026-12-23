@@ -29,14 +29,21 @@ def _paragraphs(project, findings) -> list[str]:
     files = [f"- {f.shown_path}: {f.name}" for f in findings[:_NAMED]]
     if len(findings) > _NAMED:
         files.append(_("and %(n)s more") % {"n": len(findings) - _NAMED})
+    on_git = _(
+        "Your project is public. If you pushed such a file, everyone can still open "
+        "it on our Git server, also in older versions. To stop this, remove the "
+        "file from the whole Git history and push again, or make the project "
+        "private. Deleting it in a new commit is not enough."
+    )
     return [
         _("Our virus scan found something in these files of your project %(project)s:")
         % {"project": project.name},
         "\n".join(files),
         _(
-            "Other people cannot open these files on SciTeX now. "
+            "Other people cannot open these files on the pages of SciTeX now. "
             "You and the other members of the project still can."
         ),
+        *([on_git] if project.visibility == "public" else []),
         _(
             "What to do: delete each file, or replace it with a clean one, which "
             "others can open after the next scan. "

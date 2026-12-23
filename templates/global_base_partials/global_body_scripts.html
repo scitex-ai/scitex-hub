@@ -3,95 +3,95 @@
 {% grade_levels_json %}
 {% page_words_json %}
 
-<!-- Load-error fallback banner FIRST: it must be registered before any
+{% comment %} Load-error fallback banner FIRST: it must be registered before any
      other bundle can fail, so a failed script/stylesheet renders an error
-     state instead of a blank region (UX standard, operator 2026-10-16). -->
+     state instead of a blank region (UX standard, operator 2026-10-16). {% endcomment %}
 {% vite_script 'shared/utils/load-error-banner' %}
-<!-- Global: Prevent Enter key from submitting forms & route Enter to action buttons -->
+{# Global: Prevent Enter key from submitting forms & route Enter to action buttons #}
 <link rel="stylesheet" href="{% static 'shared/css/utils/form-enter-handler.css' %}" />
 {% vite_script 'shared/utils/form-enter-handler' %}
-<!-- Template cleanup (removes stray Django template text from linter reformatting) -->
+{# Template cleanup (removes stray Django template text from linter reformatting) #}
 {% vite_script 'shared/utils/template-cleanup' %}
-<!-- Bootstrap 5 JavaScript Bundle (includes Popper) -->
-<!-- Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader.
-     Served from our static files (static/vendor/bootstrap/README.md). -->
+{# Bootstrap 5 JavaScript Bundle (includes Popper) #}
+{% comment %} Wrapped to prevent AMD conflicts with Monaco Editor's RequireJS loader.
+     Served from our static files (static/vendor/bootstrap/README.md). {% endcomment %}
 {% vite_script 'shared/utils/bootstrap-loader' %}
-<!-- Global Autocomplete Disabler -->
+{# Global Autocomplete Disabler #}
 {% vite_script 'shared/utils/autocomplete-disabler' %}
 {% vite_script 'shared/utils/submit-guard' %}
-<!-- Pull-to-refresh, installed PWA (standalone) only -->
+{# Pull-to-refresh, installed PWA (standalone) only #}
 {% vite_script 'shared/utils/pull-to-refresh' %}
-<!-- Vite HMR client (dev only) -->
+{# Vite HMR client (dev only) #}
 {% vite_hmr_client %}
-<!-- Theme Switcher (Vite) -->
+{# Theme Switcher (Vite) #}
 {% vite_script 'shared/utils/theme-switcher' %}
-<!-- Highlight.js for syntax highlighting and line numbers -->
+{# Highlight.js for syntax highlighting and line numbers #}
 <script src="{% static 'vendor/markdown/highlight-11.9.0.min.js' %}" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp"></script>
 <script src="{% static 'vendor/markdown/highlightjs-line-numbers-2.8.0.min.js' %}" integrity="sha384-+ch8x/dgaV//v6Sa8m4v5+7KScnpCuxHqilN8njQ013CEKg3Fbd8Q3oN9tfpouLh"></script>
-<!-- Markdown rendering (marked.js) + HTML sanitization (DOMPurify) for AI chat -->
+{# Markdown rendering (marked.js) + HTML sanitization (DOMPurify) for AI chat #}
 <script src="{% static 'vendor/markdown/marked-11.1.1.min.js' %}" integrity="sha384-zbcZAIxlvJtNE3Dp5nxLXdXtXyxwOdnILY1TDPVmKFhl4r4nSUG1r8bcFXGVa4Te"></script>
 <script src="{% static 'vendor/markdown/purify-3.5.0.min.js' %}" integrity="sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc"></script>
-<!-- Global utility scripts (Vite) -->
+{# Global utility scripts (Vite) #}
 {% vite_script 'shared/utils/tooltip-auto-position' %}
 {% vite_script 'shared/utils/main' %}
 {% vite_script 'shared/utils/dropdown' %}
 {% vite_script 'shared/code-blocks' %}
 {% vite_script 'shared/utils/django-messages' %}
 {% vite_script 'shared/components/confirm-modal' %}
-<!-- Development Tools: the Alt+I element inspector is served by
+{% comment %} Development Tools: the Alt+I element inspector is served by
      ElementInspectorMiddleware (the single hub emission path) — do NOT add
      a second copy here. A duplicate evaluation constructs a second inspector
      with its own keydown listener, which double-invokes Alt+I and creates
      duplicate overlays (card hub-element-inspector-double-invocation-20261019).
-     The middleware already skips pages whose shell provides its own copy. -->
-<!-- Click-to-expand for collapsed panels (global) -->
+     The middleware already skips pages whose shell provides its own copy. {% endcomment %}
+{# Click-to-expand for collapsed panels (global) #}
 {% vite_script 'shared/collapsible-panel-click-expand' %}
-<!-- Global Header Scripts (Vite) -->
+{# Global Header Scripts (Vite) #}
 {% vite_script 'shared/components/header' %}
-<!-- Header command palette (/, Ctrl/Cmd+K) -->
+{# Header command palette (/, Ctrl/Cmd+K) #}
 {% vite_script 'shared/components/search' %}
-<!-- Dev Tools (DEBUG only) -->
+{# Dev Tools (DEBUG only) #}
 {% if DEBUG %}
     {% vite_script 'shared/components/dev-tools' %}
 {% endif %}
-<!-- Footer Collapse Toggle (mirrors header collapse pattern) -->
+{# Footer Collapse Toggle (mirrors header collapse pattern) #}
 {% vite_script 'shared/components/footer-collapse' %}
-<!-- Project Selector (multiple dropdown support) -->
+{# Project Selector (multiple dropdown support) #}
 {% vite_script 'shared/components/project-selector' %}
-<!-- Analytics (module usage tracking) -->
+{# Analytics (module usage tracking) #}
 {% vite_script 'shared/utils/analytics' %}
-<!-- Product Tour (step-by-step guided walkthrough) -->
+{# Product Tour (step-by-step guided walkthrough) #}
 {% vite_script 'shared/components/product-tour' %}
-<!-- Workspace file tree auto-init (three-col shared worktree pane) -->
+{# Workspace file tree auto-init (three-col shared worktree pane) #}
 {% if not minimal_shell %}{% vite_script 'shared/workspace-tree-init' %}{% endif %}
-<!-- Workspace viewer pane auto-init (file viewer/editor) -->
+{# Workspace viewer pane auto-init (file viewer/editor) #}
 {% if not minimal_shell %}{% vite_script 'shared/workspace-viewer-init' %}{% endif %}
-<!-- Global AI Chat floating panel -->
+{# Global AI Chat floating panel #}
 {% if not minimal_shell %}{% vite_script 'shared/workspace-panel-resizer' %}{% endif %}
-<!-- Unified resizer system (horizontal + vertical data-attribute resizers) -->
+{# Unified resizer system (horizontal + vertical data-attribute resizers) #}
 {% vite_script 'shared/resizer' %}
 {% comment %}global-ai-chat also carries the shared shell CSS (sidebar, viewer,
    file tree, mobile layout: static/shared/ts/shell-css-imports.ts). A guest gets
    no AI chat, so it gets that CSS entry on its own; without it the shared-project
    page rendered half-styled (flat tree, raw buttons, oversized icons).{% endcomment %}
 {% if request.is_guest_account %}{% vite_script 'shared/shell-css-imports' %}{% else %}{% vite_script 'shared/global-ai-chat' %}{% endif %}
-<!-- Workspace Sidebar — pane switching, expand/collapse, mobile drawer -->
+{# Workspace Sidebar — pane switching, expand/collapse, mobile drawer #}
 {% if not minimal_shell %}{% vite_script 'shared/workspace-sidebar' %}{% endif %}
-<!-- Chat Welcome — bridges welcome input to AI chat backend -->
+{# Chat Welcome — bridges welcome input to AI chat backend #}
 {% if not request.is_guest_account %}{% vite_script 'shared/components/chat-welcome' %}{% endif %}
-<!-- Context-aware zoom: Ctrl+Wheel / Ctrl++/-/0 per pane (self-initializing) -->
+{# Context-aware zoom: Ctrl+Wheel / Ctrl++/-/0 per pane (self-initializing) #}
 {% vite_script 'shared/components/context-zoom-init' %}
-<!-- App Navigation History (unified back/forward via browser history API) -->
+{# App Navigation History (unified back/forward via browser history API) #}
 {% if not minimal_shell %}{% vite_script 'shared/app-navigation-history' %}{% endif %}
-<!-- Module Tab Switcher (AJAX tab switching for three-col workspace layout) -->
+{# Module Tab Switcher (AJAX tab switching for three-col workspace layout) #}
 {% if not minimal_shell %}{% vite_script 'shared/module-tab-switcher' %}{% endif %}
-<!-- Module Reorder (drag-drop ordering, persists to backend, syncs tab bar + apps) -->
+{# Module Reorder (drag-drop ordering, persists to backend, syncs tab bar + apps) #}
 {% if not minimal_shell %}{% vite_script 'shared/module-reorder' %}{% endif %}
-<!-- Ctrl+P/N input history for all text inputs -->
+{# Ctrl+P/N input history for all text inputs #}
 {% vite_script 'shared/utils/input-history' %}
-<!-- Module Tab Context Menu (right-click to manage modules) -->
+{# Module Tab Context Menu (right-click to manage modules) #}
 {% if not minimal_shell %}{% vite_script 'shared/components/module-tab-context-menu' %}{% endif %}
-<!-- Nav Prefetch — preload module pages on hover for instant switching -->
+{# Nav Prefetch — preload module pages on hover for instant switching #}
 {% if not minimal_shell %}{% vite_script 'shared/components/nav-prefetch' %}{% endif %}
-<!-- Dev App Install/Uninstall (Hub Explore + Apps browse) -->
+{# Dev App Install/Uninstall (Hub Explore + Apps browse) #}
 {% if not minimal_shell %}{% vite_script 'apps_app/dev-install' %}{% endif %}

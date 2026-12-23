@@ -1,10 +1,11 @@
 {% extends "global_base.html" %}
+{% load i18n %}
 {# body.browse-page: container-header.css page scrolling (no body:has()) #}
 {% block body_class %}browse-page{% endblock %}
 
 {% load static %}
 
-{% block title %}Upload files - {{ project.name }}{% endblock %}
+{% block title %}{% trans "Upload files" %} - {{ project.name }}{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
@@ -20,19 +21,19 @@
                 <span class="repo-header-separator">/</span>
                 <a href="/{{ project.owner.username }}/{{ project.slug }}/" class="repo-title">{{ project.name }}</a>
                 <span class="repo-header-separator">/</span>
-                <span class="repo-breadcrumb-current">Upload files</span>
+                <span class="repo-breadcrumb-current">{% trans "Upload files" %}</span>
             </div>
         </div>
         <div class="file-editor-container">
             <form method="post" action="" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="editor-header">
-                    <label for="directory">Folder</label>
+                    <label for="directory">{% trans "Folder" %}</label>
                     <input type="text"
                            id="directory"
                            name="directory"
                            value="{{ directory }}"
-                           placeholder="(project root)" />
+                           placeholder="{% trans '(project root)' %}" />
                 </div>
                 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
                 <div class="editor-body">
@@ -40,8 +41,8 @@
                 </div>
                 <div class="editor-footer">
                     <a href="/{{ project.owner.username }}/{{ project.slug }}/"
-                       class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-success">Upload</button>
+                       class="btn btn-secondary">{% trans "Cancel" %}</a>
+                    <button type="submit" class="btn btn-success">{% trans "Upload" %}</button>
                 </div>
             </form>
         </div>

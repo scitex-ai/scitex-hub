@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.translation import gettext
 
 from ...models import Project, RemoteCredential
 from ...ssh_safety import remote_directory_check, validate_remote_path
@@ -34,7 +35,7 @@ def create_trip_project(request, name, description, remote_credential_id, remote
         remote_path: Absolute path on remote system
     """
     if not all([name, remote_credential_id, remote_path]):
-        messages.error(request, "All fields are required for TRIP projects")
+        messages.error(request, gettext("All fields are required for TRIP projects"))
         return redirect("project_create")
 
     # remote_path reaches a remote shell, as in create_remote.py. Reject shell
@@ -53,7 +54,7 @@ def create_trip_project(request, name, description, remote_credential_id, remote
             id=remote_credential_id, user=request.user
         )
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Invalid remote credential selected")
+        messages.error(request, gettext("Invalid remote credential selected"))
         return redirect("project_create")
 
     # Validate project name

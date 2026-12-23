@@ -14,7 +14,7 @@
     </head>
     <body data-status-api-url="{% url 'public_app:public-status-api' %}">
         <div class="status-container">
-            <!-- Header -->
+            {# Header #}
             <header class="status-header">
                 <div class="status-header-left">
                     <a href="/" class="status-logo-link">
@@ -23,7 +23,7 @@
                     <h1 class="status-title">{% trans "Status" %}</h1>
                 </div>
             </header>
-            <!-- Overall Status Banner -->
+            {# Overall Status Banner #}
             <div class="status-banner status-banner--{{ status.overall }}"
                  id="overall-banner"
                  data-label-operational="{% trans "All Systems Operational" %}"
@@ -32,9 +32,9 @@
                  data-label-down="{% trans "Major System Outage" %}">
                 {% include "public_app/server_status_partials/overall_label.html" with overall=status.overall %}
             </div>
-            <!-- Uptime header -->
+            {# Uptime header #}
             <div class="status-uptime-header">{% trans "Uptime over the past 90 days." %}</div>
-            <!-- Services with 90-day uptime bars -->
+            {# Services with 90-day uptime bars #}
             <section class="status-services" id="services-section">
                 {% for svc in status.services %}
                     <div class="status-service-row">
@@ -64,12 +64,12 @@
                     </div>
                 {% endfor %}
             </section>
-            <!-- Past Incidents -->
+            {# Past Incidents #}
             <section class="status-incidents">
                 <h2 class="status-section-title">{% trans "Past Incidents" %}</h2>
                 <p class="status-incidents-empty">{% trans "No incidents reported." %}</p>
             </section>
-            <!-- Footer -->
+            {# Footer #}
             <footer class="status-footer">
                 <span>{% trans "Last checked:" %}
                     {% include "public_app/server_status_partials/checked_at.html" %}

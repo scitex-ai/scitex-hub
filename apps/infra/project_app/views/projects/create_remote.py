@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.translation import gettext
 
 from ...models import Project, RemoteCredential, RemoteProjectConfig
 from ...ssh_safety import remote_directory_check, validate_remote_path
@@ -38,7 +39,7 @@ def create_remote_project(
     """
     # Validate inputs
     if not all([name, remote_credential_id, remote_path]):
-        messages.error(request, "All fields are required for remote projects")
+        messages.error(request, gettext("All fields are required for remote projects"))
         return redirect("project_create")
 
     # remote_path reaches a remote shell: remote_directory_check() below,
@@ -58,7 +59,7 @@ def create_remote_project(
             id=remote_credential_id, user=request.user
         )
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Invalid remote credential selected")
+        messages.error(request, gettext("Invalid remote credential selected"))
         return redirect("project_create")
 
     # Validate repository name
@@ -132,7 +133,7 @@ def _test_ssh_connection(request, credential, remote_path):
     except paramiko.AuthenticationException:
         messages.error(
             request,
-            "SSH authentication failed. Check your SSH key and credentials.",
+            gettext("SSH authentication failed. Check your SSH key and credentials."),
         )
         return False
     except paramiko.SSHException as e:
@@ -141,7 +142,7 @@ def _test_ssh_connection(request, credential, remote_path):
     except TimeoutError:
         messages.error(
             request,
-            "SSH connection timeout. Check your network and remote host.",
+            gettext("SSH connection timeout. Check your network and remote host."),
         )
         return False
     except Exception as e:

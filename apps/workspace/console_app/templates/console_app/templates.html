@@ -185,7 +185,7 @@
         </div>
     </div>
     <div class="container">
-        <!-- Filter Tabs -->
+        {# Filter Tabs #}
         <div class="filter-tabs">
             <button class="filter-tab active" onclick="filterTemplates('all')">All Templates</button>
             <button class="filter-tab" onclick="filterTemplates('data-analysis')">Data Analysis</button>
@@ -194,9 +194,9 @@
             <button class="filter-tab" onclick="filterTemplates('statistics')">Statistics</button>
             <button class="filter-tab" onclick="filterTemplates('research')">Research Tools</button>
         </div>
-        <!-- Templates Grid -->
+        {# Templates Grid #}
         <div class="template-grid" id="templates-grid">
-            <!-- Statistical Analysis Template -->
+            {# Statistical Analysis Template #}
             <div class="template-card"
                  data-category="statistics data-analysis"
                  data-template="statistical_analysis">
@@ -238,7 +238,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Machine Learning Template -->
+            {# Machine Learning Template #}
             <div class="template-card"
                  data-category="machine-learning data-analysis"
                  data-template="machine_learning">
@@ -281,7 +281,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Time Series Analysis Template -->
+            {# Time Series Analysis Template #}
             <div class="template-card"
                  data-category="data-analysis statistics"
                  data-template="time_series">
@@ -322,7 +322,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Scientific Plotting Template -->
+            {# Scientific Plotting Template #}
             <div class="template-card"
                  data-category="visualization research"
                  data-template="scientific_plotting">
@@ -366,7 +366,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Bioinformatics Analysis Template -->
+            {# Bioinformatics Analysis Template #}
             <div class="template-card"
                  data-category="data-analysis research"
                  data-template="bioinformatics">
@@ -410,7 +410,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Image Analysis Template -->
+            {# Image Analysis Template #}
             <div class="template-card"
                  data-category="data-analysis research"
                  data-template="image_analysis">
@@ -452,7 +452,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Research Paper Analysis Template -->
+            {# Research Paper Analysis Template #}
             <div class="template-card"
                  data-category="research data-analysis"
                  data-template="research_analysis">
@@ -498,7 +498,7 @@
                     </button>
                 </div>
             </div>
-            <!-- Experimental Design Template -->
+            {# Experimental Design Template #}
             <div class="template-card"
                  data-category="research statistics"
                  data-template="experimental_design">
@@ -872,6 +872,6 @@ print("\\nMulti-panel figure saved as multi_panel_figure.png")`,
     }
   });
     </script>
-    <!-- CSRF token -->
+    {# CSRF token #}
     {% csrf_token %}
 {% endblock %}

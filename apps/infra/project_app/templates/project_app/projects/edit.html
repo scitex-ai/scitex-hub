@@ -1,8 +1,8 @@
 {% extends 'global_base.html' %}
+{% load i18n %}
 {% load static %}
 {% block title %}
-    Edit {{
-    project.name }} - SciTeX Hub
+    {% blocktrans with name=project.name %}Edit {{ name }}{% endblocktrans %} - SciTeX Hub
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet"
@@ -12,20 +12,20 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid">
-        <!-- Breadcrumb -->
+        {# Breadcrumb #}
         {% include 'project_app/projects/edit_partials/edit_breadcrumb.html' %}
-        <h1>Edit Project</h1>
+        <h1>{% trans "Edit Project" %}</h1>
         <div class="edit-form">
             <form method="post">
                 {% csrf_token %}
-                <!-- Name Field -->
+                {# Name Field #}
                 {% include 'project_app/projects/edit_partials/edit_name_field.html' %}
-                <!-- Description Field -->
+                {# Description Field #}
                 {% include
                 'project_app/projects/edit_partials/edit_description_field.html' %}
-                <!-- Source Code URL Field -->
+                {# Source Code URL Field #}
                 {%include 'project_app/projects/edit_partials/edit_source_url_field.html'%}
-                <!-- Form Actions -->
+                {# Form Actions #}
                 {% include 'project_app/projects/edit_partials/edit_form_actions.html' %}
             </form>
         </div>

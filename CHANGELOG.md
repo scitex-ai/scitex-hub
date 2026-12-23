@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Japanese everywhere: the texts that stayed English on Japanese pages (project
+  settings, file pages, invitations, workspace, tools, API pages, chat pane and
+  the messages after saving a setting) are translated, and a test stops a new text without
+  Japanese. Legal and price texts wait for approval.
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
@@ -26,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   portion every ten minutes. A file with a finding opens only for the project's
   members, and the owner gets one mail. Off by default
   (`SCITEX_HUB_FILE_SCAN_ENABLED`, `SCITEX_SECURITY_CLAMD`).
+- ClamAV as an optional service of the development and production compose files
+  (`COMPOSE_PROFILES=clamav`; `deployment/docker/common/docs/FILE_SCAN_SETUP.md`).
+- The virus scan reads every project again with new signatures once in 30 days
+  (`SCITEX_HUB_FILE_SCAN_AGAIN_DAYS`). The project page tells its members how many
+  files were too large for it, and the mail about a finding tells the owner of a
+  public project that the Git server still gives the file out, and what to do.
 - AI chat: "Can act" / "Conversation only" in the pane's bar. It is the setting of
   AI Providers, stored in the account, so it holds on every device; also at
   `/api/v1/hub/assistant-settings/me`.
@@ -37,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pages no longer send the developers' HTML comments to visitors; the notes stay in
+  the templates as Django comments.
 - **Self-hosted Hubs with their own plugin apps:** an installed package no longer
   appears as an app by itself. Add its `scitex.apps` name to
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.

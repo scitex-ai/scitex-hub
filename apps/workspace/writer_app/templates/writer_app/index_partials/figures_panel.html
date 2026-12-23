@@ -1,20 +1,20 @@
-<!-- Figures Panel -->
+{# Figures Panel #}
 <div class="figures-panel-container">
-    <!-- Drop Zone for File Upload -->
+    {# Drop Zone for File Upload #}
     <div id="figures-drop-zone" class="media-drop-zone">
         <input type="file" id="figures-file-input" accept="image/*,.pdf,.svg" multiple style="display: none;">
         <i class="fas fa-cloud-upload-alt fa-2x mb-2"></i>
         <p class="mb-1"><strong>Drop figures here</strong> or <label for="figures-file-input" style="color: var(--scitex-color-03); cursor: pointer; text-decoration: underline;">browse</label></p>
         <small class="text-muted">Supports: PNG, JPG, PDF, SVG (multiple files)</small>
     </div>
-    <!-- Figures List (Scrollable Cards) -->
+    {# Figures List (Scrollable Cards) #}
     <div class="figures-list" id="figures-list">
-        <!-- Loading State -->
+        {# Loading State #}
         <div id="figures-loading" class="figures-empty-state">
             <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
             <p>Loading figures...</p>
         </div>
-        <!-- Empty State (No Figures) -->
+        {# Empty State (No Figures) #}
         <div id="figures-empty"
              class="figures-empty-state"
              style="display: none">
@@ -47,19 +47,19 @@
                 </p>
             </div>
         </div>
-        <!-- No Search Results -->
+        {# No Search Results #}
         <div id="figures-no-results"
              class="figures-empty-state"
              style="display: none">
             <i class="fas fa-search fa-2x mb-2 text-muted"></i>
             <p class="text-muted">No figures match your search</p>
         </div>
-        <!-- Figure Cards Container -->
+        {# Figure Cards Container #}
         <div id="figures-cards-container">
-            <!-- Cards will be dynamically inserted here -->
+            {# Cards will be dynamically inserted here #}
         </div>
     </div>
-    <!-- Quick Help -->
+    {# Quick Help #}
     <div class="figures-help">
         <small class="text-muted">
             <i class="fas fa-info-circle me-1"></i>

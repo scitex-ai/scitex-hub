@@ -1,10 +1,11 @@
 {% extends "global_base.html" %}
+{% load i18n %}
 {# body.browse-page: container-header.css page scrolling (no body:has()) #}
 {% block body_class %}browse-page{% endblock %}
 
 {% load static %}
 
-{% block title %}New file - {{ project.name }}{% endblock %}
+{% block title %}{% trans "New file" %} - {{ project.name }}{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
@@ -20,25 +21,25 @@
                 <span class="repo-header-separator">/</span>
                 <a href="/{{ project.owner.username }}/{{ project.slug }}/" class="repo-title">{{ project.name }}</a>
                 <span class="repo-header-separator">/</span>
-                <span class="repo-breadcrumb-current">New file</span>
+                <span class="repo-breadcrumb-current">{% trans "New file" %}</span>
             </div>
         </div>
         <div class="file-editor-container">
             <form method="post" action="">
                 {% csrf_token %}
                 <div class="editor-header">
-                    <label for="directory">Folder</label>
+                    <label for="directory">{% trans "Folder" %}</label>
                     <input type="text"
                            id="directory"
                            name="directory"
                            value="{{ directory }}"
-                           placeholder="(project root)" />
-                    <label for="file_name">File name</label>
+                           placeholder="{% trans '(project root)' %}" />
+                    <label for="file_name">{% trans "File name" %}</label>
                     <input type="text"
                            id="file_name"
                            name="file_name"
                            value="{{ file_name }}"
-                           placeholder="e.g. notes.md"
+                           placeholder="{% trans 'e.g. notes.md' %}"
                            required
                            autofocus />
                 </div>
@@ -48,8 +49,8 @@
                 </div>
                 <div class="editor-footer">
                     <a href="/{{ project.owner.username }}/{{ project.slug }}/"
-                       class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-success">Create file</button>
+                       class="btn btn-secondary">{% trans "Cancel" %}</a>
+                    <button type="submit" class="btn btn-success">{% trans "Create file" %}</button>
                 </div>
             </form>
         </div>

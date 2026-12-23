@@ -11,7 +11,7 @@
      data-arxiv-id="{{ result.arxiv_id|default:'' }}"
      data-external-url="{{ result.external_url|default:'' }}"
      data-source="{{ result.source|default:'' }}">
-    <!-- Row 1: Checkbox + Title + Year -->
+    {# Row 1: Checkbox + Title + Year #}
     <div class="result-header">
         <input class="form-check-input paper-select-checkbox"
                type="checkbox"
@@ -25,7 +25,7 @@
            onclick="return viewOnWeb(this, event)">{{ result.title }}</a>
         <span class="result-year">{{ result.year }}</span>
     </div>
-    <!-- Row 2: Authors + Journal + Metadata inline -->
+    {# Row 2: Authors + Journal + Metadata inline #}
     <div class="result-meta-line">
         <span class="result-authors-inline">{{ result.authors|truncatewords:12 }}</span>
         <span class="meta-separator">·</span>
@@ -55,7 +55,7 @@
             <span class="pdf-status-text">PDF</span>
         </span>
     </div>
-    <!-- Row 3: Abstract (truncated) + Actions -->
+    {# Row 3: Abstract (truncated) + Actions #}
     <div class="result-content-row">
         <div class="result-abstract" data-abstract-id="{{ result.id }}">
             {% if result.snippet %}

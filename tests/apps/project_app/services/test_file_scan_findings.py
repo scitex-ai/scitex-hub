@@ -12,7 +12,7 @@ import pytest
 from django.core import mail
 from django.utils import timezone
 
-from apps.infra.project_app.models import FileFinding
+from apps.infra.project_app.models import FileFinding, Project
 from apps.infra.project_app.services.file_findings import findings_of
 from apps.infra.project_app.services.file_scan import sweep
 from tests.apps.project_app.services._fixtures.clamd import EICAR, FOUND
@@ -180,6 +180,19 @@ def test_the_owner_is_told_the_file_and_the_finding(clamd, root):
         ["owner@example.org"],
         True,
     )
+
+
+@pytest.mark.parametrize("visibility, told", [("public", True), ("private", False)])
+def test_the_owner_of_a_public_project_is_told_about_the_git_server(
+    clamd, project, root, visibility, told
+):
+    # Arrange
+    Project.objects.filter(pk=project.pk).update(visibility=visibility)
+    (root / "tool.exe").write_bytes(EICAR)
+    # Act
+    sweep()
+    # Assert
+    assert ("still open it on our Git server" in mail.outbox[0].body) is told
 
 
 def test_the_owner_is_told_once(clamd, root):
