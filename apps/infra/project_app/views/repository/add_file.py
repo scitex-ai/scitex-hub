@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 
 from ...models import Project
 from ...services import keys_in_changes, placing_files
-from .api.file_ops_utils import get_project_path, validate_path
+from .api.file_ops_utils import get_project_path, validate_change_path
 from .api.permissions import check_project_write_access
 from apps.infra.spend_app.decorators import storage_write
 
@@ -62,7 +62,7 @@ def project_new_file(request, username, slug):
     content = request.POST.get("content", "")
     context.update(directory=directory, file_name=name, file_content=content)
     rel_path = _join(directory, name)
-    full_path = validate_path(project_path, rel_path) if name.strip() else None
+    full_path = validate_change_path(project_path, rel_path) if name.strip() else None
 
     if full_path is None or full_path == project_path.resolve():
         context["error"] = "Enter a valid file name inside this project."
@@ -131,6 +131,9 @@ def project_upload_files(request, username, slug):
             context["error"] = _("“%(name)s” is not a valid file name.") % {
                 "name": invalid
             }
+        except placing_files.NotAllowed as refused:
+            context["error"] = refused.words()
+            status = 403
         except placing_files.UnknownChoice as unknown:
             context["error"] = str(unknown)
         except keys_in_changes.KeysInChange as stopped:

@@ -80,7 +80,19 @@ def api_create_symlink(request, username, slug):
     # later code fix, so this guard must be exact. Ownership is already
     # enforced by get_object_or_404(Project, slug, owner=user) +
     # check_project_write_access above.
-    from ....services.filesystem.permissions import validate_path_in_project
+    from ....services.filesystem.permissions import (
+        changes_vcs_metadata,
+        validate_path_in_project,
+    )
+
+    # A link that leads into .git would open it for later changes.
+    if any(
+        changes_vcs_metadata(project_root, path)
+        for path in (source_path, target_path)
+    ):
+        return JsonResponse(
+            {"success": False, "error": "Invalid path"}, status=400
+        )
 
     if not (
         validate_path_in_project(project_root, source_full)

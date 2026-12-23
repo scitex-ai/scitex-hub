@@ -40,6 +40,7 @@ from apps.infra.project_app.services import grades
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
+    changes_vcs_metadata,
     resolve_repository_path,
 )
 from apps.infra.project_app.services.placing_files import copy_new, move_new
@@ -235,6 +236,27 @@ def _item(call) -> Path:
     return target
 
 
+def resolve_change(call, value: str, *, param: str | None = None) -> Path:
+    """:func:`resolve` for a change: no spelling of ``.git`` on any system."""
+    target = resolve(call, value, param=param)
+    if not changes_vcs_metadata(_root(call), value):
+        return target
+    if param is None:
+        raise not_found()
+    raise ApiProblem(
+        400,
+        "hub.invalid_path",
+        f"{param} must not be version control metadata",
+        errors=[{"field": param, "code": "invalid", "message": str(value)}],
+    )
+
+
+def _source(call) -> Path:
+    """The item that is moved or copied."""
+    resolve_change(call, (call.id or "").replace("~", "/"))
+    return _item(call)
+
+
 def _absent(target: Path, field: str) -> None:
     if os.path.lexists(target):
         raise ApiProblem(
@@ -340,7 +362,7 @@ def get_file(call) -> dict:
 
 
 def create_file(call) -> dict:
-    target = resolve(call, call.params["path"], param="path")
+    target = resolve_change(call, call.params["path"], param="path")
     _absent(target, "path")
     kind = call.params.get("kind") or "file"
     content = (call.params.get("content") or "").encode("utf-8")
@@ -397,7 +419,7 @@ def delete_file(call) -> None:
 
 
 def _to(call, source: Path) -> Path:
-    target = resolve(call, call.params["to_path"], param="to_path")
+    target = resolve_change(call, call.params["to_path"], param="to_path")
     _absent(target, "to_path")
     if target.is_relative_to(source):
         raise ApiProblem(
@@ -411,7 +433,7 @@ def _to(call, source: Path) -> Path:
 
 
 def move_file(call) -> dict:
-    source = _item(call)
+    source = _source(call)
     target = _to(call, source)
     try:
         move_new(source, target)
@@ -422,7 +444,7 @@ def move_file(call) -> dict:
 
 
 def copy_file(call) -> dict:
-    source = _item(call)
+    source = _source(call)
     _transfer.storage_gate(user_of(call), [_tree_size(source)])
     target = _to(call, source)
     try:

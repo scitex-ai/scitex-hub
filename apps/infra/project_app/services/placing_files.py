@@ -7,7 +7,8 @@ name that is taken is the caller's choice (:data:`ON_CONFLICT`):
 * ``replace``: the new file takes the name.
 * ``keep_both``: the new file becomes ``S01 (2).pdf``, then ``(3)``.
 
-The name of a folder (or of a link to one) is always refused. Two files of one
+The name of a folder (or of a link to one) is always refused, and so is a
+place inside ``.git`` and the like. Two files of one
 batch with the same name are refused too, unless ``keep_both`` is chosen.
 
 Each file is written completely in a staging folder first. Then it gets its
@@ -38,6 +39,7 @@ from django.utils.translation import gettext as _
 from apps.infra.platform_app.services.paths import resolve_within
 
 from . import keys_in_changes
+from .filesystem.permissions import names_vcs_metadata
 
 REFUSE, REPLACE, KEEP_BOTH = ON_CONFLICT = ("refuse", "replace", "keep_both")
 
@@ -90,6 +92,28 @@ class InvalidPlace(ValueError):
         return _bad_request("Invalid path")
 
 
+class NotAllowed(Exception):
+    """The disk does not let the Hub write at this place. Nothing was saved."""
+
+    def __init__(self, names: Iterable[str]):
+        self.names = list(names)
+        super().__init__(", ".join(self.names))
+
+    def words(self) -> str:
+        """The message, written for the user."""
+        return _(
+            "Nothing was saved. SciTeX Hub has no permission to write here: "
+            "%(names)s. Change the permissions of the file and its folder, or "
+            "choose another name."
+        ) % {"names": _named(self.names)}
+
+    def as_json(self) -> JsonResponse:
+        return JsonResponse(
+            {"success": False, "code": "not_allowed", "error": self.words()},
+            status=403,
+        )
+
+
 class UnknownChoice(ValueError):
     """``on_conflict`` is none of :data:`ON_CONFLICT`."""
 
@@ -99,7 +123,13 @@ class UnknownChoice(ValueError):
 
 #: Everything that stops :func:`place` before a file is saved, each with
 #: ``as_json()`` for a JSON view.
-REFUSALS = (NamesTaken, InvalidPlace, UnknownChoice, keys_in_changes.KeysInChange)
+REFUSALS = (
+    NamesTaken,
+    InvalidPlace,
+    NotAllowed,
+    UnknownChoice,
+    keys_in_changes.KeysInChange,
+)
 
 
 def _bad_request(message: str) -> JsonResponse:
@@ -164,7 +194,9 @@ def _place(root: Path, asked: str) -> _Place:
         raise InvalidPlace(asked)
     # "/.": the last folder keeps a space at the end of its name.
     folder = resolve_within(root, f"{parent}/.") if parent else root
-    if folder is None:
+    if folder is None or names_vcs_metadata(asked):
+        raise InvalidPlace(asked)
+    if names_vcs_metadata(folder.relative_to(root)):
         raise InvalidPlace(asked)
     # The nearest part that exists has to be a folder.
     there = folder
@@ -315,22 +347,27 @@ class _Batch:
             there = os.stat(name, dir_fd=folder, follow_symlinks=False)
             if stat.S_ISDIR(there.st_mode):
                 raise NamesTaken([asked], [asked])
-            os.link(
-                name,
-                old,
-                src_dir_fd=folder,
-                dst_dir_fd=self.stage_fd,
-                follow_symlinks=False,
-            )
+            self._keep(folder, name, old)
         except FileNotFoundError:
             return False
-        if stat.S_ISREG(there.st_mode):
-            os.chmod(staged, there.st_mode & 0o777, dir_fd=self.stage_fd)
-        os.replace(staged, name, src_dir_fd=self.stage_fd, dst_dir_fd=folder)
         self.undo.append(
             lambda: os.replace(old, name, src_dir_fd=self.stage_fd, dst_dir_fd=folder)
         )
+        if stat.S_ISREG(there.st_mode):
+            os.chmod(staged, there.st_mode & 0o777, dir_fd=self.stage_fd)
+        os.replace(staged, name, src_dir_fd=self.stage_fd, dst_dir_fd=folder)
         return True
+
+    def _keep(self, folder: int, name: str, old: str) -> None:
+        """Keep the file that is replaced, in the staging folder, until all is saved."""
+        ways = {"src_dir_fd": folder, "dst_dir_fd": self.stage_fd}
+        try:
+            os.link(name, old, follow_symlinks=False, **ways)
+        except PermissionError:
+            # The kernel lets nobody link another uid's file that he cannot
+            # write (fs.protected_hardlinks), such as one from the owner's
+            # terminal. Moving it needs rights on the folder only.
+            os.rename(name, old, **ways)
 
     def take_back(self) -> None:
         """Undo what was named, newest first, and the folders made for it."""
@@ -366,12 +403,18 @@ def place(
     files = list(files)
     places = [_place(root, path) for path, _chunks in files]
     _refuse_taken(places, on_conflict)
-    batch = _Batch(root)
+    try:
+        batch = _Batch(root)
+    except PermissionError:
+        raise NotAllowed([where.asked for where in places]) from None
     placed = []
     try:
         sizes = [batch.write(i, chunks) for i, (_path, chunks) in enumerate(files)]
         for number, (where, size) in enumerate(zip(places, sizes)):
-            name, replaced = batch.publish(number, where, on_conflict)
+            try:
+                name, replaced = batch.publish(number, where, on_conflict)
+            except PermissionError:
+                raise NotAllowed([where.asked]) from None
             placed.append(Placed(where.asked, where.path(name), size, replaced))
     except NamesTaken:
         # Taken since the look above: look again, to name all of them.
@@ -423,6 +466,7 @@ __all__ = [
     "REPLACE",
     "InvalidPlace",
     "NamesTaken",
+    "NotAllowed",
     "Placed",
     "UnknownChoice",
     "check_names",

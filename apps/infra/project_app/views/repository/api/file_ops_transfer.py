@@ -21,7 +21,7 @@ from .file_ops_utils import (
     ERR_NOT_FOUND,
     get_project_context,
     git_auto_commit,
-    validate_path,
+    validate_change_path,
 )
 from apps.infra.spend_app.decorators import storage_write
 from apps.infra.spend_app.services import gate
@@ -50,8 +50,8 @@ def api_file_move(request, username, slug):
                 status=400,
             )
 
-        source_full = validate_path(project_path, source_path)
-        dest_full = validate_path(project_path, dest_path)
+        source_full = validate_change_path(project_path, source_path)
+        dest_full = validate_change_path(project_path, dest_path)
 
         if not source_full or not dest_full:
             return ERR_INVALID_PATH

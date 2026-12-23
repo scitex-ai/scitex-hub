@@ -84,7 +84,16 @@ def api_extract_bundle(request, username, slug):
     # Security check: component-wise containment for BOTH paths, not a string
     # prefix match. The sink below includes shutil.rmtree(output_full), so a
     # prefix escape is a cross-tenant DESTRUCTIVE primitive.
-    from ....services.filesystem.permissions import validate_path_in_project
+    from ....services.filesystem.permissions import (
+        changes_vcs_metadata,
+        names_vcs_metadata,
+        validate_path_in_project,
+    )
+
+    if changes_vcs_metadata(project_root, output_path):
+        return JsonResponse(
+            {"success": False, "error": "Invalid path"}, status=400
+        )
 
     if not (
         validate_path_in_project(project_root, bundle_full)
@@ -124,17 +133,20 @@ def api_extract_bundle(request, username, slug):
 
     # Extract the bundle
     try:
-        output_full.mkdir(parents=True, exist_ok=True)
-
         with zipfile.ZipFile(bundle_full, "r") as zip_ref:
             # Security: check for path traversal in zip
             for name in zip_ref.namelist():
-                if name.startswith("/") or ".." in name:
+                if (
+                    name.startswith("/")
+                    or ".." in name
+                    or names_vcs_metadata(name)
+                ):
                     return JsonResponse(
                         {"success": False, "error": "Invalid paths in bundle archive"},
                         status=400,
                     )
 
+            output_full.mkdir(parents=True, exist_ok=True)
             zip_ref.extractall(output_full)
 
         logger.info(

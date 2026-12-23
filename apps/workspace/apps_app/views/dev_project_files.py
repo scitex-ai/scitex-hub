@@ -19,7 +19,10 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.platform_app.services.paths import is_within, resolve_within
 from apps.infra.project_app.services import keys_in_changes
-from apps.infra.project_app.services.filesystem.permissions import get_user_data_root
+from apps.infra.project_app.services.filesystem.permissions import (
+    changes_vcs_metadata,
+    get_user_data_root,
+)
 from apps.security import safe_log_field
 
 logger = logging.getLogger(__name__)
@@ -135,7 +138,7 @@ def api_dev_file_write(request, owner, repo, project_slug):
         )
 
     safe_path = _resolve_safe_path(project_dir, rel_path)
-    if not safe_path:
+    if not safe_path or changes_vcs_metadata(project_dir, rel_path):
         return JsonResponse({"success": False, "error": "Invalid path"}, status=400)
 
     if len(content.encode("utf-8")) > _MAX_FILE_SIZE:

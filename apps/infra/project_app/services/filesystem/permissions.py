@@ -17,6 +17,47 @@ from ...models import Project
 
 VCS_METADATA_COMPONENTS = frozenset({".git", ".hg", ".svn", ".bzr", "_darcs", "cvs"})
 
+#: Characters a Mac's HFS+ leaves out when it compares names (as git's own check).
+_LEFT_OUT = dict.fromkeys(
+    [*range(0x200C, 0x2010), *range(0x202A, 0x202F), *range(0x206A, 0x2070), 0xFEFF]
+)
+
+
+def is_vcs_metadata_name(name: str) -> bool:
+    """Whether *name* is VCS metadata on some disk a clone may land on.
+
+    Windows drops dots and spaces at the end and what follows a colon, and it
+    also knows ``.git`` as ``git~1``. A Mac ignores case and some characters.
+    """
+    name = name.translate(_LEFT_OUT).casefold().partition(":")[0].rstrip(". ")
+    if name in VCS_METADATA_COMPONENTS:
+        return True
+    stem, _tilde, number = name.partition("~")
+    return number.isdigit() and f".{stem}" in VCS_METADATA_COMPONENTS
+
+
+def names_vcs_metadata(path) -> bool:
+    """Whether a part of *path* is VCS metadata (:func:`is_vcs_metadata_name`)."""
+    return any(
+        is_vcs_metadata_name(part) for part in str(path).replace("\\", "/").split("/")
+    )
+
+
+def changes_vcs_metadata(root, path) -> bool:
+    """Whether a change at *path* in *root* would be one inside VCS metadata.
+
+    Also through a link in the project. For writers; whether the path stays in
+    *root* is asked elsewhere, and reading has its own rule
+    (:func:`resolve_repository_path`).
+    """
+    if names_vcs_metadata(path):
+        return True
+    try:
+        real = Path(root, str(path)).resolve().relative_to(Path(root).resolve())
+    except (OSError, RuntimeError, ValueError):
+        return False
+    return names_vcs_metadata(real)
+
 
 def canonical_repository_relative_path(value: str) -> PurePosixPath | None:
     """Canonicalize an untrusted repository path and deny VCS metadata.

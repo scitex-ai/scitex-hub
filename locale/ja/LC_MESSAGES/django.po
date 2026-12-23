@@ -18028,3 +18028,8 @@ msgstr "両方残す"
 #: apps/infra/project_app/templates/project_app/repository/upload_files.html
 msgid "Replace"
 msgstr "置き換える"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "Nothing was saved. SciTeX Hub has no permission to write here: %(names)s. Change the permissions of the file and its folder, or choose another name."
+msgstr "何も保存していません。SciTeX Hub にはここへ書き込む権限がありません: %(names)s。ファイルとフォルダの権限を変えるか、別の名前を選んでください。"
