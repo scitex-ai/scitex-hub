@@ -19,6 +19,7 @@ def public_projects(db):
     Project.objects.create(
         name="writer-of-a-lab",
         slug="writer-lab-project",
+        owner=owner,
         org_owner=organization,
         visibility="public",
     )
