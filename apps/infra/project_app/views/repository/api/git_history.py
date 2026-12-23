@@ -12,16 +12,15 @@ from __future__ import annotations
 
 import logging
 
-from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
-from ....models import Project
+from ....services.failed_answer import failed_json
 from ....services.file_findings import kept_from, without
 from ....services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
-from .git_utils import get_project_path, run_git_command
-from .permissions import check_project_read_access
+from ....services.git_words import git_failed, git_words
+from .file_ops_utils import err_json, get_project_context
+from .git_utils import run_git_command
 
 logger = logging.getLogger(__name__)
 
@@ -42,22 +41,14 @@ _is_valid_git_ref = is_valid_git_ref
 def api_git_history(request, username, slug):
     """Get git history for a file or directory."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_read_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
+        project, project_path, error = get_project_context(
+            request, username, slug, change=False
+        )
+        if error:
+            return error
 
         path = request.GET.get("path", "")
         limit = min(int(request.GET.get("limit", 20)), 100)
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
-            )
 
         # Build git log command
         # Format: hash|author|date|subject
@@ -72,7 +63,7 @@ def api_git_history(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": f"Failed to get history: {stderr.strip()}",
+                    "error": git_failed(stderr, project, what="log"),
                 },
                 status=500,
             )
@@ -103,25 +94,21 @@ def api_git_history(request, username, slug):
         )
 
     except ValueError:
-        return JsonResponse(
-            {"success": False, "error": "Invalid limit parameter"}, status=400
-        )
-    except Exception as e:
-        logger.error(f"Error getting history: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return err_json()
+    except Exception:
+        logger.exception("Error getting history")
+        return failed_json()
 
 
 @require_http_methods(["GET"])
 def api_git_diff(request, username, slug):
     """Get diff for a file or between commits."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_read_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
+        project, project_path, error = get_project_context(
+            request, username, slug, change=False
+        )
+        if error:
+            return error
 
         path = request.GET.get("path", "")
         commit1 = request.GET.get("from", "")  # e.g., "HEAD~1" or specific hash
@@ -134,15 +121,12 @@ def api_git_diff(request, username, slug):
         for ref in (commit1, commit2):
             if ref and not _is_valid_git_ref(ref):
                 return JsonResponse(
-                    {"success": False, "error": "Invalid commit reference"},
+                    {
+                        "success": False,
+                        "error": git_words("bad revision"),
+                    },
                     status=400,
                 )
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
-            )
 
         # Build diff command. User-supplied revs are placed AFTER
         # ``--end-of-options`` so git can never parse a ``-``-leading value as
@@ -168,7 +152,7 @@ def api_git_diff(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": f"Failed to get diff: {stderr.strip()}",
+                    "error": git_failed(stderr, project, what="diff"),
                 },
                 status=500,
             )
@@ -189,9 +173,9 @@ def api_git_diff(request, username, slug):
             }
         )
 
-    except Exception as e:
-        logger.error(f"Error getting diff: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Error getting diff")
+        return failed_json()
 
 
 # EOF

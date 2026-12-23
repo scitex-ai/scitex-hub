@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 # SECURITY: the origin-credential scrub lives in ONE module (gitea_app owns
 # Gitea credential concerns). Re-exported here so existing import paths --
@@ -98,15 +99,18 @@ def git_commit_and_push(
         push: Whether to push to remote (default: True)
 
     Returns:
-        Tuple of (success: bool, output: str)
+        Tuple of (success: bool, output: str). When it failed, the output is a
+        sentence for the person; what git wrote is in the log.
     """
+    from .git_words import GIT_IN_ENGLISH, git_failed
     from .keys_in_changes import KeysInChange, check_commit, checked_options
 
+    english = {**os.environ, **GIT_IN_ENGLISH}
     try:
         project_dir = Path(project_dir)
 
         if not (project_dir / ".git").exists():
-            return False, f"Not a git repository: {project_dir}"
+            return False, git_failed("not a git repository", what="commit")
 
         # Add files
         if files:
@@ -114,22 +118,24 @@ def git_commit_and_push(
                 result = subprocess.run(
                     ["git", "add", file],
                     cwd=project_dir,
+                    env=english,
                     capture_output=True,
                     text=True,
                 )
                 if result.returncode != 0:
-                    return False, f"git add failed: {result.stderr}"
+                    return False, git_failed(result.stderr, what="add")
         else:
             # Add all changes
             result = subprocess.run(
                 ["git", "add", "."],
                 cwd=project_dir,
+                env=english,
                 capture_output=True,
                 text=True,
                 timeout=60,
             )
             if result.returncode != 0:
-                return False, f"git add failed: {result.stderr}"
+                return False, git_failed(result.stderr, what="add")
 
         # Check if there are changes to commit
         status = subprocess.run(
@@ -149,13 +155,15 @@ def git_commit_and_push(
         result = subprocess.run(
             ["git", "commit", "-m", message],
             cwd=project_dir,
+            env=english,
             capture_output=True,
             text=True,
             timeout=60,
         )
 
         if result.returncode != 0:
-            return False, f"git commit failed: {result.stderr}"
+            words = f"{result.stderr}\n{result.stdout}"
+            return False, git_failed(words, what="commit")
 
         commit_output = result.stdout
 
@@ -171,15 +179,14 @@ def git_commit_and_push(
                 capture_output=True,
                 text=True,
                 timeout=30,
-                env=build_gitea_auth_env(),
+                env={**build_gitea_auth_env(), **GIT_IN_ENGLISH},
             )
 
             if result.returncode != 0:
                 # If push fails, commit is still local
-                return (
-                    False,
-                    f"git push failed: {result.stderr}\nCommit succeeded locally: {commit_output}",
-                )
+                words = git_failed(result.stderr, what="push")
+                saved = _("Your commit is saved in the project.")
+                return False, f"{words} {saved}"
 
             return True, f"✓ Committed and pushed to {branch}\n{commit_output}"
 
@@ -188,10 +195,11 @@ def git_commit_and_push(
     except KeysInChange as stopped:
         return False, stopped.words()
     except subprocess.TimeoutExpired as exc:
-        return False, f"git timed out after {exc.timeout:g} s: {' '.join(exc.cmd)}"
+        words = f"Command timed out after {exc.timeout:g} s"
+        return False, git_failed(words, what=str(exc.cmd[1]))
     except Exception as e:
         logger.exception(f"Git operation failed for {project_dir}")
-        return False, str(e)
+        return False, git_failed(str(e), what="commit")
 
 
 def git_pull(project_dir: Path, branch: str = "develop") -> Tuple[bool, str]:
