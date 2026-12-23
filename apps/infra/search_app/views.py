@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from apps.infra.auth_app.internal_accounts import exclude_internal
 from apps.infra.project_app.models import Project
 from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
 
@@ -85,39 +86,42 @@ def unified_search(request):
     return render(request, template, context)
 
 
+def listed_users():
+    """Users a search may name: active people whose own profile is public."""
+    return exclude_internal(User.objects.filter(is_active=True)).filter(
+        profile__is_public=True, profile__profile_visibility="public"
+    )
+
+
 def search_users(query, current_user=None, limit=20):
-    """
-    Search for users by username, name, institution, or research interests.
-    Uses PostgreSQL full-text search for better relevance.
-    """
-    # Basic Q-based substring search. NOTE: the docstring above claims
-    # PostgreSQL full-text search; this is icontains, not that.
+    """Users whose username, name, institution, interests or bio contain ``query``."""
+    # ``profile`` (accounts_app.UserProfile) is what the profile page edits;
+    # ``auth_profile`` has neither an avatar nor research interests.
     users = (
-        User.objects.filter(
+        listed_users()
+        .filter(
             Q(username__icontains=query)
             | Q(first_name__icontains=query)
             | Q(last_name__icontains=query)
-            | Q(auth_profile__institution__icontains=query)
-            | Q(auth_profile__research_interests__icontains=query)
-            | Q(auth_profile__bio__icontains=query)
+            | Q(profile__institution__icontains=query)
+            | Q(profile__research_interests__icontains=query)
+            | Q(profile__bio__icontains=query)
         )
-        .select_related("auth_profile")
-        .distinct()[:limit]
+        .select_related("profile")
+        .order_by("username")[:limit]
     )
 
     # Format results
     results = []
     for user in users:
-        profile = getattr(user, "auth_profile", None)
+        profile = user.profile
         results.append(
             {
                 "username": user.username,
                 "full_name": user.get_full_name() or user.username,
-                "avatar_url": (
-                    profile.avatar.url if profile and profile.avatar else None
-                ),
-                "institution": profile.institution if profile else "",
-                "bio": profile.bio[:100] if profile and profile.bio else "",
+                "avatar_url": profile.avatar.url if profile.avatar else None,
+                "institution": profile.institution,
+                "bio": profile.bio[:100],
                 "url": f"/{user.username}/",
             }
         )
@@ -127,13 +131,11 @@ def search_users(query, current_user=None, limit=20):
 
 def search_repositories(query, current_user=None, limit=20):
     """
-    Search for repositories by name, description, or hypotheses.
+    Search for repositories by name or description.
     Respects privacy: only shows public repos or repos user has access to.
     """
     # Base queryset with optimizations
-    repos = Project.objects.select_related("owner").prefetch_related(
-        "memberships", "stars"
-    )
+    repos = Project.objects.select_related("owner", "org_owner")
 
     # Apply visibility filter
     if current_user and current_user.is_authenticated:
@@ -148,11 +150,9 @@ def search_repositories(query, current_user=None, limit=20):
         repos = repos.filter(visibility="public")
 
     # Apply search filter
-    repos = repos.filter(
-        Q(name__icontains=query)
-        | Q(description__icontains=query)
-        | Q(hypotheses__icontains=query)
-    )[:limit]
+    repos = repos.filter(Q(name__icontains=query) | Q(description__icontains=query))[
+        :limit
+    ]
 
     # Format results
     results = []
@@ -166,7 +166,7 @@ def search_repositories(query, current_user=None, limit=20):
             {
                 "name": repo.name,
                 "slug": repo.slug,
-                "owner_username": repo.owner.username,
+                "owner_username": repo.effective_owner_slug,
                 "description": repo.description[:150] if repo.description else "",
                 "visibility": repo.visibility,
                 "star_count": star_count,
@@ -191,11 +191,11 @@ def autocomplete(request):
     suggestions = []
 
     # Search users (top 5)
-    users = User.objects.filter(
+    users = listed_users().filter(
         Q(username__istartswith=query)
         | Q(first_name__istartswith=query)
         | Q(last_name__istartswith=query)
-    ).select_related("auth_profile")[:5]
+    )[:5]
 
     for user in users:
         suggestions.append(
@@ -209,7 +209,7 @@ def autocomplete(request):
         )
 
     # Search repositories (top 5)
-    repos = Project.objects.select_related("owner").filter(
+    repos = Project.objects.select_related("owner", "org_owner").filter(
         Q(name__icontains=query) | Q(description__icontains=query)
     )
 
@@ -232,7 +232,7 @@ def autocomplete(request):
                 "type": "repository",
                 "icon": visibility_icon,
                 "title": repo.name,
-                "subtitle": f"{repo.owner.username}/{repo.slug}",
+                "subtitle": f"{repo.effective_owner_slug}/{repo.slug}",
                 "url": repo.get_absolute_url(),
             }
         )
