@@ -88,6 +88,24 @@ def test_the_dialog_names_both_lists(client, root):
     )
 
 
+def test_what_stays_in_a_published_thing_is_not_listed_and_stays_when_picked(
+    client, root
+):
+    # Arrange
+    record = ".scitex/maker/published/1/part/source.json"
+    write(root, record, "{}")
+    # Act
+    plan = post(client, START, dry_run=True).json()["data"]
+    start(client, paths=[".scitex/maker/published"])
+    # Assert
+    left = [name for name in files(root) if "/published/" in name]
+    assert (record in plan["confirm_text"], plan["stays_count"], left) == (
+        False,
+        1,
+        [record],
+    )
+
+
 def test_looking_changes_nothing(client, root):
     # Arrange
     before = files(root), git(root, "status", "--porcelain")

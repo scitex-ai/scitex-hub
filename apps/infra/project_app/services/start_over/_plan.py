@@ -71,15 +71,22 @@ class Plan:
     conversations: int = 0
     busy: bool = False
 
+    @property
+    def stays_to_name(self) -> list[Thing]:
+        """What stays, without the insides of published things: those are named."""
+        published = {thing.path for thing in self.published}
+        return [t for t in self.stays if published.isdisjoint(and_above(t.path))]
+
     def as_dict(self) -> dict:
+        stays = self.stays_to_name
         return {
             "goes": _groups(self.goes),
             "published": _groups(self.published),
             "stays": [
                 {"path": t.path, "label": t.label and _(t.label), "reason": t.reason}
-                for t in self.stays[:MAX_LISTED]
+                for t in stays[:MAX_LISTED]
             ],
-            "stays_count": len(self.stays),
+            "stays_count": len(stays),
             "others": self.others[:MAX_LISTED],
             "others_count": len(self.others),
             "archived_conversations_count": self.conversations,
@@ -171,7 +178,7 @@ def describe(plan: Plan) -> str:
         "- " + _("%(things)s (published)") % {"things": _with_count(group)}
         for group in _groups(plan.published)
     ]
-    lines += [f"- {thing.path}: {thing.reason}" for thing in plan.stays[:10]]
+    lines += [f"- {thing.path}: {thing.reason}" for thing in plan.stays_to_name[:10]]
     lines.append("- " + _("Everything else in the project, such as your sources"))
     lines += [
         "",
