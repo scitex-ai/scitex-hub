@@ -160,11 +160,14 @@ def note_password_given(request, user) -> None:
     allauth asks for the password before a sensitive change unless it was given
     a moment ago (``ACCOUNT_REAUTHENTICATION_TIMEOUT``). Its own sign-in keeps
     this note; the Hub's did not, so the authenticator page asked for the
-    password again right after it. The note is no second factor.
+    password again right after it. An account with a second factor gets no note:
+    its password alone is not enough for such a change.
     """
+    if has_mfa(user):
+        return
     from allauth.account.internal.flows.login import record_authentication
 
-    record_authentication(request, user, method="password")
+    record_authentication(request, user, method="password", reauthenticated=True)
 
 
 def begin_login(request, user, *, redirect_url: str):

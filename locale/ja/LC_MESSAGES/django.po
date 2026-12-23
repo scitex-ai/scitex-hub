@@ -14259,8 +14259,26 @@ msgstr "<strong data-guest-fact=\"inviter\">%(who)s</strong> さんが、この�
 msgid "Open the authenticator app and add SciTeX"
 msgstr "認証アプリを開いて、SciTeX を追加する"
 
-msgid "Your authenticator app opens with everything filled in. Save it there, then come back to this page."
-msgstr "お使いの認証アプリが、入力済みの状態で開きます。保存したら、この画面に戻ってください。"
+msgid "If the iPhone's Passwords app opens:"
+msgstr "iPhone の「パスワード」アプリが開いたら："
+
+msgid "Press “+” at the top right."
+msgstr "右上の「＋」を押します。"
+
+msgid "Type SciTeX as the title and press the check mark."
+msgstr "タイトルに SciTeX と入力し、右上のチェックマークを押します。"
+
+msgid "Press “Save Anyway”. User name and password stay empty."
+msgstr "「このまま保存」を押します。ユーザ名とパスワードは空のままで大丈夫です。"
+
+msgid "Remember the 6 digits beside “Code” and come back to this page."
+msgstr "「コード」の横の 6 桁を覚えて、この画面に戻ります。"
+
+msgid "In another app, save the entry it shows and come back with its 6 digits."
+msgstr "ほかのアプリでは、表示された内容を保存し、6 桁を覚えて戻ってください。"
+
+msgid "The code changes every 30 seconds. If SciTeX is already in your app, do not add it again: enter the 6 digits it shows now."
+msgstr "コードは 30 秒ごとに変わります。アプリに SciTeX を追加済みなら、追加し直さず、今出ている 6 桁を入力してください。"
 
 msgid "If no app opens, use the setup key"
 msgstr "アプリが開かないときは、登録キーを使う"
