@@ -6,7 +6,7 @@
  *
  * Structure (FULLSTACK.md compliant):
  * 1. Shared (variables, common, components)
- * 2. Feature modules (repository, pull_requests, issues, security, workflows, projects, users, actions)
+ * 2. Feature modules (repository, pull_requests, issues, workflows, projects, users, actions)
  */
 
 /* SHARED - Variables and Common Styles */
@@ -38,9 +38,6 @@
 /* ISSUES FEATURE */
 @import url("issues/list.css");
 @import url("issues/detail.css");
-
-/* SECURITY FEATURE */
-@import url("security/overview.css");
 
 /* WORKFLOWS FEATURE */
 @import url("workflows/detail.css");

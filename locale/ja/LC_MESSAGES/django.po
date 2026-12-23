@@ -17789,32 +17789,6 @@ msgstr "論文の査読の受け付けを始めました。"
 msgid "Review is closed. Tickets are kept."
 msgstr "査読の受け付けを終了しました。チケットは残ります。"
 
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Automatic fix PR creation is not yet implemented"
-msgstr "修正のプルリクエストを自動で作る機能は、まだありません。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Alert reopened successfully"
-msgstr "アラートを再び開きました。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Alert dismissed successfully"
-msgstr "アラートを非表示にしました。"
-
-#: apps/infra/project_app/views/security/policy.py
-msgid "Failed to save SECURITY.md file"
-msgstr "SECURITY.md を保存できませんでした。"
-
-#: apps/infra/project_app/views/security/policy.py
-msgid "Security policy updated successfully"
-msgstr "セキュリティポリシーを更新しました。"
-
-#: apps/infra/project_app/views/security/scan.py
-#, python-format
-msgid "Security scan completed. Found %(count)d critical/high severity issue."
-msgid_plural "Security scan completed. Found %(count)d critical/high severity issues."
-msgstr[0] "セキュリティ検査が終わりました。緊急または重要な問題は %(count)d 件です。"
-
 #: apps/infra/project_app/views/settings_views.py
 msgid "Repository visibility updated to private"
 msgstr "リポジトリを非公開にしました。"
