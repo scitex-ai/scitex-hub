@@ -98,6 +98,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Beside a project's own pages (files, issues, reviews), the assistant works in that project
+  and no longer in the one used last.
 - Lists and checks all count a time-limited membership of a project until it expires, and no
   longer (one shared rule, `member_of_q`).
 - Adding an authenticator app on an iPhone can be finished: the page says what to press in the
