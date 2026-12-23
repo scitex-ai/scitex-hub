@@ -1,5 +1,3 @@
-import threading
-
 from django.apps import AppConfig
 
 
@@ -9,13 +7,13 @@ class LlmAppConfig(AppConfig):
     verbose_name = "LLM Integration"
 
     def ready(self):
-        """Pre-warm the provider/model cache in a background thread at startup."""
-        thread = threading.Thread(
-            target=self._prewarm_providers,
-            daemon=True,
-            name="llm-prewarm",
-        )
-        thread.start()
+        """Load every app's assistant skills and register their check.
+
+        No thread that imports starts here. The model list used to be warmed up
+        in one: it imported litellm while the other apps' ready() imported too,
+        and on Python 3.11 the two could block each other for ever, so the
+        process never finished starting. config/asgi.py warms the list up.
+        """
         self._discover_skills()
         # Import for its @register side effect: the skill-route check must be
         # registered AFTER discovery, so it sees every skill that was loaded.
@@ -46,12 +44,3 @@ class LlmAppConfig(AppConfig):
                 raise
             except Exception as e:
                 logger.warning(f"Error loading skill from {module_name}: {e}")
-
-    @staticmethod
-    def _prewarm_providers():
-        try:
-            from apps.infra.llm_app.utils import get_all_providers_cached
-
-            get_all_providers_cached()
-        except Exception:
-            pass  # Non-critical: page will still work, just slow on first hit

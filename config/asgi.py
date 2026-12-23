@@ -130,7 +130,23 @@ async def _mcp_api_key_valid(scope) -> bool:
     return (await authorize_host_mcp(scope)).allowed
 
 
+def _warm_up_model_list():
+    """Fill the cache of LLM providers, so the first settings page is fast.
+
+    On this thread, after the imports above: an import of litellm beside other
+    imports can block both for ever (LlmAppConfig.ready). It takes seconds only
+    until the shared cache has the list for the installed litellm version.
+    """
+    from apps.infra.llm_app.utils import get_all_providers_cached
+
+    try:
+        get_all_providers_cached()
+    except Exception:  # noqa: BLE001 - the page fills the cache itself, slowly
+        logger.warning("The list of LLM models was not warmed up", exc_info=True)
+
+
 _django_http_app = get_asgi_application()
+_warm_up_model_list()
 
 
 async def _http_router(scope, receive, send):
