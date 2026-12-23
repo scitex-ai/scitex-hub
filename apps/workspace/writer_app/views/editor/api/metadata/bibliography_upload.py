@@ -10,6 +10,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.text_decoding import decode_text
+from apps.infra.project_app.services import placing_files
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_writer_workspace_path,
 )
@@ -30,7 +31,8 @@ def upload_bibliography(request, project_id):
     Merges uploaded .bib entries into the project's shared bibliography.
     Uses scitex.scholar.storage.BibTeXHandler for parsing and merging.
 
-    Accepts multipart/form-data with files array (.bib files).
+    Accepts multipart/form-data with files array (.bib files), and
+    ``on_conflict`` (``project_app.services.placing_files``).
 
     Returns:
         JSON with success status, entries added count, and total count
@@ -84,19 +86,17 @@ def upload_bibliography(request, project_id):
 
         # Target: shared bib_files directory
         bib_dir = get_writer_workspace_path(project_path) / "00_shared" / "bib_files"
-        bib_dir.mkdir(parents=True, exist_ok=True)
 
-        # Save uploaded .bib files
-        uploaded_files = []
-        for uploaded_file in files:
-            file_path = bib_dir / uploaded_file.name
-            with open(file_path, "wb+") as destination:
-                for chunk in uploaded_file.chunks():
-                    destination.write(chunk)
-            uploaded_files.append(uploaded_file.name)
-            logger.info(
-                f"[Bibliography Upload] Saved: {uploaded_file.name} ({uploaded_file.size} bytes)"
-            )
+        # Save uploaded .bib files: all of them, or none
+        placed = placing_files.place(
+            project_path,
+            [
+                (str((bib_dir / f.name).relative_to(project_path)), f.chunks())
+                for f in files
+            ],
+            placing_files.on_conflict_of(request.POST.get("on_conflict")),
+        )
+        uploaded_files = [one.name for one in placed]
 
         # Merge all .bib files into bibliography.bib
         entries_added = _merge_bibliography(bib_dir)
@@ -119,6 +119,8 @@ def upload_bibliography(request, project_id):
         return JsonResponse(
             {"success": False, "error": "Project not found"}, status=404
         )
+    except placing_files.REFUSALS as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"[Bibliography Upload] Error: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)

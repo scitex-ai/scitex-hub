@@ -83,7 +83,7 @@ def api_create_file(request):
         file_full_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Create file
-        with open(file_full_path, "w", encoding="utf-8") as f:
+        with open(file_full_path, "x", encoding="utf-8") as f:
             f.write(content)
 
         # Auto-commit disabled - users should commit manually when ready
@@ -100,6 +100,8 @@ def api_create_file(request):
 
     except keys_in_changes.KeysInChange as stopped:
         return stopped.as_json()
+    except FileExistsError:
+        return JsonResponse({"error": "File already exists"}, status=400)
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
         return JsonResponse({"error": str(e)}, status=500)

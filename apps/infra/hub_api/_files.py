@@ -42,6 +42,7 @@ from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
     resolve_repository_path,
 )
+from apps.infra.project_app.services.placing_files import copy_new, move_new
 from apps.infra.project_app.services.project_scope import find_accessible_project
 
 from . import _transfer
@@ -353,8 +354,12 @@ def create_file(call) -> dict:
         _transfer.storage_gate(user_of(call), [len(content)])
         _transfer.keys_gate(target, content)
         target.parent.mkdir(parents=True, exist_ok=True)
-        with open(target, "xb") as out:
-            out.write(content)
+        try:
+            with open(target, "xb") as out:
+                out.write(content)
+        except FileExistsError:
+            _absent(target, "path")
+            raise
     data = serialize(call, target)
     return {**data, "created_at": data["updated_at"]}
 
@@ -408,7 +413,11 @@ def _to(call, source: Path) -> Path:
 def move_file(call) -> dict:
     source = _item(call)
     target = _to(call, source)
-    shutil.move(str(source), str(target))
+    try:
+        move_new(source, target)
+    except FileExistsError:
+        _absent(target, "to_path")
+        raise
     return serialize(call, target)
 
 
@@ -416,10 +425,14 @@ def copy_file(call) -> dict:
     source = _item(call)
     _transfer.storage_gate(user_of(call), [_tree_size(source)])
     target = _to(call, source)
-    if source.is_dir():
-        shutil.copytree(source, target, symlinks=True)
-    else:
-        shutil.copy2(source, target)
+    try:
+        if source.is_dir():
+            shutil.copytree(source, target, symlinks=True)
+        else:
+            copy_new(source, target)
+    except FileExistsError:
+        _absent(target, "to_path")
+        raise
     return serialize(call, target)
 
 

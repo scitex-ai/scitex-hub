@@ -20,6 +20,7 @@ from apps.infra.project_app.services.keys_in_changes import (
     check_move,
     check_save,
 )
+from apps.infra.project_app.services.placing_files import move_new
 
 DOWNLOADS = "Downloads"
 RECORDINGS = "Recordings"
@@ -196,7 +197,7 @@ def rename(root: Path, rel: str, new_name: str) -> Path:
         raise FileExistsError(new_name)
     if not is_within(root, source):
         raise WorkspacePathError("path leaves the workspace")
-    source.rename(target)
+    move_new(source, target)
     return target
 
 
@@ -214,7 +215,7 @@ def move(root: Path, rel: str, dest_folder_rel: str) -> Path:
     if not is_within(root, source) or not is_within(root, target):
         raise WorkspacePathError("path leaves the workspace")
     check_move(source, target)
-    shutil.move(str(source), str(target))
+    move_new(source, target)
     return target
 
 
