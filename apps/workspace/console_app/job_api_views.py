@@ -13,11 +13,13 @@ through SLURM and Apptainer containers.
 import json
 import logging
 import re
+import subprocess
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.spend_app.services import gate
@@ -317,6 +319,16 @@ def api_queue_status(request):
     try:
         status = get_slurm_manager().get_queue_status()
         return JsonResponse(status)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        # No SLURM on this server, or it does not answer: not this page's fault.
+        logger.warning("The job queue cannot be asked", exc_info=True)
+        return JsonResponse(
+            {
+                "success": False,
+                "message": _("The job queue cannot be reached right now."),
+            },
+            status=503,
+        )
     except Exception as e:
         logger.error(f"Error getting queue status: {str(e)}", exc_info=True)
         return JsonResponse(

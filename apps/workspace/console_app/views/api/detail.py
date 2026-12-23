@@ -27,7 +27,6 @@ from apps.infra.project_app.services.failed_answer import (
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
-    NotebookExecutor,
     NotebookConverter,
     NotebookTemplates,
     NotebookValidator,

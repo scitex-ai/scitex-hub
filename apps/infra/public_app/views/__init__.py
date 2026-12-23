@@ -23,7 +23,6 @@ from .api import (
     api_docs_section,
     api_docs_skill,
     releases_view,
-    scitex_api_keys,
 )
 
 # Billing (Stripe scaffold)
@@ -151,7 +150,6 @@ __all__ = [
     "api_docs_catalog",
     "api_docs_section",
     "api_docs_download",
-    "scitex_api_keys",
     "releases_view",
     # SEO
     "robots_txt",

@@ -202,6 +202,19 @@ class SciTexSocialAccountAdapter(DefaultSocialAccountAdapter):
             app for app in apps if app.pk is None or app.provider not in from_settings
         ]
 
+    def get_app(self, request, provider, client_id=None):
+        """A provider this deployment has no credentials for is not found (404).
+
+        The sign-in page offers no button for it; its address still exists.
+        """
+        from allauth.socialaccount.models import SocialApp
+        from django.http import Http404
+
+        try:
+            return super().get_app(request, provider=provider, client_id=client_id)
+        except SocialApp.DoesNotExist as exc:
+            raise Http404(f"Sign-in with {provider} is not set up") from exc
+
     def populate_user(self, request, sociallogin, data):
         """
         Populate user instance with data from social provider.

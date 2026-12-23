@@ -3,22 +3,47 @@
 """
 Console App Page URLs
 
-Template-serving views for the console application:
-- Workspace
-- Editor, analysis, templates
-- Job management pages
-- Notebook management pages
-- Environment management pages
-- Workflow management pages
-- Visualization pages
+- The console itself and the default workspace page
+- Former pages with a successor, which lead there
+- Former pages without one, which say so (410)
 """
 
 from django.urls import path
+from django.views.generic import RedirectView
 
 from apps.infra.workspace_app.views import workspace_shell
 
-from .. import default_workspace_views, views
+from .. import default_workspace_views
 from ..views.retired_execution import retired_execution
+
+# Kept addresses and names without a function: (route, name).
+_RETIRED = [
+    ("features/", "features"),
+    ("execute/", "execute_code"),
+    ("analysis/", "analysis"),
+    ("analysis/run/", "run_analysis"),
+    ("templates/", "templates"),
+    ("jobs/", "jobs"),
+    ("jobs/<uuid:job_id>/", "job_detail"),
+    ("jobs/<uuid:job_id>/status/", "job_status"),
+    ("notebooks/", "notebooks"),
+    ("notebooks/<uuid:notebook_id>/", "notebook_detail"),
+    ("notebooks/create/", "create_notebook"),
+    ("notebooks/<uuid:notebook_id>/execute/", "execute_notebook"),
+    ("environments/", "environments"),
+    ("environments/create/", "create_environment"),
+    ("environments/<str:env_id>/", "environment_detail"),
+    ("environments/<str:env_id>/setup/", "setup_environment"),
+    ("environments/<str:env_id>/execute/", "execute_in_environment"),
+    ("workflows/", "workflows"),
+    ("workflows/create/", "create_workflow"),
+    ("workflows/<str:workflow_id>/", "workflow_detail"),
+    ("workflows/<str:workflow_id>/execute/", "execute_workflow"),
+    ("visualizations/", "visualizations"),
+    ("visualizations/generate/", "generate_visualization"),
+    ("visualizations/process/", "process_data_visualization"),
+    ("reports/create/", "create_research_report"),
+]
 
 urlpatterns = [
     # Default workspace for logged-in users without project
@@ -31,72 +56,15 @@ urlpatterns = [
     # (same pattern as public_projects_app). The old RedirectView to /writer/
     # sent the launcher's Console tile to the Writer app (nav-404 batch #1).
     path("", workspace_shell, {"module": "console"}, name="index"),
-    # Landing pages
-    path("features/", views.features, name="features"),
-    path("pricing/", views.pricing, name="pricing"),
-    # Core functionality
-    path("editor/", views.editor, name="editor"),
-    path("execute/", retired_execution, name="execute_code"),
-    path("analysis/", views.analysis, name="analysis"),
-    path("analysis/run/", retired_execution, name="run_analysis"),
-    path("templates/", views.templates, name="templates"),
-    # Job management
-    path("jobs/", views.jobs, name="jobs"),
-    path("jobs/<uuid:job_id>/", views.job_detail, name="job_detail"),
-    path("jobs/<uuid:job_id>/status/", views.job_status, name="job_status"),
-    # Notebook management (views)
-    path("notebooks/", views.notebooks, name="notebooks"),
     path(
-        "notebooks/<uuid:notebook_id>/", views.notebook_detail, name="notebook_detail"
-    ),
-    path("notebooks/create/", views.create_notebook, name="create_notebook"),
-    path(
-        "notebooks/<uuid:notebook_id>/execute/",
-        retired_execution,
-        name="execute_notebook",
-    ),
-    # Environment management
-    path("environments/", views.environments, name="environments"),
-    path("environments/create/", views.create_environment, name="create_environment"),
-    path(
-        "environments/<str:env_id>/",
-        views.environment_detail,
-        name="environment_detail",
+        "pricing/",
+        RedirectView.as_view(pattern_name="public_app:pricing"),
+        name="pricing",
     ),
     path(
-        "environments/<str:env_id>/setup/",
-        retired_execution,
-        name="setup_environment",
+        "editor/", RedirectView.as_view(pattern_name="console_app:index"), name="editor"
     ),
-    path(
-        "environments/<str:env_id>/execute/",
-        retired_execution,
-        name="execute_in_environment",
-    ),
-    # Workflow management
-    path("workflows/", views.workflows, name="workflows"),
-    path("workflows/create/", views.create_workflow, name="create_workflow"),
-    path("workflows/<str:workflow_id>/", views.workflow_detail, name="workflow_detail"),
-    path(
-        "workflows/<str:workflow_id>/execute/",
-        retired_execution,
-        name="execute_workflow",
-    ),
-    # Data visualization pipeline
-    path("visualizations/", views.visualizations, name="visualizations"),
-    path(
-        "visualizations/generate/",
-        views.generate_visualization,
-        name="generate_visualization",
-    ),
-    path(
-        "visualizations/process/",
-        views.process_data_visualization,
-        name="process_data_visualization",
-    ),
-    path(
-        "reports/create/", views.create_research_report, name="create_research_report"
-    ),
+    *[path(route, retired_execution, name=name) for route, name in _RETIRED],
 ]
 
 # EOF

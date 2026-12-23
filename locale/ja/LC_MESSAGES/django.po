@@ -16968,17 +16968,17 @@ msgstr "%(name)s を接続しました。"
 msgid "Unknown scope(s): %(scopes)s"
 msgstr "使えないスコープです: %(scopes)s"
 
-#: apps/infra/accounts_app/views/api_keys_views.py apps/infra/public_app/views/api.py
+#: apps/infra/accounts_app/views/api_keys_views.py
 #, python-format
 msgid "API key \"%(name)s\" created successfully!"
 msgstr "API キー「%(name)s」を作成しました。"
 
-#: apps/infra/accounts_app/views/api_keys_views.py apps/infra/public_app/views/api.py
+#: apps/infra/accounts_app/views/api_keys_views.py
 #, python-format
 msgid "API key \"%(name)s\" activated"
 msgstr "API キー「%(name)s」を有効にしました。"
 
-#: apps/infra/accounts_app/views/api_keys_views.py apps/infra/public_app/views/api.py
+#: apps/infra/accounts_app/views/api_keys_views.py
 #, python-format
 msgid "API key \"%(name)s\" deactivated"
 msgstr "API キー「%(name)s」を無効にしました。"
@@ -18007,15 +18007,6 @@ msgstr "%(username)s さんは、すでに参加しています。"
 msgid "Repository \"%(name)s\" has been deleted"
 msgstr "リポジトリ「%(name)s」を削除しました。"
 
-#: apps/infra/public_app/views/api.py
-#, python-format
-msgid "API key \"%(name)s\" deleted"
-msgstr "API キー「%(name)s」を削除しました。"
-
-#: apps/infra/public_app/views/api.py
-msgid "Please provide a name for your API key"
-msgstr "API キーの名前を入力してください。"
-
 #: apps/infra/workspace_app/admin.py
 #, python-format
 msgid "%(count)d environment stopped"
@@ -18027,23 +18018,6 @@ msgstr[0] "%(count)d 件の環境を停止しました。"
 msgid "%(count)d environment deleted"
 msgid_plural "%(count)d environments deleted"
 msgstr[0] "%(count)d 件の環境を削除しました。"
-
-#: apps/workspace/console_app/views/analysis_views.py
-#, python-format
-msgid "Analysis \"%(name)s\" started successfully!"
-msgstr "解析「%(name)s」を始めました。"
-
-#: apps/workspace/console_app/views/environment_views.py
-msgid "Environment not found."
-msgstr "環境が見つかりません。"
-
-#: apps/workspace/console_app/views/navigation_views.py
-msgid "Please select or create a project to use Code."
-msgstr "Code を使うには、プロジェクトを選ぶか、新しく作成してください。"
-
-#: apps/workspace/console_app/views/workflow_views.py
-msgid "Workflow not found."
-msgstr "ワークフローが見つかりません。"
 
 #: apps/workspace/scholar_app/views/bibtex/download.py
 msgid "Original BibTeX file not available."
@@ -18795,6 +18769,15 @@ msgstr "今回だけ許可する"
 msgid "No, do not do it"
 msgstr "許可しない"
 
+msgid "This page no longer exists"
+msgstr "このページはなくなりました"
+
+msgid "Work with files, the terminal and jobs of your project in the console."
+msgstr "プロジェクトのファイル、ターミナル、ジョブは、コンソールで扱えます。"
+
+msgid "Open the console"
+msgstr "コンソールを開く"
+
 msgctxt "issue"
 msgid "Open"
 msgstr "未解決"
@@ -18869,6 +18852,8 @@ msgstr "がマイルストーン %(milestone)s を付けました"
 msgid "took the milestone %(milestone)s off"
 msgstr "がマイルストーン %(milestone)s を外しました"
 
+msgid "The job queue cannot be reached right now."
+msgstr "ジョブの待ち行列に、いま接続できません。"
 msgid "Results per request"
 msgstr "1 回に取る件数"
 
