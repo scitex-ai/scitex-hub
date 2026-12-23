@@ -25,7 +25,7 @@ export interface TreeItem {
   is_symlink?: boolean;
   symlink_target?: string;
   mtime?: number;
-  /** Material grade (public < internal < confidential); a folder: its highest inside. */
+  /** Material grade (a level's id); a folder: its highest inside. */
   grade?: string;
   git_status?: {
     status: string; // M, A, D, ??

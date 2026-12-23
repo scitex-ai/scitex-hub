@@ -150,8 +150,9 @@ def file_copy(
 def file_grade(
     ref: str, path: str, grade: str, *, call_fn: Optional[Callable] = None
 ) -> dict:
-    """Set a file's or folder's material grade: ``public``, ``internal`` or ``confidential``.
+    """Set a file's or folder's material grade, a level of that Hub.
 
+    ``public``, ``internal`` or ``confidential`` unless the Hub has its own.
     The grade decides which AI may receive it (``.scitex/grades.yaml``; for a
     folder, everything inside it). Refused (409) while the project's grades
     file does not validate.

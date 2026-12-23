@@ -3,7 +3,7 @@
  * folder through hub.files.grade, and a read-only tree never offers it.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   callGrade,
@@ -18,8 +18,12 @@ import {
   ContextMenuHandler,
   addClasses,
 } from "@/components/workspace-files-tree/_handlers/ContextMenuHandler";
+import { THREE, forgetPageLevels, statePageLevels } from "../../grade-levels-page";
+
+beforeEach(() => statePageLevels(THREE, "internal"));
 
 afterEach(() => {
+  forgetPageLevels();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -84,6 +88,22 @@ describe("file grade menu", () => {
       gradeBadge(undefined, true),
       gradeBadge("confidential", true).includes('data-grade="confidential"'),
     ]).toEqual(["", "", true]);
+  });
+
+  it("keeps the words of a badge", () => {
+    const titles = [
+      gradeBadge("public", false),
+      gradeBadge("public", true),
+      gradeBadge("confidential", false),
+      gradeBadge("confidential", true),
+    ].map((html) => /title="([^"]*)"/.exec(html)?.[1]);
+
+    expect(titles).toEqual([
+      "Public: any AI may receive it",
+      "Public: everything inside is public",
+      "Confidential: only an AI cleared for confidential material receives it",
+      "Holds confidential material",
+    ]);
   });
 
   it("opens the right-click menu of a folder with its grade items", () => {

@@ -304,17 +304,17 @@
   color: var(--color-danger-fg, #f85149);
 }
 
-/* Material grade badge (_FileGrade.gradeBadge): internal, the default, has none. */
+/* Material grade badge (_FileGrade.gradeBadge): the level of an ungraded file has none. */
 .wft-grade {
   flex: none;
   margin-left: 4px;
   font-size: 0.75em;
   opacity: 0.8;
 }
-.wft-grade-confidential {
+.wft-grade-highest {
   color: var(--color-danger, #d1242f);
 }
-.wft-grade-public {
+.wft-grade-lowest {
   color: var(--text-secondary, #8b949e);
 }
 

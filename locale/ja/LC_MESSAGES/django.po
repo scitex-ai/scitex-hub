@@ -13817,3 +13817,28 @@ msgstr "プロジェクトの名前を確かめる"
 #: apps/infra/llm_app/assistant/step_titles.py
 msgid "Pack the project for download"
 msgstr "プロジェクトをまとめてダウンロードできるようにする"
+
+#: apps/infra/project_app/templatetags/grade_tags.py
+#, python-format
+msgid "%(title)s: any AI may receive it"
+msgstr "%(title)s：どの AI にも渡せます"
+
+#: apps/infra/project_app/templatetags/grade_tags.py
+#, python-format
+msgid "%(title)s: everything inside is %(name)s"
+msgstr "%(title)s：中の資料はすべて「%(name)s」です"
+
+#: apps/infra/project_app/templatetags/grade_tags.py
+#, python-format
+msgid "%(title)s: only an AI cleared for %(name)s material receives it"
+msgstr "%(title)s：「%(name)s」の資料を受け取れる AI だけに渡します"
+
+#: apps/infra/project_app/templatetags/grade_tags.py
+#, python-format
+msgid "Holds %(name)s material"
+msgstr "中に「%(name)s」の資料があります"
+
+#: apps/infra/project_app/templatetags/grade_tags.py
+#, python-format
+msgid "receives materials graded up to %(name)s"
+msgstr "「%(name)s」までの資料を受け取れます"

@@ -20,7 +20,8 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 | `SCITEX_HUB_ASSISTANT_DEFAULT_LABEL` | Its name in the pane; empty = `provider · model`. |
 | `SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS` | `true` when that endpoint accepts OpenAI-style tool calls. |
 | `SCITEX_HUB_ASSISTANT_DESTINATIONS` | More destinations, a JSON list (below). |
-| `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` | The highest material grade the default destination may receive (empty: public material only; section 3b). |
+| `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` | The highest material grade the default destination may receive (empty: the lowest level only; section 3b). |
+| `SCITEX_HUB_GRADE_LEVELS` / `_GRADE_UNMARKED` | The host's own levels of material grades (section 3b). |
 
 ```json
 [
@@ -38,7 +39,9 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   Or `api_key_file` names a file inside `SCITEX_HUB_ASSISTANT_KEY_DIR`
   (default `/run/secrets`; a key mounted read-only), read per request.
 * `"clearance"` is the highest material grade the entry may receive
-  (`public`, `internal` default, `confidential`; section 3b).
+  (a step from 1 to 8, such as `5`, or the id of a level: `public`, `internal`,
+  `confidential` unless the host has its own; the lowest when left out;
+  section 3b).
 * `"staff_only": true` lists an entry only for staff and the usernames in its
   `"users"` list (test accounts); others neither see it nor can name it (409).
   For endpoints whose terms forbid third-party use (TSUBAME).
@@ -316,7 +319,31 @@ A project grades its materials so that a confidential source never goes to an
 AI outside the deployment (operator, 2026-12-21). Generic for every app:
 `apps/infra/project_app/services/grades.py`.
 
-* **Grades**, lowest to highest: `public` < `internal` < `confidential`.
+* **Grades** are steps on one scale from 1 to 8 (`scitex_sdk.grades`), 1 for
+  what may go to anyone. A host names the steps it uses; without a word from it
+  they are `public` (1) < `internal` (4) < `confidential` (8).
+* **A host's own levels**, in the environment of every process (web, Celery
+  worker and beat, management commands), applied once at start-up:
+
+  ```
+  SCITEX_HUB_GRADE_LEVELS=[{"id":"open","level":1,"names":{"en":"Open","ja":"公開"}},{"id":"staff","level":3,"names":{"en":"Staff only","ja":"職員まで"}},{"id":"board","level":5,"names":{"en":"Board only","ja":"役員まで"}},{"id":"secret","level":8,"names":{"en":"Secret","ja":"極秘"}}]
+  SCITEX_HUB_GRADE_UNMARKED=staff
+  ```
+
+  Lowest to highest, step 1 included. `UNMARKED` is the level of a material
+  nobody graded (left out: the second; never the lowest). A bad list stops the
+  start and says why. People see the names, in their language; files, saved
+  chats and the API hold the ids. So keep an id once it is in use (lower-case
+  letters and digits, words joined by one `_`, at least one letter) and change only its names: a
+  project's grades file with an id the host no longer has closes the project.
+  A host that already has graded projects keeps `public`, `internal` and
+  `confidential` as ids and adds steps between them. The AI entries' `clearance`
+  and `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE` name these ids too, or a step
+  from 1 to 8 as a threshold: 4 is `staff` above, never more than it says.
+  In code, ask `lowest()`, `unmarked()`, `highest()`, `ids()` and
+  `level_name(id, language)` of `project_app.services.grades` at each use; a
+  page carries the levels once (`{% grade_levels_json %}`, read by
+  `static/shared/ts/utils/grade-levels.ts`).
 * **Where.** `.scitex/grades.yaml` in the project, a file like any other
   (versioned; editable in the file tree, over `hub.files.*`, and with
   `scitex-hub project files update <project> .scitex/grades.yaml`):
@@ -331,11 +358,11 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
       grade: public               # the last matching rule decides
   ```
 
-  A path no rule matches is `internal`. A folder carries the highest grade of
+  A path no rule matches is `internal` (the host's unmarked level). A folder carries the highest grade of
   anything graded inside it.
 * **Fails closed.** A grades file that cannot be read or does not validate
   (not YAML, an unknown grade, a path outside the project) makes every file
-  of the project `confidential` until it is fixed.
+  of the project `confidential` (the highest level) until it is fixed.
 * **Clearance.** Each destination may receive up to its `clearance`: an entry
   field in `SCITEX_HUB_ASSISTANT_DESTINATIONS`. The default destination's is
   `SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE`. One that names none (or, for the
@@ -347,7 +374,7 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   name: `Qwen · TSUBAME [confidential]`.
 * **Switching the AI** (`assistant/history_clearance.py`). An AI gets an
   earlier message only if it was exchanged with an AI cleared for no more than
-  itself; one whose AI is unknown counts as `confidential`. The pane tells the
+  itself; one whose AI or level is unknown counts as the highest. The pane tells the
   user when messages are not passed on.
 * **The pane's check** (`assistant/grade_gate.py`). Before an app operation
   runs, every argument naming an existing file or folder of the selected
