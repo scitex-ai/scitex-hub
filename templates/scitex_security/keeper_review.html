@@ -1,0 +1,55 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{# Replaces the page of the same name in scitex-security: same forms, the Hub's look. #}
+{% block head_title %}{% trans "Keeper approvals" %}{% endblock %}
+{% block extra_head %}
+<style>
+.who{display:inline-block;margin:0;padding:4px 12px;border:1px solid var(--line);border-radius:12px;color:var(--soft)}
+.request{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.request h2{margin:0 0 8px;font-size:1.1rem;overflow-wrap:anywhere}
+.request dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}.request dt{color:var(--soft)}.request dd{margin:0}
+.request input[name=totp]{font-size:1.4rem;letter-spacing:.25em}
+@media (max-width:480px){.request dl{grid-template-columns:1fr;gap:0}.request dd{margin-bottom:8px}}
+</style>
+{% endblock %}
+{% block content %}
+<h1>{% trans "Keeper approvals" %}</h1>
+<p class="who">{% blocktrans trimmed with name=user.get_username %}Administrator: signed in as {{ name }}{% endblocktrans %}</p>
+{% if decision %}
+  {% if decision == "approved" %}
+    <p role="status"><strong>{% trans "Approved." %}</strong></p>
+  {% elif decision == "denied" %}
+    <p role="status"><strong>{% trans "Refused." %}</strong>{% if reason %} ({{ reason }}){% endif %}</p>
+  {% else %}
+    <p role="alert"><strong>{% trans "Not approved." %}</strong> {% blocktrans trimmed %}The keeper says: {{ decision }}{% endblocktrans %}{% if reason %} ({{ reason }}){% endif %}</p>
+  {% endif %}
+  <p><a href="{% url 'scitex_security_keeper:review' %}">{% trans "View waiting requests" %}</a></p>
+{% else %}
+  {% for item in requests %}{% with grant=item.grant %}
+  <section class="request">
+    <h2>{{ grant.name }}</h2>
+    <dl>
+      <dt>{% trans "Requested by" %}</dt><dd>{{ grant.agent }} ({{ grant.host }})</dd>
+      <dt>{% trans "Agent's words" %}</dt><dd>{{ grant.reason }}</dd>
+      <dt>{% trans "Permission" %}</dt><dd>{% if grant.use %}{{ grant.use }}{% else %}{% trans "The agent can read the key itself" %}{% endif %}</dd>
+      <dt>{% trans "For" %}</dt><dd>{{ grant.ttl }}</dd>
+      <dt>{% trans "Time left to approve" %}</dt><dd>{% widthratio grant.seconds_left 60 1 as minutes %}{% blocktrans trimmed %}about {{ minutes }} min{% endblocktrans %}</dd>
+    </dl>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      {{ item.form.grant_id }}
+      <label for="totp-{{ forloop.counter }}">{% trans "6 digits of the keeper" %}</label>
+      <input id="totp-{{ forloop.counter }}" name="totp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-describedby="entry-{{ forloop.counter }}" required>
+      <p id="entry-{{ forloop.counter }}"><small>{% trans "In the app, use the keeper's entry (for example “SciTeX: keeper@…”), not the one you signed in with." %}</small></p>
+      <button type="submit" name="decision" value="approve">{% trans "Approve" %}</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      {{ item.refuse.grant_id }}
+      <button type="submit" class="quiet" name="decision" value="refuse">{% trans "Refuse" %}</button>
+    </form>
+  </section>
+  {% endwith %}{% empty %}
+  <p>{% trans "No requests are waiting for approval." %}</p>
+  {% endfor %}
+{% endif %}
+{% endblock %}

@@ -13668,3 +13668,88 @@ msgstr "このページは、管理者のアカウントでだけ開けます。
 #: templates/keeper/other_account.html
 msgid "Sign out and use another account"
 msgstr "サインアウトして、別のアカウントを使う"
+
+#: templates/scitex_security/keeper_review.html
+#, python-format
+msgid "In the app, use the entry “%(entry)s”."
+msgstr "アプリでは「%(entry)s」の数字を使います。"
+
+#: templates/scitex_security/keeper_review.html
+msgid "The keeper's entry is another one; it is asked for later, when you approve."
+msgstr "キーパーの数字は別のものです。あとで、承認するときに使います。"
+
+#: templates/scitex_security/keeper_review.html
+#, python-format
+msgid "You are signing in as <strong>%(name)s</strong>."
+msgstr "<strong>%(name)s</strong> でサインインします。"
+
+#: templates/scitex_security/keeper_review.html
+#, python-format
+msgid "Administrator: signed in as %(name)s"
+msgstr "管理者 %(name)s でサインイン中"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Approved."
+msgstr "承認しました。"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Refused."
+msgstr "断りました。"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Not approved."
+msgstr "承認されませんでした。"
+
+#: templates/scitex_security/keeper_review.html
+#, python-format
+msgid "The keeper says: %(decision)s"
+msgstr "キーパーの返事：%(decision)s"
+
+#: templates/scitex_security/keeper_review.html
+msgid "View waiting requests"
+msgstr "待っている依頼を見る"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Requested by"
+msgstr "依頼した人"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Agent's words"
+msgstr "理由"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Permission"
+msgstr "できること"
+
+#: templates/scitex_security/keeper_review.html
+msgid "The agent can read the key itself"
+msgstr "鍵そのものを読めます"
+
+#: templates/scitex_security/keeper_review.html
+msgid "For"
+msgstr "使える時間"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Time left to approve"
+msgstr "承認の残り時間"
+
+#: templates/scitex_security/keeper_review.html
+#, python-format
+msgid "about %(minutes)s min"
+msgstr "約 %(minutes)s 分"
+
+#: templates/scitex_security/keeper_review.html
+msgid "6 digits of the keeper"
+msgstr "キーパーの 6 桁の数字"
+
+#: templates/scitex_security/keeper_review.html
+msgid "In the app, use the keeper's entry (for example “SciTeX: keeper@…”), not the one you signed in with."
+msgstr "アプリでは、キーパーの方（例：「SciTeX: keeper@…」）を使います。サインインで使った方ではありません。"
+
+#: templates/scitex_security/keeper_review.html
+msgid "Refuse"
+msgstr "断る"
+
+#: templates/scitex_security/keeper_review.html
+msgid "No requests are waiting for approval."
+msgstr "いま、待っている依頼はありません。"

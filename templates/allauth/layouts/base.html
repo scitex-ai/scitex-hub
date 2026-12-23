@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 {% get_current_language as lang %}
 <!doctype html>
 <html lang="{{ lang }}">
@@ -26,6 +26,7 @@ img{max-width:100%;height:auto}form img{display:block;background:white;margin:au
 .errorlist{margin:0;padding-left:20px;border:0;list-style:none}[hidden]{display:none!important}
 button.quiet{background:transparent;color:inherit}
 li{margin-bottom:.45rem}small{color:var(--soft)}#id_code{font-size:1.25rem;letter-spacing:.18em}
+.auth-top header{display:flex;align-items:center;gap:10px}.auth-top header img{border-radius:8px}
 .auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .auth-top button{margin:0;width:auto;background:transparent;color:inherit;padding:6px 12px}
 </style>
@@ -33,7 +34,7 @@ li{margin-bottom:.45rem}small{color:var(--soft)}#id_code{font-size:1.25rem;lette
 </head>
 <body><main>
 <div class="auth-top">
-<header>SciTeX Hub{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</header>
+<header><img src="{% static 'shared/images/scitex_logos/scitex-icon.png' %}" alt="" width="36" height="36"><span>SciTeX Hub{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</span></header>
 {% if user.is_authenticated %}
 <form method="post" action="{% url 'auth_app:logout' %}">
 {% csrf_token %}

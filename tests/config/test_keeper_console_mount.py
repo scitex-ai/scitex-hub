@@ -255,4 +255,45 @@ def test_changing_the_account_leads_back_to_the_review_page(client, django_user_
     )
 
 
+@needs_keeper_app
+@pytest.mark.django_db
+def test_a_waiting_request_names_the_account_and_the_entry_for_the_code(
+    client, django_user_model
+):
+    # Arrange
+    admin = _user(django_user_model, "su-look", staff=True, superuser=True)
+    force_login_with_mfa(client, admin)
+    keeper = _KeeperSocket({"ok": True, "grants": [WAITING]})
+    # Act
+    with override_settings(
+        SCITEX_SECURITY_KEEPER_REVIEW_RELAY=None,
+        SCITEX_SECURITY_KEEPER_REVIEW_SOCKET=keeper.path,
+    ):
+        page = client.get(REVIEW_PATH, headers={"Accept-Language": "en"}).content.decode()
+    keeper.close()
+    # Assert
+    assert [
+        words in page
+        for words in (
+            "signed in as su-look",
+            "use the keeper&#x27;s entry",
+            'value="g-20261223000000-abcdef01"',
+            "about 45 min",
+        )
+    ] == [True] * 4
+
+
+#: One request as the keeper lists it.
+WAITING = {
+    "id": "g-20261223000000-abcdef01",
+    "name": "example-key.gpg",
+    "agent": "cc-example",
+    "host": "host-1",
+    "reason": "a try",
+    "use": "",
+    "ttl": "5m",
+    "seconds_left": 2700,
+}
+
+
 # EOF

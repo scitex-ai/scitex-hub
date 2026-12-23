@@ -1,5 +1,6 @@
 """Passkeys and two-factor sign-in, as the pages show them."""
 
+from allauth.mfa.adapter import get_adapter
 from allauth.mfa.models import Authenticator
 from django import template
 
@@ -13,6 +14,19 @@ register = template.Library()
 def passkeys_here(context) -> bool:
     """Can a visitor of this page use a passkey on its address?"""
     return passkeys_available(context["request"])
+
+
+@register.simple_tag
+def authenticator_entry(user) -> str:
+    """How *user*'s entry is called in an authenticator app.
+
+    Shown before the code is accepted, so an address keeps only its first letter
+    and its domain: enough to tell two entries apart.
+    """
+    adapter = get_adapter()
+    name, at, domain = adapter.get_totp_label(user).partition("@")
+    shown = f"{name[:1]}•••@{domain}" if at else name
+    return f"{adapter.get_totp_issuer()}: {shown}"
 
 
 @register.inclusion_tag("auth_app/partials/sign_in_security.html", takes_context=True)
