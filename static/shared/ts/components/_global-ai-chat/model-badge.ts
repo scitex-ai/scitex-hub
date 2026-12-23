@@ -18,6 +18,7 @@ export interface ChatDestinationRow {
   id: string;
   provider: string;
   model: string;
+  /** The provider's public address; empty for one in our own network. */
   api_base: string;
   label?: string;
   tools?: boolean;
@@ -70,6 +71,11 @@ function clearanceTag(row: ChatDestinationRow): string {
   return row.clearance ? ` [${row.clearance}]` : "";
 }
 
+/** Provider, model and, for a public provider, its address (else empty). */
+function exactModel(row: ChatDestinationRow): string {
+  return [row.provider, row.model, row.api_base].filter(Boolean).join(" · ");
+}
+
 /** What the tag means, for the tooltip. */
 function clearanceNote(row: ChatDestinationRow): string {
   return row.clearance
@@ -83,7 +89,7 @@ export function rowLabel(row: ChatDestinationRow): string {
 
 function showDestination(badge: HTMLElement, row: ChatDestinationRow): void {
   badge.textContent = `${row.provider} · ${row.model}${clearanceTag(row)}`;
-  badge.title = row.api_base + clearanceNote(row);
+  badge.title = `${exactModel(row)}${clearanceNote(row)}`;
   badge.dataset.destinationId = row.id;
   if (row.clearance) badge.dataset.clearance = row.clearance;
   else delete badge.dataset.clearance;
@@ -112,7 +118,7 @@ function fillSelects(
         option.value = row.id;
         option.textContent = rowLabel(row);
         if (row.clearance) option.dataset.clearance = row.clearance;
-        option.title = `${row.provider} · ${row.model} · ${row.api_base}${clearanceNote(row)}`;
+        option.title = `${exactModel(row)}${clearanceNote(row)}`;
         return option;
       }),
     );

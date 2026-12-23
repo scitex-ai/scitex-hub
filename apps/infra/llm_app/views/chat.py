@@ -20,6 +20,7 @@ from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatService
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-exported)
+    for_the_page,
     _chat_destination,
     _destination_changed,
     _destination_unavailable,
@@ -128,7 +129,7 @@ def api_current_model(request):
     detail = {
         "success": True,
         "model": destination.model,
-        "destination": destination.as_dict(),
+        "destination": for_the_page(destination.as_dict()),
         "funded": funded_config is not None,
     }
     if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:

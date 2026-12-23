@@ -5,6 +5,9 @@ user picks one in the pane and the request names it by id. Otherwise the
 destination is the user's own provider connection or the funded route.
 """
 
+from ipaddress import ip_address
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.http import JsonResponse
 from scitex_sdk.app import chat as sdk_chat
@@ -53,9 +56,27 @@ def managed_entry(destination_id, user=None):
     return None, _destination_changed()
 
 
+def for_the_page(row: dict) -> dict:
+    """*row* as a browser may see it.
+
+    A public address says which provider gets the question. One inside our own
+    network says nothing to the user and is nobody's business: it is left empty.
+    """
+    host = urlsplit(row.get("api_base") or "").hostname or ""
+    try:
+        public = ip_address(host).is_global
+    except ValueError:
+        public = "." in host and not host.endswith((".local", ".internal", ".lan"))
+    return row if public else {**row, "api_base": ""}
+
+
 def managed_listing(user=None) -> dict:
     """The destinations the pane offers *user*; the first is the default."""
-    return {"destinations": [entry.as_dict() for entry in destinations.catalog(user)]}
+    return {
+        "destinations": [
+            for_the_page(entry.as_dict()) for entry in destinations.catalog(user)
+        ]
+    }
 
 
 def _destination_unavailable(*, status: int = 503):
