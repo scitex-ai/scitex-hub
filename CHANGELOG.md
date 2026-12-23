@@ -68,6 +68,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A project made by the assistant or the API (`hub.projects.create`) is the same as one
+  made on the page: folders, example files, repository. `template` (`minimal`, `research`,
+  `blank`) and `samples` choose otherwise; `blank` is what the API made before. The answer
+  names the address of the project in an app (`app_url_template`).
+- The assistant knows the user's date, time and time zone.
 - Pages no longer send the developers' HTML comments to visitors; the notes stay in
   the templates as Django comments.
 - When the AI or a program in the workspace wants to press a button or fill in a field
