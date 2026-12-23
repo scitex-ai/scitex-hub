@@ -100,7 +100,8 @@ CSP_DIRECTIVES: dict[str, list[str]] = {
 
 # ── Permissions-Policy ──────────────────────────────────────────────────
 # Camera and microphone are used by the AI chat (recorder, webcam capture),
-# fullscreen by zen mode. Stripe is a redirect (no Stripe.js), so payment is
+# fullscreen by zen mode, publickey-credentials-* are the browser's passkey
+# dialogs (create, sign in). Stripe is a redirect (no Stripe.js), so payment is
 # off with everything else.
 PERMISSIONS_POLICY: dict[str, list[str]] = {
     "accelerometer": [],
@@ -117,6 +118,8 @@ PERMISSIONS_POLICY: dict[str, list[str]] = {
     "microphone": ["self"],
     "midi": [],
     "payment": [],
+    "publickey-credentials-create": ["self"],
+    "publickey-credentials-get": ["self"],
     "serial": [],
     "usb": [],
 }

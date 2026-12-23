@@ -13376,3 +13376,134 @@ msgstr "sleep-study や study_1 のような名前を入力してください。
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "Writing a paper? Name your project here. SciTeX Minimal includes Writer, where you can set the paper title. No existing repository is needed."
 msgstr "論文を書くには、ここでプロジェクト名を決めます。論文のタイトルは SciTeX Minimal に含まれる Writer で設定できます。リポジトリを事前に用意する必要はありません。"
+
+# Passkeys (apps/infra/auth_app/passkeys)
+msgid "Use a passkey (fingerprint, face or screen lock)"
+msgstr "パスキー（指紋・顔・画面ロック）を使う"
+
+msgid "This passkey could not be used. Try again, or use another way."
+msgstr "このパスキーは使えませんでした。もう一度試すか、別の方法を使ってください。"
+
+msgid "My passkey"
+msgstr "マイパスキー"
+
+#, python-format
+msgid "Passkey %(number)s"
+msgstr "パスキー %(number)s"
+
+msgid "Sign in with a passkey"
+msgstr "パスキーでログイン"
+
+msgid "Fingerprint, face or screen lock. No password needed."
+msgstr "指紋・顔・画面ロックを使います。パスワードは不要です。"
+
+msgid "The passkey was not used. You can try again."
+msgstr "パスキーは使われませんでした。もう一度試せます。"
+
+msgid "This device already has a passkey for your account."
+msgstr "この端末には、このアカウントのパスキーがすでにあります。"
+
+msgid "The passkey did not work. Check your connection and try again."
+msgstr "パスキーを使えませんでした。接続を確認して、もう一度試してください。"
+
+msgid "Passkeys and two-factor sign-in"
+msgstr "パスキーと2段階認証"
+
+msgid "Passkeys"
+msgstr "パスキー"
+
+msgid "A passkey (fingerprint, face or screen lock) signs you in without a user name and password."
+msgstr "パスキー（指紋・顔・画面ロック）を使うと、ユーザー名とパスワードを入力せずにログインできます。"
+
+#, python-format
+msgid "Added %(date)s"
+msgstr "%(date)s に追加"
+
+#, python-format
+msgid "last used %(date)s"
+msgstr "最終使用 %(date)s"
+
+msgid "You have no passkey yet."
+msgstr "パスキーはまだありません。"
+
+msgid "Add a passkey"
+msgstr "パスキーを追加"
+
+msgid "Passkeys are not available at this address."
+msgstr "このアドレスではパスキーを使えません。"
+
+msgid "Authenticator app"
+msgstr "認証アプリ"
+
+msgid "On. You can sign in with your password and a code from the app."
+msgstr "オン。パスワードとアプリのコードでログインできます。"
+
+msgid "Staff accounts must keep the app, also when they have a passkey: it is the way in when a phone is lost."
+msgstr "スタッフのアカウントは、パスキーがあっても認証アプリが必要です。スマートフォンをなくしたときの入り口になります。"
+
+msgid "Turn off"
+msgstr "オフにする"
+
+msgid "Off."
+msgstr "オフ。"
+
+msgid "Set up"
+msgstr "設定する"
+
+msgid "Recovery codes"
+msgstr "リカバリーコード"
+
+#, python-format
+msgid "Codes left: %(n)s. Keep them in a safe place. Each one works once when you have no other way in."
+msgstr "残り %(n)s 個。安全な場所に保管してください。ほかの方法でログインできないときに、1個につき1回使えます。"
+
+msgid "Show codes"
+msgstr "コードを表示"
+
+msgid "Make new codes"
+msgstr "新しいコードを作る"
+
+msgid "Your device asks for your fingerprint, face or screen lock and keeps the passkey. SciTeX never receives your fingerprint or face."
+msgstr "端末が指紋・顔・画面ロックを確認し、パスキーを保存します。指紋や顔のデータが SciTeX に送られることはありません。"
+
+msgid "This browser cannot use passkeys."
+msgstr "このブラウザではパスキーを使えません。"
+
+msgid "Name (for example: my iPhone)"
+msgstr "名前（例：私の iPhone）"
+
+msgid "Create the passkey"
+msgstr "パスキーを作成"
+
+msgid "Back to settings"
+msgstr "設定に戻る"
+
+msgid "Rename the passkey"
+msgstr "パスキーの名前を変更"
+
+msgid "Remove the passkey"
+msgstr "パスキーを削除"
+
+msgid "It can no longer sign in to your account. Your device may still list it; delete it there too."
+msgstr "このパスキーではログインできなくなります。端末の一覧に残っている場合は、端末でも削除してください。"
+
+msgid "Two-factor sign-in"
+msgstr "2段階認証"
+
+msgid "Code from your authenticator app, or a recovery code"
+msgstr "認証アプリのコード、またはリカバリーコード"
+
+msgid "Passkey added."
+msgstr "パスキーを追加しました。"
+
+msgid "Passkey removed."
+msgstr "パスキーを削除しました。"
+
+msgid "Its 2FA code, if it has two-factor authentication. If it has only passkeys, a recovery code."
+msgstr "そのアカウントの2段階認証コード（設定している場合）。パスキーだけの場合はリカバリーコード。"
+
+msgid "Your 2FA code. If you have only passkeys, a recovery code."
+msgstr "あなたの2段階認証コード。パスキーだけの場合はリカバリーコード。"
+
+msgid "Remove"
+msgstr "削除"

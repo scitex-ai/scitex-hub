@@ -172,11 +172,15 @@ def _delete_sessions(user_id: int) -> int:
 
 def _revoke_credentials(user: User) -> dict:
     """Delete every credential that lets someone act as ``user``; counts by kind."""
+    from allauth.mfa.models import Authenticator
+
     from apps.infra.accounts_app.models import APIKey, WorkspaceSSHKey
 
     counts = {
         "api_keys": APIKey.objects.filter(user=user).delete()[0],
         "ssh_keys": WorkspaceSSHKey.objects.filter(user=user).delete()[0],
+        # Passkeys, authenticator app and recovery codes.
+        "authenticators": Authenticator.objects.filter(user=user).delete()[0],
     }
     try:
         from apps.infra.public_app.models import APIKey as CloudAPIKey

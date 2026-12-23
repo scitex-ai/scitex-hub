@@ -1,0 +1,31 @@
+{% extends "mfa/base_entrance.html" %}
+{% load i18n vite passkeys %}
+{% block head_title %}{% trans "Sign In" %}{% endblock %}
+{% block content %}
+{% passkeys_here as passkeys_offered %}
+<h1>{% trans "Two-factor sign-in" %}</h1>
+{# allowCredentials lists this account's own passkeys; empty means it has none. #}
+{% if passkeys_offered and js_data.request_options.publicKey.allowCredentials %}
+<form method="post" action="{% url 'mfa_authenticate' %}" data-passkey-form="get" data-passkey-options="passkey-options">
+{% csrf_token %}
+{% if webauthn_form.errors %}<div role="alert">{{ webauthn_form.credential.errors }}</div>{% endif %}
+<input type="hidden" name="credential">
+<button type="submit">{% trans "Use a passkey (fingerprint, face or screen lock)" %}</button>
+{% include "auth_app/partials/passkey_error.html" %}
+</form>
+{{ js_data.request_options|json_script:"passkey-options" }}
+{% endif %}
+<form method="post" action="{% url 'mfa_authenticate' %}">
+{% csrf_token %}
+{% if form.errors %}<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}</div>{% endif %}
+<label for="id_code">{% trans "Code from your authenticator app, or a recovery code" %}</label>
+<input id="id_code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+<button type="submit">{% trans "Sign In" %}</button>
+</form>
+<form method="post" action="{% url 'account_logout' %}">
+{% csrf_token %}
+<input type="hidden" name="next" value="{% url 'auth_app:signin' %}">
+<button type="submit" class="quiet">{% trans "Cancel" %}</button>
+</form>
+{% endblock %}
+{% block extra_body %}{% vite_script 'auth_app/passkeys' %}{% endblock %}

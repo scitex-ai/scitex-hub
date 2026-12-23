@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Passkeys (fingerprint, face or screen lock): add, name and remove them in the
+  settings, sign in without a user name and password, and use them as the
+  second step after a password.
+
 ### Fixed
 
 - Bind the mounted Scholar library to Hub's persistent per-user directory for

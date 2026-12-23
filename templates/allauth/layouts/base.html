@@ -5,20 +5,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
+{# Nothing leaves for other sites, but our own forms must send their Origin (CSRF check). #}
+<meta name="referrer" content="same-origin">
 <title>{% block head_title %}{% endblock %} · SciTeX Hub</title>
+{# The theme chosen on the Hub (same key as global_head_meta.html); dark by default. #}
+<script>
+document.documentElement.dataset.theme = localStorage.getItem("stx-theme") === "light" ? "light" : "dark";
+</script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101820;color:#edf4fc;font:16px/1.6 system-ui,sans-serif}
-main{max-width:600px;margin:4vh auto;padding:clamp(18px,5vw,40px);background:#192633;border:1px solid #364858;border-radius:18px;overflow-wrap:anywhere}
-header{color:#efbe80;font-weight:700;letter-spacing:.06em}h1{font-size:1.5rem;line-height:1.3}a{color:#9dd7ff}
-label,summary{display:block;font-weight:600;margin:12px 0 5px}summary{cursor:pointer;color:#9dd7ff}
+:root{color-scheme:dark;--page:#101820;--card:#192633;--line:#364858;--text:#edf4fc;--soft:#bfd1df;--link:#9dd7ff;--brand:#efbe80;--main:#ffd399;--main-text:#172331;--bad:#522a32;--bad-line:#ff9b96;--bad-text:#ffdfde}
+:root[data-theme=light]{color-scheme:light;--page:#f3f5f8;--card:#fff;--line:#c9d2dc;--text:#1a2a40;--soft:#4c5b6b;--link:#0b5cab;--brand:#8a5a12;--main:#1a2a40;--main-text:#fff;--bad:#fdecec;--bad-line:#c0392b;--bad-text:#7a1f16}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);font:16px/1.6 system-ui,sans-serif}
+main{max-width:600px;margin:4vh auto;padding:clamp(18px,5vw,40px);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow-wrap:anywhere}
+header{color:var(--brand);font-weight:700;letter-spacing:.06em}h1{font-size:1.5rem;line-height:1.3}a{color:var(--link)}
+label,summary{display:block;font-weight:600;margin:12px 0 5px}summary{cursor:pointer;color:var(--link)}
 input:not([type=checkbox]):not([type=radio]),button{max-width:100%;width:100%;padding:12px;border:1px solid #7890a3;border-radius:8px;font:inherit}
-input{background:#101820;color:inherit}button{margin-top:16px;background:#ffd399;color:#172331;font-weight:700;cursor:pointer}
+input{background:var(--page);color:inherit}button{margin-top:16px;background:var(--main);color:var(--main-text);font-weight:700;cursor:pointer}
 img{max-width:100%;height:auto}form img{display:block;background:white;margin:auto;padding:12px;border-radius:12px}
-.errorlist,[role=alert]{padding:12px 20px;background:#522a32;border-left:4px solid #ff9b96;color:#ffdfde}
-li{margin-bottom:.45rem}small{color:#bfd1df}#id_code{font-size:1.25rem;letter-spacing:.18em}
+.errorlist,[role=alert]{padding:12px 20px;background:var(--bad);border-left:4px solid var(--bad-line);color:var(--bad-text)}
+.errorlist{margin:0;padding-left:20px;border:0;list-style:none}[hidden]{display:none!important}
+button.quiet{background:transparent;color:inherit}
+li{margin-bottom:.45rem}small{color:var(--soft)}#id_code{font-size:1.25rem;letter-spacing:.18em}
 .auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.auth-top button{margin:0;width:auto;background:transparent;color:#edf4fc;padding:6px 12px}
+.auth-top button{margin:0;width:auto;background:transparent;color:inherit;padding:6px 12px}
 </style>
 {% block extra_head %}{% endblock %}
 </head>
@@ -40,6 +49,7 @@ li{margin-bottom:.45rem}small{color:#bfd1df}#id_code{font-size:1.25rem;letter-sp
 {% block body %}
 {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
 {% block content %}{% endblock %}
+{% block after_content %}{% endblock %}
 {% endblock %}
 </main>{% block extra_body %}{% endblock %}</body>
 </html>

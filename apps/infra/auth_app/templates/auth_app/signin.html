@@ -1,7 +1,7 @@
 {% extends "auth_app/auth_base.html" %}
 
 {% load static i18n %}
-{% load socialaccount %}
+{% load socialaccount passkeys vite %}
 
 {% block title %}{% trans "Sign In" %} - SciTeX{% endblock %}
 {% block meta_description %}{% trans "Sign in to your SciTeX account to access your research tools, documents, and settings." %}{% endblock %}
@@ -101,6 +101,27 @@
                 </div>
                 <button type="submit" class="btn btn-primary w-100">{% trans "Sign In" %}</button>
             </form>
+            {% passkeys_here as passkeys_offered %}
+            {% if passkeys_offered %}
+                {# Hidden until passkeys.ts finds that the browser has passkeys. #}
+                <form method="post"
+                      action="{% url 'mfa_login_webauthn' %}"
+                      class="passkey-signin"
+                      data-passkey-form="sign-in"
+                      hidden>
+                    {% csrf_token %}
+                    {% if next_url %}
+                    <input type="hidden" name="next" value="{{ next_url }}" />
+                    {% endif %}
+                    <input type="hidden" name="credential" />
+                    <button type="submit" class="btn btn-social">
+                        <i class="fas fa-fingerprint" aria-hidden="true"></i>
+                        <span>{% trans "Sign in with a passkey" %}</span>
+                    </button>
+                    <p class="passkey-signin-note">{% trans "Fingerprint, face or screen lock. No password needed." %}</p>
+                    {% include "auth_app/partials/passkey_error.html" %}
+                </form>
+            {% endif %}
             {# Social login is DERIVED, never hardcoded. `get_providers` reads #}
             {# allauth's own `list_apps(request)` -- the same source #}
             {# `DefaultSocialAccountAdapter.get_app` reads when the login view #}
@@ -164,6 +185,7 @@
     </div>
 {% endblock %}
 {% block auth_extra_js %}
+    {% vite_script 'auth_app/passkeys' %}
     <script>
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("login-form");

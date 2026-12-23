@@ -36,6 +36,7 @@ _PLATFORM_APPS = frozenset(
         "scholar_app",
         "public_app",
         "accounts_app",
+        "auth_app",
         "my_projects_app",
         "clew_app",
         "social_app",

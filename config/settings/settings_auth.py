@@ -104,11 +104,32 @@ ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False
 # ---------------------------------------
 # Two-factor authentication (allauth.mfa)
 # ---------------------------------------
-# TOTP + recovery codes. Optional for ordinary accounts; REQUIRED for staff and
-# superusers, enforced by apps/infra/auth_app/mfa_policy.py (enrolment +
-# per-session MFA gate) and config/security_headers.AdminAccessMiddleware (the
-# admin refuses a staff session that did not complete MFA). No WebAuthn yet.
-MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+# TOTP, recovery codes and passkeys. Optional for ordinary accounts; staff and
+# superusers MUST have the TOTP app, enforced by
+# apps/infra/auth_app/mfa_policy.py (enrolment + per-session MFA gate) and
+# config/security_headers.AdminAccessMiddleware (the admin refuses a staff
+# session that did not complete MFA).
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+# Passkeys (apps/infra/auth_app/passkeys): sign-in without user name and
+# password. The device must verify the PERSON (fingerprint, face or screen
+# lock) in every ceremony; "a key was present" is never enough.
+MFA_PASSKEY_LOGIN_ENABLED = True
+MFA_WEBAUTHN_USER_VERIFICATION = "required"
+MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = False
+MFA_ADAPTER = "apps.infra.auth_app.passkeys.adapter.HubMFAAdapter"
+MFA_FORMS = {
+    "add_webauthn": "apps.infra.auth_app.passkeys.forms.AddPasskeyForm",
+    "login_webauthn": "apps.infra.auth_app.passkeys.forms.SignInPasskeyForm",
+    "authenticate_webauthn": (
+        "apps.infra.auth_app.passkeys.forms.SecondFactorPasskeyForm"
+    ),
+    "reauthenticate_webauthn": (
+        "apps.infra.auth_app.passkeys.forms.ReauthenticatePasskeyForm"
+    ),
+}
+# Two requests per sign-in (challenge, answer), and a class or an office shares
+# one address. There is no secret to guess here, so this only bounds load.
+MFA_RATE_LIMITS = {"webauthn_login": "60/m/ip"}
 MFA_TOTP_ISSUER = os.getenv("SCITEX_HUB_SITE_NAME", "SciTeX").strip() or "SciTeX"
 # allauth refuses TOTP enrolment while the account has an UNVERIFIED allauth
 # EmailAddress row. Hub verifies addresses in its own OTP signup flow

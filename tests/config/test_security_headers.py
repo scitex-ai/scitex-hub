@@ -237,6 +237,9 @@ def test_permissions_policy_allows_only_what_the_site_uses():
             "geolocation=()",
             "payment=()",
             "usb=()",
+            # the browser's passkey dialogs, on our own pages only
+            "publickey-credentials-create=(self)",
+            "publickey-credentials-get=(self)",
         )
     )
 
@@ -308,9 +311,19 @@ def test_signed_in_non_staff_user_gets_404():
     assert raised is Http404
 
 
-def test_active_staff_reaches_the_admin():
+@pytest.fixture
+def staff_with_app(db):
+    """A stored staff account that has enrolled the TOTP app."""
+    from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+    user = get_user_model().objects.create_user("headers-staff", is_staff=True)
+    TOTP.activate(user, generate_totp_secret())
+    return user
+
+
+def test_active_staff_reaches_the_admin(staff_with_app):
     # Arrange
-    request = _admin_request(_user(is_staff=True))
+    request = _admin_request(staff_with_app)
     # Act
     response = AdminAccessMiddleware(_ok)(request)
     # Assert
@@ -356,9 +369,9 @@ def test_staff_outside_the_allowed_networks_gets_404():
 
 
 @override_settings(ADMIN_ALLOWED_NETWORKS=["192.0.2.0/24"])
-def test_staff_inside_the_allowed_networks_reaches_the_admin():
+def test_staff_inside_the_allowed_networks_reaches_the_admin(staff_with_app):
     # Arrange
-    request = _admin_request(_user(is_staff=True), HTTP_CF_CONNECTING_IP="192.0.2.10")
+    request = _admin_request(staff_with_app, HTTP_CF_CONNECTING_IP="192.0.2.10")
     # Act
     response = AdminAccessMiddleware(_ok)(request)
     # Assert
