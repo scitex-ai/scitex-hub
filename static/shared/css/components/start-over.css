@@ -1,0 +1,121 @@
+/* The "Start over, keep my sources" dialog (start_over_dialog.html, _StartOver.ts). */
+
+.start-over {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid var(--workspace-border-default);
+  border-radius: 12px;
+  background: var(--workspace-bg-elevated, var(--workspace-bg-secondary, #fff));
+  color: var(--workspace-text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.start-over::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.start-over__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.start-over h3 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+
+.start-over p {
+  margin: 0 0 8px;
+}
+
+.start-over .start-over__after {
+  margin-top: 16px;
+}
+
+.start-over ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-over li {
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.start-over label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.start-over details,
+.start-over__hint {
+  display: block;
+  margin-left: 24px;
+  color: var(--workspace-text-secondary);
+  font-size: 13px;
+}
+
+.start-over__hint[hidden] {
+  display: none;
+}
+
+.start-over [data-paths],
+.start-over__status {
+  white-space: pre-line;
+}
+
+.start-over__status {
+  padding: 8px 12px;
+  border: 1px solid var(--workspace-border-default);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.start-over__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.start-over__run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.start-over__run .start-over__hint {
+  margin-left: 0;
+}
+
+.start-over__btn {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--workspace-border-default);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.start-over__btn--go {
+  border-color: var(--stx-danger, #b3403a);
+  background: var(--stx-danger, #b3403a);
+  color: var(--workspace-bg-primary, #fff);
+}
+
+.start-over__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

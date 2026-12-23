@@ -148,6 +148,16 @@ def test_source_records_and_nested_repositories_stay_inside_a_made_folder(client
     assert left == ["report/own/a.txt", "report/source.json"]
 
 
+def test_a_made_folder_with_nothing_but_what_stays_is_not_offered(client, root):
+    # Arrange
+    write(root, "report/source.json", "{}")
+    (root / "report" / "index.html").unlink()
+    # Act
+    plan = post(client, START, dry_run=True).json()["data"]
+    # Assert
+    assert "Report" not in [group["label"] for group in plan["goes"]]
+
+
 def test_a_link_goes_as_a_link_and_its_target_is_not_touched(client, root, tmp_path):
     # Arrange
     outside = tmp_path / "outside"

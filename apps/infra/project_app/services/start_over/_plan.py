@@ -111,7 +111,7 @@ def look_through(root: Path, folder: int, declared: tuple) -> Plan:
             continue
         inside = _made.must_stay(folder, thing.path)
         plan.stays += [Thing(p, "", reason=why) for p, why in sorted(inside.items())]
-        if thing.path not in inside:
+        if _made.leaves_something(folder, thing.path, inside):
             (plan.published if thing.published else plan.goes).append(thing)
     going = {t.path for t in (*plan.goes, *plan.published)}
     plan.others = sorted(

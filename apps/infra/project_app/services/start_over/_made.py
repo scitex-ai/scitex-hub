@@ -136,6 +136,17 @@ def must_stay(folder: int, path: str) -> dict[str, str]:
         return dict(_staying(parent, name, path))
 
 
+def leaves_something(folder: int, path: str, inside: dict[str, str]) -> bool:
+    """Whether the thing at *path* holds more than what stays (*inside*)."""
+    if path in inside:
+        return False
+    if not any(stay.startswith(path + "/") for stay in inside):
+        return True
+    with open_folder(folder, path.split("/")) as opened:
+        names = os.listdir(opened)
+    return any(leaves_something(folder, f"{path}/{name}", inside) for name in names)
+
+
 def _staying(parent: int, name: str, path: str) -> Iterator[tuple[str, str]]:
     info = look(parent, name)
     if info is None:
