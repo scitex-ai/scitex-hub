@@ -87,7 +87,17 @@ def test_the_paper_checks_its_sources_when_a_visitor_opens_it(users_root):
     # Act
     checked = Client().get(url).json()["claims"]
     # Assert
-    assert [claim["state"] for claim in checked] == ["verified"] * 3
+    assert [claim["status"] for claim in checked] == ["verified"] * 3
+
+
+def test_the_paper_states_no_unregistered_number(users_root):
+    # Arrange: /demo/ says that every number of the paper is registered.
+    call_command("create_showcase_project")
+    url = f"/apps/live-paper/api/claim-coverage?project={NAMED}"
+    # Act
+    scan = Client().get(url).json()
+    # Assert
+    assert (scan["state"], scan["findings"]) == ("complete", [])
 
 
 def test_running_it_twice_changes_nothing(users_root):

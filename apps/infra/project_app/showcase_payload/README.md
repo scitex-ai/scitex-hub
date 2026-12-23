@@ -13,7 +13,7 @@ was measured. The table is the sample table of the SciTeX starter analysis.
 The two numbers in the paper, 0.8 and 7.9, are the lowest and the highest
 response in that table. They were computed by one real run of
 `scripts/analyze_sample.py` on 23 December 2026
-(session `2026Y-12M-23D-17h18m10s_SNue`). The run
+(session `2026Y-12M-23D-23h40m34s_bbOt`). The run
 
 1. read `data/sample.csv`,
 2. drew `figures/sample_plot.png`,

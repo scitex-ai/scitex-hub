@@ -16,6 +16,10 @@ import pytest
 from django.template.loader import render_to_string
 from django.utils import translation
 
+# The provenance section asks the database whether there is a public example
+# paper to show (public_app.templatetags.demo_link).
+pytestmark = pytest.mark.django_db
+
 ROOT = Path(__file__).resolve().parents[3]
 TEMPLATE_DIR = ROOT / "apps/infra/public_app/templates/public_app"
 STATIC_DIR = ROOT / "apps/infra/public_app/static/public_app"

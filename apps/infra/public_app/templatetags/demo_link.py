@@ -13,11 +13,11 @@ from django.utils.translation import gettext as _
 register = template.Library()
 
 
-@register.simple_tag(takes_context=True)
-def demo_link(context):
+@register.simple_tag
+def demo_link():
     from apps.infra.public_app.views.guided_demo import visible_showcase
 
-    if visible_showcase(context["request"]) is None:
+    if visible_showcase() is None:
         return {"url": reverse("public_app:demos"), "text": _("Watch the demo videos")}
     return {
         "url": reverse("public_app:demo"),

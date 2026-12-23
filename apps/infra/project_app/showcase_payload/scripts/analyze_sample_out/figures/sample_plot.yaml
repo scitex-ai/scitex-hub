@@ -1,6 +1,6 @@
 figrecipe: '1.0'
-id: fig_36a105c1
-created: '2026-12-23T17:18:13.289597'
+id: fig_7361d9fa
+created: '2026-12-23T23:40:36.046504'
 matplotlib_version: 3.11.2
 figure:
   figsize:
@@ -259,7 +259,7 @@ axes:
             - 0.0
             - 0.5019607843137255
             - 0.7529411764705882
-        timestamp: '2026-12-23T17:18:13.387117'
+        timestamp: '2026-12-23T23:40:36.139152'
     decorations:
       - id: set_xlabel_000
         function: set_xlabel
@@ -267,21 +267,21 @@ axes:
           - name: xlabel
             data: Dose (mg)
         kwargs: {}
-        timestamp: '2026-12-23T17:18:13.405331'
+        timestamp: '2026-12-23T23:40:36.157069'
       - id: set_ylabel_000
         function: set_ylabel
         args:
           - name: ylabel
             data: Response (a.u.)
         kwargs: {}
-        timestamp: '2026-12-23T17:18:13.419584'
+        timestamp: '2026-12-23T23:40:36.167649'
       - id: set_title_000
         function: set_title
         args:
           - name: label
             data: Dose response
         kwargs: {}
-        timestamp: '2026-12-23T17:18:13.433258'
+        timestamp: '2026-12-23T23:40:36.179246'
     bbox:
       - 0.14788732394366197
       - 0.1917525773195876

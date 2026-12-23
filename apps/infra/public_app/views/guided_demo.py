@@ -57,10 +57,12 @@ def _first_figure(bundle: Path, root: Path) -> str | None:
     return None
 
 
-def visible_showcase(request):
+def visible_showcase():
     """``(project, owner, slug, root, bundle)`` of the visible showcase, or None."""
-    from apps.infra.project_app.decorators import visible_project_or_404
     from apps.infra.project_app.showcase import is_showcase, showcase_owner_slug
+    from apps.infra.project_app.utils.project_lookup import (
+        get_project_by_owner_slug,
+    )
     from apps.workspace.live_paper_app.mount import bundle_directory
 
     flagged = showcase_owner_slug()
@@ -68,7 +70,7 @@ def visible_showcase(request):
         return None
     owner, slug = flagged
     try:
-        project = visible_project_or_404(request, owner, slug)
+        project = get_project_by_owner_slug(owner, slug)
     except Http404:
         return None
     # The demo is for everyone, so only a PUBLIC showcase is shown, even to a
@@ -157,7 +159,7 @@ def _steps(owner, slug, root, bundle):
 @rate_limit("public_guided_demo")
 def guided_demo(request):
     """Render the guided demo, or send the visitor to the demo videos."""
-    showcase = visible_showcase(request)
+    showcase = visible_showcase()
     if showcase is None:
         return redirect("public_app:demos")
     project, owner, slug, root, bundle = showcase
