@@ -249,6 +249,19 @@ def numbered(name: str, number: int) -> str:
 # --------------------------------------------------------------------------
 
 
+def mode_after(old: os.stat_result, new: os.stat_result) -> int:
+    """The rights of the file *new* that takes the name of *old*: the old ones.
+
+    A file from the owner's terminal can belong to another uid than the Hub's.
+    The new one is the Hub's, so its old owner reaches it as the group: the
+    group then gets what the owner had, or he could not edit his file any more.
+    """
+    mode = old.st_mode & 0o777
+    if new.st_uid != old.st_uid and new.st_gid == old.st_gid:
+        mode |= (mode & stat.S_IRWXU) >> 3
+    return mode
+
+
 class _Batch:
     """The files of one call, written to a staging folder and then named."""
 
@@ -269,8 +282,11 @@ class _Batch:
     def write(self, number: int, chunks: Iterable[bytes]) -> int:
         """Stage one file; its size."""
         # Below the open staging folder, wherever its path leads by now. "x" makes a
-        # new file and follows no link; its rights are those of any new file.
+        # new file and follows no link; its rights are those of any new file, but
+        # never the right for everyone to write.
         with open(f"/proc/self/fd/{self.stage_fd}/{number}", "xb") as out:
+            mode = stat.S_IMODE(os.fstat(out.fileno()).st_mode)
+            os.fchmod(out.fileno(), mode & ~stat.S_IWOTH)
             for chunk in chunks:
                 out.write(chunk)
             return out.tell()
@@ -351,7 +367,8 @@ class _Batch:
             lambda: os.replace(old, name, src_dir_fd=self.stage_fd, dst_dir_fd=folder)
         )
         if stat.S_ISREG(there.st_mode):
-            os.chmod(staged, there.st_mode & 0o777, dir_fd=self.stage_fd)
+            ours = os.stat(staged, dir_fd=self.stage_fd)
+            os.chmod(staged, mode_after(there, ours), dir_fd=self.stage_fd)
         os.replace(staged, name, src_dir_fd=self.stage_fd, dst_dir_fd=folder)
         return True
 

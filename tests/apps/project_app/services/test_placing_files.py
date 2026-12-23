@@ -17,6 +17,7 @@ from apps.infra.project_app.services.placing_files import (
     NamesTaken,
     check_names,
     copy_new,
+    mode_after,
     move_new,
     numbered,
     place,
@@ -89,6 +90,32 @@ def test_replace_keeps_the_permissions_of_the_old_file(root):
     place(root, [("S01.pdf", [b"second"])], REPLACE)
     # Assert
     assert (root / "S01.pdf").stat().st_mode & 0o777 == 0o750
+
+
+def _owned(mode, uid, gid):
+    return os.stat_result((0o100000 | mode, 1, 1, 1, uid, gid, 0, 0, 0, 0))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "mode"),
+    [
+        # from the terminal, replaced by the Hub: the old owner is the group now
+        (_owned(0o644, 20036, 20036), (0, 20036), 0o664),
+        (_owned(0o600, 20036, 20036), (0, 20036), 0o660),
+        (_owned(0o755, 20036, 20036), (0, 20036), 0o775),
+        (_owned(0o444, 20036, 20036), (0, 20036), 0o444),
+        # the Hub's own file, or a group of other people: nothing is added
+        (_owned(0o600, 1000, 1000), (1000, 1000), 0o600),
+        (_owned(0o600, 20036, 20036), (0, 1000), 0o600),
+    ],
+)
+def test_the_old_owner_can_still_edit_a_replaced_file(old, new, mode):
+    # Arrange
+    ours = _owned(0o644, *new)
+    # Act
+    after = mode_after(old, ours)
+    # Assert
+    assert after == mode
 
 
 def test_keep_both_counts_up_and_names_the_result(root):
@@ -410,7 +437,7 @@ def test_nothing_is_moved_or_copied_across_the_root(root, step, source, target):
 
 
 @pytest.mark.parametrize(
-    ("umask", "mode"), [(0o022, 0o644), (0o002, 0o664), (0o007, 0o660), (0, 0o666)]
+    ("umask", "mode"), [(0o022, 0o644), (0o002, 0o664), (0o007, 0o660), (0, 0o664)]
 )
 def test_a_new_file_gets_the_usual_mode_and_never_one_for_all_to_write(
     root, umask, mode
