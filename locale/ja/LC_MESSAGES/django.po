@@ -18250,3 +18250,7 @@ msgstr "このアドレスは使えません。公開されている http また
 #: apps/infra/project_app/views/repository/api/file_ops_transfer.py
 msgid "The file could not be downloaded from this address."
 msgstr "このアドレスからファイルをダウンロードできませんでした。"
+
+#: apps/infra/public_app/templates/public_app/demo.html
+msgid "It is an example: the data are made up, and nothing was measured."
+msgstr "これは例です。データは作りもので、何も測定していません。"

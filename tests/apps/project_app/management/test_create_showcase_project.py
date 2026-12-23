@@ -71,6 +71,17 @@ def test_the_command_makes_demo_show_the_paper(users_root):
     assert f"/apps/live-paper/?project={NAMED}" in response.content.decode()
 
 
+def test_the_page_itself_says_that_the_data_are_made_up(users_root):
+    # Arrange: the paper says it in English; a Japanese visitor reads the page.
+    call_command("create_showcase_project")
+    client = Client()
+    client.cookies["django_language"] = "ja"
+    # Act
+    body = client.get("/demo/").content.decode()
+    # Assert
+    assert "データは作りもので、何も測定していません" in body
+
+
 def test_a_visitor_sees_the_figure(users_root):
     # Arrange
     call_command("create_showcase_project")
