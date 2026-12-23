@@ -344,6 +344,9 @@ def test_an_answer_that_is_not_signed_by_the_hub_does_not_count(desk):
 def unasked(no_hub):
     """A public project; the Hub does not answer, so only a push that needs no
     answer arrives."""
+    no_hub.conf.write_text(
+        no_hub.conf.read_text().replace("secret=x", f"secret='{SECRET}'")
+    )
     no_hub.visitors["status"] = 200
     _git("-C", str(no_hub.bare), "config", "receive.advertisePushOptions", "true")
     return no_hub
