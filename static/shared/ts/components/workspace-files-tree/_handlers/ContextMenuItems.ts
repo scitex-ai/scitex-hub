@@ -5,7 +5,6 @@
  */
 
 import type { ContextMenuItem, GitCounts } from "./ContextMenuHandler";
-import { escapeHtml } from "../../../utils/escape-html";
 import { gradeLevels, levelIcon, levelTitle } from "../../../utils/grade-levels";
 import { word } from "../../../utils/page-words";
 import { GRADE_ACTION_PREFIX } from "../_FileGrade";
@@ -55,8 +54,7 @@ export function buildGitFileSubmenu(n: number): ContextMenuItem[] {
 /** Grade submenu: which AI may receive the file or folder (hub.files.grade). */
 export function buildGradeSubmenu(n: number): ContextMenuItem[] {
   return gradeLevels().map(({ id }) => ({
-    // A label is written as HTML (ContextMenuHandler).
-    label: multi(escapeHtml(levelTitle(id)), n),
+    label: multi(levelTitle(id), n),
     icon: levelIcon(id),
     action: GRADE_ACTION_PREFIX + id,
     cssClass: `context-grade context-grade-${id}`,
