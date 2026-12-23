@@ -33,7 +33,9 @@ def test_the_key_can_be_copied_from_the_page(setup_page):
     # Act
     page = setup_page()
     # Assert
-    assert f'id="setup-key">{page.context["form"].secret}</code>' in page.content.decode()
+    assert (
+        f'id="setup-key">{page.context["form"].secret}</code>' in page.content.decode()
+    )
 
 
 def test_one_tap_opens_the_app_on_the_same_phone(setup_page):
@@ -131,3 +133,18 @@ def test_an_hour_later_the_password_is_asked_again(client, db):
     page = client.get(reverse("mfa_activate_totp"))
     # Assert
     assert page.url.startswith(reverse("account_reauthenticate"))
+
+
+def test_signing_out_waits_in_the_menu(setup_page):
+    # Arrange
+    # Act
+    page = setup_page().content.decode()
+    menu = page.split('<details class="menu">')[1].split("</details>")[0]
+    # Assert
+    assert (
+        reverse("auth_app:logout") in menu,
+        page.count(reverse("auth_app:logout")),
+    ) == (
+        True,
+        1,
+    )

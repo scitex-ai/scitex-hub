@@ -34,20 +34,32 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .code-boxes{margin:10px 0;width:282px;overflow:hidden;overflow:clip;border-radius:8px}.code-boxes:focus-within{outline:3px solid var(--link);outline-offset:3px}
 .code-boxes input:not([type=checkbox]):not([type=radio]){width:336px;max-width:none;height:56px;padding:0 0 0 calc((42px - 1ch)/2);border:0;border-radius:0;outline:0;font:600 1.6rem/56px ui-monospace,Menlo,Consolas,monospace;letter-spacing:calc(48px - 1ch);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='56'%3E%3Crect x='1' y='1' width='40' height='54' rx='8' fill='none' stroke='%237890a3' stroke-width='1.5'/%3E%3C/svg%3E") 0 0/48px 56px repeat-x}
 .auth-top header{display:flex;align-items:center;gap:10px}.auth-top header img{border-radius:8px}
-.auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.auth-top button{margin:0;width:auto;background:transparent;color:inherit;padding:6px 12px}
+.auth-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* The Hub's hamburger, at its usual place. It works without scripts. */
+.menu summary{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;border-radius:8px;color:inherit;list-style:none}
+.menu summary::-webkit-details-marker{display:none}.menu summary svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.menu[open] .bars,.menu:not([open]) .cross{display:none}
+.menu-sheet{position:absolute;right:0;top:100%;z-index:2;width:min(270px,100%);margin-top:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0/.35)}
+.menu-sheet button{margin:0;padding:12px;border:0;background:transparent;color:inherit;text-align:left;font-weight:400}
+.menu-sheet button:hover{background:var(--page)}.menu-sheet form{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 </style>
 {% block extra_head %}{% endblock %}
 </head>
 <body><main>
 <div class="auth-top">
 <header><img src="{% static 'shared/images/scitex_logos/scitex-icon.png' %}" alt="" width="36" height="36"><span>SciTeX Hub{% if user.is_authenticated %} · {{ user.get_username }}{% endif %}</span></header>
+<details class="menu">
+<summary aria-label="{% trans 'Menu' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6h16M4 12h16M4 18h16"/><path class="cross" d="M6 6l12 12M18 6L6 18"/></svg></summary>
+<div class="menu-sheet">
+<button type="button" id="menu-theme">{% if lang == "ja" %}明るい表示・暗い表示を切り替える{% else %}Switch light and dark{% endif %}</button>
 {% if user.is_authenticated %}
 <form method="post" action="{% url 'auth_app:logout' %}">
 {% csrf_token %}
 <button type="submit">{% if lang == "ja" %}ログアウト{% else %}Sign out{% endif %}</button>
 </form>
 {% endif %}
+</div>
+</details>
 </div>
 {% url 'account_reauthenticate' as recheck %}
 {% url 'mfa_activate_totp' as setup %}
@@ -61,6 +73,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 {% endblock %}
 </main>
 <script>
+const menu = document.querySelector(".menu");
+document.getElementById("menu-theme").addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("stx-theme", theme);
+});
+document.addEventListener("click", ({ target }) => { if (!menu.contains(target)) menu.open = false; });
+document.addEventListener("keydown", ({ key }) => {
+  if (key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
+});
 // Only digits: "123 456" as some apps copy it, and the wide digits of a Japanese keyboard.
 for (const field of document.querySelectorAll(".code-boxes input"))
   field.addEventListener("input", (event) => {

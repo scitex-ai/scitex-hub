@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The account pages have the usual menu at the top right; signing out is inside it, no longer
+  a button at the top.
 - A project made by the assistant or the API (`hub.projects.create`) is the same as one
   made on the page: folders, example files, repository. `template` (`minimal`, `research`,
   `blank`) and `samples` choose otherwise; `blank` is what the API made before. The answer
