@@ -13,10 +13,7 @@ from django.http import JsonResponse, HttpResponseForbidden
 from django.utils.translation import gettext as _
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import WorkflowRun, Workflow, WorkflowJob
+from apps.infra.project_app.models import Project, Workflow, WorkflowJob, WorkflowRun
 
 logger = logging.getLogger(__name__)
 
