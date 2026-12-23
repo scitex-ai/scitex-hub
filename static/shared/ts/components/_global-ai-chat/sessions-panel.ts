@@ -19,6 +19,21 @@ import type { ContextUsage } from "./context-usage";
 import { startSessionRename } from "./session-rename";
 import { type Session, type SessionMessage, getCsrf } from "./session-types";
 
+/** A conversation's tab shows this much of its first question. */
+const TAB_NAME_CHARS = 24;
+
+/**
+ * What a conversation's tab says. The stored title is often only the project
+ * ("owner/project", the same for each of its conversations, by which another
+ * device finds them) or a number ("C1"): then the first question names it.
+ */
+export function tabName(session: { title: string; preview?: string }): string {
+  const first = (session.preview ?? "").replace(/\s+/g, " ").trim();
+  const generic = /^([\w.-]+\/[\w.-]+|C\d+|New chat)$/.test(session.title);
+  if (!first || !generic) return session.title;
+  return first.length > TAB_NAME_CHARS ? `${first.slice(0, TAB_NAME_CHARS - 1)}…` : first;
+}
+
 export class SessionsPanel {
   currentSessionId: number | null = null;
   private sessions: Session[] = [];
@@ -363,12 +378,12 @@ export class SessionsPanel {
       if (s.is_shared) chip.classList.add("shared");
       chip.dataset.sessionId = String(s.id);
 
-      // Tooltip: show UUID (share_token)
-      chip.title = s.share_token;
+      // The first question in full, and what the conversation belongs to.
+      chip.title = [s.preview, s.title].filter(Boolean).join("\n");
 
       const title = document.createElement("span");
       title.className = "stx-shell-ai-session-title";
-      title.textContent = s.title;
+      title.textContent = tabName(s);
       title.addEventListener("dblclick", (e) => {
         e.stopPropagation();
         this.startRename(chip, s.id, s.title);

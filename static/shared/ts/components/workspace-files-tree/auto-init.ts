@@ -23,7 +23,6 @@ import {
 } from "./_ProjectTreeUI";
 import { wireProjectReset } from "./_ProjectReset";
 import {
-  initMonitorToggle,
   initRepoMonitor,
   RepoMonitorClient,
 } from "../repo-monitor/index";
@@ -177,8 +176,6 @@ export async function autoInitWorktreePanes(): Promise<void> {
     const slug = pane.dataset.projectSlug;
     const username = pane.dataset.username;
 
-    // Initialize repository monitor toggle (always — collapse/expand + localStorage)
-    initMonitorToggle();
     // Pane header: New file / New folder, and Reset to initial state.
     const header = pane.closest(".ws-worktree-pane") ?? document;
     wireHeaderActions(header, () => window.workspaceFilesTree);
@@ -328,8 +325,6 @@ export async function autoInitWorktreePanes(): Promise<void> {
 // Auto-run on DOMContentLoaded
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
-    // Monitor toggle works even without a tree — always init
-    initMonitorToggle();
     // Primary init: module-owned trees via #workspace-project-config (hub, scholar, clew)
     autoInitWorkspaceTree();
     // Secondary init: shared worktree pane in three-column layout via [data-workspace-tree]
