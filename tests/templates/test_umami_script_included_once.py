@@ -42,6 +42,7 @@ class _UmamiTags(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.website_ids: list[str] = []
+        self.waits: list[bool] = []
 
     def handle_starttag(self, tag, attrs):
         if tag != "script":
@@ -49,6 +50,8 @@ class _UmamiTags(HTMLParser):
         attrs = dict(attrs)
         if "data-website-id" in attrs:
             self.website_ids.append(attrs["data-website-id"])
+            # Without ``async`` the page's start waits for this server.
+            self.waits.append("async" not in attrs or "defer" in attrs)
 
 
 def _umami_ids(html: str) -> list[str]:
@@ -72,6 +75,14 @@ class UmamiScriptIncludedOnceTest(TestCase):
         response = self.client.get(url)
         assert response.status_code == 200, (url, response.status_code)
         return _umami_ids(response.content.decode("utf-8"))
+
+    def test_the_page_does_not_wait_for_the_counter(self):
+        # Arrange
+        parser = _UmamiTags()
+        # Act
+        parser.feed(self.client.get("/landing/").content.decode("utf-8"))
+        # Assert
+        assert parser.waits == [False]
 
     def test_public_landing_has_one_umami_tag(self):
         # Arrange
