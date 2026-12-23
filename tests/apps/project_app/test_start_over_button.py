@@ -78,3 +78,13 @@ def test_the_dialog_speaks_the_users_language(project, language, title, stays):
         html = _pane(project.owner, project)
     # Assert
     assert (title in html, f"<h3>{stays}</h3>" in html) == (True, True)
+
+
+def test_the_home_project_is_not_offered_it(project):
+    # Arrange: its folder is a link to the owner's whole home.
+    project.is_home = True
+    # Act
+    with override_settings(SCITEX_HUB_PROJECT_START_OVER_ENABLED=True):
+        html = _pane(project.owner, project)
+    # Assert
+    assert "start-over" not in html

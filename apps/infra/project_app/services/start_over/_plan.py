@@ -24,9 +24,14 @@ MAX_LISTED = 50
 
 
 def may_start_over(user, project) -> bool:
-    """Owner, or staff who can edit it; never anyone while the switch is off."""
-    return project_work.enabled() and project_reset.owner_or_editing_staff(
-        user, project
+    """Owner, or staff who can edit it; never anyone while the switch is off.
+
+    Not for the home project: its folder is a link to the owner's whole home.
+    """
+    return (
+        project_work.enabled()
+        and project_reset.owner_or_editing_staff(user, project)
+        and not project.is_home
     )
 
 

@@ -16849,3 +16849,8 @@ msgstr "%(things)s（公開したもの）"
 msgid "You can bring it back for %(days)d day. Then it is deleted for good."
 msgid_plural "You can bring it back for %(days)d days. Then it is deleted for good."
 msgstr[0] "%(days)d 日間は元に戻せます。その後は完全に削除されます。"
+
+#: apps/infra/hub_api/_start_over.py
+msgctxt "API resource"
+msgid "start overs"
+msgstr "やり直しで取り除いたもの"
