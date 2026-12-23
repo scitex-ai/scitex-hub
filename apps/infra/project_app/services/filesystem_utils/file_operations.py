@@ -139,7 +139,7 @@ def write_file_content(
         )
 
     except KeysInChange as stopped:
-        return False, str(stopped)
+        return False, stopped.words()
     except PermissionError:
         return False, "Permission denied"
     except Exception as e:

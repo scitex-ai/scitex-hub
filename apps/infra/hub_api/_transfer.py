@@ -94,7 +94,7 @@ def keys_gate(target: Path, content) -> None:
     try:
         keys_in_changes.check_save(target, content)
     except keys_in_changes.KeysInChange as stopped:
-        raise ApiProblem(422, "hub.keys_in_change", str(stopped)) from None
+        raise ApiProblem(422, "hub.keys_in_change", stopped.words()) from None
 
 
 # --------------------------------------------------------------------------

@@ -71,7 +71,7 @@ def project_new_file(request, username, slug):
         try:
             keys_in_changes.check_save(full_path, content)
         except keys_in_changes.KeysInChange as stopped:
-            context["error"] = str(stopped)
+            context["error"] = stopped.words()
     if context["error"]:
         return render(
             request, "project_app/repository/new_file.html", context, status=400
@@ -115,7 +115,7 @@ def project_upload_files(request, username, slug):
         try:
             keys_in_changes.check_save(full_path, uploaded)
         except keys_in_changes.KeysInChange as stopped:
-            context["error"] = str(stopped)
+            context["error"] = stopped.words()
             break
         targets.append((uploaded, full_path))
     if not uploads:

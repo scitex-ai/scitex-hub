@@ -185,7 +185,7 @@ def git_commit_and_push(
         return True, f"✓ Committed locally\n{commit_output}"
 
     except KeysInChange as stopped:
-        return False, str(stopped)
+        return False, stopped.words()
     except subprocess.TimeoutExpired as exc:
         return False, f"git timed out after {exc.timeout:g} s: {' '.join(exc.cmd)}"
     except Exception as e:

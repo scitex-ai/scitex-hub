@@ -9,8 +9,7 @@ import logging
 import mimetypes
 import os
 import shutil
-import tempfile
-from pathlib import Path
+import uuid
 
 import requests
 from django.http import JsonResponse
@@ -201,9 +200,9 @@ def api_file_upload_url(request, username, slug):
         dest_full.parent.mkdir(parents=True, exist_ok=True)
         total = 0
         # Beside its place first: it is checked before it is in the project.
-        fd, temp = tempfile.mkstemp(dir=dest_full.parent, prefix=".download-")
+        temp = dest_full.parent / f".download-{uuid.uuid4().hex}"
         try:
-            with os.fdopen(fd, "wb") as f:
+            with open(temp, "xb") as f:
                 for chunk in resp.iter_content(chunk_size=8192):
                     total += len(chunk)
                     if total > _MAX_DOWNLOAD_BYTES:
@@ -217,11 +216,10 @@ def api_file_upload_url(request, username, slug):
                             status=400,
                         )
                     f.write(chunk)
-            keys_in_changes.check_save(dest_full, Path(temp))
-            os.chmod(temp, 0o644)  # not mkstemp's owner-only mode
+            keys_in_changes.check_save(dest_full, temp)
             os.replace(temp, dest_full)
         finally:
-            Path(temp).unlink(missing_ok=True)
+            temp.unlink(missing_ok=True)
 
         file_size = dest_full.stat().st_size
         git_auto_commit(project, project_path, file_path, "Downloaded")

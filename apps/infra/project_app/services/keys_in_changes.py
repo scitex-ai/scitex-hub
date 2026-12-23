@@ -96,6 +96,10 @@ class KeysInChange(KeysFound):
             f"{message} {answer_hint(project)}", found, code="keys_in_change"
         )
 
+    def words(self) -> str:
+        """The message, written for the user."""
+        return str(self)
+
     def as_json(self) -> JsonResponse:
         """The answer of a JSON view."""
         return JsonResponse(
@@ -139,6 +143,21 @@ def project_at(target) -> tuple[object, str] | None:
 # --------------------------------------------------------------------------
 
 
+def _on_disk(path: Path) -> bytes:
+    """The bytes of a project file; none for one that lies anywhere else."""
+    real = os.path.realpath(path)
+    for root in (users_data_root(), orgs_data_root()):
+        if real.startswith(os.path.realpath(root) + os.sep):
+            try:
+                if os.path.getsize(real) > MAX_FILE_BYTES:
+                    return b""
+                with open(real, "rb") as file:
+                    return file.read()
+            except OSError:
+                return b""
+    return b""
+
+
 def _content(data) -> bytes:
     """The bytes of a text, bytes, a file on disk or an uploaded file."""
     if isinstance(data, str):
@@ -146,12 +165,7 @@ def _content(data) -> bytes:
     if isinstance(data, (bytes, bytearray)):
         return bytes(data)
     if isinstance(data, Path):
-        try:
-            if data.stat().st_size > MAX_FILE_BYTES:
-                return b""
-            return data.read_bytes()
-        except OSError:
-            return b""
+        return _on_disk(data)
     # an uploaded file: read, and put back to its start for the writer
     if data.size > MAX_FILE_BYTES:
         return b""
