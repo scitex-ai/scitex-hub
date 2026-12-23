@@ -22,7 +22,10 @@ shown, :meth:`FinishGate.unmet` checks:
 * :data:`FOREIGN_IN_REPLY` - the user wrote Japanese and the reply holds
   Chinese or Korean characters (dev, 2026-12-22: 「…は这样です：」) that are neither in
   the conversation nor in a tool's result, where they would be a name or a
-  quotation. Asked for once; after that the reply is shown as it is.
+  quotation. Asked for once; after that the reply is shown as it is;
+* :data:`UNSOURCED_NUMBERS` - the reply gives numbers that stand in nothing the
+  model was given (number_check.py). Asked for once; what stays is named in a
+  line under the reply.
 
 On a failure the reply is not shown: the SAME model gets one continuation
 message (:meth:`FinishGate.continuation`, "FINISH REFUSED: ..."), at most
@@ -42,6 +45,7 @@ from django.conf import settings
 from django.utils.translation import gettext_noop
 
 from .container_operations import FIGURE_GROUPS
+from .number_check import UNSOURCED_NUMBERS, NumberSources
 from .reply_check import (
     EMPTY_REPLY,
     FOREIGN_IN_REPLY,
@@ -97,6 +101,7 @@ FIGURE_RESOURCES = frozenset(
 _NO_FIGURE_LINE = gettext_noop(
     "Not done in this reply: no figure was made with FigRecipe."
 )
+_NUMBERS_LINE = gettext_noop("Numbers without a source found: %(numbers)s")
 _LINT_LINE = gettext_noop(
     "Not done in this reply: SciTeX lint findings remain in %(files)s."
 )
@@ -228,6 +233,8 @@ class FinishGate:
         self.warnings: dict[str, list[dict]] = {}
         self.warnings_asked = False
         self.edit_asked = False
+        self.numbers = NumberSources(messages)
+        self.numbers_asked = False
         self.refusals = 0
 
     def saw(self, action, result, status: str) -> None:
@@ -239,6 +246,8 @@ class FinishGate:
         if result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
             self.versions.update(int(n) for n in re.findall(r"\d{1,6}", data))
+            changes = action is not None and not only_reads(action)
+            self.numbers.add(data, changes=changes)
         if self.japanese and result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
             self.given.update(not_japanese(data))
@@ -287,6 +296,8 @@ class FinishGate:
             failed.append(NO_CHANGE_MADE)
         elif self.called and unknown:
             failed.append(UNKNOWN_VERSION)
+        if NO_TOOL_CLAIM not in failed and self.numbers.missing(text):
+            failed.append(UNSOURCED_NUMBERS)
         if self.figure_request and not self.figure_made:
             failed.append(NO_FIGURE)
         if self.findings:
@@ -303,6 +314,7 @@ class FinishGate:
     def may_refuse(self, unmet: list[str]) -> bool:
         asked = {FIGURE_WARNINGS} if self.warnings_asked else set()
         asked |= {NO_TOOL_EDIT, NO_CHANGE_MADE, UNKNOWN_VERSION} if self.edit_asked else set()
+        asked |= {UNSOURCED_NUMBERS} if self.numbers_asked else set()
         if set(unmet) <= asked:
             return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
@@ -342,6 +354,15 @@ class FinishGate:
             reasons.append(
                 "your reply names a new version that no tool returned in this "
                 "answer. Name only the version a result shows"
+            )
+        if UNSOURCED_NUMBERS in unmet:
+            self.numbers_asked = True
+            reasons.append(
+                "your reply gives numbers that stand neither in a result of this "
+                "answer nor in the text you were given: "
+                f"{', '.join(self.numbers.missing(text))}. Your earlier answers "
+                "are no source. Look them up with a tool, or leave them out; if "
+                "you calculated one, name the numbers it comes from"
             )
         if NO_FIGURE in unmet:
             tools = ", ".join(self.figure_tools) or "none is offered"
@@ -407,6 +428,10 @@ class FinishGate:
         if UNKNOWN_VERSION in unmet:
             lines.insert(0, unknown_version_line(language))
         with translation.override(language or translation.get_language()):
+            if UNSOURCED_NUMBERS in unmet:
+                numbers = "、" if self.japanese else ", "
+                numbers = numbers.join(self.numbers.missing(text))
+                lines.append(_(_NUMBERS_LINE) % {"numbers": numbers})
             if NO_FIGURE in unmet:
                 lines.append(_(_NO_FIGURE_LINE))
             if LINT_FINDINGS in unmet:

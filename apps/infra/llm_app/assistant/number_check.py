@@ -1,0 +1,159 @@
+"""Which numbers of a reply stand in nothing the model was given.
+
+Operator, 2026-12-23 (uid 3683): an AI should show the grounds of what it says,
+and the two should be checked against each other. Dev, the same day: asked to
+change a figure, the model answered 「現在の文（10月1万4,008台）」 while the article
+said 1万3,790台; the number came from its own earlier wrong answer.
+
+A number has a source when it stands (perhaps rounded, or with another scale)
+in the text the model was given, in a message of the person, or in a result of
+this turn. The model's own earlier answers are no source. A number calculated
+from two others of the reply has one too. What is left is reported as "no
+source found", never as wrong.
+
+Only turns about data are checked: the page gave its state, or a tool returned
+values. General knowledge ("water boils at 100 °C") is not the subject.
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import DivisionByZero, InvalidOperation
+
+from scitex_sdk.numbers_in_text import Number, find_numbers, same_value
+
+from .reply_check import without_step_lines
+
+#: The step-log name of a reply with numbers that stand nowhere.
+UNSOURCED_NUMBERS = "unsourced_numbers"
+
+#: How an app's system text gives the present state of what the page shows: a
+#: heading ``=== …今の状態… ===``, and the text up to the next such heading.
+_STATE = re.compile(r"^=== [^\n]*今の状態[^\n]*===\n(.*?)(?=^=== |\Z)", re.S | re.M)
+#: "The article says ...": the next number must stand in the article itself,
+#: not in some other table (「現在の文（10月1万4,008台）」).
+_STATES_ARTICLE = re.compile(
+    r"(?:現在の|今の|いまの|元の)(?:文|記事|本文)|記事に(?:は|ある)|記事では"
+    r"|\bthe article (?:says|states|has)\b|\bcurrent (?:sentence|text)\b",
+    re.IGNORECASE,
+)
+#: Text whose numbers claim nothing: code, addresses.
+_NOT_PROSE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`|https?://[^\s)）」]+", re.DOTALL)
+#: At most so many numbers of a reply are tried as the parts of a calculation.
+_MAX_PARTS = 30
+
+
+def page_state(messages: list[dict]) -> str:
+    """The present state of the page's article, as an app's system text gave it."""
+    return "\n".join(
+        found
+        for message in messages
+        if message.get("role") == "system"
+        for found in _STATE.findall(str(message.get("content") or ""))
+    )
+
+
+def _text(content) -> str:
+    if isinstance(content, list):
+        return "\n".join(
+            str(part.get("text") or "") for part in content if isinstance(part, dict)
+        )
+    return str(content or "")
+
+
+def _values(text: str) -> set[Number]:
+    """The numbers of *text*, each once, without their places."""
+    return {
+        Number(n.value, n.unit, n.sign, n.step, n.kind, 0, 0)
+        for n in find_numbers(text)
+    }
+
+
+def _claims(number: Number) -> bool:
+    """Whether the number states a value a reader could rely on."""
+    if number.kind != "value":
+        return False
+    if number.unit or number.step != 1:
+        return True
+    # A bare whole number: a short one counts something, 2026 is a year.
+    return abs(number.value) >= 100 and not 1900 <= abs(number.value) <= 2100
+
+
+def _calculated(number: Number, parts: list[Number]) -> bool:
+    """Whether *number* is the difference, sum, ratio or change of two *parts*."""
+    wanted = abs(number.value)
+    for i, a in enumerate(parts):
+        for b in parts[i + 1 :]:
+            if a.unit != b.unit:
+                continue
+            x, y = abs(a.value), abs(b.value)
+            results = [abs(x - y), x + y]
+            try:
+                for top, bottom in ((x, y), (y, x)):
+                    ratio = top / bottom
+                    results += [ratio, ratio * 100, abs(ratio - 1) * 100]
+            except (DivisionByZero, InvalidOperation):
+                pass
+            if any(abs(wanted - r) <= number.step for r in results):
+                return True
+    return False
+
+
+class NumberSources:
+    """What one turn was given, and which numbers of its reply are not in it."""
+
+    def __init__(self, messages: list[dict]):
+        given = "\n".join(
+            _text(m.get("content")) for m in messages if m.get("role") != "assistant"
+        )
+        asked = "\n".join(
+            _text(m.get("content")) for m in messages if m.get("role") == "user"
+        )
+        self.given = _values(given)
+        #: What the article itself says ("" = the page gave none), and the person.
+        self.state = _values(page_state(messages))
+        self.asked = _values(asked)
+        self.about_data = any(n.kind == "value" for n in self.state)
+
+    def add(self, data: str, *, changes: bool) -> None:
+        """A result of this turn; *changes*: the step may have changed the article."""
+        found = _values(data)
+        self.given |= found
+        if changes:
+            self.asked |= found
+        self.about_data = self.about_data or any(n.kind == "value" for n in found)
+
+    def missing(self, text: str) -> list[str]:
+        """The numbers of the reply *text* that have no source, as written."""
+        if not self.about_data:
+            return []
+        text = without_step_lines(text)
+        text = _NOT_PROSE.sub(lambda m: " " * len(m[0]), text)
+        numbers = [n for n in find_numbers(text) if _claims(n)]
+        of_article = self._of_article(text, numbers) if self.state else set()
+        known, unknown = [], []
+        for number in numbers:
+            place = self.state | self.asked if number in of_article else self.given
+            found = any(same_value(number, source) for source in place)
+            (known if found else unknown).append(number)
+        parts = known[:_MAX_PARTS]
+        return list(
+            dict.fromkeys(
+                text[n.start : n.end].strip()
+                for n in unknown
+                if n in of_article or not _calculated(n, parts)
+            )
+        )
+
+    @staticmethod
+    def _of_article(text: str, numbers: list[Number]) -> set[Number]:
+        """The first number after each "the article says", in the same sentence."""
+        found = set()
+        for words in _STATES_ARTICLE.finditer(text):
+            after = [n for n in numbers if n.start >= words.end()]
+            if after and not re.search(r"[。\n]", text[words.end() : after[0].start]):
+                found.add(after[0])
+        return found
+
+
+# EOF
