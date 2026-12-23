@@ -9,6 +9,9 @@ files on disk instead of at one way in. Celery runs :func:`sweep` every ten minu
 * One run is bounded in time and bytes (``SCITEX_HUB_FILE_SCAN_RUN_...``). What
   it scanned is remembered, so the next run goes on after it. Projects with a finding come first, with at most
   half of the run, then the project that waited longest.
+* Once in ``SCITEX_HUB_FILE_SCAN_AGAIN_DAYS`` a project's files all count as
+  new, because the signatures are newer (:func:`_turn_has_come`). The runs stay
+  as large as they are, so this takes the time that is left in them.
 * Only regular files under the project's directory are read. Links are not
   followed (each file is opened through its open directory, which cannot be
   swapped for a link meanwhile), and ``.git`` is skipped.
@@ -54,6 +57,7 @@ _LEASE = "project_app.file_scan.lease"
 _LEASE_SECONDS = 900
 _NO_SERVER_LOGGED = "project_app.file_scan.no_server"
 _KEY = 8
+_DAY = 24 * 3600
 
 
 @dataclass
@@ -123,6 +127,19 @@ def _remember(project, path: bytes, name: str) -> None:
     row.save()
 
 
+def _turn_has_come(pk: int, since, days: int) -> bool:
+    """Whether project *pk* is to be scanned again, last begun anew at *since*.
+
+    Each project has its own day in a round of *days*, by its number, so the work
+    is spread. A day on which it was not reached counts until it is.
+    """
+    if days <= 0:
+        return False
+    today = int(time.time() // _DAY)
+    its_day = today - (today + pk) % days
+    return since.timestamp() // _DAY < its_day
+
+
 class _Turn:
     """One project's turn in a run."""
 
@@ -131,6 +148,9 @@ class _Turn:
         self.row, _new = FileScan.objects.get_or_create(project=project)
         seen = bytes(self.row.seen)
         self.known = {seen[i : i + _KEY] for i in range(0, len(seen), _KEY)}
+        days = settings.SCITEX_HUB_FILE_SCAN_AGAIN_DAYS
+        if _turn_has_come(project.pk, self.row.since, days):
+            self.known, self.row.since = set(), timezone.now()
         self.earlier = self.row.not_scanned
         self.visited: set[bytes] = set()
         self.present: set[bytes] = set()
@@ -174,7 +194,7 @@ class _Turn:
         """Too large, or refused a short while ago and still the same file."""
         limit = settings.SCITEX_HUB_FILE_SCAN_MAX_MB * 1024 * 1024
         if info.st_size > limit:
-            self._note(path, f"larger than {limit} bytes")
+            self._note(path, f"larger than {limit} bytes", large=True)
             return True
         note = self.earlier.get(printable(path))
         if not note or note["key"] != key.hex() or note["at"] < time.time() - TRY_AGAIN:
@@ -182,13 +202,16 @@ class _Turn:
         self.not_scanned[printable(path)] = note
         return True
 
-    def _note(self, path: bytes, why: str, key: bytes = b"") -> None:
+    def _note(
+        self, path: bytes, why: str, key: bytes = b"", large: bool = False
+    ) -> None:
         """Not scanned. With *key*, this same file waits before the next try."""
         self.run.done["not_scanned"] += 1
         self.not_scanned[printable(path)] = {
             "why": printable(os.fsencode(why))[:200],
             "key": key.hex(),
             "at": int(time.time()),
+            "large": large,
         }
 
     def _scan(self, path: bytes, info: os.stat_result, key: bytes, source: str) -> None:
@@ -234,8 +257,10 @@ class _Turn:
             where = os.fsencode(str(problem.filename or "."))
             self._note(where, f"cannot be read: {problem.strerror}")
         self.row.seen = b"".join(sorted(self.visited))
-        self.row.not_scanned = dict(list(self.not_scanned.items())[:_NAMED])
-        self.row.save(update_fields=["finished_at", "seen", "not_scanned"])
+        # The large ones first: the project page tells how many they are.
+        notes = sorted(self.not_scanned.items(), key=lambda n: not n[1].get("large"))
+        self.row.not_scanned = dict(notes[:_NAMED])
+        self.row.save(update_fields=["finished_at", "seen", "since", "not_scanned"])
         self.run.done["projects"] += 1
 
 
