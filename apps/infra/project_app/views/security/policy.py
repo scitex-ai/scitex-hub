@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
@@ -45,10 +46,10 @@ def security_policy(request, username, slug):
         # Save to SECURITY.md file
         try:
             policy.save_to_file()
-            messages.success(request, "Security policy updated successfully")
+            messages.success(request, _("Security policy updated successfully"))
         except Exception as e:
             logger.error(f"Failed to save SECURITY.md: {e}")
-            messages.error(request, "Failed to save SECURITY.md file")
+            messages.error(request, _("Failed to save SECURITY.md file"))
 
         return redirect("project_app:security_policy", username=username, slug=slug)
 

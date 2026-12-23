@@ -49,7 +49,7 @@
                             <div>
                                 <div style="font-weight: 600; color: var(--color-fg-default)">{{ invitation.invited_user.username }}</div>
                                 <div style="font-size: 12px; color: var(--color-fg-muted)">
-                                    {% trans "Pending" context "invitation" %} • {{ invitation.role|title }} • {{ invitation.permission_level|title }}
+                                    {% trans "Pending" context "invitation" %} • {{ invitation.get_role_display }} • {{ invitation.get_permission_level_display }}
                                     {% if invitation.expires_at %}• {% trans "expires" %} {{ invitation.expires_at }}{% endif %}
                                 </div>
                             </div>
@@ -132,7 +132,7 @@
                                 font-weight: 600">{{ membership.user.username|slice:":1"|upper }}</div>
                     <div>
                         <div style="font-weight: 600; color: var(--color-fg-default)">{{ membership.user.username }}</div>
-                        <div style="font-size: 12px; color: var(--color-fg-muted)">{{ membership.role|title }}</div>
+                        <div style="font-size: 12px; color: var(--color-fg-muted)">{{ membership.get_role_display }}</div>
                     </div>
                 </div>
                 <select name="role_{{ membership.id }}"

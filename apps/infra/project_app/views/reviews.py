@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.services import review_tickets as rt
@@ -35,10 +36,10 @@ def _list_post(request, project):
     user = request.user
     if action == "submit":
         rt.submit(project, user, request.POST.get("note", ""))
-        messages.success(request, "Your paper is open for review.")
+        messages.success(request, _("Your paper is open for review."))
     elif action == "withdraw":
         rt.withdraw(project, user)
-        messages.success(request, "Review is closed. Tickets are kept.")
+        messages.success(request, _("Review is closed. Tickets are kept."))
     elif action == "open":
         issue = rt.open_ticket(
             project,

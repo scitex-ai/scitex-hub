@@ -34,14 +34,22 @@ def handle_git_ssh_key_actions(request, ssh_manager, profile):
             sync_success, sync_error = sync_ssh_key_to_gitea(request.user)
             if sync_success:
                 messages.success(
-                    request, gettext("SSH key synced to Gitea - you can now use SSH clone!"))
+                    request,
+                    gettext("SSH key synced to Gitea - you can now use SSH clone!"),
+                )
             else:
                 messages.warning(
                     request,
-                    f"SSH key created but Gitea sync failed: {sync_error}. You may need to add the key manually to Gitea.",
+                    gettext(
+                        "SSH key created but Gitea sync failed: %(error)s. You may need to add the key manually to Gitea."
+                    )
+                    % {"error": sync_error},
                 )
         else:
-            messages.error(request, f"Failed to generate SSH key: {error}")
+            messages.error(
+                request,
+                gettext("Failed to generate SSH key: %(error)s") % {"error": error},
+            )
 
     elif action == "delete":
         success, error = ssh_manager.delete_user_key()
@@ -55,10 +63,16 @@ def handle_git_ssh_key_actions(request, ssh_manager, profile):
             else:
                 messages.warning(
                     request,
-                    f"SSH key deleted locally but Gitea removal failed: {remove_error}",
+                    gettext(
+                        "SSH key deleted locally but Gitea removal failed: %(error)s"
+                    )
+                    % {"error": remove_error},
                 )
         else:
-            messages.error(request, f"Failed to delete SSH key: {error}")
+            messages.error(
+                request,
+                gettext("Failed to delete SSH key: %(error)s") % {"error": error},
+            )
 
 
 def handle_workspace_ssh_key_actions(request):
@@ -78,7 +92,10 @@ def handle_workspace_ssh_key_actions(request):
         result = SSHKeyValidator.validate_and_parse(public_key)
 
         if not result["valid"]:
-            messages.error(request, f"Invalid SSH key: {result['error']}")
+            messages.error(
+                request,
+                gettext("Invalid SSH key: %(error)s") % {"error": result["error"]},
+            )
             return
 
         # Check for duplicate fingerprint
@@ -86,7 +103,8 @@ def handle_workspace_ssh_key_actions(request):
             user=request.user, fingerprint=result["fingerprint"]
         ).exists():
             messages.error(
-                request, gettext("This SSH key is already registered to your account"))
+                request, gettext("This SSH key is already registered to your account")
+            )
             return
 
         # Create new workspace SSH key
@@ -99,7 +117,10 @@ def handle_workspace_ssh_key_actions(request):
         )
         messages.success(
             request,
-            f'SSH key "{title}" added successfully! You can now use it to connect to your workspace.',
+            gettext(
+                'SSH key "%(title)s" added successfully! You can now use it to connect to your workspace.'
+            )
+            % {"title": title},
         )
 
         # Optionally sync to Gitea
@@ -122,15 +143,22 @@ def handle_workspace_ssh_key_actions(request):
                     )
                     messages.success(
                         request,
-                        f"SSH key also synced to Gitea! You can now use it for: git clone ssh://git@127.0.0.1:2222/...",
+                        gettext(
+                            "SSH key also synced to Gitea! You can now use it for: git clone ssh://git@127.0.0.1:2222/..."
+                        ),
                     )
                 else:
                     messages.info(
-                        request, gettext("SSH key already exists in Gitea - no sync needed"))
+                        request,
+                        gettext("SSH key already exists in Gitea - no sync needed"),
+                    )
             except Exception as e:
                 messages.warning(
                     request,
-                    f"Workspace key added but Gitea sync failed: {str(e)}. You can add it manually in Gitea.",
+                    gettext(
+                        "Workspace key added but Gitea sync failed: %(error)s. You can add it manually in Gitea."
+                    )
+                    % {"error": str(e)},
                 )
 
     elif action == "delete_workspace_key":
@@ -139,7 +167,11 @@ def handle_workspace_ssh_key_actions(request):
             key = WorkspaceSSHKey.objects.get(id=key_id, user=request.user)
             key_title = key.title
             key.delete()
-            messages.success(request, f'SSH key "{key_title}" deleted successfully!')
+            messages.success(
+                request,
+                gettext('SSH key "%(title)s" deleted successfully!')
+                % {"title": key_title},
+            )
         except WorkspaceSSHKey.DoesNotExist:
             messages.error(request, gettext("SSH key not found"))
 

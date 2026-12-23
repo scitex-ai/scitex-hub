@@ -71,7 +71,11 @@ jobs:
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
       # workspace files stay removable by the runner and root-bypass of file
       # permissions cannot mask a test.
-      options: --user 1000:1000 --cpus 8 --memory 16g --memory-swap 16g
+      # /tmp in memory: thousands of tests create and delete files there, on a
+      # disk the hosts share with Docker itself (scitex-compute-02,
+      # 2026-12-23: three jobs kept it 100 % busy and containers did not
+      # start for minutes). exec: tests run scripts from there.
+      options: --user 1000:1000 --cpus 8 --memory 16g --memory-swap 16g --tmpfs /tmp:rw,exec,nosuid,nodev,size=4g,mode=1777
       # The docker CLI only, read-only and WITHOUT the daemon socket: the
       # compose tests run `docker compose config`, which needs no daemon.
       volumes:
@@ -83,6 +87,9 @@ jobs:
         shell: bash
     strategy:
       fail-fast: false
+      # After a merge into develop nothing waits for these runs, so the three
+      # versions follow one another instead of taking 24 cores at once.
+      max-parallel: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/develop') && 1 || 3 }}
       # Which Python versions run depends on the event (2026-11-27 ruling:
       # PRs waited hours for the 7 scitex-docker runners, and every PR held
       # three of them for the same suite):

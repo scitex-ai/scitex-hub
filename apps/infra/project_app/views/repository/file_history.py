@@ -19,6 +19,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
 
@@ -49,7 +50,7 @@ def file_history_view(request, username, slug, branch, file_path):
     )
 
     if not has_access:
-        messages.error(request, "You don't have permission to access this file.")
+        messages.error(request, _("You don't have permission to access this file."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get project path
@@ -61,7 +62,7 @@ def file_history_view(request, username, slug, branch, file_path):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb
@@ -179,10 +180,12 @@ def file_history_view(request, username, slug, branch, file_path):
 
     except subprocess.TimeoutExpired:
         logger.error(f"Git log timeout for {file_path} in {project.slug}")
-        messages.error(request, "Timeout while fetching file history.")
+        messages.error(request, _("Timeout while fetching file history."))
     except Exception as e:
         logger.error(f"Error getting file history for {file_path}: {e}")
-        messages.error(request, f"Error fetching file history: {str(e)}")
+        messages.error(
+            request, _("Error fetching file history: %(error)s") % {"error": str(e)}
+        )
 
     # Pagination
     paginator = Paginator(commits, 30)

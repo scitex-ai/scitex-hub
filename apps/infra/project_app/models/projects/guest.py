@@ -17,6 +17,7 @@ import secrets
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 #: Default length (days) the owner picks: how long the invite link stays
 #: redeemable, and how long the guest's access lasts once accepted.
@@ -35,7 +36,7 @@ class GuestInvite(models.Model):
 
     ROLE_VIEWER = "viewer"
     ROLE_EDITOR = "editor"
-    ROLE_CHOICES = [(ROLE_VIEWER, "Viewer"), (ROLE_EDITOR, "Editor")]
+    ROLE_CHOICES = [(ROLE_VIEWER, _("Viewer")), (ROLE_EDITOR, _("Editor"))]
 
     STATUS_PENDING = "pending"
     STATUS_ACCEPTED = "accepted"

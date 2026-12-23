@@ -17,6 +17,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.contrib.auth.models import User
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -44,7 +45,7 @@ def project_file_edit(request, username, slug, file_path):
 
     # Only project owner can edit files
     if not (project.owner == request.user):
-        messages.error(request, "Only project owner can edit files.")
+        messages.error(request, _("Only project owner can edit files."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get file path
@@ -56,7 +57,7 @@ def project_file_edit(request, username, slug, file_path):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     full_file_path = project_path / file_path
@@ -65,15 +66,15 @@ def project_file_edit(request, username, slug, file_path):
     try:
         full_file_path = full_file_path.resolve()
         if not validate_path_in_project(project_path, full_file_path):
-            messages.error(request, "Invalid file path.")
+            messages.error(request, _("Invalid file path."))
             return redirect("project_app:detail", username=username, slug=slug)
     except (OSError, RuntimeError):
-        messages.error(request, "Invalid file path.")
+        messages.error(request, _("Invalid file path."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Check if file exists and is a file
     if not full_file_path.exists() or not full_file_path.is_file():
-        messages.error(request, "File not found.")
+        messages.error(request, _("File not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -82,7 +83,9 @@ def project_file_edit(request, username, slug, file_path):
         try:
             save_edited(full_file_path, new_content)
             messages.success(
-                request, f"File '{full_file_path.name}' saved successfully!"
+                request,
+                _("File '%(name)s' saved successfully!")
+                % {"name": full_file_path.name},
             )
             return redirect(
                 "project_app:file_view",
@@ -91,7 +94,7 @@ def project_file_edit(request, username, slug, file_path):
                 file_path=file_path,
             )
         except Exception as e:
-            messages.error(request, f"Error saving file: {e}")
+            messages.error(request, _("Error saving file: %(error)s") % {"error": e})
 
     # Read current content for editing
     try:
@@ -102,7 +105,7 @@ def project_file_edit(request, username, slug, file_path):
             "project_app:file_view", username=username, slug=slug, file_path=file_path
         )
     except Exception as e:
-        messages.error(request, f"Error reading file: {e}")
+        messages.error(request, _("Error reading file: %(error)s") % {"error": e})
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb

@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.conf import settings
+from django.utils.translation import gettext as _
 import json
 from pathlib import Path
 
@@ -84,14 +85,14 @@ def workflow_detail(request, workflow_id):
     workflow_file = workflows_dir / f"{workflow_id}.json"
 
     if not workflow_file.exists():
-        messages.error(request, "Workflow not found.")
+        messages.error(request, _("Workflow not found."))
         return redirect("console:workflows")
 
     try:
         with open(workflow_file) as f:
             workflow = json.load(f)
     except Exception as e:
-        messages.error(request, f"Error loading workflow: {e}")
+        messages.error(request, _("Error loading workflow: %(error)s") % {"error": e})
         return redirect("console:workflows")
 
     context = {"workflow": workflow}
