@@ -56,15 +56,6 @@ project_app/
 │   ├── workflow_run_detail.html # Workflow run details
 │   └── workflow_delete_confirm.html
 │
-├── security/                    # Security scanning & alerts
-│   ├── security_overview.html   # Security dashboard
-│   ├── security_alerts.html     # List of security alerts
-│   ├── security_alert_detail.html
-│   ├── security_advisories.html
-│   ├── security_policy.html
-│   ├── dependency_graph.html
-│   └── scan_history.html
-│
 ├── partials/                    # Reusable template components
 │   ├── _project_header.html     # Project page header
 │   ├── _project_tabs.html       # Project navigation tabs

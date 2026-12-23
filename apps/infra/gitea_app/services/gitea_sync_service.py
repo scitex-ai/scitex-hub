@@ -197,12 +197,16 @@ def sync_ssh_key_to_gitea(user: User) -> Tuple[bool, Optional[str]]:
         return False, error_msg
 
 
-def remove_ssh_key_from_gitea(user: User) -> Tuple[bool, Optional[str]]:
+def remove_ssh_key_from_gitea(
+    user: User, fingerprint: Optional[str] = None
+) -> Tuple[bool, Optional[str]]:
     """
     Remove user's SSH key from Gitea.
 
     Args:
         user: Django User instance
+        fingerprint: The key's (``SHA256:...``); without it, the one the
+            profile holds, so call this BEFORE the profile forgets it.
 
     Returns:
         Tuple of (success, error_message)
@@ -210,17 +214,15 @@ def remove_ssh_key_from_gitea(user: User) -> Tuple[bool, Optional[str]]:
     try:
         from apps.infra.accounts_app.models import UserProfile
 
-        try:
-            profile = UserProfile.objects.get(user=user)
-        except UserProfile.DoesNotExist:
-            return True, None
-
-        if not profile.ssh_key_fingerprint:
+        if fingerprint is None:
+            profile = UserProfile.objects.filter(user=user).first()
+            fingerprint = profile.ssh_key_fingerprint if profile else ""
+        if not fingerprint:
             return True, None
 
         client = GiteaClient()
 
-        parts = profile.ssh_key_fingerprint.split()
+        parts = fingerprint.split()
         sha256_hash = None
         for part in parts:
             if part.startswith("SHA256:"):

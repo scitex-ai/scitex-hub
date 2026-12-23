@@ -16817,6 +16817,10 @@ msgstr "公開鍵が見つかりません: %(path)s"
 msgid "Verification code sent to %(email)s. Please check your inbox."
 msgstr "確認コードを %(email)s に送りました。受信トレイを確認してください。"
 
+#: apps/infra/accounts_app/utils/ssh_key_validator.py
+msgid "The key is damaged or incomplete. Please copy the whole line of the .pub file."
+msgstr "キーが壊れているか、途中で切れています。.pub ファイルの行を、すべてコピーしてください。"
+
 #: apps/infra/accounts_app/views/ssh_views.py
 #, python-format
 msgid "SSH key \"%(title)s\" added successfully! You can now use it to connect to your workspace."
@@ -16833,33 +16837,28 @@ msgid "SSH key \"%(title)s\" deleted successfully!"
 msgstr "SSH キー「%(title)s」を削除しました。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "Workspace key added but Gitea sync failed: %(error)s. You can add it manually in Gitea."
-msgstr "ワークスペースのキーは追加しましたが、Gitea に登録できませんでした: %(error)s。Gitea の画面から登録できます。"
+msgid "The key opens your workspace, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+msgstr "このキーでワークスペースに接続できますが、Git サーバーには登録できませんでした。このキーでは、まだ SSH でクローンできません。問題は記録しました。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "Failed to generate SSH key: %(error)s"
-msgstr "SSH キーを作成できませんでした: %(error)s"
+msgid "The SSH key could not be created. The problem has been recorded; please try again later."
+msgstr "SSH キーを作成できませんでした。問題は記録しました。しばらくしてから、もう一度お試しください。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "SSH key deleted locally but Gitea removal failed: %(error)s"
-msgstr "SSH キーは削除しましたが、Gitea からは削除できませんでした: %(error)s"
+msgid "SSH key deleted here, but not on the Git server: it may still open your repositories there. The problem has been recorded; please contact support if the key may be in other hands."
+msgstr "SSH キーはここから削除しましたが、Git サーバーからは削除できませんでした。このキーで、まだリポジトリに接続できる可能性があります。問題は記録しました。キーが他人の手に渡ったおそれがある場合は、サポートにご連絡ください。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "Failed to delete SSH key: %(error)s"
-msgstr "SSH キーを削除できませんでした: %(error)s"
+msgid "The SSH key could not be deleted. The problem has been recorded; please try again later."
+msgstr "SSH キーを削除できませんでした。問題は記録しました。しばらくしてから、もう一度お試しください。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-#, python-format
-msgid "SSH key created but Gitea sync failed: %(error)s. You may need to add the key manually to Gitea."
-msgstr "SSH キーは作成しましたが、Gitea に登録できませんでした: %(error)s。Gitea の画面から登録してください。"
+msgid "SSH key created, but the Git server did not take it: cloning over SSH does not work with it yet. The problem has been recorded."
+msgstr "SSH キーは作成しましたが、Git サーバーに登録できませんでした。このキーでは、まだ SSH でクローンできません。問題は記録しました。"
 
 #: apps/infra/accounts_app/views/ssh_views.py
-msgid "SSH key also synced to Gitea! You can now use it for: git clone ssh://git@127.0.0.1:2222/..."
-msgstr "SSH キーを Gitea にも登録しました。次のように使えます: git clone ssh://git@127.0.0.1:2222/..."
+msgid "The key also works for cloning over SSH. Each project page shows the address."
+msgstr "このキーは、SSH でのクローンにも使えます。アドレスは、各プロジェクトのページに表示されます。"
 
 #: apps/infra/auth_app/account_switching/service.py
 msgid "Enter this account's password to switch to it."
@@ -17788,32 +17787,6 @@ msgstr "論文の査読の受け付けを始めました。"
 #: apps/infra/project_app/views/reviews.py
 msgid "Review is closed. Tickets are kept."
 msgstr "査読の受け付けを終了しました。チケットは残ります。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Automatic fix PR creation is not yet implemented"
-msgstr "修正のプルリクエストを自動で作る機能は、まだありません。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Alert reopened successfully"
-msgstr "アラートを再び開きました。"
-
-#: apps/infra/project_app/views/security/alerts.py
-msgid "Alert dismissed successfully"
-msgstr "アラートを非表示にしました。"
-
-#: apps/infra/project_app/views/security/policy.py
-msgid "Failed to save SECURITY.md file"
-msgstr "SECURITY.md を保存できませんでした。"
-
-#: apps/infra/project_app/views/security/policy.py
-msgid "Security policy updated successfully"
-msgstr "セキュリティポリシーを更新しました。"
-
-#: apps/infra/project_app/views/security/scan.py
-#, python-format
-msgid "Security scan completed. Found %(count)d critical/high severity issue."
-msgid_plural "Security scan completed. Found %(count)d critical/high severity issues."
-msgstr[0] "セキュリティ検査が終わりました。緊急または重要な問題は %(count)d 件です。"
 
 #: apps/infra/project_app/views/settings_views.py
 msgid "Repository visibility updated to private"

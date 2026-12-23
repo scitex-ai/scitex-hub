@@ -163,24 +163,6 @@ These styles are used across all pages:
 - **CSS Files:**
   - `actions/list.css`
 
-### Security
-
-#### Security Overview
-- **Template:** `templates/project_app/security/security_overview.html`
-- **CSS Files:**
-  - `security/security.css`
-
-#### Other Security Pages
-- **Templates:**
-  - `templates/project_app/security/security_alerts.html`
-  - `templates/project_app/security/security_alert_detail.html`
-  - `templates/project_app/security/security_advisories.html`
-  - `templates/project_app/security/security_policy.html`
-  - `templates/project_app/security/scan_history.html`
-  - `templates/project_app/security/dependency_graph.html`
-- **CSS Files:**
-  - `security/security.css`
-
 ## Component Usage
 
 ### Reusable Components
@@ -216,7 +198,6 @@ The main `project_app.css` file imports all modules in this order:
 8. `issues/*.css` - Issue-related styles
 9. `pull_requests/*.css` - PR-related styles
 10. `actions/*.css` - Actions/workflow styles
-11. `security/*.css` - Security-related styles
 
 ## Notes
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+from datetime import datetime, timezone
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -352,7 +353,9 @@ def sync_pr_commits(pr):
                         "commit_message": message,
                         "author_name": author_name,
                         "author_email": author_email,
-                        "committed_at": timezone.datetime.fromtimestamp(int(timestamp)),
+                        "committed_at": datetime.fromtimestamp(
+                            int(timestamp), tz=timezone.utc
+                        ),
                     },
                 )
 

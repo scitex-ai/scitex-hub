@@ -13,10 +13,7 @@ from django.http import HttpResponseForbidden
 from django.utils.translation import gettext as _
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import Workflow
+from apps.infra.project_app.models import Project, Workflow
 from .utils import delete_workflow_from_filesystem
 
 logger = logging.getLogger(__name__)
