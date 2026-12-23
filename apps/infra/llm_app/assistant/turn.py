@@ -393,13 +393,17 @@ async def assistant_events(
                 elif action.needs_confirmation:
                     asked = True
                     token = await _ask_confirmation(action, ctx, entry, arguments)
+                    # Its own question may read the project (AssistantAction.question).
+                    texts = await sync_to_async(confirm_texts)(
+                        action, label, language, arguments
+                    )
                     yield {
                         "type": "confirm",
                         "token": token,
                         "name": label,
                         "app": action.app,
                         "arguments": arguments if isinstance(arguments, dict) else {},
-                        **confirm_texts(action, label, language, arguments),
+                        **texts,
                     }
                     result = ActionResult(
                         {

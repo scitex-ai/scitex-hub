@@ -8,12 +8,13 @@ GitHub-style patterns:
 - /<username>/<slug>/actions/workflows/<id>/ - Workflow detail
 - /<username>/<slug>/actions/runs/<id>/ - Workflow run detail
 
-Note: Currently commented out pending Workflow model implementation.
+Note: not routed. The models and views exist, but a started workflow runs its
+shell commands on the server itself (tasks/workflow_tasks.py), so the pages must
+not be opened to users before the commands run in the user's own container.
 """
 
 # No app_name here - namespace is provided by parent (project_app)
 
-# TODO: Uncomment when Workflow models are implemented
 # from ..views.actions_views import (
 #     actions_list,
 #     workflow_create,
@@ -26,7 +27,6 @@ Note: Currently commented out pending Workflow model implementation.
 # )
 
 urlpatterns = [
-    # Placeholder - uncomment when models are ready
     # path('', actions_list, name='list'),
     # path('new/', workflow_create, name='create'),
     # path('workflows/<int:workflow_id>/', workflow_detail, name='detail'),

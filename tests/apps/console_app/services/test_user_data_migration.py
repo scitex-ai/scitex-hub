@@ -71,6 +71,21 @@ def _owner(p, name):
 
 @pytest.mark.django_db
 class TestPlan:
+    def test_it_says_how_many_things_start_over_kept_stay_behind(self, tmp_path):
+        # Arrange
+        data = _data(tmp_path)
+        for run in ("7/a", "7/b", "9/c"):
+            kept = data / "users" / ".start-over" / run
+            kept.mkdir(parents=True)
+            (kept / "record.json").write_text("{}")
+        # Act
+        said = [
+            [w.partition(" ")[0] for w in _plan(data, to).warnings if "Start over" in w]
+            for to in (tmp_path / "new", None)
+        ]
+        # Assert
+        assert said == [["3"], []]
+
     def test_a_person_with_a_compute_identity_is_planned_for_its_uid(self, tmp_path):
         # Arrange
         data = _data(tmp_path)

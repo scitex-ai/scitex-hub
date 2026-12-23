@@ -17,6 +17,7 @@ import "/static/shared/css/components/workspace-layout.css";
 import "/static/shared/css/components/workspace-chat.css";
 import "/static/workspace_app/css/workspace-shell.css";
 import "/static/shared/css/components/project-tree-ui.css";
+import "/static/shared/css/components/start-over.css";
 import "/static/workspace_app/css/workspace-tabbar.css";
 import "/static/workspace_app/css/workspace-chat-pane.css";
 import "/static/workspace_app/css/workspace-chat-pane-mobile.css";

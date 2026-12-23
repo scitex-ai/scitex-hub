@@ -40,9 +40,12 @@ def _release_compute(username: str):
 
 
 def _snapshot(user: User) -> dict:
-    from apps.infra.project_app.models import ProjectStoreTenant
+    from apps.infra.project_app.models import Project, ProjectStoreTenant
 
     return {
+        "project_ids": list(
+            Project.objects.filter(owner=user).values_list("pk", flat=True)
+        ),
         "store_tenant_ids": [
             str(t)
             for t in ProjectStoreTenant.objects.filter(owner=user).values_list(
@@ -52,6 +55,14 @@ def _snapshot(user: User) -> dict:
         "email_domain": (user.email or "").rpartition("@")[2],
         "date_joined": user.date_joined.isoformat() if user.date_joined else None,
     }
+
+
+def _forget_start_overs(project_ids: list[int]) -> tuple[str, str]:
+    """What "Start over" took from the user's projects lies outside their folder."""
+    from apps.infra.project_app.services.start_over import forget
+
+    removed = sum(forget(project_id) for project_id in project_ids)
+    return (OK, f"{removed} projects") if removed else (ABSENT, "nothing kept")
 
 
 def _refuse_if_shared(user: User) -> None:
@@ -138,6 +149,11 @@ def _execute(
         lambda: _deprovision_store(record.snapshot.get("store_tenant_ids", [])),
     )
     _run(record, "files", lambda: _remove_dirs(username, user_id))
+    _run(
+        record,
+        "start_overs",
+        lambda: _forget_start_overs(record.snapshot.get("project_ids", [])),
+    )
 
     if not record.failed_steps():
         if user is not None:

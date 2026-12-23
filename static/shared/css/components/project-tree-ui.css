@@ -318,3 +318,10 @@
   color: var(--text-secondary, #8b949e);
 }
 
+/* The title keeps to one line; the buttons beside it take the room they need. */
+.ws-worktree-pane .stx-shell-sidebar__title-full {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
