@@ -19,6 +19,7 @@ from apps.infra.project_app.services.agent_environment import (
     current_image,
     record_environment,
     recorded_image,
+    try_record_environment,
 )
 
 PASSWORD = "pw-1234567890"  # pragma: allowlist secret
@@ -267,3 +268,16 @@ def test_recorded_image_without_a_container_block_is_none(tmp_path):
     record = recorded_image(project)
     # Assert
     assert record is None
+
+
+def test_a_record_that_leads_out_of_the_project_is_not_written(tmp_path):
+    # Arrange
+    beside = tmp_path / "beside.yaml"
+    beside.write_text("kept")
+    record_file = tmp_path / "study" / ".scitex/agent/tools.yaml"
+    record_file.parent.mkdir(parents=True)
+    record_file.symlink_to(beside)
+    # Act
+    recorded = try_record_environment(tmp_path / "study", image=IMAGE)
+    # Assert
+    assert (recorded, beside.read_text()) == (None, "kept")

@@ -10,6 +10,8 @@ See: project_management/MODEL_DUPLICATION_DECISION.md
 from django.contrib.auth.models import User
 from django.db import models
 
+from apps.user_content import is_web_address
+
 
 class Organization(models.Model):
     """
@@ -65,6 +67,11 @@ class Organization(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def website_link(self) -> str:
+        """The website when a page may link to it, else an empty string."""
+        return self.website if is_web_address(self.website) else ""
 
     def save(self, *args, **kwargs):
         """Auto-generate slug from name if not provided"""

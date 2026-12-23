@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Union
 
 from django.contrib.auth.models import User
 
+from apps.infra.platform_app.services.paths import resolve_within
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.manager import (
     get_project_filesystem_manager,
@@ -64,7 +65,12 @@ class FileVault:
 
     def _vault_root(self) -> Path:
         """Return the vault root directory for this app, creating it if needed."""
-        vault = self._project_root() / "apps" / self.app_name / "files"
+        # Resolved, so a link on the way cannot lead out of the project.
+        vault = resolve_within(
+            self._project_root(), f"apps/{self.app_name}/files"
+        )
+        if vault is None:
+            raise FileVaultError("The app's folder is not inside the project")
         ensure_directory(vault)
         return vault
 

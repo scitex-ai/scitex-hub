@@ -47,8 +47,8 @@
                         <span class="meta-item">
                             <i class="fas fa-users"></i> {{ member_count }} member{{ member_count|pluralize }}
                         </span>
-                        {% if organization.website %}
-                            <a href="{{ organization.website }}"
+                        {% if organization.website_link %}
+                            <a href="{{ organization.website_link }}"
                                target="_blank"
                                rel="noopener"
                                class="meta-item">
