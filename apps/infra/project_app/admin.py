@@ -195,12 +195,28 @@ class GuestAccessEventAdmin(admin.ModelAdmin):
 
 @admin.register(FileFinding)
 class FileFindingAdmin(admin.ModelAdmin):
-    """What the virus scan found. Deleting a row gives the file out again: it
-    is not scanned again until it changes, so this answers a false alarm."""
-
-    list_display = ("project", "shown_path", "name", "size", "found_at", "told_at")
+    list_display = ("project", "shown_path", "name", "found_at", "told_at")
     search_fields = ("project__slug", "project__owner__username", "name")
-    readonly_fields = [f.name for f in FileFinding._meta.fields if f.editable]
+    readonly_fields = (
+        "project",
+        "shown_path",
+        "name",
+        "found_at",
+        "told_at",
+        "mail_tried_at",
+    )
+    fieldsets = (
+        (
+            None,
+            {
+                "description": (
+                    "A false alarm? Delete this finding: others can open the file "
+                    "again, and it is not scanned again until it changes."
+                ),
+                "fields": readonly_fields,
+            },
+        ),
+    )
 
     def has_add_permission(self, request):
         return False

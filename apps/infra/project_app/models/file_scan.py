@@ -24,7 +24,8 @@ def printable(path: bytes) -> str:
 
 
 class FileFinding(models.Model):
-    """The scan found something in this file, as the file was then."""
+    """The scan found something in this file. Kept until a scan finds the file
+    clean, or the file is gone."""
 
     project = models.ForeignKey(
         "project_app.Project",
@@ -36,9 +37,6 @@ class FileFinding(models.Model):
     path_bytes = models.BinaryField(db_default=b"")
     #: What ClamAV calls it.
     name = models.CharField(max_length=255, db_default="")
-    #: The file is kept from others only while it is still this one.
-    size = models.BigIntegerField(db_default=0)
-    mtime_ns = models.BigIntegerField(db_default=0)
     found_at = models.DateTimeField(default=timezone.now, db_default=Now())
     #: The mail to the owner: when it went out, and when it was last tried.
     told_at = models.DateTimeField(null=True, blank=True)

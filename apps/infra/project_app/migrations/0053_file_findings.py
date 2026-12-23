@@ -34,8 +34,6 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('path_bytes', models.BinaryField(db_default=b'')),
                 ('name', models.CharField(db_default='', max_length=255)),
-                ('size', models.BigIntegerField(db_default=0)),
-                ('mtime_ns', models.BigIntegerField(db_default=0)),
                 ('found_at', models.DateTimeField(db_default=django.db.models.functions.datetime.Now(), default=django.utils.timezone.now)),
                 ('told_at', models.DateTimeField(blank=True, null=True)),
                 ('mail_tried_at', models.DateTimeField(blank=True, null=True)),

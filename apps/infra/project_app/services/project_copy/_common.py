@@ -46,7 +46,8 @@ def check_findings(project: Project, target_owner) -> None:
         names = ", ".join(finding.shown_path for finding in kept[:5])
         raise CopyRefused(
             "The virus scan found something in this project, so it cannot be "
-            f"copied to another account. Delete or replace first: {names}"
+            "copied to another account. Delete these files, or replace them "
+            f"with clean ones and wait for the next scan: {names}"
         )
 
 

@@ -8,13 +8,15 @@ instead of at one way in. Celery runs :func:`sweep` every ten minutes.
   differs. The change time is there because a program can set the modification
   time back, but not that one.
 * One run is bounded in time and bytes. What it scanned is remembered, so the
-  next run goes on after it; the project that waited longest comes first.
+  next run goes on after it. Projects with a finding come first, with at most
+  half of the run, then the project that waited longest.
 * Only regular files under the project's directory are read. Links are not
   followed (each file is opened through its open directory, which cannot be
   swapped for a link meanwhile), and ``.git`` is skipped.
 * A file that could not be scanned is never remembered as clean. It is written
   down with the reason and tried again after :data:`TRY_AGAIN`; when the
   scanner itself does not answer, the run ends.
+* A finding stays until a scan finds the file clean, or the file is gone.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from dataclasses import dataclass, field
 from celery.exceptions import SoftTimeLimitExceeded
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from ..models import FileFinding, FileScan, Project
@@ -64,7 +66,7 @@ class _Run:
     down: bool = False
     done: dict = field(
         default_factory=lambda: dict.fromkeys(
-            ("projects", "scanned", "found", "not_scanned"), 0
+            ("projects", "no_folder", "scanned", "found", "not_scanned"), 0
         )
     )
 
@@ -108,7 +110,7 @@ def _answers(server: str) -> bool:
         return False
 
 
-def _remember(project, path: bytes, name: str, info: os.stat_result) -> None:
+def _remember(project, path: bytes, name: str) -> None:
     """Record the finding. The owner hears again only when it is another one."""
     name = name[:255]
     row = FileFinding.objects.filter(project=project, path_bytes=path).first()
@@ -117,7 +119,7 @@ def _remember(project, path: bytes, name: str, info: os.stat_result) -> None:
     elif row.name != name:
         row.told_at = row.mail_tried_at = None
         row.found_at = timezone.now()
-    row.name, row.size, row.mtime_ns = name, info.st_size, info.st_mtime_ns
+    row.name = name
     row.save()
 
 
@@ -201,12 +203,12 @@ class _Turn:
         except FileNotFoundError:
             return
         # Written to while it was read: not remembered, so the next run scans it
-        # again. Something found in it still counts for the file as it is.
+        # again, and until then a finding stays.
         if _key(path, after) == key:
             self.visited.add(key)
         if not result.clean:
             self.run.done["found"] += 1
-            _remember(self.project, path, result.name, after)
+            _remember(self.project, path, result.name)
         elif key in self.visited:
             FileFinding.objects.filter(project=self.project, path_bytes=path).delete()
 
@@ -246,21 +248,39 @@ def _alone():
             cache.delete(_LEASE)
 
 
-def _waiting_longest_first() -> list[int]:
-    return list(
+def _in_order() -> tuple[list[int], list[int]]:
+    """Projects with a finding, and the others; the longest waiting first."""
+    rows = list(
         Project.objects.filter(project_type="local", preparing=False)
+        .annotate(held=Exists(FileFinding.objects.filter(project=OuterRef("pk"))))
         .order_by(F("file_scan__checked_at").asc(nulls_first=True), "pk")
-        .values_list("pk", flat=True)
+        .values_list("pk", "held")
     )
+    return [pk for pk, held in rows if held], [pk for pk, held in rows if not held]
 
 
 def _scan_project(pk: int, run: _Run) -> None:
     project = Project.objects.select_related("owner", "org_owner").filter(pk=pk).first()
-    root = get_project_root_path(project.owner, project) if project else None
+    if project is None:
+        return
+    root = get_project_root_path(project.owner, project)
     if root is None:
+        run.done["no_folder"] += 1
         return
     _Turn(project, os.path.realpath(root), run).take()
     tell_owner(project, findings_of(project))
+
+
+def _scan_projects(pks: list[int], run: _Run) -> None:
+    for pk in pks:
+        if run.over:
+            return
+        try:
+            _scan_project(pk, run)
+        except SoftTimeLimitExceeded:
+            raise
+        except Exception:  # one odd project does not stop the others
+            logger.exception("the files of project %s were not all scanned", pk)
 
 
 def sweep(*, seconds: float = RUN_SECONDS, max_bytes: int = RUN_BYTES) -> dict:
@@ -279,16 +299,19 @@ def sweep(*, seconds: float = RUN_SECONDS, max_bytes: int = RUN_BYTES) -> dict:
     with _alone() as alone:
         if not alone:
             return {"state": "already running"}
-        run = _Run(server, time.monotonic() + seconds, max_bytes)
-        for pk in _waiting_longest_first():
-            if run.over:
-                break
-            try:
-                _scan_project(pk, run)
-            except SoftTimeLimitExceeded:
-                raise
-            except Exception:  # one odd project does not stop the others
-                logger.exception("the files of project %s were not all scanned", pk)
+        # At most half for the projects with a finding: one of them that keeps
+        # changing must not keep the others from ever being scanned.
+        start, half = time.monotonic(), max_bytes // 2
+        run = _Run(server, start + seconds / 2, half)
+        held, others = _in_order()
+        _scan_projects(held, run)
+        run.until, run.bytes_left = start + seconds, run.bytes_left + max_bytes - half
+        _scan_projects(others, run)
+    if run.done["no_folder"]:
+        logger.warning(
+            "not scanned: %d projects have no folder that this worker can see",
+            run.done["no_folder"],
+        )
     if run.down:
         logger.error("the scan of project files broke off: ClamAV does not answer")
     if run.done["found"]:

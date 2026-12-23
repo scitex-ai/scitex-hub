@@ -13401,8 +13401,8 @@ msgid "Other people cannot open these files on SciTeX now. You and the other mem
 msgstr "これらのファイルは、いま SciTeX 上でほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
 
 #, python-format
-msgid "What to do: delete each file, or replace it with a clean one. If you use Git, commit and push that too. If you think the scan is wrong, write to %(contact)s."
-msgstr "各ファイルを削除するか、問題のないファイルに置き換えてください。Git をお使いの場合は、その変更のコミットとプッシュもお願いします。検出が誤りだと思われるときは、%(contact)s までご連絡ください。"
+msgid "What to do: delete each file, or replace it with a clean one, which others can open after the next scan. If you use Git, commit and push that too. If you think the scan is wrong, write to %(contact)s."
+msgstr "各ファイルを削除するか、問題のないファイルに置き換えてください。置き換えたファイルは、次の検査のあとでほかの人も開けるようになります。Git をお使いの場合は、その変更のコミットとプッシュもお願いします。検出が誤りだと思われるときは、%(contact)s までご連絡ください。"
 
 #, python-format
 msgid "Your project: %(url)s"

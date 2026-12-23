@@ -132,6 +132,25 @@ def test_the_viewer_api_keeps_it_from_a_visitor(scanned, path, query):
     assert (response.status_code, TRACE.encode() in _body(response)) == (403, False)
 
 
+def test_changing_the_file_does_not_open_it_for_a_visitor(scanned):
+    # Arrange
+    (scanned.root / BAD).write_bytes(EICAR + b" changed")
+    # Act
+    response = _file_content(scanned, None, BAD)
+    # Assert
+    assert response.status_code == 403
+
+
+def test_a_link_in_place_of_the_moved_file_does_not_open_it(scanned):
+    # Arrange
+    (scanned.root / BAD).rename(scanned.root / "moved.txt")
+    (scanned.root / BAD).symlink_to("moved.txt")
+    # Act
+    response = _file_content(scanned, None, "moved.txt")
+    # Assert
+    assert response.status_code == 403
+
+
 def test_the_viewer_api_gives_a_visitor_a_clean_file(scanned):
     # Arrange
     # Act

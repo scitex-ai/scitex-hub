@@ -19,10 +19,12 @@ class Clamd:
 
     ``refuses``: files that hold these bytes get an error instead of an answer.
     ``dies_on``: the server closes for good when it is sent these bytes.
+    ``on_sent``: called when a file has arrived, before the answer.
     """
 
     def __init__(self, refuses=None, dies_on=None):
         self.refuses, self.dies_on, self.sent = refuses, dies_on, []
+        self.on_sent = lambda: None
         self.link = socket.create_server(("127.0.0.1", 0))
         self.address = f"127.0.0.1:{self.link.getsockname()[1]}"
         threading.Thread(target=self._serve, daemon=True).start()
@@ -54,6 +56,7 @@ class Clamd:
         if self.dies_on and self.dies_on in data:
             return False
         self.sent.append(data)
+        self.on_sent()
         if self.refuses and self.refuses in data:
             peer.sendall(b"Can't allocate memory ERROR\0")
         elif EICAR in data:

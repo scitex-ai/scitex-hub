@@ -4,8 +4,13 @@ Operator, 2026-12-23 (uid 3685): as Hugging Face does, a file with a finding is
 not given to other people. Every place that gives a project's file to someone
 asks here: :func:`may_give` for one file, :func:`kept_from` for a whole project.
 
-A finding counts while the file is still the one it was found in (same size and
-modification time). ``services.file_scan`` makes and removes the findings.
+A finding counts as long as there is a file at its path, changed or not: only
+``services.file_scan`` removes it, when a new scan finds the file clean or the
+file is gone.
+
+There is a gap. A file that was moved to another path inside the project is a
+new file there, and is given out until the next scan. Projects with a finding
+are scanned first, so that is normally one run (ten minutes).
 """
 
 from __future__ import annotations
@@ -25,7 +30,7 @@ KEPT_MESSAGE = _(
 
 
 def findings_of(project) -> list[FileFinding]:
-    """The project's current findings, each with ``target``, its real path."""
+    """The findings whose file is there, each with ``target``, its real path."""
     rows = list(FileFinding.objects.filter(project_id=project.pk))
     root = get_project_root_path(project.owner, project) if rows else None
     if root is None:
@@ -33,12 +38,9 @@ def findings_of(project) -> list[FileFinding]:
     root = os.path.realpath(root)
     current = []
     for row in rows:
-        row.target = os.path.join(root, row.path)
-        try:
-            info = os.lstat(row.target)
-        except OSError:
-            continue
-        if (info.st_size, info.st_mtime_ns) == (row.size, row.mtime_ns):
+        path = os.path.join(root, row.path)
+        if os.path.lexists(path):
+            row.target = os.path.realpath(path)
             current.append(row)
     return current
 

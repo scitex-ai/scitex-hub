@@ -38,7 +38,8 @@ def _paragraphs(project, findings) -> list[str]:
             "You and the other members of the project still can."
         ),
         _(
-            "What to do: delete each file, or replace it with a clean one. "
+            "What to do: delete each file, or replace it with a clean one, which "
+            "others can open after the next scan. "
             "If you use Git, commit and push that too. "
             "If you think the scan is wrong, write to %(contact)s."
         )
