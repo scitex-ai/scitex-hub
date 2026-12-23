@@ -113,12 +113,12 @@ def test_figure_thumbnail_url_resolves_once_under_the_hub_mount(tmp_path):
     # becomes /apps/writer//apps/writer/api/thumbnail, which the leaf's
     # catch-all accepts and then answers 404 (beta review 2026-12-15).
     import json
-    from types import SimpleNamespace
     from urllib.parse import urlsplit
 
     from django.test import RequestFactory
     from django.urls import resolve
     from scitex_writer._django.handlers.media import handle_figures
+    from scitex_writer._django.services import ProjectState
 
     from config.context_processors import writer_api_base
 
@@ -131,7 +131,7 @@ def test_figure_thumbnail_url_resolves_once_under_the_hub_mount(tmp_path):
     api_base = writer_api_base(page)["api_base"]
 
     # Act
-    response = handle_figures(listing, SimpleNamespace(project_dir=tmp_path))
+    response = handle_figures(listing, ProjectState(project_dir=tmp_path))
     thumbnail_url = json.loads(response.content)["figures"][0]["thumbnail_url"]
     match = resolve(urlsplit(api_base + thumbnail_url).path)
 
