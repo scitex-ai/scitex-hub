@@ -55,11 +55,8 @@ def viewer_of(project, user, via: str = "agent") -> aj.Viewer:
     """
     authenticated = bool(getattr(user, "is_authenticated", False))
     can_view = authenticated and bool(project.can_view(user))
-    person = {"is_person": authenticated and via == "human"}
-    if "is_person" not in aj.Viewer.__dataclass_fields__:  # contract 1.0
-        person = {}
     return aj.Viewer(
-        **person,
+        is_person=authenticated and via == "human",
         username=user.username if authenticated else "",
         authenticated=authenticated,
         can_view=can_view,

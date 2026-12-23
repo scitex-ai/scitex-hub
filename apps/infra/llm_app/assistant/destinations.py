@@ -48,6 +48,8 @@ per-minute token limit. Which tools fill it: ``assistant.tool_budget``.
 ``self_hosted: true`` says that the model is our own and nobody pays per token:
 its replies may be longer. ``reply_tokens`` sets one entry's own limit; on a
 paid model it raises what an answer may cost (``assistant.reply_limit``).
+``thinking_tokens`` ends the thinking of a model on a vLLM server there, so that
+it cannot use up the whole reply (sent as ``thinking_token_budget``).
 
 Every entry is still disclosed before a prompt is sent: the browser names the
 destination it was shown (its ``id``), and a request naming an id that is not
@@ -134,6 +136,8 @@ class AssistantDestination:
     self_hosted: bool = False
     #: Output tokens of one reply, thinking included (0: ``reply_limit``'s).
     reply_tokens: int = 0
+    #: Of these, the most for thinking (0: nothing is sent).
+    thinking_tokens: int = 0
 
     @property
     def id(self) -> str:
@@ -357,6 +361,7 @@ def _entry(raw) -> AssistantDestination:
         result_chars=_tokens(raw, "result_chars"),
         self_hosted=raw.get("self_hosted") is True,
         reply_tokens=_tokens(raw, "reply_tokens"),
+        thinking_tokens=_tokens(raw, "thinking_tokens"),
         # The tool budget (``tool_budget``): count, then definition tokens.
         **{key: _tokens(raw, key) for key in ("max_tools", "tool_tokens")},
         wait_through_gap_seconds=_gap_seconds(raw),

@@ -14,14 +14,55 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext as _
+from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _, pgettext
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.services import review_tickets as rt
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
 from apps.user_content import render_user_markdown
 
-_FILTERS = ("open", "addressed", "resolved", "all")
+_FILTERS = ("all", "open", "addressed", "resolved")
+
+
+def status_words() -> dict:
+    """The states of a ticket and the filter for all, in the reader's language."""
+    return {
+        "all": pgettext("review", "All"),
+        "open": pgettext("review", "Open"),
+        "addressed": pgettext("review", "Addressed"),
+        "resolved": pgettext("review", "Resolved"),
+    }
+
+
+def _in_words(ticket: dict) -> dict:
+    return {
+        **ticket,
+        "status_label": status_words()[ticket["status"]],
+        "type_label": _(ticket["type_label"]) if ticket["type_label"] else "",
+    }
+
+
+def _what_happened(event) -> str:
+    """What the event did to the ticket's state; empty = something else."""
+    if event.event_type == "labeled" and event.metadata.get("label") == rt.ADDRESSED:
+        return _("marked this as addressed")
+    return {
+        "closed": _("resolved this"),
+        "reopened": _("opened this again"),
+    }.get(event.event_type, "")
+
+
+def _history(issue) -> list[dict]:
+    """Replies and changes of the state, oldest first."""
+    entries = [
+        {"at": parse_datetime(post["created_at"]), "post": _with_html(post)}
+        for post in rt.thread(issue)
+    ]
+    for event in issue.events.select_related("user"):
+        if words := _what_happened(event):
+            entries.append({"at": event.created_at, "event": event, "words": words})
+    return sorted(entries, key=lambda entry: entry["at"])
 
 
 def _project(request, username, slug):
@@ -68,9 +109,9 @@ def review_list(request, username, slug):
         except rt.ReviewError as exc:
             messages.error(request, exc.message.capitalize() + ".")
             return redirect("project_app:review_list", username, slug)
-    status = request.GET.get("status", "open")
+    status = request.GET.get("status", "all")
     if status not in _FILTERS:
-        status = "open"
+        status = "all"
     claim = request.GET.get("claim", "").strip()
     tickets = rt.list_tickets(
         project, status="" if status == "all" else status, claim=claim
@@ -86,13 +127,13 @@ def review_list(request, username, slug):
         "submission": rt.open_submission(project),
         "is_owner": project.owner_id == request.user.pk,
         # In the order they were opened: a review reads from its first finding on.
-        "tickets": [rt.describe(t) for t in reversed(tickets)],
+        "tickets": [_in_words(rt.describe(t)) for t in reversed(tickets)],
         "status": status,
-        "filters": [(f, counts[f]) for f in _FILTERS],
+        "filters": [(f, status_words()[f], counts[f]) for f in _FILTERS],
         "claim": claim,
         "claims": sorted(claims.items()),
         "preselect_claim": request.GET.get("new_claim", "").strip(),
-        "types": list(rt.TYPES.items()),
+        "types": [(value, _(label)) for value, label in rt.TYPES.items()],
         "live_paper_url": f"/{project.owner.username}/{project.slug}/live/",
     }
     return render(request, "project_app/reviews/list.html", context)
@@ -139,8 +180,8 @@ def review_detail(request, username, slug, number):
     editor = project.can_edit(request.user)
     context = {
         "project": project,
-        "ticket": _with_html(ticket),
-        "thread": [_with_html(post) for post in rt.thread(issue)],
+        "ticket": _with_html(_in_words(ticket)),
+        "history": _history(issue),
         "is_editor": editor,
         "can_close": rt.may_settle(issue, request.user, rt.via_of(request)),
         "claim_text": rt.claims_of(project).get(ticket["claim"] or "", ""),

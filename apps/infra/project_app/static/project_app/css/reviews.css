@@ -194,3 +194,9 @@
     .rv-item-main { flex-basis: 100%; order: 2; }
     .rv-head h1 { font-size: 1.25em; }
 }
+
+.rv-event {
+  margin: 0 0 1rem 1rem;
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}

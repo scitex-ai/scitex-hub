@@ -103,8 +103,7 @@ class HubReviewStore:
                 event_type="referenced",
                 metadata={event_key: {"comment_id": comment.pk, **event_payload}},
             )
-            if add_labels:
-                row.labels.add(*(label(self.project, name) for name in add_labels))
+            self._add_labels(row, by, add_labels)
             Issue.objects.filter(pk=row.pk).update(updated_at=timezone.now())
         return aj.CommentRecord(
             id=comment.pk,
@@ -126,10 +125,24 @@ class HubReviewStore:
             row.reopen(by.ref)
         if close and row.state != "closed":
             row.close(by.ref)
-        if add_labels:
-            row.labels.add(*(label(self.project, name) for name in add_labels))
+        self._add_labels(row, by, add_labels)
         row.refresh_from_db()
         return record(row)
+
+    def _add_labels(self, row, by, names) -> None:
+        """Add the labels that are not there yet; the history keeps who did."""
+        there = set(row.labels.values_list("name", flat=True))
+        for name in names:
+            if name in there:
+                continue
+            added = label(self.project, name)
+            row.labels.add(added)
+            IssueEvent.objects.create(
+                issue=row,
+                user=by.ref,
+                event_type="labeled",
+                metadata={"label": added.name, "color": added.color},
+            )
 
     def comments(self, issue):
         rows = issue.ref.comments.select_related("author").order_by("created_at", "pk")
