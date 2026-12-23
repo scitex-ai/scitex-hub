@@ -1,6 +1,7 @@
-<!-- Edit Breadcrumb Partial -->
+{% load i18n %}
+{# Edit Breadcrumb Partial #}
 <nav class="breadcrumb">
     {% include "project_app/shared/owner_projects_link.html" %} /
     <a href="/{{ project.owner.username }}/{{ project.slug }}/">{{ project.name }}</a>
-    / Edit
+    / {% trans "Edit" %}
 </nav>

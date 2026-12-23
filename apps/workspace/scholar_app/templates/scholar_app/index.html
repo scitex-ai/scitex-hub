@@ -12,16 +12,16 @@
           rel="stylesheet" />
 {% endblock %}
 {% block extra_js %}
-    <!-- Common Scripts -->
+    {# Common Scripts #}
     {% vite_script 'scholar_app/common/project-selector' %}
     {% vite_script 'scholar_app/common/init-tabs' %}
-    <!-- External Libraries (deferred to avoid blocking page render) -->
+    {# External Libraries (deferred to avoid blocking page render) #}
     <script defer
             src="{% static 'vendor/libs/noUiSlider/15-7-1/nouislider.min.js' %}" integrity="sha384-/gBUOLHADjY2rp6bHB0IyW9AC28q4OsnirJScje4l1crgYW7Qarx3dH8zcqcUgmy" crossorigin="anonymous"></script>
-    <!-- Plotly.js (~3.5MB) lazy-loaded on demand by swarm-plots when search results arrive -->
+    {# Plotly.js (~3.5MB) lazy-loaded on demand by swarm-plots when search results arrive #}
     {% vite_script 'scholar_app/init/plotly-lazy' %}
-    <!-- BibTeX Scripts loaded dynamically in bibtex_partials/enrich.html -->
-    <!-- Search Scripts -->
+    {# BibTeX Scripts loaded dynamically in bibtex_partials/enrich.html #}
+    {# Search Scripts #}
     {% vite_script 'scholar_app/search/nouislider-init' %}
     {% vite_script 'scholar_app/search/panel-toggle' %}
     {% vite_script 'scholar_app/search/scitex-search' %}
@@ -32,23 +32,23 @@
     {% vite_script 'scholar_app/search/seekbar-integration' %}
     {% vite_script 'scholar_app/search/search-ui' %}
     {% vite_script 'scholar_app/search/paper-actions' %}
-    <!-- Initialization Scripts -->
+    {# Initialization Scripts #}
     {% vite_script 'scholar_app/init/swarm-plots-init' %}
 {% endblock %}
 {% block content %}
-    <!-- Vertical Tab Layout -->
+    {# Vertical Tab Layout #}
     <div class="u-mt-2 u-mb-3">
         <div class="vertical-tab-container">
-            <!-- Vertical Tab Navigation -->
+            {# Vertical Tab Navigation #}
             <div class="scitex-tabs">
                 <a href="#search" class="scitex-tab tab-link" data-tab="search">
                     <i class="fas fa-search"></i>
                     <span>Search from DBs</span>
                 </a>
             </div>
-            <!-- Tab Content Container -->
+            {# Tab Content Container #}
             <div class="vertical-tab-content-container">
-                <!-- Literature Search Tab -->
+                {# Literature Search Tab #}
                 <div class="vertical-tab-content {% if active_tab == 'search' %}active{% endif %}"
                      id="search-tab"
                      data-tab="search">
@@ -57,7 +57,7 @@
             </div>
         </div>
     </div>
-    <!-- Configuration for JavaScript -->
+    {# Configuration for JavaScript #}
     <div id="scholar-config-data" data-bibtex-upload-url="{% url 'scholar_app:bibtex_upload' %}" data-resource-status-url="{% url 'scholar_app:bibtex_resource_status' %}" data-scitex-search-url="{% url 'scholar_app:api_scitex_search' %}" data-scitex-capabilities-url="{% url 'scholar_app:api_scitex_capabilities' %}" data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}" data-user-projects='[{% for project in user_projects %}{"id": {{ project.id }}, "name": "{{ project.name|escapejs }}"}
         {% if not forloop.last %},{% endif %}
     {% endfor %}

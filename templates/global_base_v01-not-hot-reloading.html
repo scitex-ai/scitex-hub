@@ -11,7 +11,7 @@
     </head>
     <body data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
         {% include 'global_base_partials/global_header.html' %}
-        <!-- Django Messages -->
+        {# Django Messages #}
         {% if messages %}
             <div class="container django-messages-container">
                 {% for message in messages %}

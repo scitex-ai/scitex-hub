@@ -3,7 +3,7 @@
 <link rel="stylesheet"
       href="{% static 'public_app/css/landing-demos-inline.css' %}">
 {% vite_script 'public_app/landing-demos-inline' %}
-<!-- Unified Ecosystem & Demonstrations Section -->
+{# Unified Ecosystem & Demonstrations Section #}
 <section class="landing-section section-ecosystem-demos bg-pattern bg-pattern-dots-scattered bg-pattern-subtle"
          id="ecosystem">
     <div class="container">
@@ -11,9 +11,9 @@
             <h2>{% trans "SciTeX Ecosystem" %}</h2>
             <p>{% trans "From data to publication — all in one" %}</p>
         </div>
-        <!-- Interactive Module Navigation Cards -->
+        {# Interactive Module Navigation Cards #}
         <div class="ecosystem-modules-nav">
-            <!-- Scholar -->
+            {# Scholar #}
             <div class="module-nav-card active bg-pattern bg-pattern-dots-radial bg-pattern-subtle"
                  data-module="0"
                  onclick="demosCarousel.goTo(0)">
@@ -30,7 +30,7 @@
                 <h3>Scholar</h3>
                 <p>{% trans "Literature discovery & enrichment" %}</p>
             </div>
-            <!-- Writer -->
+            {# Writer #}
             <div class="module-nav-card bg-pattern bg-pattern-dots-radial bg-pattern-subtle"
                  data-module="1"
                  onclick="demosCarousel.goTo(1)">
@@ -53,7 +53,7 @@
                 <h3>Writer</h3>
                 <p>{% trans "LaTeX manuscript writing" %}</p>
             </div>
-            <!-- Code -->
+            {# Code #}
             <div class="module-nav-card bg-pattern bg-pattern-dots-radial bg-pattern-subtle"
                  data-module="2"
                  onclick="demosCarousel.goTo(2)">
@@ -75,7 +75,7 @@
                 <h3>Console</h3>
                 <p>{% trans "Interactive development workspace" %}</p>
             </div>
-            <!-- FigRecipe -->
+            {# FigRecipe #}
             <div class="module-nav-card bg-pattern bg-pattern-dots-radial bg-pattern-subtle"
                  data-module="3"
                  onclick="demosCarousel.goTo(3)">
@@ -97,7 +97,7 @@
                 <h3>FigRecipe</h3>
                 <p>{% trans "Scientific figure editor" %}</p>
             </div>
-            <!-- Local -->
+            {# Local #}
             <div class="module-nav-card bg-pattern bg-pattern-dots-radial bg-pattern-subtle"
                  data-module="4"
                  onclick="demosCarousel.goTo(4)">
@@ -124,7 +124,7 @@
                     <code>pip install scitex</code>
                 </p>
             </div>
-            <!-- Cloud -->
+            {# Cloud #}
             <div class="module-nav-card bg-pattern bg-pattern-dots-radial bg-pattern-subtle"
                  data-module="5"
                  onclick="demosCarousel.goTo(5)">
@@ -151,9 +151,9 @@
                 <p>{% trans "Self-host for your lab" %}</p>
             </div>
         </div>
-        <!-- Detailed Demos Carousel -->
+        {# Detailed Demos Carousel #}
         <div class="demos-carousel-wrapper">
-            <!-- Navigation Arrows -->
+            {# Navigation Arrows #}
             <button class="carousel-nav carousel-nav-prev"
                     onclick="demosCarousel.prev()"
                     aria-label="Previous demo">
@@ -164,27 +164,27 @@
                     aria-label="Next demo">
                 <i class="fas fa-chevron-right carousel-nav-icon"></i>
             </button>
-            <!-- Carousel Container (overflow hidden) -->
+            {# Carousel Container (overflow hidden) #}
             <div class="demos-carousel-container">
-                <!-- Carousel Track -->
+                {# Carousel Track #}
                 <div class="demos-carousel-track" id="demosCarouselTrack">
-                    <!-- Scholar Demo -->
+                    {# Scholar Demo #}
                     <div class="demos-carousel-slide">
                         {% include 'public_app/landing_partials/components/module_demo.html' with module_name='Scholar' icon_path='shared/images/icons_svg/scitex-scholar-icon.svg' video_path='public_app/videos/landing/scholar-demo.mp4' poster='public_app/videos/landing/thumbnails/scholar-demo.jpg' docs_url='docs_app:python' github_url='https://github.com/scitex-ai/scitex-python/tree/main/src/scitex/scholar' video_position='1.5fr 1fr' video_first=True margin='0 auto' features_partial='public_app/landing_partials/features/scholar_features.html' %}
                     </div>
-                    <!-- Writer Demo -->
+                    {# Writer Demo #}
                     <div class="demos-carousel-slide">
                         {% include 'public_app/landing_partials/components/module_demo.html' with module_name='Writer' icon_path='shared/images/icons_svg/scitex-writer-icon.svg' video_path='public_app/videos/landing/writer-demo.mp4' poster='public_app/videos/landing/thumbnails/writer-demo.jpg' docs_url='docs_app:python' github_url='https://github.com/scitex-ai/scitex-writer' video_position='1.5fr 1fr' video_first=True object_fit=True margin='0 auto' features_partial='public_app/landing_partials/features/writer_features.html' %}
                     </div>
-                    <!-- Console Demo -->
+                    {# Console Demo #}
                     <div class="demos-carousel-slide">
                         {% include 'public_app/landing_partials/components/module_demo.html' with module_name='Console' icon_path='shared/images/icons_svg/scitex-code-icon.svg' video_path='public_app/videos/landing/console-demo.mp4' docs_url='docs_app:python' github_url='https://github.com/scitex-ai/scitex-python' video_position='1.5fr 1fr' video_first=True margin='0 auto' features_partial='public_app/landing_partials/features/code_features.html' %}
                     </div>
-                    <!-- FigRecipe Demo -->
+                    {# FigRecipe Demo #}
                     <div class="demos-carousel-slide">
                         {% include 'public_app/landing_partials/components/module_demo.html' with module_name='FigRecipe' icon_path='shared/images/icons_svg/scitex-viz-icon.svg' video_path='public_app/videos/landing/visualizer-demo.mp4' docs_url='docs_app:python' github_url='https://github.com/scitex-ai/figrecipe' video_position='1.5fr 1fr' video_first=True margin='0 auto' features_partial='public_app/landing_partials/features/viz_features.html' %}
                     </div>
-                    <!-- Local Demo -->
+                    {# Local Demo #}
                     <div class="demos-carousel-slide">
                         <div class="module-demo-container">
                             <div class="module-demo-grid local-demo-grid">
@@ -209,7 +209,7 @@ scitex mcp install  # Add to Claude Code</code></pre>
                             </div>
                         </div>
                     </div>
-                    <!-- Hub Demo -->
+                    {# Hub Demo #}
                     <div class="demos-carousel-slide">
                         {% include 'public_app/landing_partials/components/module_demo.html' with module_name='Hub' icon_path='shared/images/icons_svg/scitex-hub-icon.svg' video_path='public_app/videos/landing/hub-demo.mp4' docs_url='public_app:about' github_url='https://github.com/scitex-ai/scitex-hub' video_position='1.5fr 1fr' video_first=True margin='0 auto' features_partial='public_app/landing_partials/features/hub_features.html' %}
                     </div>

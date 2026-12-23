@@ -11,7 +11,7 @@
 {% endblock %}
 {% block content %}
     <div class="docs-container">
-        <!-- Header -->
+        {# Header #}
         <div class="docs-header">
             <div class="container">
                 <nav aria-label="breadcrumb" class="docs-breadcrumb">
@@ -25,9 +25,9 @@
                 <h1 class="display-5 mb-0">SciTeX {{ module_name }}</h1>
             </div>
         </div>
-        <!-- Documentation Content -->
+        {# Documentation Content #}
         <div class="docs-content">{{ doc_content|safe }}</div>
-        <!-- Back to Top -->
+        {# Back to Top #}
         <div class="text-center mt-4 mb-4">
             <a href="#top" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-up me-2"></i>Back to Top

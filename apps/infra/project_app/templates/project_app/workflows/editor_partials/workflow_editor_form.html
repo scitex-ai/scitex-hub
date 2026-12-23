@@ -1,4 +1,4 @@
-<!-- Editor Main -->
+{# Editor Main #}
 <div class="editor-main">
     <div class="editor-header">
         <h2 style="font-size: 1.25rem; font-weight: 600; margin: 0">
@@ -9,7 +9,7 @@
         {% csrf_token %}
         <input type="hidden" name="template" id="template-input" value="" />
         <div class="editor-body">
-            <!-- Workflow Name -->
+            {# Workflow Name #}
             <div class="mb-3">
                 <label for="workflow-name" class="form-label">Workflow Name</label>
                 <input type="text"
@@ -20,13 +20,13 @@
                        placeholder="e.g., Python Tests, LaTeX Build"
                        required />
             </div>
-            <!-- YAML Editor -->
+            {# YAML Editor #}
             <div class="mb-3">
                 <label for="yaml-editor" class="form-label">Workflow Definition (YAML)</label>
                 <textarea class="form-control" id="yaml-editor" name="yaml_content" required>
 {{ yaml_content }}</textarea>
             </div>
-            <!-- Help Text -->
+            {# Help Text #}
             <div class="alert alert-info" role="alert">
                 <i class="bi bi-info-circle"></i>
                 <strong>Tip:</strong> Use the templates on the left to get started, or

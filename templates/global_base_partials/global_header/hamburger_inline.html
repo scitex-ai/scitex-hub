@@ -1,4 +1,4 @@
-<!-- Inline handler: the mobile hamburger must work even if the Vite JS
+{% comment %} Inline handler: the mobile hamburger must work even if the Vite JS
      bundle fails to load (2026-07-08 iPhone field report: hamburger dead on
      the cookie-consent page). Same failure mode the visitor-menu and
      badge-popover inline fallbacks in global_header.html already guard
@@ -11,8 +11,8 @@
      aria-expanded and aria-label follow the state, and closing hands focus back
      to the hamburger. The sheet's top is measured from the header's real
      bottom edge, so an iOS status-bar inset can never slide it under the
-     header again. -->
-<!-- hook-bypass: inline-script — primary mobile nav must not depend on Vite -->
+     header again. {% endcomment %}
+{# hook-bypass: inline-script — primary mobile nav must not depend on Vite #}
 <script>
 (function() {
     var btn = document.getElementById('mobile-hamburger-btn');

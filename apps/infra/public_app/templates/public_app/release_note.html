@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{% static 'public_app/css/release-notes.css' %}" />
 {% endblock %}
 {% block extra_js %}
-    <!-- Chart.js libraries -->
+    {# Chart.js libraries #}
     <script src="{% static 'vendor/libs/chartjs/4-4-0/chart.umd.min.js' %}" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
     <script src="{% static 'vendor/libs/chartjs-adapter-date-fns/3-0-0/chartjs-adapter-date-fns.bundle.min.js' %}" integrity="sha384-cVMg8E3QFwTvGCDuK+ET4PD341jF3W8nO1auiXfuZNQkzbUUiBGLsIQUE+b1mxws" crossorigin="anonymous"></script>
     {% vite_script 'public_app/pages/release-timeline' %}
@@ -19,13 +19,13 @@
             <h1 class="minimal-hero-title">Releases</h1>
             <p class="minimal-hero-subtitle">SciTeX ecosystem development history</p>
         </header>
-        <!-- SciTeX Ecosystem Section -->
+        {# SciTeX Ecosystem Section #}
         <div class="ecosystem-releases">
             <h2 class="ecosystem-header">
                 <i class="fas fa-cubes"></i> {% trans "Versions this site runs on" %}
             </h2>
             <div class="ecosystem-grid">
-                <!-- scitex (Python toolkit) -->
+                {# scitex (Python toolkit) #}
                 <div class="ecosystem-card">
                     <div class="ecosystem-card-header">
                         <h3>
@@ -43,7 +43,7 @@
                         <a href="https://github.com/scitex-ai/scitex-python/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
                 </div>
-                <!-- figrecipe -->
+                {# figrecipe #}
                 <div class="ecosystem-card">
                     <div class="ecosystem-card-header">
                         <h3>
@@ -62,7 +62,7 @@
                         <a href="https://github.com/scitex-ai/figrecipe/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
                 </div>
-                <!-- crossref-local -->
+                {# crossref-local #}
                 <div class="ecosystem-card">
                     <div class="ecosystem-card-header">
                         <h3>
@@ -80,7 +80,7 @@
                         <a href="https://github.com/scitex-ai/crossref-local/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
                 </div>
-                <!-- scitex-writer -->
+                {# scitex-writer #}
                 <div class="ecosystem-card">
                     <div class="ecosystem-card-header">
                         <h3>
@@ -98,7 +98,7 @@
                         <a href="https://github.com/scitex-ai/scitex-writer/releases" target="_blank"><i class="fab fa-github"></i> Releases</a>
                     </div>
                 </div>
-                <!-- scitex-hub -->
+                {# scitex-hub #}
                 <div class="ecosystem-card">
                     <div class="ecosystem-card-header">
                         <h3>
@@ -126,14 +126,14 @@
             {% trans "This part is an archive. Newer changes are in the changelog of the repository:" %}
             <a href="https://github.com/scitex-ai/scitex-hub/blob/develop/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
         </p>
-        <!-- Development Timeline Chart -->
+        {# Development Timeline Chart #}
         <div class="chart-container">
             <h2>Development Timeline</h2>
             <div class="chart-wrapper">
                 <canvas id="commitTimeline"></canvas>
             </div>
         </div>
-        <!-- v0.9.1-alpha -->
+        {# v0.9.1-alpha #}
         <div class="release-month">
             <div class="month-header">
                 <h2>February 2026 — v0.9.1-alpha</h2>
@@ -159,7 +159,7 @@
                 </li>
             </ul>
         </div>
-        <!-- v0.9.0-alpha -->
+        {# v0.9.0-alpha #}
         <div class="release-month">
             <div class="month-header">
                 <h2>February 2026 — v0.9.0-alpha</h2>
@@ -186,7 +186,7 @@
                 </li>
             </ul>
         </div>
-        <!-- v0.8.x-alpha -->
+        {# v0.8.x-alpha #}
         <div class="release-month">
             <div class="month-header">
                 <h2>February 2026 — v0.8.0 to v0.8.5-alpha</h2>
@@ -225,7 +225,7 @@
                 </li>
             </ul>
         </div>
-        <!-- v0.7.x-alpha -->
+        {# v0.7.x-alpha #}
         <div class="release-month">
             <div class="month-header">
                 <h2>February 2026 — v0.7.0 to v0.7.2-alpha</h2>
@@ -252,7 +252,7 @@
                 </li>
             </ul>
         </div>
-        <!-- v0.6.6 to v0.6.12-alpha -->
+        {# v0.6.6 to v0.6.12-alpha #}
         <div class="release-month">
             <div class="month-header">
                 <h2>January–February 2026 — v0.6.6 to v0.6.12-alpha</h2>
@@ -279,7 +279,7 @@
                 </li>
             </ul>
         </div>
-        <!-- v0.6.5-alpha -->
+        {# v0.6.5-alpha #}
         <div class="release-month">
             <div class="month-header">
                 <h2>January 2026 — v0.6.5-alpha</h2>

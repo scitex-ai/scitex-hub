@@ -1,10 +1,10 @@
 {% load static vite %}
-<!-- Highlight.js -->
+{# Highlight.js #}
 <script src="{% static 'vendor/markdown/highlight-11.9.0.min.js' %}"></script>
 <script src="{% static 'vendor/markdown/highlightjs-line-numbers-2.8.0.min.js' %}"></script>
-<!-- Custom Language Definitions for Highlight.js -->
+{# Custom Language Definitions for Highlight.js #}
 {% vite_script 'shared/utils/highlight-js-bibtex' %}
-<!-- Pass Django template variables to JavaScript via data attributes -->
+{# Pass Django template variables to JavaScript via data attributes #}
 <script>
   // Make project and file data available globally for JS modules
   window.SCITEX_PROJECT_DATA = {
@@ -12,6 +12,6 @@
     slug: "{{ project.slug }}",
   };
 </script>
-<!-- Load TypeScript modules via Vite -->
+{# Load TypeScript modules via Vite #}
 {% vite_script 'project_app/shared/project_app' %}
 {% vite_script 'project_app/repository/file_view' %}

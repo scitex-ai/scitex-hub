@@ -1,21 +1,22 @@
-<!-- Profile Navigation Tabs -->
+{% load i18n %}
+{# Profile Navigation Tabs #}
 <nav class="profile-nav">
     <a href="?tab=repositories"
        class="profile-nav-item {% if active_tab == 'repositories' %}active{% endif %}">
         <i class="fas fa-book-open"></i>
-        Repositories
+        {% trans "Repositories" %}
         <span class="nav-counter">{{ projects.paginator.count }}</span>
     </a>
     <a href="?tab=projects"
        class="profile-nav-item {% if active_tab == 'projects' %}active{% endif %}">
         <i class="fas fa-table"></i>
-        Projects
+        {% trans "Projects" %}
         <span class="nav-counter">0</span>
     </a>
     <a href="?tab=stars"
        class="profile-nav-item {% if active_tab == 'stars' %}active{% endif %}">
         <i class="fas fa-star"></i>
-        Stars
+        {% trans "Stars" %}
         <span class="nav-counter">0</span>
     </a>
 </nav>

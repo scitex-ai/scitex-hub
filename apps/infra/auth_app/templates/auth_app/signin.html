@@ -134,11 +134,11 @@
             {# configure an app and they return on their own. #}
             {% get_providers as socialaccount_providers %}
             {% if socialaccount_providers %}
-                <!-- Social Login Divider (inside the guard: a divider above nothing is its own defect) -->
+                {# Social Login Divider (inside the guard: a divider above nothing is its own defect) #}
                 <div class="social-login-divider">
                     <span>{% trans "or continue with" %}</span>
                 </div>
-                <!-- Social Login Buttons -->
+                {# Social Login Buttons #}
                 <div class="social-login-buttons">
                     {% for provider in socialaccount_providers %}
                         {% if provider.id == "google" %}

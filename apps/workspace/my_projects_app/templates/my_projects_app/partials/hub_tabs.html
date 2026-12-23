@@ -3,7 +3,7 @@ Hub-owned tab navigation — replaces project_app browse_tabs.html
 All tabs use data-hub-tab attributes for inline navigation (no full-page links).
 {% endcomment %}
 <div class="repo-tabs-toolbar">
-    <!-- Left: Navigation Tabs -->
+    {# Left: Navigation Tabs #}
     <div class="scitex-tabs">
         <a href="#"
            class="scitex-tab hub-tab scitex-tab-active"
@@ -60,9 +60,9 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
             Settings
         </a>
     </div>
-    <!-- Right: Toolbar Actions (Only on Files tab) -->
+    {# Right: Toolbar Actions (Only on Files tab) #}
     <div class="repo-toolbar-buttons hub-toolbar-buttons" id="hub-files-toolbar">
-        <!-- Go to file search -->
+        {# Go to file search #}
         <div class="goto-file-search">
             <svg width="16"
                  height="16"
@@ -76,7 +76,7 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
                    id="goto-file-input"
                    class="goto-file-input" />
         </div>
-        <!-- Add File Dropdown -->
+        {# Add File Dropdown #}
         <div class="btn-group">
             <button class="repo-action-btn"
                     id="add-file-btn"
@@ -124,7 +124,7 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
                 </a>
             </div>
         </div>
-        <!-- Import/Export Dropdown -->
+        {# Import/Export Dropdown #}
         <div class="btn-group">
             <button class="repo-action-btn"
                     id="import-export-btn"
@@ -217,7 +217,7 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
                 </a>
             </div>
         </div>
-        <!-- Copy Concatenated Text Button -->
+        {# Copy Concatenated Text Button #}
         <div class="copy-btn-group">
             <button onclick="copyProjectToClipboard()"
                     class="repo-action-btn"

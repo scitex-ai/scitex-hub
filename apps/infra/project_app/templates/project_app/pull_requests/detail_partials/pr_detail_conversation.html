@@ -1,4 +1,4 @@
-<!-- PR Description -->
+{# PR Description #}
 <div class="comment-box mb-3">
     <div class="comment-header">
         <strong>{{ pr.author.username }}</strong> commented
@@ -14,12 +14,12 @@
         {% endif %}
     </div>
 </div>
-<!-- Timeline (comments and events) -->
+{# Timeline (comments and events) #}
 <div class="timeline">
     {% for item in timeline %}
         <div class="timeline-item">
             {% if not item.event_type %}
-                <!-- Comment -->
+                {# Comment #}
                 <div class="timeline-icon bg-primary text-white">
                     <i class="bi bi-chat"></i>
                 </div>
@@ -33,14 +33,14 @@
                     </div>
                     <div class="comment-body">
                         {{ item.content|linebreaks }}
-                        <!-- Inline comment context -->
+                        {# Inline comment context #}
                         {% if item.is_inline %}
                             <div class="alert alert-info small mt-2">
                                 <i class="bi bi-file-earmark-code"></i>
                                 <code>{{ item.file_path }}:{{ item.line_number }}</code>
                             </div>
                         {% endif %}
-                        <!-- Threaded replies -->
+                        {# Threaded replies #}
                         {% if item.replies.all %}
                             <div class="ms-4 mt-2">
                                 {% for reply in item.replies.all %}
@@ -59,7 +59,7 @@
                     </div>
                 </div>
             {% else %}
-                <!-- Event -->
+                {# Event #}
                 <div class="timeline-icon bg-secondary text-white">
                     <i class="bi bi-{{ item.event_type|default:'circle' }}"></i>
                 </div>
@@ -94,7 +94,7 @@
             <p class="text-muted">No activity yet</p>
         {% endfor %}
     </div>
-    <!-- Reviews -->
+    {# Reviews #}
     {% if pr.reviews.all %}
         <div class="mt-4">
             <h5>Reviews</h5>
@@ -118,7 +118,7 @@
             {% endfor %}
         </div>
     {% endif %}
-    <!-- Add comment form -->
+    {# Add comment form #}
     {% if user.is_authenticated and project.can_view %}
         <div class="mt-4">
             <h5>Leave a comment</h5>

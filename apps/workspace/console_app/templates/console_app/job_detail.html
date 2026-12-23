@@ -182,7 +182,7 @@
     <script src="{% static 'vendor/libs/codemirror/5-65-12/python.min.js' %}" integrity="sha384-Xy+2exU6lBoT4OpUOtnQb+cUpn+nlJQEHvRobWVtwz6wIsw4oNoO7xyd/l8rYgMy" crossorigin="anonymous"></script>
 {% endblock %}
 {% block code_content %}
-    <!-- Job Header -->
+    {# Job Header #}
     <div class="job-header">
         <div class="container">
             <div class="row">
@@ -214,7 +214,7 @@
         </div>
     </div>
     <div class="container">
-        <!-- Progress Section (for running jobs) -->
+        {# Progress Section (for running jobs) #}
         {% if job.status == 'running' %}
             <div class="progress-section">
                 <h5>
@@ -228,7 +228,7 @@
                 </div>
             </div>
         {% endif %}
-        <!-- Metrics -->
+        {# Metrics #}
         <div class="row mb-4">
             <div class="col-md-3">
                 <div class="metric-card">
@@ -273,7 +273,7 @@
                 </div>
             </div>
         </div>
-        <!-- Content Tabs -->
+        {# Content Tabs #}
         <ul class="nav nav-tabs" id="jobTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active"
@@ -322,11 +322,11 @@
             {% endif %}
         </ul>
         <div class="tab-content" id="jobTabsContent">
-            <!-- Source Code -->
+            {# Source Code #}
             <div class="tab-pane fade show active" id="code" role="tabpanel">
                 <textarea id="source-code" readonly>{{ job.source_code }}</textarea>
             </div>
-            <!-- Output -->
+            {# Output #}
             <div class="tab-pane fade" id="output" role="tabpanel">
                 <div class="output-section">
                     {% if job.output %}
@@ -336,7 +336,7 @@
                     {% endif %}
                 </div>
             </div>
-            <!-- Errors -->
+            {# Errors #}
             {% if job.error_output %}
                 <div class="tab-pane fade" id="errors" role="tabpanel">
                     <div class="output-section"
@@ -344,7 +344,7 @@
                                 color: var(--status-error-text, #fecaca)">{{ job.error_output }}</div>
                 </div>
             {% endif %}
-            <!-- Files -->
+            {# Files #}
             {% if output_files or plot_files %}
                 <div class="tab-pane fade" id="files" role="tabpanel">
                     <h5>
@@ -396,7 +396,7 @@
                 </div>
             {% endif %}
         </div>
-        <!-- Job Settings -->
+        {# Job Settings #}
         <div class="row mt-4">
             <div class="col-md-6">
                 <div class="metric-card">

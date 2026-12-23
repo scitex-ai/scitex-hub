@@ -14,9 +14,9 @@
 {% block content %}
     <div class="svc-page">
 
-        <!-- ============================================================ -->
-        <!-- Hero + workflow panel                                        -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Hero + workflow panel #}
+        {# ============================================================ #}
         <section class="svc-hero">
             <div class="svc-hero-main">
                 <span class="svc-eyebrow">{% trans "Open Research Infrastructure" %}</span>
@@ -67,7 +67,7 @@
             </aside>
         </section>
 
-        <!-- Trust strip -->
+        {# Trust strip #}
         <div class="svc-trust">
             <span class="svc-trust-item">{% trans "Open Source First" %}</span>
             <span class="svc-trust-item">{% trans "Local / Cloud / HPC" %}</span>
@@ -75,9 +75,9 @@
             <span class="svc-trust-item">{% trans "NDA / On-site Ready" %}</span>
         </div>
 
-        <!-- ============================================================ -->
-        <!-- Tiered plans (Sub / On-Prem / Enterprise) — data/pricing.json tiers -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Tiered plans (Sub / On-Prem / Enterprise) — data/pricing.json tiers #}
+        {# ============================================================ #}
         <section class="svc-section" id="tiers">
             <p class="svc-kicker">{% trans "Plans" %}</p>
             <h2>{% trans "From individuals to research organizations — only the scope you need." %}</h2>
@@ -168,9 +168,9 @@
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- Principles                                                   -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Principles #}
+        {# ============================================================ #}
         <section class="svc-section svc-principles-section">
             <p class="svc-kicker">{% trans "Principles" %}</p>
             <h2>{% trans "Even after support, it stays with the researchers." %}</h2>
@@ -205,9 +205,9 @@
             </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- Pricing                                                      -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Pricing #}
+        {# ============================================================ #}
         <section class="svc-section" id="pricing">
             <p class="svc-kicker">{% trans "Pricing" %}</p>
             <h2>{% trans "Indicative pricing" %}</h2>
@@ -250,9 +250,9 @@
             {% include "public_app/pricing_partials/policies.html" %}
         </section>
 
-        <!-- ============================================================ -->
-        <!-- Contact                                                      -->
-        <!-- ============================================================ -->
+        {# ============================================================ #}
+        {# Contact #}
+        {# ============================================================ #}
         <section class="svc-section" id="inquiry">
             <p class="svc-kicker">{% trans "Contact" %}</p>
             <h2>{% trans "It's fine even if you're not sure what to ask for." %}</h2>
@@ -289,12 +289,12 @@
                     <div class="svc-field">
                         <label for="svc-budget">{% trans "Indicative budget (optional)" %}</label>
                         <select id="svc-budget" name="budget">
-                            <!-- Budget option values are stored verbatim on
+                            {% comment %} Budget option values are stored verbatim on
                                  ServiceInquiry (and emailed to the operator), so
                                  value == the SSOT string (pricing.json
                                  inquiry_budget_options, USD). The value stays
                                  the SSOT string; only the displayed label is
-                                 translated. -->
+                                 translated. {% endcomment %}
                             {% for option in budget_options %}
                             <option value="{{ option }}"{% if form.budget == option or not form.budget and forloop.first %} selected{% endif %}>{{ option|translate_dynamic }}</option>
                             {% endfor %}

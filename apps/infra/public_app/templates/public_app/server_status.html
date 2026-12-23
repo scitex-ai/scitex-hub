@@ -75,7 +75,7 @@ Operator decision, 2026-07-30.
                 </div>
             </div>
         {% endif %}
-        <!-- Unified System Metrics -->
+        {# Unified System Metrics #}
         <div class="status-section">
             <div class="section-title-wrapper">
                 <h2 class="section-title has-tooltip"
@@ -97,7 +97,7 @@ Operator decision, 2026-07-30.
             <div class="services-grid metrics-grid"
                  id="metricsGrid"
                  data-series-endpoint="{% url 'public_app:server_metrics_series' %}">
-                <!-- CPU Chart -->
+                {# CPU Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span>
@@ -118,7 +118,7 @@ Operator decision, 2026-07-30.
                         </div>
                     {% endif %}
                 </div>
-                <!-- Memory Chart -->
+                {# Memory Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span>
@@ -136,7 +136,7 @@ Operator decision, 2026-07-30.
                         </div>
                     {% endif %}
                 </div>
-                <!-- Disk Chart -->
+                {# Disk Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span>
@@ -151,7 +151,7 @@ Operator decision, 2026-07-30.
                         <div class="metric-info">{{ status_data.disk.used_tb }} TB / {{ status_data.disk.total_tb }} TB used</div>
                     {% endif %}
                 </div>
-                <!-- GPU Chart -->
+                {# GPU Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span>
@@ -166,7 +166,7 @@ Operator decision, 2026-07-30.
                         <i class="fas fa-circle-notch fa-spin"></i> Detecting GPU...
                     </div>
                 </div>
-                <!-- Disk I/O Chart -->
+                {# Disk I/O Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span>
@@ -184,7 +184,7 @@ Operator decision, 2026-07-30.
                         </div>
                     {% endif %}
                 </div>
-                <!-- Network I/O Chart -->
+                {# Network I/O Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span>
@@ -202,7 +202,7 @@ Operator decision, 2026-07-30.
                         </div>
                     {% endif %}
                 </div>
-                <!-- Active Users Chart -->
+                {# Active Users Chart #}
                 <div class="metric-card">
                     <div class="metric-label">
                         <span class="has-tooltip"
@@ -221,7 +221,7 @@ Operator decision, 2026-07-30.
                 </div>
             </div>
         </div>
-        <!-- Docker Services -->
+        {# Docker Services #}
         <div class="status-section">
             <h2 class="section-title has-tooltip"
                 data-tooltip="Containers managed by docker-compose. Health determined by Docker's built-in healthcheck commands (e.g., 'curl http://localhost:PORT/' for web services).">
@@ -269,7 +269,7 @@ Operator decision, 2026-07-30.
                 {% endfor %}
             </div>
         </div>
-        <!-- SSH Services -->
+        {# SSH Services #}
         <div class="status-section">
             <h2 class="section-title has-tooltip"
                 data-tooltip="SSH gateways for terminal and Git access via Cloudflare Tunnel. Health checked by SSH banner verification. All services use key-based authentication only (no passwords).">
@@ -320,7 +320,7 @@ Operator decision, 2026-07-30.
                     </div>
                 {% endfor %}
             </div>
-            <!-- SSH Authentication Info -->
+            {# SSH Authentication Info #}
             <div class="info-box info-box-with-margin">
                 <p>
                     <i class="fas fa-info-circle"></i>
@@ -329,7 +329,7 @@ Operator decision, 2026-07-30.
                 </p>
             </div>
         </div>
-        <!-- API Services -->
+        {# API Services #}
         <div class="status-section">
             <h2 class="section-title has-tooltip"
                 data-tooltip="External API services. Health checked by HTTP request to health/version endpoints.">
@@ -383,7 +383,7 @@ Operator decision, 2026-07-30.
                 {% endfor %}
             </div>
         </div>
-        <!-- Gitea Organisations -->
+        {# Gitea Organisations #}
         {% if status_data.gitea_orgs %}
             <div class="status-section">
                 <h2 class="section-title has-tooltip"
@@ -433,7 +433,7 @@ Operator decision, 2026-07-30.
                 </p>
             </div>
         {% endif %}
-        <!-- Package Versions -->
+        {# Package Versions #}
         <div class="status-section">
             <h2 class="section-title has-tooltip"
                 data-tooltip="Versions of SciTeX ecosystem packages currently running in this deployment.">
@@ -463,14 +463,14 @@ Operator decision, 2026-07-30.
                 {% endfor %}
             </div>
         </div>
-        <!-- Database & Cache -->
+        {# Database & Cache #}
         <div class="status-section">
             <h2 class="section-title has-tooltip"
                 data-tooltip="PostgreSQL: Main database (health = 'SELECT 1' query succeeds). Redis: Session storage and cache (health = cache.set/get works).">
                 <i class="fas fa-database"></i> Database & Cache
             </h2>
             <div class="services-grid">
-                <!-- PostgreSQL -->
+                {# PostgreSQL #}
                 <div class="service-card {{ status_data.database.health_class }} has-tooltip"
                      data-tooltip="Health Check: Executes 'SELECT 1' query. Returns healthy if database connection succeeds and query returns result.">
                     <div class="service-header">
@@ -506,7 +506,7 @@ Operator decision, 2026-07-30.
                         {% endif %}
                     </div>
                 </div>
-                <!-- Redis -->
+                {# Redis #}
                 <div class="service-card {{ status_data.redis.health_class }} has-tooltip"
                      data-tooltip="Health Check: Performs cache.set() and cache.get() operations. Returns healthy if both operations succeed.">
                     <div class="service-header">
@@ -537,14 +537,14 @@ Operator decision, 2026-07-30.
                 </div>
             </div>
         </div>
-        <!-- Computational Services (SLURM & Apptainer) -->
+        {# Computational Services (SLURM & Apptainer) #}
         <div class="status-section">
             <h2 class="section-title has-tooltip"
                 data-tooltip="SLURM: Job scheduler and resource manager (health = 'sinfo' command returns partitions). Apptainer: Secure container runtime for user code execution (health = version command succeeds).">
                 <i class="fas fa-server"></i> Computational Services
             </h2>
             <div class="services-grid">
-                <!-- SLURM -->
+                {# SLURM #}
                 <div class="service-card {{ status_data.slurm.health_class }} has-tooltip"
                      data-tooltip="Health Checks: {{ status_data.slurm.message|default:'SLURM status check' }}. Tests: 1) SLURM services (sinfo command), 2) scitex user exists (UID 1000), 3) Job execution (actual SLURM job test). All must pass for HEALTHY status.">
                     <div class="service-header">
@@ -583,7 +583,7 @@ Operator decision, 2026-07-30.
                         {% endif %}
                     </div>
                 </div>
-                <!-- Apptainer/Singularity -->
+                {# Apptainer/Singularity #}
                 <div class="service-card {{ status_data.apptainer.health_class }} has-tooltip"
                      data-tooltip="Health Check: Executes 'apptainer --version' and reads SIF container metadata (version, hash, size, rebuild status).">
                     <div class="service-header">
@@ -649,7 +649,7 @@ Operator decision, 2026-07-30.
                     </div>
                 </div>
             </div>
-            <!-- HPC Info -->
+            {# HPC Info #}
             <div class="info-box info-box-with-margin">
                 <p>
                     <i class="fas fa-info-circle"></i>
@@ -657,7 +657,7 @@ Operator decision, 2026-07-30.
                 </p>
             </div>
         </div>
-        <!-- Architecture moved to /setup/ (Self-Hosting Guide) -->
+        {# Architecture moved to /setup/ (Self-Hosting Guide) #}
     </div>
     {% vite_script 'public_app/server-status' %}
     {% endif %}

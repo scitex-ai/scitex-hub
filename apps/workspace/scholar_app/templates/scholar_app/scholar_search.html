@@ -16,7 +16,7 @@
     <div class="scholar-search-container">
         {% include "scholar_app/search_partials/search.html" with show_results=True %}
     </div>
-    <!-- Configuration for JavaScript -->
+    {# Configuration for JavaScript #}
     <div id="scholar-config-data" data-bibtex-upload-url="{% url 'scholar_app:bibtex_upload' %}" data-resource-status-url="{% url 'scholar_app:bibtex_resource_status' %}" data-scitex-search-url="{% url 'scholar_app:api_scitex_search' %}" data-scitex-capabilities-url="{% url 'scholar_app:api_scitex_capabilities' %}" data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}" data-user-projects='[{% for project in user_projects %}{"id": {{ project.id }}, "name": "{{ project.name|escapejs }}"}
         {% if not forloop.last %},{% endif %}
     {% endfor %}
@@ -35,16 +35,16 @@
 {% endblock %}
 {% block extra_js %}
     {{ block.super }}
-    <!-- Common Scripts -->
+    {# Common Scripts #}
     {% vite_script 'scholar_app/common/project-selector' %}
-    <!-- External Libraries -->
+    {# External Libraries #}
     <script src="{% static 'vendor/libs/noUiSlider/15-7-1/nouislider.min.js' %}" integrity="sha384-/gBUOLHADjY2rp6bHB0IyW9AC28q4OsnirJScje4l1crgYW7Qarx3dH8zcqcUgmy" crossorigin="anonymous"></script>
     {% vite_script 'scholar_app/init/plotly-init' %}
-    <!-- Search Scripts -->
+    {# Search Scripts #}
     {% vite_script 'scholar_app/search/nouislider-init' %}
     {% vite_script 'scholar_app/search/panel-toggle' %}
-    <!-- Unified search disabled - using Django server-side search instead -->
-    <!-- {% vite_script 'scholar_app/search/scitex-search' %} -->
+    {# Unified search disabled - using Django server-side search instead #}
+    {# {% vite_script 'scholar_app/search/scitex-search' %} #}
     {% vite_script 'scholar_app/search/advanced-sorting' %}
     {% vite_script 'scholar_app/search/drag-sort' %}
     {% vite_script 'scholar_app/search/swarm-plots' %}
@@ -52,6 +52,6 @@
     {% vite_script 'scholar_app/search/seekbar-integration' %}
     {% vite_script 'scholar_app/search/search-ui' %}
     {% vite_script 'scholar_app/search/paper-actions' %}
-    <!-- Initialization Scripts -->
+    {# Initialization Scripts #}
     {% vite_script 'scholar_app/init/swarm-plots-init' %}
 {% endblock %}
