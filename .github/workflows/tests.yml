@@ -260,7 +260,7 @@ jobs:
       image: >-
         ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
             && '' || 'buildpack-deps:noble' }}
-      options: --user 1000:1000 --cpus 4 --memory 8g
+      options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
 
     # terminal_broker/test_alloc_workload.py records WorkloadSession rows, so
     # this job needs a real database. Without one every test there ERRORed
@@ -388,7 +388,7 @@ jobs:
       image: >-
         ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
             && '' || 'buildpack-deps:noble' }}
-      options: --user 1000:1000 --cpus 4 --memory 8g
+      options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
 
     # The behavioural gates here build real tenants and execute real views
     # against a real database, so they need one. Previously this job ran with
