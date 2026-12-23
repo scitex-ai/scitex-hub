@@ -53,6 +53,7 @@ from apps.infra.platform_app.services.scitex_bridge.bridge import (
     ALLOWED_MODULES,
     ScitexBridgeError,
 )
+from apps.infra.project_app.services.failed_answer import told
 
 logger = logging.getLogger(__name__)
 
@@ -95,9 +96,7 @@ def scitex_call(request, module: str, function: str) -> JsonResponse:
 
     # --- Guard: module allowlist (fast path before bridge init) -------------
     if module not in ALLOWED_MODULES:
-        return _error(
-            f"Module '{module}' is not allowed.", "MODULE_NOT_ALLOWED", 403
-        )
+        return _error(f"Module '{module}' is not allowed.", "MODULE_NOT_ALLOWED", 403)
 
     # --- Guard: no private functions ----------------------------------------
     if function.startswith("_"):
@@ -130,11 +129,7 @@ def scitex_call(request, module: str, function: str) -> JsonResponse:
             module,
             function,
         )
-        return _error(
-            f"Unexpected error: {type(exc).__name__}: {exc}",
-            "INTERNAL_ERROR",
-            500,
-        )
+        return _error(told(exc), "INTERNAL_ERROR", 500)
 
     return JsonResponse({"success": True, "result": result})
 

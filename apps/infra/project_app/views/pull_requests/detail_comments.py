@@ -18,6 +18,11 @@ from apps.infra.project_app.models import (
     PullRequestEvent,
     PullRequestReview,
 )
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    told,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +40,7 @@ def pr_review_submit(request, username, slug, pr_number):
 
     # Check permissions
     if not project.can_view(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get review data
     review_state = request.POST.get("state", "commented")
@@ -43,7 +48,7 @@ def pr_review_submit(request, username, slug, pr_number):
 
     # Validation
     if review_state not in ["approved", "changes_requested", "commented"]:
-        return JsonResponse({"error": "Invalid review state"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     if not content and review_state != "approved":
         return JsonResponse({"error": "Review content is required"}, status=400)
@@ -73,7 +78,7 @@ def pr_review_submit(request, username, slug, pr_number):
 
     except Exception as e:
         logger.error(f"Failed to submit review: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 @login_required
@@ -89,7 +94,7 @@ def pr_comment_create(request, username, slug, pr_number):
 
     # Check permissions
     if not project.can_view(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get comment data
     content = request.POST.get("content", "").strip()
@@ -139,7 +144,7 @@ def pr_comment_create(request, username, slug, pr_number):
 
     except Exception as e:
         logger.error(f"Failed to create comment: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # EOF

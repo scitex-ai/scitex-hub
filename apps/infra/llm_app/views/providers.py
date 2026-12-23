@@ -1,7 +1,9 @@
 import json
+import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.integrations_app.models import IntegrationConnection
@@ -14,6 +16,9 @@ from apps.infra.llm_app.utils import (
     get_all_providers_cached,
     litellm_model_string,
 )
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST, told
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -72,7 +77,7 @@ def api_add_provider(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     service = data.get("service")
     api_key = data.get("api_key")
@@ -80,12 +85,15 @@ def api_add_provider(request):
 
     if not service or service not in ALL_LLM_SERVICE_IDS:
         return JsonResponse(
-            {"success": False, "error": "Invalid or missing service"}, status=400
+            {"success": False, "error": gettext("Choose an AI service first.")},
+            status=400,
         )
 
     needs_key = LLM_PROVIDERS.get(service, {}).get("needs_key", True)
     if not api_key and needs_key:
-        return JsonResponse({"success": False, "error": "API key required"}, status=400)
+        return JsonResponse(
+            {"success": False, "error": gettext("Enter the API key.")}, status=400
+        )
 
     existing = IntegrationConnection.objects.filter(
         user=request.user, service=service
@@ -95,7 +103,10 @@ def api_add_provider(request):
         return JsonResponse(
             {
                 "success": False,
-                "error": f"{service} connection already exists. Delete it first to add a new one.",
+                "error": gettext(
+                    "%(service)s is connected already. Remove that connection first."
+                )
+                % {"service": service},
             },
             status=400,
         )
@@ -130,8 +141,9 @@ def api_add_provider(request):
         )
 
     except Exception as e:
+        logger.exception("api_add_provider failed")
         return JsonResponse(
-            {"success": False, "error": f"Failed to add provider: {str(e)}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
 
@@ -159,11 +171,13 @@ def api_delete_provider(request, provider_id):
 
     except IntegrationConnection.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Provider not found"}, status=404
+            {"success": False, "error": gettext("This AI connection was not found.")},
+            status=404,
         )
     except Exception as e:
+        logger.exception("api_delete_provider failed")
         return JsonResponse(
-            {"success": False, "error": f"Failed to delete provider: {str(e)}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
 
@@ -226,7 +240,8 @@ def api_test_provider(request, provider_id):
 
     except IntegrationConnection.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Provider not found"}, status=404
+            {"success": False, "error": gettext("This AI connection was not found.")},
+            status=404,
         )
 
 
@@ -244,7 +259,8 @@ def api_reveal_key(request, provider_id):
         return JsonResponse({"success": True, "key": key})
     except IntegrationConnection.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": "Provider not found"}, status=404
+            {"success": False, "error": gettext("This AI connection was not found.")},
+            status=404,
         )
 
 
@@ -262,7 +278,7 @@ def api_get_usage(request):
                 {
                     "success": True,
                     "usage": None,
-                    "message": "No active LLM connection found",
+                    "message": gettext("No AI service is connected."),
                 }
             )
 
@@ -270,7 +286,8 @@ def api_get_usage(request):
         return JsonResponse({"success": True, "usage": stats})
 
     except Exception as e:
+        logger.exception("api_get_usage failed")
         return JsonResponse(
-            {"success": False, "error": f"Failed to get usage stats: {str(e)}"},
+            {"success": False, "error": told(e)},
             status=500,
         )

@@ -18,6 +18,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.utils.translation import gettext, gettext_noop, ngettext
 
+from ...services.git_words import git_words
 from .create_helpers import report_creation_failure
 
 logger = logging.getLogger(__name__)
@@ -94,7 +95,7 @@ def handle_gitea_creation(request, project):
             messages.error(
                 request,
                 gettext("Gitea repository created but clone failed: %(error)s")
-                % {"error": result},
+                % {"error": git_words(result, project)},
             )
             logger.error(f"Clone failed for {project.slug}: {result}")
             return False

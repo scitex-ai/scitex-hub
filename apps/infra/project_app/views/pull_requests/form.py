@@ -21,6 +21,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import (
     Project,
     PullRequest,
@@ -121,7 +122,7 @@ def pr_create(request, username, slug):
                 logger.error(f"Failed to create PR: {e}")
                 messages.error(
                     request,
-                    _("Failed to create pull request: %(error)s") % {"error": str(e)},
+                    told(e),
                 )
 
     # Get comparison data if both branches are selected

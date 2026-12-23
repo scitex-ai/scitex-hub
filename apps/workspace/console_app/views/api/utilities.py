@@ -12,11 +12,17 @@ from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.views import View
+from django.utils.translation import gettext
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
+from apps.infra.project_app.services.failed_answer import (
+    JOB_NOT_FOUND,
+    TITLE_NEEDED,
+    told,
+)
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
@@ -59,10 +65,12 @@ def notebook_status_api(request, job_id):
         )
 
     except CodeExecutionJob.DoesNotExist:
-        return Response({"error": "Job not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": JOB_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
         logger.error(f"Error getting job status {job_id}: {e}")
-        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"error": told(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 
 @api_view(["POST"])
@@ -74,16 +82,14 @@ def duplicate_notebook_api(request, notebook_id):
         new_title = data.get("title", "").strip()
 
         if not new_title:
-            return Response(
-                {"error": "New title is required"}, status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": TITLE_NEEDED}, status=status.HTTP_400_BAD_REQUEST)
 
         manager = NotebookManager(request.user)
         new_notebook = manager.duplicate_notebook(notebook_id, new_title)
 
         if not new_notebook:
             return Response(
-                {"error": "Notebook not found or duplication failed"},
+                {"error": gettext("The notebook could not be copied.")},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -102,7 +108,9 @@ def duplicate_notebook_api(request, notebook_id):
 
     except Exception as e:
         logger.error(f"Error duplicating notebook {notebook_id}: {e}")
-        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"error": told(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 
 # EOF

@@ -81,7 +81,7 @@ def issue_label_manage(request, username, slug):
             except IssueLabel.DoesNotExist:
                 messages.error(request, _("Label not found"))
 
-        return redirect("project_app:issue_label_manage", username=username, slug=slug)
+        return redirect("project_app:issue_labels", username=username, slug=slug)
 
     # GET request
     labels = project.issue_labels.annotate(issue_count=Count("issues")).order_by("name")
@@ -197,7 +197,7 @@ def issue_milestone_manage(request, username, slug):
                 messages.error(request, _("Milestone not found"))
 
         return redirect(
-            "project_app:issue_milestone_manage", username=username, slug=slug
+            "project_app:issue_milestones", username=username, slug=slug
         )
 
     # GET request

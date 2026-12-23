@@ -14,6 +14,11 @@ from apps.infra.llm_app.assistant.step_records import (
     public_tool_steps,
 )
 from apps.infra.llm_app.models import ChatMessage, ChatSession
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    SESSION_NOT_FOUND,
+    UNREADABLE_REQUEST,
+)
 
 
 def _session_to_dict(session, include_count=True):
@@ -70,7 +75,7 @@ def api_session_detail(request, session_id):
     try:
         session = ChatSession.objects.get(id=session_id, user=request.user)
     except ChatSession.DoesNotExist:
-        return JsonResponse({"error": "Session not found"}, status=404)
+        return JsonResponse({"error": SESSION_NOT_FOUND}, status=404)
 
     if request.method == "GET":
         return JsonResponse(_session_to_dict(session))
@@ -79,7 +84,7 @@ def api_session_detail(request, session_id):
         try:
             body = json.loads(request.body)
         except json.JSONDecodeError:
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+            return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
         fields = []
         if "title" in body:
@@ -107,7 +112,7 @@ def api_session_messages(request, session_id):
     try:
         session = ChatSession.objects.get(id=session_id, user=request.user)
     except ChatSession.DoesNotExist:
-        return JsonResponse({"error": "Session not found"}, status=404)
+        return JsonResponse({"error": SESSION_NOT_FOUND}, status=404)
 
     messages = session.messages.all().values(
         "id",
@@ -135,26 +140,26 @@ def api_session_add_message(request, session_id):
     try:
         session = ChatSession.objects.get(id=session_id, user=request.user)
     except ChatSession.DoesNotExist:
-        return JsonResponse({"error": "Session not found"}, status=404)
+        return JsonResponse({"error": SESSION_NOT_FOUND}, status=404)
 
     try:
         body = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     role = body.get("role", "").strip()
     # "note": the pane's model/project change line, kept so a reload shows the
     # same conversation (never sent to the model as history).
     if role not in ("user", "assistant", "error", "note"):
-        return JsonResponse({"error": "Invalid role"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     text = body.get("text", "").strip()
     if not text:
-        return JsonResponse({"error": "Text required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     history_scope = body.get("history_scope", "")
     if not isinstance(history_scope, str) or len(history_scope) > 512:
-        return JsonResponse({"error": "Invalid history scope"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     msg = ChatMessage.objects.create(
         session=session,

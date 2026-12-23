@@ -18,10 +18,10 @@ on anything malformed):
 1. POSITIVE — A valid JWT minted via
    ``RefreshToken.for_user(user).access_token`` reaches the project-scoped
    view AS that user; the owner-based read-access check passes and the
-   view returns a non-"Permission denied" response.
+   view does not refuse.
 
 2. NEGATIVE — A garbage / forged Bearer leaves the request anonymous,
-   so the same view returns a "Permission denied" JSON body — proof
+   so the same view refuses in its JSON body — proof
    that the middleware cannot be tricked into authenticating an
    attacker.
 """
@@ -38,6 +38,9 @@ from django.test import Client
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.infra.project_app.models import Project
+
+#: What the status view answers to somebody who may not read the project.
+REFUSED = b"You do not have permission to do this."
 
 
 def _mint_access_token(user: User) -> str:
@@ -73,9 +76,9 @@ def test_valid_bearer_jwt_authenticates_request_as_owner():
     # Assert — the owner-as-resolved-by-middleware passes the read-access
     # check; the view either succeeds or fails for an unrelated reason
     # (e.g. project dir not on disk in the test setup), but it MUST NOT
-    # come back with the "Permission denied" payload that signals the
+    # come back with the refusal that signals the
     # middleware never resolved the user.
-    assert b"Permission denied" not in response.content
+    assert REFUSED not in response.content
 
 
 @pytest.mark.django_db
@@ -104,7 +107,7 @@ def test_garbage_bearer_leaves_request_anonymous_and_denies():
     # Assert — fail-closed: the malformed token produced an anonymous
     # request, the private owner-only project denied access, and the JSON
     # body says so verbatim.
-    assert b"Permission denied" in response.content
+    assert REFUSED in response.content
 
 
 # --- A token this Hub signed that can no longer be used: 401, not CSRF 403 ---

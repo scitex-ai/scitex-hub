@@ -13,6 +13,11 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import (
+    NO_PERMISSION,
+    PROJECT_FOLDER_NOT_FOUND,
+)
+
 from ...models import Project
 from ...services.file_tree_builder import build_project_file_tree
 
@@ -36,11 +41,11 @@ def api_file_tree(request, username, slug):
     )
 
     if not has_access:
-        return JsonResponse({"success": False, "error": "Permission denied"})
+        return JsonResponse({"success": False, "error": NO_PERMISSION})
 
     result = build_project_file_tree(project)
     if result is None:
-        return JsonResponse({"success": False, "error": "Project directory not found"})
+        return JsonResponse({"success": False, "error": PROJECT_FOLDER_NOT_FOUND})
 
     # API returns {"success": True, "tree": [...]} format
     return JsonResponse({"success": True, "tree": result["treeData"]})

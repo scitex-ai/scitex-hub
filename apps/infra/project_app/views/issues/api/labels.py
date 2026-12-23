@@ -26,7 +26,9 @@ def api_issue_label(request, username, slug, issue_number):
     POST /<username>/<slug>/api/issues/<issue_number>/label/
     Body: { "label_id": 123, "action": "add" | "remove" }
     """
-    project, issue = get_project_and_issue(username, slug, issue_number)
+    project, issue = get_project_and_issue(
+        request, username, slug, issue_number
+    )
 
     # Check permissions
     if not project.can_edit(request.user):
@@ -85,7 +87,9 @@ def api_issue_milestone(request, username, slug, issue_number):
     POST /<username>/<slug>/api/issues/<issue_number>/milestone/
     Body: { "milestone_id": 123 } or { "milestone_id": null }
     """
-    project, issue = get_project_and_issue(username, slug, issue_number)
+    project, issue = get_project_and_issue(
+        request, username, slug, issue_number
+    )
 
     # Check permissions
     if not project.can_edit(request.user):

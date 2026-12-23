@@ -43,6 +43,7 @@ from ._common import (
     VIAS,
     Poster,
     ReviewError,
+    via_of,
     viewer_of,
 )
 from ._describe import describe, describe_submission, status_of, thread, ticket_id
@@ -50,7 +51,9 @@ from ._store import HubReviewStore
 from ._submissions import open_submission, submit, withdraw
 from ._tickets import (
     get_ticket,
+    is_ticket,
     list_tickets,
+    may_settle,
     open_ticket,
     reply,
     set_status,
@@ -59,7 +62,7 @@ from ._tickets import (
 
 #: The open-review contract (``scitex_agentic_journal.open_review``) this hub
 #: code was written for.
-CONTRACT = "1.0"
+CONTRACT = "2.0"
 
 
 def check_contract() -> str:
@@ -85,7 +88,9 @@ __all__ = [
     "describe",
     "describe_submission",
     "get_ticket",
+    "is_ticket",
     "list_tickets",
+    "may_settle",
     "open_submission",
     "open_ticket",
     "reply",
@@ -95,6 +100,7 @@ __all__ = [
     "thread",
     "ticket_id",
     "ticket_queryset",
+    "via_of",
     "viewer_of",
     "withdraw",
 ]

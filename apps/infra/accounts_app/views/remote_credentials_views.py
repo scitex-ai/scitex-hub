@@ -1,5 +1,6 @@
 """Remote SSH credentials management views."""
 
+import logging
 import subprocess
 import tempfile
 from pathlib import Path
@@ -10,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.utils.translation import gettext
 
 from apps.infra.project_app.models import RemoteCredential
+from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
 from apps.infra.project_app.ssh_safety import (
     minimal_ssh_env,
     ssh_copy_id_argv,
@@ -17,6 +19,8 @@ from apps.infra.project_app.ssh_safety import (
     validate_ssh_host,
     validate_ssh_username,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _get_user_ssh_dir(username):
@@ -124,7 +128,8 @@ def generate_ssh_key_fingerprint(ssh_public_key):
         return fingerprint
 
     except Exception as e:
-        raise ValueError(f"Invalid SSH public key: {str(e)}") from e
+        logger.warning("ssh-keygen refused a public key: %s", e)
+        raise ValueError(gettext("This is not an SSH public key.")) from e
 
 
 def test_remote_credential_connection(credential, runner=subprocess.run):
@@ -201,9 +206,10 @@ def handle_add_remote_credential(request):
                 request.user.username, name
             )
         except Exception as e:
+            logger.exception("handle_add_remote_credential failed")
             messages.error(
                 request,
-                gettext("Failed to generate key pair: %(error)s") % {"error": e},
+                told(e),
             )
             return False
     else:
@@ -223,9 +229,8 @@ def handle_add_remote_credential(request):
                 request.user.username, name, private_key_content
             )
         except Exception as e:
-            messages.error(
-                request, gettext("Failed to save private key: %(error)s") % {"error": e}
-            )
+            logger.exception("handle_add_remote_credential failed")
+            messages.error(request, told(e))
             return False
 
         public_key = request.POST.get("ssh_public_key", "").strip()
@@ -265,14 +270,13 @@ def handle_add_remote_credential(request):
             messages.success(
                 request,
                 gettext("Remote credential '%(name)s' added. Key saved to: %(path)s")
-                % {"name": name, "path": private_key_path},
+                % {"name": name, "path": Path(private_key_path).name},
             )
         return True
 
     except Exception as e:
-        messages.error(
-            request, gettext("Failed to add credential: %(error)s") % {"error": str(e)}
-        )
+        logger.exception("handle_add_remote_credential failed")
+        messages.error(request, told(e))
         return False
 
 
@@ -318,19 +322,17 @@ def handle_test_remote_credential(request):
                     % {"name": credential.name},
                 )
             else:
+                logger.warning("ssh to credential %s failed: %s", credential.pk, error)
                 messages.error(
                     request,
-                    gettext("Connection failed to %(name)s: %(error)s")
-                    % {"name": credential.name, "error": error},
+                    ssh_did_not_work(credential.ssh_host),
                 )
 
         except subprocess.TimeoutExpired:
             messages.error(request, gettext("Connection timeout"))
         except Exception as e:
-            messages.error(
-                request,
-                gettext("Connection test failed: %(error)s") % {"error": str(e)},
-            )
+            logger.exception("handle_test_remote_credential failed")
+            messages.error(request, told(e))
 
         return True
 
@@ -379,7 +381,8 @@ def handle_ssh_copy_id(request):
         if not Path(pub_key_path).exists():
             messages.error(
                 request,
-                gettext("Public key not found: %(path)s") % {"path": pub_key_path},
+                gettext("Public key not found: %(path)s")
+                % {"path": Path(pub_key_path).name},
             )
             return False
 
@@ -394,11 +397,10 @@ def handle_ssh_copy_id(request):
                 % {"name": credential.name},
             )
         else:
-            error = result.stderr.strip()
-            messages.error(
-                request,
-                gettext("ssh-copy-id failed: %(error)s") % {"error": error},
+            logger.warning(
+                "ssh-copy-id for credential %s failed: %s", credential.pk, result.stderr
             )
+            messages.error(request, ssh_did_not_work(credential.ssh_host))
 
         return True
 

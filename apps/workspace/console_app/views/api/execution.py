@@ -17,6 +17,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
+from apps.infra.project_app.services.failed_answer import (
+    NOTEBOOK_NOT_FOUND,
+    UNREADABLE_REQUEST,
+    told,
+)
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
@@ -53,7 +58,7 @@ class NotebookExecutionAPI(NotebookAPIView):
 
             if not notebook:
                 return JsonResponse(
-                    {"status": "error", "message": "Notebook not found"}, status=404
+                    {"status": "error", "message": NOTEBOOK_NOT_FOUND}, status=404
                 )
 
             # Create execution job
@@ -113,11 +118,11 @@ class NotebookExecutionAPI(NotebookAPIView):
 
         except json.JSONDecodeError:
             return JsonResponse(
-                {"status": "error", "message": "Invalid JSON"}, status=400
+                {"status": "error", "message": UNREADABLE_REQUEST}, status=400
             )
         except Exception as e:
             logger.error(f"Error executing notebook {notebook_id}: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)
 
 
 # EOF

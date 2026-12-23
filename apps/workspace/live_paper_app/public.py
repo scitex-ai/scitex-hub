@@ -17,8 +17,8 @@ Rules, all enforced before the Live Paper leaf sees the request:
   the viewer page sends a signed-out visitor to sign in (then back), and
   shows a signed-in one a plain 404 page (``unavailable_page``); the API
   answers 404, for a private project the very 404 a missing project gets.
-* **Rate limited.** The existing tier limiter
-  (``scholar_app.middleware.rate_limit``): per IP when signed out.
+* **Rate limited.** ``ABUSE_LIMITS["endpoints"]["public_live_paper"]``
+  (``config/settings/quotas.py``): per IP when signed out.
 * **Read-only.** Only ``GET``/``HEAD`` and only the endpoints that read the
   bundle (``READ_ENDPOINTS``, plus the figure port ``api/port/figure/<id>``,
   whose ``figz`` files must also stay in scope) are served. Comments, the event log,
@@ -176,9 +176,9 @@ def public_resolver(request, username, slug, **_url_kwargs) -> BundleContext:
     )
 
 
-#: Rate-limit bucket of this route. It has no endpoint override, so each
-#: caller gets the existing tier limit: per IP when signed out (the anonymous
-#: tier), per user when signed in.
+#: Rate-limit bucket of this route, with a limit of its own
+#: (``config/settings/quotas.py``): per IP when signed out, per user when
+#: signed in.
 RATE_LIMIT_BUCKET = "public_live_paper"
 
 
@@ -246,9 +246,12 @@ def unavailable_page(request):
 
 def _read_only(view):
     """Rate limit + visibility/showcase gate + read-only gate around a leaf view."""
-    from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
+    from apps.workspace.scholar_app.middleware.rate_limit import (
+        rate_limit,
+        refused_to_a_visitor,
+    )
 
-    @rate_limit(RATE_LIMIT_BUCKET)
+    @rate_limit(RATE_LIMIT_BUCKET, refused=refused_to_a_visitor)
     @wraps(view)
     def gated(request, username, slug, endpoint=None):
         from apps.infra.project_app.decorators import visible_project_or_404

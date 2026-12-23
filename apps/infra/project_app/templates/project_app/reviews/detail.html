@@ -1,8 +1,8 @@
 {% extends 'global_base.html' %}
 
-{% load static %}
+{% load i18n static %}
 
-{% block title %}#{{ ticket.number }} {{ ticket.title }} - Review - {{ project.name }} - SciTeX Hub{% endblock %}
+{% block title %}#{{ ticket.number }} {{ ticket.title }} - {% trans "Review" %} - {{ project.name }} - SciTeX Hub{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
@@ -13,20 +13,20 @@
         {% include 'project_app/repository/browse_partials/browse_tabs.html' with active_tab='review' %}
         <div class="rv-wrap">
             {% for message in messages %}<div class="rv-flash rv-flash-{{ message.tags }}">{{ message }}</div>{% endfor %}
-            <a class="rv-back" href="{% url 'project_app:review_list' project.owner.username project.slug %}">← All tickets</a>
+            <a class="rv-back" href="{% url 'project_app:review_list' project.owner.username project.slug %}">← {% trans "All tickets" %}</a>
             <header class="rv-head">
                 <h1>
                     {{ ticket.title }} <span class="rv-muted">#{{ ticket.number }}</span>
                 </h1>
                 <div class="rv-meta">
-                    <span class="rv-status rv-status-{{ ticket.status }}">{{ ticket.status|capfirst }}</span>
+                    <span class="rv-status rv-status-{{ ticket.status }}">{{ ticket.status_label }}</span>
                     <span class="rv-type rv-type-{{ ticket.type }}">{{ ticket.type_label }}</span>
                     {% include 'project_app/reviews/_person.html' with person=ticket.author %}
                     <span class="rv-muted">{{ ticket.created_at|slice:":10" }}</span>
                 </div>
                 {% if ticket.claim %}
                     <a class="rv-claim-box" href="{{ live_paper_url }}">
-                        <strong>Claim {{ ticket.claim }}</strong>
+                        <strong>{% trans "Claim" %} {{ ticket.claim }}</strong>
                         {% if claim_text %}<span>{{ claim_text }}</span>{% endif %}
                     </a>
                 {% endif %}
@@ -34,7 +34,15 @@
             <article class="rv-post">
                 {{ ticket.body_html }}
             </article>
-            {% for r in thread %}
+            {% for entry in history %}
+                {% if entry.event %}
+                <div class="rv-event rv-meta">
+                    <strong>{% if entry.event.user %}{{ entry.event.user.username }}{% else %}{% trans "A former user" %}{% endif %}</strong>
+                    {{ entry.words }}
+                    <time datetime="{{ entry.at|date:'c' }}">{{ entry.at|date:"Y-m-d H:i" }}</time>
+                </div>
+                {% else %}
+                {% with r=entry.post %}
                 <article class="rv-post">
                     <div class="rv-meta">
                         {% include 'project_app/reviews/_person.html' with person=r.author %}
@@ -42,25 +50,27 @@
                     </div>
                     {{ r.body_html }}
                     {% if r.commit %}
-                        <a class="rv-commit" href="{{ r.commit_url }}">Commit {{ r.commit|slice:":8" }}</a>
+                        <a class="rv-commit" href="{{ r.commit_url }}">{% trans "Commit" %} {{ r.commit|slice:":8" }}</a>
                     {% endif %}
                 </article>
+                {% endwith %}
+                {% endif %}
             {% endfor %}
             <form method="post" class="rv-form rv-reply">
                 {% csrf_token %}
-                <label>Reply
+                <label>{% trans "Reply" %}
                     <textarea class="rv-input" name="body" rows="4" required></textarea>
                 </label>
                 {% if is_editor %}
-                    <label>Commit that addresses this (optional)
+                    <label>{% trans "Commit that addresses this (optional)" %}
                         <input class="rv-input"
                                name="commit"
                                maxlength="40"
-                               placeholder="e.g. 3f2a9c1"
+                               placeholder="{% trans 'e.g. 3f2a9c1' %}"
                                autocomplete="off" />
                     </label>
                 {% endif %}
-                <button class="rv-btn rv-btn-primary" type="submit">Reply</button>
+                <button class="rv-btn rv-btn-primary" type="submit">{% trans "Reply" %}</button>
             </form>
             <div class="rv-actions">
                 {% if is_editor and ticket.status == 'open' %}
@@ -68,7 +78,7 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="status" />
                         <input type="hidden" name="status" value="addressed" />
-                        <button class="rv-btn" type="submit">Mark addressed</button>
+                        <button class="rv-btn" type="submit">{% trans "Mark addressed" %}</button>
                     </form>
                 {% endif %}
                 {% if can_close %}
@@ -77,10 +87,10 @@
                         <input type="hidden" name="action" value="status" />
                         {% if ticket.status == 'resolved' %}
                             <input type="hidden" name="status" value="open" />
-                            <button class="rv-btn rv-btn-quiet" type="submit">Reopen</button>
+                            <button class="rv-btn rv-btn-quiet" type="submit">{% trans "Reopen" %}</button>
                         {% else %}
                             <input type="hidden" name="status" value="resolved" />
-                            <button class="rv-btn" type="submit">Resolve</button>
+                            <button class="rv-btn" type="submit">{% trans "Resolve" %}</button>
                         {% endif %}
                     </form>
                 {% endif %}

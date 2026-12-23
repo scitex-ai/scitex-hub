@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The public Live Paper and `/demo/` have limits of their own: 300 and 60 requests a
+  minute for one address (`SCITEX_HUB_RATE_PUBLIC_LIVE_PAPER_REQUESTS`,
+  `SCITEX_HUB_RATE_PUBLIC_GUIDED_DEMO_REQUESTS`) instead of 30, which three visitors
+  behind one address used up. Over the limit the page says when to try again;
+  `Retry-After` is the real wait now, no longer 0.
 - `manage.py create_showcase_project` makes the public example paper that `/demo/`
   shows, under the deployment's own account (`scitex/example-paper`, the new default of
   `SCITEX_HUB_SHOWCASE_PROJECT`). Its files ship with the Hub; nothing is computed.
@@ -26,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   published things go only when ticked. It can be brought back for 30 days and does
   not count as storage meanwhile. Off by default
   (`SCITEX_HUB_PROJECT_START_OVER_ENABLED`).
+- Errors in plain words, in English and Japanese: when a commit, push, pull or
+  another action fails, the page says what to do. Paths and addresses of the
+  server, the text of an exception and what Git wrote go to the log only.
 - Japanese everywhere: the texts that stayed English on Japanese pages (project
   settings, file pages, invitations, workspace, tools, API pages, chat pane and
   the messages after saving a setting) are translated, and a test stops a new text without
@@ -79,6 +87,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A review ticket is resolved or reopened by whoever opened it, or by the project's owner
+  signed in themselves; the paper's authors reply and mark it addressed. The ordinary
+  issue page and its calls follow the same rule, and only the reviewer edits the text of
+  a finding. Needs scitex-agentic-journal 0.5.0.
+- Sixteen texts of Scholar and Writer that were in English on Japanese pages are in Japanese.
+- An assistant model of our own can have a limit for its thinking (`"thinking_tokens"` of its
+  entry), so that the thinking never uses up the whole answer.
+- The review page of a project opens with all tickets, is in Japanese on Japanese pages, and
+  a ticket shows who marked it addressed, resolved it or opened it again, and when.
+- An issue's page shows its history: who closed or reopened it, changed its title, label,
+  milestone or assignee, and when. It is in Japanese on Japanese pages.
+- The issue pages and calls answer 404 to everybody without access to the project, and
+  an issue's author can edit it only while they have access.
+- Saving a label or a milestone no longer ends on an error page.
+- Two issues created at the same moment get two numbers; one of them failed.
 - The buttons that promise a paper that verifies itself do so only when the deployment
   has one to show; otherwise they lead to the demo videos and say so.
 - A public example paper compares its source files with their recorded hashes for

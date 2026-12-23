@@ -16995,11 +16995,6 @@ msgstr "%(name)s に公開鍵を登録しました。接続テストができま
 
 #: apps/infra/accounts_app/views/remote_credentials_views.py
 #, python-format
-msgid "Connection failed to %(name)s: %(error)s"
-msgstr "%(name)s に接続できませんでした: %(error)s"
-
-#: apps/infra/accounts_app/views/remote_credentials_views.py
-#, python-format
 msgid "Key pair generated for '%(name)s'. Copy the public key below to your remote system's ~/.ssh/authorized_keys."
 msgstr "「%(name)s」の鍵ペアを作成しました。下の公開鍵を、リモートシステムの ~/.ssh/authorized_keys にコピーしてください。"
 
@@ -17010,16 +17005,6 @@ msgstr "リモート認証情報「%(name)s」を削除しました。"
 
 #: apps/infra/accounts_app/views/remote_credentials_views.py
 #, python-format
-msgid "Failed to save private key: %(error)s"
-msgstr "秘密鍵を保存できませんでした: %(error)s"
-
-#: apps/infra/accounts_app/views/remote_credentials_views.py
-#, python-format
-msgid "ssh-copy-id failed: %(error)s"
-msgstr "ssh-copy-id が失敗しました: %(error)s"
-
-#: apps/infra/accounts_app/views/remote_credentials_views.py
-#, python-format
 msgid "Remote credential '%(name)s' added. Key saved to: %(path)s"
 msgstr "リモート認証情報「%(name)s」を追加しました。鍵の保存先: %(path)s"
 
@@ -17027,21 +17012,6 @@ msgstr "リモート認証情報「%(name)s」を追加しました。鍵の保�
 #, python-format
 msgid "Connection successful to %(name)s"
 msgstr "%(name)s に接続できました。"
-
-#: apps/infra/accounts_app/views/remote_credentials_views.py apps/infra/project_app/views/projects/create_remote.py apps/infra/project_app/views/projects/create_trip.py
-#, python-format
-msgid "Connection test failed: %(error)s"
-msgstr "接続テストに失敗しました: %(error)s"
-
-#: apps/infra/accounts_app/views/remote_credentials_views.py
-#, python-format
-msgid "Failed to generate key pair: %(error)s"
-msgstr "鍵ペアを作成できませんでした: %(error)s"
-
-#: apps/infra/accounts_app/views/remote_credentials_views.py
-#, python-format
-msgid "Failed to add credential: %(error)s"
-msgstr "認証情報を追加できませんでした: %(error)s"
 
 #: apps/infra/accounts_app/views/remote_credentials_views.py
 #, python-format
@@ -17305,27 +17275,12 @@ msgstr "ORCID のプロフィールを取り込みました。"
 
 #: apps/infra/integrations_app/views.py
 #, python-format
-msgid "Failed to configure Slack webhook: %(error)s"
-msgstr "Slack の Webhook を設定できませんでした: %(error)s"
-
-#: apps/infra/integrations_app/views.py
-#, python-format
 msgid "Failed to delete webhook: %(error)s"
 msgstr "Webhook を削除できませんでした: %(error)s"
 
 #: apps/infra/integrations_app/views.py
 msgid "No active ORCID connection found."
 msgstr "有効な ORCID との接続が見つかりません。"
-
-#: apps/infra/integrations_app/views.py
-#, python-format
-msgid "Failed to export bibliography: %(error)s"
-msgstr "参考文献を書き出せませんでした: %(error)s"
-
-#: apps/infra/integrations_app/views.py
-#, python-format
-msgid "Failed to sync ORCID profile: %(error)s"
-msgstr "ORCID のプロフィールを取り込めませんでした: %(error)s"
 
 #: apps/infra/integrations_app/views.py
 msgid "Unknown error"
@@ -17338,11 +17293,6 @@ msgstr "Slack の Webhook を削除しました。"
 #: apps/infra/integrations_app/views.py
 msgid "Invalid OAuth state. Please try again."
 msgstr "連携の手続きを確認できませんでした。もう一度お試しください。"
-
-#: apps/infra/integrations_app/views.py
-#, python-format
-msgid "Failed to connect ORCID: %(error)s"
-msgstr "ORCID に接続できませんでした: %(error)s"
 
 #: apps/infra/integrations_app/views.py
 msgid "Slack webhook configured successfully!"
@@ -17577,16 +17527,6 @@ msgstr "フォルダ「%(path)s」が見つかりません。"
 msgid "File not found or invalid path."
 msgstr "ファイルが見つからないか、場所が正しくありません。"
 
-#: apps/infra/project_app/views/directory_views/file_view.py apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py apps/infra/project_app/views/repository/file_view.py
-#, python-format
-msgid "Error reading file: %(error)s"
-msgstr "ファイルを読み込めませんでした: %(error)s"
-
-#: apps/infra/project_app/views/directory_views/file_view_modes.py
-#, python-format
-msgid "Error getting blame information: %(error)s"
-msgstr "行ごとの変更者を取得できませんでした: %(error)s"
-
 #: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
 msgid "Only project owner can edit files."
 msgstr "ファイルを編集できるのは、プロジェクトのオーナーだけです。"
@@ -17598,11 +17538,6 @@ msgstr "行ごとの変更者の取得が時間切れになりました。ファ
 #: apps/infra/project_app/views/directory_views/file_view_modes.py
 msgid "Unable to get blame information. File may not be tracked in git."
 msgstr "行ごとの変更者を取得できませんでした。このファイルは Git で管理されていない可能性があります。"
-
-#: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
-#, python-format
-msgid "Error saving file: %(error)s"
-msgstr "ファイルを保存できませんでした: %(error)s"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py
 msgid "Git repository not available for blame. Please ensure the project is cloned from Gitea."
@@ -17625,11 +17560,6 @@ msgstr "コミットの指定が正しくありません。"
 msgid "You don't have permission to access this file."
 msgstr "このファイルを開く権限がありません。"
 
-#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/file_history.py
-#, python-format
-msgid "Error fetching file history: %(error)s"
-msgstr "ファイルの履歴を取得できませんでした: %(error)s"
-
 #: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
 #, python-format
 msgid "Commit %(commit)s not found."
@@ -17638,11 +17568,6 @@ msgstr "コミット %(commit)s が見つかりません。"
 #: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
 msgid "Git command timed out."
 msgstr "Git の処理が時間切れになりました。もう一度お試しください。"
-
-#: apps/infra/project_app/views/directory_views/history.py apps/infra/project_app/views/repository/commit_detail.py
-#, python-format
-msgid "Error fetching commit details: %(error)s"
-msgstr "コミットの詳細を取得できませんでした: %(error)s"
 
 #: apps/infra/project_app/views/guest_views.py
 #, python-format
@@ -17820,11 +17745,6 @@ msgid "Source branch is required"
 msgstr "変更元のブランチを選んでください。"
 
 #: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
-#, python-format
-msgid "Failed to create pull request: %(error)s"
-msgstr "プルリクエストを作成できませんでした: %(error)s"
-
-#: apps/infra/project_app/views/pr/detail_views.py apps/infra/project_app/views/pull_requests/form.py
 msgid "You don't have permission to create pull requests"
 msgstr "プルリクエストを作成する権限がありません。"
 
@@ -17957,11 +17877,6 @@ msgstr "リモートプロジェクトを作成できませんでした。"
 msgid "Remote directory not found: <code>{path}</code><br>The directory will be created when you access the project."
 msgstr "リモートのフォルダが見つかりません: <code>{path}</code><br>プロジェクトを開いたときに作成します。"
 
-#: apps/infra/project_app/views/projects/create_remote.py
-#, python-format
-msgid "SSH connection error: %(error)s"
-msgstr "SSH で接続できませんでした: %(error)s"
-
 #: apps/infra/project_app/views/projects/create_template.py
 #, python-format
 msgid "Template structure created successfully for \"%(name)s\"!"
@@ -17992,11 +17907,6 @@ msgstr "TRIP プロジェクトを作成できませんでした。"
 #: apps/infra/project_app/views/projects/create_trip.py
 msgid "TRIP project \"{name}\" created!<br>SSH: {username}@{host}:{path}"
 msgstr "TRIP プロジェクト「{name}」を作成しました。<br>SSH: {username}@{host}:{path}"
-
-#: apps/infra/project_app/views/projects/create_trip.py
-#, python-format
-msgid "SSH error connecting to %(host)s: %(error)s"
-msgstr "%(host)s に SSH で接続できませんでした: %(error)s"
 
 #: apps/infra/project_app/views/projects/delete.py
 #, python-format
@@ -18079,11 +17989,6 @@ msgid "✓ Invitation sent to %(username)s! They'll receive an email at %(email)
 msgstr "✓ %(username)s さんに招待を送りました。%(email)s にメールが届きます。"
 
 #: apps/infra/project_app/views/settings_views.py
-#, python-format
-msgid "Failed to create invitation: %(error)s"
-msgstr "招待を作成できませんでした: %(error)s"
-
-#: apps/infra/project_app/views/settings_views.py
 msgid "This invitation expires in 7 days."
 msgstr "この招待の有効期限は 7 日間です。"
 
@@ -18128,11 +18033,6 @@ msgstr[0] "%(count)d 件の環境を削除しました。"
 msgid "Analysis \"%(name)s\" started successfully!"
 msgstr "解析「%(name)s」を始めました。"
 
-#: apps/workspace/console_app/views/analysis_views.py
-#, python-format
-msgid "Error starting analysis: %(error)s"
-msgstr "解析を始められませんでした: %(error)s"
-
 #: apps/workspace/console_app/views/environment_views.py
 msgid "Environment not found."
 msgstr "環境が見つかりません。"
@@ -18140,11 +18040,6 @@ msgstr "環境が見つかりません。"
 #: apps/workspace/console_app/views/navigation_views.py
 msgid "Please select or create a project to use Code."
 msgstr "Code を使うには、プロジェクトを選ぶか、新しく作成してください。"
-
-#: apps/workspace/console_app/views/workflow_views.py
-#, python-format
-msgid "Error loading workflow: %(error)s"
-msgstr "ワークフローを読み込めませんでした: %(error)s"
 
 #: apps/workspace/console_app/views/workflow_views.py
 msgid "Workflow not found."
@@ -18255,6 +18150,576 @@ msgstr "このアドレスは使えません。公開されている http また
 msgid "The file could not be downloaded from this address."
 msgstr "このアドレスからファイルをダウンロードできませんでした。"
 
+#: apps/infra/project_app/services/failed_answer.py
+msgid "You do not have permission to do this."
+msgstr "この操作をする権限がありません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "Please sign in first."
+msgstr "先にサインインしてください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "The request could not be read. Reload the page and try again."
+msgstr "送られた内容を読み取れませんでした。ページを再読み込みして、もう一度お試しください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "Something is missing in the request. Reload the page and try again."
+msgstr "送られた内容に足りないものがあります。ページを再読み込みして、もう一度お試しください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This was not found. It may have been moved or deleted."
+msgstr "見つかりませんでした。移動または削除された可能性があります。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This project was not found."
+msgstr "プロジェクトが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "The files of this project were not found."
+msgstr "このプロジェクトのファイルが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "Choose a project first."
+msgstr "先にプロジェクトを選んでください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This file was not found."
+msgstr "ファイルが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This folder was not found."
+msgstr "フォルダが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This is a folder, not a file."
+msgstr "これはファイルではなくフォルダです。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This is not a text file, so it cannot be edited here."
+msgstr "テキストファイルではないため、ここでは編集できません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This file could not be read."
+msgstr "ファイルを読み取れませんでした。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This path cannot be used in this project."
+msgstr "この場所はこのプロジェクトでは使えません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This name is taken already. Choose another name."
+msgstr "この名前はすでに使われています。別の名前を選んでください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "Choose a file first."
+msgstr "先にファイルを選んでください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "Give it a title first."
+msgstr "先にタイトルを入力してください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "A notebook with this title exists already."
+msgstr "同じタイトルのノートブックがすでにあります。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This notebook was not found."
+msgstr "ノートブックが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This job was not found."
+msgstr "ジョブが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This conversation was not found."
+msgstr "会話が見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This app was not found."
+msgstr "アプリが見つかりません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+msgid "This took too long and was stopped. Please try again."
+msgstr "時間がかかりすぎたため中止しました。もう一度お試しください。"
+
+#: apps/infra/project_app/services/failed_answer.py
+#, python-format
+msgid "The connection to %(host)s did not work. Check the host, the port, the user name, and the key or password."
+msgstr "%(host)s に接続できませんでした。ホスト、ポート、ユーザー名、鍵またはパスワードを確認してください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "Not sent: the commits bring a key into a public project, where everyone could read it. Make a new key at the service, take this one out of the commits, and push again."
+msgstr "送っていません。コミットに鍵が入っていて、公開プロジェクトでは誰でも読めてしまいます。サービス側で新しい鍵を作り、この鍵をコミットから取り除いて、もう一度プッシュしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "There is nothing to commit: no file has changed."
+msgstr "コミットするものがありません。変更されたファイルはありません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The same place was changed on both sides, and Git cannot choose (a conflict). Open the files, keep what is right, stage them, and commit."
+msgstr "同じ場所が両方で変更されていて、Git では決められません（競合）。ファイルを開いて正しい内容を残し、ステージしてからコミットしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "You have changes here that would be lost. Commit or discard them first, then try again."
+msgstr "このままでは、ここにある変更が失われます。先に変更をコミットするか破棄してから、もう一度お試しください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "There are new commits both here and on the Git server, so they must be joined. In the project terminal, run: git pull --no-rebase. Then push."
+msgstr "ここにも Git サーバーにも新しいコミットがあるため、合わせる必要があります。プロジェクトのターミナルで git pull --no-rebase を実行してから、プッシュしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The Git server has newer commits. Pull first, then push again."
+msgstr "Git サーバーに新しいコミットがあります。先にプルしてから、もう一度プッシュしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "There is no commit in this project yet."
+msgstr "このプロジェクトにはまだコミットがありません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "Git does not know who makes this commit. Add your name and e-mail address in your account settings, then commit again."
+msgstr "誰のコミットかを Git が判断できません。アカウント設定で名前とメールアドレスを入力してから、もう一度コミットしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "Git is busy with another change in this project. Wait a moment, then try again."
+msgstr "このプロジェクトでは別の Git の処理が動いています。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "There is no space left. Delete something, then try again."
+msgstr "空き容量がありません。不要なものを削除してから、もう一度お試しください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "Git leaves this file out, because it is on the ignore list (.gitignore) of the project."
+msgstr "このファイルはプロジェクトの除外リスト（.gitignore）にあるため、Git の対象になりません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "This branch is not on the Git server yet. Push it first."
+msgstr "このブランチはまだ Git サーバーにありません。先にプッシュしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The project is not on a branch. Choose a branch first."
+msgstr "いまはどのブランチにもいません。先にブランチを選んでください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "This project is not connected to a repository on the Git server."
+msgstr "このプロジェクトは Git サーバーのリポジトリとつながっていません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The Git server did not allow this. Check that you may write to this repository and this branch."
+msgstr "Git サーバーに断られました。このリポジトリとブランチに書き込む権限があるか確認してください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The repository was not found on the Git server."
+msgstr "Git サーバーにリポジトリが見つかりません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The Git server cannot be reached now. Please try again in a few minutes."
+msgstr "いまは Git サーバーにつながりません。数分後にもう一度お試しください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "SciTeX Hub has no permission to change a file or folder of this project. Change its permissions, then try again."
+msgstr "SciTeX Hub には、このプロジェクトのファイルかフォルダを変更する権限がありません。権限を変えてから、もう一度お試しください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "Git does not know this file. Reload the page and look again."
+msgstr "このファイルは Git に記録されていません。ページを再読み込みして確認してください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "This branch or commit does not exist in this project."
+msgstr "このブランチまたはコミットは、このプロジェクトにありません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "This project has no Git repository yet."
+msgstr "このプロジェクトにはまだ Git リポジトリがありません。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "Git could not do this. Please try again, and tell us if it happens again."
+msgstr "Git の処理がうまくいきませんでした。もう一度お試しください。続く場合はお知らせください。"
+
+#: apps/infra/project_app/services/git_service.py
+msgid "Your commit is saved in the project."
+msgstr "コミットはプロジェクトに保存されています。"
+
+#: apps/infra/project_app/services/project_filesystem/git_ops.py
+msgid "This address cannot be used. Give the https address of a repository."
+msgstr "このアドレスは使えません。リポジトリの https のアドレスを入れてください。"
+
+#: apps/infra/project_app/services/project_filesystem/git_ops.py
+msgid "The repository is too large to be brought in."
+msgstr "リポジトリが大きすぎるため、取り込めません。"
+
+#: apps/infra/project_app/services/project_filesystem/git_ops.py
+msgid "The repository was not found, or it is private. Check the address, and for a private repository your SSH key."
+msgstr "リポジトリが見つからないか、非公開です。アドレスを確認し、非公開の場合は SSH 鍵も確認してください。"
+
+#: apps/infra/project_app/services/project_filesystem/git_ops.py
+msgid "The server of this repository cannot be reached now."
+msgstr "いまはこのリポジトリのサーバーにつながりません。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+msgid "This is not an SSH public key."
+msgstr "SSH の公開鍵ではありません。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_crud.py
+msgid "A name cannot contain a slash."
+msgstr "名前にスラッシュは使えません。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+msgid "A folder cannot be moved into itself."
+msgstr "フォルダをそのフォルダの中へは移動できません。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+msgid "Enter the address of a file."
+msgstr "ファイルのアドレスを入力してください。"
+
+#: apps/infra/project_app/views/repository/api/file_ops_transfer.py
+#, python-format
+msgid "The file is larger than %(limit)s MB, the most that can be downloaded."
+msgstr "ファイルが大きすぎます。ダウンロードできるのは %(limit)s MB までです。"
+
+#: apps/infra/project_app/views/repository/api/git_commit.py
+msgid "Write a commit message first."
+msgstr "先にコミットメッセージを書いてください。"
+
+#: apps/infra/project_app/views/repository/api/git_commit.py
+msgid "No changes are staged. Stage the files to commit first."
+msgstr "ステージされた変更がありません。先にコミットするファイルをステージしてください。"
+
+#: apps/workspace/tools_app/views/pdf_extract_api.py
+msgid "This PDF could not be read. It may be damaged or locked with a password."
+msgstr "PDF を読み取れませんでした。壊れているか、パスワードで保護されている可能性があります。"
+
+#: apps/workspace/tools_app/views/pdf_extract_api.py
+msgid "Text cannot be taken from a PDF at the moment."
+msgstr "いまは PDF から文字を取り出せません。"
+
+#: apps/workspace/tools_app/views/pdf_extract_api.py
+msgid "Choose a PDF first."
+msgstr "PDF を選んでください。"
+
+#: apps/workspace/tools_app/views/pdf_extract_api.py
+#, python-format
+msgid "This PDF is too large. The limit is %(limit)s MB."
+msgstr "PDF が大きすぎます。上限は %(limit)s MB です。"
+
+#: apps/infra/auth_app/api_views.py
+msgid "Enter a username."
+msgstr "ユーザー名を入力してください。"
+
+#: apps/infra/auth_app/api_views.py
+msgid "A username can have at most 39 characters."
+msgstr "ユーザー名は 39 文字以内にしてください。"
+
+#: apps/infra/auth_app/api_views.py
+msgid "This username is already taken."
+msgstr "このユーザー名はすでに使われています。"
+
+#: apps/infra/auth_app/api_views.py
+msgid "Username is available!"
+msgstr "このユーザー名は使えます。"
+
+#: apps/infra/auth_app/forms.py
+msgid "This username is reserved."
+msgstr "このユーザー名は使えません。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "Enter your e-mail address and the code."
+msgstr "メールアドレスと確認コードを入力してください。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "This account cannot be activated from here. Please contact support."
+msgstr "このアカウントはここでは有効にできません。サポートにご連絡ください。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "This verification code has already been used or has expired. Please request a new one."
+msgstr "この確認コードは使用済みか、期限が切れています。新しいコードを請求してください。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "Email updated successfully!"
+msgstr "メールアドレスを変更しました。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "Email verified successfully!"
+msgstr "メールアドレスを確認しました。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "That code could not be verified. Request a new one, or sign in if you already have an account."
+msgstr "コードを確認できませんでした。新しいコードを請求するか、アカウントをお持ちの場合はサインインしてください。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "If that address can be used for a SciTeX account, a new verification code has been sent. Check your inbox and spam folder."
+msgstr "このアドレスを SciTeX のアカウントに使える場合は、新しい確認コードを送りました。受信箱と迷惑メールフォルダを確認してください。"
+
+#: apps/infra/auth_app/otp_api_views.py
+msgid "Enter your e-mail address."
+msgstr "メールアドレスを入力してください。"
+
+#: apps/infra/accounts_app/views/ai_providers_views.py
+msgid "Enter a number for the limit."
+msgstr "上限は数字で入力してください。"
+
+#: apps/infra/integrations_app/views.py
+msgid "No ORCID profile is connected."
+msgstr "ORCID のプロフィールは連携されていません。"
+
+#: apps/infra/llm_app/views/chat.py
+msgid "This message is too large. Shorten it or attach less."
+msgstr "メッセージが大きすぎます。短くするか、添付を減らしてください。"
+
+#: apps/infra/llm_app/views/providers.py
+msgid "Choose an AI service first."
+msgstr "AI のサービスを選んでください。"
+
+#: apps/infra/llm_app/views/providers.py
+msgid "Enter the API key."
+msgstr "API キーを入力してください。"
+
+#: apps/infra/llm_app/views/providers.py
+msgid "This AI connection was not found."
+msgstr "この AI の接続が見つかりません。"
+
+#: apps/infra/llm_app/views/providers.py
+#, python-format
+msgid "%(service)s is connected already. Remove that connection first."
+msgstr "%(service)s はすでに接続されています。先にその接続を外してください。"
+
+#: apps/workspace/apps_app/views/app_create.py
+msgid "No AI service is connected."
+msgstr "AI のサービスが接続されていません。"
+
+#: apps/workspace/apps_app/views/app_create.py
+msgid "This change to the app is not allowed."
+msgstr "アプリへのこの変更はできません。"
+
+#: apps/workspace/apps_app/views/app_create.py
+msgid "The app could not be started."
+msgstr "アプリを起動できませんでした。"
+
+#: apps/infra/llm_app/views/speech.py
+msgid "Reading aloud is not available here."
+msgstr "ここでは読み上げを使えません。"
+
+#: apps/infra/llm_app/views/speech.py
+msgid "Reading aloud does not work at the moment."
+msgstr "いまは読み上げを使えません。"
+
+#: apps/infra/llm_app/views/stt.py
+msgid "Voice input does not work at the moment."
+msgstr "いまは音声入力を使えません。"
+
+#: apps/infra/llm_app/views/stt.py
+msgid "No recording arrived. Please try again."
+msgstr "録音が届きませんでした。もう一度お試しください。"
+
+#: apps/infra/llm_app/views/stt.py
+msgid "The recording could not be turned into text. Please try again."
+msgstr "録音を文字にできませんでした。もう一度お試しください。"
+
+#: apps/infra/organizations_app/views.py
+msgid "This person is not a member."
+msgstr "この人はメンバーではありません。"
+
+#: apps/infra/organizations_app/views.py
+msgid "The last administrator cannot be removed."
+msgstr "最後の管理者は外せません。"
+
+#: apps/infra/organizations_app/views.py
+msgid "The name does not match. Nothing was deleted."
+msgstr "名前が一致しません。何も削除していません。"
+
+#: apps/infra/organizations_app/views.py
+#, python-format
+msgid "There is no user with the name %(name)s."
+msgstr "%(name)s というユーザーはいません。"
+
+#: apps/infra/organizations_app/views.py
+#, python-format
+msgid "%(name)s is a member already."
+msgstr "%(name)s はすでにメンバーです。"
+
+#: apps/infra/project_app/api_views_module/api_views/social.py
+msgid "You have forked this project already."
+msgstr "このプロジェクトはすでにフォークしています。"
+
+#: apps/infra/social_app/views.py
+msgid "You cannot follow yourself."
+msgstr "自分自身はフォローできません。"
+
+#: apps/infra/social_app/views.py
+msgid "You follow this person already."
+msgstr "すでにフォローしています。"
+
+#: apps/infra/social_app/views.py
+msgid "You do not follow this person."
+msgstr "この人をフォローしていません。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "You have starred this already."
+msgstr "すでにスターを付けています。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "You have not starred this."
+msgstr "スターを付けていません。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "This app is not available."
+msgstr "このアプリは使えません。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "This app belongs to SciTeX Hub and cannot be removed. You can switch it off."
+msgstr "このアプリは SciTeX Hub の一部なので削除できません。オフにすることはできます。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "Choose 1 to 5 stars."
+msgstr "星を 1 から 5 の間で選んでください。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "The source of this app is not available, so it cannot be forked."
+msgstr "このアプリのソースは公開されていないため、フォークできません。"
+
+#: apps/workspace/apps_app/views/api.py
+msgid "This app belongs to SciTeX Hub and cannot be forked."
+msgstr "このアプリは SciTeX Hub の一部なので、フォークできません。"
+
+#: apps/infra/project_app/views/pr/review.py
+msgid "Write a review first."
+msgstr "レビューの内容を書いてください。"
+
+#: apps/infra/project_app/views/pr/review.py
+msgid "Write a comment first."
+msgstr "コメントを書いてください。"
+
+#: apps/infra/project_app/views/repository/api/app_submission.py
+msgid "This project is under review already."
+msgstr "このプロジェクトはすでに審査中です。"
+
+#: apps/infra/project_app/views/repository/api/app_submission.py
+msgid "Choose a licence from the list."
+msgstr "ライセンスは一覧から選んでください。"
+
+#: apps/infra/project_app/views/repository/api/app_submission.py
+msgid "Choose a category from the list."
+msgstr "分類は一覧から選んでください。"
+
+#: apps/infra/project_app/views/repository/api/app_submission.py
+msgid "Choose who can see the app from the list."
+msgstr "公開の範囲は一覧から選んでください。"
+
+#: apps/workspace/apps_app/views/api_submission.py
+msgid "This app is under review already."
+msgstr "このアプリはすでに審査中です。"
+
+#: apps/workspace/apps_app/views/api_submission.py
+msgid "This submission has been reviewed already."
+msgstr "この申請はすでに審査済みです。"
+
+#: apps/infra/project_app/views/repository/api/extract_bundle.py
+msgid "Only .figz and .pltz files can be unpacked."
+msgstr "展開できるのは .figz と .pltz のファイルだけです。"
+
+#: apps/infra/project_app/views/repository/api/extract_bundle.py
+msgid "This bundle is damaged and cannot be unpacked."
+msgstr "このファイルは壊れているため、展開できません。"
+
+#: apps/infra/project_app/views/repository/api/symlink.py
+msgid "A link cannot be made between these two places."
+msgstr "この 2 つの場所の間にはリンクを作れません。"
+
+#: apps/infra/public_app/api_docx.py
+msgid "Choose a .docx file."
+msgstr ".docx のファイルを選んでください。"
+
+#: apps/infra/public_app/api_docx.py
+msgid "The conversion does not work at the moment."
+msgstr "いまは変換できません。"
+
+#: apps/infra/public_app/api_views.py
+msgid "Files cannot be read here at the moment."
+msgstr "いまはファイルを読み取れません。"
+
+#: apps/workspace/apps_app/views/api_dev.py
+msgid "This app is installed already."
+msgstr "このアプリはすでに入っています。"
+
+#: apps/workspace/apps_app/views/api_dev.py
+msgid "This app is not installed."
+msgstr "このアプリは入っていません。"
+
+#: apps/workspace/apps_app/views/api_dev.py
+msgid "You cannot open this repository."
+msgstr "このリポジトリは開けません。"
+
+#: apps/workspace/apps_app/views/api_dev.py
+msgid "The app has no manifest.json that can be read."
+msgstr "アプリの manifest.json がないか、読み取れません。"
+
+#: apps/workspace/apps_app/views/api_dev.py
+msgid "The app did not pass the check."
+msgstr "アプリが確認に通りませんでした。"
+
+#: apps/workspace/apps_app/views/dev_project_files.py
+msgid "This file is too large to open here."
+msgstr "ファイルが大きすぎて、ここでは開けません。"
+
+#: apps/workspace/apps_app/views/dev_project_files.py
+msgid "This file is too large to save here."
+msgstr "ファイルが大きすぎて、ここでは保存できません。"
+
+#: apps/workspace/apps_app/views/dev_project_files.py
+msgid "This file could not be saved."
+msgstr "ファイルを保存できませんでした。"
+
+#: apps/workspace/apps_app/views/dev_project_files.py
+msgid "This file could not be deleted."
+msgstr "ファイルを削除できませんでした。"
+
+#: apps/workspace/apps_app/views/launcher_pins.py
+#, python-format
+msgid "You can pin %(limit)s apps. Unpin another one first."
+msgstr "ピン留めできるアプリは %(limit)s 個までです。先に別のアプリを外してください。"
+
+#: apps/workspace/console_app/views/api/conversion.py
+msgid "Choose HTML, Python or Markdown."
+msgstr "HTML、Python、Markdown から選んでください。"
+
+#: apps/workspace/console_app/views/api/detail.py
+msgid "This is not a notebook that can be read."
+msgstr "ノートブックとして読み取れません。"
+
+#: apps/workspace/console_app/views/api/detail.py
+msgid "The notebook could not be saved."
+msgstr "ノートブックを保存できませんでした。"
+
+#: apps/workspace/console_app/views/api/utilities.py
+msgid "The notebook could not be copied."
+msgstr "ノートブックを複製できませんでした。"
+
+#: apps/workspace/console_app/views/workflow_views.py
+msgid "Enter a name first."
+msgstr "名前を入力してください。"
+
+#: apps/workspace/console_app/views/workflow_views.py
+msgid "Add at least one step."
+msgstr "手順を 1 つ以上加えてください。"
+
+#: apps/workspace/console_app/views/on_site.py
+msgid "The person did not allow the picture."
+msgstr "画面の取得は許可されませんでした。"
+
+#: apps/workspace/console_app/views/service_api_lifecycle.py
+msgid "This service was not found."
+msgstr "このサービスが見つかりません。"
+
+#: apps/workspace/console_app/views/visualization_views.py
+msgid "Choose the data first."
+msgstr "データを選んでください。"
+
+#: apps/workspace/console_app/views/visualization_views.py
+msgid "Add at least one figure."
+msgstr "図を 1 つ以上加えてください。"
+
+#: apps/workspace/console_app/views/visualization_views.py
+msgid "Add at least one section."
+msgstr "節を 1 つ以上加えてください。"
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "It is an example: the data are made up, and nothing was measured."
 msgstr "これは例です。データは作りもので、何も測定していません。"
@@ -18278,6 +18743,13 @@ msgstr "論文はまだコンパイルされていません"
 #: apps/workspace/live_paper_app/mount.py
 msgid "Open Writer"
 msgstr "Writer を開く"
+
+msgid "Please wait a moment"
+msgstr "少しお待ちください"
+
+#, python-format
+msgid "Too many requests came from your network in a short time. Please try again in %(seconds)s seconds."
+msgstr "同じネットワークから短い時間に多くのアクセスがありました。%(seconds)s 秒後にもう一度お試しください。"
 msgid "Press this for you?"
 msgstr "代わりに押しますか？"
 
@@ -18322,3 +18794,240 @@ msgstr "今回だけ許可する"
 
 msgid "No, do not do it"
 msgstr "許可しない"
+
+msgctxt "issue"
+msgid "Open"
+msgstr "未解決"
+
+msgctxt "issue"
+msgid "Closed"
+msgstr "解決済み"
+
+#, python-format
+msgid "opened this issue %(ago)s ago"
+msgstr "が %(ago)s前に作成しました"
+
+#, python-format
+msgid "commented %(ago)s ago"
+msgstr "が %(ago)s前にコメントしました"
+
+#, python-format
+msgid "%(n)s comment"
+msgid_plural "%(n)s comments"
+msgstr[0] "コメント %(n)s 件"
+
+#, python-format
+msgid "%(ago)s ago"
+msgstr "%(ago)s前"
+
+msgid "A former user"
+msgstr "以前のユーザー"
+
+msgid "Leave a comment..."
+msgstr "コメントを書く…"
+
+msgid "Close issue"
+msgstr "解決済みにする"
+
+msgid "Reopen issue"
+msgstr "もう一度開く"
+
+msgid "Comment"
+msgstr "コメントする"
+
+msgid "closed this issue"
+msgstr "が解決済みにしました"
+
+msgid "reopened this issue"
+msgstr "がもう一度開きました"
+
+#, python-format
+msgid "changed the title from “%(old)s” to “%(new)s”"
+msgstr "が題名を「%(old)s」から「%(new)s」に変えました"
+
+#, python-format
+msgid "assigned %(who)s"
+msgstr "が %(who)s を担当にしました"
+
+#, python-format
+msgid "took %(who)s off this issue"
+msgstr "が %(who)s を担当から外しました"
+
+#, python-format
+msgid "added the label %(label)s"
+msgstr "がラベル %(label)s を付けました"
+
+#, python-format
+msgid "took the label %(label)s off"
+msgstr "がラベル %(label)s を外しました"
+
+#, python-format
+msgid "set the milestone %(milestone)s"
+msgstr "がマイルストーン %(milestone)s を付けました"
+
+#, python-format
+msgid "took the milestone %(milestone)s off"
+msgstr "がマイルストーン %(milestone)s を外しました"
+
+msgid "Results per request"
+msgstr "1 回に取る件数"
+
+msgid "Load more"
+msgstr "もっと読み込む"
+
+msgid "Graph selected"
+msgstr "選んだ文献をグラフにする"
+
+msgid "Seed from work(s) selected in"
+msgstr "起点にする文献を選ぶ場所："
+
+msgid "The citation graph appears here."
+msgstr "引用グラフは、ここに表示されます。"
+
+msgid "Local (fast)"
+msgstr "SciTeX のサーバー内（速い）"
+
+msgid "Crossref database on the SciTeX server — fast"
+msgstr "SciTeX のサーバーにある Crossref のデータベース（速い）"
+
+msgid "OpenAlex database on the SciTeX server — fast"
+msgstr "SciTeX のサーバーにある OpenAlex のデータベース（速い）"
+
+msgid "Crossref (SciTeX) is checked by default — fast. Check more sources to widen the search."
+msgstr "はじめは Crossref (SciTeX) だけを選んであります（速い）。ほかのソースも選ぶと、広く探せます。"
+
+msgid "Sorters"
+msgstr "並べ替え"
+
+msgid "Read saved PDF"
+msgstr "保存した PDF を読む"
+
+msgid "Open PDF in a new tab"
+msgstr "PDF を新しいタブで開く"
+
+msgid "Loading saved PDF…"
+msgstr "保存した PDF を読み込んでいます…"
+
+msgid "Download the PDF to your library first."
+msgstr "先に、PDF をライブラリにダウンロードしてください。"
+
+msgid "The saved PDF could not be opened."
+msgstr "保存した PDF を開けませんでした。"
+
+msgid "No compilation log is available yet."
+msgstr "コンパイルの記録は、まだありません。"
+
+msgid "Open for review"
+msgstr "査読を受け付けています"
+
+msgid "Anyone who can see this project can open a ticket, people and agents alike."
+msgstr "このプロジェクトを見られる人とエージェントは、だれでも指摘を書けます。"
+
+msgid "Close review"
+msgstr "査読の受け付けを終える"
+
+msgid "Open your paper for review"
+msgstr "論文の査読を受け付ける"
+
+msgid "People and agents can then ask, question and reproduce each claim."
+msgstr "人もエージェントも、主張ごとに質問、指摘、再現の確認ができるようになります。"
+
+msgid "What should reviewers look at? (optional)"
+msgstr "特に見てほしいところ（任意）"
+
+msgid "Submit for review"
+msgstr "受け付けを始める"
+
+msgid "This paper is not open for review yet."
+msgstr "この論文は、まだ査読を受け付けていません。"
+
+msgid "Filter tickets"
+msgstr "指摘をしぼりこむ"
+
+msgid "No tickets here."
+msgstr "指摘はありません。"
+
+msgid "New ticket"
+msgstr "新しい指摘"
+
+msgid "Whole paper"
+msgstr "論文全体"
+
+msgid "Open ticket"
+msgstr "指摘を書く"
+
+msgid "All tickets"
+msgstr "すべての指摘"
+
+msgid "Reply"
+msgstr "返信"
+
+msgid "Commit that addresses this (optional)"
+msgstr "対応したコミット（任意）"
+
+msgid "e.g. 3f2a9c1"
+msgstr "例：3f2a9c1"
+
+msgid "Mark addressed"
+msgstr "対応済みにする"
+
+msgid "Reopen"
+msgstr "もう一度開く"
+
+msgid "Resolve"
+msgstr "解決済みにする"
+
+msgid "marked this as addressed"
+msgstr "が対応済みにしました"
+
+msgid "resolved this"
+msgstr "が解決済みにしました"
+
+msgid "opened this again"
+msgstr "がもう一度開きました"
+
+msgid "Question"
+msgstr "質問"
+
+msgid "Concern"
+msgstr "懸念"
+
+msgid "Reproduced"
+msgstr "再現できた"
+
+msgctxt "review"
+msgid "All"
+msgstr "すべて"
+
+msgctxt "review"
+msgid "Open"
+msgstr "未解決"
+
+msgctxt "review"
+msgid "Addressed"
+msgstr "対応済み"
+
+msgctxt "review"
+msgid "Resolved"
+msgstr "解決済み"
+
+#, python-format
+msgid "since %(day)s"
+msgstr "%(day)s から"
+
+#, python-format
+msgid "%(n)s reply"
+msgid_plural "%(n)s replies"
+msgstr[0] "返信 %(n)s 件"
+
+msgid "Posted with an API key"
+msgstr "API キーで投稿"
+
+msgid "Agent"
+msgstr "エージェント"
+
+msgid "Posted from the website"
+msgstr "ウェブサイトから投稿"
+
+msgid "Human"
+msgstr "人"

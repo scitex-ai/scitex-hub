@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from django.contrib.auth import SESSION_KEY
 from scitex_agentic_journal import open_review as aj
 
 from apps.infra.project_app.models import IssueLabel
@@ -36,11 +37,26 @@ class Poster:
     key_name: str = ""
 
 
-def viewer_of(project, user) -> aj.Viewer:
-    """The domain's ``Viewer`` for ``user`` on ``project`` (hub permissions)."""
+def via_of(request) -> str:
+    """``human`` for somebody who signed in to this browser session, else ``agent``.
+
+    A request with a key or an agent's signature carries the same account, but
+    no session of it.
+    """
+    session = getattr(request, "session", None)
+    signed_in = session.get(SESSION_KEY) if session is not None else None
+    return "human" if signed_in and signed_in == str(request.user.pk) else "agent"
+
+
+def viewer_of(project, user, via: str = "agent") -> aj.Viewer:
+    """The domain's ``Viewer`` for ``user`` on ``project`` (hub permissions).
+
+    ``via`` says whether a person acts (``human``) or software with a key.
+    """
     authenticated = bool(getattr(user, "is_authenticated", False))
     can_view = authenticated and bool(project.can_view(user))
     return aj.Viewer(
+        is_person=authenticated and via == "human",
         username=user.username if authenticated else "",
         authenticated=authenticated,
         can_view=can_view,

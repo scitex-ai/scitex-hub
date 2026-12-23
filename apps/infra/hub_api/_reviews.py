@@ -171,7 +171,7 @@ def update_review(call) -> dict:
     user = user_of(call)
     issue = _ticket(call.id, user)
     try:
-        rt.set_status(issue, user, call.params["status"])
+        rt.set_status(issue, user, call.params["status"], via=poster_of(call).via)
     except rt.ReviewError as exc:
         raise problem(exc) from None
     return _full(rt.get_ticket(issue.project, issue.number))

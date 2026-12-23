@@ -16,21 +16,29 @@ import os
 import shutil
 from pathlib import Path
 
-from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from ....models import Project
 from ....services import keys_in_changes
+from ....services.failed_answer import (
+    PATH_NOT_ALLOWED,
+    failed_json,
+)
 from ....services.filesystem.permissions import (
     in_vcs_metadata,
     is_vcs_metadata,
     names_vcs_metadata,
 )
-from .file_ops_utils import validate_path
-from .git_utils import get_project_path, git_identity_env, run_git_command
-from .permissions import check_project_write_access
+from ....services.git_words import git_failed
+from .file_ops_utils import (
+    err_json,
+    err_no_path,
+    first_error,
+    get_project_context,
+    validate_path,
+)
+from .git_utils import git_identity_env, run_git_command
 
 logger = logging.getLogger(__name__)
 
@@ -67,27 +75,15 @@ def _entry_in_project(project_path, path):
 def api_git_discard(request, username, slug):
     """Discard changes to files (revert to last commit)."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_write_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
+        project, project_path, error = get_project_context(request, username, slug)
+        if error:
+            return error
 
         data = json.loads(request.body)
         paths = data.get("paths", [])
 
         if not paths:
-            return JsonResponse(
-                {"success": False, "error": "No paths specified"}, status=400
-            )
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
-            )
+            return err_no_path()
 
         # Discard changes for each file
         discarded = []
@@ -95,7 +91,7 @@ def api_git_discard(request, username, slug):
         for path in paths:
             full_path = _entry_in_project(project_path, path)
             if full_path is None:
-                errors.append({"path": path, "error": "Invalid path"})
+                errors.append({"path": path, "error": PATH_NOT_ALLOWED})
                 continue
             file_exists = full_path.exists() or full_path.is_symlink()
 
@@ -116,8 +112,9 @@ def api_git_discard(request, username, slug):
                         else:
                             full_path.unlink()
                         discarded.append(path)
-                    except Exception as e:
-                        errors.append({"path": path, "error": str(e)})
+                    except OSError as e:
+                        words = git_failed(str(e), project, what="discard")
+                        errors.append({"path": path, "error": words})
                 else:
                     # File doesn't exist and restore failed - try legacy checkout
                     success2, _, stderr2 = run_git_command(
@@ -129,9 +126,9 @@ def api_git_discard(request, username, slug):
                         errors.append(
                             {
                                 "path": path,
-                                "error": stderr.strip()
-                                or stderr2.strip()
-                                or "Cannot restore file",
+                                "error": git_failed(
+                                    f"{stderr}\n{stderr2}", project, what="restore"
+                                ),
                             }
                         )
 
@@ -145,27 +142,24 @@ def api_git_discard(request, username, slug):
                     if discarded
                     else "No changes discarded"
                 ),
+                **first_error(errors),
             }
         )
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
-    except Exception as e:
-        logger.error(f"Error discarding changes: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return err_json()
+    except Exception:
+        logger.exception("Error discarding changes")
+        return failed_json()
 
 
 @require_http_methods(["POST"])
 def api_git_commit(request, username, slug):
     """Commit staged changes."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_write_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
+        project, project_path, error = get_project_context(request, username, slug)
+        if error:
+            return error
 
         data = json.loads(request.body)
         message = data.get("message", "").strip()
@@ -173,13 +167,8 @@ def api_git_commit(request, username, slug):
 
         if not message:
             return JsonResponse(
-                {"success": False, "error": "Commit message is required"}, status=400
-            )
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
+                {"success": False, "error": _("Write a commit message first.")},
+                status=400,
             )
 
         # Check if there are staged changes
@@ -190,7 +179,9 @@ def api_git_commit(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "No staged changes to commit. Stage files first.",
+                    "error": _(
+                        "No changes are staged. Stage the files to commit first."
+                    ),
                 },
                 status=400,
             )
@@ -208,7 +199,7 @@ def api_git_commit(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": f"Commit failed: {stderr.strip()}",
+                    "error": git_failed(f"{stderr}\n{stdout}", project, what="commit"),
                 },
                 status=500,
             )
@@ -234,17 +225,17 @@ def api_git_commit(request, username, slug):
                 result["pushed"] = True
                 result["message"] += " (pushed)"
             else:
-                result["push_error"] = push_err.strip()
+                result["push_error"] = git_failed(push_err, project, what="push")
 
         return JsonResponse(result)
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return err_json()
     except keys_in_changes.KeysInChange as stopped:
         return stopped.as_json()
-    except Exception as e:
-        logger.error(f"Error committing: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Error committing")
+        return failed_json()
 
 
 # EOF

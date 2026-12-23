@@ -16,6 +16,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.workspace_app.registry import get_all_modules
@@ -185,8 +186,8 @@ def api_pin(request, module_name):
                 {
                     "success": False,
                     "error": (
-                        f"Pin limit reached ({MAX_PINNED_MODULES}). "
-                        "Unpin another app first."
+                        gettext("You can pin %(limit)s apps. Unpin another one first.")
+                        % {"limit": MAX_PINNED_MODULES}
                     ),
                 },
                 status=400,

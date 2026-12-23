@@ -15,12 +15,16 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from ....services import placing_files
-from ....services.failed_answer import failed_json
+from ....services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_FILE_CHOSEN,
+    failed_json,
+)
 from .file_ops_utils import (
-    ERR_EXISTS,
-    ERR_INVALID_PATH,
-    ERR_JSON,
-    ERR_NOT_FOUND,
+    err_exists,
+    err_invalid_path,
+    err_json,
+    err_not_found,
     get_project_context,
     git_auto_commit,
     validate_change_path,
@@ -48,7 +52,7 @@ def api_file_move(request, username, slug):
 
         if not source_path or not dest_path:
             return JsonResponse(
-                {"success": False, "error": "source_path and dest_path are required"},
+                {"success": False, "error": INCOMPLETE_REQUEST},
                 status=400,
             )
 
@@ -56,17 +60,18 @@ def api_file_move(request, username, slug):
         dest_full = validate_change_path(project_path, dest_path)
 
         if not source_full or not dest_full:
-            return ERR_INVALID_PATH
+            return err_invalid_path()
 
         if not source_full.exists() and not source_full.is_symlink():
-            return ERR_NOT_FOUND
+            return err_not_found()
 
         if dest_full.exists():
-            return ERR_EXISTS
+            return err_exists()
 
         if str(dest_full).startswith(str(source_full) + "/"):
             return JsonResponse(
-                {"success": False, "error": "Cannot move into itself"}, status=400
+                {"success": False, "error": _("A folder cannot be moved into itself.")},
+                status=400,
             )
 
         if source_full.is_symlink():
@@ -86,9 +91,9 @@ def api_file_move(request, username, slug):
         )
 
     except json.JSONDecodeError:
-        return ERR_JSON
+        return err_json()
     except FileExistsError:
-        return ERR_EXISTS
+        return err_exists()
     except Exception as e:
         logger.error(f"Error moving file: {e}", exc_info=True)
         return failed_json()
@@ -170,7 +175,7 @@ def api_file_upload(request, username, slug):
 
         files = request.FILES.getlist("file")
         if not files:
-            return _wrong("No file uploaded")
+            return _wrong(NO_FILE_CHOSEN)
         paths = _upload_paths(paths, [file.name for file in files])
         if paths is None:
             return _wrong('Send one path per file, or one folder that ends with "/"')
@@ -234,7 +239,7 @@ def api_file_upload_url(request, username, slug):
         on_conflict = placing_files.on_conflict_of(data.get("on_conflict"))
 
         if not url:
-            return _wrong("URL is required")
+            return _wrong(_("Enter the address of a file."))
 
         # SSRF protection: a bare requests.get on a tenant-supplied URL can reach
         # internal services (127.0.0.1 Gitea, 169.254.169.254 cloud metadata,
@@ -267,13 +272,13 @@ def api_file_upload_url(request, username, slug):
         return _saved("File downloaded successfully", placed)
 
     except json.JSONDecodeError:
-        return ERR_JSON
+        return err_json()
     except placing_files.REFUSALS as stopped:
         return stopped.as_json()
     except _TooLarge:
         return _wrong(
-            "Download exceeds maximum size "
-            f"({_MAX_DOWNLOAD_BYTES // (1024 * 1024)} MiB)"
+            _("The file is larger than %(limit)s MB, the most that can be downloaded.")
+            % {"limit": _MAX_DOWNLOAD_BYTES // (1024 * 1024)}
         )
     except gate.Refused as refused:
         return gate.refusal_json(refused)

@@ -9,7 +9,12 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes
-from apps.infra.project_app.services.failed_answer import failed_json
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    failed_json,
+)
 from apps.infra.project_app.services.filesystem.permissions import (
     in_vcs_metadata,
     validate_path_in_project,
@@ -31,12 +36,12 @@ def api_save_file(request):
         content = data.get("content")
 
         if not project_id or not file_path or content is None:
-            return JsonResponse({"error": "Missing required fields"}, status=400)
+            return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
         if not project.can_edit(request.user):
-            return JsonResponse({"error": "Unauthorized"}, status=403)
+            return JsonResponse({"error": NO_PERMISSION}, status=403)
 
         from apps.infra.project_app.services.project_service_manager import (
             ProjectServiceManager,
@@ -55,7 +60,7 @@ def api_save_file(request):
         if not validate_path_in_project(
             project_path, file_full_path
         ) or in_vcs_metadata(project_path, file_path):
-            return JsonResponse({"error": "Invalid file path"}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
         keys_in_changes.check_save(file_full_path, content)
         file_full_path.parent.mkdir(parents=True, exist_ok=True)

@@ -11,8 +11,13 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 from scitex_sdk.app import chat as sdk_chat
 
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    UNREADABLE_REQUEST,
+)
 from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
 from apps.infra.llm_app.assistant.reply_end import cut_off_event
 from apps.infra.llm_app.chat_limits import MAX_CHAT_HTTP_BODY_BYTES
@@ -172,9 +177,7 @@ def api_current_model(request):
 def _bad_request(data):
     prompt = data.get("prompt") if isinstance(data, dict) else None
     if not isinstance(prompt, str) or not prompt.strip():
-        return JsonResponse(
-            {"success": False, "error": "prompt is required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
     return None
 
 
@@ -208,7 +211,15 @@ def _parse_chat_request(request):
         return (
             None,
             None,
-            JsonResponse({"success": False, "error": "Request too large"}, status=413),
+            JsonResponse(
+                {
+                    "success": False,
+                    "error": gettext(
+                        "This message is too large. Shorten it or attach less."
+                    ),
+                },
+                status=413,
+            ),
         )
     try:
         idempotency_key = _request_idempotency_key(request)
@@ -226,7 +237,7 @@ def _parse_chat_request(request):
         return (
             None,
             None,
-            JsonResponse({"success": False, "error": "Invalid JSON"}, status=400),
+            JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400),
         )
     refused = _bad_request(data)
     if refused is not None:
