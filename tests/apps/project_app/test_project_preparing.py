@@ -105,9 +105,30 @@ def test_app_page_of_a_preparing_project_says_preparing(client, owner):
         response.status_code,
         'data-project-preparing="prep-study"' in html,
         "Preparing your project" in html,
-        'http-equiv="refresh"' in html,
+        '<noscript><meta http-equiv="refresh"' in html,
         response["Cache-Control"],
     ) == (200, True, True, True, "no-store")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/apps/writer/?project=prep-owner%2Fprep-study",
+        "/prep-owner/prep-study/get-started/",
+    ],
+)
+@pytest.mark.parametrize("preparing", [True, False])
+def test_the_waiting_page_can_ask_whether_the_setup_has_ended(
+    client, owner, path, preparing
+):
+    # Arrange
+    _project(owner, preparing=preparing)
+    client.force_login(owner)
+    # Act
+    response = client.head(path, HTTP_ACCEPT="text/html")
+    # Assert
+    assert ("Retry-After" in response) is preparing
 
 
 @pytest.mark.django_db

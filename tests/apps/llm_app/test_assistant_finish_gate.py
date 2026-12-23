@@ -18,6 +18,7 @@ from apps.infra.llm_app.assistant.actions import ActionResult
 from apps.infra.llm_app.assistant.destinations import configured_default
 from apps.infra.llm_app.assistant.finish_gate import (
     FINISH_GATE,
+    NO_FIGURE,
     FinishGate,
     asks_for_figure,
 )
@@ -416,6 +417,15 @@ def test_not_japanese_characters(text, found):
 
     # Assert
     assert characters == found
+
+
+def test_the_model_is_told_that_nobody_saw_the_refused_reply():
+    # Arrange
+    gate = FinishGate([{"role": "user", "content": "Make a figure of a.csv"}], [])
+    # Act
+    message = gate.continuation("Done.", [NO_FIGURE])[-1]["content"]
+    # Assert
+    assert "The user has not seen the refused reply" in message
 
 
 # EOF

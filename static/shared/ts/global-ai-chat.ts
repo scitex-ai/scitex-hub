@@ -12,6 +12,7 @@ import type { AIPanelConsoleMode } from "./components/_global-ai-chat/console-mo
 import { initEvalJsRelay } from "./components/_global-ai-chat/eval-js-relay";
 import { initFileDrop } from "./components/_global-ai-chat/file-drop";
 import { initComposerKeys } from "./components/_global-ai-chat/composer-keys";
+import { keepMessageDraft } from "./components/_global-ai-chat/message-draft";
 import { bindAnswerContextMenu } from "./components/_global-ai-chat/message-context-menu";
 import type { AIPanelJobsMode } from "./components/_global-ai-chat/jobs-mode";
 import {
@@ -208,6 +209,7 @@ class GlobalAIChat {
 
     // Alt+A focus, Ctrl/Cmd+U attach, auto-grow; right-click "Copy" on answers.
     initComposerKeys();
+    keepMessageDraft();
     bindAnswerContextMenu(this.messagesEl);
 
     // Sessions panel

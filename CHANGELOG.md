@@ -49,6 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   finish a partial clone, so folders arrived and the files beside them not.
 - The assistant's steps have plain names instead of tool names, it calls the button
   that waits for a yes by its text, and a guest's invitation is in Japanese too.
+- A half-written message in the chat survives a reload of the page, and the page
+  of a project being set up no longer reloads every three seconds.
+- A project's header no longer says "0 Branches, 0 Tags" where it does not know
+  the numbers.
+- The Git server no longer refuses visitors and clones while crawlers walk every
+  file of every old commit: old versions of files need sign-in, the current code
+  stays open.
 - AI chat: a reply that gives values as read from a material, when nothing was read,
   is no longer shown as an answer. The AI is asked once to read the material; if the
   values still stand nowhere, the pane says that they were not read from it.

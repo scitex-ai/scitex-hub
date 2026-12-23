@@ -6,8 +6,8 @@ app page opened in that window -- ``/apps/<app>/?project=<owner>/<slug>``, or
 ``/apps/<app>/`` on the last visited project -- would render a half-made
 project: Writer answered raw JSON, or an abstract without its values.
 
-This middleware answers such a page navigation with a short page that reloads
-itself until the creation has finished, then the app opens as usual. It
+This middleware answers such a page navigation with a short page that asks in
+the background until the creation has finished, then the app opens as usual. It
 applies to browser page loads only (``Accept: text/html``); API calls, static
 files and every non-app path pass straight through.
 """
@@ -22,7 +22,7 @@ from django.template.response import TemplateResponse
 #: ``/apps/<app>/...`` -- every mounted app, never its API or static files.
 _APP_PAGE = re.compile(r"^/apps/(?P<app>[a-z][a-z0-9-]*)/")
 _NOT_A_PAGE = re.compile(r"/(api|static|media)(/|$)|\.[a-z0-9]{1,5}$")
-#: Seconds between reloads of the preparing page.
+#: Seconds between two questions of the preparing page.
 RELOAD_AFTER_SECONDS = 3
 
 
@@ -72,7 +72,7 @@ def preparing_response(request, project):
 
 
 class ProjectPreparingMiddleware:
-    """Hold app pages of a project being created behind a self-reloading page."""
+    """Hold app pages of a project being created behind a page that waits."""
 
     sync_capable = True
     async_capable = True

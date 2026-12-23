@@ -77,7 +77,7 @@ MIDDLEWARE = [
     "apps.infra.project_app.middleware_guest.GuestAccessMiddleware",
     "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
     # App pages of a project whose creation is still running answer a short
-    # self-reloading "Preparing your project" page instead of a half-made
+    # waiting "Preparing your project" page instead of a half-made
     # workspace. After Authentication (needs the final request.user).
     "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
     # A renamed project's old URL (/<owner>/<old-slug>/...) redirects to its
