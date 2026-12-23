@@ -26,6 +26,7 @@ Workspace: no file route, search, download, Git remote or AI tool gets there.
 
 from ._kept import (
     KEPT_DAYS,
+    FolderClosed,
     NotKept,
     bring_back,
     delete_expired,
@@ -37,6 +38,7 @@ from ._plan import busy_text, describe, may_start_over, plan_of
 from ._take import NothingToTake, StartOverFailed, start_over
 
 __all__ = [
+    "FolderClosed",
     "KEPT_DAYS",
     "NotKept",
     "NothingToTake",

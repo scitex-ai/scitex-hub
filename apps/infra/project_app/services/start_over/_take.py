@@ -33,8 +33,9 @@ def start_over(project, user, paths: list[str] | None = None) -> dict:
     """Take the things at *paths* away (the caller checked ``may_start_over``).
 
     Without *paths*: everything but what was published. Nothing is changed when
-    this raises ``ProjectBusy`` or :class:`NothingToTake` (one of the things is
-    no longer there, or has to stay now).
+    this raises ``ProjectBusy``, :class:`NothingToTake` (one of the things is
+    no longer there, or has to stay now) or ``FolderClosed`` (the Hub may not
+    change a folder).
     """
     with project_work.alone(project.pk), project_folder(project) as (root, folder):
         plan = look_through(root, folder, _made.app_made())
@@ -48,6 +49,10 @@ def start_over(project, user, paths: list[str] | None = None) -> dict:
             )
         # What was not picked stays, also when it lies inside something picked.
         staying = {t.path for t in plan.stays} | (set(offered) - set(wanted))
+        for path in wanted:
+            closed = _made.closed_folder(folder, path, staying)
+            if closed is not None:
+                raise _kept.FolderClosed(closed)
         things = [offered[path] for path in wanted]
         run, record = _kept.new_run(project, user, things, staying)
         moved: set[str] = set()

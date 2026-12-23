@@ -77,12 +77,30 @@ def drop_leftover(folder: int, name: str) -> bool:
     return True
 
 
+def may(folder: int, name: str, mode: int) -> bool:
+    """Whether this process may open *name* that way (``os.R_OK | os.X_OK`` ...)."""
+    return os.access(name, mode, dir_fd=folder, effective_ids=True)
+
+
+def not_ours_to_empty(folder: int, name: str) -> bool:
+    """A real folder in which this process may not remove anything, nor make it so."""
+    info = look(folder, name)
+    if info is None or not stat.S_ISDIR(info.st_mode):
+        return False
+    return info.st_uid != os.geteuid() and not may(folder, name, os.W_OK | os.X_OK)
+
+
 def make_folder_like(source: int, name: str, target: int) -> None:
-    """An empty folder *name* in *target*, with the rights of the one in *source*."""
+    """An empty folder *name* in *target*, with the rights of the one in *source*.
+
+    Its owner may always write in it, or nothing could be put there.
+    """
     if look(target, name) is None:
         os.mkdir(name, 0o700, dir_fd=target)
         with open_folder(target, [name]) as made:
-            _same_rights(made, look(source, name))
+            info = look(source, name)
+            _same_rights(made, info)
+            os.chmod(made, stat.S_IMODE(info.st_mode) | 0o700)
 
 
 def move(source: int, name: str, target: int, new_name: str = "") -> None:
@@ -136,6 +154,9 @@ def _move_by_copy(source: int, name: str, target: int, new_name: str) -> None:
 
 def _copy(source: int, name: str, target: int, new_name: str) -> None:
     info = os.stat(name, dir_fd=source, follow_symlinks=False)
+    if not_ours_to_empty(source, name):
+        # The original could not be removed after the copy.
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), name)
     if stat.S_ISLNK(info.st_mode):
         os.symlink(os.readlink(name, dir_fd=source), new_name, dir_fd=target)
     elif stat.S_ISDIR(info.st_mode):
@@ -169,7 +190,12 @@ def _same_rights(fd: int, info: os.stat_result) -> None:
 
 def _remove(folder: int, name: str) -> None:
     if is_folder(folder, name):
-        shutil.rmtree(name, dir_fd=folder)
+        with open_folder(folder, [name]) as inside:
+            if os.fstat(inside).st_uid == os.geteuid():
+                os.chmod(inside, 0o700)  # it may be read-only
+            for child in os.listdir(inside):
+                _remove(inside, child)
+        os.rmdir(name, dir_fd=folder)
     elif look(folder, name) is not None:
         os.unlink(name, dir_fd=folder)
 

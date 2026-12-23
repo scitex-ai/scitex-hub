@@ -16854,3 +16854,17 @@ msgstr[0] "%(days)d 日間は元に戻せます。その後は完全に削除さ
 msgctxt "API resource"
 msgid "start overs"
 msgstr "やり直しで取り除いたもの"
+
+#: project_app/services/start_over
+msgid "the project's own folder"
+msgstr "プロジェクトのフォルダ自体"
+
+#: project_app/services/start_over
+#, python-format
+msgid "The folder “%(name)s” is write-protected, so not everything could be brought back. The rest is still kept. Allow changes to this folder and bring it back again."
+msgstr "フォルダ「%(name)s」が書き込み禁止のため、一部を戻せませんでした。残りは保管したままです。このフォルダへの書き込みを許可してから、もう一度元に戻してください。"
+
+#: project_app/services/start_over
+#, python-format
+msgid "The folder “%(name)s” is write-protected, so nothing was taken away. Allow changes to this folder, or leave it out, and try again."
+msgstr "フォルダ「%(name)s」が書き込み禁止のため、何も取り除いていません。このフォルダへの書き込みを許可するか、対象から外して、もう一度お試しください。"

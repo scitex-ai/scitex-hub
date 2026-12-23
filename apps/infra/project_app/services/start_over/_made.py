@@ -30,7 +30,7 @@ from django.utils.translation import gettext as _
 
 from ..grades import GRADES_FILE, SOURCE_RECORD
 from ..project_reset import PRESERVED_PATHS
-from ..safe_move import look, open_folder
+from ..safe_move import is_folder, look, may, not_ours_to_empty, open_folder
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +124,9 @@ def _matches(folder: int, names: list[str], above: str = "") -> Iterator[tuple]:
             if head != "*":
                 yield "/".join([path, *rest]), _("It is reached through a link.")
         elif stat.S_ISDIR(found.st_mode):
+            if not may(folder, name, os.R_OK | os.X_OK):
+                yield path, _unreadable()
+                continue
             with open_folder(folder, [name]) as below:
                 if _is_repository(below):
                     yield path, _repository()
@@ -158,20 +161,55 @@ def _staying(parent: int, name: str, path: str) -> Iterator[tuple[str, str]]:
     elif name == SOURCE_RECORD:
         yield path, _("It is the record of a source.")
     elif stat.S_ISDIR(info.st_mode):
-        try:
-            opened = open_folder(parent, [name])
-            folder = opened.__enter__()
-        except PermissionError:
-            yield path, _("It cannot be read.")
+        if not may(parent, name, os.R_OK | os.X_OK):
+            yield path, _unreadable()
             return
-        try:
+        with open_folder(parent, [name]) as folder:
             if _is_repository(folder):
                 yield path, _repository()
                 return
             for child in sorted(os.listdir(folder)):
                 yield from _staying(folder, child, f"{path}/{child}")
-        finally:
-            opened.__exit__(None, None, None)
+
+
+def closed_folder(folder: int, path: str, staying: set[str]) -> str | None:
+    """The first folder that has to change for *path* to go, and may not be changed.
+
+    "" is the project's own folder. The system lets nobody move a folder that
+    is write-protected, or take something out of one. A protected folder deeper
+    inside goes along, unless it is somebody else's: the Hub could not delete it
+    after the time it is kept.
+    """
+    *parents, name = path.split("/")
+    with open_folder(folder, parents) as parent:
+        if not may(parent, ".", os.W_OK | os.X_OK):
+            return "/".join(parents)
+        if not is_folder(parent, name):
+            return None
+        if not may(parent, name, os.W_OK | os.X_OK):
+            return path
+        return _closed_inside(parent, name, path, staying)
+
+
+def _closed_inside(parent: int, name: str, path: str, staying: set[str]) -> str | None:
+    in_part = any(stay.startswith(path + "/") for stay in staying)
+    if not_ours_to_empty(parent, name) or (
+        in_part and not may(parent, name, os.W_OK | os.X_OK)
+    ):
+        return path
+    with open_folder(parent, [name]) as inside:
+        for child in sorted(os.listdir(inside)):
+            below = f"{path}/{child}"
+            if below in staying or not is_folder(inside, child):
+                continue
+            closed = _closed_inside(inside, child, below, staying)
+            if closed is not None:
+                return closed
+    return None
+
+
+def _unreadable() -> str:
+    return _("It cannot be read.")
 
 
 def _repository() -> str:

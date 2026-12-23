@@ -43,6 +43,25 @@ class NotKept(LookupError):
     """Nothing is kept under this id."""
 
 
+class FolderClosed(Exception):
+    """A folder of the project may not be changed by the Hub; the text names it."""
+
+    def __init__(self, path: str, *, some_back: bool = False):
+        name = path or _("the project's own folder")
+        if some_back:
+            text = _(
+                "The folder “%(name)s” is write-protected, so not everything could "
+                "be brought back. The rest is still kept. Allow changes to this "
+                "folder and bring it back again."
+            )
+        else:
+            text = _(
+                "The folder “%(name)s” is write-protected, so nothing was taken "
+                "away. Allow changes to this folder, or leave it out, and try again."
+            )
+        super().__init__(text % {"name": name})
+
+
 def new_run(
     project, user, things: list[Thing], staying=frozenset()
 ) -> tuple[Path, dict]:
@@ -141,7 +160,10 @@ def bring_back(project, run_id: str) -> dict:
         run = next((r for r in _runs(project.pk) if r.name == run_id), None)
         if run is None:
             raise NotKept(run_id)
-        back = put_back(folder, run)
+        try:
+            back = put_back(folder, run)
+        except _Closed as closed:
+            raise FolderClosed(closed.path, some_back=True) from closed
     logger.info("project %s: %s brought back", project.pk, run_id)
     return {
         "id": run_id,
@@ -162,11 +184,21 @@ def put_back(folder: int, run: Path) -> Back:
     return back
 
 
+class _Closed(PermissionError):
+    """Nothing may be put into the project's folder *path*."""
+
+    def __init__(self, path: str):
+        super().__init__(path)
+        self.path = path
+
+
 def _put_back(kept: int, name: str, target: int, path: str, back: Back) -> None:
     if drop_leftover(kept, name):
         return
     try:
         move(kept, name, target)
+    except PermissionError as problem:
+        raise _Closed(path.removesuffix(name).rstrip("/")) from problem
     except FileExistsError:
         merges = not back.is_whole(path)
         if merges and is_folder(kept, name) and is_folder(target, name):

@@ -37,6 +37,9 @@ _WHO = (
 )
 _BUSY = ApiError("hub.project_busy", 409, "Work of the project is still running")
 _FAILED = ApiError("hub.start_over_failed", 500, "It did not work; see detail")
+_CLOSED = ApiError(
+    "hub.folder_closed", 409, "The Hub may not change a folder; detail names it"
+)
 _UNAVAILABLE = ApiError(
     "hub.start_over_unavailable", 422, "This project's files cannot be moved"
 )
@@ -83,6 +86,7 @@ OPERATIONS = (
                 "hub.nothing_to_take", 409, "Nothing, or no longer what was shown"
             ),
             _BUSY,
+            _CLOSED,
             _FAILED,
             _UNAVAILABLE,
         ),
@@ -108,7 +112,7 @@ OPERATIONS = (
             "ones are put beside them"
         ),
         project_scoped=True,
-        errors=(*_WHO, _BUSY, _FAILED, _UNAVAILABLE),
+        errors=(*_WHO, _BUSY, _CLOSED, _FAILED, _UNAVAILABLE),
     ),
 )
 
@@ -141,6 +145,8 @@ def _problems():
         ) from None
     except start_over.NothingToTake as exc:
         raise ApiProblem(409, "hub.nothing_to_take", str(exc)) from None
+    except start_over.FolderClosed as exc:
+        raise ApiProblem(409, "hub.folder_closed", str(exc)) from None
     except start_over.StartOverFailed as exc:
         raise ApiProblem(500, "hub.start_over_failed", str(exc)) from None
     except ResetUnavailable as exc:
