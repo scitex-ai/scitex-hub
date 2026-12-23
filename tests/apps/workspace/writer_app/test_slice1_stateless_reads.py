@@ -65,7 +65,6 @@ READ_ENDPOINTS_200 = [
     "api/figures",
     "api/tables",
     "api/hints",
-    "api/claims-metadata",
     "api/scholar/status",
 ]
 
@@ -165,6 +164,8 @@ def _host_settings(provider):
     return override_settings(
         SCITEX_PROJECT_PROVIDER=f"{_HERE}.{provider}",
         SCITEX_PROJECT_STORAGE=f"{_HERE}._SDKTestProjectStorage",
+        # No claim store for this project: the real one needs the database.
+        SCITEX_PROJECT_STORE=None,
     )
 
 
@@ -319,6 +320,16 @@ def test_project_less_editor_navigation_goes_to_new_project():
 
 
 # -- stateless reads (DB-free) ---------------------------------------------------
+
+
+def test_claims_without_a_store_for_the_project_say_so(sdk_host):
+    """Claims are read from the project's own store, never from the server's."""
+    # Arrange
+    request = _authed(ROOT + "api/claims-metadata")
+    # Act
+    response = _dispatch(request)
+    # Assert
+    assert "No claim store is configured for this project" in _body(response)["error"]
 
 
 @pytest.mark.parametrize("endpoint", READ_ENDPOINTS_200)
