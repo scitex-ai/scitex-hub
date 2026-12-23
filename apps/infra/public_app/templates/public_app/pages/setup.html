@@ -221,7 +221,7 @@ make apptainer-build</code></pre>
             </section>
             <section class="about-section">
                 <h2>{% trans "Adding Apps" %}</h2>
-                <p>{% trans "Apps are Python packages. Any installed package that declares a <code>scitex.apps</code> entry point is added to Django, mounted under <code>/apps/&lt;name&gt;/</code> and listed in the launcher, with no hub code changes. Add the package to the Django image and rebuild. App authors start with the <code>scitex-app</code> SDK:" %}</p>
+                <p>{% trans "Apps are Python packages. An installed package that declares a <code>scitex.apps</code> entry point is added to Django, mounted under <code>/apps/&lt;name&gt;/</code> and listed in the launcher once you offer it, with no hub code changes. Add the package to the Django image, add the entry point's name to <code>SCITEX_HUB_OFFERED_APPS</code> in your env file (comma-separated) and rebuild. App authors start with the <code>scitex-app</code> SDK:" %}</p>
                 <pre><code>pip install scitex-app[cli]
 scitex-app app --help</code></pre>
             </section>
