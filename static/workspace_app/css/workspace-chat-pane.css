@@ -164,22 +164,6 @@
   display: none;
 }
 
-@keyframes avatar-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 4px 2px rgba(56, 139, 253, 0.1);
-  }
-  50% {
-    transform: scale(1.15);
-    box-shadow: 0 0 16px 6px rgba(56, 139, 253, 0.25);
-  }
-}
-
-#pane-chat .stx-shell-ai-typing {
-  padding-left: 0;
-}
-
 @keyframes avatar-loading {
   0%,
   100% {
@@ -282,30 +266,6 @@
 #pane-chat .stx-shell-ai-error-action:focus-visible {
   filter: brightness(1.12);
   text-decoration: none;
-}
-
-/* Typing indicator — with spinning avatar */
-#pane-chat .stx-shell-ai-typing {
-  font-size: 14px;
-  padding: 8px 0 8px 44px;
-  background: transparent !important;
-  border: none !important;
-  position: relative;
-}
-
-#pane-chat .stx-shell-ai-typing::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 28px;
-  height: 28px;
-  background:
-    url("/static/shared/images/scitex_logos/scitex-icons/scitex-icon-snake-only.svg")
-      center / 20px 20px no-repeat,
-    linear-gradient(135deg, #2d333b, #1c2128);
-  border-radius: 50%;
-  animation: avatar-breathe 3s ease-in-out infinite;
 }
 
 /* ── Input area: flex column, model badge below input ── */

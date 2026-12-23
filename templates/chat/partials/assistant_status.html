@@ -22,6 +22,8 @@ conversation itself.
         </label>
         <span id="stx-shell-ai-model-badge" class="stx-assistant-badge"></span>
     </div>
+    {# The sign that the AI is at work, with the seconds (working-sign.ts). #}
+    <span hidden data-ai-working="{% trans 'Working…' %}" data-second="{% trans 's' context 'seconds waited' %}"></span>
     {# Shown in the conversation when earlier messages are not sent (chat-mode.ts). #}
     <span hidden data-ai-context-changed>{% trans "The project changed, so a new conversation starts here." %}</span>
     {# The chip label of a file attached to the next message (attachments.ts). #}
