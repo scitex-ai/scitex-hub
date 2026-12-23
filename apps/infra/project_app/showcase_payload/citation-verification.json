@@ -1,8 +1,8 @@
 {
   "schema": "scitex-live-paper/citation-verification/v1",
   "pdf": "manuscript.pdf",
-  "pdf_sha256": "8542c85f31c72cd4555fe874cc805f15a94d8ee8c631ae471dc0ae73c5e980c2",
-  "checked_at": "2026-12-23T14:41:12+00:00",
+  "pdf_sha256": "b65da9481560bc7e34eda454d6ee77967840ac21299e7e58b7936c64a6a15ff7",
+  "checked_at": "2026-12-23T14:49:49+00:00",
   "checker": {
     "name": "scitex-scholar",
     "state": "checked",

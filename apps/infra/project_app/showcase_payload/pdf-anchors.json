@@ -1,7 +1,7 @@
 {
   "schema": "scitex-writer.pdf-anchors/v1",
   "pdf": "manuscript.pdf",
-  "pdf_sha256": "8542c85f31c72cd4555fe874cc805f15a94d8ee8c631ae471dc0ae73c5e980c2",
+  "pdf_sha256": "b65da9481560bc7e34eda454d6ee77967840ac21299e7e58b7936c64a6a15ff7",
   "anchors": {
     "sample_response_max": {
       "page": 1,
@@ -105,7 +105,7 @@
       "kind": "figure",
       "bar_x": 106.2
     },
-    "fig_7361d9fa": {
+    "fig_1c72e59a": {
       "page": 3,
       "bbox": [
         130.28,
@@ -153,7 +153,7 @@
       "image": "\\ScitexWriterIcon",
       "figrecipe": false
     },
-    "fig_7361d9fa": {
+    "fig_1c72e59a": {
       "page": 3,
       "bbox": [
         130.28,

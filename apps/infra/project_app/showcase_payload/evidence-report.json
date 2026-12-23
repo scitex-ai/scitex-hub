@@ -7,12 +7,12 @@
   },
   "project_name": "example-paper",
   "graphs": {
-    "gd988a68eb2d5b03f": {
+    "g3f0221e9452a080a": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-23D-23h40m34s_bbOt",
+          "label": "2026Y-12M-23D-23h49m17s_A90A",
           "script": {
             "file": "scripts/analyze_sample.py",
             "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
@@ -66,12 +66,12 @@
         }
       ]
     },
-    "gef9571fc22a88536": {
+    "g327a5fb4ea0a6625": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-23D-23h40m34s_bbOt",
+          "label": "2026Y-12M-23D-23h49m17s_A90A",
           "script": {
             "file": "scripts/analyze_sample.py",
             "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
@@ -175,7 +175,7 @@
         }
       },
       "graph": {
-        "ref": "gd988a68eb2d5b03f",
+        "ref": "g3f0221e9452a080a",
         "nodes": [
           {
             "id": "c",
@@ -241,7 +241,7 @@
         }
       },
       "graph": {
-        "ref": "gd988a68eb2d5b03f",
+        "ref": "g3f0221e9452a080a",
         "nodes": [
           {
             "id": "c",
@@ -296,7 +296,7 @@
         }
       },
       "graph": {
-        "ref": "gef9571fc22a88536",
+        "ref": "g327a5fb4ea0a6625",
         "nodes": [
           {
             "id": "c",
