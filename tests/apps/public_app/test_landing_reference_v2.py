@@ -146,8 +146,8 @@ def test_v2_uses_real_product_captures_and_clew_dag_with_provenance():
             "Source data → inputs–executable–outputs steps",
             "Claims → outputs–executable–inputs steps → source data",
             # The provenance section opens the guided demo of the public
-            # showcase (operator 2026-11-29), not the unpublished paper project.
-            "{% url 'public_app:demo' %}",
+            # showcase (operator 2026-11-29), or the videos when there is none.
+            "{% demo_link as demo %}",
         )
     )
     assert all(

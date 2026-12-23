@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `manage.py create_showcase_project` makes the public example paper that `/demo/`
+  shows, under the deployment's own account (`scitex/example-paper`, the new default of
+  `SCITEX_HUB_SHOWCASE_PROJECT`). Its files ship with the Hub; nothing is computed.
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.
@@ -42,6 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The buttons that promise a paper that verifies itself do so only when the deployment
+  has one to show; otherwise they lead to the demo videos and say so.
+- A public example paper compares its source files with their recorded hashes for
+  signed-out readers too.
+- The steps beside the example paper on `/demo/` are in Japanese on the Japanese site.
 - AI chat: a reply that gives values as read from a material, when nothing was read,
   is no longer shown as an answer. The AI is asked once to read the material; if the
   values still stand nowhere, the pane says that they were not read from it.

@@ -1,6 +1,6 @@
 {% extends "global_base.html" %}
 
-{% load static i18n %}
+{% load static i18n demo_link %}
 
 {% block title %}
     Features -
@@ -283,7 +283,7 @@
             </p>
             <div class="d-flex justify-content-center gap-3 flex-wrap">
                 <a href="{% url 'auth_app:signup' %}" class="btn btn-lg btn-primary">{% trans "Start free" %}</a>
-                <a href="{% url 'public_app:demo' %}" class="btn btn-lg btn-outline-primary">Watch Demo</a>
+                {% demo_link as demo %}<a href="{{ demo.url }}" class="btn btn-lg btn-outline-primary">{{ demo.text }}</a>
             </div>
         </div>
     </section>

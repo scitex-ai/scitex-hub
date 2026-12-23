@@ -1,6 +1,6 @@
 {% extends "public_app/hub_base.html" %}
 
-{% load static %}
+{% load static demo_link %}
 
 {% block title %}SciTeX-Viz - Interactive Scientific Visualization{% endblock %}
 {% block extra_css %}<!-- Page-specific CSS removed - now using utilities and components -->{% endblock %}
@@ -215,7 +215,7 @@
                 </p>
                 <div class="cta-buttons">
                     <a href="https://github.com/ywatanabe1989/SigMacro" class="btn btn-black">View on GitHub</a>
-                    <a href="{% url 'public_app:demo' %}" class="btn btn-secondary">Interactive Demo</a>
+                    {% demo_link as demo %}<a href="{{ demo.url }}" class="btn btn-secondary">{{ demo.text }}</a>
                 </div>
             </div>
         </div>

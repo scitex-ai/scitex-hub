@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n demo_link %}
 
 <section class="landing-v2-section landing-v2-clew" id="provenance" aria-labelledby="landing-v2-clew-title">
     <span id="clew" class="landing-section-alias" aria-hidden="true"></span>
@@ -12,8 +12,9 @@
                 <div><dt>{% trans "Forward" %}</dt><dd>{% trans "Source data → inputs–executable–outputs steps" %}</dd></div>
                 <div><dt>{% trans "Backward" %}</dt><dd>{% trans "Claims → outputs–executable–inputs steps → source data" %}</dd></div>
             </dl>
+            {% demo_link as demo %}
             <a class="landing-v2-button landing-v2-button-primary"
-               href="{% url 'public_app:demo' %}">{% trans "See a finished paper verify itself" %}<span aria-hidden="true">→</span></a>
+               href="{{ demo.url }}">{{ demo.text }}<span aria-hidden="true">→</span></a>
             <figure class="landing-v2-clew-clip">
                 <video controls playsinline preload="none"
                        poster="{% static 'public_app/clew/short-clip-poster.jpg' %}"
