@@ -9,10 +9,11 @@ import time
 from html import unescape
 
 import pytest
-from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
+from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY, hotp_value
 from django.contrib.auth.models import User
 from django.urls import reverse
 
+from apps.infra.auth_app.mfa_policy import has_totp
 from apps.infra.auth_app.totp_setup import KEEP_SECONDS, MADE_AT
 
 PASSWORD = "pw-1234567890"  # pragma: allowlist secret
@@ -65,3 +66,68 @@ def test_a_key_shown_long_ago_is_replaced(setup_page, client):
     second = setup_page().context["form"].secret
     # Assert
     assert (second != first, client.session[SECRET_SESSION_KEY]) == (True, second)
+
+
+def _sign_in(client):
+    """Sign in and give the password once more, as the registration asks."""
+    form = {"username": "phone", "password": PASSWORD}
+    client.post(reverse("auth_app:login"), form)
+    client.post(reverse("account_reauthenticate"), {"password": PASSWORD})
+
+
+def _register(client, seconds_ago):
+    """Open the page, take the code the app showed then, and send it."""
+    key = client.get(reverse("mfa_activate_totp")).context["form"].secret
+    counter = int((time.time() - seconds_ago) // 30)
+    code = f"{hotp_value(key, counter):06d}"
+    return client.post(reverse("mfa_activate_totp"), {"code": code})
+
+
+def _made_older(client, seconds):
+    session = client.session
+    for record in session["account_authentication_methods"]:
+        record["at"] -= seconds
+    session.save()
+
+
+def test_the_code_that_has_just_changed_still_registers(client, db):
+    # Arrange
+    user = User.objects.create_user("phone", "phone@example.org", PASSWORD)
+    _sign_in(client)
+    # Act
+    _register(client, seconds_ago=30)
+    # Assert
+    assert has_totp(user)
+
+
+def test_an_old_code_does_not_register(client, db):
+    # Arrange
+    user = User.objects.create_user("phone", "phone@example.org", PASSWORD)
+    _sign_in(client)
+    # Act
+    _register(client, seconds_ago=120)
+    # Assert
+    assert not has_totp(user)
+
+
+def test_ten_minutes_in_the_other_app_are_not_too_long(client, db):
+    # Arrange
+    user = User.objects.create_user("phone", "phone@example.org", PASSWORD)
+    _sign_in(client)
+    client.get(reverse("mfa_activate_totp"))
+    _made_older(client, 600)
+    # Act
+    _register(client, seconds_ago=0)
+    # Assert
+    assert has_totp(user)
+
+
+def test_an_hour_later_the_password_is_asked_again(client, db):
+    # Arrange
+    User.objects.create_user("phone", "phone@example.org", PASSWORD)
+    _sign_in(client)
+    _made_older(client, 3600)
+    # Act
+    page = client.get(reverse("mfa_activate_totp"))
+    # Assert
+    assert page.url.startswith(reverse("account_reauthenticate"))

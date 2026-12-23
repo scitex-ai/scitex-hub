@@ -6,6 +6,7 @@
 .ways{display:flex;flex-direction:column}.same-phone{display:none}
 .same-phone a.open{display:block;padding:14px;border-radius:8px;background:var(--main);color:var(--main-text);font-weight:700;text-align:center;text-decoration:none}
 .key{display:flex;gap:8px;align-items:center}.key code{flex:1;padding:12px;border:1px solid var(--line);border-radius:8px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.same-phone ol{margin:8px 0;padding-left:1.4em}.same-phone li{margin:4px 0}
 .key button{width:auto;margin:0;white-space:nowrap}
 @media (hover:none) and (pointer:coarse){.by-key{order:-1}.open-app{order:-2}.same-phone{display:block}.other-device{display:none}}
 </style>
@@ -13,7 +14,8 @@
 {% block content %}
 <h1>{% trans "Set up your authenticator app" %}</h1>
 {% if form.errors %}
-<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}</div>
+<div role="alert">{{ form.non_field_errors }}{{ form.code.errors }}
+<p>{% trans "The code changes every 30 seconds. If SciTeX is already in your app, do not add it again: enter the 6 digits it shows now." %}</p></div>
 {% endif %}
 <form method="post" action="{% url 'mfa_activate_totp' %}">
 {% csrf_token %}
@@ -26,7 +28,14 @@
 </div>
 <div class="same-phone open-app">
 <a class="open" href="{{ totp_url }}">{% trans "Open the authenticator app and add SciTeX" %}</a>
-<p>{% trans "Your authenticator app opens with everything filled in. Save it there, then come back to this page." %}</p>
+<p>{% trans "If the iPhone's Passwords app opens:" %}</p>
+<ol>
+<li>{% trans "Press “+” at the top right." %}</li>
+<li>{% trans "Type SciTeX as the title and press the check mark." %}</li>
+<li>{% trans "Press “Save Anyway”. User name and password stay empty." %}</li>
+<li>{% trans "Remember the 6 digits beside “Code” and come back to this page." %}</li>
+</ol>
+<p>{% trans "In another app, save the entry it shows and come back with its 6 digits." %}</p>
 </div>
 <details class="by-key"><summary><span class="same-phone">{% trans "If no app opens, use the setup key" %}</span><span class="other-device">{% trans "Use a setup key instead" %}</span></summary>
 <p>{% trans "Copy the key. In the app, press “+”, choose to enter a setup key, and paste it (time based)." %}</p>
