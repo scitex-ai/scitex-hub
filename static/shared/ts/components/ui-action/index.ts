@@ -5,11 +5,16 @@
  * Supported actions:
  *   navigate | highlight | scroll | fill | click | clear |
  *   open-file | flash-file | write-scratch | append-scratch
+ *
+ * Steps may come from text the AI read or from a program in the workspace.
+ * Those that only show something run at once, and so does opening a page of
+ * this site. A click and a fill ask the person first (question.ts), each time.
  */
 
 import { escapeHtml } from "@/utils/escape-html";
-import { safeLinkUrl } from "@/utils/safe-url";
 import { clearHighlights, highlightElement } from "../_product-tour/ui";
+import { askPerson, type Sender } from "./question";
+import { fillWish, pressWish, type Wish } from "./target";
 
 export interface UIStep {
   action:
@@ -125,13 +130,74 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function executeStep(step: UIStep): Promise<void> {
+/** Signing out answers a plain visit, so it is not a page for a step to open. */
+const SIGN_OUT = /\/(?:logout|signout)\b/i;
+
+/** The page of this site a step opens; null for any other address. */
+function pageOfThisSite(url: unknown): URL | null {
+  if (typeof url !== "string" || url.trim() === "") return null;
+  try {
+    const target = new URL(url, document.baseURI);
+    // Not the origin alone: a blob: address has the origin of its page.
+    const isHere =
+      target.protocol === window.location.protocol && target.host === window.location.host;
+    return isHere && !SIGN_OUT.test(decodeURIComponent(target.pathname)) ? target : null;
+  } catch {
+    return null;
+  }
+}
+
+/** After this many "no" in a row the page asks no more until it is loaded again. */
+const MOST_REFUSALS = 3;
+let refusals = 0;
+
+function isSameWish(a: Wish, b: Wish | null): boolean {
+  const keys = ["element", "name", "place", "address", "value"] as const;
+  return b !== null && keys.every((key) => a[key] === b[key]);
+}
+
+/** Ask, then do it when the person agreed and the page still is what was asked about. */
+async function doIfAgreed(find: () => Wish | null, sender: Sender): Promise<boolean> {
+  const wish = find();
+  if (!wish) {
+    console.warn("[ui-action] Nothing here that a step may press or fill");
+    return false;
+  }
+  if (refusals >= MOST_REFUSALS) {
+    console.warn("[ui-action] Not asked again on this page");
+    return false;
+  }
+  // Nothing a step drew stands beside the question.
+  clearHighlights();
+  removeTooltip();
+  const page = window.location.href;
+  if (!(await askPerson(wish, sender))) {
+    refusals += 1;
+    return false;
+  }
+  refusals = 0;
+  if (window.location.href !== page || !isSameWish(wish, find())) {
+    console.warn("[ui-action] The page changed after the question");
+    return false;
+  }
+  wish.run();
+  return true;
+}
+
+/** Do one step; false ends the run. */
+async function executeStep(step: UIStep, sender: Sender): Promise<boolean> {
   switch (step.action) {
     case "navigate": {
-      const target = safeLinkUrl(step.url);
-      if (target !== null) window.location.href = target;
-      else if (step.url) console.warn("[ui-action] Address not opened");
-      break;
+      const target = pageOfThisSite(step.url);
+      if (!target) {
+        console.warn("[ui-action] Address not opened");
+        return false;
+      }
+      const isOnThisPage =
+        target.hash !== "" && target.href.split("#")[0] === window.location.href.split("#")[0];
+      window.location.href = target.href;
+      // On another page, the steps after this one are lost.
+      return isOnThisPage;
     }
 
     case "highlight": {
@@ -153,25 +219,16 @@ async function executeStep(step: UIStep): Promise<void> {
       break;
     }
 
-    case "fill": {
-      if (!step.selector) break;
-      const el = document.querySelector(step.selector) as
-        | HTMLInputElement
-        | HTMLTextAreaElement
-        | null;
-      if (!el) break;
-      el.focus();
-      el.value = step.value ?? "";
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-      break;
-    }
-
+    case "fill":
     case "click": {
-      if (!step.selector) break;
-      const el = document.querySelector(step.selector) as HTMLElement | null;
-      if (el) el.click();
-      break;
+      const { action, selector, value } = step;
+      if (!selector) return false;
+      const find = (): Wish | null => {
+        const el = document.querySelector<HTMLElement>(selector);
+        if (!el) return null;
+        return action === "click" ? pressWish(el) : fillWish(el, String(value ?? ""));
+      };
+      return doIfAgreed(find, sender);
     }
 
     case "clear":
@@ -209,16 +266,32 @@ async function executeStep(step: UIStep): Promise<void> {
       );
       break;
   }
+  return true;
 }
 
-export async function runUIActions(args: UIActionArgs): Promise<void> {
-  const steps = args.steps ?? [];
-  const delay = args.delay_ms ?? 900;
-
-  for (const step of steps) {
-    await executeStep(step);
-    if (step.action !== "navigate") await sleep(delay);
+async function runSteps(args: UIActionArgs, sender: Sender): Promise<boolean> {
+  const delay = Math.min(Math.max(args.delay_ms ?? 900, 0), 5000);
+  for (const step of args.steps) {
+    if (!(await executeStep(step, sender))) return false;
+    await sleep(delay);
   }
+  return true;
+}
+
+let lastRun: Promise<boolean> = Promise.resolve(true);
+
+/**
+ * Run *args*' steps after the steps already running, so that no other step
+ * runs while a question is open. False when the run ended before its last step.
+ */
+export function runUIActions(args: UIActionArgs, sender: Sender): Promise<boolean> {
+  lastRun = lastRun
+    .then(() => runSteps(args, sender))
+    .catch((err) => {
+      console.error("[ui-action] Steps stopped", err);
+      return false;
+    });
+  return lastRun;
 }
 
 /* ============================================================

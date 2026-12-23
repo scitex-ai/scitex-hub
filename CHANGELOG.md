@@ -65,6 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Pages no longer send the developers' HTML comments to visitors; the notes stay in
   the templates as Django comments.
+- When the AI or a program in the workspace wants to press a button or fill in a field
+  on a page, the page asks you first and names the button, or the field and the text.
+  Fields for passwords, codes, payments and typed confirmations are left to you.
+- Page steps open pages of the Hub only. `eval_js` (Python, `scitex-hub context eval`,
+  the MCP tool `onsite_eval_js` and its address) is removed.
 - **Self-hosted Hubs with their own plugin apps:** an installed package no longer
   appears as an app by itself. Add its `scitex.apps` name to
   `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
@@ -82,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A public example paper compares its source files with their recorded hashes for
   signed-out readers too.
 - The steps beside the example paper on `/demo/` are in Japanese on the Japanese site.
+- The MCP tool `project_switch` sends its page step in the right form.
 - File names, titles and messages are shown as text on every page. Addresses that come
   from a terminal, the chat or a file open when they are web addresses or pages of
   this site; other kinds are shown as text.

@@ -3,7 +3,7 @@ Web app context API for AI agents.
 
 Exposes the same context that terminal agents get via SKILL.md,
 but as a queryable HTTP endpoint. Called by scitex_hub MCP tools
-(cloud_get_context, cloud_eval_js, cloud_ui_action).
+(onsite_get_context, onsite_ui_action).
 """
 
 import json
@@ -26,6 +26,12 @@ from apps.infra.project_app.services.failed_answer import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: Told to the agent that sent the steps; it does not learn the answer.
+ASKS_FIRST = (
+    "Sent, not done: a click or a fill waits until the user agrees in the page. "
+    "The steps after a refusal are not run."
+)
 
 
 @login_required
@@ -73,74 +79,11 @@ def api_get_context(request):
 
 @login_required
 @require_http_methods(["POST"])
-async def api_eval_js(request):
-    """Evaluate JavaScript in the user's browser via WebSocket relay.
-
-    Sends JS code to the user's browser through Django Channels,
-    waits for the result, and returns it.
-
-    POST body: {"code": "document.title", "timeout": 10}
-    """
-    import asyncio
-    import uuid
-
-    from channels.layers import get_channel_layer
-
-    try:
-        data = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
-
-    code = data.get("code", "").strip()
-    if not code:
-        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
-
-    from ..relay_groups import relay_group_for
-
-    timeout = min(data.get("timeout", 10), 30)  # Cap at 30s
-    request_id = str(uuid.uuid4())[:8]
-    # MUST match EvalJSConsumer.connect exactly — a group_send to a group
-    # nobody joined is NOT an error, so any drift here fails silently.
-    group_name = relay_group_for(request.user)
-    result_key = f"eval_js_result_{request_id}"
-
-    try:
-        channel_layer = get_channel_layer()
-
-        # Send eval request to browser
-        await channel_layer.group_send(
-            group_name,
-            {
-                "type": "eval_js",
-                "code": code,
-                "request_id": request_id,
-            },
-        )
-
-        # Wait for result via cache (browser sends result back to Django)
-        from django.core.cache import cache
-
-        for _ in range(timeout * 10):  # Check every 100ms
-            result = cache.get(result_key)
-            if result is not None:
-                cache.delete(result_key)
-                return JsonResponse({"success": True, "result": result})
-            await asyncio.sleep(0.1)
-
-        return JsonResponse(
-            {"success": False, "error": f"Timeout after {timeout}s"},
-            status=408,
-        )
-
-    except Exception as e:
-        logger.exception("api_eval_js failed")
-        return JsonResponse({"success": False, "error": told(e)}, status=500)
-
-
-@login_required
-@require_http_methods(["POST"])
 async def api_ui_action(request):
     """Relay UI action to the user's browser via WebSocket.
+
+    The browser runs the steps: those that only show something at once, a
+    click or a fill after the user agreed to it there.
 
     POST body: {"steps": [...], "delay_ms": 900}
     """
@@ -158,9 +101,8 @@ async def api_ui_action(request):
     from ..relay_groups import relay_group_for
 
     delay_ms = data.get("delay_ms", 900)
-    # Same group as api_eval_js and the consumer. CodeQL never flagged this
-    # path — `new Function()` is a recognisable sink and driving UI steps is
-    # not — but it rides the identical group and had the identical defect.
+    # MUST match PageStepsConsumer.connect exactly — a group_send to a group
+    # nobody joined is NOT an error, so any drift here fails silently.
     group_name = relay_group_for(request.user)
 
     try:
@@ -173,7 +115,9 @@ async def api_ui_action(request):
                 "delay_ms": delay_ms,
             },
         )
-        return JsonResponse({"success": True, "steps_sent": len(steps)})
+        return JsonResponse(
+            {"success": True, "steps_sent": len(steps), "note": ASKS_FIRST}
+        )
 
     except Exception as e:
         logger.exception("api_ui_action failed")
