@@ -90,8 +90,9 @@ class ProjectIdentifiersTest(TestCase):
         ]
         # Assert
         assert [
-            (r.status_code, [row["id"] for row in r.json()["data"]]) for r in answers
-        ] == [(200, ["README.md"])] * 3
+            (r.status_code, "README.md" in [row["id"] for row in r.json()["data"]])
+            for r in answers
+        ] == [(200, True)] * 3
 
     def test_a_file_write_accepts_the_uid(self):
         # Arrange

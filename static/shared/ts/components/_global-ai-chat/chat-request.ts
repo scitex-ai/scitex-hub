@@ -90,6 +90,7 @@ function turnBody(turn: ChatTurn): string {
     destination_id: turn.destinationId,
     context: turn.context,
     history: turn.history,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     ...(turn.images.length > 0 && { attachments: turn.images }),
     ...(turn.modelSwitched && { model_switched: true }),
     ...(turn.confirmToken && { confirm_token: turn.confirmToken }),

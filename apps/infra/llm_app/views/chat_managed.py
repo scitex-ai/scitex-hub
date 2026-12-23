@@ -11,6 +11,7 @@ from django.utils import translation
 
 from apps.infra.llm_app.assistant import destinations
 from apps.infra.llm_app.assistant.page_state import split_state, without_old_answers
+from apps.infra.llm_app.assistant.user_clock import clock_line
 from apps.infra.llm_app.assistant.actions import (
     ActionContext,
     resolve_project,
@@ -122,6 +123,9 @@ async def _chat_messages(
     )
     if withheld:
         switched = [*switched, {"role": "system", "content": WITHHELD_NOTE}]
+    # After the history, so that the text before it stays the same every minute.
+    if clock := clock_line(data.get("time_zone")):
+        switched = [*switched, {"role": "system", "content": clock}]
     # Trimmed (oldest first) to the budget of the destination serving
     # this turn: a smaller model trims, a larger one gets everything.
     kept = _history_messages(

@@ -68,6 +68,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The account pages have the usual menu at the top right; signing out is inside it, no longer
+  a button at the top.
+- A project made by the assistant or the API (`hub.projects.create`) is the same as one
+  made on the page: folders, example files, repository. `template` (`minimal`, `research`,
+  `blank`) and `samples` choose otherwise; `blank` is what the API made before. The answer
+  names the address of the project in an app (`app_url_template`).
+- The assistant knows the user's date, time and time zone.
 - Pages no longer send the developers' HTML comments to visitors; the notes stay in
   the templates as Django comments.
 - When the AI or a program in the workspace wants to press a button or fill in a field
@@ -89,6 +96,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lists and checks all count a time-limited membership of a project until it expires, and no
   longer (one shared rule, `member_of_q`).
+- Adding an authenticator app on an iPhone can be finished: the page says what to press in the
+  Passwords app, the password is not asked again when it takes more than five minutes, and
+  a code that has just changed still counts.
 - A review ticket is resolved or reopened by whoever opened it, or by the project's owner
   signed in themselves; the paper's authors reply and mark it addressed. The ordinary
   issue page and its calls follow the same rule, and only the reviewer edits the text of
