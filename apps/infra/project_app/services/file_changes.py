@@ -179,6 +179,20 @@ def project_root(project) -> Path | None:
     return Path(root) if root else None
 
 
+def _look_for_keys(project, root: Path, changes: list[FileChange]) -> None:
+    """Have the written files read for keys, afterwards; never raises."""
+    paths = [c.path for c in changes if c.event != "delete"][:MAX_ANNOUNCED]
+    if not paths:
+        return
+    try:
+        from ..tasks.key_tasks import look_for_keys
+        from .key_mail import in_background
+
+        in_background(look_for_keys, project.pk, str(root), paths)
+    except Exception:  # noqa: BLE001 - it must not fail the work it follows
+        logger.exception("files of project %s not read for keys", project.pk)
+
+
 @contextmanager
 def recorded(project, *, actor: str, source: str = ""):
     """Announce the files the wrapped work creates, modifies or deletes.
@@ -199,6 +213,7 @@ def recorded(project, *, actor: str, source: str = ""):
             if after is not None:
                 changes.extend(changes_between(before, after))
                 publish(project.pk, changes, actor=actor, source=source)
+                _look_for_keys(project, root, changes)
 
 
 # EOF

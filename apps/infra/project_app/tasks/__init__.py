@@ -8,6 +8,7 @@ mount tasks went unregistered (tests/apps/project_app/test_celery_task_registry.
 """
 
 from .guest_tasks import expire_guest_access
+from .key_tasks import look_for_keys, tell_owner_of_keys, tell_owners_of_keys
 from .remote_mount_tasks import (
     auto_unmount_inactive_remote_projects,
     cleanup_stale_mounts,
@@ -22,6 +23,9 @@ __all__ = [
     "auto_unmount_inactive_remote_projects",
     "cleanup_stale_mounts",
     "expire_guest_access",
+    "look_for_keys",
+    "tell_owner_of_keys",
+    "tell_owners_of_keys",
     "execute_workflow_run",
     "execute_workflow_job",
     "execute_workflow_step",

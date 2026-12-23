@@ -28,6 +28,7 @@ import tempfile
 import time
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.core import signing
@@ -84,6 +85,16 @@ def storage_gate(user, sizes) -> None:
         raise StorageRefused(
             exc.message, exc.http_status, code=exc.code, link=exc.link or None
         ) from None
+
+
+def keys_gate(target: Path, content) -> None:
+    """Refuse a write that brings a key into a public project."""
+    from apps.infra.project_app.services import keys_in_changes
+
+    try:
+        keys_in_changes.check_save(target, content)
+    except keys_in_changes.KeysInChange as stopped:
+        raise ApiProblem(422, "hub.keys_in_change", str(stopped)) from None
 
 
 # --------------------------------------------------------------------------
@@ -266,7 +277,10 @@ def upload_view(request, token: str):
     except StorageRefused as exc:
         problem = problem_from(exc)
         return _problem(problem.status, problem.code, problem.detail, **problem.extra)
-    written = _write_atomically(request, target, limit)
+    try:
+        written = _write_atomically(request, target, limit)
+    except ApiProblem as stopped:
+        return _problem(stopped.status, stopped.code, stopped.detail)
     if written is None:
         return _too_large(limit)
     cache.set(_STATE_KEY.format(upload["k"]), "completed", UPLOAD_TTL_SECONDS)
@@ -304,6 +318,7 @@ def _write_atomically(request, target, limit: int) -> int | None:
                 if total > limit:
                     raise OverflowError
                 out.write(chunk)
+        keys_gate(target, Path(temp))
         os.replace(temp, target)
     except OverflowError:
         os.unlink(temp)
@@ -322,6 +337,7 @@ __all__ = [
     "archive_view",
     "download_token",
     "download_view",
+    "keys_gate",
     "read_upload",
     "storage_gate",
     "upload_token",

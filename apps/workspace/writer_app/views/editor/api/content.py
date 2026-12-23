@@ -12,6 +12,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.platform_app.services.paths import resolve_within
+from apps.infra.project_app.services.keys_in_changes import KeysInChange
 from apps.security import safe_log_field
 
 from ..auth_utils import api_login_optional, get_user_for_request
@@ -292,6 +293,8 @@ def section_view(request, project_id, section_name):
                         status=500,
                     )
 
+            except KeysInChange as stopped:
+                return stopped.as_json()
             except Exception:
                 logger.exception(
                     "Error writing section %s", safe_log_field(section_name)
@@ -371,6 +374,8 @@ def save_sections_view(request, project_id):
                 else:
                     error_list.append(f"{section_id}: write_section returned False")
 
+            except KeysInChange as stopped:
+                error_list.append(f"{section_id}: {stopped}")
             except Exception:
                 logger.exception(
                     "Error saving section %s", safe_log_field(section_id)

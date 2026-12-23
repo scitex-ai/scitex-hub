@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static %}
 <!-- Access & Visibility Section -->
 <div class="settings-section" id="access">
@@ -37,6 +38,9 @@
             <div style="margin-top: 16px;
                         padding-top: 16px;
                         border-top: 1px solid var(--color-border-default)">
+                <p>
+                    <a href="{% url 'project_app:keys' username=project.owner.username slug=project.slug %}">{% trans "Keys found in this project" %}</a>
+                </p>
                 <button type="submit"
                         name="action"
                         value="update_visibility"

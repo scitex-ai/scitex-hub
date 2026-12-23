@@ -11,6 +11,7 @@ import shutil
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from ....services import keys_in_changes
 from .file_ops_utils import (
     ERR_EXISTS,
     ERR_INVALID_PATH,
@@ -48,6 +49,8 @@ def api_file_create(request, username, slug):
         if full_path.exists():
             return ERR_EXISTS
 
+        if item_type != "directory":
+            keys_in_changes.check_save(full_path, content)
         full_path.parent.mkdir(parents=True, exist_ok=True)
         if item_type == "directory":
             full_path.mkdir(parents=True, exist_ok=True)
@@ -62,6 +65,8 @@ def api_file_create(request, username, slug):
 
     except json.JSONDecodeError:
         return ERR_JSON
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)

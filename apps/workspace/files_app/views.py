@@ -19,6 +19,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 
 from .services import workspace_fs as fs
+from apps.infra.project_app.services.keys_in_changes import KeysInChange
 from apps.infra.spend_app.decorators import storage_write
 from apps.user_content import harden_user_file_headers
 
@@ -37,6 +38,8 @@ def _api(view):
     def wrapped(request, *args, **kwargs):
         try:
             return view(request, fs.user_root(request.user), *args, **kwargs)
+        except KeysInChange as stopped:
+            return stopped.as_json()
         except fs.WorkspacePathError:
             return JsonResponse({"error": "Invalid workspace path."}, status=400)
         except FileNotFoundError:

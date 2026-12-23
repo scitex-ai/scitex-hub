@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# Before Gitea accepts a push: does it bring a key into a public project?
+#
+# Git runs this for every repository when core.hooksPath names this folder
+# (how to turn it on: ../../docs/GITEA_SETUP.md). Gitea's own hook runs first
+# and decides as before. Then the text of the new commits goes to the Hub,
+# which answers "ok", or "stopped" with the words for the user. Question and
+# answer are signed with the secret Gitea signs its webhooks with.
+#
+# No answer from the Hub: a push into a public repository is not accepted
+# unchecked; one into a private repository is let in. Which of the two it is,
+# Gitea itself says (does a visitor see it?).
+#
+# Needs only what the Gitea image has: bash, git, curl, sha256sum.
+
+set -u -o pipefail
+export LC_ALL=C
+
+conf="${SCITEX_PUSH_CHECK_CONF:-/data/gitea/push-check.conf}"
+max_bytes=200000000 # of changes in one push; the Hub takes a little more
+hub_seconds=90
+
+updates="$(cat)"
+
+own="${GIT_DIR:-.}/hooks/pre-receive"
+if [ -x "$own" ]; then
+    printf '%s\n' "$updates" | "$own" "$@" || exit $?
+fi
+
+news=()
+while read -r _old new _ref; do
+    [ -n "${new//0/}" ] && news+=("$new") # all zeros: a branch is deleted
+done <<<"$updates"
+[ ${#news[@]} -gt 0 ] || exit 0
+
+hub_url="" gitea_url="http://127.0.0.1:3000" secret=""
+# shellcheck disable=SC1090
+[ -r "$conf" ] && . "$conf"
+
+# Gitea names the repository; its folder does when a push is Gitea's own.
+here="$(pwd -P)"
+name="${GITEA_REPO_NAME:-$(basename "$here" .git)}"
+owner="${GITEA_REPO_USER_NAME:-$(basename "$(dirname "$here")")}"
+
+# 200: a visitor sees it. 404: only its members do.
+case "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+    "$gitea_url/api/v1/repos/$owner/${name%.wiki}")" in
+200) shown=public ;;
+404) shown=private ;;
+*) shown=unknown ;;
+esac
+
+not_checked() {
+    [ "$shown" = private ] && exit 0
+    printf '%s\n' "" "$@" "" >&2
+    exit 1
+}
+
+work="$(mktemp -d)" || not_checked \
+    "This push was not accepted: it could not be checked for keys. Try again later." \
+    "プッシュを受け付けませんでした。キーが入っていないかを確かめられませんでした。あとでもう一度お試しください。"
+trap 'rm -rf "$work"' EXIT
+
+# The new commits, as the lines they add. Only what no branch or tag has yet;
+# pull requests do not count, their commits are checked when they are merged.
+# Nothing in a repository can hide a change: no attributes, no other programs.
+nothing="$(git hash-object -t tree /dev/null)"
+git -c core.attributesFile=/dev/null -c "attr.tree=$nothing" \
+    -c core.bigFileThreshold=5000001 -c log.showRoot=true \
+    log -p -c -U0 -M --no-ext-diff --no-textconv --no-color --no-notes \
+    --src-prefix=a/ --dst-prefix=b/ --format='commit %H' \
+    "${news[@]}" --not --branches --tags 2>/dev/null |
+    head -c $((max_bytes + 1)) >"$work/changes"
+status=("${PIPESTATUS[@]}")
+
+if [ "$(wc -c <"$work/changes")" -gt "$max_bytes" ]; then
+    not_checked \
+        "This push was not accepted: it holds too much text to check for keys at once." \
+        "Push fewer commits at a time." \
+        "プッシュを受け付けませんでした。一度に確かめるには、変更が多すぎます。" \
+        "コミットを少しずつ分けて、プッシュしてください。"
+fi
+if [ "${status[0]}" -ne 0 ]; then
+    not_checked \
+        "This push was not accepted: it could not be checked for keys." \
+        "プッシュを受け付けませんでした。キーが入っていないかを確かめられませんでした。"
+fi
+[ -s "$work/changes" ] || exit 0
+
+{
+    printf '%s\n' "scitex-push-check 1" "$owner" "$name" "$shown" ""
+    cat "$work/changes"
+} >"$work/question"
+
+sha() { sha256sum | cut -d' ' -f1; }
+bytes() { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')"; }
+
+# HMAC-SHA256 of standard input under $secret, in hex. The secret is never an
+# argument of a program, where others could read it.
+hmac() {
+    local key="" i c inner="" outer="" in_hash
+    if [ ${#secret} -gt 64 ]; then
+        key="$(printf '%s' "$secret" | sha)"
+    else
+        for ((i = 0; i < ${#secret}; i++)); do
+            printf -v c '%02x' "'${secret:i:1}"
+            key+="$c"
+        done
+    fi
+    while [ ${#key} -lt 128 ]; do key+=00; done
+    for ((i = 0; i < 128; i += 2)); do
+        printf -v c '%02x' $((0x${key:i:2} ^ 0x36))
+        inner+="$c"
+        printf -v c '%02x' $((0x${key:i:2} ^ 0x5c))
+        outer+="$c"
+    done
+    in_hash="$({
+        bytes "$inner"
+        cat
+    } | sha)"
+    { bytes "$outer$in_hash"; } | sha
+}
+
+no_answer() {
+    not_checked \
+        "This push was not accepted: SciTeX could not check it for keys just now." \
+        "Try again in a few minutes. Your commits are safe on your computer." \
+        "プッシュを受け付けませんでした。今は、キーが入っていないかを確かめられません。" \
+        "数分後にもう一度お試しください。コミットは、お使いのパソコンに残っています。"
+}
+
+[ -n "$hub_url" ] && [ -n "$secret" ] || no_answer
+signature="$(hmac <"$work/question")"
+curl -sf --connect-timeout 5 --max-time "$hub_seconds" \
+    -H "X-Gitea-Signature: $signature" -H "Content-Type: application/octet-stream" \
+    -H "Expect:" --data-binary "@$work/question" \
+    -D "$work/head" -o "$work/answer" \
+    "$hub_url/api/gitea/webhook/push-check/" || no_answer
+signed="$(sed -n 's/^x-scitex-answer-signature: *\([0-9a-f]*\).*$/\1/Ip' "$work/head")"
+expected="$({
+    printf '%s\n' "$signature"
+    cat "$work/answer"
+} | hmac)"
+[ "$signed" = "$expected" ] || no_answer
+
+case "$(head -n 1 "$work/answer")" in
+ok) exit 0 ;;
+stopped)
+    {
+        echo
+        tail -n +2 "$work/answer"
+        echo
+    } >&2
+    exit 1
+    ;;
+esac
+no_answer

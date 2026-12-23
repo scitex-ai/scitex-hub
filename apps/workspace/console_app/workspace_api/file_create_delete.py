@@ -10,6 +10,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.filesystem.permissions import (
     validate_path_in_project,
 )
@@ -78,6 +79,7 @@ def api_create_file(request):
             return JsonResponse({"error": "File already exists"}, status=400)
 
         # Create parent directories if needed
+        keys_in_changes.check_save(file_full_path, content)
         file_full_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Create file
@@ -96,6 +98,8 @@ def api_create_file(request):
             }
         )
 
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"Error creating file: {e}", exc_info=True)
         return JsonResponse({"error": str(e)}, status=500)

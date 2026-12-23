@@ -98,6 +98,20 @@ class HubUploadsTest(TestCase):
             (self.root / "data" / "big.bin").read_bytes(),
         ) == (201, "completed", 5, b"hello")
 
+    def test_a_put_with_a_key_into_a_public_project_writes_nothing(self):
+        # Arrange
+        key = ("gh" + "p_" + "aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zAbCdE").encode()
+        Project.objects.filter(slug="lab").update(visibility="public")
+        upload = self._reserve(path="data/a.env", size=len(key)).json()["data"]
+        # Act
+        response = self._put(upload["upload_url"], key)
+        # Assert
+        assert (
+            response.status_code,
+            response.json()["code"],
+            list((self.root / "data").iterdir()),
+        ) == (422, "hub.keys_in_change", [])
+
     def test_an_oversize_put_is_refused_and_writes_nothing(self):
         # Arrange
         upload = self._reserve(size=3).json()["data"]

@@ -18,6 +18,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.platform_app.services.paths import is_within, resolve_within
+from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.filesystem.permissions import get_user_data_root
 from apps.security import safe_log_field
 
@@ -143,9 +144,12 @@ def api_dev_file_write(request, owner, repo, project_slug):
         )
 
     try:
+        keys_in_changes.check_save(safe_path, content)
         safe_path.parent.mkdir(parents=True, exist_ok=True)
         safe_path.write_text(content, encoding="utf-8")
         return JsonResponse({"success": True, "path": rel_path})
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except OSError:
         logger.exception("Failed to write dev project file %s", safe_log_field(rel_path))
         return JsonResponse(

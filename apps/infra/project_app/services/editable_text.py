@@ -26,10 +26,13 @@ def read_editable(path: Path) -> str:
 
 def save_edited(path: Path, submitted: str) -> None:
     """Write a form's text over the file, with the line ends the file had."""
+    from .keys_in_changes import check_save
+
     current = read_editable(path)
     text = submitted.replace("\r\n", "\n")
     if current.count("\r\n") * 2 > current.count("\n"):
         text = text.replace("\n", "\r\n")
+    check_save(path, text)
     Path(path).write_bytes(text.encode("utf-8"))
 
 
