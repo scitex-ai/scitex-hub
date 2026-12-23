@@ -18851,3 +18851,6 @@ msgstr "がマイルストーン %(milestone)s を付けました"
 #, python-format
 msgid "took the milestone %(milestone)s off"
 msgstr "がマイルストーン %(milestone)s を外しました"
+
+msgid "The job queue cannot be reached right now."
+msgstr "ジョブの待ち行列に、いま接続できません。"
