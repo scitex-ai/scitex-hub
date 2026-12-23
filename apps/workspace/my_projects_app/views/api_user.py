@@ -15,6 +15,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project import member_of_q
 from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
     NO_FILE_CHOSEN,
@@ -74,7 +75,7 @@ def api_user_profile(request):
     if request.user != profile_user:
         if request.user.is_authenticated:
             user_projects = user_projects.filter(
-                models.Q(visibility="public") | models.Q(memberships__user=request.user)
+                models.Q(visibility="public") | member_of_q(request.user)
             ).distinct()
         else:
             user_projects = user_projects.filter(visibility="public")

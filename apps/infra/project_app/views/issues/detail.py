@@ -9,9 +9,9 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Issue
+from apps.infra.project_app.models.repository.project import active_membership_q
 from apps.infra.project_app.services import review_tickets
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
-
 
 
 def _what_happened(event) -> str:
@@ -81,7 +81,7 @@ def issue_detail(request, username, slug, issue_number):
     milestones = project.issue_milestones.filter(state="open")
 
     # Get potential assignees (project collaborators)
-    potential_assignees = project.memberships.select_related("user").values_list(
+    potential_assignees = project.memberships.filter(active_membership_q()).values_list(
         "user", flat=True
     )
     assignable_users = User.objects.filter(

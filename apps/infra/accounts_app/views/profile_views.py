@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import UserProfile
+from apps.infra.project_app.models.repository.project import member_of_q
 
 
 def calculate_storage_usage(user):
@@ -32,8 +33,8 @@ def human_readable_size(bytes_size):
 
 def gather_resource_statistics(user):
     """Gather comprehensive resource allocation statistics."""
-    from apps.workspace.console_app.models import ProjectService
     from apps.infra.project_app.models import Project, RemoteCredential
+    from apps.workspace.console_app.models import ProjectService
 
     # Project statistics
     total_projects = Project.objects.filter(owner=user).count()
@@ -65,7 +66,7 @@ def gather_resource_statistics(user):
     storage_used = human_readable_size(total_storage_bytes)
 
     # Collaborations
-    total_collaborations = Project.objects.filter(collaborators=user).count()
+    total_collaborations = Project.objects.filter(member_of_q(user)).distinct().count()
 
     return {
         "total_projects": total_projects,

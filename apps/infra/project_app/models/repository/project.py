@@ -80,6 +80,18 @@ def active_membership_q(prefix: str = ""):
     )
 
 
+def member_of_q(user, prefix: str = ""):
+    """``Q`` matching projects ``user`` is a member of now, for one ``filter()``.
+
+    ``prefix`` is the lookup path to the project, e.g. ``"project__"``. The one
+    rule for lists: ``collaborators=user`` also finds memberships that expired.
+    """
+    from django.db.models import Q
+
+    path = f"{prefix}memberships__"
+    return Q(**{f"{path}user": user}) & active_membership_q(path)
+
+
 class Project(
     ProjectMethodsMixin,
     ProjectGiteaMethodsMixin,

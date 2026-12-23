@@ -29,6 +29,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from apps.infra.project_app.models.repository.project import active_membership_q
 from apps.workspace.console_app.models import ProjectService, WorkloadSession
 
 from ..slurm.tags import SlurmTags
@@ -152,7 +153,7 @@ def session_mode(user, project) -> str:
     """``rw`` for the owner and write/admin members, ``ro`` for read members."""
     if project.owner_id == user.pk:
         return "rw"
-    membership = project.memberships.filter(user=user).first()
+    membership = project.memberships.filter(active_membership_q(), user=user).first()
     if membership is None:
         raise ValidationError("JupyterLab: not a member of this project")
     if membership.permission_level in WRITE_LEVELS or membership.role in WRITE_ROLES:
@@ -197,7 +198,9 @@ class IsolatedLauncher:
 
     # -- start ---------------------------------------------------------------
 
-    def start(self, user, project, identity, workload: str = "jupyter") -> ProjectService:
+    def start(
+        self, user, project, identity, workload: str = "jupyter"
+    ) -> ProjectService:
         from ..workload_sessions import abandon_workload, begin_workload, bind_job
         from ._status import refresh_status
 
@@ -317,7 +320,9 @@ def record_submit(service, out: dict) -> None:
         return
     update_service(service, config=job, status=STOPPING)
     stop_service(service, StopReason.LOST)
-    raise ValidationError("JupyterLab start was cancelled: the session was stopped meanwhile")
+    raise ValidationError(
+        "JupyterLab start was cancelled: the session was stopped meanwhile"
+    )
 
 
 # Stopping is NOT a launcher method: cancels go through a bare helper client

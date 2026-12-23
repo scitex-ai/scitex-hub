@@ -19,6 +19,7 @@ from django.db.models import Q
 from scitex_sdk.ui.project_scope import ProjectEntry
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project import member_of_q
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 
 from ..scope_capabilities import ScopeCapabilityProjectProvider
@@ -35,7 +36,7 @@ def accessible_projects(user):
     if not getattr(user, "is_authenticated", False):
         return Project.objects.none()
     return (
-        Project.objects.filter(Q(owner=user) | Q(collaborators=user))
+        Project.objects.filter(Q(owner=user) | member_of_q(user))
         .select_related("owner")
         .distinct()
         .order_by("-updated_at")

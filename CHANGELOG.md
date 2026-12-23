@@ -87,6 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Lists and checks all count a time-limited membership of a project until it expires, and no
+  longer (one shared rule, `member_of_q`).
 - A review ticket is resolved or reopened by whoever opened it, or by the project's owner
   signed in themselves; the paper's authors reply and mark it addressed. The ordinary
   issue page and its calls follow the same rule, and only the reviewer edits the text of
