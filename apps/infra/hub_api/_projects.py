@@ -25,6 +25,12 @@ from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.models import Project, ProjectMembership
+from apps.infra.project_app.services.project_from_template import (
+    DEFAULT_TEMPLATE,
+    TEMPLATES,
+    CreationFailed,
+    create_from_template,
+)
 from apps.infra.project_app.services.project_scope import (
     project_identifiers,
     project_lookup,
@@ -76,6 +82,23 @@ OPERATIONS = (
             ApiField("name", "string", True, "Project name"),
             ApiField("description", "string", False),
             ApiField("visibility", "string", False, "Default private", VISIBILITIES),
+            ApiField(
+                "template",
+                "string",
+                False,
+                "The files it starts with. minimal (default): the same as the page "
+                "/new/, with folders for data, scripts, figures and results; research: "
+                "the full research template; blank: no template, for a program that "
+                "brings its own files",
+                TEMPLATES,
+            ),
+            ApiField(
+                "samples",
+                "boolean",
+                False,
+                "Example data, script and figure in a minimal project (default true). "
+                "false when the user brings own sources: data/ then holds only theirs",
+            ),
             ApiField("is_app", "boolean", False, "Mark it as an app project"),
             ApiField(
                 "app_category",
@@ -90,6 +113,9 @@ OPERATIONS = (
             ApiError("hub.project_exists", 409, "The caller already has this name"),
             ApiError(
                 "hub.app_category_needs_app", 400, "app_category needs is_app=true"
+            ),
+            ApiError(
+                "hub.creation_failed", 503, "A step failed; nothing was kept, try again"
             ),
         ),
     ),
@@ -192,6 +218,8 @@ def serialize(project, user) -> dict:
         "created_at": rfc3339(project.created_at),
         "updated_at": rfc3339(project.updated_at),
         "web_url": f"/{handle(project)}/",
+        # The project opened in an app: put the app's name for {app}.
+        "app_url_template": f"/apps/{{app}}/?project={handle(project)}",
         "clone_urls": clone_urls(project),
     }
 
@@ -288,16 +316,29 @@ def create_project(call) -> dict:
         raise ApiProblem(
             400, "hub.app_category_needs_app", "app_category is only valid with is_app"
         )
+    template = call.params.get("template") or DEFAULT_TEMPLATE
     _creation_gate(user)
-    project = Project.objects.create(
-        name=name,
-        slug=Project.generate_unique_slug(name, owner=user),
-        description=call.params.get("description", "").strip(),
-        owner=user,
-        visibility=call.params.get("visibility", "private"),
-        is_app=is_app,
-        app_category=app_category,
-    )
+    chosen = {
+        "name": name,
+        "slug": Project.generate_unique_slug(name, owner=user),
+        "description": call.params.get("description", "").strip(),
+        "visibility": call.params.get("visibility", "private"),
+    }
+    if is_app or template == "blank":
+        # An app project gets its files from the app maker.
+        project = Project.objects.create(
+            owner=user, is_app=is_app, app_category=app_category, **chosen
+        )
+    else:
+        try:
+            project = create_from_template(
+                user,
+                template=template,
+                with_samples=bool(call.params.get("samples", True)),
+                **chosen,
+            )
+        except CreationFailed as failed:
+            raise ApiProblem(503, "hub.creation_failed", str(failed)) from None
     return serialize(project, user)
 
 

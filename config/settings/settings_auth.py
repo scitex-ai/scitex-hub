@@ -131,6 +131,13 @@ MFA_FORMS = {
 # Two requests per sign-in (challenge, answer), and a class or an office shares
 # one address. There is no secret to guess here, so this only bounds load.
 MFA_RATE_LIMITS = {"webauthn_login": "60/m/ip"}
+# A code changes every 30 seconds, and a person reads it in one app and types it in
+# another: the code just before and the one just after count too (RFC 6238, 5.2).
+MFA_TOTP_TOLERANCE = 1
+# Adding an authenticator app means going to another app and back, in new screens.
+# With allauth's 5 minutes the password was asked again in the middle, and the six
+# digits had run out by then (walked through on an iPhone, 2026-12-24).
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 15 * 60
 MFA_TOTP_ISSUER = os.getenv("SCITEX_HUB_SITE_NAME", "SciTeX").strip() or "SciTeX"
 # allauth refuses TOTP enrolment while the account has an UNVERIFIED allauth
 # EmailAddress row. Hub verifies addresses in its own OTP signup flow

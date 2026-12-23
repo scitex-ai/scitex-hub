@@ -13,11 +13,11 @@ from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
 
 #: Session entry: when the present key was made.
 MADE_AT = "mfa.totp.secret_made_at"
-KEEP_SECONDS = 10 * 60
+KEEP_SECONDS = 15 * 60
 
 
 class SetupKeyForm(ActivateTOTPForm):
-    """allauth's form; a key shown less than ten minutes ago is shown again."""
+    """allauth's form; a key shown a short while ago is shown again."""
 
     def __init__(self, *args, **kwargs):
         session = context.request.session
