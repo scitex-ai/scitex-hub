@@ -90,7 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A review ticket is resolved or reopened by whoever opened it, or by the project's owner
   signed in themselves; the paper's authors reply and mark it addressed. The ordinary
   issue page and its calls follow the same rule, and only the reviewer edits the text of
-  a finding. In force with scitex-agentic-journal 0.5.0.
+  a finding. Needs scitex-agentic-journal 0.5.0.
+- Sixteen texts of Scholar and Writer that were in English on Japanese pages are in Japanese.
 - An issue's page shows its history: who closed or reopened it, changed its title, label,
   milestone or assignee, and when. It is in Japanese on Japanese pages.
 - The issue pages and calls answer 404 to everybody without access to the project, and

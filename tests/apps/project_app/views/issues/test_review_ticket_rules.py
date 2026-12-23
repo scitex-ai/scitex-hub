@@ -15,16 +15,10 @@ import pytest
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import Client
-from scitex_agentic_journal import open_review as aj
 
 from apps.infra.accounts_app.models.api_key import APIKey
 from apps.infra.project_app.models import Issue, Project, ProjectMembership
 from apps.infra.project_app.services import review_tickets as rt
-
-pytestmark = pytest.mark.skipif(
-    not aj.is_compatible("2.0"),
-    reason="scitex-agentic-journal below 0.5.0 lets the paper's authors settle",
-)
 
 
 class Paper:

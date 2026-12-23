@@ -489,7 +489,7 @@ all = [
     "scitex-dataset[server]>=0.16.0",
     # 0.4.0: open_review, the review-ticket domain (open-review contract 1.0)
     # that project_app.services.review_tickets calls; checked at startup.
-    "scitex-agentic-journal>=0.4.0",
+    "scitex-agentic-journal>=0.5.0",
     # 0.44.1 first publishes the scope capability declarations required by
     # the SDK's fail-closed project-jail admission.
     # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs
@@ -855,7 +855,7 @@ dev = [
     "scitex-dataset[server]>=0.16.0",
     # 0.4.0: open_review, the review-ticket domain (open-review contract 1.0)
     # that project_app.services.review_tickets calls; checked at startup.
-    "scitex-agentic-journal>=0.4.0",
+    "scitex-agentic-journal>=0.5.0",
     # 0.44.1 first publishes the scope capability declarations required by
     # the SDK's fail-closed project-jail admission.
     # 0.47.2: diagram.render_graph, which scitex-clew draws claim graphs

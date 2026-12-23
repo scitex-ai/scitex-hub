@@ -18868,3 +18868,51 @@ msgstr "がマイルストーン %(milestone)s を付けました"
 #, python-format
 msgid "took the milestone %(milestone)s off"
 msgstr "がマイルストーン %(milestone)s を外しました"
+
+msgid "Results per request"
+msgstr "1 回に取る件数"
+
+msgid "Load more"
+msgstr "もっと読み込む"
+
+msgid "Graph selected"
+msgstr "選んだ文献をグラフにする"
+
+msgid "Seed from work(s) selected in"
+msgstr "起点にする文献を選ぶ場所："
+
+msgid "The citation graph appears here."
+msgstr "引用グラフは、ここに表示されます。"
+
+msgid "Local (fast)"
+msgstr "SciTeX のサーバー内（速い）"
+
+msgid "Crossref database on the SciTeX server — fast"
+msgstr "SciTeX のサーバーにある Crossref のデータベース（速い）"
+
+msgid "OpenAlex database on the SciTeX server — fast"
+msgstr "SciTeX のサーバーにある OpenAlex のデータベース（速い）"
+
+msgid "Crossref (SciTeX) is checked by default — fast. Check more sources to widen the search."
+msgstr "はじめは Crossref (SciTeX) だけを選んであります（速い）。ほかのソースも選ぶと、広く探せます。"
+
+msgid "Sorters"
+msgstr "並べ替え"
+
+msgid "Read saved PDF"
+msgstr "保存した PDF を読む"
+
+msgid "Open PDF in a new tab"
+msgstr "PDF を新しいタブで開く"
+
+msgid "Loading saved PDF…"
+msgstr "保存した PDF を読み込んでいます…"
+
+msgid "Download the PDF to your library first."
+msgstr "先に、PDF をライブラリにダウンロードしてください。"
+
+msgid "The saved PDF could not be opened."
+msgstr "保存した PDF を開けませんでした。"
+
+msgid "No compilation log is available yet."
+msgstr "コンパイルの記録は、まだありません。"
