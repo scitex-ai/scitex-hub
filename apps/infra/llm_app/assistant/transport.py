@@ -201,6 +201,13 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def _thinking(entry: AssistantDestination) -> dict:
+    """vLLM's limit for the thinking; only for an entry that names one."""
+    if entry.thinking_tokens <= 0:
+        return {}
+    return {"thinking_token_budget": entry.thinking_tokens}
+
+
 def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Request:
     headers = {
         "Content-Type": "application/json",
@@ -212,7 +219,7 @@ def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Requ
         headers["Authorization"] = f"Bearer {key}"
     return Request(
         f"{entry.api_base}/chat/completions",
-        data=json.dumps({"model": entry.model, **payload}).encode(),
+        data=json.dumps({"model": entry.model, **_thinking(entry), **payload}).encode(),
         headers=headers,
     )
 

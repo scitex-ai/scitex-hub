@@ -92,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   issue page and its calls follow the same rule, and only the reviewer edits the text of
   a finding. Needs scitex-agentic-journal 0.5.0.
 - Sixteen texts of Scholar and Writer that were in English on Japanese pages are in Japanese.
+- An assistant model of our own can have a limit for its thinking (`"thinking_tokens"` of its
+  entry), so that the thinking never uses up the whole answer.
 - The review page of a project opens with all tickets, is in Japanese on Japanese pages, and
   a ticket shows who marked it addressed, resolved it or opened it again, and when.
 - An issue's page shows its history: who closed or reopened it, changed its title, label,

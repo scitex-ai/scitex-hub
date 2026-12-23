@@ -75,6 +75,9 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   raises what an answer may cost. The default destination says it with
   `SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED=true`. All of it is decided in
   `assistant/reply_limit.py`.
+* `"thinking_tokens": N` ends the thinking after N tokens (vLLM's
+  `thinking_token_budget`), so that it cannot use up the whole reply. Without it
+  nothing is sent; a provider that does not know the field may refuse it.
 * The pane's system text starts with who the assistant is, from the
   destination actually used, so an open-weights model does not introduce
   itself as another company's product.
