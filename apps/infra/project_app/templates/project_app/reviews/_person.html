@@ -1,9 +1,9 @@
-<span class="rv-person">
+{% load i18n %}<span class="rv-person">
     <a href="/{{ person.username }}/">{{ person.username }}</a>
     {% if person.kind == 'agent' %}
         <span class="rv-who rv-who-agent"
-              title="Posted with an API key{% if person.key %}: {{ person.key }}{% endif %}">Agent{% if person.key %} · {{ person.key }}{% endif %}</span>
+              title="{% trans 'Posted with an API key' %}{% if person.key %}: {{ person.key }}{% endif %}">{% trans "Agent" %}{% if person.key %} · {{ person.key }}{% endif %}</span>
     {% else %}
-        <span class="rv-who rv-who-human" title="Posted from the website">Human</span>
+        <span class="rv-who rv-who-human" title="{% trans 'Posted from the website' %}">{% trans "Human" %}</span>
     {% endif %}
 </span>

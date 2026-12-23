@@ -18916,3 +18916,118 @@ msgstr "保存した PDF を開けませんでした。"
 
 msgid "No compilation log is available yet."
 msgstr "コンパイルの記録は、まだありません。"
+
+msgid "Open for review"
+msgstr "査読を受け付けています"
+
+msgid "Anyone who can see this project can open a ticket, people and agents alike."
+msgstr "このプロジェクトを見られる人とエージェントは、だれでも指摘を書けます。"
+
+msgid "Close review"
+msgstr "査読の受け付けを終える"
+
+msgid "Open your paper for review"
+msgstr "論文の査読を受け付ける"
+
+msgid "People and agents can then ask, question and reproduce each claim."
+msgstr "人もエージェントも、主張ごとに質問、指摘、再現の確認ができるようになります。"
+
+msgid "What should reviewers look at? (optional)"
+msgstr "特に見てほしいところ（任意）"
+
+msgid "Submit for review"
+msgstr "受け付けを始める"
+
+msgid "This paper is not open for review yet."
+msgstr "この論文は、まだ査読を受け付けていません。"
+
+msgid "Filter tickets"
+msgstr "指摘をしぼりこむ"
+
+msgid "No tickets here."
+msgstr "指摘はありません。"
+
+msgid "New ticket"
+msgstr "新しい指摘"
+
+msgid "Whole paper"
+msgstr "論文全体"
+
+msgid "Open ticket"
+msgstr "指摘を書く"
+
+msgid "All tickets"
+msgstr "すべての指摘"
+
+msgid "Reply"
+msgstr "返信"
+
+msgid "Commit that addresses this (optional)"
+msgstr "対応したコミット（任意）"
+
+msgid "e.g. 3f2a9c1"
+msgstr "例：3f2a9c1"
+
+msgid "Mark addressed"
+msgstr "対応済みにする"
+
+msgid "Reopen"
+msgstr "もう一度開く"
+
+msgid "Resolve"
+msgstr "解決済みにする"
+
+msgid "marked this as addressed"
+msgstr "が対応済みにしました"
+
+msgid "resolved this"
+msgstr "が解決済みにしました"
+
+msgid "opened this again"
+msgstr "がもう一度開きました"
+
+msgid "Question"
+msgstr "質問"
+
+msgid "Concern"
+msgstr "懸念"
+
+msgid "Reproduced"
+msgstr "再現できた"
+
+msgctxt "review"
+msgid "All"
+msgstr "すべて"
+
+msgctxt "review"
+msgid "Open"
+msgstr "未解決"
+
+msgctxt "review"
+msgid "Addressed"
+msgstr "対応済み"
+
+msgctxt "review"
+msgid "Resolved"
+msgstr "解決済み"
+
+#, python-format
+msgid "since %(day)s"
+msgstr "%(day)s から"
+
+#, python-format
+msgid "%(n)s reply"
+msgid_plural "%(n)s replies"
+msgstr[0] "返信 %(n)s 件"
+
+msgid "Posted with an API key"
+msgstr "API キーで投稿"
+
+msgid "Agent"
+msgstr "エージェント"
+
+msgid "Posted from the website"
+msgstr "ウェブサイトから投稿"
+
+msgid "Human"
+msgstr "人"
