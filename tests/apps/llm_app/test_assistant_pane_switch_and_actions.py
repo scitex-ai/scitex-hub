@@ -123,7 +123,9 @@ def default_destination(environ):
         environ.set("SCITEX_APP_LLM_API_BASE", base)
         environ.set("SCITEX_APP_LLM_API_KEY", "default-key")
 
-    return configure
+    # It may receive unmarked material; without this line it gets public only.
+    with override_settings(SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE="internal"):
+        yield configure
 
 
 def test_catalog_lists_the_default_then_valid_extras_only(environ, default_destination):

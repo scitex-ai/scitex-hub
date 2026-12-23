@@ -90,6 +90,7 @@ def test_seri_text_with_project_matches_snapshot(seri_registered, tmp_path):
         USER,
         can_act=False,
         resolve_root=lambda context, user: root,
+        clearance="internal",
     )
     # Assert
     assert prompt == expected
@@ -123,7 +124,7 @@ def test_without_a_project_the_pane_is_told_not_to_give_numbers():
     # Arrange
     root = None
     # Act
-    prompt = module.seri_prompt(root)
+    prompt = module.seri_prompt(root, clearance="internal")
     # Assert
     assert "数値は答えず" in prompt
 
@@ -142,7 +143,7 @@ def test_a_broken_transcript_is_skipped_not_raised(tmp_path):
     talk.mkdir(parents=True)
     (talk / "transcript.json").write_text("{not json", encoding="utf-8")
     # Act
-    text = module._interviews(tmp_path)
+    text = module._interviews(tmp_path, clearance="internal")
     # Assert
     assert text == "取材「a」（フォルダ a）"
 
@@ -155,7 +156,7 @@ def test_the_seri_text_is_bounded(tmp_path):
         entry.mkdir(parents=True)
         (entry / "t.csv").write_text("x" * 5000, encoding="utf-8")
     # Act
-    prompt = module.seri_prompt(tmp_path)
+    prompt = module.seri_prompt(tmp_path, clearance="internal")
     # Assert
     assert len(prompt) == module.MAX_SERI_CHARS
 

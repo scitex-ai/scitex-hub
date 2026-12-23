@@ -131,6 +131,7 @@ def _destinations(keys, own_base, groq_base, **own_extra):
                 "api_key_file": str(keys / "own-key"),
                 "default_for": [USER],
                 "fallback": "Groq",
+                "clearance": "internal",
                 **own_extra,
             },
             {
@@ -139,6 +140,7 @@ def _destinations(keys, own_base, groq_base, **own_extra):
                 "model": "gpt-oss-120b",
                 "api_base": groq_base,
                 "api_key_file": str(keys / "groq-key"),
+                "clearance": "internal",
             },
         ]
     )
@@ -273,6 +275,7 @@ def test_a_fallback_key_is_logged_once_as_no_longer_supported(caplog, tmp_path):
                 "model": "own-model",
                 "api_base": "http://127.0.0.1:9/v1",
                 "fallback": "default",
+                "clearance": "public",
             }
         ]
     )

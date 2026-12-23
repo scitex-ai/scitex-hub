@@ -33,8 +33,8 @@ SCITEX_HUB_ASSISTANT_DESTINATIONS = (
 SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(
     "SCITEX_HUB_ASSISTANT_DEFAULT_LABEL", ""
 )
-# The highest material grade that endpoint may receive ("" = internal; a value
-# that is not a grade counts as public).
+# The highest material grade that endpoint may receive ("" or a value
+# that is not a grade: public only).
 SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE = _getenv_alias(
     "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", ""
 )

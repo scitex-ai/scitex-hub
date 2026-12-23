@@ -111,7 +111,7 @@ def _build_system_prompt(
     tools_listed: bool = False,
     skill_namespaces: list[str] | None = None,
     skill_compact: bool = False,
-    clearance: str = "internal",
+    clearance: str = "public",
 ) -> str:
     """Build system prompt with skill-aware context injection.
 

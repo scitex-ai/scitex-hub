@@ -163,7 +163,13 @@ def project_context():
     project = Project.objects.create(name="lab", slug="lab", owner=user)
     root = Path(settings.BASE_DIR) / "data" / "users" / user.username / "proj" / "lab"
     root.mkdir(parents=True)
-    ctx = ActionContext(request=None, user=user, project=project, page="/apps/seri/")
+    ctx = ActionContext(
+        request=None,
+        user=user,
+        project=project,
+        page="/apps/seri/",
+        clearance="internal",
+    )
     return ctx, root
 
 
