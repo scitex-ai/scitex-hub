@@ -292,7 +292,7 @@ scipy==1.17.1 ; python_full_version < '3.12'
 scipy==1.18.1 ; python_full_version >= '3.12'
 scitex==2.30.15
 scitex-agent-container==0.47.2
-scitex-agentic-journal==0.4.0
+scitex-agentic-journal==0.5.0
 scitex-app==0.26.1
 scitex-audio==0.4.2
 scitex-benchmark==0.1.6

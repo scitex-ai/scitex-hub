@@ -17,13 +17,18 @@ from tests._test_postgres import START_LIMIT_ENV
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 _START = """
-import sys, threading
+import sys, threading, traceback
 
 started = []
 start = threading.Thread.start
 
+def waited_for():
+    # async_to_sync: the main thread waits for the call, nothing runs beside it.
+    return any(f.filename.endswith("asgiref/sync.py") for f in traceback.extract_stack())
+
 def record(thread):
-    started.append(thread.name)
+    if not waited_for():
+        started.append(thread.name)
     start(thread)
 
 threading.Thread.start = record
@@ -60,7 +65,7 @@ def start_report():
 @pytest.mark.guards(
     defect="a thread importing litellm during django.setup() blocked the start"
 )
-def test_starting_django_starts_no_thread_of_the_hub(start_report):
+def test_no_thread_of_the_hub_runs_beside_the_start(start_report):
     # Arrange
     expected = "THREADS []"
     # Act
