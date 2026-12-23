@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 from apps.infra.accounts_app.services.api_key_scope_choices import (
@@ -22,7 +23,7 @@ def handle_create_api_key(request):
     scopes = request.POST.getlist("scopes")
 
     if not name:
-        messages.error(request, "API key name is required")
+        messages.error(request, gettext("API key name is required"))
         return None
 
     # The allowlist is the page's own choice list (one source: the admitted
@@ -58,7 +59,7 @@ def handle_delete_api_key(request):
         messages.success(request, f'API key "{key_name}" deleted successfully!')
         return True
     except APIKey.DoesNotExist:
-        messages.error(request, "API key not found")
+        messages.error(request, gettext("API key not found"))
         return False
 
 
@@ -73,7 +74,7 @@ def handle_toggle_api_key(request):
         messages.success(request, f'API key "{api_key.name}" {status}')
         return True
     except APIKey.DoesNotExist:
-        messages.error(request, "API key not found")
+        messages.error(request, gettext("API key not found"))
         return False
 
 

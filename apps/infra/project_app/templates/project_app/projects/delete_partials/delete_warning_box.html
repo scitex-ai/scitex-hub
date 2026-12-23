@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static %}
 <!-- Warning Box Partial -->
 <div class="warning-box">
@@ -7,6 +8,5 @@
              style="width: 24px;
                     height: 24px" />
     </span>
-    <strong>Warning:</strong> This action cannot be undone. Deleting this project
-    will permanently remove all associated files, data, and configurations.
+    <strong>{% trans "Warning:" %}</strong> {% trans "This action cannot be undone. Deleting this project will permanently remove all associated files, data, and configurations." %}
 </div>

@@ -10,6 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 
 from ...models import Project
 from .create_helpers import report_creation_failure
@@ -23,7 +24,7 @@ def project_create_from_template(request, username, slug):
 
     # Only project owner can create template
     if project.owner != request.user:
-        messages.error(request, "Only project owner can create template structure.")
+        messages.error(request, gettext("Only project owner can create template structure."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -43,7 +44,7 @@ def project_create_from_template(request, username, slug):
                     f'Template structure created successfully for "{project.name}"!',
                 )
             else:
-                messages.error(request, "Failed to create template structure.")
+                messages.error(request, gettext("Failed to create template structure."))
         except Exception as e:
             report_creation_failure(
                 request, "Failed to create the template structure.", e

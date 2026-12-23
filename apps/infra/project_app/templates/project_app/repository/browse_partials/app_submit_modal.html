@@ -1,16 +1,17 @@
+{% load i18n %}
 <!-- App Submission Modal -->
 <div class="modal-overlay" id="app-submit-modal" style="display:none;">
     <div class="modal-dialog" style="max-width:520px;">
         <div class="modal-header">
-            <h3>Submit to Apps Catalog</h3>
+            <h3>{% trans "Submit to Apps Catalog" %}</h3>
             <button class="modal-close" onclick="closeAppSubmitModal()">&times;</button>
         </div>
         <div class="modal-body">
             <!-- Validation Results -->
             <div id="app-validation-section">
-                <h4>Validation</h4>
+                <h4>{% trans "Validation" %}</h4>
                 <div id="app-validation-status" class="text-muted">
-                    <i class="fas fa-spinner fa-spin"></i> Running checks...
+                    <i class="fas fa-spinner fa-spin"></i> {% trans "Running checks..." %}
                 </div>
                 <ul id="app-validation-errors" class="list-unstyled" style="display:none;">
                 </ul>
@@ -19,38 +20,38 @@
             <!-- Submission Form -->
             <form id="app-submit-form">
                 <div class="form-group" style="margin-bottom:12px;">
-                    <label for="app-license">License</label>
+                    <label for="app-license">{% trans "License" %}</label>
                     <select id="app-license" class="form-control">
-                        <option value="AGPL-3.0" selected>AGPL-3.0 (default)</option>
+                        <option value="AGPL-3.0" selected>{% trans "AGPL-3.0 (default)" %}</option>
                         <option value="MIT">MIT</option>
                         <option value="Apache-2.0">Apache-2.0</option>
                         <option value="BSD-3-Clause">BSD-3-Clause</option>
                     </select>
                 </div>
                 <div class="form-group" style="margin-bottom:12px;">
-                    <label for="app-visibility">Visibility</label>
+                    <label for="app-visibility">{% trans "Visibility" %}</label>
                     <select id="app-visibility" class="form-control">
-                        <option value="private">Private (lab/team only)</option>
-                        <option value="unlisted">Unlisted (accessible by URL)</option>
-                        <option value="public">Public (listed on Apps catalog)</option>
+                        <option value="private">{% trans "Private (lab/team only)" %}</option>
+                        <option value="unlisted">{% trans "Unlisted (accessible by URL)" %}</option>
+                        <option value="public">{% trans "Public (listed on Apps catalog)" %}</option>
                     </select>
-                    <small class="text-muted">Private apps are only visible to collaborators. Unlisted apps require a direct link.</small>
+                    <small class="text-muted">{% trans "Private apps are only visible to collaborators. Unlisted apps require a direct link." %}</small>
                 </div>
                 <div class="form-group" style="margin-bottom:12px;">
-                    <label for="app-category">Category</label>
+                    <label for="app-category">{% trans "Category" %}</label>
                     <select id="app-category" class="form-control">
-                        <option value="">-- Select --</option>
-                        <option value="writing">Writing</option>
-                        <option value="visualization">Visualization</option>
-                        <option value="data">Data</option>
-                        <option value="analysis">Analysis</option>
-                        <option value="reference">Reference</option>
-                        <option value="utility">Utility</option>
-                        <option value="other">Other</option>
+                        <option value="">{% trans "-- Select --" %}</option>
+                        <option value="writing">{% trans "Writing" %}</option>
+                        <option value="visualization">{% trans "Visualization" %}</option>
+                        <option value="data">{% trans "Data" %}</option>
+                        <option value="analysis">{% trans "Analysis" %}</option>
+                        <option value="reference">{% trans "Reference" %}</option>
+                        <option value="utility">{% trans "Utility" %}</option>
+                        <option value="other">{% trans "Other" %}</option>
                     </select>
                 </div>
                 <div class="form-group" style="margin-bottom:12px;">
-                    <label for="app-description">Short Description</label>
+                    <label for="app-description">{% trans "Short Description" %}</label>
                     <input type="text"
                            id="app-description"
                            class="form-control"
@@ -61,9 +62,9 @@
             </form>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeAppSubmitModal()">Cancel</button>
+            <button class="btn btn-secondary" onclick="closeAppSubmitModal()">{% trans "Cancel" %}</button>
             <button class="btn btn-primary" id="app-submit-btn" onclick="submitApp()" disabled>
-                <i class="fas fa-rocket"></i> Submit
+                <i class="fas fa-rocket"></i> {% trans "Submit" %}
             </button>
         </div>
     </div>

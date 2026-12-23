@@ -33,7 +33,7 @@
             {# cookie-consent / pool-full page) override this to a page that #}
             {# always renders (/landing/) — tapping the logo must never bounce #}
             {# back to the same page and read as a dead touch target. #}
-            <a href="{{ header_logo_href|default:'/' }}" class="header-logo" title="Home">
+            <a href="{{ header_logo_href|default:'/' }}" class="header-logo" title="{% trans 'Home' %}">
                 {# Theme-aware brand mark (operator 2026-10-26): env favicon #}
                 {# in light mode, gold CTA disc in dark mode. CSS keys off #}
                 {# html[data-theme]; both preloaded so the toggle is instant. #}
@@ -52,7 +52,7 @@
                       data-public-version="{{ hub_package.public_version }}"
                       data-package-description="{{ hub_package.description }}"
                       title="{{ hub_package.name }} v{{ hub_package.version }}{% if hub_package.description %}: {{ hub_package.description }}{% endif %}"><span class="header-hub-product">SciTeX® Cloud </span>v{{ hub_package.public_version }}</span>
-                <time id="header-local-clock" class="header-local-clock" aria-label="Local time"></time>
+                <time id="header-local-clock" class="header-local-clock" aria-label="{% trans 'Local time' %}"></time>
                 {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
                 {% if release_stage.header_line %}
                     <span class="header-stage-notice"
@@ -68,8 +68,8 @@
                 <button id="stx-shell-ai-fab"
                         class="header-ai-toggle"
                         data-shortcut="A"
-                        title="SciTeX Cloud Agent (Alt+A)"
-                        aria-label="Open SciTeX Cloud Agent">
+                        title="{% trans 'SciTeX Cloud Agent (Alt+A)' %}"
+                        aria-label="{% trans 'Open SciTeX Cloud Agent' %}">
                     <svg xmlns="http://www.w3.org/2000/svg"
                          viewBox="0 0 36 36"
                          width="36"

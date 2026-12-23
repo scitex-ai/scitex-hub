@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static vite %}
 
 <!-- Git Clone Button Component - GitHub Style -->
@@ -14,7 +15,7 @@
                 <path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z">
                 </path>
             </svg>
-            Code
+            {% trans "Code" %}
             <svg aria-hidden="true"
                  height="16"
                  viewBox="0 0 16 16"
@@ -35,20 +36,20 @@
                                 id="local-tab"
                                 data-clone-main-tab="local-panel"
                                 type="button"
-                                role="tab">Local</button>
+                                role="tab">{% trans "Local" %}</button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link"
                                 id="workspace-tab"
                                 data-clone-main-tab="workspace-panel"
                                 type="button"
-                                role="tab">Workspaces</button>
+                                role="tab">{% trans "Workspaces" %}</button>
                     </li>
                 </ul>
                 <a href="/docs/cloning/"
                    class="code-dropdown-help"
                    target="_blank"
-                   title="Clone help">
+                   title="{% trans 'Clone help' %}">
                     <svg aria-hidden="true"
                          height="16"
                          viewBox="0 0 16 16"
@@ -78,7 +79,7 @@
                             <path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z">
                             </path>
                         </svg>
-                        <span>Clone</span>
+                        <span>{% trans "Clone" %}</span>
                     </div>
                     <!-- Clone Method Sub-tabs (HTTPS, SSH, SciTeX CLI) -->
                     <div class="clone-method-tabs">
@@ -97,7 +98,7 @@
                             <button class="clone-copy-btn"
                                     type="button"
                                     onclick="copyToClipboard('gitea-https-url')"
-                                    title="Copy URL to clipboard">
+                                    title="{% trans 'Copy URL to clipboard' %}">
                                 <svg aria-hidden="true"
                                      height="16"
                                      viewBox="0 0 16 16"
@@ -115,7 +116,7 @@
                     <!-- SSH Panel -->
                     <div class="clone-method-panel" id="ssh-panel">
                         <p class="clone-ssh-hint mb-2">
-                            <strong>Via cloudflared tunnel:</strong>
+                            <strong>{% trans "Via cloudflared tunnel:" %}</strong>
                         </p>
                         <div class="clone-url-container mb-2">
                             <input type="text"
@@ -126,7 +127,7 @@
                             <button class="clone-copy-btn"
                                     type="button"
                                     onclick="copyToClipboard('gitea-ssh-cloudflared')"
-                                    title="Copy URL to clipboard">
+                                    title="{% trans 'Copy URL to clipboard' %}">
                                 <svg aria-hidden="true"
                                      height="16"
                                      viewBox="0 0 16 16"
@@ -141,8 +142,8 @@
                             </button>
                         </div>
                         <p class="clone-ssh-hint small text-muted mb-2">
-                            Requires <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/"
-    target="_blank">cloudflared</a> + SSH config:
+                            {% trans "Requires" %} <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/"
+    target="_blank">cloudflared</a> + {% trans "SSH config:" %}
                         </p>
                         <pre class="bg-dark text-light p-2 rounded small mb-2" style="font-size: 10px;">Host gitea.scitex
   HostName gitea.scitex.ai
@@ -150,7 +151,7 @@
   ProxyCommand cloudflared access ssh --hostname %h</pre>
                         <hr class="my-2" />
                         <p class="clone-ssh-hint small text-muted mb-1">
-                            <strong>Direct SSH (if available):</strong>
+                            <strong>{% trans "Direct SSH (if available):" %}</strong>
                         </p>
                         <div class="clone-url-container">
                             <input type="text"
@@ -161,7 +162,7 @@
                             <button class="clone-copy-btn"
                                     type="button"
                                     onclick="copyToClipboard('gitea-ssh-url')"
-                                    title="Copy URL to clipboard">
+                                    title="{% trans 'Copy URL to clipboard' %}">
                                 <svg aria-hidden="true"
                                      height="16"
                                      viewBox="0 0 16 16"
@@ -187,7 +188,7 @@
                             <button class="clone-copy-btn"
                                     type="button"
                                     onclick="copyToClipboard('scitex-cli-command')"
-                                    title="Copy command to clipboard">
+                                    title="{% trans 'Copy command to clipboard' %}">
                                 <svg aria-hidden="true"
                                      height="16"
                                      viewBox="0 0 16 16"
@@ -202,7 +203,7 @@
                             </button>
                         </div>
                         <p class="clone-ssh-hint">
-                            <a href="/docs/scitex-cli/" target="_blank">Learn about SciTeX CLI →</a>
+                            <a href="/docs/scitex-cli/" target="_blank">{% trans "Learn about SciTeX CLI →" %}</a>
                         </p>
                     </div>
                     <!-- Divider -->
@@ -220,7 +221,7 @@
                             <path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z">
                             </path>
                         </svg>
-                        <span>Download ZIP</span>
+                        <span>{% trans "Download ZIP" %}</span>
                     </a>
                 </div>
                 <!-- Workspace Tab -->
@@ -228,19 +229,19 @@
                     <div class="workspace-tab-content">
                         <div class="workspace-empty-state">
                             <button class="btn btn-success mb-3" onclick="openWorkspace()">
-                                <i class="fas fa-terminal me-2"></i>Open in Workspace
+                                <i class="fas fa-terminal me-2"></i>{% trans "Open in Workspace" %}
                             </button>
                             <div class="workspace-ssh-info p-3 rounded">
                                 <h6 class="mb-2">
-                                    <i class="fas fa-key me-2"></i>SSH Access via Cloudflare Tunnel
+                                    <i class="fas fa-key me-2"></i>{% trans "SSH Access via Cloudflare Tunnel" %}
                                 </h6>
-                                <p class="small text-muted mb-2">Connect via SSH (secure tunnel, no port forwarding needed):</p>
+                                <p class="small text-muted mb-2">{% trans "Connect via SSH (secure tunnel, no port forwarding needed):" %}</p>
                                 <div class="mb-2">
-                                    <small class="text-muted">1. Install <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/"
+                                    <small class="text-muted">{% trans "1. Install" %} <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/"
     target="_blank">cloudflared</a></small>
                                 </div>
                                 <div class="mb-2">
-                                    <small class="text-muted">2. Add to ~/.ssh/config:</small>
+                                    <small class="text-muted">{% trans "2. Add to ~/.ssh/config:" %}</small>
                                     <pre class="bg-dark text-light p-2 rounded small mb-0">Host scitex
   HostName ssh.scitex.ai
   User {{ project.owner.username }}
@@ -255,16 +256,16 @@
                                     <button class="btn btn-outline-secondary"
                                             type="button"
                                             onclick="copyToClipboard('workspace-ssh-url')"
-                                            title="Copy SSH command">
+                                            title="{% trans 'Copy SSH command' %}">
                                         <i class="fas fa-copy"></i>
                                     </button>
                                 </div>
                                 <small class="text-muted">
                                     <i class="fas fa-info-circle me-1"></i>
-                                    SSH key required.
+                                    {% trans "SSH key required." %}
                                     <a href="/accounts/settings/ssh-keys/"
                                        target="_blank"
-                                       class="text-decoration-none">Manage SSH keys →</a>
+                                       class="text-decoration-none">{% trans "Manage SSH keys →" %}</a>
                                 </small>
                             </div>
                         </div>

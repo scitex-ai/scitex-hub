@@ -3,18 +3,17 @@
 <!-- Access & Visibility Section -->
 <div class="settings-section" id="access">
     <div class="settings-section-header">
-        <h2 class="settings-title">Repository visibility</h2>
-        <p class="settings-description">Control who can see this repository</p>
+        <h2 class="settings-title">{% trans "Repository visibility" %}</h2>
+        <p class="settings-description">{% trans "Control who can see this repository" %}</p>
     </div>
     <div class="radio-group">
         <label class="radio-option {% if project.visibility == 'public' %}selected{% endif %}">
             <input type="radio" name="visibility" value="public" {% if project.visibility == "public" %}checked{% endif %}
                 />
                 <div class="radio-label">
-                    <div class="radio-title">🌐 Public</div>
+                    <div class="radio-title">🌐 {% trans "Public" %}</div>
                     <div class="radio-desc">
-                        Anyone on the internet can see this repository. You choose who can
-                        commit.
+                        {% trans "Anyone on the internet can see this repository. You choose who can commit." %}
                     </div>
                 </div>
             </label>
@@ -29,9 +28,9 @@
                                         height: 16px;
                                         vertical-align: text-bottom;
                                         margin-right: 4px" />
-                            Private
+                            {% trans "Private" %}
                         </div>
-                        <div class="radio-desc">You choose who can see and commit to this repository.</div>
+                        <div class="radio-desc">{% trans "You choose who can see and commit to this repository." %}</div>
                     </div>
                 </label>
             </div>
@@ -51,7 +50,7 @@
                                padding: 8px 16px;
                                border-radius: 6px">
                     <i class="fas fa-check"></i>
-                    Update visibility
+                    {% trans "Update visibility" %}
                 </button>
             </div>
         </div>

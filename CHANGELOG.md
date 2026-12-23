@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Japanese everywhere: the texts that stayed English on Japanese pages (project
+  settings, file pages, invitations, workspace, tools, API pages, chat pane and
+  the messages after saving a setting) are translated, and a test stops a new text without
+  Japanese. Legal and price texts wait for approval.
 - Passkeys (fingerprint, face or screen lock): add, name and remove them in the
   settings, sign in without a user name and password, and use them as the
   second step after a password.

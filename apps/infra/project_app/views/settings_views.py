@@ -109,7 +109,7 @@ def project_settings(request, username, slug):
 
     # Only project owner can access settings
     if project.owner != request.user:
-        messages.error(request, "You don't have permission to access settings.")
+        messages.error(request, _("You don't have permission to access settings."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -148,7 +148,7 @@ def project_settings(request, username, slug):
                 renamed = _rename(request, project, new_name)
                 if renamed is not None:
                     return renamed
-            messages.success(request, "General settings updated successfully")
+            messages.success(request, _("General settings updated successfully"))
 
         elif action == "update_visibility":
             # Update visibility
@@ -205,7 +205,7 @@ def project_settings(request, username, slug):
                     elif collaborator == project.owner:
                         messages.warning(
                             request,
-                            "Repository owner is already a collaborator",
+                            _("Repository owner is already a collaborator"),
                         )
                     elif ProjectInvitation.objects.filter(
                         project=project, invited_user=collaborator, status="pending"
@@ -290,7 +290,7 @@ def project_settings(request, username, slug):
                 except User.DoesNotExist:
                     messages.error(request, f'User "{collaborator_username}" not found')
             else:
-                messages.error(request, "Please enter a username")
+                messages.error(request, _("Please enter a username"))
 
         elif action == "delete_repository":
             # Delete repository
