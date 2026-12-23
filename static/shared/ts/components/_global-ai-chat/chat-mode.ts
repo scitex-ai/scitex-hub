@@ -371,7 +371,9 @@ export class AIPanelChatMode {
     };
     if (this.imageInput?.hasAttachments()) {
       this.setBusy(true);
+      this.inputEl.readOnly = true; // what is typed now would be cleared
       const images = await this.imageInput.fitInto(turnBytes(turn));
+      this.inputEl.readOnly = false;
       this.setBusy(false);
       if (!images) {
         // The pane says why; the draft stays. A confirmation is not kept.

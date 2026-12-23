@@ -68,7 +68,9 @@ export function initCapabilitiesTab(
     if (target.closest("[data-capabilities-tab]")) {
       show(!isOpen());
     } else if (
-      target.closest(".stx-shell-ai-session-item, .stx-shell-ai-new-chat")
+      target.closest(".stx-shell-ai-session-item, .stx-shell-ai-new-chat") ||
+      // The list's own "New chat" tab, before there is a conversation.
+      target.matches(".stx-shell-ai-sessions-list")
     ) {
       show(false);
     }

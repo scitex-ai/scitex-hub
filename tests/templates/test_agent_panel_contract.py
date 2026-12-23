@@ -223,6 +223,39 @@ def test_embedded_pane_ends_at_the_panel_edge_below_the_tab_row():
     assert ("top: 32px" in rule, "height: calc(100% - 32px)" in rule) == (True, True)
 
 
+def test_the_open_conversation_is_the_only_tab_beside_an_app():
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    others = _rule(css, "body.stx-embed #pane-chat .stx-shell-ai-session-item:not(.active)")
+    # Assert
+    assert ("display: none" in others, "sessions-list {\n  display: none" in css) == (
+        True,
+        False,
+    )
+
+
+def test_the_pages_list_gives_way_before_the_conversations_name():
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    page_list = re.search(r"capabilities-tab \{\s*flex-shrink: (\d+)", css)[1]
+    conversation = re.search(r"sessions-list \{\s*flex: \d+ (\d+)", css)[1]
+    # Assert
+    assert int(page_list) > 100 * int(conversation)
+
+
+def test_the_text_has_the_whole_width_above_the_buttons_beside_an_app():
+    # Arrange
+    css = _css(EMBED_CSS)
+    # Act
+    box = _rule(css, "body.stx-embed #pane-chat .stx-shell-ai-input-wrap")
+    start = css.index(box)
+    text = _rule(css[start:], "body.stx-embed #pane-chat .stx-shell-ai-input")
+    # Assert
+    assert "flex: 0 0 100%" in text
+
+
 # EOF
 
 

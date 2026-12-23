@@ -38,7 +38,23 @@ body.stx-embed #pane-chat .stx-shell-ai-input {
   line-height: 1.4 !important;
 }
 
-/* One slim row: "+" and the conversation history; copy/print/delete/share hidden. */
+/* The text takes the whole width, two lines to start; the buttons stand in one
+   row below it. */
+body.stx-embed #pane-chat .stx-shell-ai-input-wrap {
+  gap: 3px 6px;
+  padding: 7px 9px 5px !important;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-input {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.8em !important;
+  padding: 0 3px;
+}
+
+/* One slim row: "+", the page's list, the conversation and the assistant's
+   switch; copy/print/share hidden. */
 body.stx-embed #pane-chat .stx-shell-ai-sessions-bar {
   height: 32px;
   padding: 0 6px !important;
@@ -84,10 +100,58 @@ body.stx-embed #pane-chat .stx-shell-ai-session-close {
   margin-left: 0;
 }
 
-/* One conversation per page: the panel shows no conversation tabs, only
-   "+" to start the page's conversation afresh. */
+/* One conversation per page: the panel shows that one as a tab, or "New chat"
+   before there is one. When the row is narrow "What can I do here?" gives way
+   first, then the conversation's name is cut. */
+body.stx-embed #pane-chat .stx-shell-ai-capabilities-tab {
+  flex-shrink: 1000;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-capabilities-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 body.stx-embed #pane-chat .stx-shell-ai-sessions-list {
-  display: none !important;
+  flex: 0 1 auto;
+  min-width: 5rem;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-chat-only {
+  margin-left: auto;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-session-item:not(.active) {
+  display: none;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-session-item {
+  flex: 0 1 auto;
+  min-width: 0;
+  /* The delete button gives the tab its height. */
+  padding: 0 2px 0 8px !important;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-session-del {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+}
+
+body.stx-embed
+  #pane-chat
+  .stx-shell-ai-sessions-list:not(:has(.active))::before {
+  content: attr(data-new-chat);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 2px 8px;
+  border: 1px solid var(--border-default, #30363d);
+  border-radius: 6px;
+  color: var(--text-primary, #e6edf3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The welcome overlay starts below the tab row instead of under it, and ends
@@ -98,23 +162,8 @@ body.stx-embed #pane-chat .ws-chat-pane {
   height: calc(100% - 32px);
 }
 
-/* One conversation and nothing said yet: no tab row. It returns with the
-   first message or a second conversation. */
-body.stx-embed
-  #pane-chat:has(.ws-chat-pane:not(.has-messages))
-  .stx-shell-ai-sessions-bar:not(
-    :has(.stx-shell-ai-session-item + .stx-shell-ai-session-item)
-  ) {
-  display: none !important;
-}
-
-body.stx-embed
-  #pane-chat:has(.ws-chat-pane:not(.has-messages)):not(
-    :has(.stx-shell-ai-session-item + .stx-shell-ai-session-item)
-  )
-  .ws-chat-pane {
-  top: 0;
-  height: 100%;
+body.stx-embed .chat-welcome-input-box .stx-shell-ai-image-previews {
+  margin-bottom: 8px;
 }
 
 /* The action list sits at the top, the composer at the bottom and always in
