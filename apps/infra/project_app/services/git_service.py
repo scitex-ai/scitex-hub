@@ -100,7 +100,7 @@ def git_commit_and_push(
     Returns:
         Tuple of (success: bool, output: str)
     """
-    from .keys_in_changes import KeysInChange, check_commit
+    from .keys_in_changes import KeysInChange, check_commit, checked_options
 
     try:
         project_dir = Path(project_dir)
@@ -143,7 +143,7 @@ def git_commit_and_push(
         if not status.stdout.strip():
             return True, "No changes to commit"
 
-        check_commit(project_dir)
+        checked = check_commit(project_dir)
 
         # Commit
         result = subprocess.run(
@@ -165,7 +165,8 @@ def git_commit_and_push(
         # /proc/<pid>/cmdline ever holds the token.
         if push:
             result = subprocess.run(
-                ["git", "push", "origin", branch],
+                ["git", "push", *checked_options(project_dir, checked)]
+                + ["origin", branch],
                 cwd=project_dir,
                 capture_output=True,
                 text=True,

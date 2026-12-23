@@ -87,7 +87,7 @@ def pr_detail(request, username, slug, pr_number):
     diff_data = None
     changed_files = []
     if active_tab == "files":
-        diff_data, changed_files = get_pr_diff(project, pr)
+        diff_data, changed_files = get_pr_diff(project, pr, request.user)
 
     # Get checks status (if checks are configured)
     checks = []

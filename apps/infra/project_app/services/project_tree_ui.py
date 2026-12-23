@@ -21,6 +21,7 @@ shell shows for a request:
 - ``project_tree_can_write`` -> write actions (new file, upload, rename,
                                 delete) are offered. The server already refuses
                                 writes; this only stops offering them.
+- ``file_findings``          -> what the virus scan found, for members only.
 - ``project_tree_is_empty``  -> the "No files yet" empty state.
 - ``tree_focus_path`` / ``tree_open_file`` -> /tree/ and /blob/ deep links.
 
@@ -181,6 +182,9 @@ def build_project_tree_context(
     repository_view_url: str = "",
 ) -> dict:
     """Template context that switches the worktree pane to the Project UI."""
+    from .file_findings import findings_of
+    from .filesystem.permissions import is_project_member
+
     user = request.user
     can_write = bool(current_project is not None and current_project.can_edit(user))
     if current_project is not None and not repository_view_url:
@@ -201,6 +205,11 @@ def build_project_tree_context(
         "project_tree_can_write": can_write,
         "project_tree_is_empty": (
             project_is_empty(current_project) if current_project is not None else False
+        ),
+        "file_findings": (
+            findings_of(current_project)
+            if current_project is not None and is_project_member(user, current_project)
+            else []
         ),
         "tree_focus_path": focus_path.strip("/"),
         "tree_open_file": open_file.strip("/"),

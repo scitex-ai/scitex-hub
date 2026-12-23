@@ -1,7 +1,5 @@
 """A change that brings a key into a project: stopped, or told to its owner.
 
-Operator, 2026-12-23 (uid 3685): as GitHub and Hugging Face do.
-
 * Public project: the change is stopped, with the file, the line, the kind of
   key and what to do. Its owner can say that the text is not a real key
   (``key_findings``).
@@ -31,11 +29,16 @@ import subprocess
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from django.conf import settings
 from django.http import JsonResponse
 from django.utils import translation
 from django.utils.translation import gettext as _
 from scitex_security.secrets_in_text import MAX_FILE_BYTES
 
+from apps.infra.gitea_app.webhook_auth import (
+    gitea_webhook_secret,
+    sign_gitea_body,
+)
 from config.data_roots import orgs_data_root, users_data_root
 
 from . import key_mail
@@ -325,15 +328,28 @@ def found_in_diff(
     yield from of_this_file()
 
 
-def check_commit(directory) -> None:
+def _git_words(directory, *args) -> list[str]:
+    """What a git command answers, in words; none when it fails."""
+    done = subprocess.run(
+        ["git", *args], cwd=directory, capture_output=True, timeout=_GIT_SECONDS
+    )
+    return [] if done.returncode else done.stdout.decode("utf-8", "replace").split()
+
+
+def check_commit(directory) -> str:
     """Before the Hub commits what is staged in *directory*.
 
     Raises :class:`KeysInChange` for a public project. A directory that is no
     project's (and a project without a repository) is not looked at.
+
+    Returns what was checked (Git's name for the staged tree), for
+    :func:`checked_options`; "" when that is not wanted or not known.
     """
     at = project_at(Path(directory) / "file")
     if at is None:
-        return
+        return ""
+    # Before the diff: what is staged meanwhile then has another name.
+    tree = _git_words(directory, "write-tree") if _pushes_are_checked() else []
     folder = at[1].removesuffix("file")
     done = subprocess.run(
         ["git", *_GIT_PLAIN, "diff", "--cached", "-p", *_DIFF_PLAIN],
@@ -344,9 +360,34 @@ def check_commit(directory) -> None:
     if done.returncode:
         # The commit that follows fails on the same repository, and says why.
         logger.warning("project %s: staged changes not readable", at[0].pk)
-        return
+        return ""
     found = [f for f, _commit in found_in_diff(done.stdout.split(b"\n"), folder)]
     _judge(at[0], found, committing=True)
+    return "".join(tree)
+
+
+def _pushes_are_checked() -> bool:
+    return settings.SCITEX_HUB_PUSH_CHECK_ENABLED
+
+
+def checked_options(directory, tree: str, remote: str = "origin") -> list[str]:
+    """Options for the ``git push`` that follows :func:`check_commit` and a commit.
+
+    They name the commit the Hub has just checked, signed, so that the hook on
+    the Git server does not check it again. Only when the commit holds exactly
+    *tree* (a hook of the repository may have changed it), and only for our own
+    Git server: others may refuse a push with options.
+    """
+    if not tree:
+        return []
+    head = _git_words(directory, "rev-parse", "HEAD", "HEAD^{tree}")
+    url = "".join(_git_words(directory, "remote", "get-url", "--push", remote))
+    if head[1:] != [tree] or not url.startswith(settings.GITEA_URL.rstrip("/") + "/"):
+        return []
+    signature = sign_gitea_body(
+        f"scitex-checked {head[0]}".encode(), gitea_webhook_secret()
+    )
+    return ["-o", f"scitex-checked={head[0]}:{signature}"]
 
 
 def pushed_project(owner: str, repository: str):
@@ -446,6 +487,7 @@ __all__ = [
     "check_move",
     "check_push",
     "check_save",
+    "checked_options",
     "found_in_diff",
     "look_at",
     "project_at",

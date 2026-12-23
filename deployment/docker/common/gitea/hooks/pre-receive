@@ -2,7 +2,7 @@
 # Before Gitea accepts a push: does it bring a key into a public project?
 #
 # Git runs this for every repository when core.hooksPath names this folder
-# (how to turn it on: ../../docs/GITEA_SETUP.md). Gitea's own hook runs first
+# (../start.sh sets it; ../../docs/GITEA_SETUP.md). Gitea's own hook runs first
 # and decides as before. Then the text of the new commits goes to the Hub,
 # which answers "ok", or "stopped" with the words for the user. Question and
 # answer are signed with the secret Gitea signs its webhooks with.
@@ -36,6 +36,47 @@ done <<<"$updates"
 hub_url="" gitea_url="http://127.0.0.1:3000" secret=""
 # shellcheck disable=SC1090
 [ -r "$conf" ] && . "$conf"
+
+sha() { sha256sum | cut -d' ' -f1; }
+bytes() { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')"; }
+
+# HMAC-SHA256 of standard input under $secret, in hex. The secret is never an
+# argument of a program, where others could read it.
+hmac() {
+    local key="" i c inner="" outer="" in_hash
+    if [ ${#secret} -gt 64 ]; then
+        key="$(printf '%s' "$secret" | sha)"
+    else
+        for ((i = 0; i < ${#secret}; i++)); do
+            printf -v c '%02x' "'${secret:i:1}"
+            key+="$c"
+        done
+    fi
+    while [ ${#key} -lt 128 ]; do key+=00; done
+    for ((i = 0; i < 128; i += 2)); do
+        printf -v c '%02x' $((0x${key:i:2} ^ 0x36))
+        inner+="$c"
+        printf -v c '%02x' $((0x${key:i:2} ^ 0x5c))
+        outer+="$c"
+    done
+    in_hash="$({
+        bytes "$inner"
+        cat
+    } | sha)"
+    { bytes "$outer$in_hash"; } | sha
+}
+
+# The Hub checks a change itself before it commits it, and names that commit in a
+# signed push option. When the push brings nothing else, it is not checked twice.
+if [ -n "$secret" ]; then
+    for ((i = 0; i < ${GIT_PUSH_OPTION_COUNT:-0}; i++)); do
+        option="GIT_PUSH_OPTION_$i"
+        [[ "${!option}" =~ ^scitex-checked=([0-9a-f]+):([0-9a-f]{64})$ ]] || continue
+        commit="${BASH_REMATCH[1]}" signed="${BASH_REMATCH[2]}"
+        [ "$signed" = "$(printf 'scitex-checked %s' "$commit" | hmac)" ] || continue
+        [ "$(git rev-list "${news[@]}" --not --branches --tags)" = "$commit" ] && exit 0
+    done
+fi
 
 # Gitea names the repository; its folder does when a push is Gitea's own.
 here="$(pwd -P)"
@@ -91,35 +132,6 @@ fi
     printf '%s\n' "scitex-push-check 1" "$owner" "$name" "$shown" ""
     cat "$work/changes"
 } >"$work/question"
-
-sha() { sha256sum | cut -d' ' -f1; }
-bytes() { printf '%b' "$(printf '%s' "$1" | sed 's/../\\x&/g')"; }
-
-# HMAC-SHA256 of standard input under $secret, in hex. The secret is never an
-# argument of a program, where others could read it.
-hmac() {
-    local key="" i c inner="" outer="" in_hash
-    if [ ${#secret} -gt 64 ]; then
-        key="$(printf '%s' "$secret" | sha)"
-    else
-        for ((i = 0; i < ${#secret}; i++)); do
-            printf -v c '%02x' "'${secret:i:1}"
-            key+="$c"
-        done
-    fi
-    while [ ${#key} -lt 128 ]; do key+=00; done
-    for ((i = 0; i < 128; i += 2)); do
-        printf -v c '%02x' $((0x${key:i:2} ^ 0x36))
-        inner+="$c"
-        printf -v c '%02x' $((0x${key:i:2} ^ 0x5c))
-        outer+="$c"
-    done
-    in_hash="$({
-        bytes "$inner"
-        cat
-    } | sha)"
-    { bytes "$outer$in_hash"; } | sha
-}
 
 no_answer() {
     not_checked \
