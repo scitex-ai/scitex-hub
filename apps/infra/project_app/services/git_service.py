@@ -100,6 +100,8 @@ def git_commit_and_push(
     Returns:
         Tuple of (success: bool, output: str)
     """
+    from .keys_in_changes import KeysInChange, check_commit
+
     try:
         project_dir = Path(project_dir)
 
@@ -141,6 +143,8 @@ def git_commit_and_push(
         if not status.stdout.strip():
             return True, "No changes to commit"
 
+        check_commit(project_dir)
+
         # Commit
         result = subprocess.run(
             ["git", "commit", "-m", message],
@@ -180,6 +184,8 @@ def git_commit_and_push(
 
         return True, f"✓ Committed locally\n{commit_output}"
 
+    except KeysInChange as stopped:
+        return False, stopped.words()
     except subprocess.TimeoutExpired as exc:
         return False, f"git timed out after {exc.timeout:g} s: {' '.join(exc.cmd)}"
     except Exception as e:

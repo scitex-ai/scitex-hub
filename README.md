@@ -26,7 +26,7 @@
 </p>
 <!-- scitex-badges:end -->
 
-> **Alpha.** Core features work and are under active development. Data formats
+> **Beta.** Core features work and are under active development. Data formats
 > and APIs may change between releases; keep separate backups of important work.
 
 ---
@@ -98,7 +98,7 @@ flowchart TB
 <p align="center"><sub><b>Figure 4.</b> The hub serves workspace apps under <code>/apps/</code> and backs them with accounts, projects, storage, jobs and Git hosting.</sub></p>
 
 - **Workspace apps** (`apps/workspace/`): project browser, files, console, store, docs and the mounts for Scholar, Writer, FigRecipe and Live Paper.
-- **Plugin apps**: packages that declare a `scitex.apps` entry point are mounted generically under `/apps/<name>/`.
+- **Plugin apps**: packages that declare a `scitex.apps` entry point are mounted generically under `/apps/<name>/` once the Hub offers them by name (`config/settings/_offered_apps.py` or `SCITEX_HUB_OFFERED_APPS`).
 - **Infra apps** (`apps/infra/`): accounts, auth, organizations, projects, the platform API (DataStore, FileVault, JobQueue) and the hosted MCP endpoint.
 - **Interface docs**: the [interface documentation dispatcher](docs/architecture/interface-documentation.md) composes installed package docs and SDK Web API declarations.
 

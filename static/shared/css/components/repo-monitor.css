@@ -12,6 +12,19 @@
    Container — bottom area of .ws-worktree-split
    ============================================================ */
 
+/* Tree above, monitor below. Without this the container is a plain block on app
+   pages: the monitor gets its full height and the divider moves nothing. */
+.ws-worktree-split {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* A height stored in another window size leaves room for the tree. */
+.ws-worktree-split > .ws-repo-monitor-area {
+  max-height: calc(100% - 96px);
+}
+
 /* The tree takes what the monitor leaves: no empty strip under a small one. */
 .ws-worktree-split > .ws-worktree-tree-area {
   flex: 1 1 0;

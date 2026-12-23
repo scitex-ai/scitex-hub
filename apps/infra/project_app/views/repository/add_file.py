@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from ...models import Project
+from ...services import keys_in_changes
 from .api.file_ops_utils import get_project_path, validate_path
 from .api.permissions import check_project_write_access
 from apps.infra.spend_app.decorators import storage_write
@@ -66,6 +67,11 @@ def project_new_file(request, username, slug):
         context["error"] = "Enter a valid file name inside this project."
     elif full_path.exists():
         context["error"] = f"'{rel_path}' already exists."
+    else:
+        try:
+            keys_in_changes.check_save(full_path, content)
+        except keys_in_changes.KeysInChange as stopped:
+            context["error"] = stopped.words()
     if context["error"]:
         return render(
             request, "project_app/repository/new_file.html", context, status=400
@@ -105,6 +111,11 @@ def project_upload_files(request, username, slug):
         full_path = validate_path(project_path, rel_path)
         if full_path is None or full_path == project_path.resolve():
             context["error"] = f"'{uploaded.name}' is not a valid file name."
+            break
+        try:
+            keys_in_changes.check_save(full_path, uploaded)
+        except keys_in_changes.KeysInChange as stopped:
+            context["error"] = stopped.words()
             break
         targets.append((uploaded, full_path))
     if not uploads:

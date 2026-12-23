@@ -30,3 +30,16 @@ def test_a_page_of_the_hub_keeps_its_dock(signed_in):
     response = signed_in.get(url, follow=True)
     # Assert
     assert b"data-site-dock" in response.content
+
+
+@pytest.mark.guards(defect="on a phone the chat covered half of the approval page")
+def test_the_page_that_approves_secrets_has_no_dock_and_no_chat(signed_in):
+    # Arrange
+    url = "/security/keeper/review/"
+    # Act
+    page = signed_in.get(url).content
+    # Assert
+    assert [mark in page for mark in (b"data-site-dock", b"stx-shell-ai-panel\"")] == [
+        False,
+        False,
+    ]

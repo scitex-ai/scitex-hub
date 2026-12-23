@@ -326,6 +326,7 @@ def create_file(call) -> dict:
         target.mkdir(parents=True)
     else:
         _transfer.storage_gate(user_of(call), [len(content)])
+        _transfer.keys_gate(target, content)
         target.parent.mkdir(parents=True, exist_ok=True)
         with open(target, "xb") as out:
             out.write(content)
@@ -351,6 +352,7 @@ def update_file(call) -> dict:
         raise ApiProblem(422, "hub.not_a_file", "a directory has no content")
     content = call.params["content"].encode("utf-8")
     _transfer.storage_gate(user_of(call), [len(content)])
+    _transfer.keys_gate(target, content)
     write_atomically(target, content)
     return serialize(call, target)
 

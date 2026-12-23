@@ -71,7 +71,8 @@ _BUILTIN_MANIFEST_PATHS: list[str] = [
 # Upstream plugin-app tiles (agents, cards, storage, ...) need NO hub-side
 # manifest and NO conditional probe here: the generic plugin mount lists
 # each tile from the plugin's OWN manifest (register_plugin_modules, via
-# the scitex.apps entry point), and only installed plugins are listed — so
+# the scitex.apps entry point), and only installed plugins this Hub offers
+# (config/settings/_offered_apps.py) are listed — so
 # the launcher never shows a dead tile, with zero hub-side package names.
 
 

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # File: config/keeper_review.py
-"""The keeper review page, with a plain "not connected" state.
+"""The keeper review page, with plain "not connected" and "other account" states.
 
 scitex-security's review view (scitex_security._django.review) answers a bare
 503 text when it has no way to reach the keeper. On scitex.ai that is the
@@ -12,9 +12,12 @@ configured. Everything else -- access control, the queue, approve and refuse
 
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 from scitex_security._django.review import review_view
 
 
@@ -29,10 +32,19 @@ def keeper_connected() -> bool:
 def review(request: HttpRequest, **kwargs) -> HttpResponse:
     """Hand the request to the package, unless the keeper is not configured.
 
-    Only an active superuser learns that state; anyone else gets the
-    package's own 403, so the page reveals nothing to other accounts.
+    Only an active superuser learns that state. Anyone else is told, with a
+    403, which account they are signed in with and how to change it: the
+    administrator has an everyday account too, and the browser fills that in.
     """
     operator = request.user.is_active and request.user.is_superuser
+    if not operator:
+        back = urlencode({"next": request.path})
+        return render(
+            request,
+            "keeper/other_account.html",
+            {"sign_in_url": f"{reverse('auth_app:signin')}?{back}"},
+            status=403,
+        )
     if operator and not keeper_connected():
         return render(request, "keeper/not_connected.html", status=503)
     return review_view(request, **kwargs)

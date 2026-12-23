@@ -1,11 +1,13 @@
 """Installed-app documentation projection consumes inert SDK/Dev metadata."""
 
+import os
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
 
 from apps.workspace.docs_app._app_docs import register_installed_app_docs
+from config.settings._offered_apps import OFFERED_APPS_VARIABLE
 
 
 def installed_distribution(root, name):
@@ -23,8 +25,19 @@ def module(name, owner, *, docs_slug=""):
     )
 
 
+@pytest.fixture
+def owned_is_offered():
+    """This deployment offers the app ``owned``; the variable is put back after."""
+    before = os.environ.get(OFFERED_APPS_VARIABLE)
+    os.environ[OFFERED_APPS_VARIABLE] = "owned"
+    yield
+    del os.environ[OFFERED_APPS_VARIABLE]
+    if before is not None:
+        os.environ[OFFERED_APPS_VARIABLE] = before
+
+
 def test_sdk_plugin_is_discovered_without_importing_its_entry_point(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, owned_is_offered
 ):
     # Arrange
     dist = installed_distribution(tmp_path, "owned-plugin")

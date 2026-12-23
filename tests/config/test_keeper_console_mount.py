@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import tempfile
 import threading
@@ -225,5 +226,33 @@ def test_menu_link_is_for_superusers_only(client, django_user_model, superuser, 
 
 if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
+
+
+@needs_keeper_app
+@pytest.mark.django_db
+def test_another_account_is_told_which_one_it_is(client, django_user_model):
+    # Arrange
+    client.force_login(_user(django_user_model, "everyday"))
+    # Act
+    response = client.get(REVIEW_PATH, headers={"Accept-Language": "en"})
+    # Assert
+    assert "You are signed in as everyday." in response.content.decode()
+
+
+@needs_keeper_app
+@pytest.mark.django_db
+def test_changing_the_account_leads_back_to_the_review_page(client, django_user_model):
+    # Arrange
+    client.force_login(_user(django_user_model, "everyday"))
+    page = client.get(REVIEW_PATH).content.decode()
+    after = re.search(r'name="next" value="([^"]+signin[^"]*)"', page)[1]
+    # Act
+    response = client.post(reverse("account_logout"), {"next": after})
+    # Assert
+    assert (response["Location"], "_auth_user_id" in client.session) == (
+        f"{reverse('auth_app:signin')}?next=%2Fsecurity%2Fkeeper%2Freview%2F",
+        False,
+    )
+
 
 # EOF

@@ -15,7 +15,7 @@ _REGISTRATION_LOCK = RLock()
 
 
 def register_installed_app_docs(pages, by_slug, *, modules=None, plugins=None):
-    """Keep every installed application owner reachable, even without docs.
+    """Keep every offered application owner reachable, even without docs.
 
     Host-authored pages retain their existing slugs. Built-in host panes use
     their existing guides; this projection adds installed leaf applications.
@@ -28,7 +28,9 @@ def register_installed_app_docs(pages, by_slug, *, modules=None, plugins=None):
     if plugins is None:
         from scitex_sdk.app.plugins import discover_plugin_apps
 
-        plugins = discover_plugin_apps()
+        from config.settings._offered_apps import offered_plugin_apps
+
+        plugins = offered_plugin_apps(discover_plugin_apps())
     modules, plugins = list(modules), list(plugins)
     module_labels = {mod.name: mod.label for mod in modules}
     candidates = []

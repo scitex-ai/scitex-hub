@@ -13,6 +13,9 @@ import pytest
 
 EXPECTED = [
     "apps.infra.project_app.tasks.expire_guest_access",
+    "apps.infra.project_app.tasks.look_for_keys",
+    "apps.infra.project_app.tasks.tell_owner_of_keys",
+    "apps.infra.project_app.tasks.tell_owners_of_keys",
     "apps.infra.project_app.tasks.auto_unmount_inactive_remote_projects",
     "apps.infra.project_app.tasks.cleanup_stale_mounts",
 ]

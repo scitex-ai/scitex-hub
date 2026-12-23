@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Plugin apps: any installed package with a ``scitex.apps`` entry point.
+"""Plugin apps: installed packages with a ``scitex.apps`` entry point this Hub offers.
 
-``pip install <pkg>`` is the whole install. Settings add the AppConfig
-(config/settings/_optional_apps.py), this module mounts its urls and lists its
-launcher tile from its manifest. Contract: scitex_sdk.app.plugins.
+Install the package and offer the app by name (config/settings/_offered_apps.py).
+Settings then add the AppConfig (config/settings/_optional_apps.py), this module
+mounts its urls and lists its launcher tile from its manifest. An app that is not
+offered is not in INSTALLED_APPS, so it reaches nothing here. Contract:
+scitex_sdk.app.plugins.
 """
 
 from __future__ import annotations

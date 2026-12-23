@@ -28,6 +28,7 @@ from apps.infra.project_app.services.editable_text import (
     read_editable,
     save_edited,
 )
+from apps.infra.project_app.services.keys_in_changes import KeysInChange
 
 logger = logging.getLogger(__name__)
 
@@ -231,6 +232,7 @@ def handle_edit_mode(
         messages.error(request, "Only project owner can edit files.")
         return redirect("project_app:detail", username=username, slug=slug)
 
+    typed = None
     if request.method == "POST":
         new_content = request.POST.get("content", "")
         try:
@@ -242,11 +244,14 @@ def handle_edit_mode(
                 slug=slug,
                 file_path=file_path,
             )
+        except KeysInChange as stopped:
+            messages.error(request, stopped.words())
+            typed = new_content  # stays in the form, to be corrected there
         except Exception as e:
             messages.error(request, f"Error saving file: {e}")
 
     try:
-        file_content = read_editable(full_file_path)
+        file_content = read_editable(full_file_path) if typed is None else typed
     except NotEditable as e:
         messages.error(request, str(e))
         return redirect(

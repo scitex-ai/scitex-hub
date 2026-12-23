@@ -795,7 +795,7 @@ RUN uv pip install --system --no-cache \
     "scitex-hpc[all]==0.10.2" \
     # 0.10.1 (2026-12-22): keeper approval page (scitex_security._django) and
     # its relay setting; matches the pyproject floor.
-    "scitex-security==0.10.1" \
+    "scitex-security==0.11.0" \
     "scitex-linter==0.3.1" \
     # 0.21.0 (2026-09-14): project picker tag + gettext catalog tag; matches the
     # pyproject floor, so C0 and C1 agree again.

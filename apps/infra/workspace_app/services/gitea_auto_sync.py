@@ -19,6 +19,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes
 
 logger = logging.getLogger(__name__)
 
@@ -251,6 +252,11 @@ class GiteaAutoSync:
         success, output = self._run_git_command(["git", "add", "-A"])
         if not success:
             return False, f"Failed to stage changes: {output}"
+
+        try:
+            keys_in_changes.check_commit(self.workspace_path)
+        except keys_in_changes.KeysInChange as stopped:
+            return False, stopped.words()
 
         # Commit with auto-generated message
         timestamp = timezone.now().strftime("%Y-%m-%d %H:%M:%S")

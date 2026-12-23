@@ -219,6 +219,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 3600.0,  # stx-allow: STX-NL001
         "options": {"expire_seconds": 3300},  # stx-allow: STX-NL001
     },
+    # Mails about keys found in a project that could not be sent at once
+    # (apps/infra/project_app/services/key_mail.py).
+    "tell-owners-of-keys": {
+        "task": "apps.infra.project_app.tasks.tell_owners_of_keys",
+        "schedule": 3600.0,  # stx-allow: STX-NL001
+        "options": {"expire_seconds": 3300},  # stx-allow: STX-NL001
+    },
     # Mail delivery probe (scitex-hub#1234 follow-up): connect + STARTTLS +
     # login, sends nothing, records a MailDeliveryAttempt row and logs CRITICAL
     # when refused. A refused SMTP login silently blocked every sign-up

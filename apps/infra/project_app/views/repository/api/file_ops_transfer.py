@@ -9,11 +9,13 @@ import logging
 import mimetypes
 import os
 import shutil
+import uuid
 
 import requests
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from ....services import keys_in_changes
 from .file_ops_utils import (
     ERR_EXISTS,
     ERR_INVALID_PATH,
@@ -123,6 +125,7 @@ def api_file_upload(request, username, slug):
         if not dest_full:
             return ERR_INVALID_PATH
 
+        keys_in_changes.check_save(dest_full, uploaded_file)
         dest_full.parent.mkdir(parents=True, exist_ok=True)
         with open(dest_full, "wb") as f:
             for chunk in uploaded_file.chunks():
@@ -138,6 +141,8 @@ def api_file_upload(request, username, slug):
             }
         )
 
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"Error uploading file: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)
@@ -194,22 +199,27 @@ def api_file_upload_url(request, username, slug):
 
         dest_full.parent.mkdir(parents=True, exist_ok=True)
         total = 0
-        with open(dest_full, "wb") as f:
-            for chunk in resp.iter_content(chunk_size=8192):
-                total += len(chunk)
-                if total > _MAX_DOWNLOAD_BYTES:
-                    resp.close()
-                    f.close()
-                    dest_full.unlink(missing_ok=True)
-                    return JsonResponse(
-                        {
-                            "success": False,
-                            "error": "Download exceeds maximum size "
-                            f"({_MAX_DOWNLOAD_BYTES // (1024 * 1024)} MiB)",
-                        },
-                        status=400,
-                    )
-                f.write(chunk)
+        # Beside its place first: it is checked before it is in the project.
+        temp = dest_full.parent / f".download-{uuid.uuid4().hex}"
+        try:
+            with open(temp, "xb") as f:
+                for chunk in resp.iter_content(chunk_size=8192):
+                    total += len(chunk)
+                    if total > _MAX_DOWNLOAD_BYTES:
+                        resp.close()
+                        return JsonResponse(
+                            {
+                                "success": False,
+                                "error": "Download exceeds maximum size "
+                                f"({_MAX_DOWNLOAD_BYTES // (1024 * 1024)} MiB)",
+                            },
+                            status=400,
+                        )
+                    f.write(chunk)
+            keys_in_changes.check_save(dest_full, temp)
+            os.replace(temp, dest_full)
+        finally:
+            temp.unlink(missing_ok=True)
 
         file_size = dest_full.stat().st_size
         git_auto_commit(project, project_path, file_path, "Downloaded")
@@ -225,6 +235,8 @@ def api_file_upload_url(request, username, slug):
 
     except json.JSONDecodeError:
         return ERR_JSON
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"Error downloading file from URL: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)

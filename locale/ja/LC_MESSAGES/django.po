@@ -6927,8 +6927,8 @@ msgid "Adding Apps"
 msgstr "アプリの追加"
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
-msgid "Apps are Python packages. Any installed package that declares a <code>scitex.apps</code> entry point is added to Django, mounted under <code>/apps/&lt;name&gt;/</code> and listed in the launcher, with no hub code changes. Add the package to the Django image and rebuild. App authors start with the <code>scitex-app</code> SDK:"
-msgstr "アプリは Python パッケージです。<code>scitex.apps</code> エントリポイントを宣言したパッケージをインストールすると、Hub のコードを変更することなく、Django に追加され、<code>/apps/&lt;name&gt;/</code> にマウントされ、ランチャーに表示されます。パッケージを Django イメージに追加して再ビルドしてください。アプリ開発者は <code>scitex-app</code> SDK から始められます："
+msgid "Apps are Python packages. An installed package that declares a <code>scitex.apps</code> entry point is added to Django, mounted under <code>/apps/&lt;name&gt;/</code> and listed in the launcher once you offer it, with no hub code changes. Add the package to the Django image, add the entry point's name to <code>SCITEX_HUB_OFFERED_APPS</code> in your env file (comma-separated) and rebuild. App authors start with the <code>scitex-app</code> SDK:"
+msgstr "アプリは Python パッケージです。<code>scitex.apps</code> エントリポイントを宣言したパッケージをインストールし、提供するアプリとして指定すると、Hub のコードを変更することなく、Django に追加され、<code>/apps/&lt;name&gt;/</code> にマウントされ、ランチャーに表示されます。パッケージを Django イメージに追加し、env ファイルの <code>SCITEX_HUB_OFFERED_APPS</code> にエントリポイント名を（カンマ区切りで）追加して、再ビルドしてください。アプリ開発者は <code>scitex-app</code> SDK から始められます："
 
 #: apps/infra/public_app/templates/public_app/pages/setup.html
 msgid "Upgrading"
@@ -12321,6 +12321,132 @@ msgstr "SciTeX の AI の回答には誤りが含まれることがあります�
 msgid "Numbers without a source found: %(numbers)s"
 msgstr "根拠が見つからない数値：%(numbers)s"
 
+#: apps/infra/project_app/services/publish_check.py
+#, python-format
+msgid "%(kind)s in %(path)s, line %(line)s"
+msgstr "%(path)s の %(line)s 行目（%(kind)s）"
+
+#: apps/infra/project_app/services/publish_check.py
+#, python-format
+msgid "and %(n)s more"
+msgstr "ほか %(n)s か所"
+
+#: apps/infra/project_app/services/publish_check.py
+#, python-format
+msgid "Not made public: the project holds keys that everyone could read: %(places)s. Make a new key at the service, then remove the old one here, from earlier versions too."
+msgstr "公開していません。だれでも読めてしまうキーが、プロジェクトに入っています：%(places)s。まず、そのサービスで新しいキーを作ってください。そのあとで、ここにある古いキーを、前の版からも消してください。"
+
+#: apps/infra/project_app/services/publish_check.py
+msgid "Not made public: the project could not be checked for keys. Try again."
+msgstr "公開していません。キーが入っていないかを、確かめられませんでした。もう一度お試しください。"
+
+#: apps/infra/project_app/services/key_findings.py
+#, python-format
+msgid "Not a real key? The owner of the project can say so here: %(url)s"
+msgstr "本物のキーではないときは、プロジェクトの所有者が、ここでそう答えられます：%(url)s"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+#, python-format
+msgid "Not saved: the change brings a key into a public project, where everyone could read it: %(places)s. Make a new key at the service, take this one out, and save again."
+msgstr "保存していません。公開プロジェクトにキーが入り、だれでも読めてしまいます：%(places)s。まず、そのサービスで新しいキーを作ってください。そのあとで、ここにあるキーを消して、もう一度保存してください。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+#, python-format
+msgid "Not committed: the change brings a key into a public project, where everyone could read it: %(places)s. Make a new key at the service, take this one out of the file, and commit again."
+msgstr "コミットしていません。公開プロジェクトにキーが入り、だれでも読めてしまいます：%(places)s。まず、そのサービスで新しいキーを作ってください。そのあとで、ファイルにあるキーを消して、もう一度コミットしてください。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "This push was stopped: it brings a key into a public project."
+msgstr "プッシュを止めました。公開プロジェクトに、キーが入ってしまうためです。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+#, python-format
+msgid "%(kind)s in %(path)s, line %(line)s (commit %(commit)s)"
+msgstr "%(path)s の %(line)s 行目（%(kind)s、コミット %(commit)s）"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "What to do:"
+msgstr "次のようにしてください："
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Make a new key at the service, and stop using this one."
+msgstr "そのサービスで新しいキーを作り、今のキーは使うのをやめます。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Take the key out of these commits (git commit --amend, or git rebase -i)."
+msgstr "これらのコミットから、キーを消します（git commit --amend または git rebase -i）。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Push again."
+msgstr "もう一度プッシュします。"
+
+#: apps/infra/project_app/services/keys_in_changes.py
+msgid "Not a real key? The owner of the project can say so here, then push again:"
+msgstr "本物のキーではないときは、プロジェクトの所有者がここでそう答えてから、もう一度プッシュしてください："
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "SciTeX: a key was found in your project"
+msgstr "SciTeX：プロジェクトにキーが見つかりました"
+
+#: apps/infra/project_app/services/key_mail.py
+#, python-format
+msgid "We found a key in your project %(project)s:"
+msgstr "プロジェクト %(project)s に、キーが見つかりました："
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "The project is public, so everyone can read it."
+msgstr "このプロジェクトは公開なので、だれでも読めます。"
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "The change was saved. The project is private, so only its members can read it."
+msgstr "変更は保存しました。このプロジェクトは非公開なので、読めるのはメンバーだけです。"
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "What to do: make a new key at the service, stop using this one, and take it out of the file. Keep keys outside the project."
+msgstr "まず、そのサービスで新しいキーを作り、今のキーは使うのをやめてください。そのあとで、ファイルから消してください。キーは、プロジェクトの外に置いてください。"
+
+#: apps/infra/project_app/services/key_mail.py
+#, python-format
+msgid "Not a real key? You can say so here: %(url)s"
+msgstr "本物のキーではないときは、ここでそう答えられます：%(url)s"
+
+#: apps/infra/project_app/services/key_mail.py
+msgid "We write to you only once about each place."
+msgstr "同じ場所について、お知らせするのは一度だけです。"
+
+#: apps/infra/project_app/views/keys.py
+msgid "Noted: not a real key. Now you can push, save or publish again."
+msgstr "本物のキーではないと記録しました。もう一度、プッシュ、保存、公開ができます。"
+
+#: apps/infra/project_app/views/keys.py
+msgid "Choose at least one place."
+msgstr "一つ以上、選んでください。"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "Keys found in this project"
+msgstr "このプロジェクトで見つかったキー"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "A real key: make a new one at the service, stop using this one, and take it out of the project, from earlier versions too."
+msgstr "本物のキーのとき：そのサービスで新しいキーを作り、今のキーは使うのをやめてください。そのあとで、プロジェクトから、前の版も含めて消してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "A test or an example: tick it below. We do not stop it again at that place."
+msgstr "試し用や例のとき：下で選んでください。その場所では、もう止めません。"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+#, python-format
+msgid "line %(line)s: %(kind)s"
+msgstr "%(line)s 行目：%(kind)s"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "The ticked ones are not real keys"
+msgstr "選んだものは、本物のキーではありません"
+
+#: apps/infra/project_app/templates/project_app/projects/keys.html
+msgid "Nothing to answer here."
+msgstr "ここで答えるものは、ありません。"
+
 #: apps/infra/llm_app/assistant/reply_check.py
 msgid "Nothing was changed in this reply."
 msgstr "この返事では、何も変更していません。"
@@ -13529,3 +13655,16 @@ msgstr "作業しています…"
 msgctxt "seconds waited"
 msgid "s"
 msgstr "秒"
+
+#: templates/keeper/other_account.html
+#, python-format
+msgid "You are signed in as %(name)s."
+msgstr "%(name)s でサインインしています。"
+
+#: templates/keeper/other_account.html
+msgid "This page opens only for the administrator account."
+msgstr "このページは、管理者のアカウントでだけ開けます。"
+
+#: templates/keeper/other_account.html
+msgid "Sign out and use another account"
+msgstr "サインアウトして、別のアカウントを使う"

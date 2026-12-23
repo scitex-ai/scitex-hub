@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
+from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.db.models import Q
 from scitex_sdk.app.api_exec import ApiPage, ApiProblem, unknown_project
@@ -323,7 +324,11 @@ def update_project(call) -> dict:
         version = _image_versions.switch(project, call.params["image_version"])
         chosen = {"image_version": version}
     if fields:
-        project.save(update_fields=[*fields, "updated_at"])
+        try:
+            project.save(update_fields=[*fields, "updated_at"])
+        except ValidationError as refused:
+            code = getattr(refused, "code", None) or "invalid"
+            raise ApiProblem(409, f"hub.{code}", " ".join(refused.messages)) from None
     return {**serialize(project, user), **chosen}
 
 

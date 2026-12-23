@@ -16,6 +16,10 @@ from apps.infra.platform_app.services.paths import is_within, resolve_within
 from apps.infra.project_app.services.filesystem.permissions import (
     get_user_data_root,
 )
+from apps.infra.project_app.services.keys_in_changes import (
+    check_move,
+    check_save,
+)
 
 DOWNLOADS = "Downloads"
 RECORDINGS = "Recordings"
@@ -156,6 +160,7 @@ def save_upload(root: Path, folder_rel: str, uploaded_file) -> Path:
     folder = resolve_path(root, folder_rel)
     if not folder.is_dir():
         raise FileNotFoundError(folder_rel)
+    check_save(folder / _valid_name(Path(uploaded_file.name).name), uploaded_file)
     return _write_exclusive(folder, uploaded_file.name, uploaded_file.chunks())
 
 
@@ -208,6 +213,7 @@ def move(root: Path, rel: str, dest_folder_rel: str) -> Path:
         raise FileExistsError(source.name)
     if not is_within(root, source) or not is_within(root, target):
         raise WorkspacePathError("path leaves the workspace")
+    check_move(source, target)
     shutil.move(str(source), str(target))
     return target
 

@@ -15,6 +15,8 @@ from typing import Dict, List, Optional
 import git
 from git import Actor, GitCommandError, Repo
 
+from apps.infra.project_app.services.keys_in_changes import check_commit
+
 logger = logging.getLogger(__name__)
 
 
@@ -126,6 +128,8 @@ Thumbs.db
             if not self.repo.is_dirty() and not self.repo.untracked_files:
                 logger.info("[Git] No changes to commit")
                 return None
+
+            check_commit(self.repo.working_tree_dir)
 
             # Create author
             author = Actor(

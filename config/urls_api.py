@@ -19,6 +19,7 @@ from apps.infra.accounts_app.views.me_token_views import (
     api_me_token_revoke,
 )
 from apps.infra.accounts_app.views.me_whoami_views import api_me
+from apps.infra.gitea_app.views.push_check import push_check
 from apps.infra.gitea_app.views.webhook_sync import gitea_sync_webhook
 from apps.infra.gitea_app.webhook_auth import require_gitea_signature
 from apps.infra.integrations_app.views_events import list_events, receive_event
@@ -111,6 +112,9 @@ urlpatterns = [
         require_gitea_signature(gitea_sync_webhook),
         name="api_gitea_sync_webhook",
     ),
+    # Asked by the Git server's hook before it accepts a push. Checks the same
+    # signature itself: the body is the push, too large for request.body.
+    path("gitea/webhook/push-check/", push_check, name="api_gitea_push_check"),
     # Event bus
     path("events/", receive_event, name="event_receive"),
     path("events/list/", list_events, name="event_list"),
