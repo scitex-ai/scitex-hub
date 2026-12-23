@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An authenticator app on the same phone can be set up with one tap; the setup key
+  can be copied and stays the same when the page loads again. Fields for
+  6 digits show six boxes.
+- A new project's manuscript has its main file again: the server's git could not
+  finish a partial clone, so folders arrived and the files beside them not.
+- The assistant's steps have plain names instead of tool names, it calls the button
+  that waits for a yes by its text, and a guest's invitation is in Japanese too.
 - A half-written message in the chat survives a reload of the page, and the page
   of a project being set up no longer reloads every three seconds.
 - A project's header no longer says "0 Branches, 0 Tags" where it does not know
@@ -52,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI chat: a reply that gives values as read from a material, when nothing was read,
   is no longer shown as an answer. The AI is asked once to read the material; if the
   values still stand nowhere, the pane says that they were not read from it.
+- AI chat with one's own AI key, and the free chat: the same check. The reply is
+  replaced at once, without a second request to the AI; with one's own key, single
+  numbers without a source are named under it.
+- AI chat: a rough number somewhere in the instructions ("1") no longer passes as the
+  source of an exact one (1.35), and values read from an attached image are left alone.
 - The Hub's containers switch off the usage reports that onnxruntime sends to
   Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
 - Development containers clean up finished processes (`init: true`).

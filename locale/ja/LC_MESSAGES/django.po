@@ -14103,3 +14103,109 @@ msgstr "通知を受ける端末"
 msgctxt "API resource"
 msgid "assistant settings"
 msgstr "AI の設定"
+
+msgid "Set up your authenticator app"
+msgstr "認証アプリの登録"
+
+msgid "1. Add SciTeX to the app"
+msgstr "1. アプリに SciTeX を追加します"
+
+msgid "Add an account in the app on your phone and scan this QR code."
+msgstr "スマートフォンの認証アプリでアカウントを追加し、この QR コードを読み取ります。"
+
+msgid "Or scan this QR code with the app on another device."
+msgstr "別の端末の認証アプリに登録するときは、この QR コードを読み取ります。"
+
+msgid "Use a setup key instead"
+msgstr "登録キーを使う"
+
+msgid "Copy the key. In the app, press “+”, choose to enter a setup key, and paste it (time based)."
+msgstr "キーをコピーします。認証アプリで「＋」を押し、「セットアップキーを入力」を選んで貼り付けます（種類は「時間ベース」）。"
+
+msgid "Keep the QR code, setup key and codes private."
+msgstr "QR コード、登録キー、6 桁のコードは、他の人に見せないでください。"
+
+msgid "2. Enter the 6 digits the app shows"
+msgstr "2. アプリに出た 6 桁を入力します"
+
+msgid "Code from the app"
+msgstr "アプリのコード"
+
+msgid "Register"
+msgstr "登録する"
+
+msgid "The 6 digits of your authenticator app"
+msgstr "認証アプリの 6 桁"
+
+msgid "Use a recovery code"
+msgstr "リカバリーコードを使う"
+
+msgid "Recovery code"
+msgstr "リカバリーコード"
+
+msgid "Read the guide"
+msgstr "使い方を読む"
+
+msgid "Look something up"
+msgstr "調べる"
+
+msgid "Draw a figure"
+msgstr "図を描く"
+
+msgid "Work on the manuscript"
+msgstr "原稿を編集する"
+
+msgid "Trace where values come from"
+msgstr "数値の出どころをたどる"
+
+msgid "Work with datasets"
+msgstr "データセットを扱う"
+
+msgid "Search the literature"
+msgstr "文献を探す"
+
+msgid "Read or write data"
+msgstr "データを読み書きする"
+
+msgid "Calculate statistics"
+msgstr "統計を計算する"
+
+msgid "Run an analysis"
+msgstr "解析を実行する"
+
+msgid "Use a template"
+msgstr "ひな形を使う"
+
+msgid "Work on a notebook"
+msgstr "ノートブックを編集する"
+
+msgid "Invitation"
+msgstr "招待"
+
+msgid "Open the project"
+msgstr "プロジェクトを開く"
+
+msgid "The owner can end access at any time."
+msgstr "持ち主は、いつでもアクセスを終了できます。"
+
+msgid "Join free to open it"
+msgstr "無料で登録して開く"
+
+msgid "Have an account?"
+msgstr "アカウントをお持ちですか？"
+
+msgid "A free guest account opens this project only."
+msgstr "無料のゲストアカウントで開けるのは、このプロジェクトだけです。"
+
+#, python-format
+msgid "<strong data-guest-fact=\"inviter\">%(who)s</strong> invited you to this project."
+msgstr "<strong data-guest-fact=\"inviter\">%(who)s</strong> さんが、このプロジェクトに招待しています。"
+
+msgid "Open the authenticator app and add SciTeX"
+msgstr "認証アプリを開いて、SciTeX を追加する"
+
+msgid "Your authenticator app opens with everything filled in. Save it there, then come back to this page."
+msgstr "お使いの認証アプリが、入力済みの状態で開きます。保存したら、この画面に戻ってください。"
+
+msgid "If no app opens, use the setup key"
+msgstr "アプリが開かないときは、登録キーを使う"

@@ -20,7 +20,7 @@ General knowledge ("water boils at 100 °C") is not the subject.
 from __future__ import annotations
 
 import re
-from decimal import DivisionByZero, InvalidOperation
+from decimal import Decimal, DivisionByZero, InvalidOperation
 
 from scitex_sdk.numbers_in_text import Number, find_numbers, same_value
 
@@ -47,6 +47,8 @@ _STATES_ARTICLE = re.compile(
 _NOT_PROSE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`|https?://[^\s)）」]+", re.DOTALL)
 #: At most so many numbers of a reply are tried as the parts of a calculation.
 _MAX_PARTS = 30
+#: A table's cell may be in these units (scitex_sdk.numbers_in_text).
+_SCALES = {Decimal(10) ** power for power in (0, 3, 4, 6, 8)}
 #: A tool that returned more values than this did read data.
 _MAX_RETURNED = 100
 
@@ -112,9 +114,14 @@ def _calculated(number: Number, parts: list[Number]) -> bool:
 def _backs(source: Number, number: Number) -> bool:
     """Whether *source* is as exact as *number*: a "1" somewhere in the
     instructions is no source of 1.20."""
-    return same_value(number, source) and (
-        source.step <= number.step or abs(source.value) == abs(number.value)
-    )
+    if not same_value(number, source):
+        return False
+    if source.step <= number.step or not number.value:
+        return True
+    # The same amount in full: 1.10 of 1.1, or a cell in millions, 38,300, of
+    # 383億円 (same_value has found the scale; here nothing may be left over).
+    ratio = abs(source.value / number.value)
+    return ratio in _SCALES
 
 
 class NumberSources:
@@ -142,6 +149,14 @@ class NumberSources:
         )
         #: Whether a tool of this turn returned values.
         self.read = False
+        #: Whether the person attached an image: the model may read values off it
+        #: that nothing here can see.
+        self.has_image = any(
+            isinstance(part, dict) and part.get("type") == "image_url"
+            for m in messages
+            if isinstance(m.get("content"), list)
+            for part in m["content"]
+        )
         #: The values the tools of this turn returned.
         self.returned: set[Number] = set()
 
@@ -158,6 +173,8 @@ class NumberSources:
 
     def missing(self, text: str) -> list[str]:
         """The numbers of the reply *text* that have no source, as written."""
+        if self.has_image:
+            return []
         text, numbers = self._numbers(text)
         unread = self._as_if_read(text, numbers)
         if unread:
@@ -172,7 +189,7 @@ class NumberSources:
         known, unknown = [], []
         for number in numbers:
             place = self.state | self.asked if number in of_article else self.given
-            found = any(same_value(number, source) for source in place)
+            found = any(_backs(source, number) for source in place)
             (known if found else unknown).append(number)
         parts = known[:_MAX_PARTS]
         return list(
@@ -190,6 +207,8 @@ class NumberSources:
         may have been worked on, or when an earlier answer gave them: those
         are named (:meth:`missing`), and the reply stays.
         """
+        if self.has_image:
+            return False
         text, numbers = self._numbers(text)
         if self._none_returned(text, numbers):
             return True

@@ -45,6 +45,10 @@ class ProjectApiTools:
             "required": [name for name in schema["required"] if name != "project"],
         }
 
+    def only_reads(self, name: str) -> bool:
+        """Whether the tool *name* leaves everything as it was."""
+        return self.entries[name][0].operation.access == "read"
+
     def execute(self, name: str, arguments: dict) -> str:
         """Run the SDK's ordinary REST view with the originating chat identity."""
         if not isinstance(arguments, dict):

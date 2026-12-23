@@ -523,6 +523,74 @@ def test_a_repository_can_be_cloned(tmp_path, project, run):
     assert (target / "a.txt").exists()
 
 
+def _sparse_clone(run, source, target, without=("--filter=blob:none",)):
+    """A clone that holds ``folder/`` and ``a.txt``, the way scitex-writer makes it:
+    contents are left behind where the source allows it, as our template copy does."""
+    _set(source, ("uploadpack.allowFilter", "true"))
+    steps = (
+        ("clone", "-q", "--depth", "1", *without, "--no-checkout", source.as_uri(), str(target)),
+        ("-C", str(target), "sparse-checkout", "set", "--no-cone", "/folder/", "/a.txt"),
+        ("-C", str(target), "checkout", "-q", "main"),
+    )
+    for step in steps:
+        done = run(*step, cwd=source)
+        assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.parametrize(
+    "without", [(), ("--filter=blob:none",), ("--filter", "blob:none")]
+)
+def test_a_sparse_checkout_holds_the_files_asked_for(tmp_path, project, run, without):
+    """A new project's Writer workspace had folders and no files (2026-12-22)."""
+    # Arrange
+    (project / "left-out.txt").write_text("one\n")
+    (project / "folder" / "deeper").mkdir()
+    (project / "folder" / "deeper" / "c.txt").write_text("one\n")
+    run("add", "-A", cwd=project, real=True)
+    run("commit", "-q", "-m", "more", cwd=project, real=True)
+    target = tmp_path / "sparse"
+    # Act
+    _sparse_clone(run, project, target, without)
+    files = {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
+    # Assert
+    assert {f for f in files if not f.startswith(".git/")} == {
+        "a.txt",
+        "folder/b.txt",
+        "folder/deeper/c.txt",
+    }
+
+
+def test_a_sparse_checkout_reads_as_unchanged(tmp_path, project, run):
+    # Arrange
+    target = tmp_path / "sparse"
+    _sparse_clone(run, project, target)
+    # Act
+    status = run("status", "--porcelain", cwd=target)
+    # Assert
+    assert (status.returncode, status.stdout) == (0, "")
+
+
+def test_a_program_named_for_one_work_tree_does_not_start(
+    tmp_path, project, run, marker
+):
+    """``.git/config.worktree`` is as much the project's as ``.git/config``."""
+    # Arrange
+    program, mark = marker
+    target = tmp_path / "sparse"
+    _sparse_clone(run, project, target)
+    subprocess.run(
+        [REAL, "-C", str(target), "config", "--worktree", "core.fsmonitor", program],
+        check=True,
+    )
+    run("status", cwd=target, real=True)
+    started_by_plain_git = mark.exists()
+    mark.unlink()
+    # Act
+    run("status", cwd=target)
+    # Assert
+    assert (started_by_plain_git, mark.exists()) == (True, False)
+
+
 def test_the_work_tree_is_the_projects_own_folder(tmp_path, project, run):
     """core.worktree could name any folder on the server."""
     # Arrange

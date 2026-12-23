@@ -78,8 +78,8 @@ ACTION_RULES = (
     "reports a finished piece; not after a question or a small change, and "
     "not again once you have offered it in this conversation.",
     "- When the user asks for an action that needs confirming (publish, "
-    "submit, delete ...), call its tool at once: the pane then shows the "
-    "Confirm button, which is the user's yes. Do not ask for a yes in text "
+    "submit, delete ...), call its tool at once: the page then shows a button "
+    "under your answer, which is the user's yes. Do not ask for a yes in text "
     "first; that asks twice.",
     "- Report results, counts and that something is done only from a tool "
     "result you got in THIS answer. Earlier answers in the conversation are "
@@ -254,10 +254,16 @@ def confirm_wait_note(language: str | None) -> str:
 
     code = (language or "en").split("-")[0].lower()
     name = LANGUAGE_NAMES.get(code, code)
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    with translation.override(code):
+        button = (_("Run: %(task)s") % {"task": ""}).strip()
     return (
-        f"The user was asked to confirm in the pane. In {name}, say in one or "
-        "two sentences what will happen and that the Confirm button below runs "
-        "it; say what the other steps produced, if any. Call no tools."
+        f"A button under your answer waits for the user's yes; its text begins "
+        f"with “{button}”. In {name}, say in one or two sentences what will "
+        "happen and that this button runs it; call it by that text. Say what the "
+        "other steps produced, if any. Call no tools."
     )
 
 
