@@ -117,6 +117,8 @@ function fillSelects(
       }),
     );
     select.value = chosen.id;
+    // The exact model stands here, not a second time beside the choice.
+    select.title = select.selectedOptions[0]?.title ?? "";
     select.disabled = rows.length < 2;
     if (select.dataset.bound === "1") continue;
     select.dataset.bound = "1";

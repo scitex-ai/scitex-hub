@@ -13515,3 +13515,12 @@ msgstr "あなたの2段階認証コード。パスキーだけの場合はリ�
 
 msgid "Remove"
 msgstr "削除"
+
+#: templates/chat/partials/assistant_status.html
+msgid "Working…"
+msgstr "作業しています…"
+
+#: templates/chat/partials/assistant_status.html
+msgctxt "seconds waited"
+msgid "s"
+msgstr "秒"
