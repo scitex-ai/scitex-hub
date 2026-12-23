@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   both reads and imports. Reuse the existing library service's path policy
   without initializing storage during listing; retain login gating and reject
   unsafe owner path components before resolving a directory.
+- On a phone the AI chat is closed on every page until you open it, and its button no
+  longer covers the end of a page. What you chose on a wide screen stays as it was.
+- Project pages on a phone: no empty space between the project's name, the buttons and
+  the tabs.
 
 ## [0.22.0b1] - 2026-12-17
 

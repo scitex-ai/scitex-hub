@@ -5,9 +5,10 @@
  *
  * Wide screens: a side panel that narrows the page (never covers it), on the
  * edge its `data-side` names (left by default) and resized by the edge that
- * faces the page. Narrow screens: a bottom sheet with two heights. Collapse
- * keeps the conversation frame; Close discards it. Geometry and the remembered
- * state live in agent-panel-state.ts.
+ * faces the page. Narrow screens: a bottom sheet with two heights, closed on
+ * every page until the person opens it. Collapse keeps the conversation frame;
+ * Close discards it. Geometry and the remembered state live in
+ * agent-panel-state.ts.
  */
 
 import {
@@ -122,6 +123,7 @@ export function initChatPanel(
 
   const state = readState(panel.dataset.firstOpen !== undefined);
   let mode: PanelMode = panelMode(window.innerWidth);
+  let isOpen = state.open && mode === "side";
 
   const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
   const pageTheme = () =>
@@ -191,14 +193,14 @@ export function initChatPanel(
 
   const render = () => {
     mode = panelMode(window.innerWidth);
-    const side = state.open && mode === "side";
-    const sheet = state.open && mode === "sheet";
-    panel.hidden = !state.open;
+    const side = isOpen && mode === "side";
+    const sheet = isOpen && mode === "sheet";
+    panel.hidden = !isOpen;
     panel.dataset.mode = mode;
     panel.dataset.sheet = state.sheet;
-    if (launcher) launcher.hidden = state.open;
-    toggle.setAttribute("aria-expanded", String(state.open));
-    toggle.classList.toggle("is-active", state.open);
+    if (launcher) launcher.hidden = isOpen;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.classList.toggle("is-active", isOpen);
     root.classList.toggle(SIDE_CLASS, side);
     root.classList.toggle(SHEET_CLASS, sheet);
     root.classList.toggle(TALL_CLASS, sheet && state.sheet === "tall");
@@ -255,7 +257,8 @@ export function initChatPanel(
         );
       }
     }
-    state.open = open;
+    isOpen = open;
+    if (mode === "side") state.open = open;
     writeState(state);
     render();
   };
@@ -277,7 +280,7 @@ export function initChatPanel(
     if (!isSentFromFrame(event, frame.contentWindow, window.location.origin)) {
       return;
     }
-    if (state.open && mode === "sheet" && state.sheet !== "tall") {
+    if (isOpen && mode === "sheet" && state.sheet !== "tall") {
       setSheet("tall");
     }
   });
@@ -315,7 +318,7 @@ export function initChatPanel(
     if (!ownerUsername || !projectSlug) return;
     document.body.dataset.activeProjectKey = `${ownerUsername}/${projectSlug}`;
     document.body.dataset.activeProjectId = String(projectId ?? "");
-    if (state.open) setOpen(true);
+    if (isOpen) setOpen(true);
     else if (frame.hasAttribute("src") && frameIsStale()) resetFrame();
   });
 
@@ -337,7 +340,7 @@ export function initChatPanel(
   });
   bindFocusShortcut({
     frame,
-    isOpen: () => state.open,
+    isOpen: () => isOpen,
     open: () => setOpen(true),
     collapse: () => setOpen(false),
   });
@@ -423,6 +426,6 @@ export function initChatPanel(
 
   window.addEventListener("resize", render);
 
-  if (state.open) setOpen(true);
+  if (isOpen) setOpen(true);
   else render();
 }

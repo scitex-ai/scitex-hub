@@ -125,6 +125,17 @@ def test_launcher_sits_low_where_the_panel_is_a_bottom_sheet():
     assert re.search(pattern, body)
 
 
+def test_the_end_of_a_scrolling_page_clears_the_low_launcher():
+    """The tab lies over the last lines of a page on a phone (2026-12-23)."""
+    # Arrange
+    css = _css(PANEL_CSS)
+    ends = ".site-footer .browse-container .settings-container".split()
+    # Act
+    rule = _rule(css, ",\n  ".join(f"html.stx-site-dock {end}" for end in ends))
+    # Assert: the tab's distance from the bottom edge, its height and a gap.
+    assert "padding-bottom: calc(96px + 48px + 8px + env(" in rule
+
+
 def test_dock_centres_on_the_page_beside_the_left_panel():
     # Arrange
     css = _css(PANEL_CSS)
