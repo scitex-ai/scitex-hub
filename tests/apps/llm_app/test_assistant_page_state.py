@@ -175,3 +175,11 @@ def test_an_odd_conversation_is_left_as_it_is(history):
     kept = without_old_answers(history, "次は？")
     # Assert
     assert kept == history
+
+
+def test_the_model_is_told_to_ask_about_an_answer_it_no_longer_sees():
+    # Arrange
+    # Act
+    kept = without_old_answers(TALK, "さっきの案の2番目で")
+    # Assert
+    assert "推測せず、どの内容かを聞き返します" in kept[1]["text"]

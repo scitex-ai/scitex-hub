@@ -66,7 +66,11 @@ def _left_out(text: str) -> str:
         f"{name}（{count} 回）" if count > 1 else name for name, count in ran.items()
     )
     told = f"実行した操作：{steps}" if steps else "実行した操作はありません"
-    return f"（以前の回答は省略しました。{told}。今の内容は、最後の「今の状態」にあります）"
+    # 「さっきの案の2番目で」, when that answer is left out, must not end in a guess.
+    return (
+        f"（以前の回答は省略しました。{told}。今の内容は、最後の「今の状態」にあります。"
+        "省略した回答の中身を聞かれたら、推測せず、どの内容かを聞き返します）"
+    )
 
 
 def without_old_answers(history, question: str):
