@@ -111,6 +111,13 @@ _LINT_LINE = gettext_noop(
     "Not done in this reply: SciTeX lint findings remain in %(files)s."
 )
 
+#: Without it the next reply apologised for numbers nobody had seen
+#: (dev, 2026-12-23: 「先ほどの返信に書いた数値は…」).
+_UNSEEN = (
+    "The user has not seen the refused reply: answer as if for the first time "
+    "and do not mention it, its values or this message."
+)
+
 #: FigRecipe's warning codes (``figrecipe._quality._figure_warnings.CODES``, a
 #: stable interface) and what the user reads when one stays. A code this Hub
 #: does not know is passed to the model only.
@@ -435,7 +442,7 @@ class FinishGate:
                 "role": "system",
                 "content": "FINISH REFUSED: "
                 + "; ".join(reasons)
-                + f". {remedy}",
+                + f". {remedy} {_UNSEEN}",
             },
         ]
 

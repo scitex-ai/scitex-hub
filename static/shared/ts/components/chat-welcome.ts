@@ -159,6 +159,8 @@ function hideWelcome(welcomePane: HTMLElement): void {
 }
 
 function showWelcome(welcomePane: HTMLElement): void {
+  // Already in view: somebody may be typing in it.
+  if (!welcomePane.classList.contains("has-messages")) return;
   welcomePane.classList.remove("has-messages");
   // Reset welcome input
   const input = document.getElementById(
