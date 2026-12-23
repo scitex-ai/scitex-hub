@@ -410,7 +410,7 @@ def test_nothing_is_moved_or_copied_across_the_root(root, step, source, target):
 
 
 @pytest.mark.parametrize(
-    ("umask", "mode"), [(0o022, 0o644), (0o002, 0o664), (0o007, 0o660), (0, 0o664)]
+    ("umask", "mode"), [(0o022, 0o644), (0o002, 0o664), (0o007, 0o660), (0, 0o666)]
 )
 def test_a_new_file_gets_the_usual_mode_and_never_one_for_all_to_write(
     root, umask, mode

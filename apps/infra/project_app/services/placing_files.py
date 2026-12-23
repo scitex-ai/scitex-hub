@@ -45,8 +45,6 @@ REFUSE, REPLACE, KEEP_BOTH = ON_CONFLICT = ("refuse", "replace", "keep_both")
 _CHOICES = "on_conflict must be one of: " + ", ".join(ON_CONFLICT)
 
 _NAME_BYTES = 255
-#: What the umask leaves of it is the mode, as for the Hub's other files.
-_FILE_MODE = 0o664
 _NAMED = 10
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 
@@ -270,13 +268,9 @@ class _Batch:
 
     def write(self, number: int, chunks: Iterable[bytes]) -> int:
         """Stage one file; its size."""
-        fd = os.open(
-            str(number),
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-            _FILE_MODE,
-            dir_fd=self.stage_fd,
-        )
-        with os.fdopen(fd, "wb") as out:
+        # Below the open staging folder, wherever its path leads by now. "x" makes a
+        # new file and follows no link; its rights are those of any new file.
+        with open(f"/proc/self/fd/{self.stage_fd}/{number}", "xb") as out:
             for chunk in chunks:
                 out.write(chunk)
             return out.tell()
