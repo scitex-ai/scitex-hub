@@ -73,9 +73,13 @@ jobs:
       # org-wide so the interpreter must not be mutated.
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
 
       - name: Install package + docs deps
+        env:
+          UV_CONSTRAINT: .github/ci/constraints.txt
         run: |
           set -euo pipefail
           uv venv --python 3.11 .venv

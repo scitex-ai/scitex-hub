@@ -87,9 +87,13 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
 
       - name: Install workspace apps
+        env:
+          UV_CONSTRAINT: .github/ci/constraints.txt
         run: |
           set -euo pipefail
           # uv venv, not bare pip: the pool's toolcache Python is uv-managed
@@ -201,6 +205,8 @@ jobs:
           enable-cache: false
 
       - name: Install owned SDK frontend provider
+        env:
+          UV_CONSTRAINT: .github/ci/constraints.txt
         run: |
           set -euo pipefail
           owned=$(mktemp -d "${RUNNER_TEMP:?}/hub-vitest-sdk.XXXXXX")
@@ -304,10 +310,13 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
 
       - name: Install dependencies
         env:
+          UV_CONSTRAINT: .github/ci/constraints.txt
           UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
         # No silent degradation: these tests need the FULL dependency set
         # (config/__init__ imports celery; pytest-django provides
@@ -432,10 +441,13 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
 
       - name: Install dependencies
         env:
+          UV_CONSTRAINT: .github/ci/constraints.txt
           UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
         # Same no-silent-degradation policy as terminal-tests: retry the
         # FULL install and fail loudly rather than run a security gate

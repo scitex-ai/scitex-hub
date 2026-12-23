@@ -94,6 +94,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install with NO extras
+        env:
+          PIP_CONSTRAINT: .github/ci/constraints.txt
         run: |
           set -euo pipefail
           python -m venv .venv

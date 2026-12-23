@@ -138,9 +138,13 @@ jobs:
       # runners (hub's import-smoke calls one and is consistently green).
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
 
       - name: Install package + audit tooling
+        env:
+          UV_CONSTRAINT: .github/ci/constraints.txt
         run: |
           set -euo pipefail
           uv venv --python 3.12 .venv

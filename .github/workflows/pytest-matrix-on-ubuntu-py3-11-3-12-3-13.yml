@@ -22,8 +22,6 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
-  schedule:
-    - cron: "0 17 * * *"  # nightly 17:00 UTC (~02:00 JST), off-peak
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -32,6 +30,11 @@ on:
         required: false
         default: ""
         type: string
+      newest_packages:
+        description: Install the newest published packages instead of .github/ci/constraints.txt
+        required: false
+        default: false
+        type: boolean
 
 # Supersede a pull request's own earlier runs, which nobody will read once a
 # newer commit exists. Keyed per workflow per ref, so different PRs never
@@ -96,8 +99,9 @@ jobs:
       #   * pull_request into develop -> 3.12 only. That one job is the
       #     required check on develop (pytest-matrix-on-ubuntu-py3.12).
       #   * everything else -> 3.11 / 3.12 / 3.13: pushes to develop and main
-      #     (each merge), the nightly schedule, workflow_dispatch, the release
-      #     gate (workflow_call from a tag push) and PRs into main (the
+      #     (each merge), workflow_dispatch, the release gate (workflow_call
+      #     from a tag push), the daily run with the newest packages
+      #     (workflow_call from newest-packages.yml) and PRs into main (the
       #     release PR, gated by all three required checks on main).
       # A version-specific break therefore surfaces on develop within one
       # merge, never later than the next release PR, and never reaches main.
@@ -154,7 +158,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.release_tag || github.sha }}
+          ref: ${{ inputs.release_tag || (inputs.newest_packages && github.event_name == 'schedule' && 'develop') || github.sha }}
           fetch-depth: 0
       - name: Verify release tag and checkout
         if: inputs.release_tag != ''
@@ -180,9 +184,12 @@ jobs:
       # fetches a missing interpreter instead of failing.
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
       - name: Install dependencies (py${{ matrix.python-version }})
         env:
+          UV_CONSTRAINT: ${{ !inputs.newest_packages && '.github/ci/constraints.txt' || '' }}
           # A pooled runner's discoverable Python may be incomplete or point
           # outside this job container. Own the entire runtime per attempt;
           # never repair or delete a shared host interpreter in place.
@@ -202,6 +209,11 @@ jobs:
           .venv/bin/python -c "import sysconfig; sysconfig.get_config_vars(); print('managed Python sysconfig OK')"
           # Qualify the declared full cohort; a reduced install cannot verify it.
           uv pip install --python .venv/bin/python -e ".[all,dev]"
+      - name: Record the installed versions
+        if: inputs.newest_packages
+        run: |
+          mkdir -p .ci/newest
+          uv pip freeze --python .venv/bin/python --exclude-editable > .ci/newest/versions.txt
       - name: Setup Node.js (for Vite build below)
         uses: actions/setup-node@v4
         with:
@@ -328,7 +340,7 @@ jobs:
           # one raised INTERNALERROR KeyError in the scheduler.
           # --durations=25: the slowest tests in every run, so a suite that
           # creeps towards the watchdog shows where the time went.
-          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --durations=25 --cov=src/scitex_hub --cov-report=xml --cov-report=term
+          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --durations=25 --cov=src/scitex_hub --cov-report=xml --cov-report=term --junitxml=.ci/newest/junit.xml
       - name: Print hang watchdog dumps
         # Written by tests/hang_watchdog.py before it exits a hung pytest
         # process. Printed from a fresh step because the hung process may have
@@ -339,8 +351,15 @@ jobs:
           for f in .ci/pytest-hang-dumps/*.txt; do
             echo "::group::$f"; cat "$f"; echo "::endgroup::"
           done
+      - name: Upload the versions and results for the daily report
+        if: always() && inputs.newest_packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: newest-packages-py${{ matrix.python-version }}
+          path: .ci/newest/
+          include-hidden-files: true
       - name: Upload coverage to Codecov
-        if: always() && matrix.python-version == '3.12'
+        if: always() && matrix.python-version == '3.12' && !inputs.newest_packages
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -419,12 +438,15 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.release_tag || github.sha }}
+          ref: ${{ inputs.release_tag || (inputs.newest_packages && github.event_name == 'schedule' && 'develop') || github.sha }}
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
       - name: Install dependencies (production Python)
         env:
+          UV_CONSTRAINT: ${{ !inputs.newest_packages && '.github/ci/constraints.txt' || '' }}
           UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
         run: |
           set -euo pipefail

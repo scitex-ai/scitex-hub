@@ -84,6 +84,7 @@ SHELL := /bin/bash
 	test-ts-watch \
 	test-ts-ui \
 	test-ts-coverage \
+	ci-versions \
 	setup-pytest \
 	setup-testing \
 	test-unit \
@@ -214,7 +215,7 @@ ifdef ENV
 else
   # ENV not specified - only allow non-operational commands
   ifneq ($(MAKECMDGOALS),)
-    ifneq ($(filter-out help help-commands help-all status validate-docker stop-all force-stop-all format format-python format-web format-shell lint lint-web lint-shell check-file-sizes check-assets check-source-dirt check-host ensure-executable slurm-start slurm-stop slurm-restart slurm-status slurm-fix slurm-resume slurm-reset crossref-status crossref-check crossref-rebuild-check crossref-next-steps crossref-create-title-index crossref-create-author-index info regenerate-gallery sync-tests sync-tests-move sync-ts-tests sync-ts-tests-move setup-vitest test-ts test-ts-watch test-ts-ui test-ts-coverage setup-pytest setup-testing test-unit test-db test-api test-ui test-ui-headed test-python test-all test-status apptainer-build apptainer-build-base apptainer-upgrade apptainer-freeze,$(MAKECMDGOALS)),)
+    ifneq ($(filter-out help help-commands help-all status validate-docker stop-all force-stop-all format format-python format-web format-shell lint lint-web lint-shell check-file-sizes check-assets check-source-dirt check-host ensure-executable slurm-start slurm-stop slurm-restart slurm-status slurm-fix slurm-resume slurm-reset crossref-status crossref-check crossref-rebuild-check crossref-next-steps crossref-create-title-index crossref-create-author-index info regenerate-gallery sync-tests sync-tests-move sync-ts-tests sync-ts-tests-move setup-vitest test-ts test-ts-watch test-ts-ui test-ts-coverage ci-versions setup-pytest setup-testing test-unit test-db test-api test-ui test-ui-headed test-python test-all test-status apptainer-build apptainer-build-base apptainer-upgrade apptainer-freeze,$(MAKECMDGOALS)),)
       $(error ❌ ENV not specified! Use: make ENV=<dev|staging|prod> <command>)
     endif
   endif
@@ -845,6 +846,11 @@ test-ts-coverage:
 	@npm run test:coverage
 
 # Python Testing with Pytest
+# The package versions CI tests with (docs/development/ci-package-versions.md):
+# RAISE="pkg ..." or RAISE=--all also raises versions production does not pin.
+ci-versions:
+	@python3 .github/ci/raise_constraints.py $(RAISE)
+
 setup-pytest:
 	@./scripts/testing/setup_pytest.sh
 
