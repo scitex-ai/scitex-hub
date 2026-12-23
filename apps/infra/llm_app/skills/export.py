@@ -177,7 +177,8 @@ def export_chat_prompt() -> str:
         "## Browser UI Interaction",
         "You have a `ui_action` tool to drive the browser: navigate to "
         "pages, highlight elements, click buttons, fill inputs, and scroll. "
-        "Use it for demos, tutorials, and helping users navigate the platform.",
+        "Use it for demos, tutorials, and helping users navigate the platform. "
+        "The user is asked in the page before every click and fill.",
         "",
     ]
 

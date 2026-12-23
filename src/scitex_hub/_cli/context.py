@@ -21,13 +21,12 @@ def context():
     """Web app context for AI agents.
 
     \b
-    Query web app state, evaluate JS, and drive browser UI.
+    Query web app state and drive browser UI.
 
     \b
     Example:
         scitex-hub context get                 # Get full context
         scitex-hub context get --page /writer/ # Context for writer page
-        scitex-hub context eval "document.title"
         scitex-hub context trigger-action '[{"action":"click","selector":"#go"}]'
     """
 
@@ -76,44 +75,6 @@ def context_get(page, json_output):
         click.echo(f"  Media: {', '.join(media)}")
 
 
-@context.command("eval")
-@click.argument("code")
-@click.option("--timeout", type=int, default=10, help="Timeout in seconds (max 30)")
-@mutating_flags()
-def context_eval(code, timeout, dry_run, yes):
-    """Evaluate JavaScript in the user's browser.
-
-    Executes ``code`` remotely; the result is whatever the JS expression
-    returns. This is a side-effectful operation (mutating verb): it may
-    drive the user's browser, so ``--dry-run`` / ``--yes`` apply.
-
-    \b
-    Example:
-        scitex-hub context eval "document.title"
-        scitex-hub context eval "window.scrollTo(0, 0)" --yes
-        scitex-hub context eval "document.title" --dry-run
-    """
-    if dry_run:
-        print_dry_run(f"evaluate JS in user's browser (timeout={timeout}s): {code!r}")
-        return
-
-    confirm_or_abort(
-        f"Evaluate JS in user's browser: {code!r}?",
-        yes=yes,
-        dry_run=dry_run,
-    )
-
-    from .._api import CloudClient
-
-    client = CloudClient()
-    result = client.eval_js(code, timeout)
-
-    if result.get("success"):
-        click.echo(result.get("result", ""))
-    else:
-        click.echo(click.style(f"Error: {result.get('error')}", fg="red"), err=True)
-
-
 @context.command("trigger-action")
 @click.argument("steps_json")
 @click.option("--delay", type=int, default=900, help="Delay between steps (ms)")
@@ -121,12 +82,13 @@ def context_eval(code, timeout, dry_run, yes):
 def context_action(steps_json, delay, dry_run, yes):
     """Send UI action steps to the browser.
 
-    STEPS_JSON is a JSON array of action dicts.
+    STEPS_JSON is a JSON array of action dicts. The user is asked in the
+    page before every click and fill.
 
     \b
     Example:
         scitex-hub context trigger-action '[{"action":"click","selector":"#go"}]'
-        scitex-hub context trigger-action '[{"action":"type","text":"hi"}]' --delay 500
+        scitex-hub context trigger-action '[{"action":"scroll","selector":"#results"}]' --delay 500
         scitex-hub context trigger-action '[{"action":"click","selector":"#go"}]' --yes
     """
     try:

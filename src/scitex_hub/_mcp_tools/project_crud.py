@@ -132,7 +132,7 @@ def register_project_crud_tools(mcp) -> None:
         result = _make_request(
             "POST",
             "/llm/api/ui-action/",
-            data={"action": "navigate", "url": f"/{slug}/"},
+            data={"steps": [{"action": "navigate", "url": f"/{slug}/"}]},
         )
         return _json(result)
 
