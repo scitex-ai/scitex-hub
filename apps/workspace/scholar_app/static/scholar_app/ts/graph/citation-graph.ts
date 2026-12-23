@@ -4,6 +4,7 @@
  * tapping a paper centres it and opens the NodeSheet.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type {
   CitationGraphConfig,
   NetworkNode,
@@ -13,7 +14,7 @@ import type {
 import { CanvasGraph } from "./_CanvasGraph";
 import { GraphInputHandler } from "./_GraphInputHandler";
 import { GraphLibraryManager } from "./_GraphLibraryManager";
-import { NodeSheet, escapeHtml } from "./_NodeSheet";
+import { NodeSheet } from "./_NodeSheet";
 import { gt } from "./_graph-i18n";
 import {
   startInspiringSpinner,
@@ -327,7 +328,7 @@ class CitationGraphManager {
           <span class="paper-rank">${i + 1}</span>
           <span class="paper-info">
             <span class="paper-title">${escapeHtml(p.title || p.id)}</span>
-            <span class="paper-meta">${escapeHtml((p.authors || []).slice(0, 2).join(", "))}${(p.authors || []).length > 2 ? " et al." : ""} ${p.year || ""}</span>
+            <span class="paper-meta">${escapeHtml((p.authors || []).slice(0, 2).join(", "))}${(p.authors || []).length > 2 ? " et al." : ""} ${escapeHtml(p.year || "")}</span>
           </span>
           <span class="paper-cites">${(p.citation_count || 0).toLocaleString()}</span>
         </button>`,

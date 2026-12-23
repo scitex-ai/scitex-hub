@@ -6,6 +6,8 @@
  * - Results toolbar (abstract toggle, save, open URLs, BibTeX export)
  * - Ctrl+C keyboard shortcut for BibTeX copy
  */
+import { safeLinkUrl } from "@/utils/safe-url";
+
 
 interface PaperData {
   title: string;
@@ -257,7 +259,7 @@ function initOpenUrls(): void {
         return;
     }
     papers.forEach((paper, i) => {
-      if (paper.url && paper.url !== "#") {
+      if (safeLinkUrl(paper.url) && paper.url !== "#") {
         setTimeout(() => window.open(paper.url, "_blank"), i * 100);
       }
     });

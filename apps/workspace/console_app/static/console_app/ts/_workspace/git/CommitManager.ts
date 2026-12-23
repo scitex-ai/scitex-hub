@@ -28,7 +28,7 @@ export class CommitManager {
       status.forEach((statusCode, path) => {
         const statusLabel = this.getStatusLabel(statusCode);
         const statusColor = this.getStatusColor(statusCode);
-        entries.push(`<div style="padding: 2px 0;"><span style="color: ${statusColor};">${statusLabel}</span> ${escapeHtml(path)}</div>`);
+        entries.push(`<div style="padding: 2px 0;"><span style="color: ${statusColor};">${escapeHtml(statusLabel)}</span> ${escapeHtml(path)}</div>`);
       });
       filesPreview = entries.join("");
     }

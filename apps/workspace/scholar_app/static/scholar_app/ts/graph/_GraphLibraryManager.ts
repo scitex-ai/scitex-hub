@@ -4,6 +4,7 @@
  * Renders a tab bar for switching between saved graphs.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type {
   CitationGraphConfig,
   NetworkData,
@@ -84,8 +85,8 @@ export class GraphLibraryManager {
       .map(
         (g) => `
       <div class="graph-tab ${g.id === this.activeGraphId ? "active" : ""}"
-           data-graph-id="${g.id}" title="${this.escapeAttr(g.name)}">
-        <span class="graph-tab-name">${this.escapeHtml(g.name)}</span>
+           data-graph-id="${escapeHtml(g.id)}" title="${escapeHtml(g.name)}">
+        <span class="graph-tab-name">${escapeHtml(g.name)}</span>
         <span class="graph-tab-count">${g.node_count}</span>
       </div>
     `,
@@ -301,15 +302,5 @@ export class GraphLibraryManager {
       document.cookie.match(/csrftoken=([^;]+)/)?.[1] ||
       ""
     );
-  }
-
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  private escapeAttr(text: string): string {
-    return text.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 }

@@ -47,7 +47,7 @@ function getGitStatusIndicator(gitStatus: { status: string; staged: boolean } | 
   const color = statusColors[gitStatus.status] || '#858585';
   const label = statusLabels[gitStatus.status] || gitStatus.status;
 
-  return `<span class="git-status-badge" style="color: ${color}; font-weight: 600; font-size: 11px; margin-left: 6px;" title="${gitStatus.staged ? 'Staged' : 'Modified'}">${label}</span>`;
+  return `<span class="git-status-badge" style="color: ${color}; font-weight: 600; font-size: 11px; margin-left: 6px;" title="${gitStatus.staged ? 'Staged' : 'Modified'}">${escapeHtml(label)}</span>`;
 }
 
 /**

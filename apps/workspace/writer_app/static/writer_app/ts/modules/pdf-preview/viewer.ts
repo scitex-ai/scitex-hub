@@ -3,26 +3,9 @@
  * Handles PDF viewing and rendering logic
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { PDFJSViewer } from "../pdf-viewer-pdfjs";
 import { CompilationHttpError } from "../_compilation/compilation-http-error";
-
-/**
- * Escape text destined for innerHTML.
- *
- * These panels interpolate backend strings, and a LaTeX error message
- * carries USER-AUTHORED content verbatim (\\input paths, undefined control
- * sequences, the offending source line). Interpolating that raw put
- * author-controlled markup into the DOM; measured 2026-09-05, an
- * `<img onerror>` in a compile error really did become an element.
- */
-function escapeHtml(value: string): string {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 export interface ViewerState {
   currentPdfUrl: string | null;
@@ -310,7 +293,7 @@ export class PDFViewer {
                 <div class="progress" style="height: 4px; margin-bottom: 1rem;">
                     <div class="progress-bar" role="progressbar" style="width: ${progress}%; background: var(--color-accent-emphasis);" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
-                <p style="color: var(--color-fg-muted);">${status}</p>
+                <p style="color: var(--color-fg-muted);">${escapeHtml(status)}</p>
                 <small>${progress}%</small>
             </div>
         `;
