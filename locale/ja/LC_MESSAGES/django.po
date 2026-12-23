@@ -11592,6 +11592,10 @@ msgctxt "API resource"
 msgid "cache entries"
 msgstr "キャッシュ状態"
 
+msgctxt "API resource"
+msgid "articles"
+msgstr "記事"
+
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "citations"
