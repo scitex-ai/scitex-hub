@@ -99,15 +99,15 @@ def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
     return bundle
 
 
-@override_settings(
-    ALLOWED_HOSTS=["testserver"], SCITEX_HUB_SHOWCASE_PROJECT=f"{OWNER}/showcase"
-)
 def _visits_allowed() -> int:
     from apps.workspace.scholar_app.middleware.rate_limit import ENDPOINT_LIMITS
 
     return ENDPOINT_LIMITS["public_live_paper"]["requests"]
 
 
+@override_settings(
+    ALLOWED_HOSTS=["testserver"], SCITEX_HUB_SHOWCASE_PROJECT=f"{OWNER}/showcase"
+)
 class PublicLivePaperTest(TestCase):
     @classmethod
     def setUpClass(cls):
