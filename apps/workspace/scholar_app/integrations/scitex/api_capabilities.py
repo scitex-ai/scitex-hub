@@ -3,7 +3,7 @@
 import logging
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
-from .pipelines import SCITEX_AVAILABLE, SCITEX_IMPORT_ERROR
+from .pipelines import SCITEX_AVAILABLE, SCITEX_IMPORT_ERROR, get_parallel_pipeline
 
 logger = logging.getLogger(__name__)
 
