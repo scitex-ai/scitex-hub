@@ -21,6 +21,13 @@
  * them on `window.__stxLoadErrors`, drained here. Pages without it still get
  * this module's own listeners.
  *
+ * A file of our own that fails while the page starts is tried once more first:
+ * the page loads itself again, at most once in RELOAD_AGAIN_MS, and the banner
+ * comes only if that did not help. Browsers drop running requests when the
+ * network changes (a train, a laptop leaving its desk). Never after a form was
+ * sent (it would be sent twice) and never once the user has typed or pressed
+ * anything. seri-09's trial, 2026-12-23.
+ *
  * Not shown for harmless noise: images and non-stylesheet links (preload,
  * icons), browser-extension URLs, optional analytics (Cloudflare beacon,
  * anything tagged data-stx-resource-role="analytics"), stylesheets tagged
@@ -40,6 +47,8 @@
 
 const BANNER_ID = "stx-load-error-banner";
 const STARTUP_GRACE_MS = 5000;
+const RELOAD_AGAIN_MS = 60000;
+const RELOADED_KEY = "stx:load-error:reloaded-at";
 
 type Queued =
   | { type: "error"; target: EventTarget | null; message?: string; filename?: string }
@@ -54,6 +63,7 @@ interface StxWindow extends Window {
 let shown = false;
 let loadedAt: number | null = null;
 let leaving = false;
+let touched = false;
 
 const FALLBACK = {
   message: "Something on this page failed to load.",
@@ -228,6 +238,33 @@ function inStartup(): boolean {
   return loadedAt === null || Date.now() - loadedAt <= STARTUP_GRACE_MS;
 }
 
+function isOwnFile(target: EventTarget | null): boolean {
+  const el = target as HTMLElement;
+  const src = el.getAttribute("src") || el.getAttribute("href");
+  if (!src) return false;
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Load the page once more instead of showing the banner; false = show it. */
+function loadOnceMore(target: EventTarget | null): boolean {
+  const method = document.getElementById("stx-load-error-strings")?.dataset.method;
+  if (method !== "GET" || touched || !inStartup() || !isOwnFile(target)) return false;
+  try {
+    const last = Number(window.sessionStorage.getItem(RELOADED_KEY) || 0);
+    if (Date.now() - last < RELOAD_AGAIN_MS) return false;
+    window.sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
+  } catch {
+    return false; // no storage: a second failure could not be told from the first
+  }
+  leaving = true;
+  window.location.reload();
+  return true;
+}
+
 function isNoiseMessage(message: string, filename: string): boolean {
   if (/^Script error\.?$/i.test(message) && !filename) return true;
   if (/ResizeObserver loop/i.test(message)) return true;
@@ -245,7 +282,10 @@ function handle(item: Queued): void {
   if (item.type === "deadclick") return showBanner(item.detail, "dead-click");
   if (item.type === "error") {
     const resource = describeTarget(item.target);
-    if (resource) return showBanner(resource, "resource");
+    if (resource) {
+      if (!loadOnceMore(item.target)) showBanner(resource, "resource");
+      return;
+    }
     const message = item.message || "";
     const filename = item.filename || "";
     if (!message || !inStartup() || isNoiseMessage(message, filename)) return;
@@ -310,8 +350,11 @@ function initLoadErrorBanner(): void {
   window.addEventListener("pagehide", () => (leaving = true));
   window.addEventListener("beforeunload", () => (leaving = true));
   document.addEventListener("click", onDeadClick, true);
+  for (const kind of ["keydown", "input", "pointerdown"]) {
+    document.addEventListener(kind, () => (touched = true), { capture: true, once: true });
+  }
 }
 
 initLoadErrorBanner();
 
-export { initLoadErrorBanner, BANNER_ID, STARTUP_GRACE_MS };
+export { initLoadErrorBanner, BANNER_ID, STARTUP_GRACE_MS, RELOAD_AGAIN_MS };
