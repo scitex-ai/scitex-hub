@@ -27,7 +27,7 @@ import logging
 from pathlib import Path
 
 from apps.text_decoding import decode_text
-from apps.infra.project_app.services.grades import DEFAULT_GRADE, check
+from apps.infra.project_app.services.grades import GRADES, check
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +88,7 @@ def _may_get_survey(root: Path, run_id: str, clearance: str) -> bool:
     return all(_may_get(root, source, clearance) for source in sources)
 
 
-def _survey_facts(root: Path, clearance: str = DEFAULT_GRADE) -> str:
+def _survey_facts(root: Path, clearance: str = GRADES[0]) -> str:
     try:
         from seri._django import _article, _runs
 
@@ -118,7 +118,7 @@ def _first_heading(readme: Path) -> str:
     return ""
 
 
-def _public_data(root: Path, clearance: str = DEFAULT_GRADE) -> str:
+def _public_data(root: Path, clearance: str = GRADES[0]) -> str:
     base = root / "data" / "public-data"
     if not base.is_dir():
         return "公開データ: まだありません。"
@@ -156,7 +156,7 @@ def _transcript_excerpt(transcript: Path) -> str:
     return "".join(texts)[:MAX_TRANSCRIPT_CHARS]
 
 
-def _interviews(root: Path, clearance: str = DEFAULT_GRADE) -> str:
+def _interviews(root: Path, clearance: str = GRADES[0]) -> str:
     base = root / "data" / "interviews"
     if not base.is_dir():
         return "取材: まだありません。"
@@ -211,7 +211,7 @@ def assistant_prompt(request) -> str:
 
 def seri_prompt(
     root: Path | None,
-    clearance: str = DEFAULT_GRADE,
+    clearance: str = GRADES[0],
     *,
     page_path: str = "",
     can_act: bool = False,
