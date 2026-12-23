@@ -117,4 +117,8 @@ MIDDLEWARE = [
     # and the Recent feed mark it (operator, 2026-12-21). Innermost, so it
     # times only the view. See apps/infra/project_app/middleware_file_changes.py.
     "apps.infra.project_app.middleware_file_changes.AgentFileChangesMiddleware",
+    # A writing request to an app or the API holds its project as being worked
+    # on, so that "Start over" does not take files away under it. Does nothing
+    # unless SCITEX_HUB_PROJECT_START_OVER_ENABLED.
+    "apps.infra.project_app.middleware_project_work.ProjectWorkMiddleware",
 ]
