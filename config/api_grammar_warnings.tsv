@@ -26,3 +26,4 @@ API-R008	sdk.skills.list	rename to hub.skills.list with a deprecated alias (sdk 
 API-R008	web.searches.create	keep: scitex-web is new; add web to the SDK's product names
 API-R008	web.sources.create	keep: scitex-web is new; add web to the SDK's product names
 API-R008	web.sources.get	keep: scitex-web is new; add web to the SDK's product names
+API-V006	hub.projects.start-over	keep: takes away what apps made and keeps the sources; reset and restart mean other things here
