@@ -283,9 +283,12 @@
         <span class="pdf-order">${index + 1}</span>
         <button class="pdf-remove" data-index="${index}">×</button>
         <div class="pdf-icon">📄</div>
-        <div class="pdf-name" title="${pdf.name}">${pdf.name}</div>
+        <div class="pdf-name"></div>
         <div class="pdf-pages">${pdf.pageCount} page${pdf.pageCount !== 1 ? 's' : ''}</div>
       `;
+
+      const pdfName = div.querySelector('.pdf-name');
+      pdfName.title = pdfName.textContent = pdf.name;
 
       div.addEventListener('dragstart', (e) => {
         draggedIndex = index;

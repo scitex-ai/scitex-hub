@@ -880,6 +880,9 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY --chmod=644 scripts/deploy/_frontend_artifact.py /opt/scitex-frontend-tools/_frontend_artifact.py
 RUN chmod 755 /opt/scitex-frontend /opt/scitex-frontend-tools && \
     chmod 644 /opt/scitex-frontend-tools/_frontend_artifact.py
+# TeX reads and writes below the folder it runs in, and starts no other program
+# (kpathsea settings; the environment goes before texmf.cnf).
+ENV openin_any=p openout_any=p shell_escape=f
 ENV SCITEX_HUB_FRONTEND_MODE=baked SCITEX_APPS_PYTHON_MODE=image-only
 
 # The git of the web and worker processes: settings and hooks of a user's

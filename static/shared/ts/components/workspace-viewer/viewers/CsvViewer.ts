@@ -2,6 +2,7 @@
  * CsvViewer - Uses the shared DataTableManager for rich spreadsheet rendering.
  */
 
+import { refusalReason } from "./refusal";
 import { decodeText, noteEncoding, type DecodedText } from "../../../utils/decode-text";
 import { escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
@@ -35,7 +36,7 @@ export class CsvViewer implements Viewer {
 
     try {
       const resp = await fetch(apiUrl, { signal: this.abortController.signal });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(await refusalReason(resp));
       const ct = resp.headers.get("content-type") || "";
       if (ct.includes("application/json")) {
         const json = await resp.json();
@@ -45,7 +46,7 @@ export class CsvViewer implements Viewer {
       }
     } catch (err: any) {
       if (err.name === "AbortError") return;
-      content.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${escapeHtml(fileName)}</div>`;
+      content.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${escapeHtml(fileName)}<br>${escapeHtml(String(err?.message ?? err))}</div>`;
       return;
     }
 

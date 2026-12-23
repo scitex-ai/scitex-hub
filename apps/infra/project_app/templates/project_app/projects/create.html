@@ -747,6 +747,12 @@
             });
         }
 
+        function showIcon(cls) {
+            var icon = document.createElement("i");
+            icon.className = cls;
+            iconPreview.replaceChildren(icon);
+        }
+
         // Live icon preview for SciTeX App tab
         var iconInput = document.getElementById("app_icon");
         var iconPreview = document.getElementById("app-icon-preview");
@@ -754,7 +760,7 @@
             iconInput.addEventListener("input", function () {
                 var cls = this.value.trim();
                 if (cls) {
-                    iconPreview.innerHTML = '<i class="' + cls + '"></i>';
+                    showIcon(cls);
                 } else {
                     iconPreview.innerHTML = '<i class="fas fa-puzzle-piece"></i>';
                 }
@@ -773,7 +779,7 @@
                 });
                 btn.classList.add("active");
                 iconInput.value = cls;
-                iconPreview.innerHTML = '<i class="' + cls + '"></i>';
+                showIcon(cls);
             });
         }
 
@@ -843,7 +849,7 @@
                 }
                 // Update icon preview + grid
                 if (data.icon && iconPreview) {
-                    iconPreview.innerHTML = '<i class="' + data.icon + '"></i>';
+                    showIcon(data.icon);
                     if (iconGrid) {
                         iconGrid.querySelectorAll(".app-icon-btn").forEach(function (b) {
                             b.classList.toggle("active", b.dataset.icon === data.icon);

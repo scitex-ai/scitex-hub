@@ -47,6 +47,7 @@ Layers 1+2 close the injection; layer 3 closes the secret exposure.
 
 import os
 import re
+import shlex
 
 from django.core.exceptions import ValidationError
 
@@ -127,6 +128,11 @@ def validate_remote_path(value):
             "Remote path contains characters that are not allowed "
             "(shell metacharacters are rejected)."
         )
+
+
+def remote_directory_check(remote_path):
+    """Remote command that prints OK when the directory exists, else NOT_FOUND."""
+    return f"test -d {shlex.quote(remote_path)} && echo OK || echo NOT_FOUND"
 
 
 def ssh_destination(ssh_user, ssh_host):

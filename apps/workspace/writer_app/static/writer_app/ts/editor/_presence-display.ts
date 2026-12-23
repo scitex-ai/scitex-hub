@@ -3,7 +3,7 @@
  *
  * Displays who's online, what they're editing, and provides visual feedback
  */
-
+import { escapeHtml } from "@/utils/escape-html";
 
 interface Collaborator {
   user_id: number;
@@ -153,10 +153,10 @@ export class PresenceDisplay {
 
     return `
       <div class="collaborator-item ${statusClass}" data-user-id="${collab.user_id}">
-        <div class="collaborator-avatar" style="background-color: ${collab.color}">
-          ${this.getInitials(collab.username)}
+        <div class="collaborator-avatar" style="background-color: ${escapeHtml(collab.color)}">
+          ${escapeHtml(this.getInitials(collab.username))}
         </div>
-        <div class="collaborator-name">${this.escapeHtml(collab.username)}</div>
+        <div class="collaborator-name">${escapeHtml(collab.username)}</div>
         <div class="collaborator-indicator" style="background-color: ${statusColor}"></div>
       </div>
     `;
@@ -181,15 +181,6 @@ export class PresenceDisplay {
       .split(/[-_]/)
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
-  }
-
-  /**
-   * Escape HTML to prevent XSS
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   /**
