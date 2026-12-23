@@ -568,6 +568,10 @@ all = [
     # --- Auth / crypto ---
     "PyJWT>=2.8",
     "cryptography>=48.0.1",
+    # Web Push to browsers and Home Screen apps (apps/infra/push_app).
+    # MPL-2.0; brings py-vapid (MPL-2.0) and http-ece (MIT).
+    "pywebpush>=2.5",
+    "py-vapid>=1.9.4",
     "python-decouple>=3.8",
     "python-dotenv>=1.0",
     "paramiko>=3.4",

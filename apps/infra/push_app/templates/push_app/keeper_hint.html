@@ -1,0 +1,6 @@
+{% load i18n vite %}
+{% if offered %}
+<p data-push-hint data-push-key="{{ server_key }}" data-push-devices="{{ fingerprints }}" hidden>{% trans "This device is not told about new requests yet." %}
+<a href="{% url 'accounts_app:profile_edit' %}#notifications">{% trans "Turn on notifications" %}</a></p>
+{% vite_script 'push_app/hint' %}
+{% endif %}

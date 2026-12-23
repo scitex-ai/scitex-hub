@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/api/v1/hub/assistant-settings/me`.
 - AI chat: images can be pasted into every message box, and are shrunk in the browser
   to fit the request. The pane says why when an image cannot be attached or sent.
+- Notifications on a device (Web Push, no store account): allow, test and
+  remove them in the settings. First use: an administrator is told that a
+  request waits on the keeper's approval page (off by default).
 
 ### Changed
 

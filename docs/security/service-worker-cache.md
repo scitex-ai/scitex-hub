@@ -23,6 +23,10 @@ stored private replies even with `Cache-Control: private, no-store` and
 `Vary: Cookie`. Other applications' caches are preserved. This removes browser
 cache copies; it does not delete server-side user data.
 
+The worker also shows the notifications the Hub sends and opens their page
+(`docs/ops/push-notifications.md`). It stores nothing of them, and it opens
+only pages of the same origin.
+
 Run the source-backed behavioral controls:
 
 ```bash
