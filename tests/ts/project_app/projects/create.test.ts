@@ -224,3 +224,24 @@ describe("project name feedback", () => {
     expect(document.querySelector("#availability-message")!.textContent).toBe("");
   });
 });
+
+describe("name check without an answer", () => {
+  it("gives the button back after five seconds", async () => {
+    renderForm();
+    const realFetch = globalThis.fetch;
+    // A server that never answers; only the signal ends the request.
+    globalThis.fetch = ((_url: string, options: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        options.signal?.addEventListener("abort", () => reject(options.signal?.reason));
+      })) as typeof fetch;
+    try {
+      await loadPage();
+      await new Promise((resolve) => setTimeout(resolve, 5200));
+      const button = document.getElementById("create-submit-btn") as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+    } finally {
+      globalThis.fetch = realFetch;
+      document.body.innerHTML = "";
+    }
+  }, 12000);
+});
