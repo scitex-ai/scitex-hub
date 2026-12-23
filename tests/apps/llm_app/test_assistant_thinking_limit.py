@@ -12,7 +12,7 @@ ENTRY = {
     "provider": "Ours",
     "model": "qwen",
     "api_base": "http://127.0.0.1:9/v1",
-    "api_key_env": "NO_SUCH_KEY_IN_THE_TESTS",
+    "api_key_env": "SCITEX_THINKING_TEST_API_KEY",
 }
 
 
@@ -26,7 +26,7 @@ ENTRY = {
 )
 def test_the_limit_is_sent_only_when_the_entry_names_one(monkeypatch, more, sent):
     # Arrange
-    monkeypatch.setenv("NO_SUCH_KEY_IN_THE_TESTS", "x")
+    monkeypatch.setenv("SCITEX_THINKING_TEST_API_KEY", "x")
     entry = _entry({**ENTRY, **more})
     # Act
     request = transport._request(entry, {"messages": []}, accept="application/json")
@@ -36,7 +36,7 @@ def test_the_limit_is_sent_only_when_the_entry_names_one(monkeypatch, more, sent
 
 def test_a_limit_that_is_no_number_is_refused(monkeypatch):
     # Arrange
-    monkeypatch.setenv("NO_SUCH_KEY_IN_THE_TESTS", "x")
+    monkeypatch.setenv("SCITEX_THINKING_TEST_API_KEY", "x")
     # Act
     with pytest.raises(ValueError) as refusal:
         _entry({**ENTRY, "thinking_tokens": "many"})
