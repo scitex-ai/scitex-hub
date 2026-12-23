@@ -39,6 +39,7 @@ from django.utils.translation import gettext as _
 from apps.infra.platform_app.services.paths import resolve_within
 
 from . import keys_in_changes
+from .file_changes import STAGING_PREFIX
 from .filesystem.permissions import in_vcs_metadata, names_vcs_metadata
 
 REFUSE, REPLACE, KEEP_BOTH = ON_CONFLICT = ("refuse", "replace", "keep_both")
@@ -268,7 +269,7 @@ class _Batch:
     def __init__(self, root: Path):
         self.root = root
         self.root_fd = os.open(root, _FOLDER)
-        self.stage = f".upload-{uuid.uuid4().hex}"
+        self.stage = f"{STAGING_PREFIX}{uuid.uuid4().hex}"
         self.folders: list[int] = []
         self.made: list[str] = []
         self.undo: list[Callable[[], None]] = []
