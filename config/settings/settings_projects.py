@@ -17,6 +17,16 @@ SCITEX_HUB_PROJECT_RESET_ENABLED = (
     _getenv_alias("SCITEX_HUB_PROJECT_RESET_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
 
+# ── Project "Start over, keep my sources" ───────────────────────────────
+# For the people who work in a project: takes away what the apps declare they
+# made (scitex_sdk.made), keeps everything else, and can bring it back for 30
+# days. OFF by default; the owner, or staff who can edit the project. Set it in
+# every process (web, Celery worker and beat): they hold a project as "being
+# worked on" for it. See apps/infra/project_app/services/start_over/.
+SCITEX_HUB_PROJECT_START_OVER_ENABLED = (
+    _getenv_alias("SCITEX_HUB_PROJECT_START_OVER_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
 # ── Which official Apptainer image a project runs on ────────────────────
 # Operator, 2026-12-22: every official image version is kept, never
 # overwritten, and a project runs on the version that was latest when it was
