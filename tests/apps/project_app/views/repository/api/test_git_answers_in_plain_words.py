@@ -277,6 +277,8 @@ def test_the_service_answers_in_the_same_words(lab):
     # Arrange
     lab.colleague_pushes("theirs\n")
     (lab.root / "b.txt").write_text("b\n")
+    for key, value in (("user.name", "Plain"), ("user.email", "plain@example.org")):
+        subprocess.run(["git", "-C", lab.root, "config", key, value], check=True)
     # Act
     with translation.override("en"):
         done = git_commit_and_push(lab.root, "mine", branch="main")
