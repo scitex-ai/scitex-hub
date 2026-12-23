@@ -439,6 +439,7 @@ class LoginHistory(models.Model):
         ("google", "Google OAuth"),
         ("github", "GitHub OAuth"),
         ("visitor", "Visitor Account"),
+        ("passkey", "Passkey"),
         ("other", "Other"),
     ]
 

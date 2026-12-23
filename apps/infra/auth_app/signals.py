@@ -8,6 +8,7 @@ Moved out of models.py (which only defines tables). Connected by
 
 import logging
 
+from allauth.mfa.webauthn.internal.flows import did_use_passwordless_login
 from django.contrib.auth.models import User
 from django.contrib.auth.signals import user_logged_in
 from django.db.models.signals import post_save
@@ -55,6 +56,8 @@ def log_user_login(sender, request, user, **kwargs):
                 provider = sociallogin.get("account", {}).get("provider", "")
                 if provider in ["google", "github"]:
                     method = provider
+            elif did_use_passwordless_login(request, user):
+                method = "passkey"
 
         LoginHistory.log_login(user, request, method=method)
 

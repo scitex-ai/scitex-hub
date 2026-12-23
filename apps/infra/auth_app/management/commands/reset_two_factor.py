@@ -1,5 +1,8 @@
 """Remove an account's two-factor authenticators (operator recovery).
 
+Removes the TOTP app, the recovery codes and every passkey, so a lost phone
+cannot sign in any more.
+
 For a staff member who lost both the authenticator device and the recovery
 codes when no other superuser can do it in the admin (prod may have exactly
 one). Needs shell access to the server, which is itself the stronger factor:
@@ -15,7 +18,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    help = "Delete a user's TOTP / recovery-code authenticators (lost device)."
+    help = "Delete a user's TOTP app, recovery codes and passkeys (lost device)."
 
     def add_arguments(self, parser):
         parser.add_argument("username")

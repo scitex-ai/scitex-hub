@@ -168,9 +168,10 @@ class AdminAccessMiddleware:
     the admin exists and get no password form to try. Must run after the
     authentication middlewares so request.user is final.
 
-    The MFA check reads allauth's per-session authentication record, so
-    "the user owns a TOTP device" is not enough: THIS session must have
-    verified a code. It is deliberately independent of
+    The MFA check (``mfa_policy.staff_session_ready``) needs the enrolled TOTP
+    app AND allauth's per-session authentication record, so "the user owns a
+    device" is not enough: THIS session must have verified a code or a
+    passkey. It is deliberately independent of
     ``auth_app.mfa_policy.StaffMFAMiddleware`` (which normally redirects such
     a session first) so the admin stays closed if that middleware is removed,
     reordered, or skipped -- e.g. for a staff identity resolved from a bearer
@@ -197,9 +198,9 @@ class AdminAccessMiddleware:
                 allowed = ip_in_networks(get_client_ip(request), self.networks)
             if not allowed:
                 raise Http404()
-            from apps.infra.auth_app.mfa_policy import session_completed_mfa
+            from apps.infra.auth_app.mfa_policy import staff_session_ready
 
-            if not session_completed_mfa(request, user):
+            if not staff_session_ready(request, user):
                 raise PermissionDenied(
                     "The admin requires two-factor authentication in this session."
                 )

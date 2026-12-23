@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static vite i18n %}
+{% load static vite i18n passkeys %}
 
 {% block title %}{% trans "Profile" %} - {% trans "Settings" %} - SciTeX Hub{% endblock %}
 {% block extra_css %}
@@ -323,6 +323,8 @@
                         </button>
                     </form>
                 </details>
+                <!-- Passkeys, authenticator app, recovery codes -->
+                {% sign_in_security %}
                 <!-- Delete Account -->
                 <details class="settings-details">
                     <summary class="settings-summary">

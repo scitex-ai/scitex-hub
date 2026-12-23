@@ -54,6 +54,22 @@ ACCOUNT_ROUTES = frozenset(
             "guest_upgrade",
             # the browser's own CSP violation reports
             "csp_report",
+            # the guest's own passkeys, authenticator app and recovery codes
+            "account_reauthenticate",
+            "account_request_reauthentication_code",
+            "account_confirm_reauthentication_code",
+            "mfa_index",
+            "mfa_reauthenticate",
+            "mfa_reauthenticate_webauthn",
+            "mfa_list_webauthn",
+            "mfa_add_webauthn",
+            "mfa_edit_webauthn",
+            "mfa_remove_webauthn",
+            "mfa_activate_totp",
+            "mfa_deactivate_totp",
+            "mfa_view_recovery_codes",
+            "mfa_generate_recovery_codes",
+            "mfa_download_recovery_codes",
         )
     }
 )

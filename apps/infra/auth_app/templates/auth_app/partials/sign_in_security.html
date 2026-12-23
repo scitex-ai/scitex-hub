@@ -1,0 +1,51 @@
+{% load i18n %}
+<details class="settings-details" id="sign-in-security" open>
+    <summary class="settings-summary">
+        <i class="fas fa-fingerprint"></i> {% trans "Passkeys and two-factor sign-in" %}
+    </summary>
+    <div class="form-section sign-in-security">
+        <h3>{% trans "Passkeys" %}</h3>
+        <p class="form-help">{% trans "A passkey (fingerprint, face or screen lock) signs you in without a user name and password." %}</p>
+        {% if passkeys %}
+            <ul class="passkey-list">
+                {% for passkey in passkeys %}
+                    <li>
+                        <span class="passkey-list-text">
+                            <strong>{{ passkey }}</strong>
+                            <small>
+                                {% blocktrans with date=passkey.created_at|date:"DATE_FORMAT" %}Added {{ date }}{% endblocktrans %}{% if passkey.last_used_at %} · {% blocktrans with date=passkey.last_used_at|date:"DATE_FORMAT" %}last used {{ date }}{% endblocktrans %}{% endif %}
+                            </small>
+                        </span>
+                        <a class="btn-cancel" href="{% url 'mfa_edit_webauthn' pk=passkey.pk %}">{% trans "Rename" %}</a>
+                        <a class="btn-cancel" href="{% url 'mfa_remove_webauthn' pk=passkey.pk %}">{% trans "Remove" %}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>{% trans "You have no passkey yet." %}</p>
+        {% endif %}
+        {% if passkeys_offered %}
+            <a class="btn-save" href="{% url 'mfa_add_webauthn' %}">{% trans "Add a passkey" %}</a>
+        {% else %}
+            <p class="form-help">{% trans "Passkeys are not available at this address." %}</p>
+        {% endif %}
+        <h3>{% trans "Authenticator app" %}</h3>
+        {% if has_authenticator_app %}
+            <p>{% trans "On. You can sign in with your password and a code from the app." %}</p>
+            {% if app_required %}
+                <p class="form-help">{% trans "Staff accounts must keep the app, also when they have a passkey: it is the way in when a phone is lost." %}</p>
+            {% else %}
+                <a class="btn-cancel" href="{% url 'mfa_deactivate_totp' %}">{% trans "Turn off" %}</a>
+            {% endif %}
+        {% else %}
+            <p>{% trans "Off." %}</p>
+            <a class="btn-cancel" href="{% url 'mfa_activate_totp' %}">{% trans "Set up" %}</a>
+        {% endif %}
+        {% if has_recovery_codes %}
+            <h3>{% trans "Recovery codes" %}</h3>
+            <p>{% blocktrans with n=recovery_codes_left %}Codes left: {{ n }}. Keep them in a safe place. Each one works once when you have no other way in.{% endblocktrans %}</p>
+            <a class="btn-cancel" href="{% url 'mfa_view_recovery_codes' %}">{% trans "Show codes" %}</a>
+            <a class="btn-cancel" href="{% url 'mfa_generate_recovery_codes' %}">{% trans "Make new codes" %}</a>
+        {% endif %}
+    </div>
+</details>

@@ -3,8 +3,9 @@
 The hub's two-factor support is allauth.mfa. When that app is not installed,
 no account has a second factor and nothing here is asked for. When it is
 installed, an account with any authenticator must also give a current TOTP
-code. An account whose only factor is one a form cannot carry (a security
-key) is refused: failing closed is the only safe answer there.
+code. An account that has passkeys but no TOTP app gives one of its recovery
+codes instead (it is used up): these forms cannot run a passkey dialog for
+another account. Staff always have the TOTP app (auth_app.mfa_policy).
 """
 
 from __future__ import annotations
@@ -29,16 +30,20 @@ def second_factor_required(user) -> bool:
 
 
 def verify_second_factor(user, code: str) -> bool:
-    """Is ``code`` a valid current TOTP code for ``user``?"""
+    """Is ``code`` a current TOTP code of ``user``?
+
+    Without a TOTP app: is it one of the unused recovery codes?
+    """
     code = (code or "").strip()
     if not code or not _mfa_installed():
         return False
     from allauth.mfa.models import Authenticator
-    from allauth.mfa.totp.internal.auth import TOTP
 
-    authenticator = Authenticator.objects.filter(
-        user_id=user.pk, type=Authenticator.Type.TOTP
-    ).first()
+    owned = Authenticator.objects.filter(user_id=user.pk)
+    authenticator = (
+        owned.filter(type=Authenticator.Type.TOTP).first()
+        or owned.filter(type=Authenticator.Type.RECOVERY_CODES).first()
+    )
     if authenticator is None:
         return False
-    return TOTP(authenticator).validate_code(code)
+    return authenticator.wrap().validate_code(code)

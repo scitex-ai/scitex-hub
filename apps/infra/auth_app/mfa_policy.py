@@ -6,16 +6,24 @@ THE RULE. An account with ``is_staff`` or ``is_superuser`` may use a browser
 session only after
 
 1. it has enrolled a TOTP authenticator (allauth.mfa), and
-2. THIS session completed an MFA step -- a TOTP or recovery code entered at
-   sign-in, at re-authentication, or while enrolling.
+2. THIS session completed an MFA step -- a TOTP code, a recovery code or a
+   passkey, at sign-in, at re-authentication, or while enrolling TOTP.
+
+A PASSKEY COMPLETES STEP 2, NEVER STEP 1. Every passkey ceremony requires the
+device to verify the person (``MFA_WEBAUTHN_USER_VERIFICATION``), so it proves
+possession and the person at once. But it lives on one device or one vendor
+account: a staff account keeps the TOTP app (and the recovery codes made with
+it) as its second way in, whatever passkeys it has. Both conditions are
+checked on every request, so removing the TOTP app sends the session back to
+enrolment at once.
 
 Ordinary accounts are unaffected: MFA is optional for them, and when they
 enable it allauth's own login stage asks for the code.
 
 WHAT RECORDS "THIS SESSION COMPLETED MFA". allauth's own per-session log of
 authentication steps (``allauth.account.authentication.
-get_authentication_records``): every successful TOTP / recovery-code check goes
-through ``allauth.mfa.base.internal.flows.post_authentication``, which appends a
+get_authentication_records``): every successful TOTP, recovery-code or passkey
+check goes through ``allauth.mfa.base.internal.flows.post_authentication``, which appends a
 ``{"method": "mfa", ...}`` record bound to the user id. No hand-rolled flag: the
 record is written only by allauth's verifier, and it is dropped whenever the
 session is flushed (sign-out, a different user signing in).
@@ -27,10 +35,11 @@ WHERE IT IS ENFORCED.
   ``AuthenticateStage`` asks for the code before the session is logged in.
 * :class:`StaffMFAMiddleware` -- a staff browser session without a TOTP device
   is sent to enrolment; one with a device but no MFA record (a session from
-  any other login path) is sent to allauth's MFA re-authentication.
+  any other login path) is sent to allauth's MFA re-authentication. Until then
+  it reaches only the pages that complete the step.
 * ``config.security_headers.AdminAccessMiddleware`` -- the admin refuses a staff
-  request whose session has no MFA record, independently of the middleware
-  above (defence in depth: it also covers non-session authentication such as a
+  request whose session is not ready by the same rule, independently of the
+  middleware above (defence in depth: it also covers non-session authentication such as a
   bearer JWT, which this middleware deliberately does not redirect).
 """
 
@@ -45,7 +54,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import NoReverseMatch, reverse
 
-#: allauth's method name for a completed TOTP / recovery-code step.
+#: allauth's method name for a completed TOTP / recovery-code / passkey step.
 MFA_METHOD = "mfa"
 
 #: Paths answered with JSON instead of a redirect (same set as the signup
@@ -53,11 +62,13 @@ MFA_METHOD = "mfa"
 #: rather than follow a redirect to an HTML page).
 API_PREFIXES = ("/api/", "/platform/api/")
 
-#: URL names a staff session may always reach: the MFA pages themselves
-#: (``mfa_index`` is the prefix of every allauth.mfa URL), allauth's password
-#: re-authentication (TOTP activation requires a recent one) and sign-out.
+#: URL names a staff session may always reach: the pages that complete the MFA
+#: step, allauth's re-authentication (TOTP activation requires a recent one)
+#: and sign-out. Managing passkeys, codes and the TOTP app comes after it.
 _EXEMPT_URL_NAMES = (
-    "mfa_index",
+    "mfa_activate_totp",
+    "mfa_reauthenticate",
+    "mfa_reauthenticate_webauthn",
     "account_reauthenticate",
     "account_logout",
     "auth_app:logout",
@@ -125,6 +136,11 @@ def session_completed_mfa(request, user) -> bool:
     )
 
 
+def staff_session_ready(request, user) -> bool:
+    """The staff rule: MFA completed in THIS session, and TOTP enrolled."""
+    return session_completed_mfa(request, user) and has_totp(user)
+
+
 def is_session_authenticated(request, user) -> bool:
     """Is ``request.user`` the user logged into this request's SESSION?
 
@@ -143,7 +159,7 @@ def begin_login(request, user, *, redirect_url: str):
 
     Used by the hub's sign-in view for staff and for every account with a
     second factor. allauth runs its login stages. ``AuthenticateStage``
-    redirects to the TOTP prompt when the user has a device, and the session is
+    redirects to the code / passkey prompt when the user has one, and the session is
     logged in only after the stage completes. A staff member without a device
     is logged in and then sent to enrolment by :class:`StaffMFAMiddleware`.
     (allauth asks for the password once more before TOTP activation: that is
@@ -217,7 +233,7 @@ class StaffMFAMiddleware:
         user = getattr(request, "user", None)
         if not mfa_required(user) or not is_session_authenticated(request, user):
             return self.get_response(request)
-        if session_completed_mfa(request, user):
+        if staff_session_ready(request, user):
             return self.get_response(request)
         if self._exempt is None:
             self._exempt = _exempt_prefixes()
@@ -231,7 +247,7 @@ class StaffMFAMiddleware:
                 {
                     "error": "mfa_required",
                     "detail": (
-                        "Staff accounts must verify a TOTP code in this session."
+                        "Staff accounts must complete two-factor sign-in in this session."
                         if enrolled
                         else "Staff accounts must enrol a TOTP authenticator."
                     ),
@@ -260,7 +276,7 @@ class StaffMFAMiddleware:
 
 @receiver(authenticator_added, dispatch_uid="auth_app.mfa_policy.enrolment_is_mfa")
 def record_enrolment_as_mfa(sender, request, user, authenticator, **kwargs):
-    """Count TOTP enrolment as this session's MFA step.
+    """Count TOTP enrolment as this session's MFA step (adding a passkey is not).
 
     Activation already proves possession of the new secret (allauth validates a
     code generated from it) on top of a recent password re-authentication --

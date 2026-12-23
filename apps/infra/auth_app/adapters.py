@@ -11,6 +11,7 @@ import re
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext_lazy as _
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -53,6 +54,16 @@ class SciTexAccountAdapter(DefaultAccountAdapter):
         from apps.client_ip import get_client_ip
 
         return get_client_ip(request)
+
+    def get_reauthentication_methods(self, user):
+        """allauth's list, with passkeys named as everywhere else in the Hub."""
+        methods = super().get_reauthentication_methods(user)
+        for method in methods:
+            if method["id"] == "mfa_reauthenticate:webauthn":
+                method["description"] = _(
+                    "Use a passkey (fingerprint, face or screen lock)"
+                )
+        return methods
 
     def save_user(self, request, user, form, commit=True):
         """

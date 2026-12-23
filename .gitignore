@@ -214,6 +214,8 @@ data/ssh_keys/
 # Plain-text mail templates are source, not user data (user_notices: the
 # text part of every notice; without this they never reach CI or prod).
 !apps/**/templates/**/emails/**/*.txt
+# allauth reads its on-page messages from .txt templates.
+!templates/mfa/messages/*.txt
 
 # Template assets should be tracked
 !templates/**/*.svg

@@ -51,8 +51,8 @@ MIDDLEWARE = [
     # Staff two-factor gate (apps/infra/auth_app/mfa_policy.py). FIRST gate after
     # the authentication sources, ahead of the signup funnel and every
     # staff-only surface: a staff browser session without an enrolled TOTP
-    # device goes to enrolment, one that has not entered a code this session
-    # goes to MFA re-authentication. Non-staff and non-session (bearer)
+    # device goes to enrolment, one that has not used a code or a passkey this
+    # session goes to MFA re-authentication. Non-staff and non-session (bearer)
     # identities pass through untouched.
     "apps.infra.auth_app.mfa_policy.StaffMFAMiddleware",
     # The signup funnel's product gate (PR #934 review, blocker 1). Must sit

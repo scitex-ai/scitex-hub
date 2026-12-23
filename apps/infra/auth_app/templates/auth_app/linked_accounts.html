@@ -45,14 +45,14 @@
                 <label>{% trans "Its password" %}
                     <input name="password" type="password" required autocomplete="off" />
                 </label>
-                <label>{% trans "Its 2FA code (if it has two-factor authentication)" %}
+                <label>{% trans "Its 2FA code, if it has two-factor authentication. If it has only passkeys, a recovery code." %}
                     <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" />
                 </label>
                 <label>{% blocktrans with name=user.username %}Your password (@{{ name }}){% endblocktrans %}
                     <input name="current_password" type="password" required autocomplete="current-password" />
                 </label>
                 {% if current_needs_code %}
-                    <label>{% trans "Your 2FA code" %}
+                    <label>{% trans "Your 2FA code. If you have only passkeys, a recovery code." %}
                         <input name="current_code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required />
                     </label>
                 {% endif %}

@@ -193,6 +193,8 @@ urlpatterns = [
     ),
     path("accounts/", include(("apps.infra.accounts_app.urls", "accounts_app"))),
     path("auth/", include(("apps.infra.auth_app.urls", "auth_app"))),
+    # Passkey pages the Hub words and routes itself; the rest is allauth's.
+    path("auth/social/2fa/", include("apps.infra.auth_app.passkeys.urls")),
     path("auth/social/", include("allauth.urls")),
     # --- OAuth2 Provider (Sign in with SciTeX) ---
     path(
