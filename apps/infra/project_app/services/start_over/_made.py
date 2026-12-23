@@ -1,0 +1,175 @@
+"""What the apps made in a project: found on disk, and what of it has to stay.
+
+An app declares it beside its operations (``scitex_sdk.made.Made``);
+:func:`app_made` collects the declarations of every app this Hub admits, as
+``grades.app_places`` does for the places. An app or an SDK that knows no
+``made`` declares nothing, so nothing of it is ever taken.
+
+:func:`find` looks, in one open project folder, for what the declarations name:
+
+* A ``*`` is one name. Links are not followed: a declared path that leads
+  through one stays, and a link lying at a declared path is that link itself.
+* An app may say why one thing has to stay (``keep``). If it cannot say it, the
+  thing stays.
+* Whatever an app declared, the grades file, the project's identities, a
+  source's own record and nested Git repositories stay (:func:`must_stay`).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import stat
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
+from functools import lru_cache
+from pathlib import Path
+
+from django.utils.translation import gettext as _
+
+from ..grades import GRADES_FILE, SOURCE_RECORD
+from ..project_reset import PRESERVED_PATHS
+from ..safe_move import look, open_folder
+
+logger = logging.getLogger(__name__)
+
+_ALWAYS_STAY = frozenset({GRADES_FILE, *PRESERVED_PATHS})
+
+
+@dataclass(frozen=True)
+class Thing:
+    """One made file or folder. ``label`` is untranslated, "" when it has none;
+    ``reason`` says why it stays, "" when it may go."""
+
+    path: str
+    label: str
+    edited: bool = False
+    published: bool = False
+    reason: str = ""
+
+
+def and_above(path: str) -> list[str]:
+    """*path* and every folder it lies in."""
+    names = path.split("/")
+    return ["/".join(names[: end + 1]) for end in range(len(names))]
+
+
+def made_of(plugins) -> tuple:
+    """What *plugins* declare; nothing for one built without ``made``."""
+    return tuple(made for plugin in plugins for made in getattr(plugin, "made", ()))
+
+
+@lru_cache(maxsize=1)
+def app_made() -> tuple:
+    """What every app this Hub admits declares (fixed until a restart)."""
+    from scitex_sdk.app.api_serve import admitted_plugins
+
+    return made_of(plugin for _ref, plugin in admitted_plugins())
+
+
+def find(root: Path, folder: int, declared) -> list[Thing]:
+    """The declared things there are in the project, by path.
+
+    *folder* is the open folder of the project at *root*.
+    """
+    found: dict[str, Thing] = {}
+    for made in declared:
+        for path, reason in _matches(folder, made.path.split("/")):
+            thing = Thing(
+                path,
+                made.label,
+                made.edited,
+                made.published,
+                reason or _asked(made.keep, root, path),
+            )
+            other = found.get(path)
+            if other is not None:  # two declarations: the more careful of both
+                thing = replace(
+                    other,
+                    edited=other.edited or thing.edited,
+                    published=other.published or thing.published,
+                    reason=other.reason or thing.reason,
+                )
+            found[path] = thing
+    return [found[path] for path in sorted(found)]
+
+
+def _asked(keep, root: Path, path: str) -> str:
+    """The app's reason why *path* stays, "" when it may go."""
+    if keep is None:
+        return ""
+    try:
+        reason = keep(root, path)
+    except Exception:  # noqa: BLE001 - whatever an app raises, the thing stays
+        logger.exception("the app could not say whether %s may go", path)
+        return _("The app could not tell whether this may go.")
+    if reason is None:
+        return ""
+    return str(reason).strip() or _("The app wants to keep this.")
+
+
+def _matches(folder: int, names: list[str], above: str = "") -> Iterator[tuple]:
+    """``(path, why it stays)`` for everything the declared *names* lead to."""
+    head, rest = names[0], names[1:]
+    for name in sorted(os.listdir(folder)) if head == "*" else [head]:
+        found = look(folder, name)
+        if found is None or name.casefold() == ".git":
+            continue
+        path = above + name
+        if not rest:
+            yield path, ""
+        elif stat.S_ISLNK(found.st_mode):
+            if head != "*":
+                yield "/".join([path, *rest]), _("It is reached through a link.")
+        elif stat.S_ISDIR(found.st_mode):
+            with open_folder(folder, [name]) as below:
+                if _is_repository(below):
+                    yield path, _repository()
+                else:
+                    yield from _matches(below, rest, path + "/")
+
+
+def must_stay(folder: int, path: str) -> dict[str, str]:
+    """``{path: why}`` of what stays inside the thing at *path*, or is it."""
+    *parents, name = path.split("/")
+    with open_folder(folder, parents) as parent:
+        return dict(_staying(parent, name, path))
+
+
+def _staying(parent: int, name: str, path: str) -> Iterator[tuple[str, str]]:
+    info = look(parent, name)
+    if info is None:
+        return
+    if path in _ALWAYS_STAY:
+        yield path, _("It belongs to the project itself.")
+    elif name == SOURCE_RECORD:
+        yield path, _("It is the record of a source.")
+    elif stat.S_ISDIR(info.st_mode):
+        try:
+            opened = open_folder(parent, [name])
+            folder = opened.__enter__()
+        except PermissionError:
+            yield path, _("It cannot be read.")
+            return
+        try:
+            if _is_repository(folder):
+                yield path, _repository()
+                return
+            for child in sorted(os.listdir(folder)):
+                yield from _staying(folder, child, f"{path}/{child}")
+        finally:
+            opened.__exit__(None, None, None)
+
+
+def _repository() -> str:
+    return _("It is a Git repository of its own.")
+
+
+def _is_repository(folder: int) -> bool:
+    """A work tree with its own ``.git``, or a bare repository."""
+    if look(folder, ".git") is not None:
+        return True
+    return all(look(folder, name) for name in ("HEAD", "objects", "refs"))
+
+
+# EOF

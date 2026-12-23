@@ -1,0 +1,216 @@
+"""What "Start over" took: kept outside the project, brought back, deleted.
+
+One run is one folder, ``<project_work.folder_of(project)>/<id>``: ``files``
+holds the things at their paths in the project, ``record.json`` says when, by
+whom and what. The record is written before the first file moves, so a run that
+was cut off is listed like any other and can be brought back.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from django.utils.translation import gettext as _
+
+from .. import project_work
+from ..safe_move import drop_leftover, is_folder, move, open_folder
+from ._made import Thing
+
+logger = logging.getLogger(__name__)
+
+KEPT_DAYS = 30
+#: The most files put beside newer ones that an answer names.
+_NAMED = 50
+_RECORD = "record.json"
+_ID = re.compile(r"\d{8}t\d{6}z-[0-9a-f]{8}")
+_STAMP = "%Y%m%dt%H%M%Sz"
+
+
+class NotKept(LookupError):
+    """Nothing is kept under this id."""
+
+
+def new_run(project, user, things: list[Thing]) -> tuple[Path, dict]:
+    now = datetime.now(timezone.utc)
+    run = project_work.folder_of(project.pk) / (
+        f"{now.strftime(_STAMP)}-{uuid.uuid4().hex[:8]}"
+    )
+    run.mkdir(mode=0o700)
+    (run / "files").mkdir(mode=0o700)
+    record = {
+        "at": now.isoformat(timespec="seconds"),
+        "by": user.username,
+        "things": [{"path": t.path, "label": t.label} for t in things],
+        "commit": "",
+    }
+    write_record(run, record)
+    return run, record
+
+
+def write_record(run: Path, record: dict) -> None:
+    draft = run / f"{_RECORD}.new"
+    draft.write_text(json.dumps(record))
+    draft.replace(run / _RECORD)
+
+
+def summary(run: Path, record: dict) -> dict:
+    until = datetime.fromisoformat(record["at"]) + timedelta(days=KEPT_DAYS)
+    return {
+        "id": run.name,
+        "at": record["at"],
+        "until": until.isoformat(timespec="seconds"),
+        "by": record["by"],
+        "labels": list(dict.fromkeys(_(t["label"]) for t in record["things"])),
+        "count": len(record["things"]),
+        "commit": record["commit"],
+    }
+
+
+def _runs(project_id: int) -> list[Path]:
+    """The runs of a project, newest first."""
+    folder = project_work.folder_of(project_id)
+    if not folder.is_dir():
+        return []
+    return sorted((r for r in folder.iterdir() if _ID.fullmatch(r.name)), reverse=True)
+
+
+def kept_runs(project) -> list[dict]:
+    """What can be brought back, newest first."""
+    return [
+        summary(run, json.loads((run / _RECORD).read_text()))
+        for run in _runs(project.pk)
+        if (run / _RECORD).is_file()
+    ]
+
+
+# --------------------------------------------------------------------------
+# bring back
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Back:
+    """How many entries came back, and which were put beside something newer."""
+
+    count: int = 0
+    beside: list[dict] = field(default_factory=list)
+
+
+def bring_back(project, run_id: str) -> dict:
+    """Put what the run *run_id* took back into the project.
+
+    What was made at the same place meanwhile stays as it is: the older file is
+    put beside it, and the answer names both.
+    """
+    from ._plan import project_folder
+
+    with project_work.alone(project.pk), project_folder(project) as (_root, folder):
+        run = next((r for r in _runs(project.pk) if r.name == run_id), None)
+        if run is None:
+            raise NotKept(run_id)
+        back = put_back(folder, run)
+    logger.info("project %s: %s brought back", project.pk, run_id)
+    return {
+        "id": run_id,
+        "count": back.count,
+        "beside": back.beside[:_NAMED],
+        "beside_count": len(back.beside),
+    }
+
+
+def put_back(folder: int, run: Path) -> Back:
+    """Move everything of *run* into the open project *folder*, then forget it."""
+    back = Back()
+    with open_folder(run / "files") as kept:
+        for name in sorted(os.listdir(kept)):
+            _put_back(kept, name, folder, name, back)
+    _delete(run)
+    return back
+
+
+def _put_back(kept: int, name: str, target: int, path: str, back: Back) -> None:
+    if drop_leftover(kept, name):
+        return
+    try:
+        move(kept, name, target)
+    except FileExistsError:
+        if is_folder(kept, name) and is_folder(target, name):
+            with open_folder(kept, [name]) as old, open_folder(target, [name]) as new:
+                for child in sorted(os.listdir(old)):
+                    _put_back(old, child, new, f"{path}/{child}", back)
+            os.rmdir(name, dir_fd=kept)
+            return
+        put_at = path.removesuffix(name) + _move_beside(kept, name, target)
+        back.beside.append({"path": path, "put_at": put_at})
+    back.count += 1
+
+
+def _move_beside(kept: int, name: str, target: int) -> str:
+    """``article.md`` as ``article.restored.md``, else ``article.restored-2.md`` ..."""
+    stem, ending = os.path.splitext(name)
+    number = 1
+    while True:
+        free = f"{stem}.restored{'' if number == 1 else f'-{number}'}{ending}"
+        try:
+            move(kept, name, target, free)
+            return free
+        except FileExistsError:
+            number += 1
+
+
+# --------------------------------------------------------------------------
+# delete for good
+# --------------------------------------------------------------------------
+
+
+def _delete(folder: Path) -> bool:
+    from apps.infra.accounts_app.services.account_deletion import remove_tree_within
+
+    return remove_tree_within(folder.parent, folder)
+
+
+def forget(project_id: int) -> bool:
+    """Delete everything kept for a project (it, or its owner's account, is gone)."""
+    return _delete(project_work.folder_of(project_id))
+
+
+def delete_expired(now: datetime | None = None) -> dict:
+    """Delete what was kept :data:`KEPT_DAYS` days, or belongs to no project."""
+    from ...models import Project
+
+    now = now or datetime.now(timezone.utc)
+    done = {"expired": 0, "orphaned": 0, "busy": 0, "failed": 0}
+    if not project_work.base().is_dir():
+        return done
+    kept = [int(f.name) for f in project_work.base().iterdir() if f.name.isdigit()]
+    there = set(Project.objects.filter(pk__in=kept).values_list("pk", flat=True))
+    for project_id in kept:
+        try:
+            if project_id not in there:
+                done["orphaned"] += forget(project_id)
+                continue
+            old = [run for run in _runs(project_id) if _expired(run, now)]
+            if old:
+                with project_work.alone(project_id):
+                    done["expired"] += sum(_delete(run) for run in old)
+        except project_work.ProjectBusy:
+            done["busy"] += 1  # the next run takes it
+        except Exception:  # noqa: BLE001 - one project must not stop the others
+            logger.exception("kept things of project %s not deleted", project_id)
+            done["failed"] += 1
+    return done
+
+
+def _expired(run: Path, now: datetime) -> bool:
+    taken = datetime.strptime(run.name.partition("-")[0], _STAMP)
+    return now - taken.replace(tzinfo=timezone.utc) >= timedelta(days=KEPT_DAYS)
+
+
+# EOF

@@ -222,9 +222,11 @@ def confirm_texts(
     if not question:
         question, sent = confirm_question(action), {"task": label}
         exposed = _what_is_exposed(action, arguments)
+    own = getattr(action, "question", None)
     with translation.override(language or translation.get_language()):
+        asked = own() if own is not None else _(question) % sent
         return {
-            "question": "\n".join(t for t in (_(question) % sent, exposed) if t),
+            "question": "\n".join(t for t in (asked, exposed) if t),
             "button": _("Run: %(task)s") % {"task": label},
             # Dev 2026-12-22: the card had no way out but leaving it.
             "cancel": _("Cancel"),
