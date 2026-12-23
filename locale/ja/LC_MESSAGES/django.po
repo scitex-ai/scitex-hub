@@ -18278,3 +18278,10 @@ msgstr "論文はまだコンパイルされていません"
 #: apps/workspace/live_paper_app/mount.py
 msgid "Open Writer"
 msgstr "Writer を開く"
+
+msgid "Please wait a moment"
+msgstr "少しお待ちください"
+
+#, python-format
+msgid "Too many requests came from your network in a short time. Please try again in %(seconds)s seconds."
+msgstr "同じネットワークから短い時間に多くのアクセスがありました。%(seconds)s 秒後にもう一度お試しください。"

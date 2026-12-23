@@ -181,6 +181,10 @@ ABUSE_LIMITS = {
         "account_token_mint": _limit("TOKEN_MINT", 5),
         "api_me": _limit("API_ME", 120),
         "api_header_search": _limit("HEADER_SEARCH", 120),
+        # The pages a visitor opens without an account. Opening the paper takes
+        # ten requests, and a class or an institute shares one address.
+        "public_live_paper": _limit("PUBLIC_LIVE_PAPER", 300),
+        "public_guided_demo": _limit("PUBLIC_GUIDED_DEMO", 60),
     },
     # apps/infra/auth_app/pending_signup.py: verification-mail resends per
     # address per pending-signup window.

@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The public Live Paper and `/demo/` have limits of their own: 300 and 60 requests a
+  minute for one address (`SCITEX_HUB_RATE_PUBLIC_LIVE_PAPER_REQUESTS`,
+  `SCITEX_HUB_RATE_PUBLIC_GUIDED_DEMO_REQUESTS`) instead of 30, which three visitors
+  behind one address used up. Over the limit the page says when to try again;
+  `Retry-After` is the real wait now, no longer 0.
 - `manage.py create_showcase_project` makes the public example paper that `/demo/`
   shows, under the deployment's own account (`scitex/example-paper`, the new default of
   `SCITEX_HUB_SHOWCASE_PROJECT`). Its files ship with the Hub; nothing is computed.

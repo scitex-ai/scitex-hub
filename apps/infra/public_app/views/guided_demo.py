@@ -12,8 +12,8 @@ links into the project's public, read-only pages:
 
 Which project is shown is the deployment setting
 ``SCITEX_HUB_SHOWCASE_PROJECT`` (``owner/slug``), and only while that project
-is public (``apps.infra.project_app.showcase``). Requests are rate limited by
-the existing tier limiter (per IP when signed out). When the project is
+is public (``apps.infra.project_app.showcase``). Requests are rate limited
+(``public_guided_demo`` in ``config/settings/quotas.py``; per IP when signed out). When the project is
 missing, not public or has no Live Paper bundle, ``/demo/`` falls back to the
 demo video catalogue rather than a dead end.
 """
@@ -28,7 +28,10 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
+from apps.workspace.scholar_app.middleware.rate_limit import (
+    rate_limit,
+    refused_to_a_visitor,
+)
 
 logger = logging.getLogger("scitex")
 
@@ -156,7 +159,7 @@ def _steps(owner, slug, root, bundle):
     return steps
 
 
-@rate_limit("public_guided_demo")
+@rate_limit("public_guided_demo", refused=refused_to_a_visitor)
 def guided_demo(request):
     """Render the guided demo, or send the visitor to the demo videos."""
     showcase = visible_showcase()

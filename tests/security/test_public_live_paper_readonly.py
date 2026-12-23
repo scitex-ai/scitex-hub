@@ -102,6 +102,12 @@ def _write_bundle(root: Path, claim_id: str = "svc_accuracy") -> Path:
 @override_settings(
     ALLOWED_HOSTS=["testserver"], SCITEX_HUB_SHOWCASE_PROJECT=f"{OWNER}/showcase"
 )
+def _visits_allowed() -> int:
+    from apps.workspace.scholar_app.middleware.rate_limit import ENDPOINT_LIMITS
+
+    return ENDPOINT_LIMITS["public_live_paper"]["requests"]
+
+
 class PublicLivePaperTest(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -365,14 +371,37 @@ class PublicLivePaperTest(TestCase):
         # Assert
         assert response.status_code == 404
 
-    # ---- rate limited: the existing anonymous per-IP tier -----------------
+    # ---- rate limited: per IP, with room for a class behind one address ----
+
+    def test_thirty_visitors_of_one_address_open_the_paper_in_a_minute(self):
+        # Arrange: one opening of the paper is ten requests
+        client = self._as()
+        # Act
+        codes = {
+            client.get(f"/{OWNER}/showcase/live/api/ping").status_code
+            for _ in range(30 * 10)
+        }
+        # Assert
+        assert codes == {200}
+
+    def test_refused_visitor_reads_when_to_try_again(self):
+        # Arrange
+        client = self._as()
+        for _ in range(_visits_allowed()):
+            client.get(f"/{OWNER}/showcase/live/api/ping")
+        # Act
+        page = client.get(f"/{OWNER}/showcase/live/api/ping", HTTP_ACCEPT="text/html")
+        # Assert
+        assert (
+            page.status_code,
+            1 <= int(page["Retry-After"]) <= 61,
+            f"try again in {page['Retry-After']} seconds" in page.content.decode(),
+        ) == (429, True, True)
 
     def test_signed_out_visitor_is_rate_limited_per_ip(self):
         # Arrange
-        from apps.workspace.scholar_app.middleware.rate_limit import RATE_LIMITS
-
         client = self._as()
-        for _ in range(RATE_LIMITS["anonymous"]["requests"]):
+        for _ in range(_visits_allowed()):
             client.get(f"/{OWNER}/showcase/live/api/ping")
         # Act
         response = client.get(f"/{OWNER}/showcase/live/api/ping")
@@ -381,10 +410,8 @@ class PublicLivePaperTest(TestCase):
 
     def test_rate_limit_is_per_ip(self):
         # Arrange
-        from apps.workspace.scholar_app.middleware.rate_limit import RATE_LIMITS
-
         client = self._as()
-        for _ in range(RATE_LIMITS["anonymous"]["requests"]):
+        for _ in range(_visits_allowed()):
             client.get(f"/{OWNER}/showcase/live/api/ping", REMOTE_ADDR="10.0.0.1")
         # Act
         response = client.get(
