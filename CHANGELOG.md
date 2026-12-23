@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Uploads do not replace a file without asking. The page asks once for all files:
+  Replace, Keep both or Cancel. The API answers 409 with the names and takes
+  `on_conflict` (`refuse`, `replace`, `keep_both`). `/api/v1/hub/uploads` and
+  FileVault take it too; there `replace` stays the default. The file API changes
+  nothing inside `.git`.
 - "Start over, keep my sources" in a project's file pane: takes away what the apps
   made and keeps everything else. The dialog names what goes and what stays;
   published things go only when ticked. It can be brought back for 30 days and does

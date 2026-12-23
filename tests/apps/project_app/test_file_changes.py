@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from apps.infra.llm_app.assistant.actions import (
     AssistantAction,
 )
 from apps.infra.llm_app.assistant.step_runner import StepRun
+from apps.infra.project_app.consumers import repo_monitor
 from apps.infra.project_app.consumers.repo_monitor import RepoMonitorConsumer
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import file_changes
@@ -238,7 +240,9 @@ def test_an_agent_s_api_write_is_announced_as_the_agent_s(lab):
     # Act
     response = Client().post(
         "/api/v1/hub/files",
-        json.dumps({"project": "fc-owner/lab", "path": "notes/todo.md", "content": "x"}),
+        json.dumps(
+            {"project": "fc-owner/lab", "path": "notes/todo.md", "content": "x"}
+        ),
         content_type="application/json",
         HTTP_IDEMPOTENCY_KEY="k-1",
         HTTP_AUTHORIZATION=f"Bearer {raw}",
@@ -246,7 +250,12 @@ def test_an_agent_s_api_write_is_announced_as_the_agent_s(lab):
     heard = _heard(channel)
 
     # Assert
-    assert (response.status_code, heard["actor"], heard["source"], heard["changes"]) == (
+    assert (
+        response.status_code,
+        heard["actor"],
+        heard["source"],
+        heard["changes"],
+    ) == (
         201,
         "agent",
         "api",
@@ -340,7 +349,9 @@ def test_an_agent_s_folder_move_announces_the_files_inside(lab):
     channel = _listen(lab["project"])
 
     # Act
-    _agent_post(raw, "/api/v1/hub/files/data/move", {"to_path": "archive/data"}, "k-dir")
+    _agent_post(
+        raw, "/api/v1/hub/files/data/move", {"to_path": "archive/data"}, "k-dir"
+    )
     heard = _heard(channel)
 
     # Assert
@@ -410,7 +421,9 @@ def test_an_mcp_message_walks_the_tree_only_for_a_writing_tool(body, may_write):
 
     from apps.infra.project_app.middleware_file_changes import _may_write
 
-    request = RequestFactory().post("/api/v1/mcp/", json.dumps(body), "application/json")
+    request = RequestFactory().post(
+        "/api/v1/mcp/", json.dumps(body), "application/json"
+    )
 
     # Act
     walks = _may_write(request, body)
@@ -418,3 +431,33 @@ def test_an_mcp_message_walks_the_tree_only_for_a_writing_tool(body, may_write):
     # Assert
     assert walks is may_write
 
+
+def test_a_waiting_upload_is_no_change(tmp_path):
+    # Arrange
+    waiting = tmp_path / f"{file_changes.STAGING_PREFIX}0f"
+    waiting.mkdir()
+    (waiting / "0").write_text("half")
+    (tmp_path / "done.txt").write_text("x")
+    # Act
+    seen = file_changes.snapshot(tmp_path)
+    # Assert
+    assert set(seen) == {"done.txt"}
+
+
+@pytest.mark.parametrize(
+    ("path", "left_out"),
+    [
+        ("/p/lab/.upload-f9aa462d770d", True),
+        ("/p/lab/.upload-f9aa462d770d/0", True),
+        ("/p/lab/data/S01.pdf", False),
+        ("/p/lab/my.upload-notes.txt", False),
+        ("/p/lab/upload-list/a.txt", False),
+    ],
+)
+def test_the_live_view_leaves_waiting_uploads_out(path, left_out):
+    # Arrange
+    pattern = "|".join(f"({p})" for p in repo_monitor._DEFAULT_EXCLUDES)
+    # Act
+    found = re.search(pattern, path) is not None
+    # Assert
+    assert found is left_out

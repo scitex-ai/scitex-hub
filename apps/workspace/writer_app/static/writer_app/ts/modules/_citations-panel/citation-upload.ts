@@ -4,6 +4,7 @@
  */
 
 import { getCsrfToken } from "../../shared/utils";
+import { sendAsking } from "@/components/_taken-names";
 
 export class CitationUpload {
   private projectId: string | null = null;
@@ -125,15 +126,18 @@ export class CitationUpload {
         apiUrl,
       );
 
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        body: formData,
-        headers: {
-          "X-CSRFToken": getCsrfToken(),
-        },
+      const data = await sendAsking(async (onConflict) => {
+        if (onConflict) formData.set("on_conflict", onConflict);
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          body: formData,
+          headers: {
+            "X-CSRFToken": getCsrfToken(),
+          },
+        });
+        return response.json();
       });
-
-      const data = await response.json();
+      if (!data) return;
 
       if (data.success) {
         console.log("[CitationUpload] Upload successful:", data);

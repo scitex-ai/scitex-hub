@@ -17,6 +17,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
     validate_path_in_user_jail,
 )
 from apps.infra.spend_app.decorators import storage_write
@@ -142,7 +143,7 @@ def api_copy_project_files(request):
                 {"error": f"Path outside your data directory: {rel_path}"},
                 status=400,
             )
-        if not src.is_file():
+        if not src.is_file() or in_vcs_metadata(user_base / "proj", rel_path):
             return JsonResponse({"error": "Project file unavailable"}, status=400)
         sources.append(src)
 

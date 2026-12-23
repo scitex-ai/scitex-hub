@@ -15,6 +15,9 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.platform_app.services.paths import resolve_within
+from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
+)
 from apps.infra.project_app.services.project_filesystem import (
     get_project_filesystem_manager,
 )
@@ -55,7 +58,7 @@ def api_browse(request):
 
     # is_dir() is already False for a missing path, so the old
     # `not exists() or not is_dir()` pair collapses to this.
-    if not browse_path.is_dir():
+    if in_vcs_metadata(project_root, rel_path) or not browse_path.is_dir():
         return JsonResponse({"success": False, "error": "Path not found"}, status=404)
 
     files, dirs = get_directory_contents(browse_path)
@@ -126,7 +129,7 @@ def api_file_view(request):
     if full_path is None:
         return JsonResponse({"success": False, "error": "Invalid path"}, status=403)
 
-    if not full_path.is_file():
+    if in_vcs_metadata(project_root, rel_path) or not full_path.is_file():
         return JsonResponse({"success": False, "error": "File not found"}, status=404)
 
     file_name = full_path.name

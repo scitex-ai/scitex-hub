@@ -49,6 +49,9 @@ SKIPPED_DIRS = frozenset(
         ".ruff_cache",
     }
 )
+#: An upload waits in such a folder until all its files are complete
+#: (``placing_files``). Its files are no changes: they get their names later.
+STAGING_PREFIX = ".upload-"
 #: A tree with more files than this is not compared (no announcement; the
 #: inotify watcher still refreshes the pane): the comparison must stay cheap.
 MAX_FILES = 20_000
@@ -101,14 +104,19 @@ def snapshot(root: Path, *, max_files: int = MAX_FILES) -> Snapshot | None:
     """``{relative path: (mtime_ns, size)}`` of the files under ``root``.
 
     ``None`` when ``root`` is not a directory or holds more than ``max_files``
-    files. Skipped directories (:data:`SKIPPED_DIRS`) are not entered.
+    files. Skipped directories (:data:`SKIPPED_DIRS`) and
+    waiting uploads (:data:`STAGING_PREFIX`) are not entered.
     """
     root = Path(root)
     if not root.is_dir():
         return None
     files: Snapshot = {}
     for base, dirs, names in os.walk(root):
-        dirs[:] = [d for d in dirs if d not in SKIPPED_DIRS]
+        dirs[:] = [
+            d
+            for d in dirs
+            if d not in SKIPPED_DIRS and not d.startswith(STAGING_PREFIX)
+        ]
         for name in names:
             full = os.path.join(base, name)
             try:

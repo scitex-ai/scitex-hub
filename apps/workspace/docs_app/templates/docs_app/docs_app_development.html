@@ -299,6 +299,12 @@ files.list_files("my-app", path="exports/")
 files.delete("my-app", "exports/data.csv")</code></pre>
                 </div>
             </div>
+            <p>
+                An upload replaces a file of the same name. To keep the old file, send the HTTP request
+                (<code>POST /platform/api/files/&lt;app&gt;/&lt;path&gt;?project=...</code>) with
+                <code>on_conflict=refuse</code> (answers <code>409</code>) or
+                <code>on_conflict=keep_both</code> (the new file becomes <code>data (2).csv</code>).
+            </p>
             <h3>JobQueue — Background Tasks</h3>
             <p>Submit and monitor background jobs:</p>
             <div class="card mt-3">

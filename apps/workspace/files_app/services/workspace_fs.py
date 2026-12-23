@@ -14,12 +14,14 @@ from typing import Union
 
 from apps.infra.platform_app.services.paths import is_within, resolve_within
 from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
     get_user_data_root,
 )
 from apps.infra.project_app.services.keys_in_changes import (
     check_move,
     check_save,
 )
+from apps.infra.project_app.services.placing_files import move_new
 
 DOWNLOADS = "Downloads"
 RECORDINGS = "Recordings"
@@ -89,6 +91,7 @@ def resolve_path(root: Path, rel: str, *, follow: bool = True) -> Path:
         candidate = parent / parts[-1] if parent is not None and parts else parent
     if candidate is None:
         raise WorkspacePathError("path leaves the workspace")
+    _refuse_vcs_metadata(root, candidate)
     return candidate
 
 
@@ -99,6 +102,16 @@ def _valid_name(name: str) -> str:
     if name in (".", "..") or name.startswith("."):
         raise WorkspacePathError("invalid name")
     return name
+
+
+def _refuse_vcs_metadata(root: Path, path: Path) -> None:
+    """Nothing inside ``.git`` and the like of a project, also not by a link."""
+    parts = path.relative_to(root.resolve()).parts
+    if parts[:1] != (PROJECTS,) or len(parts) < 3:
+        return
+    # proj/<project>/...: the name of the project itself does not count.
+    if in_vcs_metadata(root / PROJECTS / parts[1], "/".join(parts[2:])):
+        raise WorkspacePathError("version control metadata")
 
 
 def relative(root: Path, path: Path) -> str:
@@ -160,7 +173,9 @@ def save_upload(root: Path, folder_rel: str, uploaded_file) -> Path:
     folder = resolve_path(root, folder_rel)
     if not folder.is_dir():
         raise FileNotFoundError(folder_rel)
-    check_save(folder / _valid_name(Path(uploaded_file.name).name), uploaded_file)
+    target = folder / _valid_name(Path(uploaded_file.name).name)
+    _refuse_vcs_metadata(root, target)
+    check_save(target, uploaded_file)
     return _write_exclusive(folder, uploaded_file.name, uploaded_file.chunks())
 
 
@@ -169,6 +184,7 @@ def make_dir(root: Path, parent_rel: str, name: str) -> Path:
     target = resolve_within(parent, _valid_name(name))
     if target is None or not is_within(root, target):
         raise WorkspacePathError("path leaves the workspace")
+    _refuse_vcs_metadata(root, target)
     target.mkdir()
     return target
 
@@ -196,7 +212,9 @@ def rename(root: Path, rel: str, new_name: str) -> Path:
         raise FileExistsError(new_name)
     if not is_within(root, source):
         raise WorkspacePathError("path leaves the workspace")
-    source.rename(target)
+    _refuse_vcs_metadata(root, source)
+    _refuse_vcs_metadata(root, target)
+    move_new(root, source, target)
     return target
 
 
@@ -213,8 +231,10 @@ def move(root: Path, rel: str, dest_folder_rel: str) -> Path:
         raise FileExistsError(source.name)
     if not is_within(root, source) or not is_within(root, target):
         raise WorkspacePathError("path leaves the workspace")
+    _refuse_vcs_metadata(root, source)
+    _refuse_vcs_metadata(root, target)
     check_move(source, target)
-    shutil.move(str(source), str(target))
+    move_new(root, source, target)
     return target
 
 

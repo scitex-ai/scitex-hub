@@ -24,7 +24,8 @@ from django.utils.translation import gettext as _
 
 from ...models import Project
 from ...services.filesystem.permissions import (
-    VCS_METADATA_COMPONENTS,
+    in_vcs_metadata,
+    is_vcs_metadata,
     validate_path_in_project,
 )
 from ..repository.api.permissions import check_project_read_access
@@ -75,6 +76,10 @@ def project_directory_dynamic(request, username, slug, directory_path):
         messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
+    # The same answer as the file viewer's, also behind a link in the project.
+    if in_vcs_metadata(project_path, directory_path):
+        raise Http404
+
     # Construct full directory path
     full_directory_path = project_path / directory_path
 
@@ -104,7 +109,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
     contents = []
     try:
         for item in full_directory_path.iterdir():
-            if item.name.casefold() in VCS_METADATA_COMPONENTS:
+            if is_vcs_metadata(item):
                 continue
             # Show all files and directories including hidden files
             # Skip only special directories like .git
@@ -300,7 +305,7 @@ def project_directory(request, username, slug, directory, subpath=None):
             return {"author": "", "time_ago": "", "message": "", "hash": ""}
 
         for item in directory_path.iterdir():
-            if item.name.casefold() in VCS_METADATA_COMPONENTS:
+            if is_vcs_metadata(item):
                 continue
             # Show all files and directories including dotfiles
             git_info = get_git_info(item)

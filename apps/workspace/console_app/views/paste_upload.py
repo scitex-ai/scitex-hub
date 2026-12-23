@@ -10,13 +10,11 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project
-from apps.infra.project_app.services import keys_in_changes
+from apps.infra.project_app.services import placing_files
 from apps.infra.spend_app.decorators import storage_write
 from config.data_roots import owner_folder, users_data_root
 
 logger = logging.getLogger(__name__)
-
-USER_DATA_ROOT = users_data_root()
 
 
 @login_required
@@ -50,29 +48,21 @@ def api_paste_upload(request):
         return JsonResponse({"error": "No files provided"}, status=400)
 
     username = project.owner.username
-    project_dir = owner_folder(USER_DATA_ROOT, username) / "proj" / project.slug
-    downloads_dir = project_dir / "scitex" / "downloads"
-    downloads_dir.mkdir(parents=True, exist_ok=True)
+    project_dir = owner_folder(users_data_root(), username) / "proj" / project.slug
+    project_dir.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    saved_paths = []
-
+    named = []
     for f in files:
-        # Sanitize filename
         safe_name = f.name.replace("/", "_").replace("\\", "_").replace("..", "_")
-        filename = f"{timestamp}_{safe_name}"
-        filepath = downloads_dir / filename
+        named.append((f"scitex/downloads/{timestamp}_{safe_name}", f.chunks()))
+    try:
+        # Two pastes within one second have the same name: both are kept.
+        placed = placing_files.place(project_dir, named, placing_files.KEEP_BOTH)
+    except placing_files.REFUSALS as stopped:
+        return stopped.as_json()
 
-        try:
-            keys_in_changes.check_save(filepath, f)
-        except keys_in_changes.KeysInChange as stopped:
-            return stopped.as_json()
-        with open(filepath, "wb") as dest:
-            for chunk in f.chunks():
-                dest.write(chunk)
-
-        # Return path relative to project root
-        saved_paths.append(f"scitex/downloads/{filename}")
-        logger.info("Paste upload: %s -> %s", f.name, filepath)
-
+    # Relative to the project root
+    saved_paths = [one.path for one in placed]
+    logger.info("Paste upload: %s", saved_paths)
     return JsonResponse({"paths": saved_paths})

@@ -20,7 +20,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from ....models import Project
-from ....services.filesystem.permissions import VCS_METADATA_COMPONENTS
+from ....services.filesystem.permissions import is_vcs_metadata
 from .permissions import check_project_read_access
 
 logger = logging.getLogger(__name__)
@@ -133,7 +133,7 @@ def api_file_tree(request, username, slug):
             for item in sorted(
                 path.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())
             ):
-                if item.name.casefold() in VCS_METADATA_COMPONENTS:
+                if is_vcs_metadata(item):
                     continue
                 # Skip hidden files except .git directory, .gitignore, and .gitkeep
                 if item.name.startswith(".") and item.name not in [

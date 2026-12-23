@@ -27,6 +27,9 @@ def repository(tmp_path: Path) -> Path:
         target = git / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("SECRET\n")
+    (tmp_path / "CVS").mkdir()
+    for name in ("Entries", "Root"):
+        (tmp_path / "CVS" / name).write_text("SECRET\n")
     return tmp_path
 
 

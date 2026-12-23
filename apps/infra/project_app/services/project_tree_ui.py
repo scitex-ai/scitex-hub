@@ -77,12 +77,9 @@ def project_is_empty(project) -> bool:
     if not root or not root.exists():
         return True
     try:
-        from .filesystem.permissions import VCS_METADATA_COMPONENTS
+        from .filesystem.permissions import is_vcs_metadata
 
-        return not any(
-            entry.name.casefold() not in VCS_METADATA_COMPONENTS
-            for entry in root.iterdir()
-        )
+        return all(is_vcs_metadata(entry) for entry in root.iterdir())
     except OSError:
         return False
 

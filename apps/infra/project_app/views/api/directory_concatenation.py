@@ -19,7 +19,10 @@ from django.contrib.auth.models import User
 from django.http import JsonResponse
 
 from ...models import Project
-from ...services.filesystem.permissions import validate_path_in_project
+from ...services.filesystem.permissions import (
+    in_vcs_metadata,
+    validate_path_in_project,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +76,11 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
         logger.warning(f"Path resolution failed: {e}")
         return JsonResponse({"success": False, "error": "Invalid path"})
 
+    if in_vcs_metadata(project_path, directory_path):
+        return JsonResponse(
+            {"success": False, "error": "Directory not found"}, status=404
+        )
+
     if not dir_path.exists() or not dir_path.is_dir():
         return JsonResponse({"success": False, "error": "Directory not found"})
 
@@ -104,6 +112,8 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
     # Recursively get all files
     for file_path in sorted(dir_path.rglob("*")):
         if not file_path.is_file():
+            continue
+        if in_vcs_metadata(dir_path, file_path.relative_to(dir_path)):
             continue
         if file_path.name.startswith(".") and file_path.name not in [
             ".gitignore",

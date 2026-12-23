@@ -23,6 +23,11 @@ from django.views.decorators.http import require_http_methods
 
 from ....models import Project
 from ....services import keys_in_changes
+from ....services.filesystem.permissions import (
+    in_vcs_metadata,
+    is_vcs_metadata,
+    names_vcs_metadata,
+)
 from .file_ops_utils import validate_path
 from .git_utils import get_project_path, git_identity_env, run_git_command
 from .permissions import check_project_write_access
@@ -46,7 +51,16 @@ def _entry_in_project(project_path, path):
     entry = os.path.normpath(os.path.join(os.path.realpath(folder), name))
     if not entry.startswith(root + os.sep):
         return None
-    return Path(entry)
+    entry = Path(entry)
+    # What git cannot restore is deleted: never .git, or something inside it.
+    relative = entry.relative_to(root)
+    if (
+        names_vcs_metadata(relative)
+        or is_vcs_metadata(entry)
+        or in_vcs_metadata(root, relative.parent)
+    ):
+        return None
+    return entry
 
 
 @require_http_methods(["POST"])
