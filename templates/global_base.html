@@ -32,7 +32,8 @@
         <!-- Umami Analytics (privacy-focused, no cookies) -->
         {# The ONLY Umami include: no partial or leaf shell may add another (pageviews double-count). #}
         {% if UMAMI_WEBSITE_ID %}
-            <script defer
+            {# async: a deferred script holds the page's start back while its server hangs. #}
+            <script async
                     src="{{ UMAMI_SCRIPT_URL }}"
                     data-stx-resource-role="analytics"
                     data-website-id="{{ UMAMI_WEBSITE_ID }}"

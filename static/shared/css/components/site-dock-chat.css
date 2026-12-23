@@ -68,8 +68,9 @@ html.stx-agent-side[data-agent-side="right"] body {
   margin-right: var(--stx-agent-panel-width);
 }
 
-/* The header menu is fixed to the viewport, outside the narrowed flow. */
-html.stx-agent-side .mobile-header-menu {
+/* The header menu is fixed to the viewport, outside the narrowed flow: a panel
+   on the right moves its button, a panel on the left (the default) does not. */
+html.stx-agent-side[data-agent-side="right"] .mobile-header-menu {
   right: calc(var(--stx-agent-panel-width) + 12px);
 }
 

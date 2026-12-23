@@ -203,3 +203,13 @@ def test_a_destination_without_a_clearance_is_logged_once(default_destination, c
     said = [r for r in caplog.records if "names no clearance" in r.getMessage()]
     assert ["E0" in r.getMessage() for r in said] == [True]
 
+
+def test_a_turn_that_names_no_clearance_gets_public_material_only():
+    # Arrange
+    from apps.infra.llm_app.assistant.actions import ActionContext
+
+    # Act
+    ctx = ActionContext(request=None, user=None, project=None)
+
+    # Assert
+    assert ctx.clearance == "public"

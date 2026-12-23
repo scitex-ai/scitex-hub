@@ -52,7 +52,7 @@ class AppPromptRequest:
     language: str | None
     can_act: bool
     context: dict = field(default_factory=dict)
-    clearance: str = "internal"
+    clearance: str = "public"
 
 
 def page_path(context: dict) -> str:
@@ -133,6 +133,7 @@ def app_prompt(
     can_act: bool = True,
     resolve_root: Callable[[dict, Any], Path | None] | None = None,
     skill_namespaces: list[str] | None = None,
+    clearance: str = "public",
 ) -> str:
     """The current app's own system text; ``""`` when it provides none.
 
@@ -143,7 +144,12 @@ def app_prompt(
     """
     return join_texts(
         provider_prompt(
-            context, user, language=language, can_act=can_act, resolve_root=resolve_root
+            context,
+            user,
+            language=language,
+            can_act=can_act,
+            resolve_root=resolve_root,
+            clearance=clearance,
         ),
         skill_text(context, namespaces=skill_namespaces),
     )
@@ -156,7 +162,7 @@ def provider_prompt(
     language: str | None = None,
     can_act: bool = True,
     resolve_root: Callable[[dict, Any], Path | None] | None = None,
-    clearance: str = "internal",
+    clearance: str = "public",
 ) -> str:
     """The text of the app's ``assistant_prompt`` provider; ``""`` without one."""
     resolve_root = resolve_root or owned_project_root

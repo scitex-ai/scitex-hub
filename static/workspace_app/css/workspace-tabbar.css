@@ -77,10 +77,31 @@
   color: var(--text-muted, #8b949e) !important;
 }
 
-/* The fixed tab never shrinks away and has no close button. */
+/* The fixed tab has no close button. In a narrow panel it gives way to the
+   conversation's name and keeps its icon. */
 #pane-chat .stx-shell-ai-capabilities-tab {
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A conversation's tab always shows its name, or the beginning of it. */
+#pane-chat .stx-shell-ai-session-item {
+  flex: 0 0 auto;
+  max-width: 14rem;
+}
+
+#pane-chat .stx-shell-ai-session-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The delete cross stands on the open conversation, and on a tab under the
+   pointer or with the keyboard focus; elsewhere the name gets its place. */
+#pane-chat .stx-shell-ai-session-item:not(.active, :hover, :focus-within) .stx-shell-ai-session-del {
+  display: none !important;
 }
 
 /* ── Multi-select state (Ctrl+Click) ── */
@@ -127,8 +148,8 @@
   display: flex !important;
   gap: 4px;
   overflow-x: auto;
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 7.5rem;
+  min-width: 7.5rem;
 }
 
 #pane-console .stx-shell-ai-console-tabs-list {

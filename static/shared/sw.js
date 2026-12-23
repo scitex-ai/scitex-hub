@@ -10,7 +10,7 @@ const CACHE_NAME = "scitex-public-static-v2";
 const LEGACY_PRIVATE_CACHE = "scitex-v1";
 
 // A standalone PWA has no reload button, so a gateway error page would strand the user.
-const RETRY_PAGE = `<!doctype html><html><head><meta charset="utf-8">
+const retryHtml = (title, detail) => `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SciTeX</title><style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
@@ -18,12 +18,16 @@ font-family:system-ui,sans-serif;background:#f7f6f3;color:#1a2a40;text-align:cen
 @media (prefers-color-scheme:dark){body{background:#0e121a;color:#e6e9ef}}
 p{margin:.4em 1em}button{margin-top:1em;padding:.6em 1.4em;font-size:16px;border:0;
 border-radius:999px;background:#1a2a40;color:#fff}</style></head><body><div>
-<p><strong>SciTeX is restarting…</strong></p><p>再起動中です。自動で再接続します。</p>
+<p><strong>${title}</strong></p><p>${detail}</p>
 <button onclick="location.reload()">Retry</button></div>
 <script>setTimeout(function(){location.reload()},5000)</script></body></html>`;
 
-function retryPage() {
-  return new Response(RETRY_PAGE, {
+const RESTARTING = ["SciTeX is restarting…", "再起動中です。自動で再接続します。"];
+const NO_CONNECTION = ["No internet connection", "インターネットに接続できません。自動で再接続します。"];
+
+/** *text*: what the user reads; a phone without a network is not our restart. */
+function retryPage(text = RESTARTING) {
+  return new Response(retryHtml(...text), {
     status: 503,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
@@ -100,7 +104,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(async () => {
-        if (isPage) return retryPage();
+        if (isPage) return retryPage(self.navigator?.onLine === false ? NO_CONNECTION : RESTARTING);
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match(request)) || Response.error();
       }),

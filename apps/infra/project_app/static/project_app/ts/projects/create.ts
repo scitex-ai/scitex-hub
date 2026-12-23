@@ -156,6 +156,7 @@
     "create-progress",
   ) as HTMLElement | null;
   let progressTimer: number | undefined;
+  const NAME_CHECK_TIMEOUT_MS = 5000;
   let isSubmitting = false;
   let idleButtonLabel = "";
 
@@ -288,6 +289,8 @@
         const projectType = projectTypeEl?.value || "local";
         const response = await fetch(
           `/api/project/check-name/?name=${encodeURIComponent(name)}&project_type=${encodeURIComponent(projectType)}`,
+          // No answer must not keep the button locked: the server checks again.
+          { signal: AbortSignal.timeout(NAME_CHECK_TIMEOUT_MS) },
         );
         if (!response.ok) throw new Error("Name check failed");
         const data = await response.json();

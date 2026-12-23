@@ -7,6 +7,7 @@ const stores = new Map();
 const writes = [];
 const deleted = [];
 let offline = false;
+const navigator = { onLine: true };
 let claimed = false;
 let reply = () => new Response("public-code", {
   headers: { "Content-Type": "text/javascript", "Cache-Control": "public" },
@@ -32,7 +33,7 @@ const caches = {
   async delete(name) { deleted.push(name); return stores.delete(name); },
 };
 vm.runInNewContext(fs.readFileSync(process.argv[2], "utf8"), {
-  self: { location: { origin }, skipWaiting() {},
+  self: { location: { origin }, navigator, skipWaiting() {},
     addEventListener(name, handler) { handlers.set(name, handler); } },
   clients: { async claim() { claimed = true; } },
   caches, URL, Headers, Response,
@@ -105,6 +106,10 @@ async function dispatch(path, options = {}) {
   offline = true;
   const navigation = await dispatch("/apps/writer/", { mode: "navigate" });
   const navigationBody = await navigation.text();
+  navigator.onLine = false;
+  const noNetwork = await dispatch("/apps/writer/", { mode: "navigate" });
+  const noNetworkBody = await noNetwork.text();
+  navigator.onLine = true;
   offline = false;
   reply = () => new Response("public-code", {
     headers: { "Cache-Control": "public, max-age=300", "Content-Type": "text/javascript" },
@@ -120,6 +125,9 @@ async function dispatch(path, options = {}) {
     private_cache_writes: privateCacheWrites,
     offline_navigation_status: navigation.status,
     offline_navigation_uses_cached_private_reply: navigationBody.includes("private-account-A"),
+    says_restarting_when_only_the_server_is_away: navigationBody.includes("SciTeX is restarting"),
+    says_no_connection_without_a_network: noNetworkBody.includes("No internet connection"),
+    says_restarting_without_a_network: noNetworkBody.includes("SciTeX is restarting"),
     static_online_body: onlineBody, static_offline_body: offlineBody,
     gateway_navigation_status: gateway.status,
     deleted_caches: deleted, unrelated_cache_preserved: stores.has("another-app-cache"),

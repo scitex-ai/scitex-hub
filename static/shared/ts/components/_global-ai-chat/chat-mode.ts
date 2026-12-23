@@ -19,6 +19,7 @@ import type { SessionsPanel } from "./sessions-panel";
 import type { ImageInputManager } from "./image-input";
 import { initImageCapture } from "./image-capture";
 import { refreshChatDestination, setChatRequestState } from "./model-badge";
+import { showWorking } from "./working-sign";
 import {
   appendCopyButton,
   DECLINED_EVENT,
@@ -388,10 +389,7 @@ export class AIPanelChatMode {
       await this.sessionsPanel.createSession(title);
     }
 
-    const typing = document.createElement("div");
-    typing.className = "stx-shell-ai-typing";
-    typing.textContent = "Thinking";
-    this.messagesEl.appendChild(typing);
+    const working = showWorking(this.messagesEl);
     this.busy = true;
     if (this.sendBtn) this.sendBtn.disabled = true;
 
@@ -414,7 +412,7 @@ export class AIPanelChatMode {
 
       if (!resp.ok || !resp.body) {
         setChatRequestState(this.modelBadge, "failed");
-        typing.remove();
+        working.remove();
         const errEl = this.createMsgEl("error");
         await renderRequestError(errEl, resp);
         if (resp.status === 409 || resp.status === 503) {
@@ -425,8 +423,8 @@ export class AIPanelChatMode {
         return;
       }
 
-      typing.remove();
       const msgEl = this.createMsgEl("assistant");
+      working.keepLast();
       saveMessage({ role: "user", text: prompt, historyScope });
       void this.sessionsPanel?.saveMessage(
         "user",
@@ -442,9 +440,13 @@ export class AIPanelChatMode {
         historyScope,
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
-        scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
+        scrollIfNeeded: () => {
+          working.keepLast();
+          this.scrollToBottomIfNeeded();
+        },
         prompt,
       });
+      working.remove();
       if (succeeded) {
         userEl.dataset.historyScope = historyScope;
         msgEl.dataset.historyScope = historyScope;
@@ -467,11 +469,12 @@ export class AIPanelChatMode {
       }
     } catch (err) {
       setChatRequestState(this.modelBadge, "failed");
-      typing.remove();
+      working.remove();
       const errEl = this.createMsgEl("error");
       errEl.textContent = `Network error: ${err}`;
       saveMessage({ role: "error", text: errEl.textContent });
     } finally {
+      working.remove();
       document.getElementById("pane-chat")?.classList.remove("ai-streaming");
       this.busy = false;
       if (this.sendBtn) this.sendBtn.disabled = false;
