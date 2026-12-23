@@ -15,6 +15,10 @@ The zip is written to a non-seekable sink and drained after every chunk, so
 memory stays at one chunk plus zip headers whatever the project's size; the
 caller wraps :func:`stream` in a ``StreamingHttpResponse``.
 
+A file the virus scan found something in is left out for everyone but the
+project's members (:func:`for_user`); a short list in the zip names what is
+missing and why.
+
 Size: :func:`limit_bytes` is the smaller of :data:`MAX_EXPORT_BYTES` and the
 caller's storage quota (``spend_app.services.gate.effective_quotas``), checked
 on the uncompressed total before any byte is sent.
@@ -30,6 +34,7 @@ from pathlib import Path, PurePosixPath
 from django.http import StreamingHttpResponse
 from django.utils.http import content_disposition_header
 
+from apps.infra.project_app.services.file_findings import kept_from
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -40,6 +45,8 @@ from apps.user_content import harden_user_file_headers
 #: Hard ceiling of one export (uncompressed), before the caller's own quota.
 MAX_EXPORT_BYTES = 5 * 1024**3
 _CHUNK = 1024 * 1024
+#: The entry that names the files left out, when there are any.
+LEFT_OUT = "FILES-LEFT-OUT.txt"
 
 
 def project_root(project) -> Path | None:
@@ -79,6 +86,13 @@ def members(root: Path) -> list[tuple[Path, str]]:
     return sorted(found, key=lambda item: item[1])
 
 
+def for_user(project, files: list[tuple[Path, str]], user):
+    """``(files, left_out)``: what *user* gets, and the names of the rest."""
+    kept = {finding.target for finding in kept_from(user, project)}
+    given = [item for item in files if str(item[0]) not in kept]
+    return given, [name for path, name in files if str(path) in kept]
+
+
 def total_bytes(files: list[tuple[Path, str]]) -> int:
     """The uncompressed size of ``files``."""
     return sum(path.stat().st_size for path, _arcname in files)
@@ -111,8 +125,10 @@ class _Sink:
         return data
 
 
-def stream(files: list[tuple[Path, str]]) -> Iterator[bytes]:
-    """The zip of ``files``, chunk by chunk."""
+def stream(
+    files: list[tuple[Path, str]], left_out: list[str] = ()
+) -> Iterator[bytes]:
+    """The zip of ``files``, chunk by chunk; ``left_out`` names what is missing."""
     sink = _Sink()
     with zipfile.ZipFile(sink, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path, arcname in files:
@@ -129,12 +145,21 @@ def stream(files: list[tuple[Path, str]]) -> Iterator[bytes]:
                         yield data
             if data := sink.drain():
                 yield data
+        if left_out:
+            archive.writestr(
+                LEFT_OUT,
+                "A virus scan found something in these files, so only the "
+                "members of the project get them:\n\n"
+                + "".join(f"{name}\n" for name in left_out),
+            )
     yield sink.drain()
 
 
-def response(project, files: list[tuple[Path, str]]) -> StreamingHttpResponse:
+def response(
+    project, files: list[tuple[Path, str]], left_out: list[str] = ()
+) -> StreamingHttpResponse:
     """A download of ``files`` named ``<slug>.zip``."""
-    reply = StreamingHttpResponse(stream(files), content_type="application/zip")
+    reply = StreamingHttpResponse(stream(files, left_out), content_type="application/zip")
     reply.headers["Content-Disposition"] = content_disposition_header(
         True, f"{project.slug}.zip"
     )
@@ -142,7 +167,9 @@ def response(project, files: list[tuple[Path, str]]) -> StreamingHttpResponse:
 
 
 __all__ = [
+    "LEFT_OUT",
     "MAX_EXPORT_BYTES",
+    "for_user",
     "limit_bytes",
     "members",
     "project_root",

@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import (
+    FileFinding,
     Project,
     ProjectMembership,
     ProjectPermission,
@@ -189,4 +190,33 @@ class GuestAccessEventAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(FileFinding)
+class FileFindingAdmin(admin.ModelAdmin):
+    list_display = ("project", "shown_path", "name", "found_at", "told_at")
+    search_fields = ("project__slug", "project__owner__username", "name")
+    readonly_fields = (
+        "project",
+        "shown_path",
+        "name",
+        "found_at",
+        "told_at",
+        "mail_tried_at",
+    )
+    fieldsets = (
+        (
+            None,
+            {
+                "description": (
+                    "A false alarm? Delete this finding: others can open the file "
+                    "again, and it is not scanned again until it changes."
+                ),
+                "fields": readonly_fields,
+            },
+        ),
+    )
+
+    def has_add_permission(self, request):
         return False

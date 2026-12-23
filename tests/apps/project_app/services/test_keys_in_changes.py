@@ -330,7 +330,7 @@ def test_a_key_that_was_committed_before_does_not_stop_a_commit(public):
     # Act
     result = check_commit(public)
     # Assert
-    assert result is None
+    assert result == ""
 
 
 def test_a_commit_into_a_private_project_is_made(private):

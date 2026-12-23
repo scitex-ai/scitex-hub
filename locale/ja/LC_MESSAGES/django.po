@@ -1413,17 +1413,11 @@ msgstr "セキュリティを"
 msgid "verify"
 msgstr "検証できる"
 
-msgid "SciTeX is built so your projects, files, and compute stay yours. Below are the protections we actively implement in code — each one backed by automated tests that run on every commit."
-msgstr "SciTeX は、あなたのプロジェクト、ファイル、計算リソースがあなたのものであるよう構築されています。以下は、コードで積極的に実装している保護です — 各項目はコミットごとに実行される自動化テストで裏付けられています。"
+msgid "SciTeX is built so your projects, files, and compute stay yours. Below are the protections we actively implement in code — backed by automated tests that run before a change is merged."
+msgstr "SciTeX は、プロジェクト、ファイル、計算環境が利用者本人のものであり続けるように作られています。以下は、コードで実装している保護です。変更を取り込む前に自動テストを実行します。"
 
 msgid "automated security regression tests"
 msgstr "自動セキュリティ回帰テスト"
-
-msgid "· last verified"
-msgstr "・最終検証"
-
-msgid "(commit %(commit)s)"
-msgstr "(コミット %(commit)s)"
 
 msgid "Tenant Isolation"
 msgstr "テナント分離"
@@ -1434,8 +1428,8 @@ msgstr "サンドボックス化された計算"
 msgid "Least Privilege"
 msgstr "最小権限"
 
-msgid "Tested Every Commit"
-msgstr "コミットごとにテスト"
+msgid "Tested Before Every Merge"
+msgstr "変更を取り込む前にテスト"
 
 msgid "What we do"
 msgstr "私たちの取り組み"
@@ -1443,14 +1437,8 @@ msgstr "私たちの取り組み"
 msgid "Protections we implement"
 msgstr "実装している保護"
 
-msgid "Every item below reflects code that ships today, guarded by the"
-msgstr "以下の各項目は、今日出荷しているコードを反映し、上記の"
-
-msgid "automated security tests above across"
-msgstr "自動セキュリティテストが"
-
-msgid "focused suites."
-msgstr "集中スイートで保護しています。"
+msgid "Every item below is in the code of this site."
+msgstr "以下はすべて、このサイトのコードに入っています。"
 
 msgid "This page describes protections we actively maintain in code and keep under automated testing. Questions about our security practices?"
 msgstr "このページでは、コードで積極的に維持し、自動テストの対象としている保護について説明しています。セキュリティに関するお問い合わせは。"
@@ -2724,8 +2712,8 @@ msgstr "Slack コミュニティに参加"
 msgid "Email Us Directly"
 msgstr "直接メールする"
 
-msgid "Prefer email? Send us a message at hello@scitex.ai"
-msgstr "メールを好みますか？ hello@scitex.ai までメッセージをお送りください。"
+msgid "Prefer email? Send us a message at %(CONTACT_EMAIL)s"
+msgstr "メールをご希望の方は %(CONTACT_EMAIL)s までお送りください。"
 
 msgid "Send an email"
 msgstr "メールを送信"
@@ -9227,10 +9215,6 @@ msgid "Make research more fun"
 msgstr "研究をもっと楽しく"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_modules.html
-msgid "What SciTeX stands for: our vision and values."
-msgstr "SciTeXが掲げるもの:私たちのビジョンと価値観。"
-
-#: apps/infra/public_app/templates/public_app/landing_partials/landing_modules.html
 msgid "Vision"
 msgstr "ビジョン"
 
@@ -14209,3 +14193,143 @@ msgstr "お使いの認証アプリが、入力済みの状態で開きます。
 
 msgid "If no app opens, use the setup key"
 msgstr "アプリが開かないときは、登録キーを使う"
+msgid "Tenant isolation"
+msgstr "利用者ごとの分離"
+
+msgid "Each user's projects and files are strictly separated; ownership is checked on every access."
+msgstr "プロジェクトとファイルは利用者ごとに分かれています。アクセスのたびに持ち主を確認します。"
+
+msgid "Path containment"
+msgstr "ファイルの範囲の制限"
+
+msgid "Uploads and edits are jailed to the project; path-traversal attempts are rejected."
+msgstr "アップロードと編集ができるのは、そのプロジェクトの中だけです。外のファイルを指す指定は拒否します。"
+
+msgid "Command-injection hardening"
+msgstr "コマンドの混入の防止"
+
+msgid "All shell, SSH, and SLURM arguments are safely quoted."
+msgstr "シェル、SSH、SLURM に渡す値は、コマンドとして実行されない形にして渡します。"
+
+msgid "SSRF protection"
+msgstr "内部アドレスへのアクセスの防止(SSRF 対策)"
+
+msgid "Server-side URL fetches are restricted to public hosts; internal and loopback addresses are blocked."
+msgstr "サーバーが URL を読みに行く先は、公開ホストだけです。内部のアドレスは拒否します。"
+
+msgid "Deserialization safety"
+msgstr "データの安全な読み込み"
+
+msgid "No untrusted pickle or marshal; only safe YAML loaders are used."
+msgstr "信頼できない pickle や marshal は読み込みません。YAML は安全な方法だけで読み込みます。"
+
+msgid "Sandboxed compute"
+msgstr "隔離した計算環境"
+
+msgid "Each visitor's terminal and compute run inside a per-user Apptainer sandbox, never a host shell."
+msgstr "ターミナルと計算は、利用者ごとに隔離した Apptainer の中で動きます。サーバー本体のシェルは使いません。"
+
+msgid "Authentication boundaries"
+msgstr "認証の徹底"
+
+msgid "Admin and onsite actions require real authentication; there are no bypass paths."
+msgstr "管理の操作とサイト内の操作には、必ず認証が必要です。認証を避ける経路はありません。"
+
+msgid "Automated regression gates"
+msgstr "自動テストによる確認"
+
+msgid "Automated security tests run before a change is merged, so that these protections stay in place."
+msgstr "変更を取り込む前にセキュリティの自動テストを実行し、これらの保護を保ちます。"
+
+msgid "One ecosystem, five interfaces"
+msgstr "5 つの使い方"
+
+msgid "Use the SciTeX packages from Python, the command line, MCP, the Web API or skills for AI agents. Not every package offers all five."
+msgstr "SciTeX のパッケージは、Python、コマンドライン、MCP、Web API、AI エージェント向けのスキルから使えます。5 つすべてには対応していないパッケージもあります。"
+
+msgid "Finds the documentation and skills of the installed packages."
+msgstr "インストール済みパッケージのドキュメントとスキルを探します。"
+
+msgid "The kit for building apps and Web APIs that run in SciTeX Hub."
+msgstr "SciTeX Hub で動くアプリと Web API を作るための道具です。"
+
+msgid "The workspace in the browser: sign-in, projects and the apps."
+msgstr "ブラウザで使うワークスペースです。サインイン、プロジェクト、アプリを受け持ちます。"
+
+msgid "The other packages"
+msgstr "その他のパッケージ"
+
+msgid "Do the work: figures, statistics, literature, manuscripts and more."
+msgstr "図、統計、文献、原稿などの作業を行います。"
+
+msgid "Find out what a package can do"
+msgstr "パッケージでできることを調べる"
+
+msgid "Read the package's skills, or its Python or command-line help:"
+msgstr "パッケージのスキル、または Python やコマンドラインのヘルプを読みます。"
+
+msgid "Inspect a local context exposure report"
+msgstr "手元のコンテキストのレポートを見る"
+
+msgid "Installed packages"
+msgstr "インストール済みパッケージ"
+
+msgid "The packages installed on this server, with links to their documentation."
+msgstr "このサーバーに入っているパッケージと、ドキュメントへのリンクです。"
+
+msgid "Open package documentation"
+msgstr "パッケージのドキュメントを開く"
+
+msgid "List its skills where the package is installed:"
+msgstr "パッケージを入れた環境でスキルを一覧します。"
+
+msgid "Web API operations"
+msgstr "Web API の操作"
+
+msgid "No package to show here."
+msgstr "表示するパッケージはありません。"
+
+msgid "Read this list as JSON"
+msgstr "この一覧を JSON で読む"
+
+#, python-format
+msgid "Documentation and skills of the package <code>%(app_doc_distribution)s</code>."
+msgstr "パッケージ <code>%(app_doc_distribution)s</code> のドキュメントとスキルです。"
+
+msgid "This page has moved. The current reference is the Web API documentation:"
+msgstr "このページは移動しました。最新の説明は Web API のドキュメントにあります。"
+
+msgid "Versions this site runs on"
+msgstr "このサイトで使っているバージョン"
+
+msgid "SciTeX Hub: June 2025 to February 2026"
+msgstr "SciTeX Hub:2025年6月から2026年2月まで"
+
+msgid "This part is an archive. Newer changes are in the changelog of the repository:"
+msgstr "ここは過去の記録です。新しい変更はリポジトリの変更履歴にあります。"
+#: apps/infra/project_app/services/file_findings.py
+msgid "A virus scan found something in this file. Only the members of the project can open it."
+msgstr "ウイルス検査で、このファイルから検出がありました。開けるのはプロジェクトのメンバーだけです。"
+
+#: templates/global_base_partials/file_findings.html
+msgid "The virus scan found something. Other people cannot open:"
+msgstr "ウイルス検査で検出がありました。次のファイルは、ほかの人には開けません。"
+
+#: apps/infra/project_app/services/file_finding_mail.py
+msgid "SciTeX: the virus scan found something in your project"
+msgstr "SciTeX: プロジェクトのウイルス検査で検出がありました"
+
+#, python-format
+msgid "Our virus scan found something in these files of your project %(project)s:"
+msgstr "プロジェクト %(project)s の次のファイルから、ウイルス検査で検出がありました。"
+
+msgid "Other people cannot open these files on SciTeX now. You and the other members of the project still can."
+msgstr "これらのファイルは、いま SciTeX 上でほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
+
+#, python-format
+msgid "What to do: delete each file, or replace it with a clean one, which others can open after the next scan. If you use Git, commit and push that too. If you think the scan is wrong, write to %(contact)s."
+msgstr "各ファイルを削除するか、問題のないファイルに置き換えてください。置き換えたファイルは、次の検査のあとでほかの人も開けるようになります。Git をお使いの場合は、その変更のコミットとプッシュもお願いします。検出が誤りだと思われるときは、%(contact)s までご連絡ください。"
+
+#, python-format
+msgid "Your project: %(url)s"
+msgstr "プロジェクト: %(url)s"

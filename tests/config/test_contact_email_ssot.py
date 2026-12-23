@@ -87,6 +87,7 @@ CONVERTED_TEMPLATES = (
     "apps/infra/public_app/templates/public_app/legal/privacy_policy.html",
     "apps/infra/public_app/templates/public_app/legal/cookie_policy.html",
     "apps/infra/public_app/templates/public_app/pages/recruit.html",
+    "apps/infra/public_app/templates/public_app/legal/contact.html",
 )
 
 # (url name, the branding constant that page's address must equal).
@@ -95,6 +96,7 @@ CONVERTED_PAGES = (
     ("public_app:privacy", "LEGAL_EMAIL"),
     ("public_app:cookies", "PRIVACY_EMAIL"),
     ("public_app:recruit", "RECRUIT_EMAIL"),
+    ("public_app:contact", "CONTACT_EMAIL"),
 )
 
 # ``{{ SOME_EMAIL }}``, however it is spaced. Used to discover which context

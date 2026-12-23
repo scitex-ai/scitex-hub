@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keys (API tokens, private keys) do not get into public projects: a save, a commit
   or making a project public is stopped and says where the key stands. In a private
   project it is saved and the owner gets one mail.
+- The same for `git push`: Gitea can ask the Hub about every push before it accepts
+  it. One switch for development and production, `SCITEX_HUB_PUSH_CHECK_ENABLED`
+  (off by default; `deployment/docker/common/docs/GITEA_SETUP.md`).
+- Virus scan of project files with your own ClamAV server: new and changed files, a
+  portion every ten minutes. A file with a finding opens only for the project's
+  members, and the owner gets one mail. Off by default
+  (`SCITEX_HUB_FILE_SCAN_ENABLED`, `SCITEX_SECURITY_CLAMD`).
 - AI chat: "Can act" / "Conversation only" in the pane's bar. It is the setting of
   AI Providers, stored in the account, so it holds on every device; also at
   `/api/v1/hub/assistant-settings/me`.
@@ -86,6 +93,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   numbers, and the date of the review reads the same in every language.
 - Project pages on a phone: no empty space between the project's name, the buttons and
   the tabs.
+- `/search/` answers again, for everybody: it asked for fields that no longer exist. It
+  shows only people whose profile is public. In the header's search, Enter opens the
+  highlighted result.
+- The documentation overview links only to package pages and skills that are there, and
+  no longer shows notes meant for developers.
+- `/apps/clew/` leads a visitor to the sign-in page like the other apps.
+- The guide videos no longer show their captions twice.
+- `/security/` shows no "last verified" date, which was set by hand, and its cards are in
+  Japanese on the Japanese page.
+- `/releases/` shows the versions installed on the server and marks the notes up to
+  February 2026 as an archive. Numbers without a source are gone.
+- The contact page uses the same address as every other page. The About page shows its
+  philosophy once. The demo page links to the repository of the Writer.
 
 ## [0.22.0b1] - 2026-12-17
 

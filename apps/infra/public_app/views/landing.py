@@ -46,7 +46,7 @@ _ECOSYSTEM_PACKAGES = [
 ]
 
 
-def _get_ecosystem_versions():
+def installed_ecosystem_versions():
     """Get installed versions of ecosystem packages.
 
     Returns dict with underscored keys (Django templates can't handle hyphens).
@@ -123,7 +123,7 @@ def index(request):
         (t for t in tier_rows() if t["id"] == "selfhosted"), None
     )
     context = {
-        "ecosystem_versions": _get_ecosystem_versions(),
+        "ecosystem_versions": installed_ecosystem_versions(),
         # Pricing columns on the landing (compass 25.1). Rendered from the
         # SSOT via the same helpers /pricing/ and /services/ use — never a
         # hand-written copy.
