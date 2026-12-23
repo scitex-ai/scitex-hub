@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AI finds a file it asks for by name: listing the path of one file returns that
   file instead of "not found".
 - The file tree's menu and the ends of the AI's steps are in the page's language.
+- Review tickets and their replies show formatted text (headings, quotes, lists)
+  instead of the Markdown marks, through the sanitising renderer of user content.
 - Bind the mounted Scholar library to Hub's persistent per-user directory for
   both reads and imports. Reuse the existing library service's path policy
   without initializing storage during listing; retain login gating and reject

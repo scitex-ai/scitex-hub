@@ -32,7 +32,7 @@
                 {% endif %}
             </header>
             <article class="rv-post">
-                {{ ticket.body|linebreaks }}
+                {{ ticket.body_html }}
             </article>
             {% for r in thread %}
                 <article class="rv-post">
@@ -40,7 +40,7 @@
                         {% include 'project_app/reviews/_person.html' with person=r.author %}
                         <span class="rv-muted">{{ r.created_at|slice:":10" }}</span>
                     </div>
-                    {{ r.body|linebreaks }}
+                    {{ r.body_html }}
                     {% if r.commit %}
                         <a class="rv-commit" href="{{ r.commit_url }}">Commit {{ r.commit|slice:":8" }}</a>
                     {% endif %}
