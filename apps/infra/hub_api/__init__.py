@@ -10,9 +10,14 @@ pagination, ``X-Request-Id`` and idempotency are all derived.
 
 The plugin lives in Hub source and is mounted by an explicit ref
 (:data:`HUB_REF`) from ``config/urls.py``, not by entry-point discovery.
+
+``PLUGIN`` and ``OPERATIONS`` are built when asked for, not on import:
+``hub.files.grade`` names the host's levels, which are set at start-up.
 """
 
 from __future__ import annotations
+
+from functools import lru_cache
 
 from scitex_sdk.app.api_ops import build_plugin
 from scitex_sdk.app.api_plugin import ApiPluginRef
@@ -43,7 +48,7 @@ from . import (
     _users,
 )
 
-OPERATIONS = (
+_BEFORE_FILES = (
     *_users.OPERATIONS,
     *_tokens.OPERATIONS,
     *_credits.OPERATIONS,
@@ -52,7 +57,8 @@ OPERATIONS = (
     *_projects.OPERATIONS,
     *_project_rename.OPERATIONS,
     *_project_reset.OPERATIONS,
-    *_files.OPERATIONS,
+)
+_AFTER_FILES = (
     *_image_versions.OPERATIONS,
     *_artifact_openers.OPERATIONS,
     *_uploads.OPERATIONS,
@@ -69,7 +75,19 @@ OPERATIONS = (
     *_assistant_confirmations.OPERATIONS,
 )
 
-PLUGIN = build_plugin("hub", "SciTeX Hub platform API", "1", OPERATIONS)
+
+@lru_cache(maxsize=1)
+def _built(_grade_choices):
+    """``(plugin, operations)`` for the host's levels."""
+    operations = (*_BEFORE_FILES, *_files.operations(), *_AFTER_FILES)
+    return build_plugin("hub", "SciTeX Hub platform API", "1", operations), operations
+
+
+def __getattr__(name: str):
+    if name in ("PLUGIN", "OPERATIONS"):
+        return _built(_files.grade_choices())[name == "OPERATIONS"]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 HUB_REF = ApiPluginRef(
     name="hub", target=f"{__name__}:PLUGIN", distribution="scitex-hub"

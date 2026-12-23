@@ -16,7 +16,8 @@ import type { UndoRedoHandler } from "./UndoRedoHandler";
 import type { FileActions } from "./FileActions";
 import type { GitActions } from "./GitActions";
 import { isWriteAction } from "../_ReadOnly";
-import { callGrade, gradeOfAction, type Grade } from "../_FileGrade";
+import { levelName } from "../../../utils/grade-levels";
+import { callGrade, gradeOfAction } from "../_FileGrade";
 
 export interface ContextMenuActionCallbacks {
   isItemDirectory: (path: string) => boolean;
@@ -75,7 +76,7 @@ export class ContextMenuActionHandler {
   }
 
   /** Grade every path of the operation; one message for the lot. */
-  private async grade(grade: Grade, path: string): Promise<void> {
+  private async grade(grade: string, path: string): Promise<void> {
     const project = `${this.config.ownerUsername}/${this.config.projectSlug}`;
     const paths = this.getPathsForOperation(path);
     const failures: string[] = [];
@@ -87,7 +88,7 @@ export class ContextMenuActionHandler {
       this.callbacks.showMessage(failures.join("\n"), "error");
     } else {
       const what = paths.length > 1 ? `${paths.length} items` : paths[0];
-      this.callbacks.showMessage(`Graded ${what}: ${grade}`, "success");
+      this.callbacks.showMessage(`Graded ${what}: ${levelName(grade)}`, "success");
     }
     await this.callbacks.refresh();
   }

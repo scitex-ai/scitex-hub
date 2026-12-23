@@ -111,7 +111,7 @@ def _build_system_prompt(
     tools_listed: bool = False,
     skill_namespaces: list[str] | None = None,
     skill_compact: bool = False,
-    clearance: str = "public",
+    clearance: str | None = None,
 ) -> str:
     """Build system prompt with skill-aware context injection.
 
@@ -122,7 +122,8 @@ def _build_system_prompt(
     receive via SKILL.md. *skill_namespaces* are those of the ``skill_read``
     tool offered this turn (``assistant.skill_reader``); *skill_compact* asks
     for the compact index (``assistant.skill_budget.small_budget``). *clearance*
-    is that of the AI the text goes to: an app leaves out what it may not get.
+    is that of the AI the text goes to (``None``: the lowest): an app leaves out
+    what it may not get.
     """
     from apps.infra.llm_app.assistant.app_prompt import (
         join_texts,

@@ -9,6 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
+import { levelName, levelText } from "../../utils/grade-levels";
 import { DESTINATION_EVENT } from "./context-usage";
 import { renderErrorBody } from "./request-error";
 
@@ -22,7 +23,7 @@ export interface ChatDestinationRow {
   api_base: string;
   label?: string;
   tools?: boolean;
-  /** The highest material grade it may receive (public, internal, confidential). */
+  /** The id of the highest level of material it may receive. */
   clearance?: string;
   /** The model's context window; absent when it is not known. */
   context_tokens?: number;
@@ -66,9 +67,9 @@ export function chooseDestination(
   return rows.find((row) => row.id === remembered) ?? rows[0] ?? null;
 }
 
-/** ` [confidential]`: the grade word a project's `.scitex/grades.yaml` uses. */
+/** ` [confidential]`: the name this Hub gives the level. */
 function clearanceTag(row: ChatDestinationRow): string {
-  return row.clearance ? ` [${row.clearance}]` : "";
+  return row.clearance ? ` [${levelName(row.clearance)}]` : "";
 }
 
 /** Provider, model and, for a public provider, its address (else empty). */
@@ -79,7 +80,7 @@ function exactModel(row: ChatDestinationRow): string {
 /** What the tag means, for the tooltip. */
 function clearanceNote(row: ChatDestinationRow): string {
   return row.clearance
-    ? ` · receives materials graded up to ${row.clearance}`
+    ? ` · ${levelText("clearance", row.clearance)}`
     : "";
 }
 

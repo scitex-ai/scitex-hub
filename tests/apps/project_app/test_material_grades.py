@@ -164,8 +164,8 @@ def test_the_refusal_says_why_in_japanese(tmp_path):
 
     # Assert
     assert text == (
-        "「sources/interviews/a.txt」の等級は confidential です。選ばれた AI"
-        "（Groq）が受け取れるのは internal までなので、この資料は送っていません。"
+        "「sources/interviews/a.txt」の等級は「機密」です。選ばれた AI"
+        "（Groq）が受け取れるのは「内部のみ」までなので、この資料は送っていません。"
     )
 
 

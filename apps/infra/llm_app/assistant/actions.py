@@ -25,6 +25,8 @@ from typing import Any, Callable
 from django.conf import settings
 from django.http import QueryDict
 
+from apps.infra.project_app.services.grades import lowest
+
 logger = logging.getLogger(__name__)
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -51,7 +53,7 @@ class ActionContext:
     #: (``project_app.services.grades``); an operation naming a project file
     #: graded higher is refused before it runs (``app_operations``). The lowest
     #: unless said, here and in the prompt builders: forgetting it opens nothing.
-    clearance: str = "public"
+    clearance: str = field(default_factory=lowest)
     #: That AI's label, named when a material is refused.
     destination: str = ""
     #: Characters of one tool result the serving AI reads

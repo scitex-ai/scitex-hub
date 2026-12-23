@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AIPanelChatMode } from "@/components/_global-ai-chat/chat-mode";
 import { refreshChatDestination } from "@/components/_global-ai-chat/model-badge";
+import { THREE, forgetPageLevels, statePageLevels } from "../grade-levels-page";
 
 const TEMPLATE = readFileSync(
   resolve(__dirname, "../../../../templates/chat/partials/assistant_status.html"),
@@ -45,6 +46,7 @@ function choose(id: string): void {
 }
 
 beforeEach(async () => {
+  statePageLevels(THREE, "internal");
   asked = [];
   localStorage.clear();
   window.history.replaceState(null, "", "?project=demo%2Fseri");
@@ -88,6 +90,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  forgetPageLevels();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
   localStorage.clear();

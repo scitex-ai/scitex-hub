@@ -33,8 +33,16 @@ SCITEX_HUB_ASSISTANT_DESTINATIONS = (
 SCITEX_HUB_ASSISTANT_DEFAULT_LABEL = _getenv_alias(
     "SCITEX_HUB_ASSISTANT_DEFAULT_LABEL", ""
 )
+# The levels of material grades this host uses, as the JSON list that
+# scitex_sdk.grades.use_levels takes: steps from 1 to 8, lowest to highest,
+# with the host's own names. "" = public (1), internal (4), confidential (8).
+# UNMARKED: the id of the level of a material nobody graded ("" = the second).
+# Read once at start-up; a bad list stops the start. An id stays as it is once
+# used: projects' files hold it (docs/development/assistant-actions.md, 3b).
+SCITEX_HUB_GRADE_LEVELS = _getenv_alias("SCITEX_HUB_GRADE_LEVELS", "") or ""
+SCITEX_HUB_GRADE_UNMARKED = _getenv_alias("SCITEX_HUB_GRADE_UNMARKED", "") or ""
 # The highest material grade that endpoint may receive ("" or a value
-# that is not a grade: public only).
+# that is not a grade: the lowest only).
 SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE = _getenv_alias(
     "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE", ""
 )

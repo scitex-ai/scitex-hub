@@ -146,6 +146,8 @@ class Regrade:
 
     def message(self, language: str | None = None) -> str:
         ja = (language or "").lower().startswith("ja")
+        grade = grades.level_name(self.grade, language)
+        new_grade = grades.level_name(self.new_grade, language)
         if not self.new_grade:
             return (
                 f"「{self.path}」は資料の等級を決めるファイルです。AI は変更できません。"
@@ -157,19 +159,19 @@ class Regrade:
             )
         if self.kind == "grade":
             return (
-                f"「{self.path}」の等級を {self.grade} から {self.new_grade} に下げることは、"
+                f"「{self.path}」の等級を「{grade}」から「{new_grade}」に下げることは、"
                 "AI にはできません。下げるならご自身でファイル一覧かコマンドから行ってください。"
                 if ja
-                else f"The AI may not lower '{self.path}' from {self.grade} to "
-                f"{self.new_grade}. Lower it yourself in the file tree or with "
+                else f"The AI may not lower '{self.path}' from {grade} to "
+                f"{new_grade}. Lower it yourself in the file tree or with "
                 "scitex-hub if you mean to."
             )
         return (
-            f"「{self.path}」（等級 {self.grade}）をそこへ置くと等級が {self.new_grade} "
+            f"「{self.path}」（等級「{grade}」）をそこへ置くと等級が「{new_grade}」"
             "に下がるため、AI はこの移動・複製をしません。必要ならご自身で行ってください。"
             if ja
-            else f"Putting '{self.path}' (graded {self.grade}) there would lower it "
-            f"to {self.new_grade}, so the AI does not move or copy it. Do it "
+            else f"Putting '{self.path}' (graded {grade}) there would lower it "
+            f"to {new_grade}, so the AI does not move or copy it. Do it "
             "yourself if you mean to."
         )
 
@@ -292,7 +294,7 @@ def _first_lowered(root: Path, old_rules, new_rules, under: str = "") -> Regrade
 def _regrade_lowers(root: Path, arguments: dict) -> Regrade | None:
     """``hub.files.grade``: the first file the new grade would lower."""
     file_id, grade = arguments.get("file_id"), arguments.get("grade")
-    if not isinstance(file_id, str) or grade not in grades.GRADES:
+    if not isinstance(file_id, str) or grade not in grades.ids():
         return None  # the operation itself refuses it
     target = resolve_repository_path(root, file_id.replace("~", "/"))
     if target is None or target == root or not target.exists():

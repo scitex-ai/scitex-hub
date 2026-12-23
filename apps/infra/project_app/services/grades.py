@@ -12,6 +12,11 @@ places, links; read its docstring). This module is the Hub's side of it:
   functions here that answer "which grade?" always pass them on: another
   package's operation may name the same file, and no caller can forget them.
   So import from HERE in the Hub, never from ``scitex_sdk.grades``.
+* **The host's levels.** The steps in use and their names are configuration
+  (``SCITEX_HUB_GRADE_LEVELS``), applied once at start-up in every process
+  (:func:`apply_host_levels`, from ``ProjectAppConfig.ready``). Ask the
+  functions (:func:`lowest`, :func:`unmarked`, :func:`highest`, :func:`ids`,
+  :func:`level_name`) at each use; a list kept anywhere would be another one.
 * **Who may receive what.** An AI destination has a *clearance*
   (``assistant.destinations``). Apps that send a project file to an AI
   themselves call :func:`check` first; the assistant pane checks for them
@@ -20,22 +25,26 @@ places, links; read its docstring). This module is the Hub's side of it:
 
 from __future__ import annotations
 
+import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
 from scitex_sdk import grades as shared
 from scitex_sdk.grades import (
-    DEFAULT_GRADE,
-    FAIL_CLOSED_GRADE,
-    GRADES,
     GRADES_FILE,
     RECORD_FIELD,
     SOURCE_RECORD,
     GradesFileError,
+    LevelsError,
     Place,
     Refusal,
     Rule,
     grade_in_record,
+    highest,
+    level_name,
+    levels,
+    lowest,
     may_receive,
     parse,
     rank,
@@ -45,15 +54,14 @@ from scitex_sdk.grades import (
     rules_of,
     stated_grade,
     strictest,
+    unmarked,
     with_rule,
 )
 
 __all__ = [
-    "DEFAULT_GRADE",
-    "FAIL_CLOSED_GRADE",
-    "GRADES",
     "GRADES_FILE",
     "GradesFileError",
+    "LevelsError",
     "Place",
     "RECORD_FIELD",
     "Refusal",
@@ -61,10 +69,16 @@ __all__ = [
     "SOURCE_RECORD",
     "all_public",
     "app_places",
+    "apply_host_levels",
     "check",
     "grade_in_record",
     "grade_of",
     "grade_under",
+    "highest",
+    "ids",
+    "level_name",
+    "levels",
+    "lowest",
     "may_receive",
     "parse",
     "places_of",
@@ -76,8 +90,40 @@ __all__ = [
     "set_grade",
     "stated_grade",
     "strictest",
+    "unmarked",
     "with_rule",
 ]
+
+#: What an id may look like as a value of the Hub's API (rule API-F001).
+_API_VALUE = re.compile(r"[a-z0-9]+(_[a-z0-9]+)*")
+
+
+def ids() -> tuple[str, ...]:
+    """The ids of the levels in force, lowest to highest."""
+    return tuple(level.id for level in levels())
+
+
+def apply_host_levels(definition, unmarked_level: str = "") -> None:
+    """Put the host's own levels in force; without a *definition*, the SDK's three.
+
+    *definition* is the list ``scitex_sdk.grades.use_levels`` takes, or its JSON
+    text. :class:`LevelsError` when it is not usable: the caller lets that stop
+    the start.
+    """
+    if isinstance(definition, str):
+        try:
+            definition = json.loads(definition) if definition.strip() else None
+        except ValueError as exc:
+            raise LevelsError(f"SCITEX_HUB_GRADE_LEVELS is not JSON: {exc}") from exc
+    for level in shared.use_levels(definition, unmarked=unmarked_level or None):
+        # use_levels takes "staff-only", but the API rules refuse it as a value
+        # of hub.files.grade: said here, not at the first request.
+        if not _API_VALUE.fullmatch(level.id):
+            shared.use_levels()
+            raise LevelsError(
+                f"level id {level.id!r}: the API takes only lower-case letters and "
+                "digits, joined by single '_'"
+            )
 
 
 def places_of(plugins) -> tuple[Place, ...]:

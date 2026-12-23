@@ -5,7 +5,9 @@
  */
 
 import type { ContextMenuItem, GitCounts } from "./ContextMenuHandler";
-import { GRADES, GRADE_ACTION_PREFIX } from "../_FileGrade";
+import { escapeHtml } from "../../../utils/escape-html";
+import { gradeLevels, levelIcon, levelTitle } from "../../../utils/grade-levels";
+import { GRADE_ACTION_PREFIX } from "../_FileGrade";
 
 /** Helper: append " (N)" suffix when multiple items are selected */
 function multi(label: string, count: number): string {
@@ -51,16 +53,12 @@ export function buildGitFileSubmenu(n: number): ContextMenuItem[] {
 
 /** Grade submenu: which AI may receive the file or folder (hub.files.grade). */
 export function buildGradeSubmenu(n: number): ContextMenuItem[] {
-  const icons: Record<string, string> = {
-    public: "fa-globe",
-    internal: "fa-building",
-    confidential: "fa-lock",
-  };
-  return GRADES.map((grade) => ({
-    label: multi(grade[0].toUpperCase() + grade.slice(1), n),
-    icon: icons[grade],
-    action: GRADE_ACTION_PREFIX + grade,
-    cssClass: `context-grade context-grade-${grade}`,
+  return gradeLevels().map(({ id }) => ({
+    // A label is written as HTML (ContextMenuHandler).
+    label: multi(escapeHtml(levelTitle(id)), n),
+    icon: levelIcon(id),
+    action: GRADE_ACTION_PREFIX + id,
+    cssClass: `context-grade context-grade-${id}`,
   }));
 }
 
@@ -299,14 +297,17 @@ export function buildFileMenuItems(
     children: buildGitFileSubmenu(n),
   });
 
-  // Material grade
-  items.push({
-    label: "Grade",
-    icon: "fa-shield-alt", // the Hub loads Font Awesome 6.0.0, where shield-halved renders nothing
-    action: "",
-    cssClass: "context-grade-submenu",
-    children: buildGradeSubmenu(n),
-  });
+  // Material grade (a page that states no levels offers none)
+  const grades = buildGradeSubmenu(n);
+  if (grades.length) {
+    items.push({
+      label: "Grade",
+      icon: "fa-shield-alt", // the Hub loads Font Awesome 6.0.0, where shield-halved renders nothing
+      action: "",
+      cssClass: "context-grade-submenu",
+      children: grades,
+    });
+  }
 
   // Tools
   items.push({
