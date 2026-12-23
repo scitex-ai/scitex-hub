@@ -178,21 +178,27 @@ def _content(data) -> bytes:
     return content
 
 
-def check_save(target, data) -> None:
+def check_save(target, data, *, follow_link: bool = True) -> None:
     """Before *data* is written to the file *target*. Raises :class:`KeysInChange`.
 
     Cheap for almost every file: the project is looked up only when the
-    content holds a key.
+    content holds a key. ``follow_link=False``: the writer replaces a link at
+    *target* instead of writing to the file it points at.
     """
     content = _content(data)
     if not find_in_bytes(content, ""):
         return
-    at = project_at(target)
+    target = Path(target)
+    replaces_link = not follow_link and target.is_symlink()
+    at = project_at(target.parent / "file" if replaces_link else target)
     if at is None:
         return
     project, path = at
+    if replaces_link:
+        path = path.removesuffix("file") + target.name
     found = find_in_bytes(content, path)
-    there = {f.place for f in find_in_bytes(_content(Path(target)), path)}
+    before = b"" if replaces_link else _content(target)
+    there = {f.place for f in find_in_bytes(before, path)}
     _judge(project, [f for f in found if f.place not in there])
 
 
