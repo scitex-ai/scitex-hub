@@ -36,6 +36,7 @@ cat keeper_review_key.pub      # public: give this line to the keeper's setup
 ```
 Host scitex-keeper-review
     HostName KEEPER_ADDRESS
+    AddressFamily inet
     User gr-hub
     IdentityFile /run/secrets/scitex-hub-keeper-review-key
     IdentitiesOnly yes
@@ -44,6 +45,10 @@ Host scitex-keeper-review
     BatchMode yes
     ConnectTimeout 10
 ```
+
+KEEPER_ADDRESS is the IPv4 address itself, not a host name, and `AddressFamily
+inet` keeps it that way: the keeper's firewall allows only the IPv4 address this
+host connects from.
 
 `keeper_review_known_hosts` holds one line, `KEEPER_ADDRESS ssh-ed25519 AAAA...`.
 Take the key from the fleet's pinned copy or the keeper's console, not from an
