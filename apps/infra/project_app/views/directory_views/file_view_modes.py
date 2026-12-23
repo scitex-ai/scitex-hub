@@ -18,6 +18,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 
 from apps.user_content import user_file_response
 
@@ -88,8 +89,9 @@ def handle_blame_mode(
     if not git_clone_path:
         messages.error(
             request,
-            "Git repository not available for blame. "
-            "Please ensure the project is cloned from Gitea.",
+            _(
+                "Git repository not available for blame. Please ensure the project is cloned from Gitea."
+            ),
         )
         return redirect(
             "project_app:file_view",
@@ -112,7 +114,7 @@ def handle_blame_mode(
         else:
             messages.warning(
                 request,
-                "Unable to get blame information. File may not be tracked in git.",
+                _("Unable to get blame information. File may not be tracked in git."),
             )
             return redirect(
                 "project_app:file_view",
@@ -122,7 +124,7 @@ def handle_blame_mode(
             )
 
     except subprocess.TimeoutExpired:
-        messages.error(request, "Git blame timed out. File may be too large.")
+        messages.error(request, _("Git blame timed out. File may be too large."))
         return redirect(
             "project_app:file_view",
             username=username,
@@ -131,7 +133,9 @@ def handle_blame_mode(
         )
     except Exception as e:
         logger.error(f"Error running git blame: {e}")
-        messages.error(request, f"Error getting blame information: {e}")
+        messages.error(
+            request, _("Error getting blame information: %(error)s") % {"error": e}
+        )
         return redirect(
             "project_app:file_view",
             username=username,
@@ -229,7 +233,7 @@ def handle_edit_mode(
 ):
     """Handle edit mode - show editor and save changes."""
     if not (project.owner == request.user):
-        messages.error(request, "Only project owner can edit files.")
+        messages.error(request, _("Only project owner can edit files."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     typed = None
@@ -237,7 +241,9 @@ def handle_edit_mode(
         new_content = request.POST.get("content", "")
         try:
             save_edited(full_file_path, new_content)
-            messages.success(request, f"File '{file_name}' saved successfully!")
+            messages.success(
+                request, _("File '%(name)s' saved successfully!") % {"name": file_name}
+            )
             return redirect(
                 "project_app:file_view",
                 username=username,
@@ -248,7 +254,7 @@ def handle_edit_mode(
             messages.error(request, stopped.words())
             typed = new_content  # stays in the form, to be corrected there
         except Exception as e:
-            messages.error(request, f"Error saving file: {e}")
+            messages.error(request, _("Error saving file: %(error)s") % {"error": e})
 
     try:
         file_content = read_editable(full_file_path) if typed is None else typed
@@ -258,7 +264,7 @@ def handle_edit_mode(
             "project_app:file_view", username=username, slug=slug, file_path=file_path
         )
     except Exception as e:
-        messages.error(request, f"Error reading file: {e}")
+        messages.error(request, _("Error reading file: %(error)s") % {"error": e})
         return redirect("project_app:detail", username=username, slug=slug)
 
     breadcrumbs = build_breadcrumbs(project, username, slug, file_path)

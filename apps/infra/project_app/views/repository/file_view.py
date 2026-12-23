@@ -18,6 +18,7 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -67,7 +68,7 @@ def project_file_view(request, username, slug, file_path):
     if not has_access:
         if mode in ("raw", "download"):
             raise Http404("Access denied")
-        messages.error(request, "You don't have permission to access this file.")
+        messages.error(request, _("You don't have permission to access this file."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get file path
@@ -81,7 +82,7 @@ def project_file_view(request, username, slug, file_path):
     if not project_path or not project_path.exists():
         if mode in ("raw", "download"):
             raise Http404("Project directory not found")
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     full_file_path = resolve_repository_path(project_path, file_path)
@@ -93,7 +94,7 @@ def project_file_view(request, username, slug, file_path):
         # For raw/download mode, return 404 instead of redirect (for API/iframe usage)
         if mode in ("raw", "download"):
             raise Http404("File not found")
-        messages.error(request, "File not found.")
+        messages.error(request, _("File not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get Git commit information for this file
@@ -296,7 +297,7 @@ def project_file_view(request, username, slug, file_path):
                     language = None
 
     except Exception as e:
-        messages.error(request, f"Error reading file: {e}")
+        messages.error(request, _("Error reading file: %(error)s") % {"error": e})
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb

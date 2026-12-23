@@ -13,6 +13,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import GuestInvite, ProjectMembership
@@ -83,7 +86,7 @@ def project_guests(request, username, slug):
             _send_invite_email(request, invite, link)
         else:
             messages.success(
-                request, "Invite link created. Copy it now; it is shown once."
+                request, _("Invite link created. Copy it now; it is shown once.")
             )
         return back
 
@@ -102,59 +105,94 @@ def project_guests(request, username, slug):
             # invite ended): "Cancel invite" on a now-active guest would
             # silently remove their access. Show the current state instead.
             if current == GuestInvite.STATUS_ACCEPTED:
-                who = invite.accepted_by.username if invite.accepted_by else "The guest"
+                who = (
+                    invite.accepted_by.username
+                    if invite.accepted_by
+                    else _("The guest")
+                )
                 messages.warning(
                     request,
-                    f"{who} has just accepted this invite. Nothing was changed; "
-                    "use Remove access to end their access.",
+                    _(
+                        "%(who)s has just accepted this invite. Nothing was changed; use Remove access to end their access."
+                    )
+                    % {"who": who},
                 )
             else:
                 messages.warning(
-                    request, "This invite changed since the page loaded. Nothing was changed."
+                    request,
+                    _(
+                        "This invite changed since the page loaded. Nothing was changed."
+                    ),
                 )
             return back
         guest_access.revoke_invite(invite, request.user, request=request)
         if current == GuestInvite.STATUS_ACCEPTED:
-            messages.success(request, "Access removed.")
+            messages.success(request, _("Access removed."))
         else:
-            messages.success(request, "Invite cancelled.")
+            messages.success(request, _("Invite cancelled."))
         return back
 
-    messages.error(request, "Unknown action.")
+    messages.error(request, _("Unknown action."))
     return back
 
 
 def _send_invite_email(request, invite, link):
-    from django.utils.html import escape
-
+    """Mail the invite in the language the owner is using."""
     from apps.infra.project_app.services.email_service import EmailService
 
-    inviter_text = request.user.get_full_name() or request.user.username
-    project_text = invite.project.title or invite.project.name
-    # Owner-controlled text goes into HTML mail: escape it.
-    inviter, project = escape(inviter_text), escape(project_text)
+    inviter = request.user.get_full_name() or request.user.username
+    project = invite.project.title or invite.project.name
+    days = invite.access_days
+    # Owner-controlled text goes into HTML mail: format_html escapes it.
+    html_content = format_html(
+        '<p>{}</p><p><a href="{}">{}</a></p><p>{}</p>',
+        format_html(
+            ngettext(
+                "{inviter} invited you to <strong>{project}</strong> on SciTeX "
+                "as a {role} for {days} day.",
+                "{inviter} invited you to <strong>{project}</strong> on SciTeX "
+                "as a {role} for {days} days.",
+                days,
+            ),
+            inviter=inviter,
+            project=project,
+            role=invite.get_role_display().lower(),
+            days=days,
+        ),
+        link,
+        _("Open the invite"),
+        ngettext(
+            "You will sign in or create a free guest account first. "
+            "The link works once and expires in %(days)d day.",
+            "You will sign in or create a free guest account first. "
+            "The link works once and expires in %(days)d days.",
+            days,
+        )
+        % {"days": days},
+    )
     sent, detail = EmailService.send_email(
         to_email=invite.email,
-        subject=f"{inviter_text} shared a project with you on SciTeX",
-        html_content=(
-            f"<p>{inviter} invited you to <strong>{project}</strong> on SciTeX "
-            f"as a {invite.get_role_display().lower()} for {invite.access_days} days.</p>"
-            f'<p><a href="{link}">Open the invite</a></p>'
-            "<p>You will sign in or create a free guest account first. "
-            f"The link works once and expires in {invite.access_days} days.</p>"
-        ),
-        plain_content=(
-            f"{inviter_text} invited you to {project_text} on SciTeX. Open: {link} "
-            f"(works once, expires in {invite.access_days} days)."
-        ),
+        subject=_("%(inviter)s shared a project with you on SciTeX")
+        % {"inviter": inviter},
+        html_content=html_content,
+        plain_content=ngettext(
+            "%(inviter)s invited you to %(project)s on SciTeX. Open: %(link)s "
+            "(works once, expires in %(days)d day).",
+            "%(inviter)s invited you to %(project)s on SciTeX. Open: %(link)s "
+            "(works once, expires in %(days)d days).",
+            days,
+        )
+        % {"inviter": inviter, "project": project, "link": link, "days": days},
         purpose="guest_invite",
     )
     if sent:
-        messages.success(request, f"Invite sent to {invite.email}.")
+        messages.success(
+            request, _("Invite sent to %(email)s.") % {"email": invite.email}
+        )
     else:
         logger.warning("guest invite email not sent: %s", detail)
         messages.warning(
-            request, "Invite created, but the email failed. Copy the link below."
+            request, _("Invite created, but the email failed. Copy the link below.")
         )
 
 

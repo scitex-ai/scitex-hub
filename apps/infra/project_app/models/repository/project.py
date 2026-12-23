@@ -7,6 +7,7 @@ import uuid
 
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 # Import Organization models from dedicated app
 from apps.infra.organizations_app.models import Organization, ResearchGroup
@@ -23,16 +24,16 @@ class ProjectMembership(models.Model):
     """Enhanced membership model for project collaboration"""
 
     ROLE_CHOICES = [
-        ("owner", "Owner"),
-        ("admin", "Administrator"),
-        ("collaborator", "Collaborator"),
-        ("viewer", "Viewer"),
+        ("owner", _("Owner")),
+        ("admin", _("Administrator")),
+        ("collaborator", _("Collaborator")),
+        ("viewer", _("Viewer")),
     ]
 
     PERMISSION_CHOICES = [
-        ("read", "Read Only"),
-        ("write", "Read/Write"),
-        ("admin", "Full Admin"),
+        ("read", _("Read Only")),
+        ("write", _("Read/Write")),
+        ("admin", _("Full Admin")),
     ]
 
     project = models.ForeignKey(

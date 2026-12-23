@@ -14,7 +14,7 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_noop
 
 from ...models import Project, RemoteCredential
 from ...ssh_safety import remote_directory_check, validate_remote_path
@@ -67,7 +67,10 @@ def create_trip_project(request, name, description, remote_credential_id, remote
     if Project.objects.filter(name=name, owner=request.user).exists():
         messages.error(
             request,
-            f'You already have a project named "{name}". Please choose a different name.',
+            gettext(
+                'You already have a project named "%(name)s". Please choose a different name.'
+            )
+            % {"name": name},
         )
         return redirect("project_create")
 
@@ -114,9 +117,11 @@ def _test_trip_connection(request, credential, remote_path):
             messages.warning(
                 request,
                 format_html(
-                    "Remote directory not found: <code>{}</code><br>"
-                    "It will be accessible once created on the remote system.",
-                    remote_path,
+                    gettext(
+                        "Remote directory not found: <code>{path}</code><br>"
+                        "It will be accessible once created on the remote system."
+                    ),
+                    path=remote_path,
                 ),
             )
 
@@ -126,27 +131,36 @@ def _test_trip_connection(request, credential, remote_path):
     except paramiko.AuthenticationException:
         messages.error(
             request,
-            f"SSH authentication failed to "
-            f"{credential.ssh_username}@{credential.ssh_host} "
-            f"using key: {credential.private_key_path}. "
-            f"Ensure the public key is in the remote ~/.ssh/authorized_keys.",
+            gettext(
+                "SSH authentication failed to %(username)s@%(host)s using key: %(path)s. Ensure the public key is in the remote ~/.ssh/authorized_keys."
+            )
+            % {
+                "username": credential.ssh_username,
+                "host": credential.ssh_host,
+                "path": credential.private_key_path,
+            },
         )
         return False
     except paramiko.SSHException as e:
         messages.error(
             request,
-            f"SSH error connecting to {credential.ssh_host}: {e}",
+            gettext("SSH error connecting to %(host)s: %(error)s")
+            % {"host": credential.ssh_host, "error": e},
         )
         return False
     except TimeoutError:
         messages.error(
             request,
-            f"SSH connection timeout to {credential.ssh_host}:{credential.ssh_port}. "
-            f"Check your network and remote host.",
+            gettext(
+                "SSH connection timeout to %(host)s:%(port)s. Check your network and remote host."
+            )
+            % {"host": credential.ssh_host, "port": credential.ssh_port},
         )
         return False
     except Exception as e:
-        messages.error(request, f"Connection test failed: {e}")
+        messages.error(
+            request, gettext("Connection test failed: %(error)s") % {"error": e}
+        )
         return False
 
 
@@ -186,11 +200,13 @@ def _create_trip_project_db(request, name, description, credential, remote_path,
         messages.success(
             request,
             format_html(
-                'TRIP project "{}" created!<br>SSH: {}@{}:{}',
-                name,
-                credential.ssh_username,
-                credential.ssh_host,
-                remote_path,
+                gettext(
+                    'TRIP project "{name}" created!<br>SSH: {username}@{host}:{path}'
+                ),
+                name=name,
+                username=credential.ssh_username,
+                host=credential.ssh_host,
+                path=remote_path,
             ),
         )
 
@@ -201,7 +217,9 @@ def _create_trip_project_db(request, name, description, credential, remote_path,
         )
 
     except Exception as e:
-        report_creation_failure(request, "Failed to create the TRIP project.", e)
+        report_creation_failure(
+            request, gettext_noop("Failed to create the TRIP project."), e
+        )
         return redirect("project_create")
 
 

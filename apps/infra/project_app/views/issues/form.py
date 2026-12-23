@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import (
     Issue,
@@ -43,7 +44,7 @@ def issue_create(request, username, slug):
 
         # Validation
         if not title:
-            messages.error(request, "Issue title is required")
+            messages.error(request, _("Issue title is required"))
             return redirect("project_app:issue_create", username=username, slug=slug)
 
         # Create issue
@@ -82,7 +83,10 @@ def issue_create(request, username, slug):
         # Create event
         IssueEvent.objects.create(issue=issue, event_type="created", user=request.user)
 
-        messages.success(request, f"Issue #{issue.number} created successfully")
+        messages.success(
+            request,
+            _("Issue #%(number)s created successfully") % {"number": issue.number},
+        )
         return redirect(issue.get_absolute_url())
 
     # GET request - show form
@@ -143,7 +147,7 @@ def issue_edit(request, username, slug, issue_number):
 
     # Check permissions
     if not issue.can_edit(request.user):
-        messages.error(request, "You do not have permission to edit this issue")
+        messages.error(request, _("You do not have permission to edit this issue"))
         return redirect(issue.get_absolute_url())
 
     if request.method == "POST":
@@ -153,7 +157,7 @@ def issue_edit(request, username, slug, issue_number):
 
         # Validation
         if not title:
-            messages.error(request, "Issue title is required")
+            messages.error(request, _("Issue title is required"))
             return redirect(
                 "project_app:issue_edit",
                 username=username,
@@ -175,7 +179,10 @@ def issue_edit(request, username, slug, issue_number):
                 metadata={"old_title": old_title, "new_title": title},
             )
 
-        messages.success(request, f"Issue #{issue.number} updated successfully")
+        messages.success(
+            request,
+            _("Issue #%(number)s updated successfully") % {"number": issue.number},
+        )
         return redirect(issue.get_absolute_url())
 
     # GET request - show form
@@ -200,14 +207,16 @@ def issue_comment_create(request, username, slug, issue_number):
 
     # Check permissions
     if not issue.can_comment(request.user):
-        messages.error(request, "You do not have permission to comment on this issue")
+        messages.error(
+            request, _("You do not have permission to comment on this issue")
+        )
         return redirect(issue.get_absolute_url())
 
     if request.method == "POST":
         content = request.POST.get("content", "").strip()
 
         if not content:
-            messages.error(request, "Comment content is required")
+            messages.error(request, _("Comment content is required"))
             return redirect(issue.get_absolute_url())
 
         # Create comment
@@ -215,7 +224,7 @@ def issue_comment_create(request, username, slug, issue_number):
             issue=issue, author=request.user, content=content
         )
 
-        messages.success(request, "Comment added successfully")
+        messages.success(request, _("Comment added successfully"))
         return redirect(issue.get_absolute_url() + f"#comment-{comment.id}")
 
     return redirect(issue.get_absolute_url())

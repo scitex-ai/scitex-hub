@@ -12,6 +12,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils.crypto import constant_time_compare
+from django.utils.translation import gettext, gettext_lazy
 
 from .models import AccountLink, AccountSwitchEvent
 from .second_factor import second_factor_required, verify_second_factor
@@ -28,9 +29,9 @@ FAILURE_WINDOW_SECONDS = 15 * 60
 #: account proved its password).
 SWITCH_BACKEND = "django.contrib.auth.backends.ModelBackend"
 
-BAD_CREDENTIALS = "Those credentials did not match."
-TOO_MANY = "Too many attempts. Try again in a few minutes."
-NOT_LINKED = "That account is not linked to yours."
+BAD_CREDENTIALS = gettext_lazy("Those credentials did not match.")
+TOO_MANY = gettext_lazy("Too many attempts. Try again in a few minutes.")
+NOT_LINKED = gettext_lazy("That account is not linked to yours.")
 
 
 class SwitchRefused(Exception):
@@ -41,7 +42,7 @@ class NeedsReauthentication(SwitchRefused):
     """The target is a staff or superuser account: ask for its password."""
 
     def __init__(self, target):
-        super().__init__("Enter this account's password to switch to it.")
+        super().__init__(gettext("Enter this account's password to switch to it."))
         self.target = target
 
 
@@ -193,7 +194,9 @@ def link_accounts(
         )
         raise SwitchRefused(BAD_CREDENTIALS)
     if len(linked_accounts(actor)) >= MAX_LINKS:
-        raise SwitchRefused(f"You can link at most {MAX_LINKS} accounts.")
+        raise SwitchRefused(
+            gettext("You can link at most %(max)s accounts.") % {"max": MAX_LINKS}
+        )
     low, high = _pair(actor, other)
     with transaction.atomic():
         # A stale link for this pair (a password changed since) is replaced.
@@ -206,7 +209,7 @@ def link_accounts(
                 high_auth_hash=high.get_session_auth_hash(),
             )
         except IntegrityError as exc:  # a concurrent identical link
-            raise SwitchRefused("Those accounts are already linked.") from exc
+            raise SwitchRefused(gettext("Those accounts are already linked.")) from exc
     audit(request, AccountSwitchEvent.Action.LINK, actor, other)
     return other
 

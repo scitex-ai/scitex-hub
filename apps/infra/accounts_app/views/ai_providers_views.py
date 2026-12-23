@@ -42,7 +42,8 @@ def _handle_create(request):
     if existing:
         messages.error(
             request,
-            f"{existing.get_service_display()} is already connected. Delete it first.",
+            _("%(name)s is already connected. Delete it first.")
+            % {"name": existing.get_service_display()},
         )
         return
 
@@ -60,7 +61,9 @@ def _handle_create(request):
         default_model=default_model,
     )
     messages.success(
-        request, f"{connection.get_service_display()} connected successfully!"
+        request,
+        _("%(name)s connected successfully!")
+        % {"name": connection.get_service_display()},
     )
 
 
@@ -97,7 +100,7 @@ def _handle_delete(request):
         )
         name = connection.get_service_display()
         connection.delete()
-        messages.success(request, f"{name} disconnected.")
+        messages.success(request, _("%(name)s disconnected.") % {"name": name})
     except IntegrationConnection.DoesNotExist:
         messages.error(request, _("Provider not found."))
 

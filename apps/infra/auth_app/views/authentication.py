@@ -9,6 +9,9 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
+from django.utils.text import format_lazy
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from ..forms import LoginForm, SignupForm
 from ..mfa_policy import begin_login, has_mfa, mfa_required
@@ -31,11 +34,14 @@ LEGACY_DEVICE_COOKIE = "device_id"
 #: wording is what stops the endpoint being an account-enumeration oracle. The
 #: actionable routes (verify / sign in / reset) are offered to everyone, so
 #: offering them signals nothing about whether this address exists.
-_SIGNUP_RESPONSE_MESSAGE = (
-    "If that address can be used for a SciTeX account, we've sent a "
-    "verification code to it — check your inbox and spam folder. The code is "
-    f"valid for {_CODE_VALIDITY_MINUTES} minutes. If you already have an "
-    "account, sign in instead, or reset your password if you've forgotten it."
+_SIGNUP_RESPONSE_MESSAGE = format_lazy(
+    gettext_lazy(
+        "If that address can be used for a SciTeX account, we've sent a "
+        "verification code to it — check your inbox and spam folder. The code is "
+        "valid for {minutes} minutes. If you already have an "
+        "account, sign in instead, or reset your password if you've forgotten it."
+    ),
+    minutes=_CODE_VALIDITY_MINUTES,
 )
 
 
@@ -403,9 +409,10 @@ def _resume_pending_signup_on_signin(request, username, password):
         _send_pending_signup_code(request, user, user.email, logger)
     messages.info(
         request,
-        "Your email address is not verified yet. If that address can receive "
-        f"mail, a new verification code is on its way. It is valid for "
-        f"{_CODE_VALIDITY_MINUTES} minutes. Check your inbox and spam folder.",
+        _(
+            "Your email address is not verified yet. If that address can receive mail, a new verification code is on its way. It is valid for %(minutes)s minutes. Check your inbox and spam folder."
+        )
+        % {"minutes": _CODE_VALIDITY_MINUTES},
     )
     return redirect(_verify_page(user.email))
 
@@ -472,7 +479,10 @@ def login_view(request):
                 # the login gate's safe same-origin return (B2).
                 next_page = resolve_post_login_url(user, raw_next, request)
 
-                messages.success(request, f"Welcome back, @{user.username}!")
+                messages.success(
+                    request,
+                    _("Welcome back, @%(username)s!") % {"username": user.username},
+                )
 
                 response = redirect(next_page)
                 response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
@@ -495,11 +505,15 @@ def login_view(request):
                 minutes = max(1, (wait + 59) // 60)
                 messages.error(
                     request,
-                    "Too many failed sign-in attempts. Try again in "
-                    f"{minutes} minute{'s' if minutes != 1 else ''}.",
+                    ngettext(
+                        "Too many failed sign-in attempts. Try again in %(minutes)d minute.",
+                        "Too many failed sign-in attempts. Try again in %(minutes)d minutes.",
+                        minutes,
+                    )
+                    % {"minutes": minutes},
                 )
             else:
-                messages.error(request, "Invalid username or password.")
+                messages.error(request, _("Invalid username or password."))
     else:
         form = LoginForm()
 

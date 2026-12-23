@@ -19,6 +19,7 @@ from datetime import datetime
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.models import User
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.git_ref_validation import (
@@ -56,7 +57,9 @@ def commit_detail(request, username, slug, commit_hash):
 
             return redirect_to_login(request.get_full_path())
         else:
-            messages.error(request, "You don't have permission to access this project.")
+            messages.error(
+                request, _("You don't have permission to access this project.")
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
     # Get project path
@@ -68,7 +71,7 @@ def commit_detail(request, username, slug, commit_hash):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # ``commit_hash`` comes straight from the URL (``<str:commit_hash>`` =
@@ -77,7 +80,7 @@ def commit_detail(request, username, slug, commit_hash):
     # ``--output=/abs/path`` would be parsed by git as an option and truncate
     # an arbitrary host file. Reject anything that is not a plain revision.
     if not is_valid_git_ref(commit_hash):
-        messages.error(request, "Invalid commit reference.")
+        messages.error(request, _("Invalid commit reference."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Fetch commit information using git
@@ -102,7 +105,9 @@ def commit_detail(request, username, slug, commit_hash):
         )
 
         if result.returncode != 0:
-            messages.error(request, f"Commit {commit_hash} not found.")
+            messages.error(
+                request, _("Commit %(commit)s not found.") % {"commit": commit_hash}
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
         parts = result.stdout.strip().split("|", 6)
@@ -208,11 +213,13 @@ def commit_detail(request, username, slug, commit_hash):
             commit_info["current_branch"] = "main"
 
     except subprocess.TimeoutExpired:
-        messages.error(request, "Git command timed out.")
+        messages.error(request, _("Git command timed out."))
         return redirect("project_app:detail", username=username, slug=slug)
     except Exception as e:
         logger.error(f"Error fetching commit details: {e}")
-        messages.error(request, f"Error fetching commit details: {e}")
+        messages.error(
+            request, _("Error fetching commit details: %(error)s") % {"error": e}
+        )
         return redirect("project_app:detail", username=username, slug=slug)
 
     context = {

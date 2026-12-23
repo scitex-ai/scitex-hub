@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project, ProjectInvitation
 
@@ -32,7 +33,7 @@ def project_members(request, username, slug):
     if project.owner != request.user:
         messages.error(
             request,
-            "You don't have permission to manage members for this project.",
+            _("You don't have permission to manage members for this project."),
         )
         return redirect("project_app:detail", username=username, slug=slug)
 
@@ -99,10 +100,10 @@ def accept_invitation(request, token):
 
     if request.method == "POST":
         if not is_recipient:
-            messages.error(request, "This invitation is not for you")
+            messages.error(request, _("This invitation is not for you"))
             return _invite_response(redirect, {"redirect_to": "/"})
         if invitation.is_expired():
-            messages.error(request, "This invitation has expired")
+            messages.error(request, _("This invitation has expired"))
             return _invite_response(redirect, {"redirect_to": "/"})
         from apps.infra.spend_app.services import gate
 
@@ -113,11 +114,13 @@ def accept_invitation(request, token):
             return _invite_response(redirect, {"redirect_to": "/"})
         if accepted:
             messages.success(
-                request, f"You're now a collaborator on {invitation.project.name}!"
+                request,
+                _("You're now a collaborator on %(project)s!")
+                % {"project": invitation.project.name},
             )
             target = f"/{invitation.project.owner.username}/{invitation.project.slug}/"
             return _invite_response(redirect, {"redirect_to": target})
-        messages.error(request, "Invitation has already been responded to")
+        messages.error(request, _("Invitation has already been responded to"))
         return _invite_response(redirect, {"redirect_to": "/"})
 
     state = _invitation_state(invitation, is_recipient)
@@ -152,7 +155,7 @@ def decline_invitation(request, token):
     invitation = get_object_or_404(ProjectInvitation, token=token)
 
     if invitation.invited_user_id != request.user.id:
-        messages.error(request, "This invitation is not for you")
+        messages.error(request, _("This invitation is not for you"))
         return _invite_response(redirect, {"redirect_to": "/"})
 
     if request.method != "POST":
@@ -161,9 +164,13 @@ def decline_invitation(request, token):
         )
 
     if invitation.decline():
-        messages.success(request, f"Invitation to {invitation.project.name} declined")
+        messages.success(
+            request,
+            _("Invitation to %(project)s declined")
+            % {"project": invitation.project.name},
+        )
     else:
-        messages.error(request, "Invitation has already been responded to")
+        messages.error(request, _("Invitation has already been responded to"))
 
     return _invite_response(redirect, {"redirect_to": "/"})
 

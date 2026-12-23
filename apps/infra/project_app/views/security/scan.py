@@ -63,9 +63,15 @@ def trigger_security_scan(request, username, slug):
         scanner = SecurityScanner(project)
         results = scanner.run_full_scan(user=request.user)
 
+        serious = results["critical"] + results["high"]
         messages.success(
             request,
-            f"Security scan completed. Found {results['critical'] + results['high']} critical/high severity issues.",
+            ngettext(
+                "Security scan completed. Found %(count)d critical/high severity issue.",
+                "Security scan completed. Found %(count)d critical/high severity issues.",
+                serious,
+            )
+            % {"count": serious},
         )
 
         return JsonResponse(
