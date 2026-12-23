@@ -17992,3 +17992,39 @@ msgstr "%(source)s の API キーを更新しました。"
 #: apps/workspace/scholar_app/views/workspace/api_key_views.py
 msgid "Invalid API source specified."
 msgstr "指定した API の提供元は使えません。"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "Nothing was saved. A folder already has this name: %(names)s. Rename the file or the folder."
+msgstr "何も保存していません。同じ名前のフォルダがあります: %(names)s。ファイルかフォルダの名前を変えてください。"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "Nothing was saved. A file already has this name: %(names)s. Choose whether to replace it or to keep both."
+msgstr "何も保存していません。同じ名前のファイルがあります: %(names)s。置き換えるか、両方残すかを選んでください。"
+
+#: apps/infra/project_app/services/placing_files.py
+#, python-format
+msgid "and %(n)s more files"
+msgstr "ほか %(n)s 件"
+
+#: apps/infra/project_app/views/repository/add_file.py
+msgid "Choose at least one file to upload."
+msgstr "アップロードするファイルを選んでください。"
+
+#: apps/infra/project_app/views/repository/add_file.py
+#, python-format
+msgid "“%(name)s” is not a valid file name."
+msgstr "「%(name)s」はファイル名に使えません。"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Choose the files again, and what to do with the same names"
+msgstr "もう一度ファイルを選び、同じ名前のファイルをどうするか選んでください"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Keep both"
+msgstr "両方残す"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Replace"
+msgstr "置き換える"

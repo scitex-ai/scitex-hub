@@ -11,7 +11,12 @@
         <div class="api-endpoint-item">
             <span class="method method-post">POST</span>
             <code>/{user}/{slug}/api/files/upload/</code>
-            <span>Upload file</span>
+            <span>Upload one or more files</span>
+        </div>
+        <div class="api-endpoint-item">
+            <span class="method method-post">POST</span>
+            <code>/{user}/{slug}/api/files/upload-url/</code>
+            <span>Save a file from a web address</span>
         </div>
         <div class="api-endpoint-item">
             <span class="method method-post">POST</span>
@@ -33,6 +38,44 @@
   -F "path=figures/"</code></pre>
         </div>
     </div>
+    <p>
+        <code>path</code> is a folder that ends with <code>/</code>, or the full path of the file.
+        To send several files, repeat <code>file</code>, with one <code>path</code> per file or one folder for all.
+        Either all files are saved or none.
+    </p>
+    <h4>When a file already has the name</h4>
+    <p>
+        Nothing is saved. The answer is <code>409</code> with the names that are taken:
+    </p>
+    <div class="api-example">
+        <div class="api-example-body">
+            <pre><code>{
+  "success": false,
+  "code": "names_taken",
+  "error": "Nothing was saved. A file already has this name: figures/figure1.png. ...",
+  "conflicts": ["figures/figure1.png"],
+  "folders": []
+}</code></pre>
+        </div>
+    </div>
+    <p>
+        Send the request again with the field <code>on_conflict</code>:
+    </p>
+    <ul>
+        <li>
+            <code>refuse</code> (default): answer <code>409</code> and save nothing.
+        </li>
+        <li>
+            <code>replace</code>: the new file replaces the old one.
+        </li>
+        <li>
+            <code>keep_both</code>: the new file is saved as <code>figure1 (2).png</code>, then <code>figure1 (3).png</code>.
+        </li>
+    </ul>
+    <p>
+        The answer lists the final names: <code>files[].path</code>. The name of a folder is always refused; such names are also listed in <code>folders</code>.
+        To ask before sending the files, send <code>check_only=1</code> and the <code>path</code> fields only.
+    </p>
 </section>
 
 {# Project Git #}

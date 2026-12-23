@@ -8,14 +8,12 @@ import json
 import logging
 import mimetypes
 import os
-import shutil
-import uuid
 
 import requests
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
-from ....services import keys_in_changes
+from ....services import placing_files
 from .file_ops_utils import (
     ERR_EXISTS,
     ERR_INVALID_PATH,
@@ -26,6 +24,7 @@ from .file_ops_utils import (
     validate_path,
 )
 from apps.infra.spend_app.decorators import storage_write
+from apps.infra.spend_app.services import gate
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +71,7 @@ def api_file_move(request, username, slug):
             _move_symlink(source_full, dest_full, source_path, dest_path)
         else:
             dest_full.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(source_full), str(dest_full))
+            placing_files.move_new(source_full, dest_full)
 
         git_auto_commit(project, project_path, dest_path, "Moved")
         return JsonResponse(
@@ -86,6 +85,8 @@ def api_file_move(request, username, slug):
 
     except json.JSONDecodeError:
         return ERR_JSON
+    except FileExistsError:
+        return ERR_EXISTS
     except Exception as e:
         logger.error(f"Error moving file: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)
@@ -96,62 +97,130 @@ def _move_symlink(source_full, dest_full, source_path, dest_path):
     link_target = source_full.resolve()
     dest_full.parent.mkdir(parents=True, exist_ok=True)
     new_relative = os.path.relpath(link_target, dest_full.parent)
-    source_full.unlink()
     dest_full.symlink_to(new_relative)
+    source_full.unlink()
     logger.info(f"Moved symlink: {source_path} -> {dest_path} (target: {new_relative})")
+
+
+def _wrong(message: str) -> JsonResponse:
+    return JsonResponse({"success": False, "error": message}, status=400)
+
+
+def _saved(message: str, placed: list[placing_files.Placed]) -> JsonResponse:
+    """``path`` and ``size`` are those of the first file; ``files`` has all."""
+    return JsonResponse(
+        {
+            "success": True,
+            "message": message,
+            "path": placed[0].path,
+            "size": placed[0].size,
+            "files": [
+                {
+                    "requested_path": one.asked,
+                    "path": one.path,
+                    "size": one.size,
+                    "replaced": one.replaced,
+                }
+                for one in placed
+            ],
+        }
+    )
+
+
+def _upload_paths(paths: list[str], names: list[str]) -> list[str] | None:
+    """Where each file goes; ``None`` when the paths do not fit the files.
+
+    One path per file, or one folder (it ends with "/") for all of them, or
+    none: then each file goes to the project's root under its own name.
+    """
+    paths = [path.strip() for path in paths]
+    if not any(paths):
+        return names
+    if len(paths) == 1 and paths[0].endswith("/"):
+        paths *= len(names)
+    if len(paths) != len(names) or not all(paths):
+        return None
+    return [
+        path + name if path.endswith("/") else path for path, name in zip(paths, names)
+    ]
 
 
 @require_http_methods(["POST"])
 @storage_write
 def api_file_upload(request, username, slug):
-    """Upload a file to the project."""
+    """Upload one or more files to the project: all of them, or none.
+
+    Form fields: ``file`` (repeatable), ``path`` (one per file, or one folder
+    ending with "/"), ``on_conflict`` (``refuse``, ``replace``, ``keep_both``).
+    With ``check_only=1`` and only ``path`` fields nothing is saved; the
+    answer says whether the names are free.
+    """
     try:
         project, project_path, error = get_project_context(request, username, slug)
         if error:
             return error
+        on_conflict = placing_files.on_conflict_of(request.POST.get("on_conflict"))
 
-        uploaded_file = request.FILES.get("file")
-        file_path = request.POST.get("path", "").strip()
+        paths = request.POST.getlist("path")
+        if request.POST.get("check_only") in ("1", "true"):
+            placing_files.check_names(project_path, [path.strip() for path in paths])
+            return JsonResponse({"success": True, "conflicts": [], "folders": []})
 
-        if not uploaded_file:
-            return JsonResponse(
-                {"success": False, "error": "No file uploaded"}, status=400
-            )
+        files = request.FILES.getlist("file")
+        if not files:
+            return _wrong("No file uploaded")
+        paths = _upload_paths(paths, [file.name for file in files])
+        if paths is None:
+            return _wrong('Send one path per file, or one folder that ends with "/"')
 
-        if not file_path:
-            file_path = uploaded_file.name
-
-        dest_full = validate_path(project_path, file_path)
-        if not dest_full:
-            return ERR_INVALID_PATH
-
-        keys_in_changes.check_save(dest_full, uploaded_file)
-        dest_full.parent.mkdir(parents=True, exist_ok=True)
-        with open(dest_full, "wb") as f:
-            for chunk in uploaded_file.chunks():
-                f.write(chunk)
-
-        git_auto_commit(project, project_path, file_path, "Uploaded")
-        return JsonResponse(
-            {
-                "success": True,
-                "message": "File uploaded successfully",
-                "path": file_path,
-                "size": uploaded_file.size,
-            }
+        placed = placing_files.place(
+            project_path,
+            [(path, file.chunks()) for path, file in zip(paths, files)],
+            on_conflict,
         )
+        for one in placed:
+            git_auto_commit(project, project_path, one.path, "Uploaded")
+        return _saved("File uploaded successfully", placed)
 
-    except keys_in_changes.KeysInChange as stopped:
+    except placing_files.REFUSALS as stopped:
         return stopped.as_json()
     except Exception as e:
         logger.error(f"Error uploading file: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+class _TooLarge(Exception):
+    """The address sends more than :data:`_MAX_DOWNLOAD_BYTES`."""
+
+
+def _downloaded(resp, user):
+    """The bytes of *resp*, within our limit and the user's storage quota."""
+    total = 0
+    for chunk in resp.iter_content(chunk_size=8192):
+        total += len(chunk)
+        if total > _MAX_DOWNLOAD_BYTES:
+            raise _TooLarge
+        yield chunk
+    gate.require_storage_write(user, incoming_sizes=[total])
+
+
+def _place_download(project_path, file_path, url, resp, user, on_conflict):
+    """Save what *resp* sends. Taken names are refused before it is read."""
+    if not file_path or file_path.endswith("/"):
+        file_path += _determine_filename(url, resp)
+    return placing_files.place(
+        project_path, [(file_path, _downloaded(resp, user))], on_conflict
+    )
+
+
 @require_http_methods(["POST"])
 @storage_write
 def api_file_upload_url(request, username, slug):
-    """Download a file from URL and save to project."""
+    """Download a file from URL and save to project.
+
+    JSON fields: ``url``, ``path``, ``on_conflict`` (as in ``api_file_upload``).
+    """
+    resp = None
     try:
         project, project_path, error = get_project_context(request, username, slug)
         if error:
@@ -160,11 +229,10 @@ def api_file_upload_url(request, username, slug):
         data = json.loads(request.body)
         url = data.get("url", "").strip()
         file_path = data.get("path", "").strip()
+        on_conflict = placing_files.on_conflict_of(data.get("on_conflict"))
 
         if not url:
-            return JsonResponse(
-                {"success": False, "error": "URL is required"}, status=400
-            )
+            return _wrong("URL is required")
 
         # SSRF protection: a bare requests.get on a tenant-supplied URL can reach
         # internal services (127.0.0.1 Gitea, 169.254.169.254 cloud metadata,
@@ -182,64 +250,33 @@ def api_file_upload_url(request, username, slug):
             )
             resp.raise_for_status()
         except ValueError as e:
-            return JsonResponse(
-                {"success": False, "error": str(e)}, status=400
-            )
+            return _wrong(str(e))
         except requests.RequestException as e:
-            return JsonResponse(
-                {"success": False, "error": f"Failed to download: {str(e)}"}, status=400
-            )
+            return _wrong(f"Failed to download: {str(e)}")
 
-        if not file_path:
-            file_path = _determine_filename(url, resp)
-
-        dest_full = validate_path(project_path, file_path)
-        if not dest_full:
-            return ERR_INVALID_PATH
-
-        dest_full.parent.mkdir(parents=True, exist_ok=True)
-        total = 0
-        # Beside its place first: it is checked before it is in the project.
-        temp = dest_full.parent / f".download-{uuid.uuid4().hex}"
-        try:
-            with open(temp, "xb") as f:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    total += len(chunk)
-                    if total > _MAX_DOWNLOAD_BYTES:
-                        resp.close()
-                        return JsonResponse(
-                            {
-                                "success": False,
-                                "error": "Download exceeds maximum size "
-                                f"({_MAX_DOWNLOAD_BYTES // (1024 * 1024)} MiB)",
-                            },
-                            status=400,
-                        )
-                    f.write(chunk)
-            keys_in_changes.check_save(dest_full, temp)
-            os.replace(temp, dest_full)
-        finally:
-            temp.unlink(missing_ok=True)
-
-        file_size = dest_full.stat().st_size
-        git_auto_commit(project, project_path, file_path, "Downloaded")
-
-        return JsonResponse(
-            {
-                "success": True,
-                "message": "File downloaded successfully",
-                "path": file_path,
-                "size": file_size,
-            }
+        placed = _place_download(
+            project_path, file_path, url, resp, request.user, on_conflict
         )
+        git_auto_commit(project, project_path, placed[0].path, "Downloaded")
+        return _saved("File downloaded successfully", placed)
 
     except json.JSONDecodeError:
         return ERR_JSON
-    except keys_in_changes.KeysInChange as stopped:
+    except placing_files.REFUSALS as stopped:
         return stopped.as_json()
+    except _TooLarge:
+        return _wrong(
+            "Download exceeds maximum size "
+            f"({_MAX_DOWNLOAD_BYTES // (1024 * 1024)} MiB)"
+        )
+    except gate.Refused as refused:
+        return gate.refusal_json(refused)
     except Exception as e:
         logger.error(f"Error downloading file from URL: {e}", exc_info=True)
         return JsonResponse({"success": False, "error": str(e)}, status=500)
+    finally:
+        if resp is not None:
+            resp.close()
 
 
 def _determine_filename(url, resp):
