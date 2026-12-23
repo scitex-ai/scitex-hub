@@ -14086,3 +14086,8 @@ msgstr "この端末に通知が届くようになりました。"
 msgctxt "API resource"
 msgid "push subscriptions"
 msgstr "通知を受ける端末"
+
+#: apps/infra/hub_api/_assistant_settings.py
+msgctxt "API resource"
+msgid "assistant settings"
+msgstr "AI の設定"
