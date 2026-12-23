@@ -25,8 +25,8 @@ from pathlib import Path
 
 from django.utils.translation import gettext as _
 
-from .. import project_work
-from ..safe_move import drop_leftover, is_folder, move, open_folder
+from .. import grades, project_work
+from ..safe_move import drop_leftover, is_folder, look, move, open_folder
 from ._made import Thing, and_above
 
 logger = logging.getLogger(__name__)
@@ -139,6 +139,7 @@ def kept_in(users_root: Path) -> int:
 class Back:
     """How many entries came back, and which were put beside something newer."""
 
+    root: Path
     things: dict[str, dict]  # the record's, by path
     count: int = 0
     beside: list[dict] = field(default_factory=list)
@@ -161,12 +162,12 @@ def bring_back(project, run_id: str) -> dict:
     """
     from ._plan import project_folder
 
-    with project_work.alone(project.pk), project_folder(project) as (_root, folder):
+    with project_work.alone(project.pk), project_folder(project) as (root, folder):
         run = next((r for r in _runs(project.pk) if r.name == run_id), None)
         if run is None:
             raise NotKept(run_id)
         try:
-            back = put_back(folder, run)
+            back = put_back(root, folder, run)
         except _Closed as closed:
             raise FolderClosed(closed.path, some_back=True) from closed
     logger.info("project %s: %s brought back", project.pk, run_id)
@@ -178,10 +179,13 @@ def bring_back(project, run_id: str) -> dict:
     }
 
 
-def put_back(folder: int, run: Path) -> Back:
-    """Move everything of *run* into the open project *folder*, then forget it."""
+def put_back(root: Path, folder: int, run: Path) -> Back:
+    """Move everything of *run* into the project at *root*, then forget it.
+
+    *folder* is the project's folder, open.
+    """
     record = json.loads((run / _RECORD).read_text())
-    back = Back({thing["path"]: thing for thing in record["things"]})
+    back = Back(root, {thing["path"]: thing for thing in record["things"]})
     with open_folder(run / "files") as kept:
         for name in sorted(os.listdir(kept)):
             _put_back(kept, name, folder, name, back)
@@ -212,7 +216,7 @@ def _put_back(kept: int, name: str, target: int, path: str, back: Back) -> None:
                     _put_back(old, child, new, f"{path}/{child}", back)
             os.rmdir(name, dir_fd=kept)
             return
-        new_name = _move_beside(kept, name, target)
+        new_name = _move_beside(kept, name, target, path, back.root)
         back.beside.append(
             {
                 "label": back.label_of(path),
@@ -224,17 +228,36 @@ def _put_back(kept: int, name: str, target: int, path: str, back: Back) -> None:
     back.count += 1
 
 
-def _move_beside(kept: int, name: str, target: int) -> str:
+def _move_beside(kept: int, name: str, target: int, path: str, root: Path) -> str:
     """``v1`` as ``v1.restored``, ``a.md`` as ``a.restored.md``, then ``-2`` ..."""
     stem, ending = (name, "") if is_folder(kept, name) else os.path.splitext(name)
     number = 1
     while True:
         free = f"{stem}.restored{'' if number == 1 else f'-{number}'}{ending}"
+        number += 1
+        if look(target, free) is not None:
+            continue
+        _keep_grade(root, path, path.removesuffix(name) + free, is_folder(kept, name))
         try:
             move(kept, name, target, free)
             return free
         except FileExistsError:
-            number += 1
+            continue
+
+
+def _keep_grade(root: Path, path: str, new_path: str, folder: bool) -> None:
+    """See that what lay at *path* is no more open to an AI at *new_path*.
+
+    The project's rules and the apps' places go by the path, so under its new
+    name a confidential thing could count as an ordinary one. It gets a rule of
+    its own then, before it is there.
+    """
+    grade = grades.grade_of(root, path, folder=folder)
+    if grades.rank(grades.grade_of(root, new_path, folder=folder)) < grades.rank(grade):
+        try:
+            grades.set_grade(root, new_path, grade)
+        except PermissionError as problem:
+            raise _Closed(os.path.dirname(grades.GRADES_FILE)) from problem
 
 
 # --------------------------------------------------------------------------

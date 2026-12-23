@@ -182,10 +182,15 @@ def test_a_thing_that_went_in_part_is_merged_with_what_never_left(client, root):
     )
 
 
+def _allowed_ai(root, path) -> bool:
+    """Whether an AI cleared for internal materials may receive the file."""
+    return grades.check(root, path, "internal") is None
+
+
 def test_a_versions_own_record_goes_and_comes_back_with_it(client, root):
     # Arrange
     _version(root, facts="old", source='{"confidentiality": "confidential"}')
-    before = grades.grade_of(root, f"{VERSION}/facts.json")
+    before = _allowed_ai(root, f"{VERSION}/facts.json")
     start(client)
     gone = not (root / VERSION).exists()
     _version(root, facts="new")
@@ -196,10 +201,23 @@ def test_a_versions_own_record_goes_and_comes_back_with_it(client, root):
     assert (
         gone,
         before,
-        grades.grade_of(root, old),
-        grades.grade_of(root, new),
+        _allowed_ai(root, old),
+        _allowed_ai(root, new),
         (root / VERSION / "source.json").exists(),
-    ) == (True, "confidential", "confidential", grades.unmarked(), False)
+    ) == (True, False, False, True, False)
+
+
+@pytest.mark.parametrize("graded", ["issues/2027-01/economy/v1", f"{VERSION}/facts.json"])
+def test_what_is_put_beside_is_not_open_to_more_than_before(client, root, graded):
+    # Arrange: a rule for this very path; the new name is not in it.
+    _version(root, facts="old")
+    grades.set_grade(root, graded, "confidential")
+    start(client)
+    _version(root, facts="new")
+    # Act
+    restore(client)
+    # Assert
+    assert not _allowed_ai(root, f"{VERSION}.restored/facts.json")
 
 
 def test_what_was_put_beside_goes_with_a_second_start_and_comes_back(client, root):

@@ -67,19 +67,19 @@ def start_over(project, user, paths: list[str] | None = None) -> dict:
                 record["commit"] = _record_in_git(root, folder, run, moved, user)
                 _kept.write_record(run, record)
         except NothingToTake:
-            _kept.put_back(folder, run)
+            _kept.put_back(root, folder, run)
             raise
         except BaseException as problem:
             logger.exception("project %s: starting over failed", project.pk)
-            raise StartOverFailed(_undo(folder, run)) from problem
+            raise StartOverFailed(_undo(root, folder, run)) from problem
     logger.info("project %s starts over: %s, %d", project.pk, run.name, len(moved))
     return {**_kept.summary(run, record), "archived_conversations": archived}
 
 
-def _undo(folder: int, run: Path) -> str:
+def _undo(root: Path, folder: int, run: Path) -> str:
     """Put everything back; what to tell the user about it."""
     try:
-        _kept.put_back(folder, run)
+        _kept.put_back(root, folder, run)
     except Exception:  # noqa: BLE001 - the user is told, and it stays listed
         logger.exception("%s could not be put back whole", run)
         return _(
