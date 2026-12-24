@@ -74,7 +74,7 @@ def github_sync_status(request, project_id):
 
         # Parse git status output
         updated_files = []
-        for line in result.stdout.strip().split("\n"):
+        for line in result.stdout.split("\n"):
             if not line.strip():
                 continue
 

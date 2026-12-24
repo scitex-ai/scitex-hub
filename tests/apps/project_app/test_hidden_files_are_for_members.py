@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_files_in_and_out import Place, _names  # noqa: E402
 
 SECRET = "a referee wrote this"
-RECORD = ".scitex/live-paper/reviews/README.md"
+RECORD = ".scitex/live-paper/referee-notes/README.md"
 NESTED = "data/.notes/記録.txt"
 
 
@@ -64,7 +64,7 @@ PLACES = [
 @pytest.mark.parametrize("who", ["visitor", "stranger"])
 def test_who_is_no_member_meets_no_hidden_name_or_text(place, who, path, seen):
     # Arrange
-    hidden = (SECRET, "live-paper/reviews", "reviews", ".notes")
+    hidden = (SECRET, "referee-notes", ".notes")
     # Act
     text = _get(place, who, path).content.decode()
     # Assert
@@ -75,7 +75,7 @@ def test_who_is_no_member_meets_no_hidden_name_or_text(place, who, path, seen):
 @pytest.mark.parametrize(
     "path, word",
     [
-        ("api/file-tree/", "reviews"),
+        ("api/file-tree/", "referee-notes"),
         ("data/?view=repository", ".notes"),
         ("api/git/diff/?from=HEAD~1&to=HEAD", SECRET),
         ("commit/HEAD/", SECRET),
@@ -95,7 +95,7 @@ def test_a_member_sees_everything_as_before(place, who, path, word):
     "path",
     [
         ".scitex/",
-        ".scitex/live-paper/reviews/",
+        ".scitex/live-paper/referee-notes/",
         "data/.notes/",
         f"blob/{RECORD}",
         f"commits/main/{RECORD}",

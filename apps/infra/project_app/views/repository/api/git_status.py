@@ -191,7 +191,8 @@ def api_git_status(request, username, slug):
         # Parse git status output
         files = []
         hides = hides_from(request.user, project)
-        for line in result.stdout.strip().split("\n"):
+        # Not stripped: the first line may start with a space that belongs to it.
+        for line in result.stdout.split("\n"):
             if not line:
                 continue
 

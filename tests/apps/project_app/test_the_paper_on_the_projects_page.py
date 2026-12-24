@@ -206,7 +206,7 @@ def test_a_guest_saves_nothing_in_a_project_it_is_not_invited_to(
     other = Place("private")
     if whose == "owner":
         type(other.project).objects.filter(pk=other.project.pk).update(
-            owner=place.owner, slug="q"
+            owner=place.owner, name="q", slug="q"
         )
     # Act
     try:

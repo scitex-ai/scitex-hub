@@ -207,6 +207,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The list of changed files names the first file in full. Its first letter was cut off.
 - Committing without a message, or without staged files, says what is missing. It ended in an error.
 - Files and folders whose name starts with a dot are for the members of a project, guests included, in every
   place: the file list, folder pages, the ZIP, comparisons, commits and histories. A visitor of a public
