@@ -13,6 +13,7 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth.models import AnonymousUser, User
+from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, RequestFactory
@@ -510,3 +511,13 @@ def test_the_migration_goes_back(migrated):
     back = migrated["back"]
     # Assert
     assert back == before
+
+
+@pytest.mark.django_db
+def test_the_migrations_say_what_the_models_say(capsys):
+    # Arrange
+    command = ("makemigrations", "project_app")
+    # Act
+    call_command(*command, dry_run=True)
+    # Assert
+    assert "No changes detected" in capsys.readouterr().out
