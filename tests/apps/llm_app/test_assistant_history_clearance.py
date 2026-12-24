@@ -135,3 +135,25 @@ def test_what_is_no_list_is_passed_as_it_is(raw):
     allowed, _ = allowed_history(raw, entry, ALL)
     # Assert
     assert allowed == raw
+
+
+@pytest.mark.parametrize(
+    "stated, goes",
+    [("confidential", False), ("internal", False), ("public", True), ("", True)],
+)
+def test_a_free_or_own_key_ai_gets_nothing_exchanged_with_a_higher_one(stated, goes):
+    # Arrange: such an AI has no entry; its own messages state no clearance
+    said = [{"role": "assistant", "text": "answer", "clearance": stated}]
+    # Act
+    kept, left_out = allowed_history(said, None, [])
+    # Assert
+    assert (bool(kept), left_out) == (goes, not goes)
+
+
+def test_a_level_nobody_knows_counts_as_the_highest_for_them():
+    # Arrange
+    said = [{"role": "assistant", "text": "answer", "clearance": "made-up"}]
+    # Act
+    kept, _left_out = allowed_history(said, None, [])
+    # Assert
+    assert kept == []
