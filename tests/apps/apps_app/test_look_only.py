@@ -1,5 +1,6 @@
 """Who may look at an app's pages with an invitation that only allows reading."""
 
+import shutil
 from datetime import timedelta
 from pathlib import Path
 
@@ -70,7 +71,10 @@ def world(settings):
             role="viewer",
             expires_at=until,
         )
+    results = Path(project.get_local_path()) / ".scitex" / APP
+    shutil.rmtree(results, ignore_errors=True)
     yield {**people, "visitor": AnonymousUser(), "project": project}
+    shutil.rmtree(results, ignore_errors=True)
     unregister_module(APP)
 
 
