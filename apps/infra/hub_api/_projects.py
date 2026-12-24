@@ -37,8 +37,8 @@ from apps.infra.project_app.services.project_from_template import (
     create_from_template,
 )
 from apps.infra.project_app.services.project_scope import (
+    named_project,
     project_identifiers,
-    project_lookup,
 )
 
 from . import _image_versions
@@ -235,14 +235,11 @@ def find(project_id: str, user, parameter: str = "project_id") -> Project:
     """The project any identifier names, if ``user`` may see it; else 404.
 
     The id, uid and handle are parsed by the one project-identifier parser
-    (``project_scope.project_lookup``) that every project-taking operation
+    (``project_scope.named_project``) that every project-taking operation
     uses. Absent and not-visible are the same ``api.unknown_project``.
     """
-    lookup = project_lookup(user, project_id)
-    project = (
-        Project.objects.select_related("owner").filter(**lookup).first()
-        if lookup is not None
-        else None
+    project = named_project(
+        Project.objects.select_related("owner"), user, project_id
     )
     if project is None or not project.can_view(user):
         raise unknown_project(project_id, parameter)
