@@ -20333,3 +20333,7 @@ msgstr "論文全体の PDF は、まだありません"
 #: apps/infra/project_app/templates/project_app/write_here.html
 msgid "Open the manuscript"
 msgstr "原稿を開く"
+
+#: apps/infra/project_app/services/guest_writing.py
+msgid "As a guest you cannot change files or folders whose name starts with a dot, nor what is in them. The text and the figures of the paper are open to you."
+msgstr "ゲストは、名前が「.」で始まるファイルやフォルダと、その中身を変更できません。論文の文章と図は変更できます。"

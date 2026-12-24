@@ -236,7 +236,7 @@ def test_an_invitation_that_has_ended_saves_nothing(place, guest_of):
     [
         ("notes.txt", True),
         (f"{WRITER}/01_manuscript/contents/results.tex", True),
-        (".github/workflows/run.yml", True),
+        (".github/workflows/run.yml", False),
         (".git/hooks/pre-commit", False),
         ("../outside.txt", False),
     ],
