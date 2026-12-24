@@ -62,6 +62,8 @@ _STOP_REASONS = {
     "cancelled": StopReason.USER,
     "timeout": StopReason.EXPIRED,
 }
+#: SLURM states (helper ``scheduler_state``) of a job that our side ended.
+_OUR_FAULTS = {"NODE_FAIL", "BOOT_FAIL", "PREEMPTED", "REVOKED"}
 #: Helper refusals (jobs.py / protocol.py codes) that mean "too much right
 #: now" (429) and "this job is not acceptable" (400); anything else is 503.
 _BUSY = {"capacity_reached", "per_uid_limit"}
@@ -339,6 +341,9 @@ class HubLightJobRunner:
             "scitex.cpu_s": status.get("cpu_s"),
             "scitex.elapsed_s": status.get("elapsed_s"),
         }
+        if status.get("scheduler_state") in _OUR_FAULTS:
+            self._finish(row, "failed", details, StopReason.LOST)
+            return row
         if new in _ACTIVE_STATES:
             row.tags = {**row.tags, "scitex.job_state": new, **details}
             row.save(update_fields=["tags"])
@@ -357,6 +362,8 @@ class HubLightJobRunner:
     @staticmethod
     def _finish(row, state, details, reason=None):
         row.tags = {**row.tags, "scitex.job_state": state, **details}
+        if reason == StopReason.LOST:  # the node, the record or the run is gone
+            row.tags[WorkloadSession.FAULT_TAG] = "server"
         row.stopped_at = row.stopped_at or timezone.now()
         row.stop_reason = reason or _STOP_REASONS.get(state, StopReason.COMPLETED)
         row.save(update_fields=["tags", "stopped_at", "stop_reason"])
@@ -450,6 +457,8 @@ def meter_job(row) -> None:
     CPU-Unit and memory rates, booked to the key that submitted it
     (operation ``compute.jobs.create``, ``job_id`` = the job). The idempotency
     key is per job, so a second refresh never books twice.
+
+    A job that our side ended is booked at zero (the meter's rule for 5xx).
     """
     from apps.infra.spend_app.credits.meter import record_event
 
@@ -466,7 +475,7 @@ def meter_job(row) -> None:
             "job_id": str(row.session_id),
             "operation_id": "compute.jobs.create",
             "package": "compute",
-            "status": 200,
+            "status": 500 if tags.get(WorkloadSession.FAULT_TAG) else 200,
             "payer": "caller",
             "user_id": row.user_id,
             "token_id": tags.get("scitex.token") or "",

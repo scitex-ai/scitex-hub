@@ -470,6 +470,8 @@ def parse_sacct(stdout: str) -> tuple[tuple[int, str] | None, dict]:
     elapsed = parts[2].strip()
     return identity, {
         "state": state,
+        # SLURM's own word: the hub tells a lost node from a failed program.
+        "scheduler_state": words[0] if state != "unknown" else "",
         "exit_code": exit_code,
         "elapsed_s": int(elapsed) if elapsed.isdigit() else 0,
         "cpu_s": _cpu_seconds(parts[3]),

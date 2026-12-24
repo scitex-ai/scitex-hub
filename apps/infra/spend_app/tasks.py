@@ -24,12 +24,16 @@ def _sweep(active_only: bool) -> dict:
         loop="spend_sweep",
         require_workspace_name=True,  # the snapshot scans data/users/<username>
     )
+    from .credits import give_back
+
+    given_back = give_back.settle_all()
     past_due = dunning.sweep_all()
     result = {
         "swept": spend.done,
         "failed": spend.failed,
         "invalid_username": spend.invalid_username,
         "skipped": dict(spend.skipped),
+        "given_back": given_back,
         "past_due": past_due.done,
         "past_due_skipped": dict(past_due.skipped),
     }
