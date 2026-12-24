@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET
 
 from apps.infra.auth_app.internal_accounts import exclude_internal
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project import member_of_q
 from apps.workspace.scholar_app.middleware.rate_limit import rate_limit
 
 from .header_search import grouped_search_results
@@ -141,9 +142,7 @@ def search_repositories(query, current_user=None, limit=20):
     if current_user and current_user.is_authenticated:
         # Show: public repos + user's own repos + repos they collaborate on
         repos = repos.filter(
-            Q(visibility="public")
-            | Q(owner=current_user)
-            | Q(memberships__user=current_user)
+            Q(visibility="public") | Q(owner=current_user) | member_of_q(current_user)
         ).distinct()
     else:
         # Visitor: only public repos
@@ -216,9 +215,7 @@ def autocomplete(request):
     # Filter by visibility
     if request.user.is_authenticated:
         repos = repos.filter(
-            Q(visibility="public")
-            | Q(owner=request.user)
-            | Q(memberships__user=request.user)
+            Q(visibility="public") | Q(owner=request.user) | member_of_q(request.user)
         ).distinct()
     else:
         repos = repos.filter(visibility="public")

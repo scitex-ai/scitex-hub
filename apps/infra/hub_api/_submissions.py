@@ -17,6 +17,7 @@ from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.models import Issue
+from apps.infra.project_app.models.repository.project import member_of_q
 from apps.infra.project_app.services import review_tickets as rt
 
 from ._common import user_of
@@ -71,7 +72,7 @@ def list_submissions(call) -> ApiPage:
         .filter(
             Q(project__visibility="public")
             | Q(project__owner=user)
-            | Q(project__collaborators=user)
+            | member_of_q(user, "project__")
         )
         .select_related("project__owner")
         .distinct()

@@ -5,11 +5,11 @@ output tokens, 29 of 130 short office questions were cut off, and 6 of them
 showed nothing at all, because the model's thinking counts as output too.
 
 * A destination of our own (``"self_hosted": true``; nobody pays per token) gets
-  ``SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS`` (default 8192): four times
-  the limit that cut 22 % of the answers, a quarter of the room the history
-  budget leaves free in the context (``SCITEX_HUB_ASSISTANT_CONTEXT_RESERVE_
-  TOKENS``, 32768), and at the 13 to 17 tokens a second that one person gets
-  when 30 send a long report at once, about what a turn's 600 seconds hold.
+  ``SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS`` (default 16384): half the room the history budget
+  leaves free in the context (``SCITEX_HUB_ASSISTANT_CONTEXT_RESERVE_TOKENS``,
+  32768). Measured on 2026-12-24 with 30 people at once on 208 hard questions, three
+  rounds: 597 of 624 answers right instead of 560 with 8192, none of the longer ones
+  turned wrong, and the slowest was complete after 226 of a turn's 600 seconds.
 * Every other destination keeps its small limits: 1000 for a round that may call
   tools, 2048 for a plain streamed answer.
 * An entry's own ``"reply_tokens"`` wins over both.
@@ -30,7 +30,7 @@ DEFAULT_MAX_REPLY_TOKENS = 1000
 #: A plain streamed answer (a destination without tools).
 DEFAULT_STREAMED_REPLY_TOKENS = 2048
 #: A reply of a model of our own, its thinking included.
-DEFAULT_SELF_HOSTED_REPLY_TOKENS = 8192
+DEFAULT_SELF_HOSTED_REPLY_TOKENS = 16384
 
 #: Seconds a provider may stay silent. For an answer that is not streamed that is
 #: all the time it is written in.

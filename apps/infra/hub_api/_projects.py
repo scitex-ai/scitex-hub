@@ -17,14 +17,18 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
-from django.core.exceptions import ValidationError
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 from scitex_sdk.app.api_exec import ApiPage, ApiProblem, unknown_project
 from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.models import Project, ProjectMembership
+from apps.infra.project_app.models.repository.project import (
+    active_membership_q,
+    member_of_q,
+)
 from apps.infra.project_app.services.project_from_template import (
     DEFAULT_TEMPLATE,
     TEMPLATES,
@@ -177,7 +181,9 @@ def handle(project) -> str:
 def role(project, user) -> str:
     if project.owner_id == getattr(user, "pk", None):
         return "owner"
-    membership = ProjectMembership.objects.filter(project=project, user=user).first()
+    membership = ProjectMembership.objects.filter(
+        active_membership_q(), project=project, user=user
+    ).first()
     if membership is not None:
         return str(membership.permission_level)
     return "viewer"
@@ -268,7 +274,7 @@ def list_projects(call) -> ApiPage:
     user = user_of(call)
     rows = (
         Project.objects.select_related("owner")
-        .filter(Q(owner=user) | Q(collaborators=user))
+        .filter(Q(owner=user) | member_of_q(user))
         .distinct()
         .order_by("-updated_at", "pk")
     )

@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
+  of 624 answers to hard questions, 597 instead of 560 were right.
 - The account pages have the usual menu at the top right; signing out is inside it, no longer
   a button at the top.
 - A project made by the assistant or the API (`hub.projects.create`) is the same as one
@@ -94,6 +96,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Beside a project's own pages (files, issues, reviews), the assistant works in that project
+  and no longer in the one used last.
+- Lists and checks all count a time-limited membership of a project until it expires, and no
+  longer (one shared rule, `member_of_q`).
 - Adding an authenticator app on an iPhone can be finished: the page says what to press in the
   Passwords app, the password is not asked again when it takes more than five minutes, and
   a code that has just changed still counts.

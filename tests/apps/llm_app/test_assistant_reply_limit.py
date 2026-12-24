@@ -49,8 +49,8 @@ def _sent(replies, *, streamed=False, messages=QUESTION, **own):
         ({}, False, 1000),
         ({}, True, 2048),
         ({"context_tokens": 131072}, False, 1000),
-        ({"self_hosted": True}, False, 8192),
-        ({"self_hosted": True}, True, 8192),
+        ({"self_hosted": True}, False, 16384),
+        ({"self_hosted": True}, True, 16384),
         ({"self_hosted": True, "reply_tokens": 12000}, False, 12000),
         ({"reply_tokens": 1500}, True, 1500),
         ({"self_hosted": "yes"}, False, 1000),
@@ -74,7 +74,7 @@ def test_the_setting_moves_our_own_models_only():
     assert limits == (16384, 1000)
 
 
-@pytest.mark.parametrize("ours, limit", [(True, 8192), (False, 1000)])
+@pytest.mark.parametrize("ours, limit", [(True, 16384), (False, 1000)])
 def test_the_default_destination_is_ours_when_the_host_says_so(
     default_destination, ours, limit
 ):
@@ -93,7 +93,7 @@ def test_a_reply_that_does_not_fit_is_asked_for_smaller(streamed, small):
     # Act
     sent = _sent([TOO_LONG, ANSWER], streamed=streamed, self_hosted=True)
     # Assert
-    assert sent == [8192, small]
+    assert sent == [16384, small]
 
 
 def test_a_request_too_long_for_the_small_limit_too_is_said_to_be():

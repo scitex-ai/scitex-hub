@@ -16,14 +16,25 @@ from .registry import extract_module_from_path, get_all_modules, is_workspace_pa
 logger = logging.getLogger(__name__)
 
 
-def linked_project(request):
-    """The project the address names (``?project=``: owner/name, name or number).
+def _named_in_the_path(request) -> str:
+    """``owner/name`` on a project's own pages (``/<owner>/<name>/...``), else ""."""
+    match = getattr(request, "resolver_match", None)
+    names = getattr(match, "kwargs", None) or {}
+    if names.get("username") and names.get("slug"):
+        return f"{names['username']}/{names['slug']}"
+    return ""
 
-    Pages without side panes (Writer, Scholar) do not select it, but the page
-    still says which project it shows, so that the chat beside it continues
-    that project's conversation.
+
+def linked_project(request):
+    """The project the address names: ``?project=`` or a project's own page.
+
+    ``?project=`` is owner/name, name or number. Pages without side panes
+    (Writer, Scholar) do not select it, but the page still says which project it
+    shows, so that the chat beside it continues that project's conversation. The
+    same holds for ``/<owner>/<name>/review/``: beside it the chat showed the
+    project used last, and a question went there (operator, 2026-12-24).
     """
-    key = request.GET.get("project")
+    key = request.GET.get("project") or _named_in_the_path(request)
     if not key or not getattr(getattr(request, "user", None), "is_authenticated", False):
         return None
     from apps.infra.project_app.services.project_scope import find_accessible_project
@@ -121,7 +132,11 @@ def workspace_context(request):
                     get_current_project,
                 )
 
-                workspace_project = current_project or get_current_project(request)
+                workspace_project = (
+                    current_project
+                    or linked_project(request)
+                    or get_current_project(request)
+                )
             if workspace_project is not None:
                 current_project = workspace_project
         except Exception:

@@ -757,7 +757,9 @@ RUN uv pip install --system --no-cache \
     # 2.53.1 (2026-12-17, release 14): Japanese compile path and the magazine
     # layout profile (writer #718/#719); the wheel carries the article
     # example's data and figure that 2.53.0's wheel lacked.
-    "scitex-writer==2.56.4" \
+    # 2.57.0 (2026-12-24, release 20): two compiles at once do not mix; an operator
+    # can turn compiling off.
+    "scitex-writer==2.57.0" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7

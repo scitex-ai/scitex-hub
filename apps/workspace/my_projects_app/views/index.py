@@ -7,6 +7,7 @@ import logging
 from django.shortcuts import redirect, render
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project import member_of_q
 from apps.infra.project_app.services.project_tree_ui import (
     build_project_tree_context,
     nav_projects,
@@ -54,7 +55,6 @@ def build_hub_context(request, current_project=None, include_file_browser=False)
         "is_dev": is_dev,
         "username": request.user.username,
     }
-
 
     # Get user's projects for overview (reusing project_app models)
     user_projects = Project.objects.filter(owner=request.user).order_by("-updated_at")[
@@ -217,7 +217,7 @@ def _build_profile_context(request, username):
     if request.user != profile_user:
         if request.user.is_authenticated:
             user_projects = user_projects.filter(
-                models.Q(visibility="public") | models.Q(memberships__user=request.user)
+                models.Q(visibility="public") | member_of_q(request.user)
             ).distinct()
         else:
             user_projects = user_projects.filter(visibility="public")

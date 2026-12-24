@@ -69,7 +69,7 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
   seconds, refused as above.
 * `"self_hosted": true` marks a model of our own (nobody pays per token). Its
   replies may have `SCITEX_HUB_ASSISTANT_SELF_HOSTED_REPLY_TOKENS` output
-  tokens (default 8192), its thinking included. Every other entry keeps the
+  tokens (default 16384), its thinking included. Every other entry keeps the
   small limits (1000 for a round that may call tools, 2048 for a plain streamed
   answer). `"reply_tokens": N` sets one entry's own limit; on a paid model it
   raises what an answer may cost. The default destination says it with
@@ -78,6 +78,19 @@ On a managed deployment (`SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=true`):
 * `"thinking_tokens": N` ends the thinking after N tokens (vLLM's
   `thinking_token_budget`), so that it cannot use up the whole reply. Without it
   nothing is sent; a provider that does not know the field may refuse it.
+  **It costs right answers; do not set it as a safety stop.** Measured on
+  2026-12-24 with qwen4-35b-a3b-fp8, 208 hard Japanese questions asked twice,
+  30 people at once, 8192 output tokens:
+
+  | thinking limit | none | 4096 | 2048 | 1024 |
+  |---|---|---|---|---|
+  | right, of 416 | 382 | 365 | 330 | 227 |
+  | wrong answer given | 5 | 49 | 84 | 185 |
+  | no answer | 29 | 2 | 2 | 4 |
+
+  Without a limit the model mostly fails openly, and the pane says so
+  (`assistant/reply_end.py`). With one it answers anyway, and a wrong answer
+  looks like a right one.
 * The pane's system text starts with who the assistant is, from the
   destination actually used, so an open-weights model does not introduce
   itself as another company's product.

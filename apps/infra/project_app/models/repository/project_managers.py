@@ -38,10 +38,10 @@ class ProjectQuerySet(models.QuerySet):
         if not user or not user.is_authenticated:
             return self.public()
 
+        from .project import member_of_q
+
         return self.filter(
-            models.Q(owner=user)
-            | models.Q(collaborators=user)
-            | models.Q(visibility="public")
+            models.Q(owner=user) | member_of_q(user) | models.Q(visibility="public")
         ).distinct()
 
     def owned_by(self, user):

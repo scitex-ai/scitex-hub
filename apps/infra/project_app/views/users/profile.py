@@ -13,6 +13,8 @@ from django.db import models
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
+from apps.infra.project_app.models.repository.project import member_of_q
+
 from ...models import Project
 
 
@@ -172,7 +174,7 @@ def user_project_list(request, username):
         if request.user.is_authenticated:
             # Show public projects + projects where user is a collaborator
             user_projects = user_projects.filter(
-                models.Q(visibility="public") | models.Q(memberships__user=request.user)
+                models.Q(visibility="public") | member_of_q(request.user)
             ).distinct()
         else:
             # Visitor users only see public projects

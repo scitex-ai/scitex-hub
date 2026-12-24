@@ -17,6 +17,7 @@ from urllib.parse import quote
 
 from django.http import Http404
 
+from apps.infra.project_app.models.repository.project import active_membership_q
 from apps.workspace.console_app.models import ProjectService
 
 from ._isolation import is_isolated_row
@@ -76,7 +77,7 @@ def has_project_access(user, project) -> bool:
         return True
     if owner_only():
         return False
-    return project.memberships.filter(user=user).exists()
+    return project.memberships.filter(active_membership_q(), user=user).exists()
 
 
 def member_project_or_404(user, owner: str, slug: str):
