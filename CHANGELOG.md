@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
+  groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
+  comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
+  result, so every number is a calculated one. The paragraph in the paper is made of registered numbers
+  only, and one sentence takes it out again. This works with the free messages (one message per request,
+  whatever happens inside) and with a listed AI that has a small limit. A clear order needs no AI, so nothing
+  is sent to one, and it works while the AI service is busy.
+- A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
+  only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
+  a table.
+- The person's own files do not go to an AI that may not receive them, and neither do the results: the
+  person reads the answer, the AI is told only that it was shown.
 - The role "Manage" does what its name says: whoever has it opens the project settings, invites and
   removes people, changes roles, publishes, hides and deletes the project, with the same checks and
   confirmations as the owner. Never the owner's place: the owner, and others who manage, are changed
@@ -159,6 +171,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
+  error in one line. Opening a file whose text the AI may not get is no longer shown as done.
+- The chat no longer says that a number was "confirmed" when no step read or calculated anything.
+- When the AI service stops in the middle, the steps that ran stay on the screen, with what was made.
 - People invited to a project see the papers an app made there: Live Paper opens them by folder and
   project, for guests too. The project menu names a guest's project, and the AI pane suggests steps
   only to who may run them.

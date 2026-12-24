@@ -61,9 +61,12 @@ def with_contents(result: ActionResult, root: Path | None, ctx) -> ActionResult:
     facts = {k: v for k, v in data.items() if k not in _DECIDED_HERE}
     if data.get("download_url") and isinstance(path, str):
         facts.update(_note(root, path, ctx))
-    return dataclasses.replace(
-        result, data={**result.data, "data": facts}, result_chars=RESULT_CHARS
-    )
+    told = {**result.data, "data": facts}
+    if note := facts.get("content_note"):
+        # Not "opened": the step did not give what it is for (2026-12-24, a file
+        # shown as opened whose text the AI never got).
+        told.update(ok=False, error=note)
+    return dataclasses.replace(result, data=told, result_chars=RESULT_CHARS)
 
 
 def _run(run, ctx: ActionContext, arguments: dict) -> ActionResult:

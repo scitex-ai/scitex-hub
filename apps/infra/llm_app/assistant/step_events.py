@@ -5,6 +5,8 @@ Split out of turn.py (size); turn.py re-exports every name here.
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
+
 from .actions import ActionContext, ActionResult, AssistantAction, is_safe_open_url
 from .step_records import step_detail
 
@@ -149,6 +151,14 @@ def _step_events(
         end["operation"] = action.operation
         end["project"] = ctx.project_ref if ctx is not None else ""
     yield end
+    if result.pictures and ctx is not None and ctx.project is not None:
+        owner = ctx.project.owner.username
+        yield {"type": "context", "username": owner, "slug": ctx.project.slug}
+        media = [
+            {"type": "image", "path": path, "ext": PurePosixPath(path).suffix}
+            for path in result.pictures
+        ]
+        yield {"type": "tool_result", "media": media}
     if result.open_url and is_safe_open_url(result.open_url):
         yield {
             "type": "open",

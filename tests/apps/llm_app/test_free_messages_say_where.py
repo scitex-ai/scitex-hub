@@ -42,7 +42,7 @@ def test_the_sentence_is_japanese_on_a_japanese_page():
     # Assert
     assert note == (
         "無料メッセージ：質問とこの会話は Groq（米国）に送られます。"
-        "ファイルは、ご自分で添付したものだけが送られます。"
+        "添付した画像も送られます。ほかのファイルの中身は送られません。"
     )
 
 
