@@ -71,6 +71,34 @@
   white-space: nowrap;
 }
 
+/* The notice around a new key: the page's own text and ground colours, since
+   white on the light success colour could not be read. */
+.settings-content .alert-banner-success {
+  background: var(--color-canvas-subtle);
+  border: 1px solid var(--success-color);
+  color: var(--color-fg-default);
+}
+
+.settings-content .alert-banner-success .warning-banner-container {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-content .alert-banner-success .warning-banner-text {
+  min-width: 0;
+}
+
+.settings-content .alert-banner-success .warning-banner-title,
+.settings-content .alert-banner-success .warning-banner-description {
+  color: var(--color-fg-default);
+}
+
+.settings-content .alert-banner-success .warning-banner-icon {
+  color: var(--success-color);
+}
+
 /* Create form */
 .create-form {
   border: 1px solid var(--color-border-default);
@@ -118,6 +146,36 @@
   align-items: center;
   gap: 0.5rem;
   font-weight: normal;
+}
+
+/* The ready choices; the single permissions show while theirs is chosen */
+.access-choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.access-choices > legend {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.form-group .access-choice {
+  align-items: baseline;
+  cursor: pointer;
+  display: flex;
+  font-weight: normal;
+  gap: 0.5rem;
+}
+
+.single-permissions {
+  display: none;
+  margin-top: 0.75rem;
+}
+
+.access-choices:has(input[value="single"]:checked) .single-permissions {
+  display: block;
 }
 
 /* Scopes grouped by package (one fieldset per catalogue section) */

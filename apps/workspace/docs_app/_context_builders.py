@@ -19,13 +19,13 @@ def build_page_context(slug: str, sphinx_page: str = None) -> dict:
         page = _PAGES_BY_SLUG.get(slug, {})
         if page.get("distribution"):
             context.update(installed_app_context(page))
-    elif slug == "overview" or slug.startswith("api-"):
+    elif slug == "overview":
         from apps.infra.public_app.services.interface_catalog import (
             build_interface_catalog,
         )
 
         context["interface_catalog"] = build_interface_catalog()
-    elif slug in ("mcp-tools-local", "mcp-tools-https", "api-mcp"):
+    elif slug == "mcp-tools-local":
         context.update(_get_mcp_context())
     elif slug == "python-packages":
         context.update(_get_packages_context())

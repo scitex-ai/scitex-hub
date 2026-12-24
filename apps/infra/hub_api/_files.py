@@ -4,7 +4,8 @@ Metadata and small text edits are JSON; bytes go through signed URLs
 (decision §6 "Files", see ``_transfer``):
 
 * ``GET    /api/v1/hub/files?project=&prefix=&recursive=``  list a directory
-* ``GET    /api/v1/hub/files/{file_id}``          metadata + ``download_url``
+* ``GET    /api/v1/hub/files/{file_id}``          metadata, ``content`` (the
+  text of a small text file) and ``download_url``
 * ``POST   /api/v1/hub/files``                    create a file or directory
 * ``PATCH  /api/v1/hub/files/{file_id}``          replace a file's UTF-8 text
 * ``DELETE /api/v1/hub/files/{file_id}``          delete (204)
@@ -37,6 +38,7 @@ from scitex_sdk.app.api_ops import ApiOperation
 from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.services import grades
+from apps.infra.project_app.services.file_findings import KEPT_MESSAGE, may_give
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.permissions import (
     canonical_repository_relative_path,
@@ -47,7 +49,8 @@ from apps.infra.project_app.services.placing_files import copy_new, move_new
 from apps.infra.project_app.services.project_scope import find_accessible_project
 
 from . import _transfer
-from ._common import not_found, rfc3339, user_of
+from ._common import full_address, not_found, rfc3339, user_of
+from ._file_text import MAX_TEXT_BYTES, text_of
 
 _H = __name__
 
@@ -82,7 +85,10 @@ _OPERATIONS = (
         "files",
         "get",
         f"{_H}:get_file",
-        summary="A file's metadata and a 15-minute signed download_url",
+        summary=(
+            "Read a file: the text of a small text file (content), its metadata "
+            "and a 15-minute signed download_url"
+        ),
         project_scoped=True,
     ),
     ApiOperation(
@@ -349,16 +355,37 @@ def list_files(call) -> ApiPage:
     )
 
 
+def _text(call, project, target: Path, grade: str) -> dict:
+    """``content``, or ``content_note`` that says why there is none.
+
+    Material of the highest grade is not put into an answer an AI reads; a
+    file with a scan finding goes to the members of the project only.
+    """
+    if not may_give(user_of(call), project, target):
+        return {"content_note": str(KEPT_MESSAGE)}
+    if grade == grades.highest() != grades.lowest():
+        return {
+            "content_note": f"This file is graded '{grade}', so its text is not "
+            "put into an answer."
+        }
+    return text_of(target, MAX_TEXT_BYTES, "Fetch download_url for the whole file.")
+
+
 def get_file(call) -> dict:
     target = _item(call)
     data = serialize(call, target)
-    url = expires_at = None
+    facts = dict.fromkeys(
+        ("content", "content_note", "download_url", "download_expires_at")
+    )
     if target.is_file():
+        project = project_of(call)
+        facts.update(_text(call, project, target, data["grade"]))
         token, expires_at = _transfer.download_token(
-            project_of(call), data["path"], user_of(call)
+            project, data["path"], user_of(call)
         )
-        url = f"/signed/files/{token}"
-    return {**data, "download_url": url, "download_expires_at": expires_at}
+        facts["download_url"] = full_address(f"/signed/files/{token}")
+        facts["download_expires_at"] = expires_at
+    return {**data, **facts}
 
 
 def create_file(call) -> dict:

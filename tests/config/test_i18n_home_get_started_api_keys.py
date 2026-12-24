@@ -139,10 +139,12 @@ def test_every_catalogue_resource_noun_has_a_japanese_translation(ja_catalog):
     """The API keys page labels each scope with its catalogue resource noun
     (msgctxt "API resource"); a newly admitted resource needs a ja entry."""
     # Arrange
+    from apps.infra.accounts_app.services.api_key_scope_choices import _PLAIN
     from apps.infra.public_app.services import api_catalog
 
     nouns = {
-        entry["auth"]["scope"].split(":")[1].replace("-", " ")
+        _PLAIN.get(resource := entry["auth"]["scope"].split(":")[1])
+        or resource.replace("-", " ")
         for section in api_catalog.packages()
         for entry in section["operations"]
         if not entry["auth"]["public"]

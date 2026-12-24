@@ -13,6 +13,10 @@ Idempotency key ``api:<request_id>:<job_id or "call">``, so a repeated
 ``record`` is a no-op. A failure here is logged loudly and never breaks the
 response that has already been sent.
 
+A call that ended by a fault on our side (a 5xx status, also the event of a job
+whose worker or node was lost) is booked at zero: the entry says that it ran and
+that it cost nothing.
+
 The reads of the caller's own bill (:data:`UNBOOKED_OPERATIONS`) are not
 booked: reading a balance or a history costs nothing and must not add rows to
 the history being read (an agent polling its balance would otherwise fill it).
@@ -50,6 +54,10 @@ def _key(event: dict) -> str:
     return f"api:{event.get('request_id') or ''}:{event.get('job_id') or 'call'}"
 
 
+def _our_fault(status) -> bool:
+    return isinstance(status, int) and status >= 500
+
+
 def record_event(event: dict):
     """Book one meter event. Returns the entry, or ``None`` if nothing was booked."""
     if not event.get("request_id"):
@@ -60,6 +68,8 @@ def record_event(event: dict):
     if event.get("operation_id") in UNBOOKED_OPERATIONS:
         return None
     usd, breakdown = rates.price_event(event)
+    if _our_fault(event.get("status")):
+        usd, breakdown = rates.free_of_charge(breakdown)
     common = {
         "idempotency_key": _key(event),
         "token_id": event.get("token_id") or "",

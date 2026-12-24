@@ -54,6 +54,22 @@ def test_a_file_graded_higher_is_not_read(table):
     assert ("content" in facts, bool(facts["content_note"])) == (False, True)
 
 
+def test_the_text_the_api_gives_any_key_does_not_pass_the_clearance(table):
+    # Arrange
+    grades.set_grade(table, "data/monthly.csv", grades.highest())
+    ctx = SimpleNamespace(clearance=grades.lowest(), destination="An AI")
+    facts = {
+        "path": "data/monthly.csv",
+        "content": TABLE,
+        "download_url": "https://example.org/signed/files/abc",
+    }
+    result = ActionResult({"ok": True, "status": 200, "data": facts})
+    # Act
+    got = with_contents(result, table.resolve(), ctx).data["data"]
+    # Assert
+    assert "content" not in got
+
+
 def test_a_link_to_a_file_graded_higher_is_not_read(table):
     # Arrange
     grades.set_grade(table, "data/monthly.csv", grades.highest())

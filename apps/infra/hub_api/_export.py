@@ -32,7 +32,7 @@ from scitex_sdk.app.api_plugin import ApiError
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import project_archive
 
-from ._common import not_found, user_of
+from ._common import full_address, not_found, user_of
 from ._projects import find
 from ._transfer import _expires, _not_found, _problem
 
@@ -90,7 +90,7 @@ def export_project(call) -> dict:
     return {
         "project_id": call.id,
         "format": "zip",
-        "download_url": f"/signed/exports/{token}",
+        "download_url": full_address(f"/signed/exports/{token}"),
         "expires_at": _expires(EXPORT_TTL_SECONDS),
         "size_bytes": None,
     }

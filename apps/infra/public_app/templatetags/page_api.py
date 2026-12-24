@@ -33,7 +33,9 @@ def page_api(context):
     if request is None:
         return {"api_entries": []}
     return {
-        "api_entries": api_catalog.page_entries(request.path),
+        "api_entries": api_catalog.page_entries(
+            request.path, getattr(request, "user", None)
+        ),
         "api_docs_root": DOCS_API_ROOT,
     }
 

@@ -11,6 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import signing
 from django.test import Client, TestCase, override_settings
@@ -75,7 +76,7 @@ class HubUploadsTest(TestCase):
             response.status_code,
             data["state"],
             data["path"],
-            data["upload_url"] == f"/signed/uploads/{data['id']}",
+            data["upload_url"] == f"{settings.SITE_URL}/signed/uploads/{data['id']}",
             response["Location"].startswith(f"{API}/"),
         ) == (201, "pending", "data/big.bin", True, True)
 

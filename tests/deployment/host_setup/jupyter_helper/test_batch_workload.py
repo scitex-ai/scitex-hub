@@ -538,6 +538,18 @@ def test_cancel_scancels_a_batch_job(ready):  # noqa: F811
 # -- job_status --------------------------------------------------------------------
 
 
+def test_a_lost_node_is_told_from_a_failed_program():
+    # Arrange
+    line = "scitex-x|20001|{}|1:0|5|00:00.120\n"
+    # Act
+    told = [
+        jobs.parse_sacct(line.format(state))[1]["scheduler_state"]
+        for state in ("NODE_FAIL", "FAILED", "WEIRD")
+    ]
+    # Assert
+    assert told == ["NODE_FAIL", "FAILED", ""]
+
+
 @pytest.mark.parametrize(
     "sacct, expected",
     [
@@ -562,6 +574,7 @@ def test_job_status_normalises_sacct(ready, sacct, expected):  # noqa: F811
     ready.set_sacct("4242", "".join(_ours(ln) for ln in sacct.splitlines(True)))
     # Act
     out = jobs.job_status(ready.cfg, ready.state(), SID)
+    out.pop("scheduler_state")  # test_a_lost_node_is_told_from_a_failed_program
     # Assert
     assert out == dict(
         zip(

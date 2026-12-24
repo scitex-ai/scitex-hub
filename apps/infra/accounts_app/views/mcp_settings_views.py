@@ -175,7 +175,9 @@ def _get_mcp_status() -> dict:
         return {
             "status": "healthy",
             "message": ngettext(
-                "%(count)d tool loaded", "%(count)d tools loaded", count
+                "%(count)d tool in the Console on this site",
+                "%(count)d tools in the Console on this site",
+                count,
             )
             % {"count": count},
             "count": count,

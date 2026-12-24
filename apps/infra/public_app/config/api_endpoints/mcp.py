@@ -6,10 +6,10 @@ MCP_CATEGORY = {
     "name": "MCP Server",
     "description": (
         "SciTeX Model Context Protocol server — connect Claude Desktop, Claude Code, "
-        "or any MCP-compatible AI client. Requires a Bearer API key with 'mcp' or "
-        "full-access ('*') scope."
+        "or any MCP-compatible AI client. Any API key works; its permissions decide "
+        "which tools appear."
     ),
-    "base_path": "/mcp",
+    "base_path": "/api/v1/mcp",
     "auth_required": True,
     "endpoints": [
         {
@@ -17,10 +17,8 @@ MCP_CATEGORY = {
             "path": "",
             "name": "MCP Streamable-HTTP",
             "description": (
-                "Streamable-HTTP transport for the FastMCP server. "
-                "Exposes all SciTeX tools (plt, stats, scholar, io, diagram, …). "
-                "Add Authorization: Bearer <key> header. "
-                "Configure your MCP client to connect to https://scitex.ai/mcp."
+                "Streamable-HTTP transport. Every operation of the Web API is a tool. "
+                "Add an Authorization: Bearer <key> header."
             ),
             "params": [],
             "response_fields": [],

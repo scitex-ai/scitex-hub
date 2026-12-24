@@ -414,11 +414,12 @@ urlpatterns[:0] = plugin_urlpatterns(urlpatterns)
 # is the allowlist SCITEX_API_ENABLED_OPERATIONS (default deny).
 from scitex_sdk.app.api_serve import api_not_found_pattern  # noqa: E402
 
+from apps.infra.hub_api import _faults  # noqa: E402
 from config.urls_v1 import mcp_endpoint, v1_urlpatterns  # noqa: E402
 
 _mcp_endpoint = mcp_endpoint()
 urlpatterns[:0] = v1_urlpatterns(_mcp_endpoint)
-urlpatterns.insert(len(urlpatterns) - 1, api_not_found_pattern())
+urlpatterns.insert(len(urlpatterns) - 1, _faults.guarded(api_not_found_pattern()))
 
 # --- Debug-only ---
 if settings.DEBUG:

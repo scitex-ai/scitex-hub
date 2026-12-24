@@ -40,6 +40,8 @@ from urllib.parse import quote
 from django.conf import settings
 from django.http import QueryDict
 
+from apps.infra.hub_api._faults import SERVER, fault_of, told
+
 from . import grade_gate
 from .actions import (
     ActionContext,
@@ -197,7 +199,7 @@ def plugin_actions(
         op = spec.operation
         if op.operation_id not in routes or not wanted(op):
             continue
-        view = operation_view(plugin, routes[op.operation_id])
+        view = told(operation_view(plugin, routes[op.operation_id]), plugin.id)
         actions.append(
             AssistantAction(
                 name=spec.name,
@@ -488,7 +490,20 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
             logger.error("operation %s answered %s, no reason", op.operation_id, status)
             error = stopped_midway(f"{status}, the app gave no reason")
         error = error or body.get("title") or "The operation failed."
-        return ActionResult({"ok": False, "status": status, "error": str(error)})
+        answer = {"ok": False, "status": status, "error": str(error)}
+        problem = {"code": "", **body, "status": status}
+        if fault_of(problem) == SERVER:
+            from django.utils.translation import gettext as _
+
+            # The user reads it, and the model passes it on: in the user's words.
+            said = _(
+                "This was not done because of a fault on our side. "
+                "Nothing was charged."
+            )
+            answer["error"] = f"{said} {error}"
+        said_by = ("fault", "charged", "charged_usd", "retryable")
+        answer |= {name: body[name] for name in said_by if name in body}
+        return ActionResult(answer)
     data = body.get("data", body.get("job", body))
     return ActionResult(
         {"ok": True, "status": status, "data": data}, link_url=result_link(data)

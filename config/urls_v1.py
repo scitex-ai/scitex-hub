@@ -33,12 +33,12 @@ def mcp_endpoint(*, anonymous=None, resource_metadata_url=None):
     ``anonymous`` and ``resource_metadata_url`` default to the settings.
     """
     from django.conf import settings
-    from scitex_sdk.app.api_mcp_http import HostedMcp
     from scitex_sdk.app.api_serve import admitted_plugins
 
     from apps.infra.hub_api import HUB_REF
+    from apps.infra.hub_api._hosted_mcp import HubMcp
 
-    return HostedMcp(
+    return HubMcp(
         [plugin for _ref, plugin in admitted_plugins([HUB_REF]) + admitted_plugins()],
         tool_tiers=getattr(settings, "SCITEX_API_MCP_TOOL_TIERS", None),
         anonymous=bool(getattr(settings, "SCITEX_API_MCP_ANONYMOUS", False))
@@ -79,9 +79,10 @@ def v1_urlpatterns(endpoint=None, auth_endpoint=None) -> list:
     from scitex_sdk.app.api_mcp_http import mcp_urlpattern, mcp_view
     from scitex_sdk.app.api_serve import api_urlpatterns
 
-    from apps.infra.hub_api import HUB_REF
+    from apps.infra.hub_api import HUB_REF, _faults, _outbound
 
-    return (
+    quoting = tuple(f"api/v1/{package}/" for package in _outbound.PACKAGES)
+    patterns = (
         [
             path(
                 MCP_AUTH_ROUTE,
@@ -91,8 +92,14 @@ def v1_urlpatterns(endpoint=None, auth_endpoint=None) -> list:
             mcp_urlpattern(endpoint=endpoint or mcp_endpoint()),
         ]
         + api_urlpatterns(refs=[HUB_REF], catch_all=False)
-        + api_urlpatterns(catch_all=False)
+        + [
+            _outbound.guarded(p) if str(p.pattern).startswith(quoting) else p
+            for p in api_urlpatterns(catch_all=False)
+        ]
     )
+    # Every answer says whose fault a failure was (outermost: it also turns an
+    # exception nothing answered into a problem).
+    return [_faults.guarded(p) for p in patterns]
 
 
 # EOF
