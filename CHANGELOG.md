@@ -103,6 +103,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Live Paper opens the papers that apps registered (the newest first) for signed-in readers of the
+  project. Public pages still show only a paper that was placed there.
+- The AI that opens a small text file gets its text, after the file's grade is checked, instead of a
+  signed address it cannot follow.
 - The note at the chat input (answers may contain errors; where a free message goes) can be read:
   the welcome view has it too, and the dock keeps off the whole input block.
 - A question to our own model that meets a change of its engine (502 or 503) waits for it within
