@@ -45,7 +45,7 @@ def servers_in(settings) -> list[str]:
     found = [
         f"CACHES[{alias!r}]"
         for alias, cache in settings.CACHES.items()
-        if "redis" in cache["BACKEND"].lower() or "memcache" in cache["BACKEND"].lower()
+        if any(kind in cache["BACKEND"].lower() for kind in ("redis", "memcached"))
     ]
     found += [
         f"CHANNEL_LAYERS[{alias!r}]"
