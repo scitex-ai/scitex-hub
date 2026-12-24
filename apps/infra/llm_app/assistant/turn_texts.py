@@ -32,8 +32,11 @@ def identity_line(entry: AssistantDestination) -> str:
     )
 
 
-def actions_prompt(actions: list[AssistantAction]) -> str:
-    """The rule that makes the model act instead of instructing the user."""
+def actions_prompt(actions: list[AssistantAction], more: str = "") -> str:
+    """The rule that makes the model act instead of instructing the user.
+
+    *more* is the line about the tools it can look for (``tool_search``).
+    """
     if not actions:
         return ""
     # The Hub's own project operations (project_operations.py) sit beside any
@@ -49,6 +52,7 @@ def actions_prompt(actions: list[AssistantAction]) -> str:
     lines = [
         "You can do these for the user yourself, with your tools:",
         *(line(a) for a in actions),
+        *([more] if more else []),
         "When the user asks for one of them (in any language), call the tool; "
         "do not tell the user to click or do it themselves. For several steps "
         "(for example compile the PDF, then open it in Live Paper) call the "

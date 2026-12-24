@@ -131,7 +131,7 @@ def api_keys(request):
         # The hosted MCP endpoint of THIS deployment for user keys
         # (scitex-sdk's /api/v1/mcp, config/urls.py), so dev, staging and
         # self-hosted hubs show their own address.
-        "mcp_url": request.build_absolute_uri(reverse("api-mcp")),
+        "mcp_url": request.build_absolute_uri(reverse("api-mcp-few")),
     }
     response = render(request, "accounts_app/api_keys.html", context)
     if new_api_key is not None:

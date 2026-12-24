@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files now ("may get public files only"): the bare "[public]" read as if the chat were public.
 - The status page says how many days were measured and how much of that time the site could be reached,
   and no longer claims that no incidents were reported: nobody kept such a list.
+- A large AI in the chat gets a few tools, the same in every message, and `find_tools` for the others: it
+  says what it wants to do and reads the 3 to 8 tools that fit, then runs one with `use_tool`. It was sent 57 to
+  96 descriptions before, another choice for every message, so nothing of a request could be cached.
+  Permissions, confirmations and the log are those of the real tool. An AI with a small limit keeps its four
+  steps. `SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings the old choice back.
+- The same for AI assistants over MCP, at `/api/v1/mcp/few`: a few tools, `find_tools`, `use_reading_tool`
+  (it refuses a tool that changes something) and `use_tool`. `/api/v1/mcp` lists every tool as before.
+- Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
+  words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
+  `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the

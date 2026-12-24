@@ -23,22 +23,29 @@ from __future__ import annotations
 MCP_AUTH_ROUTE = "api/v1/mcp/auth"
 
 
-def mcp_endpoint(*, anonymous=None, resource_metadata_url=None):
+#: The same tools for an AI assistant: a few listed, the others found
+#: (``hub_api._few_mcp``). The address the documentation shows first.
+MCP_FEW_ROUTE = "api/v1/mcp/few"
+
+
+def mcp_endpoint(*, few=False, anonymous=None, resource_metadata_url=None):
     """The hosted MCP endpoint over the Hub dock and every admitted leaf.
 
     Hosted MCP for ordinary user keys at ``/api/v1/mcp`` serves the same
     admitted operations as tools, filtered by the caller's scopes and tier
     (API contract v1 section 11), authenticated by ``SCITEX_API_CALLER``.
     The operator-only ``/mcp`` in ``config/asgi.py`` stays until it is retired.
+    ``few``: list the core tools and a search (:data:`MCP_FEW_ROUTE`).
     ``anonymous`` and ``resource_metadata_url`` default to the settings.
     """
     from django.conf import settings
     from scitex_sdk.app.api_serve import admitted_plugins
 
     from apps.infra.hub_api import HUB_REF
+    from apps.infra.hub_api._few_mcp import FewMcp
     from apps.infra.hub_api._hosted_mcp import HubMcp
 
-    return HubMcp(
+    return (FewMcp if few else HubMcp)(
         [plugin for _ref, plugin in admitted_plugins([HUB_REF]) + admitted_plugins()],
         tool_tiers=getattr(settings, "SCITEX_API_MCP_TOOL_TIERS", None),
         anonymous=bool(getattr(settings, "SCITEX_API_MCP_ANONYMOUS", False))
@@ -69,8 +76,8 @@ def mcp_auth_endpoint():
     )
 
 
-def v1_urlpatterns(endpoint=None, auth_endpoint=None) -> list:
-    """Hosted MCP (both routes), the Hub dock, every admitted leaf (no catch-all).
+def v1_urlpatterns(endpoint=None, auth_endpoint=None, few_endpoint=None) -> list:
+    """Hosted MCP (all routes), the Hub dock, every admitted leaf (no catch-all).
 
     ``endpoint`` and ``auth_endpoint`` default to a fresh :func:`mcp_endpoint`
     and :func:`mcp_auth_endpoint`.
@@ -88,6 +95,11 @@ def v1_urlpatterns(endpoint=None, auth_endpoint=None) -> list:
                 MCP_AUTH_ROUTE,
                 mcp_view(endpoint=auth_endpoint or mcp_auth_endpoint()),
                 name="api-mcp-auth",
+            ),
+            path(
+                MCP_FEW_ROUTE,
+                mcp_view(endpoint=few_endpoint or mcp_endpoint(few=True)),
+                name="api-mcp-few",
             ),
             mcp_urlpattern(endpoint=endpoint or mcp_endpoint()),
         ]

@@ -19944,3 +19944,26 @@ msgstr "渡せるファイル：%(name)sのみ"
 #, python-format
 msgid "may get files up to %(name)s"
 msgstr "渡せるファイルの上限：%(name)s"
+msgid "Look for a tool"
+msgstr "ツールを探す"
+
+msgid "Use a tool"
+msgstr "ツールを使う"
+
+msgid "Needs"
+msgstr "必要なもの"
+
+msgid "Makes"
+msgstr "できるもの"
+
+msgid "What this changes cannot be taken back."
+msgstr "この操作による変更は、元に戻せません。"
+
+msgid "Over MCP an AI assistant uses the same operations as tools. It gets a few of them and finds the others by saying what it wants to do. Any API key works; its scopes decide which tools there are, so a read-only key finds only tools that read."
+msgstr "MCP では、AI アシスタントが同じ操作をツールとして使います。最初に渡されるのは一部のツールだけで、残りは、やりたいことを伝えると見つかります。API キーは、どれでも使えます。使えるツールはキーのスコープで決まり、読み取り専用のキーなら、読み取りのツールだけが見つかります。"
+
+msgid "Every tool in one list, for programs"
+msgstr "すべてのツールの一覧（プログラム向け）"
+
+msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
+msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"

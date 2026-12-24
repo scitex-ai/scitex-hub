@@ -16,8 +16,10 @@ from django.core.cache import cache
 from django.utils import translation
 from django.utils.translation import gettext as _
 
+from apps.infra.hub_api.tool_facts import Facts
+
 from . import clip
-from .request import ORIGIN, SmallTurn, asks_to_do
+from .request import COMPARE, ORIGIN, PDF, WRITE, SmallTurn, asks_to_do
 from .tools import ACTIONS, with_names
 
 logger = logging.getLogger(__name__)
@@ -161,6 +163,8 @@ def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
         cache.set(_LAST.format(ctx.user.pk), ctx.project.pk, LAST_SECONDS)
     if small:
         ctx.small = turn
+    else:
+        ctx.asked = turn
     return Prepared(prompt, turn)
 
 
@@ -168,6 +172,43 @@ def _spoken(run, language, ctx, arguments):
     """Run a step in the person's language: its answer is written in it."""
     with translation.override(language):
         return run(ctx, arguments)
+
+
+def _said_in(language: str | None, action):
+    """*action* with its title and its answer in the person's language."""
+    language = language or translation.get_language()
+    with translation.override(language):
+        title = _(action.title)
+    return dataclasses.replace(
+        action, run=partial(_spoken, action.run, language), title=title
+    )
+
+
+#: What the whole steps are about, in the words of ``hub_api.tool_facts``.
+_FACTS = {
+    COMPARE: Facts(
+        ("statistic", "figure"),
+        ("table",),
+        ("statistic", "figure", "claim"),
+        "project",
+        "compute",
+        True,
+    ),
+    WRITE: Facts(("paper",), ("claim",), ("paper",), "project", "free", True),
+    PDF: Facts(("paper",), ("paper",), ("paper",), "project", "compute", True),
+    ORIGIN: Facts(("claim",), ("claim",)),
+}
+
+
+def whole_steps(ctx, language: str | None) -> list:
+    """The four steps for an AI that chooses its tools itself (``tool_search``),
+    the same in every message; [] where the person may not edit the project."""
+    if ctx.project is None or not _may_edit(ctx):
+        return []
+    return [
+        dataclasses.replace(_said_in(language, action), facts=_FACTS[kind])
+        for kind, action in ACTIONS.items()
+    ]
 
 
 def toolbox(ctx, usable: list, language: str | None) -> list:
@@ -182,12 +223,7 @@ def toolbox(ctx, usable: list, language: str | None) -> list:
     if ctx.project is None or not _may_edit(ctx):
         return _others(usable, turn.message, relevance, words, definition_tokens)
     kinds = turn.kinds or list(ACTIONS)
-    ours = []
-    for kind in kinds:
-        action = with_names(ACTIONS[kind], ctx)
-        run = partial(_spoken, action.run, language or translation.get_language())
-        with translation.override(language or translation.get_language()):
-            ours.append(dataclasses.replace(action, run=run, title=_(action.title)))
+    ours = [_said_in(language, with_names(ACTIONS[kind], ctx)) for kind in kinds]
     if turn.kinds:
         return ours
     return ours + _others(usable, turn.message, relevance, words, definition_tokens)

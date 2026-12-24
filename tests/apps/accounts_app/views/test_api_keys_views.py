@@ -345,7 +345,7 @@ class TestAPIKeysPageMcpAddress:
         # Act
         html = self._page("dev-hub.example.org")
         # Assert
-        assert '"url": "http://dev-hub.example.org/api/v1/mcp"' in html
+        assert '"url": "http://dev-hub.example.org/api/v1/mcp/few"' in html
 
     def test_snippet_no_longer_hardcodes_the_production_host(self, settings):
         # Arrange

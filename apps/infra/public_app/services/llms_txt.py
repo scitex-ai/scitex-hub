@@ -44,8 +44,15 @@ def _links() -> dict:
     }
 
 
+def mcp_few_url() -> str:
+    """The hosted MCP endpoint for AI assistants: few tools and a search."""
+    from django.urls import reverse
+
+    return _absolute(reverse("api-mcp-few"))
+
+
 def mcp_url() -> str:
-    """The hosted MCP endpoint's absolute address (the SDK's route)."""
+    """The hosted MCP endpoint with every tool (the SDK's route)."""
     from scitex_sdk.app.api_mcp_http import MCP_ROUTE
 
     return _absolute("/" + MCP_ROUTE)
@@ -102,9 +109,11 @@ def _preamble(catalog: dict, links: dict) -> list:
         "- Rate limits: responses carry `RateLimit-Policy` and `RateLimit` "
         "headers; over the limit the answer is 429 with `Retry-After` "
         "(seconds to wait).",
-        f"- MCP: {mcp_url()} (Streamable HTTP, JSON-RPC) with the same Bearer "
-        "key. Any ordinary API key works; its scopes decide which tools "
-        "`tools/list` shows. Server card: " + links["mcp_card"],
+        f"- MCP: {mcp_few_url()} (Streamable HTTP, JSON-RPC) with the same Bearer "
+        "key. It lists a few tools; `find_tools` finds the others by what you want "
+        "to do, `use_reading_tool` and `use_tool` run them. Every tool in one long "
+        f"list: {mcp_url()}. Any ordinary API key works; its scopes decide which "
+        "tools there are. Server card: " + links["mcp_card"],
         "- Clients: `pip install scitex-sdk`, then in Python "
         "`from scitex_sdk.app.api_client import ApiClient; "
         'ApiClient().call("<operation_id>", ...)` (key from `$SCITEX_API_KEY`; '
@@ -112,6 +121,7 @@ def _preamble(catalog: dict, links: dict) -> list:
         "`scitex-sdk api call <operation_id> -p name=value`.",
         "",
         *_grammar_lines(catalog.get("grammar")),
+        *_word_lines(catalog.get("fact_words")),
         "## Docs",
         "",
         f"- [Getting started]({links['getting_started']}): create a key, "
@@ -176,6 +186,37 @@ def _grammar_lines(grammar) -> list:
     return lines + [""]
 
 
+def _word_lines(words) -> list:
+    """``## Words``: what the facts behind each operation mean."""
+    if not words:
+        return []
+    return [
+        "## Words",
+        "",
+        "Each operation below ends with what it needs and makes, in these words:",
+        "",
+        *(f"- `{word}`: {meaning}" for word, meaning in words.items()),
+        "",
+        "`changes`: whom a change reaches (nothing is said where it changes "
+        "nothing). `compute`: metered seconds. `money`: a price per call.",
+        "",
+    ]
+
+
+def _facts(entry: dict) -> str:
+    """The facts of one operation in a few words, "" when there are none."""
+    facts = entry.get("facts") or {}
+    said = [
+        f"{key} {', '.join(facts[key])}" for key in ("needs", "makes") if facts.get(key)
+    ]
+    if facts.get("changes", "nothing") != "nothing":
+        final = "" if facts.get("undo") else ", cannot be undone"
+        said.append(f"changes {facts['changes']}{final}")
+    if facts.get("cost", "free") != "free":
+        said.append(facts["cost"])
+    return "; ".join(said)
+
+
 def _access(entry: dict) -> str:
     auth = entry["auth"]
     if auth["public"]:
@@ -190,7 +231,9 @@ def _operation_line(entry: dict) -> str:
     target = _absolute(entry["docs_path"]) if entry.get("docs_path") else ""
     label = f"{entry['method']} {entry['path']}"
     head = f"[{label}]({target})" if target else label
-    return f"- {head}: {entry['summary']} ({_access(entry)}; `{entry['operation_id']}`)"
+    line = f"- {head}: {entry['summary']} ({_access(entry)}; `{entry['operation_id']}`)"
+    facts = _facts(entry)
+    return f"{line} [{facts}]" if facts else line
 
 
 def _package_heading(section: dict) -> str:
@@ -253,7 +296,8 @@ def mcp_server_card() -> dict:
         "name": "scitex",
         "title": TITLE,
         "description": SUMMARY,
-        "endpoint": mcp_url(),
+        "endpoint": mcp_few_url(),
+        "endpoint_with_every_tool": mcp_url(),
         "transport": "streamable-http",
         "auth": {
             "scheme": "bearer",
