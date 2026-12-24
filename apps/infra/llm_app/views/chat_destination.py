@@ -18,9 +18,10 @@ from apps.infra.llm_app.funded_chat.config import load_funded_chat_config
 
 def _chat_destination(service):
     """Bind the advertised destination to the provider snapshot used for dispatch."""
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+    user = getattr(service, "user", None)
+    if destinations.managed_for(user):
         # The user's own default (``default_for``) when one is listed for them.
-        entries = destinations.catalog(getattr(service, "user", None))
+        entries = destinations.catalog(user)
         if not entries:
             raise ValueError("No managed AI destination")
         return entries[0].destination, None, False
@@ -49,7 +50,7 @@ def managed_entry(destination_id, user=None):
     """``(entry, None)`` for a destination listed for *user*, else ``(None, response)``."""
     entries = destinations.catalog(user)
     if not entries:
-        return None, _destination_unavailable()
+        return None, _destination_unavailable(user)
     for entry in entries:
         if entry.destination.matches(destination_id):
             return entry, None
@@ -79,9 +80,9 @@ def managed_listing(user=None) -> dict:
     }
 
 
-def _destination_unavailable(*, status: int = 503):
+def _destination_unavailable(user=None, *, status: int = 503):
     detail = {"success": False, "error": "No approved AI destination is configured."}
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+    if destinations.managed_for(user):
         detail["error"] = (
             "The workspace AI destination is unavailable. Contact your administrator."
         )

@@ -27,9 +27,9 @@
         <span class="chat-allowance-count">
             {% blocktrans with n=allowance.remaining total=allowance.total %}{{ n }} of {{ total }} free messages left today{% endblocktrans %}
         </span>
-        {% if allowance.reset_label or allowance.reset_at %}
-            <span class="chat-allowance-reset">
-                {% blocktrans with when=allowance.reset_label|default:allowance.reset_at %}Resets {{ when }}{% endblocktrans %}
+        {% if allowance.reset_hours %}
+            <span class="chat-allowance-reset" title="{{ allowance.reset_label }}">
+                {% blocktrans count hours=allowance.reset_hours %}New ones in {{ hours }} hour{% plural %}New ones in {{ hours }} hours{% endblocktrans %}
             </span>
         {% endif %}
 
@@ -49,18 +49,16 @@
         <span class="chat-allowance-count chat-allowance-count--done">
             {% trans "You have used today's free messages. Your draft is kept." %}
         </span>
-        {% if allowance.reset_label or allowance.reset_at %}
-            <span class="chat-allowance-reset">
-                {% blocktrans with when=allowance.reset_label|default:allowance.reset_at %}More free messages after {{ when }}{% endblocktrans %}
+        {% if allowance.reset_hours %}
+            <span class="chat-allowance-reset" title="{{ allowance.reset_label }}">
+                {% blocktrans count hours=allowance.reset_hours %}Free again in {{ hours }} hour.{% plural %}Free again in {{ hours }} hours.{% endblocktrans %}
             </span>
         {% endif %}
         <span class="chat-allowance-actions">
             <a href="/ai-setup/"
                class="chat-allowance-action"
-               data-chat-allowance-action="byok">{% trans "Connect your own provider" %}</a>
-            <a href="/pricing/"
-               class="chat-allowance-action"
-               data-chat-allowance-action="paid">{% trans "Add a paid allowance" %}</a>
+               target="_top"
+               data-chat-allowance-action="byok">{% trans "Go on with your own API key" %}</a>
         </span>
 
     {% endif %}

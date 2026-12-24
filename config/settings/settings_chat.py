@@ -22,6 +22,13 @@ SCITEX_HUB_MANAGED_ASSISTANT_ENABLED = (
     _getenv_alias("SCITEX_HUB_MANAGED_ASSISTANT_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
 
+# With the managed assistant on: a user for whom no destination is listed asks
+# with their own key or the free messages, as on a deployment without it. Off, such
+# a user is refused.
+SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
 # More AI destinations the user may switch to in the assistant pane (JSON
 # list; see apps/infra/llm_app/assistant/destinations.py). Keys are named by
 # environment variable (api_key_env), never written here.

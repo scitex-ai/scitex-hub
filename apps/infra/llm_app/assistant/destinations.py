@@ -441,6 +441,16 @@ def catalog(user=None) -> list[AssistantDestination]:
     return own[:1] + [e for e in listed if e not in own[:1]]
 
 
+def managed_for(user=None) -> bool:
+    """Whether *user* asks the deployment's destinations, not with an own key.
+
+    With ``SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE`` only those for whom one is listed.
+    """
+    if not settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+        return False
+    return not settings.SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE or bool(catalog(user))
+
+
 def resolve(destination_id: object, user=None) -> AssistantDestination | None:
     """The destination listed for *user* that the browser named, or ``None``."""
     for entry in catalog(user):

@@ -27,6 +27,8 @@ from typing import Any, Dict, Optional
 
 from django.utils.translation import gettext_lazy as _
 
+from .chat_allowance import BYOK_URL
+
 # Who has to act for each category — named so the user is not left guessing.
 ACTOR_USER = "user"
 ACTOR_SCITEX = "scitex"
@@ -54,11 +56,11 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
     "quota_reached": {
         "title": _("You have used today's free messages"),
         "detail": _(
-            "Your draft is saved. You can connect your own AI provider, or add a paid allowance to keep going now."
+            "Your draft is saved. With your own API key you can go on right away."
         ),
         "actor": ACTOR_USER,
-        "action_label": _("See paid allowance"),
-        "action_url": "/pricing/",
+        "action_label": _("Go on with your own API key"),
+        "action_url": BYOK_URL,
         "action_key": "",
     },
     # Not an allowance used up: an unproven address has none yet. The action is

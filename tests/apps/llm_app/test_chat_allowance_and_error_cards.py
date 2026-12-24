@@ -26,6 +26,8 @@ from pathlib import Path
 from django.template.loader import render_to_string
 from django.utils import translation
 
+from apps.infra.llm_app.chat_allowance import allowance_context
+
 ALLOWANCE = "chat/partials/chat_allowance.html"
 ERROR_CARD = "chat/partials/chat_error_card.html"
 
@@ -86,9 +88,33 @@ def test_an_exhausted_allowance_preserves_the_draft_and_offers_a_way_forward():
     assert 'data-allowance-state="exhausted"' in html
     # The surface must not clear or discard what the user typed.
     assert 'data-preserve-draft="true"' in html
-    # Two ways forward, both explicit.
+    # One way forward that really goes on: the own key.
     assert 'data-chat-allowance-action="byok"' in html
-    assert 'data-chat-allowance-action="paid"' in html
+    assert "/pricing/" not in html  # no plan includes messages
+
+
+def test_the_time_left_is_right_in_every_time_zone():
+    # Arrange
+    from datetime import datetime, timedelta, timezone
+
+    at = datetime.now(timezone.utc) + timedelta(hours=7, minutes=30)
+    # Act
+    context = allowance_context(
+        {"state": "exhausted", "remaining": 0, "reset_at": at.isoformat()}
+    )
+    # Assert
+    assert context["reset_hours"] == 8
+
+
+def test_who_used_all_free_messages_is_told_how_to_go_on_in_the_pane():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.service import FundedChatDenied
+    from apps.infra.llm_app.views.chat import _funded_error_payload
+
+    # Act
+    payload = _funded_error_payload(FundedChatDenied("quota_reached"), model="m")
+    # Assert
+    assert payload["action_url"] == "/ai-setup/"
 
 
 def test_an_unknown_allowance_invents_no_numbers():

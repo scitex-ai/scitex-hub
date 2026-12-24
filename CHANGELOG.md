@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A deployment can offer its own model to named users while everybody else keeps asking with their
+  own key (`SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE`).
 - Production can reach our own model on another host through one ssh forward that only the Hub's
   containers see (compose profile `model-path`).
 - The public Live Paper and `/demo/` have limits of their own: 300 and 60 requests a
