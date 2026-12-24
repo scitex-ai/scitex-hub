@@ -9,6 +9,7 @@ neither tells the title or the description.
 
 from __future__ import annotations
 
+import functools
 import re
 
 import pytest
@@ -21,6 +22,8 @@ pytestmark = [pytest.mark.django_db, pytest.mark.security]
 
 TITLE = "Harbour Tides Quarterly"
 WORDS = "Measurements nobody else has seen"
+#: Long numbers, so that they are found again in an answer.
+THERE, ABSENT = 73_190_042, 73_190_977
 
 #: How an address names the owner, the project and its number.
 OWNER = {"username", "owner", "owner_username", "user", "project_owner"}
@@ -79,6 +82,7 @@ def world(django_user_model):
     Project.objects.bulk_create(
         [
             Project(
+                pk=THERE,
                 name=TITLE,
                 slug="htq",
                 description=WORDS,
@@ -87,67 +91,49 @@ def world(django_user_model):
             )
         ]
     )
-    return {"outsider": outsider, "project": Project.objects.get(slug="htq")}
+    return {"outsider": outsider}
 
 
-def _answer(client, method, address, slug, number, data=None):
+def _ask(client, method, address, slug, number, asking=None):
     """Status, where it leads and what a program reads, without the names asked for."""
 
     def plain(text):
         return text.replace(slug, "SLUG").replace(str(number), "NUMBER")
 
-    response = getattr(client, method)(address, data or {})
+    kind = {"content_type": "application/json"} if asking and method == "post" else {}
+    response = getattr(client, method)(address, asking or {}, **kind)
     body = "" if response.streaming else response.content.decode("utf-8", "replace")
     is_json = response.get("Content-Type", "").startswith("application/json")
-    told = TITLE in body or WORDS in body
     return (
         response.status_code,
         plain(response.get("Location", "")),
         plain(body) if is_json else "",
-        told,
+        TITLE in body or WORDS in body,
     )
 
 
-def _client(world, viewer):
-    client = Client(raise_request_exception=False)
-    if viewer == "outsider":
-        client.force_login(world["outsider"])
-    return client
+def _told(world, viewer, method, address_for, asking_for=lambda slug, number: None):
+    """What the answer for the project gives away, compared to no project at all."""
 
-
-def _told(ask, number):
-    """How the answer for the project differs from the one for no project, or ""."""
-    answer = ask("htq", number)
-    other = ask("nil", number + 1_000)
-    if other[2] != ask("nil", number + 1_000)[2]:  # a time or a number of the call
-        answer, other = (a[:2] + ("",) + a[3:] for a in (answer, other))
-    return "" if answer == other and not answer[3] else f"{answer} != {other}"
-
-
-@pytest.mark.parametrize("method", ["get", "post"])
-@pytest.mark.parametrize("viewer", ["signed out", "outsider"])
-def test_an_address_that_names_a_project(world, viewer, method):
-    # Arrange
-    client = _client(world, viewer)
-    routes = [r for r in _patterns(get_resolver()) if _fill(r, "a", "b", 1)]
-    # Act
-    told = {}
-    for route in sorted(set(routes)):
-        told[route] = _told(
-            lambda slug, number: _answer(
-                client,
-                method,
-                _fill(route, "tide-keeper", slug, number),
-                slug,
-                number,
-            ),
-            world["project"].pk,
+    def ask(slug, number):
+        client = Client(raise_request_exception=False)
+        if viewer == "outsider":
+            client.force_login(world["outsider"])
+        return _ask(
+            client,
+            method,
+            address_for(slug, number),
+            slug,
+            number,
+            asking_for(slug, number),
         )
-    differs = [
-        f"DIFFERS {viewer} {method} {r}: {t}"[:600] for r, t in told.items() if t
-    ]
-    # Assert
-    assert not differs, "\n".join(differs)
+
+    there, absent = ask("htq", THERE), ask("nil", ABSENT)
+    if there == absent and not there[3]:
+        return ""
+    if there[:2] == absent[:2] and not there[3] and absent[2] != ask("nil", ABSENT)[2]:
+        return ""  # the answer holds a time or a number of its own
+    return f"{there} != {absent}"[:600]
 
 
 def _asking(slug, number):
@@ -161,31 +147,46 @@ def _asking(slug, number):
         "project_slug": slug,
         "q": "Harbour",
         "path": "README.md",
+        "content": "text",
+        "message": "text",
     }
 
 
+@pytest.mark.parametrize("method", ["get", "post"])
 @pytest.mark.parametrize("viewer", ["signed out", "outsider"])
-def test_an_address_that_is_asked_about_a_project(world, viewer):
+def test_an_address_that_names_a_project(world, viewer, method):
     # Arrange
-    client = _client(world, viewer)
-    routes = [r for r in _patterns(get_resolver()) if not _ARGUMENT.search(r)]
+    routes = sorted({r for r in _patterns(get_resolver()) if _fill(r, "a", "b", 1)})
     # Act
-    told = {}
-    for route in sorted(set(routes)):
-        told[route] = _told(
-            lambda slug, number: _answer(
-                client,
-                "get",
-                "/" + route.lstrip("/"),
-                slug,
-                number,
-                _asking(slug, number),
-            ),
-            world["project"].pk,
+    told = {
+        route: _told(
+            world, viewer, method, functools.partial(_fill, route, "tide-keeper")
         )
-    differs = [f"DIFFERS {viewer} asked {r}: {t}"[:600] for r, t in told.items() if t]
+        for route in routes
+    }
     # Assert
-    assert not differs, "\n".join(differs)
+    assert not any(told.values()), "\n".join(
+        f"DIFFERS {viewer} {method} {r}: {t}" for r, t in told.items() if t
+    )
+
+
+@pytest.mark.parametrize(
+    "viewer, method", [("signed out", "get"), ("outsider", "get"), ("outsider", "post")]
+)
+def test_an_address_that_is_asked_about_a_project(world, viewer, method):
+    # Arrange
+    routes = sorted({r for r in _patterns(get_resolver()) if not _ARGUMENT.search(r)})
+    # Act
+    told = {
+        route: _told(
+            world, viewer, method, lambda *_, r=route: "/" + r.lstrip("/"), _asking
+        )
+        for route in routes
+    }
+    # Assert
+    assert not any(told.values()), "\n".join(
+        f"DIFFERS {viewer} asked-{method} {r}: {t}" for r, t in told.items() if t
+    )
 
 
 def test_the_walk_finds_the_addresses():
