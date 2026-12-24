@@ -16,9 +16,13 @@ GRANDFATHERED_SCITEX_WRITER_IMPORTERS = frozenset(
     }
 )
 
-#: The files of the example project: a user's scripts, copied into a project and
-#: run there. The Hub itself never imports them (tested below).
-PROJECT_CONTENT = "apps/infra/project_app/showcase_payload/"
+#: Scripts that run in a user's project: the files of the example project, and
+#: the assistant's recorded comparison. The Hub itself never imports them
+#: (tested below).
+PROJECT_CONTENT = (
+    "apps/infra/project_app/showcase_payload/",
+    "apps/infra/llm_app/assistant/small_tools/payload/",
+)
 
 
 def _writer_imports(source):
@@ -117,6 +121,36 @@ def test_the_hub_never_imports_the_example_projects_scripts():
         and "showcase_payload" in ast.unparse(node)
     ]
     assert importers == []
+
+
+def _imports_the_small_tools_payload(path, node):
+    """Also by a relative import from inside the small tools."""
+    text = ast.unparse(node)
+    return "payload" in text and (
+        "small_tools" in text or "small_tools" in path.parts
+    )
+
+
+def test_the_hub_never_imports_the_assistants_project_script():
+    root = Path(__file__).resolve().parents[4]
+    importers = [
+        path.relative_to(root).as_posix()
+        for base in ("apps", "config")
+        for path in (root / base).rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+        and _imports_the_small_tools_payload(path, node)
+    ]
+    assert importers == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["from .payload import compare_groups", "from . import payload"],
+)
+def test_a_relative_import_of_the_project_script_is_found(source):
+    path = Path("apps/infra/llm_app/assistant/small_tools/tools.py")
+    assert _imports_the_small_tools_payload(path, ast.parse(source).body[0])
 
 
 def test_literal_claims_store_port_is_admitted():
