@@ -133,7 +133,7 @@ def test_the_unverified_panel_message_carries_one_action_to_send_a_code():
     )
 
 
-def test_the_out_of_allowance_message_is_unchanged_and_has_no_verify_action():
+def test_the_out_of_allowance_message_leads_to_the_own_key_not_to_the_address():
     # Arrange
     from apps.infra.llm_app.funded_chat.service import FundedChatDenied
     from apps.infra.llm_app.views.chat import _funded_error_payload
@@ -141,9 +141,9 @@ def test_the_out_of_allowance_message_is_unchanged_and_has_no_verify_action():
     # Act
     payload = _funded_error_payload(FundedChatDenied("quota_reached"), model="x")
     # Assert
-    assert (payload["message"], "action_url" in payload) == (
+    assert (payload["message"], payload["action_url"]) == (
         "You have used today's free messages",
-        False,
+        "/ai-setup/",
     )
 
 

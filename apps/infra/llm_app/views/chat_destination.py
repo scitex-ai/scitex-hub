@@ -90,16 +90,24 @@ _FREE_PROVIDERS = {
 }
 
 
+def free_messages_label(provider: str, model: str) -> str:
+    """The choice at the input: ``Free · gpt-oss-120b (Groq)``, no routing path."""
+    name, _country = _FREE_PROVIDERS.get(provider, (provider, ""))
+    return f"{gettext('Free')} · {model.rsplit('/', 1)[-1]} ({name})"
+
+
 def free_messages_note(provider: str) -> str:
     """Where a free message goes, said at the input before anything is sent."""
     name, country = _FREE_PROVIDERS.get(provider, (provider, ""))
     if not country:
-        return gettext("Free messages: your question is sent to %(name)s.") % {
+        return gettext(
+            "Free messages: your question and this conversation are sent to %(name)s."
+        ) % {
             "name": name
         }
     return gettext(
-        "Free messages: your question is sent to %(name)s (%(country)s). "
-        "Files of your projects are not sent."
+        "Free messages: your question and this conversation are sent to "
+        "%(name)s (%(country)s). No files are attached."
     ) % {"name": name, "country": country}
 
 

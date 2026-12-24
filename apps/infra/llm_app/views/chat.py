@@ -31,6 +31,7 @@ from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatS
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-exported)
     for_the_page,
+    free_messages_label,
     free_messages_note,
     _chat_destination,
     _destination_changed,
@@ -168,6 +169,9 @@ def api_current_model(request):
     }
     if funded_config is not None:
         detail["note"] = free_messages_note(funded_config.provider)
+        detail["destination"]["label"] = free_messages_label(
+            funded_config.provider, destination.model
+        )
     if destinations.managed_for(request.user):
         detail.update(managed_listing(request.user))
         if health := sdk_chat.configured_health_status(destination):

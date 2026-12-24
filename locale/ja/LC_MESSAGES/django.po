@@ -7090,12 +7090,12 @@ msgid "Your draft is saved. With your own API key you can go on right away."
 msgstr "下書きは保存されています。ご自身の API キーを使うと、今すぐ続けられます。"
 
 #, python-format
-msgid "Free messages: your question is sent to %(name)s."
-msgstr "無料メッセージ：質問は %(name)s に送られます。"
+msgid "Free messages: your question and this conversation are sent to %(name)s."
+msgstr "無料メッセージ：質問とこの会話は %(name)s に送られます。"
 
 #, python-format
-msgid "Free messages: your question is sent to %(name)s (%(country)s). Files of your projects are not sent."
-msgstr "無料メッセージ：質問は %(name)s（%(country)s）に送られます。プロジェクトのファイルは送られません。"
+msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). No files are attached."
+msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。ファイルは添付されません。"
 
 msgid "USA"
 msgstr "米国"
