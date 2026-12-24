@@ -70,9 +70,11 @@ services:
       # (Writer API compiles). django only stages jobs and reads results here;
       # TeX never runs in this container.
       - writer_compile_spool:/var/spool/scitex-writer-compiles
-      # Papers and previews are compiled in writer_slot_1 and _2 (see there).
+      # Papers and previews are compiled in writer_slot_1 to _4 (see there).
       - writer_slot_1:/var/spool/scitex-writer-slots/1
       - writer_slot_2:/var/spool/scitex-writer-slots/2
+      - writer_slot_3:/var/spool/scitex-writer-slots/3
+      - writer_slot_4:/var/spool/scitex-writer-slots/4
 
       # User workspace data directory (must match SCITEX_SLURM_USER_DATA_ROOT for terminal passwd files)
       - ${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}:/app/data/users
@@ -188,8 +190,10 @@ services:
       # happens; the setting makes the writer refuse loudly if they ever differ.
       - SCITEX_WRITER_COMPILE_SPOOL_OWNER=1000:1000
       # Empty: compiling is not done in slots (see writer_slot_1). Set to
-      # /var/spool/scitex-writer-slots/1:/var/spool/scitex-writer-slots/2
+      # /var/spool/scitex-writer-slots/1:/var/spool/scitex-writer-slots/2 and so on to 4
       - SCITEX_WRITER_COMPILE_SLOTS=${SCITEX_WRITER_COMPILE_SLOTS:-}
+      # So many compiles run together; the other slots are spare (writer_slot_1).
+      - SCITEX_WRITER_COMPILE_AT_ONCE=${SCITEX_WRITER_COMPILE_AT_ONCE:-2}
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -927,6 +931,11 @@ services:
   # the next one a new /tmp and no process of the last. Each slot has its own
   # volume, so a slot never holds two projects.
   #
+  # Four containers, two at work (SCITEX_WRITER_COMPILE_AT_ONCE). With a disk at
+  # its limit Docker took up to four minutes to bring a container back after its
+  # job (2026-12-25): the spare ones keep the next person from waiting for that.
+  # A waiting container takes some 12 MB; only those at work use their limits.
+  #
   # `memswap_limit` equals `mem_limit`: a paper that wants more memory ends, and
   # does not push the host into swap. /tmp counts as memory. cpu_shares far below
   # the default 1024 lets the web server win whenever both want the processor.
@@ -937,13 +946,15 @@ services:
     profiles: ["writer-slots"]
     init: true
     # `in` belongs to the web server's user, `out` to the worker (uid 0).
-    entrypoint: ["sh", "-c", "for s in 1 2; do mkdir -p /slots/$$s/in /slots/$$s/out && chown 0:0 /slots/$$s /slots/$$s/out && chown 1000:1000 /slots/$$s/in && chmod 0755 /slots/$$s /slots/$$s/in /slots/$$s/out || exit 1; done"]
+    entrypoint: ["sh", "-c", "for s in 1 2 3 4; do mkdir -p /slots/$$s/in /slots/$$s/out && chown 0:0 /slots/$$s /slots/$$s/out && chown 1000:1000 /slots/$$s/in && chmod 0755 /slots/$$s /slots/$$s/in /slots/$$s/out || exit 1; done"]
     command: []
     user: "0:0"
     network_mode: none
     volumes:
       - writer_slot_1:/slots/1
       - writer_slot_2:/slots/2
+      - writer_slot_3:/slots/3
+      - writer_slot_4:/slots/4
     restart: "no"
 
   writer_slot_1: &writer_slot
@@ -978,6 +989,16 @@ services:
     <<: *writer_slot
     volumes:
       - writer_slot_2:/slot
+
+  writer_slot_3:
+    <<: *writer_slot
+    volumes:
+      - writer_slot_3:/slot
+
+  writer_slot_4:
+    <<: *writer_slot
+    volumes:
+      - writer_slot_4:/slot
 
   # Gitea - Git server (core feature)
   gitea:
@@ -1292,6 +1313,10 @@ volumes:
   writer_slot_1:
     driver: local
   writer_slot_2:
+    driver: local
+  writer_slot_3:
+    driver: local
+  writer_slot_4:
     driver: local
 
 networks:
