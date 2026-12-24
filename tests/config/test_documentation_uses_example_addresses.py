@@ -18,14 +18,11 @@ PRIVATE = re.compile(
     r"\.\d{1,3}\.\d{1,3}(?![\d./])"
 )
 PATTERNS = ("*.md", "*.rst", "deployment/*")
-SKIP = ("deployment/.archive/",)
 
 
 def _texts():
     for path in tracked_source_files(REPO, PATTERNS):
         name = path.relative_to(REPO).as_posix()
-        if name.startswith(SKIP):
-            continue
         try:
             yield name, path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):

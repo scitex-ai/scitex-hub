@@ -1298,9 +1298,6 @@ lint-web:
 # Threshold is --severity=error, unchanged from when this was a no-op gate.
 # Raising it surfaces 523 warning/info/style findings and belongs in its own PR.
 #
-# .archive/ is excluded for the same reason as externals/ and node_modules/:
-# deployment/.archive/ is obsolete manual-deployment code retired in cca5ae712.
-# It is never executed, so linting it reports on nothing that can break.
 lint-shell:
 	@echo -e "$(CYAN)🐚 Checking shell scripts with ShellCheck (read-only)...$(NC)"
 	@command -v shellcheck >/dev/null 2>&1 || { \
@@ -1312,7 +1309,6 @@ lint-shell:
 		! -path "*/externals/*" \
 		! -path "*/node_modules/*" \
 		! -path "*/.venv/*" \
-		! -path "*/.archive/*" \
 		-exec shellcheck --severity=error {} +
 	@echo -e "$(GREEN)✅ Shell linting complete!$(NC)"
 
