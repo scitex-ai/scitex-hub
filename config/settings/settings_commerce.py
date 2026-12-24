@@ -290,6 +290,12 @@ SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 # and reads every number from the pricing SSOT (apps/infra/public_app/legal_v2.py).
 LEGAL_PAGES_V2_ENABLED = _credits_flag("SCITEX_HUB_LEGAL_PAGES_V2_ENABLED")
 
+# New sentences about what calls cost and what the spending cap limits
+# (spend_app/credits/in_words.py). OFF until the operator approves them; while off
+# the key page, Spend controls, the API guide and /llms.txt say what they said
+# before. Only the words depend on it, never a price or what is charged.
+MONEY_TEXTS_V2_ENABLED = _credits_flag("SCITEX_HUB_MONEY_TEXTS_V2_ENABLED")
+
 # ---------------------------------------
 # SciTeX Cloud plan facts — THE single source of truth for the plan story
 # ---------------------------------------

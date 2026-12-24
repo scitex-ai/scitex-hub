@@ -110,17 +110,65 @@ def test_a_cap_is_reached_when_it_stops_calls(key, usage, reached):
     assert said is reached
 
 
-def test_the_key_page_and_the_api_guide_say_that_calls_use_credit(key):
+@pytest.mark.parametrize("approved", [False, True])
+def test_the_pages_say_what_calls_cost_only_when_the_words_are_approved(key, approved):
     # Arrange
     client = Client()
     client.force_login(User.objects.get(username="second-walk"))
     addresses = ("/accounts/settings/api-keys/", "/docs/web-api/", "/llms.txt")
     # Act
-    pages = [client.get(a, follow=True).content.decode() for a in addresses]
+    with override_settings(MONEY_TEXTS_V2_ENABLED=approved):
+        pages = [client.get(a, follow=True).content.decode() for a in addresses]
     # Assert
     assert [
-        ("Calls are paid from your credit" in p, "only limits are" in p) for p in pages
-    ] == [(True, False)] * 3
+        (
+            "Calls are paid from your credit" in page,
+            "Nothing that costs money" in page or "only limits are the rate" in page,
+        )
+        for page in (" ".join(page.split()) for page in pages)
+    ] == [(approved, not approved)] * 3
+
+
+def test_no_money_sentence_is_shown_unless_somebody_switches_it_on():
+    # Arrange
+    from apps.infra.spend_app.credits import in_words
+
+    # Act
+    said = (in_words.calls_use_credit(), in_words.cap_comes_on_top())
+    # Assert
+    assert said == ("", "")
+
+
+@pytest.mark.parametrize("approved", [False, True])
+def test_the_short_text_for_agents_has_the_cost_line_only_when_approved(approved):
+    # Arrange
+    line = "- Cost:"
+    # Act
+    with override_settings(MONEY_TEXTS_V2_ENABLED=approved):
+        text = Client().get("/llms.txt").content.decode()
+    # Assert
+    assert (line in text) is approved
+
+
+@pytest.mark.parametrize("approved", [False, True])
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_spend_controls_explains_the_cap_only_when_approved(approved, language):
+    # Arrange
+    from .test_spend_caps import _subscribe
+
+    user = User.objects.create_user("cap-page")
+    _subscribe(user)
+    client = Client()
+    client.force_login(user)
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+    # Act
+    with override_settings(MONEY_TEXTS_V2_ENABLED=approved):
+        page = client.get("/accounts/settings/spend/").content.decode()
+    # Assert
+    assert ('data-spend-section="cap"' in page, 'data-spend-cap="on-top"' in page) == (
+        True,
+        approved,
+    )
 
 
 # --------------------------------------------------------------- the language

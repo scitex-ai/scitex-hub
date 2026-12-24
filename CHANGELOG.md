@@ -236,16 +236,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
-  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
-  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
-  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
+  not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
+  takes from the credit and, up to the cap, on top of it.
 - A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
   out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
-- The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
-  the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
-  are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every
-  free account.
+- `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New
+  sentences about what calls cost and what the cap limits wait behind `SCITEX_HUB_MONEY_TEXTS_V2_ENABLED`
+  (off); until then every page says what it said before.
 - The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
   Japanese deployment plan names and descriptions came in Japanese to everybody.
 - An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
