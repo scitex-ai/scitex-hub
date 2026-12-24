@@ -47,6 +47,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._test_redis import provide_test_redis
+
 MODE_ENV = "SCITEX_HUB_TEST_POSTGRES"
 RUN_ID_ENV = "SCITEX_HUB_TEST_RUN_ID"
 #: Set by the process that started the server; inherited by xdist workers.
@@ -391,6 +393,7 @@ def _settings_defaults() -> dict[str, str]:
 def provide_test_environment() -> None:
     """Everything the suite needs from the environment. Idempotent."""
     provide_test_postgres()
+    provide_test_redis()
     for key, value in _settings_defaults().items():
         os.environ.setdefault(key, value)
 
