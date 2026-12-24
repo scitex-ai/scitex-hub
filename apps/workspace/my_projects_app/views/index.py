@@ -248,6 +248,7 @@ def _add_file_browser_context(request, project, context):
     """Add file browser data to context (reuses project_app helpers)."""
 
     from apps.infra.project_app.models import ProjectStar, ProjectWatch
+    from apps.infra.project_app.services.hidden_files import hides_from
     from apps.infra.project_app.services.project_filesystem import (
         get_project_filesystem_manager,
     )
@@ -261,7 +262,9 @@ def _add_file_browser_context(request, project, context):
         manager = get_project_filesystem_manager(project.owner)
         project_path = manager.get_project_root_path(project)
 
-        files, dirs = get_directory_contents(project_path)
+        files, dirs = get_directory_contents(
+            project_path, hidden=not hides_from(request.user, project)
+        )
         _, readme_html = get_readme_content(project_path, project, request.user)
         current_branch = project.current_branch or "develop"
         branches, current_branch = get_branches(project_path, current_branch)

@@ -242,6 +242,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The test report of the example paper says that the interval is that of the difference of the means. It stood
   after Cohen's d, as if it were that of d. The analysis ran again with scitex-stats 1.4.2, all numbers are the same.
+- The list of changed files names the first file in full. Its first letter was cut off.
+- Committing without a message, or without staged files, says what is missing. It ended in an error.
+- Files and folders whose name starts with a dot are for the members of a project, guests included, in every
+  place: the file list, folder pages, the ZIP, comparisons, commits and histories. A visitor of a public
+  project saw names in some of them that led nowhere. One line says that there are such files.
+- A guest who may edit changes no hidden files, however it is done (saving, uploading, renaming, moving,
+  copying, deleting, discarding), except the text, the references and the figures of the paper.
+- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
+  error page.
+- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
+  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
+  too, but a guest account without the way into Writer, which it does not open.
+- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
+  a guest can change, and the sharing page says who is a collaborator and who is a guest.
 - With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
   not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
   takes from the credit and, up to the cap, on top of it.

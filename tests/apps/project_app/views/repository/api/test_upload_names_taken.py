@@ -238,10 +238,10 @@ def download():
 
 def test_a_download_does_not_replace(lab, root, download):
     # Arrange
-    url, response = download
+    _url, response = download
     # Act
     try:
-        _place_download(root, "", url, response, lab.owner, "refuse")
+        _place_download(root, "S01.pdf", response, lab.owner, "refuse")
         taken = None
     except NamesTaken as refused:
         taken = refused.names
@@ -251,9 +251,9 @@ def test_a_download_does_not_replace(lab, root, download):
 
 def test_a_download_can_be_kept_beside(lab, root, download):
     # Arrange
-    url, response = download
+    _url, response = download
     # Act
-    placed = _place_download(root, "", url, response, lab.owner, "keep_both")
+    placed = _place_download(root, "S01.pdf", response, lab.owner, "keep_both")
     # Assert
     assert (placed[0].path, (root / "S01 (2).pdf").read_bytes()) == (
         "S01 (2).pdf",

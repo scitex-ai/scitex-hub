@@ -20979,3 +20979,44 @@ msgstr "確かめるとき："
 msgctxt "first page story"
 msgid "Watch from the start"
 msgstr "最初から見る"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "also changes files, the text of the paper too, as a LaTeX file. Writer, the other apps and the AI are not open to a guest account."
+msgstr "さらに、ファイルを変更できます。論文の文章も LaTeX のファイルとして直せます。Writer などのアプリと AI は、ゲストアカウントでは使えません。"
+
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "You can own at most %(limit)s projects. Delete one you no longer need, then create this one."
+msgstr "お持ちいただけるプロジェクトは %(limit)s 件までです。不要なプロジェクトを削除してから、もう一度作成してください。"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Some working files are for the project's members only."
+msgstr "作業用のファイルの一部は、プロジェクトのメンバーだけが見られます。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/_who_is_who.html
+msgid "A collaborator has a full SciTeX account and stays until you remove them: right for a colleague who writes the paper with you in Writer. A guest opens this project only, up to a date: right for somebody who reads or comments."
+msgstr "共同作業者は、SciTeX の通常のアカウントを持ち、あなたが外すまで参加する人です。Writer で一緒に論文を書く同僚は、こちらです。ゲストは、このプロジェクトだけを期限まで開ける人です。読んでもらう方や、コメントをもらう方に向いています。"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Paper without a title"
+msgstr "題名のない論文"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "PDF of the whole paper"
+msgstr "論文全体の PDF"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "(older than the text)"
+msgstr "（本文より古い版です）"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "No PDF of the whole paper yet"
+msgstr "論文全体の PDF は、まだありません"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Open the manuscript"
+msgstr "原稿を開く"
+
+#: apps/infra/project_app/services/guest_writing.py
+msgid "As a guest you cannot change files or folders whose name starts with a dot, nor what is in them. The text and the figures of the paper are open to you."
+msgstr "ゲストは、名前が「.」で始まるファイルやフォルダと、その中身を変更できません。論文の文章と図は変更できます。"

@@ -188,6 +188,7 @@ def build_project_tree_context(
 
     from .file_findings import findings_of, too_large_to_scan
     from .filesystem.permissions import is_project_member
+    from .hidden_files import keeps_files
 
     user = request.user
     can_write = bool(current_project is not None and current_project.can_edit(user))
@@ -208,6 +209,7 @@ def build_project_tree_context(
         "project_tree_projects": pane_projects,
         "project_tree_public_read": pane_is_public,
         "project_tree_can_write": can_write,
+        "project_tree_keeps_files": not is_member and keeps_files(current_project),
         # Pages of apps an invited reader may look at (their own list of apps
         # does not have them).
         "project_results": results_to_look_at(user, current_project),

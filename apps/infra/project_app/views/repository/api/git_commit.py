@@ -20,7 +20,7 @@ from django.http import JsonResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from ....services import keys_in_changes
+from ....services import guest_writing, keys_in_changes
 from ....services.failed_answer import (
     PATH_NOT_ALLOWED,
     failed_json,
@@ -89,6 +89,9 @@ def api_git_discard(request, username, slug):
         discarded = []
         errors = []
         for path in paths:
+            if guest_writing.refuses(request.user, project_path, str(path)):
+                errors.append({"path": path, "error": guest_writing.REFUSED})
+                continue
             full_path = _entry_in_project(project_path, path)
             if full_path is None:
                 errors.append({"path": path, "error": PATH_NOT_ALLOWED})
@@ -97,7 +100,8 @@ def api_git_discard(request, username, slug):
 
             # Try to restore from HEAD
             success, stdout, stderr = run_git_command(
-                project_path, ["restore", "--source=HEAD", "--", path]
+                project_path,
+                ["--literal-pathspecs", "restore", "--source=HEAD", "--", path],
             )
 
             if success:
@@ -118,7 +122,8 @@ def api_git_discard(request, username, slug):
                 else:
                     # File doesn't exist and restore failed - try legacy checkout
                     success2, _, stderr2 = run_git_command(
-                        project_path, ["checkout", "HEAD", "--", path]
+                        project_path,
+                        ["--literal-pathspecs", "checkout", "HEAD", "--", path],
                     )
                     if success2:
                         discarded.append(path)
@@ -205,7 +210,9 @@ def api_git_commit(request, username, slug):
             )
 
         # Get commit hash
-        hash_success, hash_out, _ = run_git_command(project_path, ["rev-parse", "HEAD"])
+        hash_success, hash_out, _err = run_git_command(
+            project_path, ["rev-parse", "HEAD"]
+        )
         commit_hash = hash_out.strip()[:8] if hash_success else "unknown"
 
         result = {

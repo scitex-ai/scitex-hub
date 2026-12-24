@@ -18,6 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from ...decorators import project_access_required
 from ...models import ProjectFork, ProjectStar, ProjectWatch
+from ...services.hidden_files import hides_from
 from ...services.project_tree_ui import (
     REPOSITORY_VIEW,
     build_project_tree_context,
@@ -131,7 +132,11 @@ def project_detail(request, username, slug):
         # TRIP: fetch files from remote via SFTP
         files, dirs, readme_content, readme_html = _get_trip_contents(project)
     elif project_path and project_path.exists():
-        files, dirs = get_directory_contents(project_path, skip_git=is_remote_type)
+        files, dirs = get_directory_contents(
+            project_path,
+            skip_git=is_remote_type,
+            hidden=not hides_from(request.user, project),
+        )
         readme_content, readme_html = get_readme_content(
             project_path, project, request.user
         )
