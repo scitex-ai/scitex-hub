@@ -20708,8 +20708,6 @@ msgstr "この原稿を取り込む"
 #: apps/infra/project_app/templates/project_app/write_here.html
 msgid "Write a paper or take over a manuscript"
 msgstr "論文を書く・原稿を取り込む"
-"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変え"
-"られるのは、言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
 
 msgid ""
 "The paper is as it was before the last change: without my paragraph. To "
