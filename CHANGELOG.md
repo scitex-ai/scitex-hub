@@ -141,6 +141,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A new paper is made from the template in the installed scitex-writer (2.60.0 or newer), so creating a
+  "Minimal" project asks nothing of GitHub and always matches the engine. The Hub no longer keeps a copy of
+  that template: `SCITEX_WRITER_TEMPLATE_MIRROR*` and `refresh_writer_template_mirror` are gone.
+  `SCITEX_WRITER_TEMPLATE_BRANCH` has no default any more. Remove `SCITEX_WRITER_TEMPLATE_BRANCH=main` from
+  an existing environment file: a branch named there is still cloned from GitHub for every new paper.
+- The copy of the "Full" project template has settings of its own (`SCITEX_HUB_TEMPLATE_CACHE_DIR`,
+  `_ENABLED`, `_REFRESH_SECONDS`, `_MAX_AGE_SECONDS`) and `manage.py refresh_template_cache`.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:

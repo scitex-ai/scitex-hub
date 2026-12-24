@@ -122,44 +122,31 @@ SCITEX_HUB_CAMPAIGN_API_KEY = os.getenv("SCITEX_HUB_CAMPAIGN_API_KEY", None)
 # ---------------------------------------
 # SciTeX Writer Settings
 # ---------------------------------------
-# Check common locations for scitex-writer template
-_WRITER_TEMPLATE_LOCATIONS = [
-    Path(os.getenv("SCITEX_WRITER_TEMPLATE_PATH", "")),
-    Path.home() / "proj" / "scitex-writer",
-    Path("/tmp/scitex-writer"),
-    BASE_DIR / "docs" / "scitex_writer_template",
-]
-
-# Repository a new Writer workspace is cloned from (any URL or path `git clone`
-# accepts: a mirror, the deployment's Gitea copy, a local bare repository).
-# Unset -> scitex-writer's own default (its SCITEX_WRITER_TEMPLATE_URL env var,
-# then the public template). Tests point it at a local bare repository so no
-# unit test clones over the network.
+# A new paper is made from the template the installed scitex-writer carries
+# (2.60.0): no network, and it always matches the engine. A deployment may name
+# another one, which is then cloned: a branch or tag of the template, or another
+# repository (any URL or path `git clone` accepts). Tests name a local bare
+# repository to tell its files from the installed ones.
+SCITEX_WRITER_TEMPLATE_BRANCH = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH") or None
+SCITEX_WRITER_TEMPLATE_TAG = os.getenv("SCITEX_WRITER_TEMPLATE_TAG") or None
 SCITEX_WRITER_TEMPLATE_URL = os.getenv("SCITEX_WRITER_TEMPLATE_URL") or None
 
-# With no SCITEX_WRITER_TEMPLATE_URL, new workspaces are cloned from a local
-# copy of the template the Hub fetches in the background, so creating a
-# project never waits on GitHub (project_app.services.writer_template_mirror).
-# Test runs leave it off: they configure a local template or the default.
-SCITEX_WRITER_TEMPLATE_MIRROR = os.getenv("SCITEX_WRITER_TEMPLATE_MIRROR") or str(
-    BASE_DIR / "data" / "cache" / "writer-template.git"
+# The "Full" project template of scitex-template still comes from GitHub. The Hub
+# keeps a copy and refreshes it in the background, so that creating a project
+# waits for no fetch (project_app.services.template_cache). Off in test runs.
+SCITEX_HUB_TEMPLATE_CACHE_DIR = os.getenv("SCITEX_HUB_TEMPLATE_CACHE_DIR") or str(
+    BASE_DIR / "data" / "cache"
 )
-SCITEX_WRITER_TEMPLATE_MIRROR_ENABLED = os.getenv(
-    "SCITEX_WRITER_TEMPLATE_MIRROR_ENABLED",
+SCITEX_HUB_TEMPLATE_CACHE_ENABLED = os.getenv(
+    "SCITEX_HUB_TEMPLATE_CACHE_ENABLED",
     "0" if os.getenv("SCITEX_HUB_TEST_MODE") else "1",
 ).lower() in ("1", "true", "yes")
-SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS = int(
-    os.getenv("SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS", "3600")
+SCITEX_HUB_TEMPLATE_CACHE_REFRESH_SECONDS = int(
+    os.getenv("SCITEX_HUB_TEMPLATE_CACHE_REFRESH_SECONDS", "3600")
 )
-SCITEX_WRITER_TEMPLATE_MIRROR_MAX_AGE_SECONDS = int(
-    os.getenv("SCITEX_WRITER_TEMPLATE_MIRROR_MAX_AGE_SECONDS", str(7 * 86400))
+SCITEX_HUB_TEMPLATE_CACHE_MAX_AGE_SECONDS = int(
+    os.getenv("SCITEX_HUB_TEMPLATE_CACHE_MAX_AGE_SECONDS", str(7 * 86400))
 )
-
-SCITEX_WRITER_TEMPLATE_PATH = None
-for location in _WRITER_TEMPLATE_LOCATIONS:
-    if location and location.exists():
-        SCITEX_WRITER_TEMPLATE_PATH = location
-        break
 
 # ---------------------------------------
 # CrossRef Local API
@@ -233,8 +220,7 @@ REST_FRAMEWORK = {
 # `manage.py create_showcase_project` makes the project, under this deployment's
 # own account (nobody signs in as it).
 SCITEX_HUB_SHOWCASE_PROJECT = (
-    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "scitex/example-paper")
-    or ""
+    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "scitex/example-paper") or ""
 ).strip()
 
 # Papers this deployment publishes ("owner/slug", comma-separated, e.g.

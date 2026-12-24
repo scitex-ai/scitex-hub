@@ -7,7 +7,6 @@ Provides live compilation and PDF generation for manuscripts.
 import logging
 import threading
 from pathlib import Path
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
 
 # Lazy imports to avoid pydantic/fastmcp version conflict at startup
@@ -38,53 +37,6 @@ def _get_compilation_result_class():
 
         _CompilationResult = CompilationResult
     return _CompilationResult
-
-
-def get_paper_claims() -> SimpleNamespace:
-    """The Writer's functions for the claims of a paper: load, add_many, render.
-
-    To be replaced by the public port ``scitex_writer.claims`` with the names
-    ``load_claims``, ``add_claims`` and ``render_claims`` once the Writer has it.
-    """
-    from scitex_writer import claim
-    from scitex_writer._mcp.handlers._claim_store import load_store_claims
-
-    return SimpleNamespace(
-        load=load_store_claims, add_many=claim.add_many, render=claim.render
-    )
-
-
-def finished_api_compiles(job_id: str = "") -> list:
-    """The finished PDF compiles of the Writer's API that are still kept.
-
-    With ``job_id`` that job only (empty: not finished, not kept, or not one of
-    these). Each is the job's record: ``id``, ``owner`` (a hash of who asked),
-    ``created_at`` and ``error`` (``None``, or a problem with ``code`` and
-    ``status``). Empty where this process has no compile service.
-
-    To be replaced by a public port of scitex-writer:
-    ``from scitex_writer.compile import finished_jobs`` with
-    ``finished_jobs(job_id="") -> list[dict]``. Until a release has it, this
-    reads the job folder through the package's own modules.
-    """
-    import json
-
-    from scitex_sdk.app.api_exec import ApiProblem
-    from scitex_writer._rest import _handlers, _pool
-
-    if job_id and not _pool.JOB_ID_RE.match(job_id):
-        return []
-    try:
-        folder = Path(_handlers.spool())
-    except ApiProblem:  # no compile service here
-        return []
-    found = []
-    for path in folder.glob(f"*/done/{job_id or '*'}/job.json"):
-        try:
-            found.append(json.loads(path.read_text(encoding="utf-8")))
-        except (OSError, ValueError):  # removed meanwhile
-            logger.warning("compile job %s could not be read", path.parent.name)
-    return found
 
 
 class CompilerService:

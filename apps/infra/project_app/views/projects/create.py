@@ -40,7 +40,6 @@ from ...services.return_to_app import (
     safe_next,
     with_project,
 )
-from ...services.writer_template_mirror import prepare_writer_template
 from .bring_paper import brings_paper
 from .create_handlers import (
     handle_app_template_creation,
@@ -357,11 +356,7 @@ def project_create(request):
             "project_app:get_started", username=request.user.username, slug=project.slug
         )
 
-    next_url = safe_next(request, request.GET.get(NEXT_PARAM, ""))
     # GET request - unified tabbed page (type= param selects initial tab via JS)
-    # The user is about to create a project: have the local Writer template
-    # ready (a background fetch at most; the page never waits for it).
-    prepare_writer_template()
     template_map = get_template_map()
     remote_credentials = RemoteCredential.objects.filter(
         user=request.user, is_active=True

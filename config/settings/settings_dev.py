@@ -77,14 +77,6 @@ APP_UNIX_OWNER = (
     os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
 )
 
-# ---------------------------------------
-# SciTeX Settings
-# ---------------------------------------
-# Use main branch for clean writer template (develop has dev artifacts)
-_wtb = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH", "main")
-SCITEX_WRITER_TEMPLATE_BRANCH = None if _wtb in ("", "null", "None") else _wtb
-_wtt = os.getenv("SCITEX_WRITER_TEMPLATE_TAG", "")
-SCITEX_WRITER_TEMPLATE_TAG = None if _wtt in ("", "null", "None") else _wtt
 # SECRET_KEY is deliberately NOT re-read here. settings_shared already resolves
 # it through getenv_with_legacy_alias() -- which honors the deprecated
 # SCITEX_CLOUD_DJANGO_SECRET_KEY name (ADR-0001) -- and raises if it is unset.

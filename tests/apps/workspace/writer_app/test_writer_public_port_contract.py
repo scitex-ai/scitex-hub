@@ -58,7 +58,8 @@ def _writer_imports(source):
 
 #: Writer's published host ports, each as (module, exact names imported):
 #: the Writer facade, and the claim-store port a host uses to hand writer the
-#: project's own store (scitex-writer >= 2.49.9: ``claims_store_scope``).
+#: project's own store (scitex-writer >= 2.49.9: ``claims_store_scope``); since
+#: 2.60.0 also a paper's claims and the finished compile jobs.
 #: Literal and exact: an alias, an extra name or a deeper module is refused.
 PUBLIC_WRITER_PORTS = frozenset(
     {
@@ -66,6 +67,11 @@ PUBLIC_WRITER_PORTS = frozenset(
         (
             "scitex_writer.compile",
             (("ClaimsStore", None), ("claims_store_scope", None)),
+        ),
+        ("scitex_writer.compile", (("finished_jobs", None),)),
+        (
+            "scitex_writer.claims",
+            (("add_claims", None), ("load_claims", None), ("render_claims", None)),
         ),
     }
 )
@@ -126,9 +132,7 @@ def test_the_hub_never_imports_the_example_projects_scripts():
 def _imports_the_small_tools_payload(path, node):
     """Also by a relative import from inside the small tools."""
     text = ast.unparse(node)
-    return "payload" in text and (
-        "small_tools" in text or "small_tools" in path.parts
-    )
+    return "payload" in text and ("small_tools" in text or "small_tools" in path.parts)
 
 
 def test_the_hub_never_imports_the_assistants_project_script():
@@ -158,6 +162,22 @@ def test_literal_claims_store_port_is_admitted():
     assert _public_writer_only(_writer_imports(source))
 
 
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from scitex_writer.claims import add_claims, load_claims, render_claims",
+        "from scitex_writer.compile import finished_jobs",
+    ],
+)
+def test_the_ports_of_claims_and_finished_jobs_are_admitted(source):
+    # Arrange
+    imports = _writer_imports(source)
+    # Act
+    public = _public_writer_only(imports)
+    # Assert
+    assert public
+
+
 def test_literal_public_writer_coordination_is_admitted():
     source = "from scitex_writer import Writer\nw = Writer(path, git_strategy=None)\nw.read_section('abstract')"
     assert _public_writer_only(_writer_imports(source))
@@ -175,6 +195,8 @@ def test_literal_public_writer_coordination_is_admitted():
         "__import__('scitex_writer._writer')",
         "importlib.import_module('scitex_writer._writer')",
         "from scitex_writer.compile import manuscript",
+        "from scitex_writer._rest._pool import finished_jobs",
+        "from scitex_writer._mcp.handlers._claim import add_claims",
         "from scitex_writer.compile import claims_store_scope as scope",
         "from scitex_writer._mcp.handlers._claim_clew import claims_store_scope",
     ],

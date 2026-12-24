@@ -75,7 +75,6 @@ def workspace_of(root: Path) -> Path:
         try:
             ensure_writer_workspace_at(root)
         except (RuntimeError, OSError) as exc:
-            # Its template comes from GitHub, which may be out of reach.
             logger.warning("no paper could be made in %s: %s", root.name, exc)
             raise CannotWrite("no_paper") from exc
     return workspace
@@ -122,7 +121,7 @@ def _add_figure(root: Path, workspace: Path, slug: str, result: dict, words) -> 
 
 def write_results(root: Path, store, comparison: dict, given_words: dict) -> dict:
     """Write the comparison's paragraph and figure into the paper's Results."""
-    from apps.workspace.writer_app.services.compiler import get_paper_claims
+    from scitex_writer.claims import add_claims, load_claims, render_claims
 
     if store is None:
         raise CannotWrite("no_store")
@@ -131,8 +130,7 @@ def write_results(root: Path, store, comparison: dict, given_words: dict) -> dic
     workspace = workspace_of(root)
     section = workspace / SECTION
     with claims_of_project(root, store):
-        paper_claims = get_paper_claims()
-        claims = paper_claims.load(workspace)
+        claims = load_claims(workspace)
         # First without the figure: a missing claim must leave no figure behind.
         text_of.paragraph(slug, result, claims, words)
         label = _add_figure(root, workspace, slug, result, words)
@@ -141,8 +139,8 @@ def write_results(root: Path, store, comparison: dict, given_words: dict) -> dic
         after = text_of.with_block(section.read_text(encoding="utf-8"), slug, block)
         _replace(section, after.encode("utf-8"))
         line = after[: after.index(text)].count("\n") + 1
-        _say_where(paper_claims, workspace, claims, used, line)
-        paper_claims.render(str(workspace))
+        add_claims(workspace, _placed(claims, used, line))
+        render_claims(workspace)
     return {
         "text": text,
         "words": {k: v for k, v in words.items() if k != v},
@@ -161,11 +159,9 @@ def write_given(root: Path, sentence: str, message: str) -> dict:
     return {"text": text, "file": section.relative_to(root).as_posix()}
 
 
-def _say_where(
-    paper_claims, workspace: Path, claims: dict, used: list[str], line: int
-) -> None:
-    """Tell Clew at which line of the paper each number stands now."""
-    placed = [
+def _placed(claims: dict, used: list[str], line: int) -> list[dict]:
+    """The claims again, each with the line of the paper its number stands at."""
+    return [
         {
             "claim_id": claim_id,
             "claim_type": claims[claim_id].get("type") or "value",
@@ -175,7 +171,6 @@ def _say_where(
         }
         for claim_id in used
     ]
-    paper_claims.add_many(str(workspace), placed)
 
 
 def remove_results(root: Path) -> bool:

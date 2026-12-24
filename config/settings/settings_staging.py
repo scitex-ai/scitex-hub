@@ -51,13 +51,6 @@ except Exception as e:
 # settings on a dev host.
 DEBUG = False
 
-# ---------------------------------------
-# SciTeX Settings
-# ---------------------------------------
-# Use 'main' branch for writer template in staging (same as prod)
-SCITEX_WRITER_TEMPLATE_BRANCH = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH", "main")
-SCITEX_WRITER_TEMPLATE_TAG = os.getenv("SCITEX_WRITER_TEMPLATE_TAG", None)
-
 # Fail-loud if SECRET_KEY is unset under BOTH canonical and legacy aliases.
 # Honors SCITEX_CLOUD_DJANGO_SECRET_KEY (ADR-0001 legacy) with a
 # DeprecationWarning when used.

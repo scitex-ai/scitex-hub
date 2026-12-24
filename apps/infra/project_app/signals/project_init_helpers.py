@@ -12,8 +12,6 @@ import logging
 import subprocess
 from pathlib import Path
 
-from django.conf import settings
-
 logger = logging.getLogger(__name__)
 
 
@@ -89,22 +87,12 @@ def _initialize_scitex_structure(project, project_dir):
 
         from scitex.template import clone_scitex_minimal
 
-        # Get branch and tag from settings
-        template_branch = getattr(settings, "SCITEX_WRITER_TEMPLATE_BRANCH", None)
-        template_tag = getattr(settings, "SCITEX_WRITER_TEMPLATE_TAG", None)
-
-        # The Hub's local copy of the Writer template when it has one: this
-        # runs inside the "Create project" request.
-        from apps.infra.project_app.services.writer_template_mirror import (
-            writer_template_source,
-        )
+        from apps.infra.project_app.services.writer_template import writer_template
 
         success = clone_scitex_minimal(
             project_dir=str(project_dir),
             git_strategy="parent",  # Use project root's git repo
-            branch=template_branch,
-            tag=template_tag,
-            **writer_template_source(),
+            **writer_template(),
         )
 
         if success:

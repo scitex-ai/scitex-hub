@@ -112,9 +112,9 @@ def _settle(record: dict) -> bool:
 
 def _record(job_id) -> dict | None:
     """The record of a finished compile job; ``None`` for another service's."""
-    from apps.workspace.writer_app.services.compiler import finished_api_compiles
+    from scitex_writer.compile import finished_jobs
 
-    found = finished_api_compiles(str(job_id)) if job_id else []
+    found = finished_jobs(str(job_id)) if job_id else []
     return found[0] if found else None
 
 
@@ -144,10 +144,10 @@ def settle_all() -> int:
 
     For the callers who never ask for their job again.
     """
-    from apps.workspace.writer_app.services.compiler import finished_api_compiles
+    from scitex_writer.compile import finished_jobs
 
     count = 0
-    for record in finished_api_compiles():
+    for record in finished_jobs():
         try:
             count += _settle(record)
         except (ValueError, KeyError):  # not a job: the others are settled

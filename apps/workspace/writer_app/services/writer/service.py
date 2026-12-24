@@ -8,7 +8,6 @@ Handles project directory management and caching.
 
 from pathlib import Path
 
-from django.conf import settings
 from scitex import logging
 
 from apps.infra.project_app.services.writer_workspace_layout import (
@@ -137,21 +136,6 @@ class WriterService(
             # scitex.template._clone_project now handles mkdir -p for parent directories.
             # This ensures Writer can create the template in any path, even if parent dirs don't exist.
 
-            # Get template version from Django settings
-            # These are read from SCITEX_WRITER_TEMPLATE_BRANCH and SCITEX_WRITER_TEMPLATE_TAG env vars
-            template_branch = getattr(settings, "SCITEX_WRITER_TEMPLATE_BRANCH", None)
-            template_tag = getattr(settings, "SCITEX_WRITER_TEMPLATE_TAG", None)
-
-            # Convert "null" string to None (from environment variables)
-            if template_branch == "null":
-                template_branch = None
-            if template_tag == "null":
-                template_tag = None
-
-            logger.info(
-                f"WriterService: Using template version - branch: {template_branch}, tag: {template_tag}"
-            )
-
             try:
                 # IMPORTANT: Do NOT pass 'name' parameter to Writer
                 #
@@ -171,30 +155,16 @@ class WriterService(
                 #
                 # Git Strategy: Use "parent" to share the main project's git repository
                 # The writer directory is part of the main project, not a separate repo.
-                #
-                # Template Version: Pass branch/tag from Django settings to control which
-                # version of scitex-writer template is cloned when creating new workspaces
                 WriterClass = _get_writer_class()
-                # Template repository from settings. Passed only when configured,
-                # so an image pinned to a scitex-writer older than 2.47.0 (no
-                # template_url parameter) keeps working with the default source.
-                # The configured source, else the Hub's local copy of the
-                # template (no network on the request path), else Writer's own.
-                from apps.infra.project_app.services.writer_template_mirror import (
-                    writer_template_url,
+                from apps.infra.project_app.services.writer_template import (
+                    writer_template,
                 )
 
-                template_source = {}
-                template_url = writer_template_url()
-                if template_url:
-                    template_source["template_url"] = template_url
                 self._writer = WriterClass(
                     self.writer_dir,  # Already points to: {project-root}/scitex/writer/
                     # name=project.name,  # REMOVED - causes extra subdirectory creation
                     git_strategy="parent",  # Use parent project's git repository
-                    branch=template_branch,  # Template branch from settings (e.g., "develop", "main")
-                    tag=template_tag,  # Template tag from settings (e.g., "v2.0.0-rc1")
-                    **template_source,
+                    **writer_template(),
                 )
                 logger.info("WriterService: Writer instance created successfully")
             except Exception as e:

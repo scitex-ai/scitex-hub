@@ -9,11 +9,9 @@ import logging
 from pathlib import Path
 from typing import Optional, Tuple
 
-from django.conf import settings
-
 from ...models import Project
 from ..template_cache import clone_cached_template, template_cache_writes
-from ..writer_template_mirror import writer_template_source
+from ..writer_template import writer_template
 
 logger = logging.getLogger(__name__)
 
@@ -105,15 +103,8 @@ class TemplateOperationsManager:
             from scitex_template import clone_template_result
 
             git_strategy = "child" if template_type in ("minimal", "research") else None
-            # The minimal template IS the Writer workspace; it follows the
-            # deployment's Writer template version like WriterService does.
-            version = {}
-            if template_type == "minimal":
-                version = {
-                    "branch": _writer_setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
-                    "tag": _writer_setting("SCITEX_WRITER_TEMPLATE_TAG"),
-                    **writer_template_source(),
-                }
+            # The minimal template IS the Writer workspace.
+            version = writer_template() if template_type == "minimal" else {}
 
             def clone(target, strategy):
                 # From scitex-template's local clone, refreshed off the
@@ -210,20 +201,13 @@ class TemplateOperationsManager:
         return True, workspace
 
 
-def _writer_setting(name):
-    value = getattr(settings, name, None)
-    return None if value in (None, "", "null") else value
-
-
 def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
     """Ready the Writer workspace under ``project_root``; ``None`` if it is not.
 
     ``scitex_writer.ensure_workspace`` creates a missing workspace, or installs
-    the engine around a template-shipped manuscript (additive only). The
-    template version follows ``SCITEX_WRITER_TEMPLATE_BRANCH`` /
-    ``SCITEX_WRITER_TEMPLATE_TAG`` like ``WriterService``. Ready means the
-    manuscript the Writer opens and compiles (``base.tex``) exists afterwards;
-    the directory alone does not compile.
+    the engine around a template-shipped manuscript (additive only). Ready
+    means the manuscript the Writer opens and compiles (``base.tex``) exists
+    afterwards; the directory alone does not compile.
     """
     from apps.infra.project_app.services.writer_workspace_layout import (
         ensure_writer_workspace_at,
@@ -232,11 +216,7 @@ def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
 
     try:
         workspace = ensure_writer_workspace_at(
-            project_root,
-            git_strategy="parent",
-            branch=_writer_setting("SCITEX_WRITER_TEMPLATE_BRANCH"),
-            tag=_writer_setting("SCITEX_WRITER_TEMPLATE_TAG"),
-            **writer_template_source(),
+            project_root, git_strategy="parent", **writer_template()
         )
     except Exception:
         logger.exception("Writer workspace initialization failed")

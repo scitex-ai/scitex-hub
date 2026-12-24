@@ -1,8 +1,8 @@
-"""A local scitex-writer template repository, so Writer tests never clone over the network.
+"""A local scitex-writer template repository, for tests that name another template.
 
-``WriterService`` clones a new workspace from ``settings.SCITEX_WRITER_TEMPLATE_URL``
-(falling back to the public GitHub template). Unit tests point that setting at
-the bare repository built here: real ``git``, real clone, no network.
+A new workspace is a copy of the template the installed scitex-writer carries,
+unless ``settings.SCITEX_WRITER_TEMPLATE_URL`` names a repository. Tests point
+that setting at the bare one built here: real ``git``, real clone, no network.
 
 The repository carries the directories scitex-writer checks for on attach and
 both ``main`` and ``develop`` branches, because the configured template branch
