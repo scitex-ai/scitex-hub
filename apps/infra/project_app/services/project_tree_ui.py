@@ -184,6 +184,8 @@ def build_project_tree_context(
     repository_view_url: str = "",
 ) -> dict:
     """Template context that switches the worktree pane to the Project UI."""
+    from apps.workspace.apps_app.services.look_only import results_to_look_at
+
     from .file_findings import findings_of, too_large_to_scan
     from .filesystem.permissions import is_project_member
 
@@ -206,6 +208,9 @@ def build_project_tree_context(
         "project_tree_projects": pane_projects,
         "project_tree_public_read": pane_is_public,
         "project_tree_can_write": can_write,
+        # Pages of apps an invited reader may look at (their own list of apps
+        # does not have them).
+        "project_results": results_to_look_at(user, current_project),
         "project_tree_is_empty": (
             project_is_empty(current_project) if current_project is not None else False
         ),

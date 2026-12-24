@@ -1,6 +1,7 @@
 """Who may look at an app's pages with an invitation that only allows reading."""
 
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import AnonymousUser, User
@@ -18,7 +19,7 @@ from apps.infra.workspace_app.registry import (
 )
 from apps.workspace.apps_app.models import AppAudience
 from apps.workspace.apps_app.services.app_audience import AppAudienceMiddleware
-from apps.workspace.apps_app.services.look_only import may_look
+from apps.workspace.apps_app.services.look_only import may_look, results_to_look_at
 
 pytestmark = pytest.mark.django_db
 
@@ -214,3 +215,40 @@ def test_the_gate_of_guest_accounts(world, query, method, allowed):
     decision = guest_request_decision(request)
     # Assert
     assert decision.allowed is allowed
+
+
+@pytest.mark.parametrize(
+    "name, made, offered",
+    [
+        ("viewer", True, [APP]),
+        ("guest", True, [APP]),
+        ("viewer", False, []),
+        ("owner", True, []),
+        ("editor", True, []),
+        ("former", True, []),
+        ("stranger", True, []),
+        ("visitor", True, []),
+    ],
+)
+def test_the_project_offers_its_results_to_invited_readers(world, name, made, offered):
+    # Arrange
+    if made:
+        folder = Path(world["project"].get_local_path()) / ".scitex" / APP
+        folder.mkdir(parents=True, exist_ok=True)
+    # Act
+    links = results_to_look_at(world[name], world["project"])
+    # Assert
+    assert [link["name"] for link in links] == offered
+
+
+def test_the_offered_address_is_one_they_may_open(world):
+    # Arrange
+    folder = Path(world["project"].get_local_path()) / ".scitex" / APP
+    folder.mkdir(parents=True, exist_ok=True)
+    (link,) = results_to_look_at(world["viewer"], world["project"])
+    request = RequestFactory().get(link["url"])
+    request.user = world["viewer"]
+    # Act
+    project = may_look(request, APP)
+    # Assert
+    assert project == world["project"]

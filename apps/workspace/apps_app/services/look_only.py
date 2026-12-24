@@ -38,22 +38,29 @@ def look_only_apps() -> frozenset[str]:
     )
 
 
-def _project_to_look_at(request):
-    """The one project the address names, if the user is invited to it."""
+def _invited_to_read(user, project) -> bool:
+    """A live invitation that does not allow changes."""
     from apps.infra.project_app.models import ProjectMembership
     from apps.infra.project_app.models.repository.project import active_membership_q
+
+    if user is None or not user.is_authenticated or project.can_edit(user):
+        return False
+    return ProjectMembership.objects.filter(
+        active_membership_q(), project=project, user=user
+    ).exists()
+
+
+def _project_to_look_at(request):
+    """The one project the address names, if the user is invited to it."""
     from apps.infra.project_app.services.project_scope import find_accessible_project
 
     named = request.GET.getlist(PROJECT)
     if len(named) != 1 or any(other in request.GET for other in _OTHER_NAMES):
         return None
     project = find_accessible_project(request.user, named[0])
-    if project is None:
+    if project is None or not _invited_to_read(request.user, project):
         return None
-    invited = ProjectMembership.objects.filter(
-        active_membership_q(), project=project, user=request.user
-    ).exists()
-    return project if invited else None
+    return project
 
 
 def may_look(request, app: str):
@@ -69,10 +76,44 @@ def may_look(request, app: str):
     ):
         return None
     project = _project_to_look_at(request)
-    if project is None or project.can_edit(user):
+    if project is None:
         return None
     # The results of an app its owner may no longer use are not shown around.
     return project if can_see_app(project.owner, app) else None
 
 
-__all__ = ["PROJECT", "look_only_apps", "may_look"]
+def results_to_look_at(user, project) -> list[dict]:
+    """The apps with results in *project* that this invited person may look at.
+
+    An app keeps what it made in a project under ``.scitex/<app>``. Without that
+    folder there is nothing to see, and no link is offered.
+    """
+    from pathlib import Path
+    from urllib.parse import quote
+
+    from apps.infra.workspace_app.registry import get_module
+
+    from .app_audience import can_see_app
+
+    if project is None or not _invited_to_read(user, project):
+        return []
+    try:
+        kept = Path(project.get_local_path()) / ".scitex"
+    except (OSError, TypeError, ValueError):
+        return []
+    address = quote(f"{project.owner.username}/{project.slug}", safe="/")
+    return [
+        {
+            "name": name,
+            "label": module.label,
+            "icon": module.icon_fa,
+            "url": f"{module.get_url()}?{PROJECT}={address}",
+        }
+        for name in sorted(look_only_apps())
+        if (kept / name).is_dir()
+        and can_see_app(project.owner, name)
+        and (module := get_module(name)) is not None
+    ]
+
+
+__all__ = ["PROJECT", "look_only_apps", "may_look", "results_to_look_at"]
