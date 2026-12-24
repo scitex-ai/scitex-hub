@@ -112,7 +112,11 @@
             </button>
         </header>
         {# Shown while the conversation loads, so the panel is never a blank box. #}
-        <p class="site-dock-chat-loading" data-dock-chat-loading role="status" hidden>{% trans "Loading the assistant…" %}</p>
+        <p class="site-dock-chat-loading" data-dock-chat-loading role="status" hidden>
+            <span>{% trans "Loading the assistant…" %}</span>
+            {# Offered when the conversation takes unusually long (chat-loading.ts). #}
+            <button type="button" class="btn btn-sm btn-secondary" data-dock-chat-retry hidden>{% trans "This takes unusually long. Try again" %}</button>
+        </p>
         <iframe class="site-dock-chat-frame" data-dock-chat-frame title="{% trans 'Chat' %}"></iframe>
     </section>
     {% vite_script 'shared/components/site-dock' %}
