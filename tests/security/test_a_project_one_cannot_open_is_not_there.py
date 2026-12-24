@@ -36,10 +36,13 @@ _ARGUMENT = re.compile(r"[<>()\[\]\\?*+|]")
 
 def _patterns(resolver, prefix=""):
     for entry in resolver.url_patterns:
+        route = prefix + _route(entry.pattern)
+        if "/old-direct/" in route:
+            continue  # development only, never in production (config/urls.py)
         if isinstance(entry, URLResolver):
-            yield from _patterns(entry, prefix + _route(entry.pattern))
+            yield from _patterns(entry, route)
         elif isinstance(entry, URLPattern):
-            yield prefix + _route(entry.pattern)
+            yield route
 
 
 def _route(pattern) -> str:
