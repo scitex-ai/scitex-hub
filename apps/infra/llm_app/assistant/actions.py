@@ -311,7 +311,7 @@ def toolset_for(ctx: ActionContext, *, tools: bool = True):
 
     A tool is left out when the destination runs no tools, when it needs a
     project and none is selected (or the named one is not the user's or
-    shared with them), when it changes the project and the user may only view
+    shared with them), when it works in the project and the user may only view
     it, or when the page's app has not been enabled for the pane. Each is
     reported (:mod:`.availability`), never dropped silently.
     """
@@ -332,7 +332,9 @@ def toolset_for(ctx: ActionContext, *, tools: bool = True):
             reason = (
                 av.PROJECT_NOT_ACCESSIBLE if ctx.requested_project else av.NO_PROJECT
             )
-        elif action.needs_edit and not can_edit:
+        elif (action.needs_edit or action.needs_project) and not can_edit:
+            # The four roles (operator, 2026-12-24): the AI works in a project from
+            # the right to edit on. Who may view it looks at its pages and files.
             reason = av.READ_ONLY
         else:
             kept.append(action)

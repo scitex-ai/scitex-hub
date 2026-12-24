@@ -206,6 +206,7 @@ def _manifest_to_module_config(data: dict) -> ModuleConfig:
         default_enabled=data.get("default_enabled", True),
         show_in_launcher=data.get("show_in_launcher", True),
         visibility=data.get("visibility", "public"),
+        look_only=data.get("look_only") is True,
         experimental=bool(effective_data.get("experimental", False)),
         hide_badges=bool(effective_data.get("hide_badges", False)),
         ai_hint=data.get("ai_hint", ""),

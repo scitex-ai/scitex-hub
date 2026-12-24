@@ -107,6 +107,11 @@ class ModuleConfig:
     # The manifest is the SSoT; the AppsModule DB row can override per-deployment.
     visibility: str = "public"
 
+    # The app declares that its pages are safe to look at: opening one changes
+    # nothing, and every action asks for the right to write. People invited with
+    # reading rights may then open them (apps_app.services.look_only).
+    look_only: bool = False
+
     # Runtime state (set by context processor, not persisted)
     is_active: bool = False
     is_dev: bool = False  # True for private (non-published) apps

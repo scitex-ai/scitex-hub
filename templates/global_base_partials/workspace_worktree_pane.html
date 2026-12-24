@@ -98,6 +98,17 @@ projects; no write is offered (data-read-only="true").
                     {% endif %}
                 </div>
             </div>
+            {% if project_results %}
+                {# An invited reader: the pages of the apps that made something here. #}
+                <nav class="ws-project-results" aria-label="{% trans 'Results in this project' %}">
+                    <span class="ws-project-results__label">{% trans "Results in this project" %}</span>
+                    {% for app in project_results %}
+                        <a class="ws-project-results__link" href="{{ app.url }}" data-project-result="{{ app.name }}">
+                            <i class="{{ app.icon }}" aria-hidden="true"></i> {{ app.label }}
+                        </a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
             <div class="stx-shell-sidebar__content ws-worktree-split">
                 <div class="ws-worktree-tree-area">
                     {% include 'global_base_partials/file_findings.html' %}

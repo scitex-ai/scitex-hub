@@ -70,9 +70,9 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 _refresh_project_bundle(request, access)
             except BundleNotFound:
                 # Nothing compiled in Writer; an app may have handed over a paper.
-                if not readable_bundle(Path(access.root), request.user):
+                if not readable_bundle(Path(access.root), request.user, request):
                     raise
-        paper = readable_bundle(Path(access.root), request.user)
+        paper = readable_bundle(Path(access.root), request.user, request)
         raw = str(paper or access.root)
         view_selection = ProjectSelection("project", access.id)
         project_root = Path(access.root)
@@ -383,19 +383,29 @@ def _refresh_project_bundle(request, access) -> None:
         ) from None
 
 
-def readable_bundle(root: Path, user) -> Path | None:
+def readable_bundle(root: Path, user, request=None) -> Path | None:
     """The paper *user*, a signed-in reader of the project, gets, or ``None``.
 
     As in the package: papers an app registered (SERI's articles) come first, the
     most recent one first. But a right to read the project is not a right to
     every app's results: such a paper is shown only to somebody who may open the
-    app that made it. An app this Hub does not know counts as one they may not.
+    app that made it, or who may look at that app's pages in this project
+    (``apps_app.services.look_only``, with *request*). An app this Hub does not
+    know counts as one they may not.
     """
     from apps.infra.workspace_app.registry import get_module
     from apps.workspace.apps_app.services.app_audience import can_see_app
+    from apps.workspace.apps_app.services.look_only import may_look
+
+    def opens(app: str) -> bool:
+        if get_module(app) is None:
+            return False
+        return can_see_app(user, app) or (
+            request is not None and may_look(request, app) is not None
+        )
 
     for entry in _registered(root):
-        if get_module(entry.app) is None or not can_see_app(user, entry.app):
+        if not opens(entry.app):
             continue
         folder = entry.directory(root)
         if (folder / "claims.json").is_file():

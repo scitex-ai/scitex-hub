@@ -11333,6 +11333,10 @@ msgstr "この招待は無効です"
 msgid "It may have been used, revoked or expired. Ask the project owner for a new one."
 msgstr "使用済み・取り消し・期限切れの可能性があります。所有者に新しい招待を依頼してください。"
 
+#: templates/global_base_partials/workspace_worktree_pane.html
+msgid "Results in this project"
+msgstr "このプロジェクトの結果"
+
 #: apps/infra/project_app/templates/project_app/guest
 msgid "Your shared projects"
 msgstr "共有されたプロジェクト"

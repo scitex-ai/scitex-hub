@@ -91,3 +91,12 @@ SCITEX_HUB_FILE_SCAN_RUN_MB = int(
 SCITEX_HUB_FILE_SCAN_AGAIN_DAYS = int(
     _getenv_alias("SCITEX_HUB_FILE_SCAN_AGAIN_DAYS", "30") or "30"
 )
+
+# Apps whose pages people invited to a project with reading rights may open
+# (apps_app.services.look_only), comma-separated registry names. Empty: none.
+# Name an app only after its look-only test has passed.
+LOOK_ONLY_APPS = tuple(
+    name.strip()
+    for name in (_getenv_alias("SCITEX_HUB_LOOK_ONLY_APPS", "") or "").split(",")
+    if name.strip()
+)

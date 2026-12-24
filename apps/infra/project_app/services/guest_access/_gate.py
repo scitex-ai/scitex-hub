@@ -187,6 +187,10 @@ def guest_request_decision(request) -> Decision:
     if name == "root" and not namespace:
         return Decision(False, "root", redirect_home=True)
 
+    project = _app_page_to_look_at(request)
+    if project is not None:
+        return Decision(True, "app_page", project)
+
     namespaces = match.namespaces or []
     if namespaces and namespaces[0] == "project_app":
         return _project_decision(request, match)
@@ -200,6 +204,17 @@ def guest_request_decision(request) -> Decision:
         if request.method in _SAFE_METHODS or segment == "i18n":
             return Decision(True, "public")
     return Decision(False, "not_for_guests")
+
+
+def _app_page_to_look_at(request):
+    """The invited project whose app page this is (apps_app.look_only), or None."""
+    from apps.workspace.apps_app.services.app_audience import app_for_path
+    from apps.workspace.apps_app.services.look_only import may_look
+
+    if not request.path.startswith("/apps/"):
+        return None
+    app = app_for_path(request.path)
+    return may_look(request, app) if app else None
 
 
 def _project_decision(request, match) -> Decision:
