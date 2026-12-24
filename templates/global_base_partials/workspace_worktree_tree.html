@@ -13,6 +13,9 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
 {% if current_project %}
     {% tree_preseed_script current_project %}
 {% endif %}
+{% if current_project and project_tree_ui %}
+    {% include "project_app/write_here.html" with project=current_project %}
+{% endif %}
 {% if current_project and user.is_authenticated %}
     {% repository_of current_project as repo %}
     {% if repo.can_edit %}
@@ -26,9 +29,6 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
             </button>
             <span class="ws-tree-add__hint">{% trans "or drop them here" %}</span>
         </div>
-        {% if project_tree_ui %}
-            {% include "project_app/write_here.html" with project=current_project %}
-        {% endif %}
     {% endif %}
 {% endif %}
 <div id="ws-worktree-tree"
@@ -61,4 +61,7 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
             </div>
         {% endif %}
     </div>
+{% endif %}
+{% if project_tree_ui and current_project and project_tree_keeps_files %}
+    <p class="ws-tree-add__hint" data-members-only>{% trans "Some working files are for the project's members only." %}</p>
 {% endif %}

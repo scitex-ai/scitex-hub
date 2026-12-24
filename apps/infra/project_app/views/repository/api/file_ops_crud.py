@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import posixpath
 import shutil
 
 from django.http import JsonResponse
@@ -24,6 +25,7 @@ from .file_ops_utils import (
     err_not_found,
     get_project_context,
     git_auto_commit,
+    stopped_guest,
     validate_change_path,
 )
 
@@ -45,6 +47,9 @@ def api_file_create(request, username, slug):
 
         if not file_path:
             return err_no_path()
+
+        if stopped := stopped_guest(request, project_path, file_path):
+            return stopped
 
         full_path = validate_change_path(project_path, file_path)
         if not full_path:
@@ -93,6 +98,9 @@ def api_file_delete(request, username, slug):
         if not file_path:
             return err_no_path()
 
+        if stopped := stopped_guest(request, project_path, file_path):
+            return stopped
+
         full_path = validate_change_path(project_path, file_path)
         if not full_path:
             return err_invalid_path()
@@ -140,6 +148,10 @@ def api_file_rename(request, username, slug):
                 {"success": False, "error": _("A name cannot contain a slash.")},
                 status=400,
             )
+
+        renamed = posixpath.join(posixpath.dirname(old_path), new_name)
+        if stopped := stopped_guest(request, project_path, old_path, renamed):
+            return stopped
 
         old_full_path = validate_change_path(project_path, old_path)
         if not old_full_path:
@@ -195,6 +207,9 @@ def api_file_copy(request, username, slug):
                 {"success": False, "error": INCOMPLETE_REQUEST},
                 status=400,
             )
+
+        if stopped := stopped_guest(request, project_path, source_path, dest_path):
+            return stopped
 
         source_full = validate_change_path(project_path, source_path)
         dest_full = validate_change_path(project_path, dest_path)

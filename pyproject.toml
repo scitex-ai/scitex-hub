@@ -406,9 +406,10 @@ dependencies = [
     # (`hub.users.me` is GET, not a POST answered 405).
     # 0.5.29: scitex_sdk.grades (which AI may receive a file) and an app's places.
     # 0.5.32: a host names the levels of its grades itself (use_levels).
+    # 0.5.39: ProjectAccess.role and .is_guest (project_role, is_guest).
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk>=0.5.37",
+    "scitex-sdk>=0.5.39",
     "gitpython>=3.1.51",
 ]
 
@@ -463,7 +464,7 @@ all = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.34",
+    "scitex-sdk[gui]>=0.5.39",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -516,7 +517,9 @@ all = [
     "figrecipe[app,editor]>=0.55.2",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
-    "scitex-stats[server]>=1.2.0",
+    # 1.4.2 corrects p-values and stars of versions up to 1.3.0 (Tukey, Games-Howell,
+    # two-way and repeated-measures ANOVA, the normality test of the MCP tool).
+    "scitex-stats[server]>=1.4.2",
     # --- Django stack (web framework + DRF + auth + ORM + ASGI) ---
     "Django>=5.2.11",
     "djangorestframework>=3.16",
@@ -838,7 +841,7 @@ dev = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.34",
+    "scitex-sdk[gui]>=0.5.39",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -891,7 +894,9 @@ dev = [
     "figrecipe[app,editor]>=0.55.2",
     # 1.2.0 first ships the /api/v1/stats operations (scitex.apis entry point)
     # that the public light compute tier serves (settings_api_tier).
-    "scitex-stats[server]>=1.2.0",
+    # 1.4.2 corrects p-values and stars of versions up to 1.3.0 (Tukey, Games-Howell,
+    # two-way and repeated-measures ANOVA, the normality test of the MCP tool).
+    "scitex-stats[server]>=1.4.2",
     # Same floor as [all], and it must STAY the same — the two are swept
     # together by tests/config/test_shell_pane_contract_floor.py, which reads
     # every dependency group rather than one, precisely so the copies cannot

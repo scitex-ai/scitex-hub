@@ -38,6 +38,7 @@ import {
 } from "./chat-float";
 import { isAppPagePath, trustedParentNavigationPath } from "./embed-navigation";
 import { bindFocusShortcut } from "./agent-panel-keys";
+import { bindChatLoading } from "./chat-loading";
 
 const SIDE_CLASS = "stx-agent-side";
 const SHEET_CLASS = "stx-agent-sheet";
@@ -138,16 +139,11 @@ export function initChatPanel(
       window.location.origin,
     );
   };
-  const loading = panel.querySelector<HTMLElement>("[data-dock-chat-loading]");
-  const showLoading = (shown: boolean) => {
-    if (loading) loading.hidden = !shown;
-    // The conversation being left takes no more input: it may be another project's.
-    frame.inert = shown;
-    frame.style.visibility = shown ? "hidden" : "";
-  };
-  frame.addEventListener("load", () => {
-    if (frame.getAttribute("src")) showLoading(false);
-  });
+  const loading = bindChatLoading(
+    frame,
+    panel.querySelector<HTMLElement>("[data-dock-chat-loading]"),
+    () => loadFrame(),
+  );
   frame.addEventListener("load", syncTheme);
   new MutationObserver(syncTheme).observe(root, {
     attributes: true,
@@ -157,7 +153,7 @@ export function initChatPanel(
 
   const resetFrame = () => {
     frame.removeAttribute("src");
-    showLoading(false);
+    loading.stop();
   };
 
   const activeProject = () =>
@@ -239,6 +235,16 @@ export function initChatPanel(
     }
   };
 
+  const loadFrame = () => {
+    loading.start();
+    frame.src = embedUrl(
+      window.location.pathname,
+      document.title,
+      pageTheme(),
+      activeProject(),
+    );
+  };
+
   const setOpen = (open: boolean) => {
     if (open) {
       if (title) {
@@ -247,15 +253,7 @@ export function initChatPanel(
         title.textContent = projectLabel(project);
         title.title = project;
       }
-      if (frameIsStale()) {
-        showLoading(true);
-        frame.src = embedUrl(
-          window.location.pathname,
-          document.title,
-          pageTheme(),
-          activeProject(),
-        );
-      }
+      if (frameIsStale()) loadFrame();
     }
     isOpen = open;
     if (mode === "side") state.open = open;

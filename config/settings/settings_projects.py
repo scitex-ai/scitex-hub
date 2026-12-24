@@ -57,6 +57,14 @@ SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS = int(
     _getenv_alias("SCITEX_HUB_WORKSPACE_START_TIMEOUT_SECONDS", "300") or "300"
 )
 
+# ── AI programs in a person's home ──────────────────────────────────────
+# Whether the first login in a home downloads Node.js, Claude Code, Codex and
+# Gemini. OFF by default: nothing is installed without a person's own command.
+# See apps/workspace/console_app/views/terminal/ai_programs.py.
+SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS = (
+    _getenv_alias("SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
 # ── Pushes are checked for keys ─────────────────────────────────────────
 # Whether the Git server asks the Hub about every push. The Gitea container
 # reads the same variable (deployment/docker/common/gitea/start.sh). OFF by

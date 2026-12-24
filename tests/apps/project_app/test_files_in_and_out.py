@@ -6,6 +6,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import types
 import uuid
@@ -392,3 +393,72 @@ def test_the_import_is_offered_as_soon_as_writer_has_it(private):
         page = client.get(f"/{private.owner.username}/p/upload/").content.decode()
     # Assert
     assert "Take over this manuscript" in page
+
+
+# --- keeping a version -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "message, words",
+    [("", "Write a commit message first."), ("mine", "No changes are staged.")],
+)
+def test_what_is_missing_for_a_version_is_said(private, message, words):
+    # Arrange
+    folder = private.root
+    subprocess.run(["git", "init", "-q"], cwd=folder, check=True, capture_output=True)
+    # Act
+    answer = private.person("owner").post(
+        f"/{private.owner.username}/p/api/git/commit/",
+        json.dumps({"message": message}),
+        content_type="application/json",
+    )
+    # Assert
+    assert (answer.status_code, words in answer.json()["error"]) == (400, True)
+
+
+# --- the address of a file without "blob" --------------------------------------
+
+
+@pytest.mark.parametrize("who", ["owner", "member", "guest"])
+@pytest.mark.parametrize("end", ["", "/"])
+def test_a_files_plain_address_leads_to_the_file(private, who, end):
+    # Arrange
+    start = f"/{private.owner.username}/p"
+    # Act
+    answer = private.person(who).get(f"{start}/data/sample.csv{end}", follow=True)
+    # Assert
+    assert (answer.status_code, answer.redirect_chain[-1][0]) == (
+        200,
+        f"{start}/blob/data/sample.csv",
+    )
+
+
+def test_a_visitor_reads_a_file_of_a_public_project_at_its_plain_address(public):
+    # Arrange
+    start = f"/{public.owner.username}/p"
+    # Act
+    answer = public.person("visitor").get(f"{start}/data/sample.csv/")
+    # Assert
+    assert answer["Location"] == f"{start}/blob/data/sample.csv"
+
+
+@pytest.mark.parametrize(
+    "name", ["data/none.csv/", "data/sample.csv/more/", ".git/config/"]
+)
+def test_what_is_not_there_is_not_found(private, name):
+    # Arrange
+    (private.root / ".git").mkdir()
+    (private.root / ".git/config").write_text("[core]")
+    # Act
+    answer = private.person("owner").get(f"/{private.owner.username}/p/{name}")
+    # Assert
+    assert answer.status_code == 404
+
+
+def test_somebody_else_does_not_reach_a_private_file_that_way(private):
+    # Arrange
+    address = f"/{private.owner.username}/p/data/sample.csv/"
+    # Act
+    answer = private.person("stranger").get(address)
+    # Assert
+    assert "blob" not in answer.get("Location", "")

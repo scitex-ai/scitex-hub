@@ -1,7 +1,7 @@
 {
   "schema": "scitex-writer.pdf-anchors/v1",
   "pdf": "manuscript.pdf",
-  "pdf_sha256": "93f01d053236dc85b0bb1b87a19e0ccd2bef6564e96585fd677011127ff62811",
+  "pdf_sha256": "ba7e29b636ace25734e641369cddb85f9540a6f561974a78a73388eefee20bb8",
   "anchors": {
     "sample_response_max": {
       "page": 1,
@@ -458,7 +458,7 @@
       "kind": "figure",
       "bar_x": 106.2
     },
-    "fig_093a4d7c": {
+    "fig_049749ac": {
       "page": 4,
       "bbox": [
         130.28,
@@ -480,7 +480,7 @@
       "kind": "figure",
       "bar_x": 106.2
     },
-    "fig_54312868": {
+    "fig_b0007b55": {
       "page": 5,
       "bbox": [
         130.28,
@@ -527,7 +527,7 @@
       "image": "\\clew@iconpath",
       "figrecipe": false
     },
-    "fig_093a4d7c": {
+    "fig_049749ac": {
       "page": 4,
       "bbox": [
         130.28,
@@ -556,7 +556,7 @@
       "image": "\\ScitexWriterIcon",
       "figrecipe": false
     },
-    "fig_54312868": {
+    "fig_b0007b55": {
       "page": 5,
       "bbox": [
         130.28,

@@ -353,16 +353,6 @@ class TestPatchBashrcAiToolsOldMotdRemnant:
 class TestPatchBashrcAiToolsMissingSections:
     """Missing required markers trigger regeneration even without other corruption."""
 
-    def test_missing_ai_cli_marker_triggers_regeneration(self, tmp_path):
-        dotfiles_dir = tmp_path / "dotfiles"
-        dotfiles_dir.mkdir()
-        # Remove '.ai-cli-installed' from content
-        content = _CORRECT_BASHRC.replace(".ai-cli-installed", ".REMOVED")
-        (dotfiles_dir / "bashrc").write_text(content)
-        mod, stub = _import_workspace()
-        mod._patch_bashrc_ai_tools(dotfiles_dir)
-        stub.create_dotfiles_repo.assert_called_once()
-
     def test_missing_agents_sync_marker_triggers_regeneration(self, tmp_path):
         dotfiles_dir = tmp_path / "dotfiles"
         dotfiles_dir.mkdir()

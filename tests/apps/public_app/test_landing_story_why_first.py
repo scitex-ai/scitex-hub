@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -31,6 +32,38 @@ def _story(language="en") -> str:
 def _text(markup: str) -> str:
     markup = re.sub(r"<svg.*?</svg>", "", markup, flags=re.S)
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", markup)))
+
+
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_where_the_data_are_is_said_in_the_words_of_the_policy(settings, language):
+    # Arrange
+    settings.LEGAL_PAGES_V2_ENABLED = True
+    folder = Path(__file__).resolve().parents[3] / "apps/infra/public_app/templates"
+    policy = folder / f"public_app/legal/v2/privacy_{language}.md"
+    # Act
+    said = _text(_story(language).split('class="story__data">', 1)[1].split("</p>")[0])
+    # Assert
+    assert said.strip() in policy.read_text()
+
+
+def test_nothing_is_said_of_the_data_while_the_policy_does_not_say_it(settings):
+    # Arrange
+    settings.LEGAL_PAGES_V2_ENABLED = False
+    # Act
+    story = _story()
+    # Assert
+    assert "story__data" not in story
+
+
+@pytest.mark.parametrize("word", ["反証", "falsif"])
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_it_needs_no_word_of_philosophy(word, language):
+    # Arrange
+    story = _story(language)
+    # Act
+    text = _text(story).lower()
+    # Assert
+    assert word not in text
 
 
 def test_the_parts_come_in_their_order():
@@ -210,6 +243,46 @@ def test_the_film_stands_between_the_first_line_and_why(settings):
     places = [story.find(m) for m in ("<h1", "<video", 'id="landing-story-why"')]
     # Assert
     assert -1 not in places and places == sorted(places)
+
+
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_the_failed_check_stands_beside_the_one_that_holds(language):
+    # Arrange
+    expected = {
+        f"{screen}-{size}-{theme}-{language}"
+        for screen in ("example", "changed")
+        for size in ("wide", "phone")
+        for theme in ("dark", "light")
+    }
+    # Act
+    names = set(re.findall(r"landing-story/([\w-]+?)(?:\.\w+)?\.webp", _story(language)))
+    # Assert
+    assert names == expected
+
+
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_every_screen_is_shipped(language):
+    # Arrange
+    folder = Path(__file__).resolve().parents[3] / "apps/infra/public_app/static"
+    pictures = folder / "public_app/images/landing-story"
+    # Act
+    missing = [
+        f"changed-{size}-{theme}-{language}.webp"
+        for size in ("wide", "phone")
+        for theme in ("dark", "light")
+        if not (pictures / f"changed-{size}-{theme}-{language}.webp").is_file()
+    ]
+    # Assert
+    assert missing == []
+
+
+def test_the_other_order_has_no_place_for_the_failed_check(settings):
+    # Arrange
+    settings.LANDING_STORY = "labyrinth"
+    # Act
+    story = _story()
+    # Assert
+    assert ("landing-story/example-" in story, "landing-story/changed-" in story) == (True, False)
 
 
 # EOF

@@ -684,7 +684,9 @@ RUN uv pip install --system --no-cache \
     # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
     # so the old ==0.2.3 anchor made this RUN unresolvable.
     "scitex-io==0.7.2" \
-    "scitex-stats==0.2.6" \
+    # 1.4.2 corrects p-values and stars of versions up to 1.3.0. Exact, here and in
+    # the upgrade below: the version decides the numbers a user publishes.
+    "scitex-stats==1.4.2" \
     "scitex-plt==0.24.0" \
     # scitex-writer 2.42.0 requires scitex-ui>=0.8.0. The C0 pin below was
     # ==0.6.3, which made this whole RUN unresolvable the moment writer was
@@ -782,7 +784,8 @@ RUN uv pip install --system --no-cache \
     # 0.5.31 (2026-12-23): numbers_in_text; the note that an AI answer may contain errors.
     # 0.5.32 (2026-12-23): a host names the levels of its grades itself (use_levels).
     # 0.5.35 (2026-12-24): messages of an app start below the header; 0.5.36: scitex_sdk.origins.
-    "scitex-sdk==0.5.37" \
+    # 0.5.39 (2026-12-25): an app is told the role and whether the person is a guest.
+    "scitex-sdk==0.5.39" \
     "scitex-clew[gui,graph]==0.63.1" \
     "scitex-scholar==1.32.0" \
     # django-allauth[mfa] (#1469 staff TOTP) pulls these; pinned to the versions verified on dev 2026-12-16.
@@ -858,13 +861,13 @@ RUN uv pip install --system --no-cache --upgrade \
     "figrecipe==0.56.4" \
     "scitex-writer==2.59.0" \
     "scitex-live-paper==0.5.66" \
-    "scitex-sdk==0.5.37" \
+    "scitex-sdk==0.5.39" \
     "scitex-clew==0.63.1" \
+    "scitex-stats==1.4.2" \
     "scitex-scholar==1.32.0" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \
-    "scitex-stats" \
     "scitex-plt" \
     "scitex-linter" \
     "scitex-ui" \

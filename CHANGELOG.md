@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can open. The page of starred projects and the numbers of projects beside people's names follow the same
   rule (`Project.objects.for_user`), and so does starring.
   `SCITEX_HUB_LANDING_FILM_JA` and `SCITEX_HUB_LANDING_FILM_EN` name a short film for the first order.
+- An app is told what the person is in the project (view, comment, edit, manage or owner) and whether
+  the account is a guest. An app can show guests less than members, for example no drafts. Who may
+  write is decided as before.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
@@ -207,6 +210,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
+  Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
+  that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
+  can keep the old way with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
@@ -245,9 +252,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a project in the address it worked with none.
 - A person who opens an app with a project that is not available gets the site's page, also when the browser
   uses the site's service worker: it was a line of JSON.
+- The test report of the example paper says that the interval is that of the difference of the means. It stood
+  after Cohen's d, as if it were that of d. The analysis ran again with scitex-stats 1.4.2, all numbers are the same.
+- The list of changed files names the first file in full. Its first letter was cut off.
+- Committing without a message, or without staged files, says what is missing. It ended in an error.
+- Files and folders whose name starts with a dot are for the members of a project, guests included, in every
+  place: the file list, folder pages, the ZIP, comparisons, commits and histories. A visitor of a public
+  project saw names in some of them that led nowhere. One line says that there are such files.
+- A guest who may edit changes no hidden files, however it is done (saving, uploading, renaming, moving,
+  copying, deleting, discarding), except the text, the references and the figures of the paper.
+- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
+  error page.
+- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
+  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
+  too, but a guest account without the way into Writer, which it does not open.
+- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
+  a guest can change, and the sharing page says who is a collaborator and who is a guest.
 - With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
   not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
   takes from the credit and, up to the cap, on top of it.
+- The terminal starts again for a person whose `bashrc` holds a character that is not UTF-8.
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
 - A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
   out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
 - `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New
@@ -283,6 +311,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   beside a Word file that is there already. As soon as the installed Writer takes such files over
   (`scitex_writer.migration.PAPER_SUFFIXES`), the import is offered instead.
 - A project's page has a button "Write a paper", also after files were added.
+- The Hub asks for scitex-stats 1.4.2, and production names that version exactly instead of taking the newest of
+  the day. Versions up to 1.3.0 gave some wrong p-values and stars: Tukey and Games-Howell after an ANOVA, the
+  two-way ANOVA with groups of different size, the repeated-measures ANOVA with three or more conditions, and
+  the normality test an AI can call.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
@@ -350,6 +382,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The notice with a new API key can be read in light mode.
 - A signed-in person whom an app refuses meets a page inside the site that says the app is not open
   for this account yet and leads back to Home, instead of a bare 403.
+- Every page and call of an organisation's project opens under the organisation's address
+  (`/<organisation>/<project>/`), the one that lists and links give: the settings, pull requests,
+  commits and the editing of files answered "not found" there. Apps and the API take the same
+  address in `?project=`, and an old name of a renamed project leads on from there, too. When two
+  members use one name in an organisation, the older project has the address.
+- Old addresses and the ones people type lead to the page: `/accounts/login/`, `/accounts/signup/`
+  and `/login/`, `/signup/`, `/register/` to signing in and up, `/help/` to the documentation,
+  `/support/` to the contact page. They answered "not found".
+- The first page of the documentation begins with a researcher's way through the Hub; what is for
+  programs, agents and developers comes after it.
+- The settings menu calls the billing page "Billing", as the page itself does.
+- The list of projects and the page of a project say whether it is private or public (a lock or a
+  globe beside the name).
+- Markdown files of a project read like on any other page: lines that were only wrapped in the
+  source are one paragraph, list item or quote again. Each line stood as a paragraph of its own.
+- The documentation about SSH says what the SSH login does: a registered key opens a shell. It
+  described passwords, `ssh-copy-id`, file copies and editor connections, which are refused, and an
+  address that means the reader's own computer. The "Code" menu of a project shows a member their
+  own name to sign in with, not the owner's.
 - The Hub says when the code the assistant writes is not checked: at the start (log, `manage.py check`)
   when the packages' lint rules do not load together, and in the log when a Workspace cannot run it.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per

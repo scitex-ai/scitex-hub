@@ -23,6 +23,7 @@ from scitex_sdk.ui.project_scope import ProjectEntry
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.models.repository.project import member_of_q
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
+from apps.infra.project_app.utils.project_lookup import project_at
 
 from ..scope_capabilities import ScopeCapabilityProjectProvider
 
@@ -72,6 +73,20 @@ def project_lookup(user, key: Optional[str]) -> Optional[dict]:
     return {"slug": slug, "owner__username": owner or getattr(user, "username", "")}
 
 
+def named_project(projects, user, key: Optional[str]) -> Optional[Project]:
+    """The one of ``projects`` an identifier names, or ``None``.
+
+    ``<organisation>/<slug>``, the address of an organisation's project, names
+    it too. Every answer keeps to the handle with the person's name.
+    """
+    lookup = project_lookup(user, key)
+    if lookup is None:
+        return None
+    if "slug" in lookup:
+        return project_at(projects, lookup["owner__username"], lookup["slug"])
+    return projects.filter(**lookup).first()
+
+
 def project_identifiers(project: Project) -> tuple[str, str, str]:
     """``(id, uid, handle)``: every identifier that names ``project``."""
     key = project_key(project)
@@ -80,17 +95,7 @@ def project_identifiers(project: Project) -> tuple[str, str, str]:
 
 def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
     """The project any identifier names, if ``user`` owns or shares it."""
-    lookup = project_lookup(user, key)
-    if lookup is None:
-        return None
-    mine = accessible_projects(user)
-    project = mine.filter(**lookup).first()
-    if project is None and lookup.get("owner__username"):
-        # The address of an organisation's project names the organisation.
-        project = mine.filter(
-            slug=lookup["slug"], org_owner__slug=lookup["owner__username"]
-        ).first()
-    return project
+    return named_project(accessible_projects(user), user, key)
 
 
 def last_visited_project(user) -> Optional[Project]:
@@ -311,6 +316,30 @@ class HubProjectStorage:
         if project.can_edit(request.user):
             return True
         return _adds_own_comment(request) and bool(project.can_comment(request.user))
+
+    def project_role(self, project_id: str, request) -> str:
+        """What the person is here, in the words of ``ProjectAccess.role``.
+
+        For what an app shows (scitex-sdk 0.5.39). The project's own rules answer,
+        so a role never names more than the person may do.
+        """
+        project = self._authorized_project(project_id, request)
+        if project is None:
+            return "view"
+        user = request.user
+        if user == project.owner:
+            return "owner"
+        if project.can_manage(user):
+            return "manage"
+        if project.can_edit(user):
+            return "edit"
+        return "comment" if project.can_comment(user) else "view"
+
+    def is_guest(self, request) -> bool:
+        """Whether the account was only invited to shared projects."""
+        from .guest_access import is_guest
+
+        return is_guest(getattr(request, "user", None))
 
     @staticmethod
     def _authorized_project(project_id: Optional[str], request):

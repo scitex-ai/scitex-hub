@@ -208,6 +208,8 @@ def landing_story() -> dict | None:
         **story,
         **_film(),
         "household": _household(),
+        # the policy that says it is the one of the "v2" pages
+        "says_where_data_are": settings.LEGAL_PAGES_V2_ENABLED,
         "why_first": settings.LANDING_STORY == "why-first",
         "example_url": _example_url(story["number"]),
     }

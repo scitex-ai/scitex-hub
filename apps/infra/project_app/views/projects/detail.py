@@ -18,6 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from ...decorators import project_access_required
 from ...models import ProjectFork, ProjectStar, ProjectWatch
+from ...services.hidden_files import hides_from
 from ...services.project_tree_ui import (
     REPOSITORY_VIEW,
     build_project_tree_context,
@@ -59,24 +60,22 @@ def project_detail(request, username, slug):
     # Any explicit ?view= (repository, concatenated) or ?mode= (writer, code,
     # viz) keeps its own screen below.
     if not request.GET.get("view") and not request.GET.get("mode"):
-        return render_project_tree(request, project, username)
+        return render_project_tree(request, project)
 
     # Authenticated users → hub workspace with project pre-selected
     if request.user.is_authenticated:
         # Check if this is an org-owned repo — if so, mark it so the template
         # shows the "org | project" hub mode tabs (GitHub-style).
-        from apps.infra.organizations_app.models import Organization
-
-        is_org_context = Organization.objects.filter(slug=username).exists()
+        organization = project.owner_org
 
         from apps.workspace.my_projects_app.views.index import build_hub_context
 
         context = build_hub_context(
             request, current_project=project, include_file_browser=True
         )
-        if is_org_context:
+        if organization is not None:
             context["is_org_context"] = True
-            context["org_slug"] = username
+            context["org_slug"] = organization.slug
         return render(request, "my_projects_app/index.html", context)
 
     # NOTE: an unauthenticated `?port=` branch used to live here and forwarded
@@ -124,7 +123,11 @@ def project_detail(request, username, slug):
         # TRIP: fetch files from remote via SFTP
         files, dirs, readme_content, readme_html = _get_trip_contents(project)
     elif project_path and project_path.exists():
-        files, dirs = get_directory_contents(project_path, skip_git=is_remote_type)
+        files, dirs = get_directory_contents(
+            project_path,
+            skip_git=is_remote_type,
+            hidden=not hides_from(request.user, project),
+        )
         readme_content, readme_html = get_readme_content(
             project_path, project, request.user
         )
@@ -236,7 +239,6 @@ def project_tree_or_blob(request, username, slug, branch=None, path=None):
     return render_project_tree(
         request,
         project,
-        username,
         focus_path=focus_path,
         open_file=open_file,
         repository_view_url=(
@@ -280,7 +282,7 @@ def _default_open_file(project) -> str:
     return ""
 
 
-def render_project_tree(request, project, username, **tree_kwargs):
+def render_project_tree(request, project, **tree_kwargs):
     """The one Project UI for ``project``, for any viewer with read access.
 
     Signed-in viewers get it inside the workspace (file tree + viewer pane,
@@ -302,9 +304,7 @@ def render_project_tree(request, project, username, **tree_kwargs):
     if request.user.is_authenticated and not is_guest(request.user):
         from apps.workspace.my_projects_app.views.index import render_project_tree_ui
 
-        return render_project_tree_ui(
-            request, project, url_owner=username, **tree_kwargs
-        )
+        return render_project_tree_ui(request, project, **tree_kwargs)
     context = {"current_project": project, "project": project}
     context.update(build_project_tree_context(request, project, **tree_kwargs))
     context["project_tree_public_read"] = True

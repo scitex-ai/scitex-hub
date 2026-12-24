@@ -5390,6 +5390,18 @@ msgstr "プロジェクトを作成する"
 msgid "Open an app from <a href=\"%(home_url)s\">Home</a>."
 msgstr "<a href=\"%(home_url)s\">ホーム</a>からアプリを開く。"
 
+msgid "Put your data, code and notes into its files."
+msgstr "データ、コード、メモをプロジェクトのファイルに入れる。"
+
+msgid "Open an app from <a href=\"%(home_url)s\">Home</a>: Stats and FigRecipe for results, Scholar for literature, Writer for the manuscript."
+msgstr "<a href=\"%(home_url)s\">ホーム</a>からアプリを開く。結果には Stats と FigRecipe、文献には Scholar、原稿には Writer を使います。"
+
+msgid "Check where the numbers of the paper come from in Clew, and read the paper with its sources in Live Paper."
+msgstr "論文の数値の出どころを Clew で確かめ、出典つきの論文を Live Paper で読む。"
+
+msgid "For programs, AI agents and your own server"
+msgstr "プログラム、AI エージェント、自前のサーバーで使う方へ"
+
 msgid "Connect an AI agent:"
 msgstr "AI エージェントを接続する："
 
@@ -10430,8 +10442,8 @@ msgid "Cancel now and pay actual usage"
 msgstr "今すぐ解約して実際の利用分を支払う"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
-msgid "The 30-day cancellation window has closed. You can still cancel at the end of the billing period from Payment method."
-msgstr "30日間の解約期間は終了しました。支払い方法の画面から、請求期間の終了時に解約できます。"
+msgid "The 30-day cancellation window has closed. You can still cancel at the end of the billing period on the Billing page."
+msgstr "30日間の解約期間は終了しました。「お支払い」の画面から、請求期間の終了時に解約できます。"
 
 #: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
 #, python-format
@@ -11194,6 +11206,9 @@ msgid "Reload"
 msgstr "再読み込み"
 
 #: templates/global_base_partials/site_dock.html
+msgid "This takes unusually long. Try again"
+msgstr "時間がかかりすぎています。もう一度読み込む"
+
 msgid "Loading the assistant…"
 msgstr "アシスタントを読み込んでいます…"
 
@@ -20313,8 +20328,8 @@ msgid ""
 "already this one. I can change its language and the names of columns and "
 "groups; other wording you can change in the Writer."
 msgstr ""
-"このサイトでは、まだ論文を日本語で組めないため、何も変えていません。段落は英語のまま"
-"です。"
+"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変えられるのは、"
+"言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
 msgid "This account is counted like every other, but the monthly limit never stops it. The operator of this site has set this."
@@ -20391,8 +20406,8 @@ msgstr "家計簿の合計は、レシートがあれば、だれでも確かめ
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "The word for it: falsifiability. If a claim is wrong, it must be possible to show it."
-msgstr "間違っているなら、間違いだと示せること。専門の言葉では「反証可能性」といいます。"
+msgid "If a claim is wrong, it must be possible to show it."
+msgstr "間違っているなら、間違いだと示せること。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
@@ -20491,13 +20506,23 @@ msgstr "実際の画面。見本の論文で「6.9」を選んだところ。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
+msgid "Change one value in the source table: the numbers that rest on it turn red. The others stay green."
+msgstr "元の表を1か所変えると、それを根拠にする数字が赤くなります。ほかの数字は、緑のまま。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The same number after the source table was changed: it is marked red, and the reader says that seedlings.csv has changed since the record and that the number needs to be calculated again."
+msgstr "元の表を変えたあとの、同じ数字。赤い印が付き、seedlings.csv が記録のあとに変わったこと、もう一度計算が必要なことが表示される。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
 msgid "One workflow, from discovery to publication."
 msgstr "探すから書くまで、ひとつの流れで。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "The tools are connected, and Clew keeps the path of the numbers."
-msgstr "道具がつながり、数字の来た道は Clew が残します。"
+msgid "Hand over an Excel or CSV table and ask in the chat: groups compared, a figure, a paragraph for the paper. No programming."
+msgstr "Excel か CSV の表を渡して、チャットで頼むだけ。グループの比較、図、論文の段落まで。プログラムは要りません。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
@@ -20708,8 +20733,6 @@ msgstr "この原稿を取り込む"
 #: apps/infra/project_app/templates/project_app/write_here.html
 msgid "Write a paper or take over a manuscript"
 msgstr "論文を書く・原稿を取り込む"
-"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変え"
-"られるのは、言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
 
 msgid ""
 "The paper is as it was before the last change: without my paragraph. To "
@@ -20981,3 +21004,44 @@ msgstr "確かめるとき："
 msgctxt "first page story"
 msgid "Watch from the start"
 msgstr "最初から見る"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "also changes files, the text of the paper too, as a LaTeX file. Writer, the other apps and the AI are not open to a guest account."
+msgstr "さらに、ファイルを変更できます。論文の文章も LaTeX のファイルとして直せます。Writer などのアプリと AI は、ゲストアカウントでは使えません。"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Some working files are for the project's members only."
+msgstr "作業用のファイルの一部は、プロジェクトのメンバーだけが見られます。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/_who_is_who.html
+msgid "A collaborator has a full SciTeX account and stays until you remove them: right for a colleague who writes the paper with you in Writer. A guest opens this project only, up to a date: right for somebody who reads or comments."
+msgstr "共同作業者は、SciTeX の通常のアカウントを持ち、あなたが外すまで参加する人です。Writer で一緒に論文を書く同僚は、こちらです。ゲストは、このプロジェクトだけを期限まで開ける人です。読んでもらう方や、コメントをもらう方に向いています。"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Paper without a title"
+msgstr "題名のない論文"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "PDF of the whole paper"
+msgstr "論文全体の PDF"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "(older than the text)"
+msgstr "（本文より古い版です）"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "No PDF of the whole paper yet"
+msgstr "論文全体の PDF は、まだありません"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Open the manuscript"
+msgstr "原稿を開く"
+
+#: apps/infra/project_app/services/guest_writing.py
+msgid "As a guest you cannot change files or folders whose name starts with a dot, nor what is in them. The text and the figures of the paper are open to you."
+msgstr "ゲストは、名前が「.」で始まるファイルやフォルダと、その中身を変更できません。論文の文章と図は変更できます。"
+# Word for word from the privacy policy, section 5 (legal/v2/privacy_ja.md).
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_closing.html
+msgctxt "first page story"
+msgid "The Service's data is stored on servers in Japan that we manage."
+msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"

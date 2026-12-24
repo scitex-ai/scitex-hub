@@ -344,7 +344,9 @@ def test_the_real_screen_comes_in_the_language_of_the_page(language):
     }
     # Act
     names = set(
-        re.findall(r"landing-story/([\w-]+?)(?:\.\w+)?\.webp", _story(language))
+        re.findall(
+            r"landing-story/(example-[\w-]+?)(?:\.\w+)?\.webp", _story(language)
+        )
     )
     # Assert
     assert names == expected

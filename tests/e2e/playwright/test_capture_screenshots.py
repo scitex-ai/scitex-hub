@@ -43,13 +43,13 @@ fixture, so a long page is captured whole rather than cropped at the fold.
 from __future__ import annotations
 
 import os
+import time
 from importlib.metadata import version
 from urllib.parse import urlparse
 
 import pytest
 
 from tests.e2e.playwright.content_check import (
-    CONTENT_PROBE_JS,
     PAGE_ELEMENT_SIGNALS,
     BrowserProblemLog,
     body_text_problem,
@@ -170,21 +170,23 @@ def navigate_product_page(page, route):
     return page.goto(route, wait_until="commit", timeout=15_000)
 
 
-def wait_for_writer_content(page, route):
-    """Wait for Writer's real selected file/model within the existing 15s gate."""
+def wait_for_writer_content(page, route, *, in_editor=False):
+    """Wait until Writer's chosen section can be read, within the 15 s gate.
+
+    The first section is the title, which Writer shows as a field. The judgement
+    is :func:`writer_content_problem`; when it never passes, its reason is raised.
+    """
     if route != WRITER_ROUTE:
         return
-    predicate = """(selectors) => {
-        const signals = (PROBE)(selectors);
-        const selector = signals.elements.file_selector;
-        return selector?.shown && selector.selectedValue?.endsWith('.tex') &&
-            signals.elements.editor_content?.shown &&
-            signals.monacoModels.some(model => model.chars > 0 &&
-                !model.placeholder && model.matchesVisibleCode);
-    }""".replace("PROBE", CONTENT_PROBE_JS)
-    page.wait_for_function(
-        predicate, arg=PAGE_ELEMENT_SIGNALS[route], timeout=APP_READY_TIMEOUT_MS
-    )
+    deadline = time.monotonic() + APP_READY_TIMEOUT_MS / 1000
+    while True:
+        signals = read_content_signals(page, PAGE_ELEMENT_SIGNALS[route])
+        problem = writer_content_problem(signals, "Writer", in_editor=in_editor)
+        if not problem:
+            return
+        if time.monotonic() > deadline:
+            raise AssertionError(problem)
+        page.wait_for_timeout(250)
 
 
 @pytest.fixture(scope="session")
@@ -389,8 +391,9 @@ class TestCapturedPageHasContent:
 class TestWriterShowsAManuscript:
     """02-writer.png showed an editor with nothing in it.
 
-    Published Writer owns the section selector, loaded-file label, Monaco
-    content and word count. An empty or loading model cannot qualify a capture.
+    Published Writer owns the section selector, loaded-file label, title field,
+    Monaco content and word count. An empty or loading model cannot qualify a
+    capture.
     """
 
     def test_file_selector_resolved(self, measured_content):
@@ -414,6 +417,25 @@ class TestWriterShowsAManuscript:
 
         # Assert
         assert problem == "", problem
+
+    def test_the_abstract_is_read_in_the_editor(self, screenshot_test_page):
+        """The title is a field, so an empty editor shows only one section later."""
+        # Arrange
+        page = screenshot_test_page
+        navigate_product_page(page, WRITER_ROUTE)
+        wait_for_page_ready(page, wait_for_load=False)
+        wait_for_writer_content(page, WRITER_ROUTE)
+        selectors = PAGE_ELEMENT_SIGNALS[WRITER_ROUTE]
+        sections = page.locator(selectors["file_selector"])
+        abstract = sections.locator('option[value$="/abstract.tex"]').first
+
+        # Act
+        sections.select_option(value=abstract.get_attribute("value"))
+        wait_for_writer_content(page, WRITER_ROUTE, in_editor=True)
+
+        # Assert
+        current = page.locator(selectors["current_file"]).inner_text()
+        assert current.strip() == "abstract.tex"
 
 
 class TestFigRecipeShowsAWorkspace:

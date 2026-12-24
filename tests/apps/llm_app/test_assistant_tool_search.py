@@ -112,9 +112,13 @@ def test_the_few_tools_in_their_order(person):
     names = _names(person.ask([{"content": "ok"}], text)[0])
     # Assert
     assert names == [
+        "shown_names",
         "compare_table",
         "paper_results",
+        "paper_undo",
+        "paper_front",
         "paper_pdf",
+        "about_result",
         "number_origin",
         *tool_search.AT_HAND,
         "skill_read",
