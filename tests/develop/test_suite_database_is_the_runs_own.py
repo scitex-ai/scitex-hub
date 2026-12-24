@@ -61,3 +61,21 @@ def test_connected_database_is_the_runs_test_database():
         (current,) = cursor.fetchone()
     # Assert
     assert current == expected
+
+
+def test_the_runs_own_server_is_in_memory_where_there_is_room(tmp_path):
+    # Arrange
+    room = _test_postgres.shutil.disk_usage(tmp_path).free
+    # Act
+    home = _test_postgres.cluster_home(memory=tmp_path, disk=tmp_path / "disk")
+    # Assert
+    assert (home.name != "disk") is (room >= _test_postgres.MEMORY_NEEDED_BYTES)
+
+
+def test_without_memory_it_goes_to_the_disk_and_says_so(tmp_path, capsys):
+    # Arrange
+    missing = tmp_path / "no-such-place"
+    # Act
+    home = _test_postgres.cluster_home(memory=missing, disk=tmp_path / "disk")
+    # Assert
+    assert (home.name, "on the disk" in capsys.readouterr().err) == ("disk", True)

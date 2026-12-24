@@ -35,6 +35,24 @@ PYTEST_POSTGRES_JOBS = [
 ]
 
 
+def _tmpfs(service: dict) -> dict:
+    """``{place: its options}`` of a service's file systems in memory."""
+    words = str(service.get("options", "")).split()
+    mounts = [value for flag, value in zip(words, words[1:]) if flag == "--tmpfs"]
+    return {place: how for place, _, how in (m.partition(":") for m in mounts)}
+
+
+def _postgres_services() -> list:
+    """``(workflow::job, service)`` of every PostgreSQL service of every workflow."""
+    found = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for name, job in (yaml.safe_load(path.read_text()).get("jobs") or {}).items():
+            for service in (job.get("services") or {}).values():
+                if "postgres" in str(service.get("image", "")):
+                    found.append((f"{path.name}::{name}", service))
+    return found
+
+
 def _job(workflow: str, job: str) -> dict:
     return yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"][job]
 
@@ -44,9 +62,9 @@ def test_postgres_data_directory_is_on_tmpfs(workflow, job, step):
     # Arrange
     service = _job(workflow, job)["services"]["postgres"]
     # Act
-    options = str(service.get("options", "")).split()
+    places = _tmpfs(service)
     # Assert
-    assert ("--tmpfs", PGDATA) in zip(options, options[1:])
+    assert PGDATA in places
 
 
 @pytest.mark.parametrize("workflow,job,step", PYTEST_POSTGRES_JOBS)
@@ -69,6 +87,35 @@ def test_fsync_is_turned_off_before_pytest_runs(workflow, job, step):
     pytest_at = run.find("-m pytest")
     # Assert
     assert 0 <= helper_at < pytest_at, f"{workflow}::{job} must call {HELPER} first"
+
+
+@pytest.mark.parametrize(
+    "service",
+    [service for _, service in _postgres_services()],
+    ids=[where for where, _ in _postgres_services()],
+)
+def test_no_workflow_writes_its_throwaway_database_to_a_disk(service):
+    # Arrange
+    # Act
+    how = _tmpfs(service).get(PGDATA)
+    # Assert
+    assert how == "rw,size=4g", "in memory, and never more than 4 GB of it"
+
+
+def test_a_database_that_is_kept_stays_durable():
+    # Arrange: what dev, staging and production start
+    shortcuts = {}
+    # Act
+    for path in sorted((ROOT / "deployment").rglob("*compose*.yml")):
+        services = (yaml.safe_load(path.read_text()) or {}).get("services") or {}
+        for name, service in services.items():
+            said = f"{service.get('command')} {service.get('tmpfs')}"
+            if "postgres" in str(service.get("image", "")) and (
+                "fsync" in said or PGDATA in said or "synchronous_commit" in said
+            ):
+                shortcuts[f"{path.name}::{name}"] = said
+    # Assert
+    assert shortcuts == {}
 
 
 def test_the_scan_covers_every_pytest_job_with_a_postgres_service():
