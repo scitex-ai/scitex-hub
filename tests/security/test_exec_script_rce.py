@@ -134,8 +134,9 @@ class _StubProject:
         self.git_clone_path = str(git_clone_path)
         self.collaborators = _StubCollaborators()
 
-    def has_member(self, user):
-        return False
+    def can_edit(self, user):
+        """The view's rule for people without a membership: the owner."""
+        return user == self.owner
 
 
 class _StubProjectManager:
