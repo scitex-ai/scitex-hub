@@ -213,7 +213,7 @@ def test_required_matrix_is_not_switched_to_shards_or_unbounded_cpus():
     assert "fromJSON(" in job["strategy"]["matrix"]["python-version"]
     assert "--cpus 8" in job["container"]["options"]
     assert test_step["env"]["PYTEST_XDIST_WORKERS"] == (
-        "${{ job.container.id && '8' || 'auto' }}"
+        "${{ job.container.id && '8' || '4' }}"
     )
     assert "pytest tests/" in run_commands
     assert "pytest_shards.py" not in run_commands

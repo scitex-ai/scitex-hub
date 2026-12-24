@@ -312,6 +312,30 @@ class HubProjectStorage:
             return True
         return _adds_own_comment(request) and bool(project.can_comment(request.user))
 
+    def project_role(self, project_id: str, request) -> str:
+        """What the person is here, in the words of ``ProjectAccess.role``.
+
+        For what an app shows (scitex-sdk 0.5.39). The project's own rules answer,
+        so a role never names more than the person may do.
+        """
+        project = self._authorized_project(project_id, request)
+        if project is None:
+            return "view"
+        user = request.user
+        if user == project.owner:
+            return "owner"
+        if project.can_manage(user):
+            return "manage"
+        if project.can_edit(user):
+            return "edit"
+        return "comment" if project.can_comment(user) else "view"
+
+    def is_guest(self, request) -> bool:
+        """Whether the account was only invited to shared projects."""
+        from .guest_access import is_guest
+
+        return is_guest(getattr(request, "user", None))
+
     @staticmethod
     def _authorized_project(project_id: Optional[str], request):
         """The project this request may act on, or ``None``.

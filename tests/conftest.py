@@ -400,6 +400,16 @@ def pytest_configure(config):
 
     start_hang_watchdog()
     _import_litellm_once()
+    if not hasattr(config, "workerinput"):
+        # Once, before any worker reads a language. Git holds no compiled
+        # catalogs, and a process that reads one too early shows English for
+        # good, in whichever tests it happens to run.
+        subprocess.run(
+            [sys.executable, str(PROJECT_ROOT / "scripts/i18n/compile_catalogs.py")],
+            cwd=PROJECT_ROOT,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
 
 
 def browser_fixtures_of(item) -> set:

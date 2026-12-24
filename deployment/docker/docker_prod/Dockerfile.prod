@@ -780,7 +780,8 @@ RUN uv pip install --system --no-cache \
     # 0.5.31 (2026-12-23): numbers_in_text; the note that an AI answer may contain errors.
     # 0.5.32 (2026-12-23): a host names the levels of its grades itself (use_levels).
     # 0.5.35 (2026-12-24): messages of an app start below the header; 0.5.36: scitex_sdk.origins.
-    "scitex-sdk==0.5.36" \
+    # 0.5.39 (2026-12-25): an app is told the role and whether the person is a guest.
+    "scitex-sdk==0.5.39" \
     "scitex-clew[gui,graph]==0.63.1" \
     "scitex-scholar==1.32.0" \
     # django-allauth[mfa] (#1469 staff TOTP) pulls these; pinned to the versions verified on dev 2026-12-16.
@@ -856,7 +857,7 @@ RUN uv pip install --system --no-cache --upgrade \
     "figrecipe==0.56.4" \
     "scitex-writer==2.57.1" \
     "scitex-live-paper==0.5.66" \
-    "scitex-sdk==0.5.36" \
+    "scitex-sdk==0.5.39" \
     "scitex-clew==0.63.1" \
     "scitex-scholar==1.32.0" \
     "scitex-decorators" \
