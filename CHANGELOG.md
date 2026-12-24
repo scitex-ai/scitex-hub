@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Production can reach our own model on another host through one ssh forward that only the Hub's
+  containers see (compose profile `model-path`).
 - The public Live Paper and `/demo/` have limits of their own: 300 and 60 requests a
   minute for one address (`SCITEX_HUB_RATE_PUBLIC_LIVE_PAPER_REQUESTS`,
   `SCITEX_HUB_RATE_PUBLIC_GUIDED_DEMO_REQUESTS`) instead of 30, which three visitors
