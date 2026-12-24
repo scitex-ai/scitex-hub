@@ -287,7 +287,7 @@ async def assistant_events(
             # A clear order for whole steps needs no AI: none is asked.
             async for event in go_on():
                 yield event
-            own = unfinished.answer(ctx) or ""
+            own = unfinished.own_words(ctx, language)
             yield {"type": "chunk", "text": user_notes.followed_by(own, notes)}
             yield {"type": "done"}
             return
@@ -511,14 +511,11 @@ async def assistant_events(
             yield cut_off_event(language, visible=True, why=why)
         yield {"type": "done"}
     except transport.TransportError as exc:
-        error = error_event(exc, language)
-        done = unfinished.after_failure(ctx, gate, error["message"], language)
-        if done is None:
-            yield error
-            return
-        # Not an error event: the pane would take the steps shown off the screen.
-        yield {"type": "chunk", "text": user_notes.followed_by(done, notes)}
-        yield {"type": "done"}
+        done = unfinished.after_failure(ctx, gate, language)
+        if done is not None:
+            # First what was made; the pane keeps it beside the error.
+            yield {"type": "chunk", "text": user_notes.followed_by(done, notes)}
+        yield error_event(exc, language)
 
 
 def _taken_back(unmet: list) -> bool:

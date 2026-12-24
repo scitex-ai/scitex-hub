@@ -294,6 +294,10 @@ def cannot_write(reason: str) -> str:
             "I did not change the paper: I write only numbers that were calculated "
             "here. Add the table with the paper clip and write “Compare the groups”."
         ),
+        "no_paper": _(
+            "The paper of this project could not be made just now, so I wrote "
+            "nothing. Your calculation is kept. Please try again in a few minutes."
+        ),
         "link": _(
             "I did not change the paper: a file of it is a link to another place."
         ),

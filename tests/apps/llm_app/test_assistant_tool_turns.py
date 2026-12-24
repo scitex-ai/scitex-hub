@@ -199,6 +199,7 @@ def test_a_provider_limit_that_persists_is_told_in_the_users_language(
 
     # Assert
     (error,) = [e for e in events if e["type"] == "error"]
+    said = "".join(e["text"] for e in events if e["type"] == "chunk")
     failed_round = AssistantStep.objects.filter(user=user, kind="model").last()
     assert (
         error["category"],
@@ -208,7 +209,9 @@ def test_a_provider_limit_that_persists_is_told_in_the_users_language(
         "95" in error["message"],
         "configured AI endpoint" in error["message"],
         failed_round.status,
-    ) == ("rate_limited", True, "再試行", True, True, False, "rate_limited")
+        # What the step made before is named, not lost with the error.
+        "figures/fig-1.txt" in said,
+    ) == ("rate_limited", True, "再試行", True, True, False, "rate_limited", True)
 
 
 def test_a_large_tool_result_is_summarised_as_valid_json_within_budget():

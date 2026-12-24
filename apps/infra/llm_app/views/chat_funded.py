@@ -93,7 +93,7 @@ async def funded_events(request, data, idempotency_key, config, destination, ask
             async with aclosing(steps) as events:
                 async for event in events:
                     yield event
-            own = user_notes.followed_by(unfinished.answer(ctx) or "", notes)
+            own = user_notes.followed_by(unfinished.own_words(ctx, language), notes)
             yield {"type": "chunk", "text": own}
             if hint := setup.lines_under(turn, begins=begins):
                 yield {"type": "hint", "text": hint}

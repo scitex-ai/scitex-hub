@@ -7,11 +7,14 @@ here from the store itself; :mod:`.results_paragraph` refuses any other.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from contextlib import contextmanager
 from pathlib import Path
 
 from . import results_paragraph as text_of
+
+logger = logging.getLogger(__name__)
 
 SECTION = "01_manuscript/contents/results.tex"
 FIGURES = "01_manuscript/contents/figures/caption_and_media"
@@ -70,7 +73,12 @@ def workspace_of(root: Path) -> Path:
     if not workspace.resolve().is_relative_to(root.resolve()):
         raise CannotWrite("link")
     if not (workspace / SECTION).is_file():
-        ensure_writer_workspace_at(root)
+        try:
+            ensure_writer_workspace_at(root)
+        except (RuntimeError, OSError) as exc:
+            # Its template comes from GitHub, which may be out of reach.
+            logger.warning("no paper could be made in %s: %s", root.name, exc)
+            raise CannotWrite("no_paper") from exc
     return workspace
 
 

@@ -245,6 +245,33 @@ def test_results_asked_for_first_are_calculated_and_written(free_ai):
     assert _numbers_of_truth(text) == [], person.said[-1]["text"]
 
 
+@pytest.fixture
+def no_template(environ):
+    """The paper's template cannot be fetched, as in a network outage."""
+    environ.set("GIT_CONFIG_COUNT", "1")
+    environ.set("GIT_CONFIG_KEY_0", "url.file:///nowhere/.insteadOf")
+    environ.set("GIT_CONFIG_VALUE_0", "https://github.com/")
+
+
+def test_without_the_papers_template_the_numbers_are_still_right(no_template, free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        # Act
+        answer = person.ask(COMPARE)
+    # Assert
+    assert _numbers_of_truth(answer) == [], answer
+
+
+def test_without_the_papers_template_the_person_reads_why(no_template, free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        person.ask(COMPARE)
+        # Act
+        answer = person.ask(WRITE)
+    # Assert
+    assert "計算結果は残っています" in answer
+
+
 def test_the_paragraph_can_be_taken_out_again(free_ai):
     # Arrange
     with free_ai() as (_model, person):

@@ -112,7 +112,11 @@ def _compare(ctx: ActionContext, root: Path, arguments: dict) -> tuple[str, dict
     if request.says_same_people(turn.message):  # changes the test: his words only
         given.append("--paired")
     if store is not None:
-        given += ["--workspace", str(paper.workspace_of(root).relative_to(root))]
+        try:
+            workspace = paper.workspace_of(root)
+            given += ["--workspace", str(workspace.relative_to(root))]
+        except paper.CannotWrite:
+            pass  # calculated all the same; the answer says it is not registered
     done = recorded_run.run(root, SCRIPT, given, store, mark=MARK)
     if done.get("reason") == "no_column":
         # The model named a column the table does not have: found from the table.

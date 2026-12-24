@@ -15,7 +15,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 
 from .setup import next_step
-from .words import plain
+from .words import failed_step, plain
 
 #: Files named after a failure; the others are counted.
 MAX_NAMED = 8
@@ -28,6 +28,14 @@ def _turn(ctx):
 def notes_of(ctx) -> list[str]:
     turn = _turn(ctx)
     return [turn.note] if turn is not None and turn.note else []
+
+
+def own_words(ctx, language) -> str:
+    """The steps' answer after a clear order: never empty, whatever broke."""
+    if (own := answer(ctx)) is not None:
+        return own
+    with translation.override(language or translation.get_language()):
+        return failed_step()
 
 
 def answer(ctx) -> str | None:
@@ -67,14 +75,12 @@ async def steps(ctx, actions, run, gate, language):
             return  # a step that did not end is not tried twice
 
 
-def after_failure(ctx, gate, sentence: str, language) -> str | None:
-    """What the person reads when the AI service failed after something was done.
+def after_failure(ctx, gate, language) -> str | None:
+    """What was done before the AI service failed; None: nothing was.
 
-    None: nothing was done, and the failure itself is the answer.
+    The error follows it, with its Retry button.
     """
-    turn, own = _turn(ctx), answer(ctx)
-    if own is not None and turn.finished():
-        return own
+    own = answer(ctx)
     with translation.override(language or translation.get_language()):
         parts = [own] if own else []
         if not own:
@@ -84,7 +90,7 @@ def after_failure(ctx, gate, sentence: str, language) -> str | None:
             parts.append(_("This was done before the AI service stopped:"))
             parts.append(files)
         parts.append(
-            f"{sentence} " + _("What was done stays; nothing else was changed.")
+            _("What was done stays; nothing else was changed.")
         )
     return "\n\n".join(parts)
 
