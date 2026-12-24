@@ -38,12 +38,17 @@
                 {% endfor %}
             </div>
         </div>
+        {% if not has_history %}
+            <div class="empty-state">
+                <h3>{% trans "No history" %}</h3>
+                <p>{% trans "This project is a set of files without a Git history, so there are no earlier versions to show." %}</p>
+                <a href="/{{ project.owner.username }}/{{ project.slug }}/blob/{{ file_path }}" class="btn btn-primary">{% trans "Back to the file" %}</a>
+            </div>
+        {% else %}
         {# History Header #}
-        {% include
-        'project_app/repository/file_history_partials/file_history_header.html' %}
+        {% include 'project_app/repository/file_history_partials/file_history_header.html' %}
         {# Filter Bar #}
-        {% include
-        'project_app/repository/file_history_partials/file_history_filter_bar.html' %}
+        {% include 'project_app/repository/file_history_partials/file_history_filter_bar.html' %}
         {# Commit List #}
         {% if commits %}
             <div class="commit-list">
@@ -52,8 +57,7 @@
                 {% endfor %}
             </div>
             {# Pagination #}
-            {% include
-            'project_app/repository/file_history_partials/file_history_pagination.html' %}
+            {% include 'project_app/repository/file_history_partials/file_history_pagination.html' %}
         {% else %}
             <div class="empty-state">
                 <svg viewBox="0 0 16 16" fill="currentColor">
@@ -70,6 +74,7 @@
                 </p>
                 {% if author_filter %}<a href="?page=1" class="btn btn-primary">{% trans "View all commits" %}</a>{% endif %}
             </div>
+        {% endif %}
         {% endif %}
     </div>
 {% endblock %}

@@ -15,7 +15,7 @@
                        class="commit-message"
                        title="{{ git_info.message }}">{{ git_info.message }}</a>
                 {% else %}
-                    <span class="no-commits-text">{% trans "No commits yet" %}</span>
+                    <span class="no-commits-text">{% if git_info.has_history %}{% trans "No commits yet" %}{% else %}{% trans "This project has no Git history." %}{% endif %}</span>
                 {% endif %}
             </div>
             <div class="commit-info-right">
@@ -25,6 +25,7 @@
                        title="{{ git_info.full_hash }}">{{ git_info.short_hash }}</a>
                 {% endif %}
                 {% if git_info.time_ago %}<span class="commit-time">{{ git_info.time_ago }}</span>{% endif %}
+                {% if git_info.has_history %}
                 <a href="/{{ project.owner.username }}/{{ project.slug }}/commits/{{ git_info.current_branch }}/{{ file_path }}"
                    class="history-button"
                    title="{% trans 'View file history' %}">
@@ -34,6 +35,7 @@
                     </svg>
                     {% trans "History" %}
                 </a>
+                {% endif %}
             </div>
         </div>
     {% endif %}
@@ -43,7 +45,7 @@
             {# Code/Blame tabs #}
             <div class="file-view-tabs">
                 <button type="button" class="file-tab active">{% trans "Code" %}</button>
-                {% if render_type == 'code' or render_type == 'text' %}
+                {% if git_info.has_history and render_type == 'code' or git_info.has_history and render_type == 'text' %}
                     <a href="?mode=blame" class="file-tab">{% trans "Blame" %}</a>
                 {% endif %}
             </div>

@@ -153,6 +153,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mail with a code is short, has the code in the subject, one link and a clean text part.
 - The fields and buttons of the sign-up, sign-in, password and code pages stand in one line.
 - Changing the address of an account: "Send again" sends the code. It did nothing.
+- What a visitor without an account met on the public pages:
+  - The history page of a file printed template code. Tags broken over two lines are joined in 19
+    templates, and a test reads all of them as Django does.
+  - A project without a Git history says so. History and Blame are offered only where there is one, and
+    a Git command no longer answers about the Hub's own repository. Blame works for every project with
+    a history, not only for some.
+  - The Clone panel was a white block with an empty address below the first page. The address comes with
+    the project now; a project without a repository says that there is nothing to clone.
+  - Import / Export held eight entries that did nothing. Download ZIP stands in their place. Links to
+    pages of branches and tags that never existed are gone, and "Add file" is for who may edit.
+  - The last part of a file's path no longer leads to "None".
+  - The provenance picture says why it is red, the demo shows the hash its data were recorded under,
+    About and Open source no longer say that results are reproduced, Publications shows no numbers
+    nobody can check, and Docs and API stand in the menu of the first page.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
