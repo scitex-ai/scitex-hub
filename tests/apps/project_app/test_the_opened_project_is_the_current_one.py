@@ -71,22 +71,22 @@ PAGES = [
 
 
 @pytest.mark.parametrize("who", ["owner", "member"])
-@pytest.mark.parametrize("page", PAGES)
-def test_every_page_of_a_project_makes_it_the_current_one(linked, page, who):
+@pytest.mark.parametrize("address", PAGES)
+def test_every_page_of_a_project_makes_it_the_current_one(linked, address, who):
     # Arrange
     browser = _with_a_project_chosen(linked.person(who))
     # Act
-    browser.get(page.format(owner=linked.owner.username), **OPENED)
+    browser.get(address.format(owner=linked.owner.username), **OPENED)
     # Assert
     assert _current(browser) == "p"
 
 
-@pytest.mark.parametrize("page", ["settings/", "settings/collaboration/"])
-def test_the_pages_for_sharing_make_it_the_current_one(linked, page):
+@pytest.mark.parametrize("address", ["settings/", "settings/collaboration/"])
+def test_the_pages_for_sharing_make_it_the_current_one(linked, address):
     # Arrange
     browser = _with_a_project_chosen(linked.person("owner"))
     # Act
-    browser.get(f"/{linked.owner.username}/p/{page}", **OPENED)
+    browser.get(f"/{linked.owner.username}/p/{address}", **OPENED)
     # Assert
     assert _current(browser) == "p"
 
@@ -147,12 +147,15 @@ BACKGROUND = {
 }
 
 
+@pytest.mark.parametrize(
+    "address", ["/{owner}/p/issues/", "/apps/writer/?project={owner}/p"]
+)
 @pytest.mark.parametrize("how", sorted(BACKGROUND))
-def test_what_nobody_opened_changes_nothing(linked, how):
+def test_what_nobody_opened_changes_nothing(linked, how, address):
     # Arrange
     browser = _with_a_project_chosen(linked.person("owner"))
     # Act
-    browser.get(f"/{linked.owner.username}/p/issues/", **BACKGROUND[how])
+    browser.get(address.format(owner=linked.owner.username), **BACKGROUND[how])
     # Assert
     assert _current(browser) == "chosen"
 
@@ -226,3 +229,13 @@ def test_an_app_without_a_project_answers_a_person_with_a_page(linked):
     answer = browser.get("/apps/writer/?project=nobody/none", **THROUGH_THE_WORKER)
     # Assert
     assert answer["Content-Type"].startswith("text/html")
+
+
+def test_the_chat_beside_an_app_names_the_current_project(linked):
+    # Arrange
+    browser = _with_a_project_chosen(linked.person("member"))
+    browser.get(f"/{linked.owner.username}/p/", **OPENED)
+    # Act
+    answer = browser.get("/apps/scholar/", **OPENED).content.decode()
+    # Assert
+    assert f'data-active-project-key="{linked.owner.username}/p"' in answer
