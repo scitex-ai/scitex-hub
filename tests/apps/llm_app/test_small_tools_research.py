@@ -456,6 +456,16 @@ def test_the_ai_is_told_that_a_result_was_shown(free_ai):
     assert kept_back.NOTE in [m["content"] for m in model.requests[-1]["messages"]]
 
 
+def test_the_steps_tag_does_not_repeat_the_answer(free_messages):
+    # Arrange
+    with free_messages(table=False) as (_model, person):
+        # Act
+        person.ask(COMPARE)
+    ended = next(e for e in person.events if e["type"] == "tool_end")
+    # Assert
+    assert "detail" not in ended
+
+
 def test_the_person_reads_that_the_table_stayed_here(free_ai):
     # Arrange
     with free_ai() as (_model, person):

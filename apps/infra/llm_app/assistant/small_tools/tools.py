@@ -85,6 +85,7 @@ def _said(
         told = {"ok": data.get("ok", True), "note": kept_back.NOTE}
     else:
         told = {**data, "answer_shown_to_user": answer}
+    told["shown_to_user"] = True  # so the step's tag does not repeat it
     return ActionResult(told, **more)
 
 

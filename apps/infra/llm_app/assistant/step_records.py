@@ -35,6 +35,8 @@ def step_detail(action, result, status: str) -> str:
     if status == "ok" and action is not None:
         if only_reads(action.operation or action.name):
             return ""  # a read's result is the file's contents
+    if result.data.get("shown_to_user") is True:
+        return ""  # it is the answer itself (small_tools)
     text = result.for_model(STEP_DETAIL_CHARS)
     detail = scrub_text(text)
     if len(detail) > STEP_DETAIL_CHARS:
