@@ -28,7 +28,7 @@ from apps.infra.workspace_app.registry import get_all_modules
 
 from ..models import AppsModule, ModuleInstallation, PlannedAppInterest
 from ..planned_apps import visible_planned_apps
-from ..services.app_audience import hidden_app_names
+from ..services.app_audience import unlisted_app_names
 from ..services.launcher_display import get_display_overrides, get_favorites
 from ..services.launcher_dock import get_dock_apps
 from ..services.launcher_links import get_launcher_links, get_link_tile_orders
@@ -229,7 +229,7 @@ def _build_tiles(request) -> list[dict]:
     tiles: list[dict] = []
     # Restricted apps outside this user's audience are never tiled (and so
     # never searchable): marking them seen keeps step 2 from re-adding them.
-    hidden = hidden_app_names(request.user)
+    hidden = unlisted_app_names(request.user)
     seen: set[str] = set(_RETIRED_MODULE_IDS) | hidden
 
     # 1. Workspace module registry — same source that builds the sidebar.
@@ -246,12 +246,8 @@ def _build_tiles(request) -> list[dict]:
         if not can_internal and mod.visibility == "internal":
             seen.add(mod.name)
             continue
-        # NO mount gate here. Operator ruling 2026-09-14 15:48Z: pre-installed
-        # apps are shown to everyone; only their CONTENT depends on the user
-        # ("removing the whole app is wrong"). An earlier version hid gated
-        # tiles with a per-app gate table; the mounts keep their own
-        # per-user handling (generic mount-policy guard), the grid does not
-        # second-guess them.
+        # An app whose mount refuses this user is in ``hidden``, by the mount
+        # guard's own rule (app_audience.unlisted_app_names).
         # Some registered modules are workspace panes / nav items, not
         # standalone launcher apps (Clew opens within a manuscript; comms
         # is reached from the workspace rather than the grid). They opt out

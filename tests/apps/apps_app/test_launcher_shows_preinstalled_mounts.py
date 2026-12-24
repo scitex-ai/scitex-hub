@@ -1,22 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # File: tests/apps/apps_app/test_launcher_shows_preinstalled_mounts.py
-"""Cards and Agents tiles are shown to EVERY signed-in user.
+"""An app is on the Home grid of exactly the people its mount lets in.
 
-History. Earlier on 2026-09-14 the grid hid the Cards and Agents tiles from
-users their mounts refuse (``can_open_mounted_app``), and this file (then
-``test_launcher_hides_gated_mounts.py``) asserted they were hidden.
-
-Operator ruling, 2026-09-14 15:48Z, reverses that: Cards and Agents are
-PRE-INSTALLED apps shown to everyone, and only their CONTENT depends on the
-user. "Removing the whole app is wrong." The mounts keep their own per-user
-handling (the Cards mount is getting a friendly per-user empty page instead of
-the JSON 403 in a separate change); the launcher no longer hides the tiles.
+History. On 2026-09-14 the tiles of Cards and Agents were shown to everybody and
+only their content depended on the user. On production that led an ordinary
+account from the Cards tile to a 403 (2026-12-24). The grid, the search, the
+sidebar and the dock now ask the mount guard's own rule
+(``app_audience.unlisted_app_names``): Cards is listed for its audience, and
+Agents, which refuses everybody but its listed operators itself, for those.
 
 ``SCITEX_HUB_INTERNAL_APPS_RELEASED=True`` reproduces the dev deployment, where
-the non-staff user is past the release-channel gate (a hidden tile could only
-come from a mount gate — and plugin tiles from leaf manifests without a
-``visibility`` key default to public, so the gate is off for them).
+the non-staff user is past the release-channel gate.
 """
 
 import pytest
@@ -48,19 +43,22 @@ def _tile_names(username: str, *, is_staff: bool) -> list[str]:
 
 @pytest.mark.django_db
 @override_settings(SCITEX_HUB_INTERNAL_APPS_RELEASED=True)
-def test_grid_shows_cards_and_agents_to_a_plain_user():
+def test_grid_shows_a_plain_user_no_app_that_refuses_them():
     # Arrange
     username = "preinstalled-member"
     # Act
     names = set(_tile_names(username, is_staff=False))
     # Assert
-    assert names & PREINSTALLED == PREINSTALLED
+    assert names & PREINSTALLED == set()
 
 
 @pytest.mark.django_db
 @override_settings(SCITEX_HUB_INTERNAL_APPS_RELEASED=True)
-def test_grid_shows_cards_and_agents_to_staff():
+def test_grid_shows_cards_and_agents_to_a_listed_staff_member(monkeypatch):
     # Arrange
+    monkeypatch.setenv(
+        "SCITEX_AGENT_CONTAINER_LIFECYCLE_OPERATORS", "preinstalled-staff"
+    )
     username = "preinstalled-staff"
     # Act
     names = set(_tile_names(username, is_staff=True))
@@ -74,9 +72,20 @@ def test_a_plain_users_first_row_is_the_infrastructure_row():
     # Arrange
     username = "preinstalled-row"
     # Act
-    first_row = _tile_names(username, is_staff=False)[:4]
+    first_row = _tile_names(username, is_staff=False)[:2]
     # Assert
-    assert first_row == ["my_projects", "agent-container", "scitex-cards", "storage"]
+    assert first_row == ["my_projects", "storage"]
+
+
+@pytest.mark.django_db
+@override_settings(SCITEX_HUB_INTERNAL_APPS_RELEASED=True)
+def test_search_does_not_offer_an_app_that_refuses_the_person(client):
+    # Arrange
+    client.force_login(User.objects.create_user(username="searching-member"))
+    # Act
+    found = client.get("/api/search/", {"q": "cards"}).json()
+    # Assert
+    assert "/apps/cards/" not in str(found)
 
 
 # EOF

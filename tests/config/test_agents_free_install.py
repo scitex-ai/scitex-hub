@@ -112,11 +112,14 @@ def test_coming_soon_module_cannot_be_installed_or_toggled(client):
 
 @pytest.mark.django_db
 @requires_agents_django
-def test_launcher_routes_builtin_agent_container_straight_to_the_app(client):
+def test_launcher_routes_builtin_agent_container_straight_to_the_app(
+    client, monkeypatch
+):
     # Arrange — the agent tile is a builtin foundation tile (leaf manifest
     # `builtin: true`): it links straight at /apps/agent-container/ for
-    # everyone, with no store detour. Installing it explicitly still records
+    # its operators, with no store detour. Installing it explicitly still records
     # the row (the install endpoint is idempotent, not gated on builtin).
+    monkeypatch.setenv(OPERATORS, "agents-launcher")
     user = User.objects.create_user("agents-launcher")
     client.force_login(user)
     ensure_builtin_modules()

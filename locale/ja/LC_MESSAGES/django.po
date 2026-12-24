@@ -15756,8 +15756,17 @@ msgid "You can revoke this access any time at <a href=\"%(revoke_url)s\">Authori
 msgstr "この許可は、<a href=\"%(revoke_url)s\">許可済みのアプリ</a>でいつでも取り消せます。"
 
 #, python-format
-msgid "%(app)s works inside one project. Choose which project to open."
-msgstr "%(app)s は、1 つのプロジェクトの中で使います。開くプロジェクトを選んでください。"
+msgid "%(app)s needs a project. Choose one, and %(app)s opens."
+msgstr "%(app)s にはプロジェクトが必要です。選ぶと、そのまま %(app)s が開きます。"
+
+msgid "%(app)s needs a project. Once you make one, %(app)s opens."
+msgstr "%(app)s にはプロジェクトが必要です。作ると、そのまま %(app)s が開きます。"
+
+msgid "Once the project is made, %(app)s opens."
+msgstr "プロジェクトを作ると、そのまま %(app)s が開きます。"
+
+msgid "This project is not available."
+msgstr "このプロジェクトは開けません。"
 
 msgid "Pick a project"
 msgstr "プロジェクトを選ぶ"

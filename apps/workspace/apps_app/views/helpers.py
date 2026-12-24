@@ -286,9 +286,9 @@ def browse_context(request, current_project=None):
             )
         )
 
-    from ..services.app_audience import hidden_app_names
+    from ..services.app_audience import unlisted_app_names
 
-    audience_hidden = hidden_app_names(request.user)
+    audience_hidden = unlisted_app_names(request.user)
     module_list = []
     for mp in modules:
         if mp.module_name in STORE_HIDDEN or mp.module_name in audience_hidden:

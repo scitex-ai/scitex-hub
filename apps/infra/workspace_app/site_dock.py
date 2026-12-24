@@ -219,14 +219,14 @@ def dock_rows(path: str, user=None) -> tuple[list[DockItem], list[DockItem]]:
     "Exactly one active" holds across BOTH rows: the most specific URL wins,
     so inside a favorited app its favorite lights, not the App Store.
     """
-    from apps.workspace.apps_app.services.app_audience import hidden_app_names
+    from apps.workspace.apps_app.services.app_audience import unlisted_app_names
     from apps.workspace.apps_app.services.launcher_display import get_favorites
     from apps.workspace.apps_app.services.launcher_dock import (
         DOCK_FAVORITES_CAPACITY,
         get_dock_apps,
     )
 
-    hidden = hidden_app_names(user)
+    hidden = unlisted_app_names(user)
 
     def visible(names):
         return [name for name in names if name not in hidden]
