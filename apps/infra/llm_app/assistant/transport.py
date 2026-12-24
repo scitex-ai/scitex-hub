@@ -119,6 +119,29 @@ def _rate_limit_retry(
     return wait + 0.25
 
 
+#: A gateway's answers while no engine stands behind it: nothing was generated.
+NO_ENGINE = (502, 503)
+#: Waits while it comes back: 1, 2, 4, 8, 8, ... seconds.
+GAP_BACKOFF_MAX_SECONDS = 8.0
+
+
+def _gap_retry(
+    entry: AssistantDestination, status: int, waited: float, attempt: int
+) -> float | None:
+    """Seconds until *entry* is asked again in a gap between its engines, or None.
+
+    ``serving`` waits out a gap it sees before the turn, but it remembers "up" for
+    a while: a question inside the gap is sent, refused, and waited out here. Only
+    for an entry with ``wait_through_gap_seconds``, only that long, the same model.
+    """
+    if status not in NO_ENGINE:
+        return None
+    left = entry.wait_through_gap_seconds - waited
+    if left <= 0:
+        return None
+    return min(2.0**attempt, GAP_BACKOFF_MAX_SECONDS, left)
+
+
 def _smaller_reply(exc: ProviderError, payload: dict, smallest: int) -> bool:
     """Whether to ask again, for a reply of *smallest* tokens (set in *payload*):
     a larger limit must not fail a request that the small one lets through."""
@@ -287,6 +310,8 @@ def complete(
                 message["cut_off"]["refused"] = True  # nothing was generated
                 return message
             retry = _rate_limit_retry(exc, payload, waited, attempt)
+            if retry is None:
+                retry = _gap_retry(entry, exc.status, waited, attempt)
             if retry is None or last:
                 raise exc.as_transport_error() from exc
             waited += retry
@@ -373,6 +398,8 @@ def stream(
                 yield {"type": "done"}
                 return
             retry = _rate_limit_retry(failure, payload, waited, attempt)
+            if retry is None:
+                retry = _gap_retry(entry, failure.status, waited, attempt)
             if retry is None or attempt == RATE_LIMIT_ATTEMPTS - 1:
                 error = failure.as_transport_error()
                 yield {
