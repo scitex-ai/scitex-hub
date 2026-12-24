@@ -19436,6 +19436,9 @@ msgstr "ファイルを入れるプロジェクトを作れませんでした。
 msgid "I made a private project for you: [%(name)s](%(link)s). Your files are there."
 msgstr "あなただけが見られるプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
 
+msgid "I have not started, because you cannot work in the project of this page. Open one of your own projects or the start page, and send it again."
+msgstr "このページのプロジェクトでは作業する権限がないため、始めていません。ご自分のプロジェクトかホームを開いて、もう一度送ってください。"
+
 msgid "Your file could not be put into the project, so I have not started. Please add it again."
 msgstr "ファイルをプロジェクトに入れられなかったため、まだ始めていません。もう一度追加してください。"
 
