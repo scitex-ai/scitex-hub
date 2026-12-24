@@ -244,6 +244,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The terminal reads the person's own `~/proj/dotfiles` again (`bashrc`, `vimrc`, `gitconfig` ...). In a
+  home made since 22 December it read none of them.
 - The welcome of the terminal no longer tells to start AI programs that are not installed.
 - A visitor gets "not found" for every address of a hidden file, also with `tree/` in it.
 - The file list of a folder is Japanese for a Japanese reader, also "No commit message".
