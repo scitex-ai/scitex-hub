@@ -167,20 +167,26 @@ def test_a_named_account_keeps_the_same_quotas(user, named):
     assert after == before
 
 
-def test_a_name_nobody_has_is_logged_once(user, used, named, caplog):
+def test_a_name_nobody_has_is_logged_once(user, used, named):
     # Arrange
     from apps.infra.spend_app.services import gate, never_stopped
 
     named("nobody-of-this-name")
     never_stopped.log_unknown_names.cache_clear()
     used("0")
-    logging.getLogger("scitex").addHandler(caplog.handler)
+    said = []
+    listener = logging.Handler()
+    listener.emit = lambda record: said.append(record.getMessage())
+    logging.getLogger("scitex").addHandler(listener)
     # Act
     gate.require(user, gate.Action.START_COMPUTE)
     gate.require(user, gate.Action.START_COMPUTE)
-    logging.getLogger("scitex").removeHandler(caplog.handler)
+    logging.getLogger("scitex").removeHandler(listener)
     # Assert
-    assert caplog.text.count("no account is named 'nobody-of-this-name'") == 1
+    assert [line for line in said if "nobody-of-this-name" in line] == [
+        "SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS: "
+        "no account is named 'nobody-of-this-name'"
+    ]
 
 
 def test_the_page_of_a_named_account_says_so(client, user, used, named):
