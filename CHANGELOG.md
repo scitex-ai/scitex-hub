@@ -184,8 +184,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
 - A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
   out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
+- The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
+  the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
+  are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every
+  free account.
+- The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
+  Japanese deployment plan names and descriptions came in Japanese to everybody.
+- An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
+  over MCP is told where keys are made.
+- `hub.capabilities.get` says why it gives less text than was asked for, and leaves out only the topic that
+  may not be shown. Lines are cut at a word.
+- A search for papers of certain years answers no paper known to be of another year, whichever
+  database found it.
+- The answer about a claim holds no web address of a machine inside the service.
+- What a `file_id` is, the second step of an upload (`PUT` the bytes) and which grade counts for a file in
+  a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
+  example that comes back with its abstract.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
@@ -253,6 +273,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The notice with a new API key can be read in light mode.
 - A signed-in person whom an app refuses meets a page inside the site that says the app is not open
   for this account yet and leads back to Home, instead of a bare 403.
+- The Hub says when the code the assistant writes is not checked: at the start (log, `manage.py check`)
+  when the packages' lint rules do not load together, and in the log when a Workspace cannot run it.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

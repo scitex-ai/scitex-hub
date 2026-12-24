@@ -22,9 +22,12 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 from pathlib import Path
 
 from django.conf import settings
+
+logger = logging.getLogger("scitex")
 
 #: Suffixes of the changed files that are linted.
 LINTED_SUFFIXES = (".py",)
@@ -233,6 +236,12 @@ def lint_step(action, ctx, result) -> None:
         report = action.workspace_lint(ctx, paths)
     except Exception as exc:  # noqa: BLE001 - said to the model, never skipped
         report = LintReport(error=f"{type(exc).__name__}: {exc}"[:300])
+    if report.error:
+        # The model reads it too, but it cannot repair an image.
+        logger.error(
+            "The code the assistant wrote was NOT checked in the Workspace: %s",
+            report.error,
+        )
     # LINT_SOURCE keys its findings by exactly the paths it was given.
     result.lint = report
     lines = model_lines(report)

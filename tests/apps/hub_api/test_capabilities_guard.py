@@ -97,13 +97,16 @@ class PlantedSkillGuardTest(SimpleTestCase):
         # Assert
         assert row["level"] == expected
 
-    def test_each_kind_in_a_topic_file_gives_the_row_one_level_lower(self):
+    def test_each_kind_in_a_topic_file_leaves_out_that_file_alone(self):
         # Arrange
         kinds = [HOME_PATH, PRIVATE_ADDRESS, HOST_NAME]
         # Act
-        levels = [self._row(topic=text)["level"] for text in kinds]
+        rows = [self._row(topic=text) for text in kinds]
         # Assert
-        assert levels == [1, 1, 1]
+        assert [
+            (row["level"], row["topics_left_out"], "01_topic" in row["detail"])
+            for row in rows
+        ] == [(2, 1, False)] * 3
 
     def test_each_kind_in_the_index_gives_the_row_at_level_0(self):
         # Arrange

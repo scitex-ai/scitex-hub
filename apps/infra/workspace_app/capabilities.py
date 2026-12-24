@@ -76,7 +76,10 @@ _PACKAGE_ROWS: dict = {}
 
 def _clean(value, limit: int) -> str:
     text = _CONTROL.sub(" ", str(value or ""))
-    return " ".join(text.split())[:limit]
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
 
 
 def default_budget() -> int:
@@ -303,13 +306,20 @@ def app_rows(level: int = 0, *, current: str = "", withheld=None) -> list:
 def package_row(name: str, skill: dict, level: int) -> dict | None:
     """One skill's row at the highest level up to ``level`` that is clean."""
     what = capability_packages.what_of(skill["description"])
+    # One topic that names a machine of ours keeps back that topic, not the text.
+    held = [
+        topic
+        for topic, text in skill["topics"]
+        if level >= 2 and capability_guard.is_internal({"text": f"{topic} {text}"})
+    ]
     return capability_guard.highest_clean(
         lambda lv: _row(
             id=f"package.{name}",
             kind="package",
             title=name,
             description=_clean(what, MAX_DESCRIPTION),
-            detail=capability_packages.detail(skill, lv),
+            detail=capability_packages.detail(skill, lv, held),
+            topics_left_out=len(held) if lv >= 2 and held else None,
             level=lv,
         ),
         level,

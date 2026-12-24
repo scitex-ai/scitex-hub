@@ -144,13 +144,20 @@ def skills() -> dict:
     return _SKILLS
 
 
-def detail(skill: dict, level: int) -> str | None:
-    """The text a level adds: none, the header and index, or everything."""
+def detail(skill: dict, level: int, leave_out=()) -> str | None:
+    """The text a level adds: none, the header and index, or everything.
+
+    *leave_out*: topic files that are not given.
+    """
     if level <= 0:
         return None
     parts = [skill["description"], skill["body"]]
     if level >= 2:
-        parts.extend(f"## {name}\n{text.strip()}" for name, text in skill["topics"])
+        parts.extend(
+            f"## {name}\n{text.strip()}"
+            for name, text in skill["topics"]
+            if name not in leave_out
+        )
     return "\n\n".join(part for part in parts if part)
 
 

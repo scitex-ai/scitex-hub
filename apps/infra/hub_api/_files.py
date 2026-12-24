@@ -54,6 +54,8 @@ from ._file_text import MAX_TEXT_BYTES, text_of
 
 _H = __name__
 
+#: Said with every operation that takes one.
+_FILE_ID = "file_id is the path with ~ for / (data~raw.csv)"
 _INVALID_PATH = ApiError("hub.invalid_path", 400, "The path is not inside the project")
 _EXISTS = ApiError("hub.file_exists", 409, "Something already exists at that path")
 _NOT_A_FILE = ApiError("hub.not_a_file", 422, "The path is a directory")
@@ -69,7 +71,11 @@ _OPERATIONS = (
         "files",
         "list",
         f"{_H}:list_files",
-        summary="Entries of a project directory, sorted by path",
+        summary=(
+            "Entries of a project directory, sorted by path. An entry's id is the "
+            "file_id of the other calls. grade: which AI may receive a file; a "
+            "folder shows the highest grade inside it, and each file's own counts"
+        ),
         params=(
             ApiField("prefix", "string", False, "Directory to list, or one file; default the root"),
             ApiField("recursive", "boolean", False, "Include subdirectories' entries"),
@@ -87,7 +93,7 @@ _OPERATIONS = (
         f"{_H}:get_file",
         summary=(
             "Read a file: the text of a small text file (content), its metadata "
-            "and a 15-minute signed download_url"
+            f"and a 15-minute signed download_url; {_FILE_ID}"
         ),
         project_scoped=True,
     ),
@@ -116,7 +122,7 @@ _OPERATIONS = (
         "files",
         "update",
         f"{_H}:update_file",
-        summary="Replace a file's content with UTF-8 text",
+        summary=f"Replace a file's content with UTF-8 text; {_FILE_ID}",
         params=(ApiField("content", "string", True, "The new UTF-8 text"),),
         project_scoped=True,
         errors=(_NOT_A_FILE,),
@@ -126,7 +132,7 @@ _OPERATIONS = (
         "files",
         "delete",
         f"{_H}:delete_file",
-        summary="Delete a file or a directory with its contents",
+        summary=f"Delete a file or a directory with its contents; {_FILE_ID}",
         project_scoped=True,
     ),
     ApiOperation(
@@ -135,7 +141,7 @@ _OPERATIONS = (
         "move",
         f"{_H}:move_file",
         item=True,
-        summary="Move a file or directory to to_path",
+        summary=f"Move a file or directory to to_path; {_FILE_ID}",
         params=_TO_PATH,
         project_scoped=True,
         errors=(_INVALID_PATH, _EXISTS),
@@ -146,7 +152,7 @@ _OPERATIONS = (
         "copy",
         f"{_H}:copy_file",
         item=True,
-        summary="Copy a file or directory to to_path",
+        summary=f"Copy a file or directory to to_path; {_FILE_ID}",
         params=_TO_PATH,
         project_scoped=True,
         errors=(_INVALID_PATH, _EXISTS),
@@ -175,6 +181,7 @@ def _grade_operation() -> ApiOperation:
         summary=(
             "Set a file's or folder's material grade (which AI may receive it): "
             + " < ".join(ids)
+            + f"; {_FILE_ID}"
         ),
         params=(
             ApiField(
