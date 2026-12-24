@@ -115,9 +115,9 @@ def _lower(box: Box, by: int) -> Box:
     return replace(box, y=box.y + by)
 
 
-def why_first(layout: Layout, gap: int, height: int, end_ball: tuple) -> Layout:
+def why_first(layout: Layout, gap: int, strip: int, height: int, end_ball: tuple) -> Layout:
     """The same drawing for the "why-first" story: room for the two boxes above the
-    real screen, and at the end the thread lies in a ball beside the buttons."""
+    real screen (gap) and for a second screen under it (strip), and at the end the thread lies in a ball beside the buttons."""
     left, right, top = layout.cloth
     return replace(
         layout,
@@ -125,10 +125,10 @@ def why_first(layout: Layout, gap: int, height: int, end_ball: tuple) -> Layout:
         kind=layout.name,
         height=height,
         screen=_lower(layout.screen, gap),
-        cloth=(left, right, top + gap),
+        cloth=(left, right, top + gap + strip),
         end_ball=end_ball,
     )
 
 
-WHY_WIDE = why_first(WIDE, gap=230, height=4070, end_ball=(640, 3836, 92))
-WHY_PHONE = why_first(PHONE, gap=250, height=3812, end_ball=(336, 3494, 27))
+WHY_WIDE = why_first(WIDE, gap=230, strip=330, height=4400, end_ball=(640, 4166, 92))
+WHY_PHONE = why_first(PHONE, gap=250, strip=216, height=4028, end_ball=(336, 3710, 27))
