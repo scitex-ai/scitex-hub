@@ -8,7 +8,10 @@ from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import APIKey, APIKeyLimitReached
 from apps.infra.accounts_app.services.api_key_scope_choices import (
-    allowed_scopes,
+    UnknownScopes,
+    access_choices,
+    access_label,
+    chosen_scopes,
     scope_groups,
 )
 from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
@@ -20,7 +23,7 @@ def handle_create_api_key(request):
     The value is never stored: the caller renders it in this response only.
     """
     name = request.POST.get("name", "").strip()
-    scopes = request.POST.getlist("scopes")
+    access = request.POST.get("access", "").strip()
 
     if not name:
         messages.error(request, gettext("API key name is required"))
@@ -29,13 +32,16 @@ def handle_create_api_key(request):
     # The allowlist is the page's own choice list (one source: the admitted
     # operation catalogue), so a crafted POST cannot add a scope the page
     # would not offer this user, staff-only ones included.
-    allowed = allowed_scopes(request.user)
-    unknown = [s for s in scopes if s not in allowed]
-    if unknown:
+    try:
+        scopes = chosen_scopes(request.user, access, request.POST.getlist("scopes"))
+    except UnknownScopes as unknown:
         messages.error(
             request,
-            gettext("Unknown scope(s): %(scopes)s") % {"scopes": ", ".join(unknown)},
+            gettext("Unknown scope(s): %(scopes)s") % {"scopes": unknown},
         )
+        return None
+    if access and not scopes:
+        messages.error(request, gettext("Choose at least one permission."))
         return None
 
     try:
@@ -63,7 +69,9 @@ def handle_delete_api_key(request):
         api_key.delete()
         messages.success(
             request,
-            gettext('API key "%(name)s" deleted successfully!') % {"name": key_name},
+            gettext('API key "%(name)s" deleted. It no longer works.')
+            % {"name": key_name},
+            extra_tags="sticky",  # other success messages are not shown
         )
         return True
     except APIKey.DoesNotExist:
@@ -83,7 +91,7 @@ def handle_toggle_api_key(request):
             if api_key.is_active
             else gettext('API key "%(name)s" deactivated')
         )
-        messages.success(request, text % {"name": api_key.name})
+        messages.success(request, text % {"name": api_key.name}, extra_tags="sticky")
         return True
     except APIKey.DoesNotExist:
         messages.error(request, gettext("API key not found"))
@@ -110,12 +118,15 @@ def api_keys(request):
         if new_api_key is None:
             return redirect("accounts_app:api_keys")
 
+    for key in user_api_keys:
+        key.access_label = access_label(request.user, key.scopes)
     context = {
         "api_keys": user_api_keys,
         # Shown exactly once: rendered into this POST response and kept
         # nowhere else (not the session, not a cache, not a log).
         "new_api_key": new_api_key,
         "new_api_key_name": new_api_key_name,
+        "access_choices": access_choices(request.user),
         "scope_groups": scope_groups(request.user),
         # The hosted MCP endpoint of THIS deployment for user keys
         # (scitex-sdk's /api/v1/mcp, config/urls.py), so dev, staging and
