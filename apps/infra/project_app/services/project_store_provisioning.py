@@ -46,6 +46,7 @@ __all__ = [
     "deprovision_tenant",
     "list_tenant_principals",
     "migrate_tenant_stores",
+    "has_store_id",
     "provision_project_store",
     "provisioning_configured",
 ]
@@ -234,6 +235,14 @@ def list_tenant_principals() -> set[str]:
         logger.error("Clew store role listing failed: %s", type(exc).__name__)
         raise ProvisioningUnavailable("Store role listing failed") from None
     return {row[0] for row in rows}
+
+
+def has_store_id(project: Project) -> bool:
+    """Whether the project's files hold its Clew id already; writes nothing."""
+    from scitex_clew.tenant import project_scope_for
+
+    root = get_project_root_path(project.owner, project)
+    return root is not None and project_scope_for(root, create=False) is not None
 
 
 @sensitive_variables("admin_dsn", "dsn")
