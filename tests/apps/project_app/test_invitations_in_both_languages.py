@@ -171,8 +171,8 @@ def test_one_day_is_counted_in_the_singular(project, alice):
 @pytest.mark.parametrize(
     ("language", "notice"),
     [
-        ("ja", "「閲覧のみ」か「編集可」を選んでください。"),
-        ("en", "Choose viewer or editor."),
+        ("ja", "「閲覧のみ」「コメント可」「編集可」のどれかを選んでください。"),
+        ("en", "Choose viewer, commenter or editor."),
     ],
 )
 def test_a_refused_guest_invite_says_why(project, alice, language, notice):
