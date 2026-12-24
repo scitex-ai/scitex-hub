@@ -28,6 +28,7 @@ from ...services.filesystem.permissions import (
     is_vcs_metadata,
     validate_path_in_project,
 )
+from ...services.hidden_files import closed_to, hides_from
 from ...services.last_changes import last_changes
 from ..repository.api.permissions import check_project_read_access
 
@@ -81,6 +82,11 @@ def project_directory_dynamic(request, username, slug, directory_path):
     if in_vcs_metadata(project_path, directory_path):
         raise Http404
 
+    # A hidden folder and the names in it are for the members only.
+    if closed_to(request.user, project, directory_path):
+        raise Http404
+    hides = hides_from(request.user, project)
+
     # Construct full directory path
     full_directory_path = project_path / directory_path
 
@@ -110,7 +116,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
     contents = []
     try:
         for item in full_directory_path.iterdir():
-            if is_vcs_metadata(item):
+            if is_vcs_metadata(item) or (hides and item.name.startswith(".")):
                 continue
             # Show all files and directories including hidden files
             # Skip only special directories like .git

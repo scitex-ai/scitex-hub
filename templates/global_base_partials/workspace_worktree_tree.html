@@ -62,3 +62,6 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
         {% endif %}
     </div>
 {% endif %}
+{% if project_tree_ui and current_project and project_tree_keeps_files %}
+    <p class="ws-tree-add__hint" data-members-only>{% trans "Some working files are for the project's members only." %}</p>
+{% endif %}

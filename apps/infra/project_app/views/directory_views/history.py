@@ -21,6 +21,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
@@ -29,6 +30,7 @@ from apps.infra.project_app.services.failed_answer import told
 from ...models import Project
 from ...services.file_findings import KEPT_MESSAGE, kept_from
 from ...services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
+from ...services.hidden_files import closed_to, hidden_left_out
 from ...services.project_history import has_history
 
 logger = logging.getLogger(__name__)
@@ -60,6 +62,8 @@ def file_history_view(request, username, slug, branch, file_path):
     if not has_access:
         messages.error(request, _("You don't have permission to access this file."))
         return redirect("project_app:detail", username=username, slug=slug)
+    if closed_to(request.user, project, file_path):
+        raise Http404("File not found")
 
     # Get project path
     from apps.infra.project_app.services.project_filesystem import (
@@ -323,6 +327,8 @@ def commit_detail(request, username, slug, commit_hash):
                 "-r",
                 END_OF_OPTIONS,
                 commit_hash,
+                "--",
+                *hidden_left_out(request.user, project),
             ],
             cwd=project_path,
             capture_output=True,

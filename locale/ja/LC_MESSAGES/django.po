@@ -20305,3 +20305,7 @@ msgstr "この原稿を取り込む"
 #: apps/infra/project_app/templates/project_app/write_here.html
 msgid "Write a paper or take over a manuscript"
 msgstr "論文を書く・原稿を取り込む"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Some working files are for the project's members only."
+msgstr "作業用のファイルの一部は、プロジェクトのメンバーだけが見られます。"

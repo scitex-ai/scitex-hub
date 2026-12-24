@@ -207,6 +207,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Files and folders whose name starts with a dot are for the members of a project, guests included, in every
+  place: the file list, folder pages, the ZIP, comparisons, commits and histories. A visitor of a public
+  project saw names in some of them that led nowhere. One line says that there are such files.
 - The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
   $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
   left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
