@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from django.utils import translation
-from test_files_in_and_out import Place
 
 from apps.infra.project_app.services.last_changes import last_changes
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_files_in_and_out import Place  # noqa: E402
 
 
 @pytest.fixture
@@ -130,7 +134,8 @@ def test_a_tab_is_offered_to_those_who_can_open_it(public, who, offered):
 
 
 @pytest.mark.parametrize(
-    "who, shown", [("visitor", False), ("stranger", False), ("member", True), ("owner", True)]
+    "who, shown",
+    [("visitor", False), ("stranger", False), ("member", True), ("owner", True)],
 )
 def test_the_grades_for_an_ai_are_shown_to_those_who_work_there(public, who, shown):
     # Arrange
