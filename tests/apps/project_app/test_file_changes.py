@@ -122,7 +122,7 @@ async def _connected(user, project) -> WebsocketCommunicator:
         f"/ws/project/repo-monitor/?project_id={project.pk}",
     )
     communicator.scope["user"] = user
-    connected, _ = await communicator.connect()
+    connected, _ = await communicator.connect(timeout=30)
     assert connected
     return communicator
 
