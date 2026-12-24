@@ -171,6 +171,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
+  the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
+  are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every
+  free account.
+- The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
+  Japanese deployment plan names and descriptions came in Japanese to everybody.
+- An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
+  over MCP is told where keys are made.
+- `hub.capabilities.get` says why it gives less text than was asked for, and leaves out only the topic that
+  may not be shown. Lines are cut at a word.
+- A search for papers of certain years answers no paper known to be of another year, whichever
+  database found it.
+- The answer about a claim holds no web address of a machine inside the service.
+- What a `file_id` is, the second step of an upload (`PUT` the bytes) and which grade counts for a file in
+  a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
+  example that comes back with its abstract.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

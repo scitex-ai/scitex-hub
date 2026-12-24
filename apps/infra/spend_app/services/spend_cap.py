@@ -53,6 +53,13 @@ def api_overage(user) -> tuple[Decimal, Decimal]:
 
 
 def cap_reached(user) -> bool:
+    """Whether the cap stops this account's calls now (``api_admission``): only on
+    a plan whose usage beyond the credit is billed. A free account has a cap of
+    zero and an overage of zero, and was told that it had reached its cap."""
+    from ..credits import plan
+
+    if not plan.overage_metered(user):
+        return False
     overage, cap = api_overage(user)
     return overage >= cap
 
