@@ -34,7 +34,7 @@ from scitex_sdk.app.api_plugin import ApiError, ApiField
 
 from apps.infra.project_app.services import placing_files
 
-from . import _transfer
+from . import _full_rights, _transfer
 from ._common import not_found, user_of
 from ._files import project_of, resolve_change
 
@@ -72,6 +72,7 @@ OPERATIONS = (
         errors=(
             ApiError("hub.invalid_path", 400, "The path is not inside the project"),
             ApiError("hub.invalid_size", 400, "size_bytes is out of range"),
+            _full_rights.ERROR,
             ApiError("hub.file_exists", 409, "A directory exists at that path, or a file with on_conflict=refuse"),
         ),
     ),
@@ -101,10 +102,12 @@ def create_upload(call) -> dict:
     on_conflict = call.params.get("on_conflict") or placing_files.REPLACE
     if on_conflict == placing_files.REFUSE and target.exists():
         raise ApiProblem(409, "hub.file_exists", "a file exists at path")
-    _transfer.storage_gate(user_of(call), [size])
     relative = target.relative_to(call.project.root.resolve()).as_posix()
+    project = project_of(call)
+    _full_rights.grades_gate(call, project, relative)
+    _transfer.storage_gate(user_of(call), [size])
     return _transfer.upload_token(
-        project_of(call), relative, user_of(call), size, on_conflict
+        project, relative, user_of(call), size, on_conflict
     )
 
 

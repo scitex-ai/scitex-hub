@@ -208,10 +208,25 @@ class AssistantAction:
     #: send ...): also run only after the user confirms (rehearsal 5: a
     #: question 「公開？」 was taken as a yes).
     exposing: bool = False
+    #: Makes something visible to others only with some arguments (a project
+    #: created as public): whether these do. None = never by its arguments.
+    exposes_with: Callable[[dict], bool] | None = None
 
     @property
     def needs_confirmation(self) -> bool:
         return self.destructive or self.exposing
+
+    def exposed_by(self, arguments: object) -> bool:
+        """Whether these arguments make something visible to others."""
+        return (
+            self.exposes_with is not None
+            and isinstance(arguments, dict)
+            and self.exposes_with(arguments)
+        )
+
+    def asks_first(self, arguments: object) -> bool:
+        """Whether this call waits for the user's Confirm."""
+        return self.needs_confirmation or self.exposed_by(arguments)
 
     #: The full summary, shown on hover of the step tag ("" = the title).
     summary: str = ""

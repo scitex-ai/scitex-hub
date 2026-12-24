@@ -104,6 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are complete now, with the site's name.
 - The form for an API key offers three ready choices, read only, assistant and everything. The single
   permissions are one more choice, with names that say what they are.
+  The words for the assistant say nothing about money: such a key may calculate, which uses credit.
 - The other language is one press away in the header of every page, signed in or not.
 - An API that no app of this site ships can be kept to an audience by the name of its package
   (`manage.py app_audience grant <package>`).
@@ -214,6 +215,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
   that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
   can keep the old way with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.
+- With an API key, who can see a project and which AI may receive a file are changed only by a key with full
+  rights ("Everything"), or on the site. Other keys are told so. The same holds for submitting an app over
+  `/api/apps/submit/` (a `publish` key still may). A key without the permission for keys revokes only itself.
+  Scripts that publish a project, create a public one or set grades with a narrower key get 403
+  `hub.full_rights_needed`: give them a key with full rights, or do this step on the site.
+- The assistant in the chat asks before it creates a public project and before it changes a file's grade.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:

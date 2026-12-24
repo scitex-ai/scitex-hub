@@ -35,9 +35,9 @@ ENV = ("SCITEX_HUB_URL", "SCITEX_HUB_API_KEY")
 
 
 @contextmanager
-def _signed_in(url, user):
+def _signed_in(url, user, scopes=SCOPES):
     """The client's environment for ``user`` on ``url``; restored afterwards."""
-    _row, raw = APIKey.create_key(user, "files-client", scopes=SCOPES)
+    _row, raw = APIKey.create_key(user, "files-client", scopes=scopes)
     saved = {name: os.environ.get(name) for name in ENV}
     os.environ.update({"SCITEX_HUB_URL": url, "SCITEX_HUB_API_KEY": raw})
     try:
@@ -333,8 +333,11 @@ def test_the_cli_grades_a_folder(lab):
     # Arrange
     from scitex_hub.project import file_get
 
-    # Act
-    _cli("files", "grade", HANDLE, "data", "confidential", "--yes")
+    owner = User.objects.get(username=HANDLE.split("/")[0])
+
+    # Act: a grade needs a key with full rights (hub_api._full_rights).
+    with _signed_in(os.environ["SCITEX_HUB_URL"], owner, ["*"]):
+        _cli("files", "grade", HANDLE, "data", "confidential", "--yes")
 
     # Assert
     assert file_get(HANDLE, "data/raw.csv")["grade"] == "confidential"

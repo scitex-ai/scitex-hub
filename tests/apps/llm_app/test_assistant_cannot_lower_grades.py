@@ -175,17 +175,41 @@ def test_moving_within_the_same_grade_still_runs(demo_app, default_destination):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_ai_may_raise_a_files_grade(demo_app, default_destination):
+def test_raising_a_files_grade_waits_for_the_users_confirm(
+    demo_app, default_destination
+):
     # Arrange: public/ is public; the model grades a file in it confidential.
     user, root = _project(demo_app, "lg-up")
     (root / "public" / "plan.md").write_text("plan")
     arguments = {"file_id": "public~plan.md", "grade": "confidential"}
 
     # Act
-    _ask(default_destination, user, "lg-up", "hub_files_grade", arguments)
+    reply = _ask(default_destination, user, "lg-up", "hub_files_grade", arguments)
 
     # Assert
-    assert "path: public/plan.md" in (root / ".scitex" / "grades.yaml").read_text()
+    assert (
+        reply.get("needs_confirmation"),
+        (root / ".scitex" / "grades.yaml").read_text(),
+    ) == (True, GRADES)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("visibility, made", [("public", False), ("private", True)])
+def test_only_a_public_project_waits_for_the_users_confirm(
+    demo_app, default_destination, visibility, made
+):
+    # Arrange
+    user, _root = _project(demo_app, "lg-new")
+    arguments = {"name": "open-data", "visibility": visibility, "template": "blank"}
+
+    # Act
+    reply = _ask(default_destination, user, "lg-new", "hub_projects_create", arguments)
+
+    # Assert
+    assert (
+        bool(reply.get("needs_confirmation")),
+        Project.objects.filter(owner=user, name="open-data").exists(),
+    ) == (not made, made)
 
 
 @pytest.mark.django_db(transaction=True)

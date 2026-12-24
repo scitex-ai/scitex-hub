@@ -161,3 +161,38 @@ def test_a_new_file_beside_saved_ones_is_discarded(with_work):
     answer = _discard(owner, "new.txt")
     # Assert
     assert (answer["success"], (repo / "new.txt").exists()) == (True, False)
+
+
+@pytest.fixture
+def below_another(with_work):
+    """The project lost its history, and a folder above it is a repository."""
+    owner, repo = with_work
+    (repo / ".git").rename(repo.parent.parent / "moved-away")
+    _git(repo.parent.parent, "init", "-q")
+    _git(repo.parent.parent, "commit", "--allow-empty", "-qm", "of the person")
+    return owner, repo
+
+
+@pytest.mark.parametrize("name", ["a.txt", "new.txt"])
+def test_a_repository_above_the_project_does_not_answer_for_it(below_another, name):
+    """It does not know the project's files, and they were deleted as new ones."""
+    # Arrange
+    owner, repo = below_another
+    before = (repo / name).read_text()
+    # Act
+    answer = _discard(owner, name)
+    # Assert
+    file = repo / name
+    kept = file.read_text() if file.exists() else "deleted"
+    assert (kept, answer["success"], bool(answer.get("error"))) == (before, False, True)
+
+
+def test_no_git_command_of_the_hub_goes_above_the_project(below_another):
+    # Arrange
+    from apps.infra.project_app.views.repository.api.git_utils import run_git_command
+
+    _owner, repo = below_another
+    # Act
+    done, _out, error = run_git_command(repo, ["log", "--oneline"])
+    # Assert
+    assert (done, "not a git repository" in error) == (False, True)

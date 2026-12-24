@@ -28,6 +28,7 @@ def mock_response():
     resp = MagicMock(spec=requests.Response)
     resp.status_code = 200
     resp.raise_for_status = MagicMock()
+    resp.status_code = 200
     return resp
 
 

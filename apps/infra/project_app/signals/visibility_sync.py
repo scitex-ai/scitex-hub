@@ -46,8 +46,9 @@ def sync_project_visibility(sender, instance, created, **kwargs):
     if created:
         return
 
-    # Skip if no Gitea repo associated
-    if not instance.gitea_repo_url:
+    # Skip if no Gitea repo associated. An address alone is not enough: it may be
+    # that of another project's repository, and this can make it public.
+    if not instance.gitea_repo_id:
         return
 
     # Check if visibility was changed
@@ -63,9 +64,14 @@ def sync_project_visibility(sender, instance, created, **kwargs):
         client = GiteaClient()
         is_private = instance.visibility == "private"
 
-        client.update_repository(
-            instance.owner.username, instance.slug, private=is_private
-        )
+        name = instance.gitea_repo_name or instance.slug
+        found = client.get_repository(instance.owner.username, name)
+        if found.get("id") != instance.gitea_repo_id:
+            logger.error(
+                f"Visibility of {instance.slug} not synced: {name} is another repository"
+            )
+            return
+        client.update_repository(instance.owner.username, name, private=is_private)
 
         logger.info(f"Synced visibility for {instance.slug}: {instance.visibility}")
 

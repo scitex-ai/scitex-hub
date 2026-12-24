@@ -5,7 +5,9 @@
  * quietly, in a loop, while it is in view, until the visitor watches it from the
  * start (with its voice, when there is one: a file of its own, loaded only then)
  * or stops it. It does not start by itself when the visitor wants less motion or
- * saves data. Nothing but the poster is loaded before it plays.
+ * saves data. Its beginning, not all of it, is loaded when it is about one screen
+ * away, so that it moves at once. For those who want less motion or save data, and
+ * without this file, nothing but the poster is loaded before it plays.
  */
 const film = document.querySelector("[data-story-film]");
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
@@ -76,5 +78,11 @@ if (film) {
       else if (!entry.isIntersecting) video.pause();
     }, { threshold: 0.5 });
     watcher.observe(video);
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      if (video.preload === "none") video.preload = "metadata";
+    }, { rootMargin: "100% 0px" });
+    near.observe(video);
   }
 }

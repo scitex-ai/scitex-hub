@@ -56,9 +56,11 @@ jobs:
     # with no trace (card hub-ci-audit-test-70min-timeout-20261206). Now
     # tests/conftest.py's hang watchdog dumps every thread's stack and fails
     # a worker after 30 min of pytest; this limit is only the backstop above it.
-    # On our machines the watchdog ends a hang after 40 min. GitHub's have 4
-    # cores instead of 8 and took 50 min for the whole job on 2026-12-24.
-    timeout-minutes: 75
+    # The watchdog ends a hang after 68 min. GitHub's machines have 4 cores
+    # instead of 8 and took 50 min for the whole job on 2026-12-24.
+    # Before the first test a busy machine of ours needed 20 min on 2026-12-25,
+    # so 100 = 20 + 68 + the watchdog's grace and the steps after the tests.
+    timeout-minutes: 100
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     # A pull request into develop: a machine of GitHub, which is new for every
     # job, so no container, and postgres on a random localhost port. The
@@ -323,12 +325,16 @@ jobs:
           PYTHONUNBUFFERED: "1"
           # tests/conftest.py: a pytest process (xdist worker or controller)
           # still alive after this many seconds prints its threads, children
-          # and stacks, then exits 70. Below timeout-minutes (75) with the
+          # and stacks, then exits 70. Below timeout-minutes (100) with the
           # controller's 120 s grace. 2026-12-17: the full suite took 1837 s
           # on a loaded scitex-docker-03 (13467 passed) and the 1800 s limit
           # killed a worker mid-test, reading as an unexplained stall; the
           # --durations report below names what grew.
-          SCITEX_HUB_TEST_WATCHDOG_SECONDS: ${{ (github.event_name == 'pull_request' && github.base_ref == 'develop') && '4080' || '2400' }}
+          # 2026-12-25: the 2400 s that followed were reached by a sound suite
+          # (stopped at 2423 s on scitex-ci-04-03 with 19357 passed, and 2366 s
+          # on scitex-ci-03-02), so every run has the time that pull requests
+          # into develop have.
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "4080"
           SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
