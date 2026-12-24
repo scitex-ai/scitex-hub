@@ -9,7 +9,9 @@ Handles cloning of Gitea repositories and bibliography structure setup.
 """
 
 import logging
+import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 from django.conf import settings
@@ -20,6 +22,53 @@ from ..models import Project
 from .project_init_helpers import _initialize_scitex_structure
 
 logger = logging.getLogger(__name__)
+
+
+def _clone_beside(clone_url: str, project_dir: Path, env: dict) -> tuple[bool, str]:
+    """Clone into *project_dir* and keep every file that is there.
+
+    The clone is made beside the project, so one that fails changes nothing. In a
+    folder with files it adds the history and the files that are missing. A file
+    that differs stays as the person has it, and Git shows it as changed.
+    """
+    if project_dir.is_symlink():
+        return False, "the project's folder is a link"
+    with tempfile.TemporaryDirectory(prefix=".clone-", dir=project_dir.parent) as near:
+        new = Path(near) / "new"
+        result = subprocess.run(
+            ["git", "clone", clone_url, str(new)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env=env,
+        )
+        if result.returncode != 0:
+            return False, result.stderr
+        if not project_dir.exists() or not any(project_dir.iterdir()):
+            os.rename(new, project_dir)  # in the place of an empty folder, too
+            return True, ""
+        os.rename(new / ".git", project_dir / ".git")
+    missing = subprocess.run(
+        ["git", "ls-files", "--deleted", "-z"],
+        cwd=project_dir,
+        capture_output=True,
+        timeout=60,
+    ).stdout
+    # Without "--force" it writes no file that exists, and not through a link.
+    added = subprocess.run(
+        ["git", "checkout-index", "-z", "--stdin"],
+        cwd=project_dir,
+        input=missing,
+        capture_output=True,
+        timeout=60,
+    )
+    if added.returncode != 0:
+        logger.warning(
+            "Not every file of the repository could be added to %s: %s",
+            project_dir,
+            added.stderr.decode("utf-8", "replace")[:500],
+        )
+    return True, ""
 
 
 def _clone_gitea_repo_to_data_dir(project):
@@ -66,11 +115,9 @@ def _clone_gitea_repo_to_data_dir(project):
             logger.info(f"Project directory already exists as git repo: {project_dir}")
             return
 
-        # Remove directory if exists but not a git repo
-        if project_dir.exists():
-            import shutil
-
-            shutil.rmtree(project_dir)
+        # A folder without a repository is not rubbish: many projects are only
+        # files. They stay, and the history is added to them.
+        had_files = project_dir.is_dir() and any(project_dir.iterdir())
 
         # Clone from Gitea using HTTP. The token is supplied per-op (not
         # embedded in origin); see the clone call below.
@@ -111,15 +158,9 @@ def _clone_gitea_repo_to_data_dir(project):
         logger.info(f"Cloning Gitea repo to: {project_dir}")
         logger.info(f"  From: {clone_url}")  # credential-less URL
 
-        result = subprocess.run(
-            ["git", "clone", clone_url, str(project_dir)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            env=build_gitea_auth_env(),
-        )
+        cloned, why = _clone_beside(clone_url, project_dir, build_gitea_auth_env())
 
-        if result.returncode == 0:
+        if cloned:
             logger.info(f"✓ Gitea repo cloned to: {project_dir}")
 
             # Set git config for this repo
@@ -197,14 +238,17 @@ def _clone_gitea_repo_to_data_dir(project):
 
             # Initialize scitex structure (writer + scholar + integration)
             # Skip for app projects — they don't need writer/scholar — and for
-            # a template creation, whose template step owns this clone.
-            if not project.is_app and not getattr(
-                project, "_template_scaffold_pending", False
+            # a template creation, whose template step owns this clone. Skip for a
+            # folder that had files: this step commits and pushes all it finds.
+            if (
+                not project.is_app
+                and not had_files
+                and not getattr(project, "_template_scaffold_pending", False)
             ):
                 _initialize_scitex_structure(project, project_dir)
 
         else:
-            logger.error(f"Failed to clone repo: {result.stderr}")
+            logger.error(f"Failed to clone repo: {why}")
 
     except subprocess.TimeoutExpired:
         logger.error(f"Git clone timeout for {project.slug}")
