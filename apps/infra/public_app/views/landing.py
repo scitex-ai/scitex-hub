@@ -115,6 +115,7 @@ def index(request):
     if not connection.in_atomic_block:
         connection.close()
     from ..pricing import load_pricing, tier_rows, plan_comparison
+    from ..services.landing_story import landing_story
 
     # Two-plan landing row (operator 2026-09-12): the Free pane is dropped —
     # Cloud (Academic / Non-Academic switcher) + On-Prem (AGPL / Custom).
@@ -123,6 +124,8 @@ def index(request):
         (t for t in tier_rows() if t["id"] == "selfhosted"), None
     )
     context = {
+        # The first page as one story (LANDING_STORY_ENABLED), or None.
+        "story": landing_story(),
         "ecosystem_versions": installed_ecosystem_versions(),
         # Pricing columns on the landing (compass 25.1). Rendered from the
         # SSOT via the same helpers /pricing/ and /services/ use — never a

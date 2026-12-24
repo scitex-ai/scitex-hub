@@ -50,6 +50,7 @@ pytestmark = pytest.mark.django_db
 # purpose: measured 0 references, dead code.
 LANDING_PARTIALS = [
     "public_app/landing_partials/landing_hero.html",
+    "public_app/landing_partials/landing_story.html",
     "public_app/landing_partials/landing_modules.html",
     "public_app/landing_partials/landing_commitment.html",
     "public_app/landing_partials/landing_demos.html",
@@ -150,6 +151,12 @@ ALLOWED = {
     # the JA Clew paragraph (「clew」とは…), the API component names, and the
     # store proper names. Translating any of these would break the reference.
     "clew",
+    # The English word that comes from it, explained in the Japanese sentence.
+    "clue",
+    # The two directions keep their English words (operator, 2026-12-24); each
+    # has a Japanese line below it.
+    "RECORD FORWARD",
+    "VERIFY BACKWARD",
     "SDK",
     "CLI",
     "DataStore",

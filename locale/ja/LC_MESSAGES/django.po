@@ -19928,3 +19928,220 @@ msgid ""
 msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
+
+# The first page as one story (operator, 2026-12-24). In a context of their own,
+# so that short words such as "Data" keep their other translations elsewhere.
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Try it with an example paper (no sign-up)"
+msgstr "見本の論文で試す（登録なし）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The thread that leads from a number in a paper back to its data."
+msgstr "論文の数字から、元のデータまで戻れる糸。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A clew is a ball of thread."
+msgstr "clew（クルー）は、糸玉のこと。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Ariadne gave one to Theseus, and it led him back out of the labyrinth. Our word “clue” comes from it."
+msgstr "アリアドネの糸玉が、テセウスを迷宮の外へ導いた。英語の clue（手がかり）の語源です。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Data (the start)"
+msgstr "データ（始まり）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Go in"
+msgstr "進む"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Come back"
+msgstr "戻る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "in the paper"
+msgstr "論文の数字"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "AI: trial and error"
+msgstr "AI の試行錯誤"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Example paper (made-up data)"
+msgstr "見本の論文（データは作りもの）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "While you go in, Clew records."
+msgstr "進むときに、Clew が記録する。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Data"
+msgstr "データ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "same"
+msgstr "記録と同じ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Calculation"
+msgstr "計算"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The highest value"
+msgstr "いちばん大きい値"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Figure"
+msgstr "図"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Paper"
+msgstr "論文"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "On the way back, you check: from the number in the paper to the data."
+msgstr "戻るときに、確かめる。論文の数字から、元のデータまで。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Clew keeps a fingerprint (hash) of each file and compares it on the way back. It shows where a number came from, and that nothing has changed since."
+msgstr "ファイルの指紋（ハッシュ）を記録し、戻るときに照らし合わせます。わかるのは、数字がどこから来たかと、その後変わっていないこと。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Whether the conclusion is right is for people to judge."
+msgstr "結論が正しいかどうかは、人が考えます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The real screen."
+msgstr "実際の画面。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper with 7.9 selected: the way to its data opens."
+msgstr "見本の論文で「7.9」を押したところ。データまでの道が開きます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper in the reader: the number 7.9 is selected, and beside it stand the result file, the script and the table it came from, each with a check mark."
+msgstr "見本の論文を開いた画面。数字 7.9 を選ぶと、その元になった結果のファイル、プログラム、表が、確認のしるしとともに横に並ぶ。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "SciTeX is one cloth."
+msgstr "SciTeX は、ひとつの布。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Search, collect, calculate, draw, write. In one place."
+msgstr "探す、集める、計算する、描く、書く。ひとつの場所で。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Warp: the steps of research. Weft: the tools. The golden thread: Clew. AI and people weave it together."
+msgstr "縦糸は研究の手順、横糸は道具、金の糸が Clew。AIと人が、いっしょに織ります。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Search"
+msgstr "探す"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Collect"
+msgstr "集める"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Calculate"
+msgstr "計算する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Draw"
+msgstr "描く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Write"
+msgstr "書く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "find papers"
+msgstr "論文を探す"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "calculate statistics"
+msgstr "統計を計算する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "draw figures"
+msgstr "図を描く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "write the paper"
+msgstr "論文を書く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "With less to check, people move on to the next question."
+msgstr "確かめる所が減れば、人は、次の問いへ進める。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Unchanged"
+msgstr "記録と同じ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Changed: look here"
+msgstr "変わった所を、人が見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The next question"
+msgstr "次の問い"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Source code"
+msgstr "ソースコード"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "How your data are handled"
+msgstr "データの扱い"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The company"
+msgstr "運営会社"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper and its numbers come from made-up data."
+msgstr "見本の論文とその数字は、作ったデータによるものです。"

@@ -1,0 +1,123 @@
+{% load i18n l10n landing_i18n landing_story %}
+{% comment %}
+  The first page as one story: what Clew is, the way forward and back, the real
+  screen, the whole system, and what it is for. The golden thread runs through all
+  of it. The numbers come from services/landing_story.py, the pictures from
+  scripts/landing/story_art.py. Every word stands here, so the page is complete
+  without JavaScript; js/landing-story.js only adds the movement.
+{% endcomment %}
+<div class="story" id="overview" data-stx-section data-landing-story>
+    <div class="story__stage">
+        {% include "public_app/landing_partials/story/art_wide.html" %}
+        {% include "public_app/landing_partials/story/art_phone.html" %}
+
+        <section class="story__part" aria-labelledby="landing-story-title">
+            <span id="home" class="landing-section-alias" aria-hidden="true"></span>
+            <span id="hero" class="landing-section-alias" aria-hidden="true"></span>
+            <div class="story__at story__head">
+                <h1 id="landing-story-title">{% trans "Open-source Ecosystem for Scientific Research" %}</h1>
+                <div class="story__go">
+                    <a href="{% url 'auth_app:signup' %}" id="cta-start-free" class="story__button story__button--first">{% trans "Start free (no card required)" %}</a>
+                    <a href="{% url 'auth_app:signin' %}" id="cta-log-in" class="story__button">{% trans "Log in" %}</a>
+                </div>
+                {% if story.example_url %}<a class="story__try" href="{{ story.example_url }}">{% trans "Try it with an example paper (no sign-up)" context "first page story" %} <span aria-hidden="true">→</span></a>{% endif %}
+            </div>
+            <p class="story__at story__word" lang="en">Clew</p>
+            <p class="story__at story__does">{% trans "The thread that leads from a number in a paper back to its data." context "first page story" %}</p>
+            <p class="story__at story__origin"><b>{% trans "A clew is a ball of thread." context "first page story" %}</b> {% trans "Ariadne gave one to Theseus, and it led him back out of the labyrinth. Our word “clue” comes from it." context "first page story" %}</p>
+            <p class="story__at story__start"><i class="fa-solid fa-database" aria-hidden="true"></i>{% trans "Data (the start)" context "first page story" %}</p>
+            <p class="story__at story__way story__way--in">{% trans "Go in" context "first page story" %} <span aria-hidden="true">→</span></p>
+            <p class="story__at story__way story__way--out"><span aria-hidden="true">←</span> {% trans "Come back" context "first page story" %}</p>
+            <p class="story__at story__ring"><small>{% trans "in the paper" context "first page story" %}</small>{{ story.number }}</p>
+            <p class="story__at story__tries">{% trans "AI: trial and error" context "first page story" %}</p>
+            <p class="story__at story__note story__note--first">{% trans "Example paper (made-up data)" context "first page story" %}</p>
+        </section>
+
+        <section class="story__part" aria-labelledby="landing-story-forward">
+            <h2 class="story__at story__five story__five--forward" id="landing-story-forward"><span lang="en">RECORD FORWARD</span> <small>{% trans "While you go in, Clew records." context "first page story" %}</small></h2>
+            <div class="story__at story__card story__card--data">
+                <h3><i class="fa-solid fa-database" aria-hidden="true"></i>{% trans "Data" context "first page story" %} <span class="story__same" data-story-same><i class="fa-solid fa-check" aria-hidden="true"></i>{% trans "same" context "first page story" %}</span></h3>
+                <ul class="story__cells">{% for cell in story.cells %}<li{% if cell.source %} class="story__source"{% endif %}>{{ cell.text }}</li>{% endfor %}</ul>
+            </div>
+            <div class="story__at story__card story__card--calc" data-story-later>
+                <h3><i class="fa-solid fa-calculator" aria-hidden="true"></i>{% trans "Calculation" context "first page story" %} <span class="story__same" data-story-same><i class="fa-solid fa-check" aria-hidden="true"></i>{% trans "same" context "first page story" %}</span></h3>
+                <p>{% trans "The highest value" context "first page story" %}</p>
+            </div>
+            <div class="story__at story__card story__card--plot" data-story-later>
+                <h3><i class="fa-solid fa-chart-line" aria-hidden="true"></i>{% trans "Figure" context "first page story" %}</h3>
+                <svg viewBox="0 0 200 96" aria-hidden="true" focusable="false">
+                    <polyline points="{% for cell in story.cells %}{{ cell.x|unlocalize }},{{ cell.y|unlocalize }} {% endfor %}"/>
+                    {% for cell in story.cells %}<circle cx="{{ cell.x|unlocalize }}" cy="{{ cell.y|unlocalize }}" r="{% if cell.source %}8{% else %}5{% endif %}"{% if cell.source %} class="story__source"{% endif %}/>{% endfor %}
+                </svg>
+            </div>
+            <div class="story__at story__card story__card--paper" data-story-later>
+                <h3><i class="fa-solid fa-file-lines" aria-hidden="true"></i>{% trans "Paper" context "first page story" %}</h3>
+                <p lang="en">… {{ story.before }} <b>{{ story.number }}</b></p>
+            </div>
+            <h2 class="story__at story__five story__five--back"><span lang="en">VERIFY BACKWARD</span> <small>{% trans "On the way back, you check: from the number in the paper to the data." context "first page story" %}</small></h2>
+            <p class="story__at story__limit">{% trans "Clew keeps a fingerprint (hash) of each file and compares it on the way back. It shows where a number came from, and that nothing has changed since." context "first page story" %} <b>{% trans "Whether the conclusion is right is for people to judge." context "first page story" %}</b></p>
+        </section>
+
+        <section class="story__part" aria-labelledby="landing-story-real">
+            <div class="story__at story__words story__words--real">
+                <h2 id="landing-story-real">{% trans "The real screen." context "first page story" %}</h2>
+                <p class="story__lead">{% trans "The example paper with 7.9 selected: the way to its data opens." context "first page story" %}</p>
+            </div>
+            <{% if story.example_url %}a href="{{ story.example_url }}"{% else %}div{% endif %} class="story__at story__real">
+                <picture class="story__shot story__shot--dark">
+                    {% story_shot "phone" "dark" as phone_shot %}{% story_shot "wide" "dark" as wide_shot %}
+                    <source media="(max-width: 1023px)" srcset="{{ phone_shot }}" type="image/webp" />
+                    <img src="{{ wide_shot }}" width="1600" height="945" loading="lazy"
+                         alt="{% trans "The example paper in the reader: the number 7.9 is selected, and beside it stand the result file, the script and the table it came from, each with a check mark." context "first page story" %}" />
+                </picture>
+                <picture class="story__shot story__shot--light">
+                    {% story_shot "phone" "light" as phone_shot %}{% story_shot "wide" "light" as wide_shot %}
+                    <source media="(max-width: 1023px)" srcset="{{ phone_shot }}" type="image/webp" />
+                    <img src="{{ wide_shot }}" width="1600" height="945" loading="lazy"
+                         alt="{% trans "The example paper in the reader: the number 7.9 is selected, and beside it stand the result file, the script and the table it came from, each with a check mark." context "first page story" %}" />
+                </picture>
+            </{% if story.example_url %}a{% else %}div{% endif %}>
+        </section>
+
+        <section class="story__part" aria-labelledby="landing-story-cloth">
+            <div class="story__at story__words story__words--cloth">
+                <h2 id="landing-story-cloth">{% trans "SciTeX is one cloth." context "first page story" %}</h2>
+                <p class="story__lead">{% trans "Search, collect, calculate, draw, write. In one place." context "first page story" %}</p>
+                <p class="story__small">{% trans "Warp: the steps of research. Weft: the tools. The golden thread: Clew. AI and people weave it together." context "first page story" %}</p>
+            </div>
+            <ol class="story__at story__steps">
+                <li><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>{% trans "Search" context "first page story" %}</li>
+                <li><i class="fa-solid fa-database" aria-hidden="true"></i>{% trans "Collect" context "first page story" %}</li>
+                <li><i class="fa-solid fa-calculator" aria-hidden="true"></i>{% trans "Calculate" context "first page story" %}</li>
+                <li><i class="fa-solid fa-chart-line" aria-hidden="true"></i>{% trans "Draw" context "first page story" %}</li>
+                <li><i class="fa-solid fa-pen-nib" aria-hidden="true"></i>{% trans "Write" context "first page story" %}</li>
+            </ol>
+            <ul class="story__tools">
+                <li class="story__at">Scholar <small>{% trans "find papers" context "first page story" %}</small></li>
+                <li class="story__at">Stats <small>{% trans "calculate statistics" context "first page story" %}</small></li>
+                <li class="story__at">FigRecipe <small>{% trans "draw figures" context "first page story" %}</small></li>
+                <li class="story__at">Writer <small>{% trans "write the paper" context "first page story" %}</small></li>
+            </ul>
+        </section>
+
+        <section class="story__part" aria-labelledby="landing-story-end">
+            <h2 class="story__at story__words story__words--end" id="landing-story-end">{% trans "With less to check, people move on to the next question." context "first page story" %}</h2>
+            <p class="story__at story__say story__say--same"><i class="fa-solid fa-check" aria-hidden="true"></i>{% trans "Unchanged" context "first page story" %}</p>
+            <p class="story__at story__say story__say--look">{% trans "Changed: look here" context "first page story" %}</p>
+            <p class="story__at story__say story__say--next">{% trans "The next question" context "first page story" %}</p>
+            <div class="story__at story__last">
+                <div class="story__go">
+                    <a href="{% url 'auth_app:signup' %}" class="story__button story__button--first">{% trans "Start free (no card required)" %}</a>
+                    <a href="{% url 'auth_app:signin' %}" class="story__button">{% trans "Log in" %}</a>
+                </div>
+                {% if story.example_url %}<a class="story__try" href="{{ story.example_url }}">{% trans "Try it with an example paper (no sign-up)" context "first page story" %} <span aria-hidden="true">→</span></a>{% endif %}
+            </div>
+            <p class="story__at story__foot">
+                <a href="https://github.com/scitex-ai/scitex-clew">{% trans "Source code" context "first page story" %}</a>
+                <a href="{% url 'public_app:privacy' %}">{% trans "How your data are handled" context "first page story" %}</a>
+                <a href="{% tokushoho_url %}">{% trans "The company" context "first page story" %}</a>
+            </p>
+            <p class="story__at story__note story__note--last">{% trans "The example paper and its numbers come from made-up data." context "first page story" %}</p>
+        </section>
+    </div>
+</div>
