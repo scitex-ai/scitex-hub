@@ -6,6 +6,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import types
 import uuid
@@ -392,3 +393,24 @@ def test_the_import_is_offered_as_soon_as_writer_has_it(private):
         page = client.get(f"/{private.owner.username}/p/upload/").content.decode()
     # Assert
     assert "Take over this manuscript" in page
+
+
+# --- keeping a version -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "message, words",
+    [("", "Write a commit message first."), ("mine", "No changes are staged.")],
+)
+def test_what_is_missing_for_a_version_is_said(private, message, words):
+    # Arrange
+    folder = private.root
+    subprocess.run(["git", "init", "-q"], cwd=folder, check=True, capture_output=True)
+    # Act
+    answer = private.person("owner").post(
+        f"/{private.owner.username}/p/api/git/commit/",
+        json.dumps({"message": message}),
+        content_type="application/json",
+    )
+    # Assert
+    assert (answer.status_code, words in answer.json()["error"]) == (400, True)

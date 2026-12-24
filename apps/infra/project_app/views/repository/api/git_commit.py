@@ -205,7 +205,9 @@ def api_git_commit(request, username, slug):
             )
 
         # Get commit hash
-        hash_success, hash_out, _ = run_git_command(project_path, ["rev-parse", "HEAD"])
+        hash_success, hash_out, _err = run_git_command(
+            project_path, ["rev-parse", "HEAD"]
+        )
         commit_hash = hash_out.strip()[:8] if hash_success else "unknown"
 
         result = {
