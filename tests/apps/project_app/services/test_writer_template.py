@@ -77,6 +77,21 @@ def test_a_paper_is_made_without_fetching_anything(
     assert workspace and (workspace / "01_manuscript" / "base.tex").is_file()
 
 
+def test_a_minimal_project_is_made_without_fetching_anything(
+    nothing_named, no_git_fetch, tmp_path
+):
+    # Arrange
+    from scitex_template import clone_template_result
+
+    root = tmp_path / "project"
+    # Act
+    outcome = clone_template_result(
+        "minimal", str(root), git_strategy="child", **writer_template()
+    )
+    # Assert
+    assert outcome and list(root.rglob("01_manuscript/base.tex")), outcome.reason
+
+
 def test_a_named_template_is_cloned(nothing_named, tmp_path):
     # Arrange
     nothing_named.SCITEX_WRITER_TEMPLATE_URL = str(

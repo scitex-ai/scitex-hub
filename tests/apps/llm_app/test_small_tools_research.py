@@ -246,11 +246,9 @@ def test_results_asked_for_first_are_calculated_and_written(free_ai):
 
 
 @pytest.fixture
-def no_template(environ):
-    """The paper's template cannot be fetched, as in a network outage."""
-    environ.set("GIT_CONFIG_COUNT", "1")
-    environ.set("GIT_CONFIG_KEY_0", "url.file:///nowhere/.insteadOf")
-    environ.set("GIT_CONFIG_VALUE_0", "https://github.com/")
+def no_template(settings):
+    """The deployment names a template that cannot be fetched."""
+    settings.SCITEX_WRITER_TEMPLATE_URL = "file:///nowhere/template.git"
 
 
 def test_without_the_papers_template_the_numbers_are_still_right(no_template, free_ai):

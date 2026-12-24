@@ -215,9 +215,7 @@ def ensure_writer_workspace(project_root: Path) -> Optional[Path]:
     )
 
     try:
-        workspace = ensure_writer_workspace_at(
-            project_root, git_strategy="parent", **writer_template()
-        )
+        workspace = ensure_writer_workspace_at(project_root, git_strategy="parent")
     except Exception:
         logger.exception("Writer workspace initialization failed")
         return None
