@@ -87,6 +87,11 @@ def followed_pins() -> list[str]:
     return lines + [f"{n}=={v}" for n, v in exact_pins(AUDIT_WORKFLOW).items()]
 
 
+#: uv calculates for every Python from the oldest on. On 3.14 and later litellm asks
+#: for a newer pydantic than pyproject.toml allows; CI and production run 3.11 to 3.13.
+OVERRIDES = ["pydantic<2.12"]
+
+
 def main(arguments: list[str]) -> int:
     if arguments == ["--all"]:
         upgrade = ["--upgrade"]
@@ -98,11 +103,14 @@ def main(arguments: list[str]) -> int:
     with tempfile.TemporaryDirectory() as directory:
         pins = Path(directory) / "production-pins.txt"
         pins.write_text("\n".join(followed_pins()) + "\n", encoding="utf-8")
+        overrides = Path(directory) / "overrides.txt"
+        overrides.write_text("\n".join(OVERRIDES) + "\n", encoding="utf-8")
         return subprocess.run(
             [
                 *("uv", "pip", "compile", "pyproject.toml"),
                 *("--extra", "all", "--extra", "dev"),
                 *("--constraint", str(pins)),
+                *("--override", str(overrides)),
                 *("--universal", "--python-version", OLDEST_PYTHON),
                 *("--no-annotate", "--quiet"),
                 *("--output-file", str(CONSTRAINTS.relative_to(ROOT))),
