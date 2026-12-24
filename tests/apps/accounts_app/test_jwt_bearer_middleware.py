@@ -105,9 +105,8 @@ def test_garbage_bearer_leaves_request_anonymous_and_denies():
     )
 
     # Assert — fail-closed: the malformed token produced an anonymous
-    # request, the private owner-only project denied access, and the JSON
-    # body says so verbatim.
-    assert REFUSED in response.content
+    # request, and a visitor is not told that the private project exists.
+    assert response.status_code == 404
 
 
 # --- A token this Hub signed that can no longer be used: 401, not CSRF 403 ---
