@@ -7,12 +7,12 @@
   },
   "project_name": "example-paper",
   "graphs": {
-    "g3e26ab6b6b7eda83": {
+    "g6a164d6121084a37": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-25D-01h15m36s_5K5b",
+          "label": "2026Y-12M-25D-04h43m15s_NwzY",
           "script": {
             "file": "scripts/analyze_sample.py",
             "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
@@ -66,12 +66,12 @@
         }
       ]
     },
-    "g50259071bc1dd423": {
+    "g4e481ee5a1152b58": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-25D-01h15m46s_JNs6",
+          "label": "2026Y-12M-25D-04h43m41s_8Rua",
           "script": {
             "file": "scripts/make_seedlings.py",
             "hash": "7b740d3e34dfdd44173e0e6d229a66491155b70b0c6a6757726fadd3c4629078"
@@ -98,7 +98,7 @@
         {
           "id": "p2",
           "kind": "process",
-          "label": "2026Y-12M-25D-01h15m49s_h0G4",
+          "label": "2026Y-12M-25D-04h43m44s_IkSy",
           "script": {
             "file": "scripts/compare_seedlings.py",
             "hash": "baa3334ee3fbd7df7054a72048f5dcbf90f03eb359e0e9e59a991d8d061b6feb"
@@ -149,12 +149,12 @@
         }
       ]
     },
-    "g236390c53b8f9f85": {
+    "gb3618de52a910fa4": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-25D-01h15m36s_5K5b",
+          "label": "2026Y-12M-25D-04h43m15s_NwzY",
           "script": {
             "file": "scripts/analyze_sample.py",
             "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
@@ -208,12 +208,12 @@
         }
       ]
     },
-    "gdb25ca2420d31d10": {
+    "gb6a7b52037acb53d": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-25D-01h15m46s_JNs6",
+          "label": "2026Y-12M-25D-04h43m41s_8Rua",
           "script": {
             "file": "scripts/make_seedlings.py",
             "hash": "7b740d3e34dfdd44173e0e6d229a66491155b70b0c6a6757726fadd3c4629078"
@@ -240,7 +240,7 @@
         {
           "id": "p2",
           "kind": "process",
-          "label": "2026Y-12M-25D-01h15m49s_h0G4",
+          "label": "2026Y-12M-25D-04h43m44s_IkSy",
           "script": {
             "file": "scripts/compare_seedlings.py",
             "hash": "baa3334ee3fbd7df7054a72048f5dcbf90f03eb359e0e9e59a991d8d061b6feb"
@@ -341,7 +341,7 @@
         }
       },
       "graph": {
-        "ref": "g3e26ab6b6b7eda83",
+        "ref": "g6a164d6121084a37",
         "nodes": [
           {
             "id": "c",
@@ -407,7 +407,7 @@
         }
       },
       "graph": {
-        "ref": "g3e26ab6b6b7eda83",
+        "ref": "g6a164d6121084a37",
         "nodes": [
           {
             "id": "c",
@@ -473,7 +473,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -539,7 +539,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -605,7 +605,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -671,7 +671,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -737,7 +737,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -792,7 +792,7 @@
         }
       },
       "graph": {
-        "ref": "g236390c53b8f9f85",
+        "ref": "gb3618de52a910fa4",
         "nodes": [
           {
             "id": "c",
@@ -847,7 +847,7 @@
         }
       },
       "graph": {
-        "ref": "gdb25ca2420d31d10",
+        "ref": "gb6a7b52037acb53d",
         "nodes": [
           {
             "id": "c",
@@ -913,7 +913,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -979,7 +979,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -1045,7 +1045,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -1111,7 +1111,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",
@@ -1177,7 +1177,7 @@
         }
       },
       "graph": {
-        "ref": "g50259071bc1dd423",
+        "ref": "g4e481ee5a1152b58",
         "nodes": [
           {
             "id": "c",

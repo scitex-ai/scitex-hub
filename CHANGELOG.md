@@ -236,6 +236,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The test report of the example paper says that the interval is that of the difference of the means. It stood
+  after Cohen's d, as if it were that of d. The analysis ran again with scitex-stats 1.4.2, all numbers are the same.
 - With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
   not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
   takes from the credit and, up to the cap, on top of it.

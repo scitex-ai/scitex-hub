@@ -1,6 +1,6 @@
 figrecipe: '1.0'
-id: fig_54312868
-created: '2026-12-25T01:15:50.921805'
+id: fig_b0007b55
+created: '2026-12-25T04:43:48.536481'
 matplotlib_version: 3.11.2
 figure:
   figsize:
@@ -257,7 +257,7 @@ axes:
             - 0.5019607843137255
             - 0.5019607843137255
           clip_on: false
-        timestamp: '2026-12-25T01:15:50.979133'
+        timestamp: '2026-12-25T04:43:48.588054'
       - id: plot_000
         function: plot
         args:
@@ -273,7 +273,7 @@ axes:
             - 0
             - 0
           clip_on: false
-        timestamp: '2026-12-25T01:15:50.990025'
+        timestamp: '2026-12-25T04:43:48.600230'
       - id: scatter_001
         function: scatter
         args:
@@ -289,7 +289,7 @@ axes:
             - 0.5019607843137255
             - 0.5019607843137255
           clip_on: false
-        timestamp: '2026-12-25T01:15:50.995073'
+        timestamp: '2026-12-25T04:43:48.601800'
       - id: plot_001
         function: plot
         args:
@@ -305,7 +305,7 @@ axes:
             - 0
             - 0
           clip_on: false
-        timestamp: '2026-12-25T01:15:50.997184'
+        timestamp: '2026-12-25T04:43:48.602294'
     decorations:
       - id: set_xticks_000
         function: set_xticks
@@ -314,7 +314,7 @@ axes:
             data: seedling_comparison_data/set_xticks_000_ticks.csv
             dtype: int64
         kwargs: {}
-        timestamp: '2026-12-25T01:15:51.010809'
+        timestamp: '2026-12-25T04:43:48.608707'
       - id: set_xticklabels_000
         function: set_xticklabels
         args:
@@ -323,14 +323,14 @@ axes:
               - "Lamp A\n(n = 20)"
               - "Lamp B\n(n = 20)"
         kwargs: {}
-        timestamp: '2026-12-25T01:15:51.018534'
+        timestamp: '2026-12-25T04:43:48.614573'
       - id: set_ylabel_000
         function: set_ylabel
         args:
           - name: ylabel
             data: Seedling height (mm)
         kwargs: {}
-        timestamp: '2026-12-25T01:15:51.026392'
+        timestamp: '2026-12-25T04:43:48.620143'
       - id: stat_annotation_000
         function: stat_annotation
         args: []
@@ -344,7 +344,7 @@ axes:
           fontfamily:
             - Liberation Sans
             - Noto Sans CJK JP
-        timestamp: '2026-12-25T01:15:51.034129'
+        timestamp: '2026-12-25T04:43:48.635368'
     bbox:
       - 0.17406143344709898
       - 0.14255674156019282
