@@ -67,8 +67,8 @@ def test_without_the_setting_the_api_offers_the_three_grades():
     # Arrange
     expected = (
         "Set a file's or folder's material grade (which AI may receive it): "
-        "public < internal < confidential"
-        "; file_id is the path with ~ for / (data~raw.csv)",
+        "public < internal < confidential; "
+        "file_id is the path with ~ for / (data~raw.csv)",
         "public, internal or confidential",
         ("public", "internal", "confidential"),
     )
@@ -105,8 +105,8 @@ def test_the_api_names_the_hosts_levels(four_levels):
     # Arrange
     summary = (
         "Set a file's or folder's material grade (which AI may receive it): "
-        "open < staff < board < secret"
-        "; file_id is the path with ~ for / (data~raw.csv)"
+        "open < staff < board < secret; "
+        "file_id is the path with ~ for / (data~raw.csv)"
     )
     # Act
     declared = _grade_field()
