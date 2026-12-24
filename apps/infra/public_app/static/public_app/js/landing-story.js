@@ -9,7 +9,7 @@
 const story = document.querySelector("[data-landing-story]");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-const LONG_THREADS = ["down", "into", "out"];
+const LONG_THREADS = ["opening", "reason", "clew", "down", "into", "out"];
 const clamp = (value) => Math.max(0, Math.min(1, value));
 
 /** Run *action* when *node* has come into view, once. */
@@ -25,6 +25,7 @@ function whenSeen(node, action) {
 /** The strokes of the mask that uncovers a thread. */
 function strokes(art, name) {
   const thread = art.querySelector(`[data-story-thread="${name}"]`);
+  if (!thread) return [];
   return [...art.querySelectorAll(`#${thread.getAttribute("mask").slice(5, -1)} path`)];
 }
 
@@ -50,7 +51,7 @@ function growWhileScrolling(art) {
   const follow = () => {
     const box = art.getBoundingClientRect();
     const room = document.documentElement.scrollHeight - innerHeight;
-    const line = innerHeight * (0.8 + 0.25 * clamp(scrollY / Math.max(1, room)));
+    const line = innerHeight * (0.85 + 0.25 * clamp(scrollY / Math.max(1, room)));
     furthest = Math.max(furthest, ((line - box.top) / box.height) * art.viewBox.baseVal.height);
     for (const { paths, boxes } of threads) {
       paths.forEach((path, index) => {
@@ -121,12 +122,13 @@ function complete() {
 }
 
 if (story && !calm.matches && "IntersectionObserver" in window) {
-  // Only the layout that this screen shows moves. The other one stands complete.
-  const art = [...story.querySelectorAll(".story__art")].find((node) => node.getBoundingClientRect().height > 0);
-  if (art) {
-    growWhileScrolling(art);
-    forwardAndBack(art);
-    weave(art);
-    addEventListener("beforeprint", complete);
+  // Only the drawings of the layout that this screen shows move. The others stand complete.
+  const shown = [...story.querySelectorAll(".story__art")].filter((node) => node.getBoundingClientRect().height > 0);
+  shown.forEach(growWhileScrolling);
+  const main = shown.at(-1);
+  if (main) {
+    forwardAndBack(main);
+    weave(main);
   }
+  addEventListener("beforeprint", complete);
 }

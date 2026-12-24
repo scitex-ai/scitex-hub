@@ -292,13 +292,31 @@ DEV_TOOLS_ENABLED = (
 ).lower() in ("1", "true", "yes", "on")
 
 # ── The first page as one story ───────────────────────────────────────
-# The labyrinth, the way forward and back, the cloth (landing_story.html) in
-# place of the title and the buttons of the landing page. Everything else of
-# the page stays, below it. Off by default on every deployment until the
-# operator approves it: set SCITEX_HUB_LANDING_STORY_ENABLED=true to show it.
-LANDING_STORY_ENABLED = (
-    os.environ.get("SCITEX_HUB_LANDING_STORY_ENABLED", "") or ""
-).strip().lower() in ("1", "true", "yes", "on")
+# landing_story.html in place of the title and the buttons of the landing page.
+# "why-first": why numbers need their data, then how Clew works, the real screen,
+# the tools and where they run. "labyrinth": opens with the labyrinth. Prices,
+# legal texts and the footer do not change. Empty (the default on every
+# deployment, until the operator approves it) shows the page as it is.
+LANDING_STORY_ORDERS = ("why-first", "labyrinth")
+LANDING_STORY = (os.environ.get("SCITEX_HUB_LANDING_STORY", "") or "").strip().lower()
+if LANDING_STORY and LANDING_STORY not in LANDING_STORY_ORDERS:
+    raise ValueError(
+        f"SCITEX_HUB_LANDING_STORY={LANDING_STORY!r}: "
+        f"expected one of {', '.join(LANDING_STORY_ORDERS)}, or nothing"
+    )
+# The film "What is SciTeX?" in the "why-first" story, one for each language: the
+# address of its files on this site without their ending. For /media/videos/a.ja
+# there must be a.ja.mp4, a.ja.jpg (the poster, 16:9) and a.ja.vtt (the captions).
+# Empty: the page has no place for a film in that language, and is complete.
+LANDING_FILMS = {
+    language: (
+        os.environ.get(f"SCITEX_HUB_LANDING_FILM_{language.upper()}", "") or ""
+    ).strip()
+    for language in ("ja", "en")
+}
+for _film in filter(None, LANDING_FILMS.values()):
+    if not _film.startswith("/") or _film.startswith("//"):
+        raise ValueError(f"SCITEX_HUB_LANDING_FILM: {_film!r} is not on this site")
 
 # The MIDDLEWARE stack (order-sensitive, commented per entry) lives in its own
 # module; imported under the same name so env modules can extend it.

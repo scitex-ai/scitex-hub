@@ -15,8 +15,12 @@
             </h1>
             {% endif %}
             <ul class="landing-v2-context-line landing-v2-role-list">
+                {% if story.why_first %}
+                <li>{% trans "Tools that do each step mechanically, the same way every time" context "first page story" %}</li>
+                {% else %}
                 <li>{% trans "Research you can trace and verify" %}</li>
                 <li>{% trans "Deterministic tools for scientific workflows" %}</li>
+                {% endif %}
                 <li>{% trans "A graphical workspace for researchers" %}</li>
                 <li>{% trans "Flexible interfaces: Python API, CLI, MCP, skills, and web API" %}</li>
             </ul>

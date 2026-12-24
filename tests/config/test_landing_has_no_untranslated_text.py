@@ -51,6 +51,9 @@ pytestmark = pytest.mark.django_db
 LANDING_PARTIALS = [
     "public_app/landing_partials/landing_hero.html",
     "public_app/landing_partials/landing_story.html",
+    "public_app/landing_partials/landing_story_opening.html",
+    "public_app/landing_partials/landing_story_film.html",
+    "public_app/landing_partials/landing_story_closing.html",
     "public_app/landing_partials/landing_modules.html",
     "public_app/landing_partials/landing_commitment.html",
     "public_app/landing_partials/landing_demos.html",
@@ -156,7 +159,14 @@ ALLOWED = {
     # The two directions keep their English words (operator, 2026-12-24); each
     # has a Japanese line below it.
     "RECORD FORWARD",
+    # The first line stands in English below its Japanese form.
+    "AI accelerates discovery. SciTeX accelerates verification",
+    # A name in the Japanese sentence about clusters.
+    "Slurm",
+    "scitex.ai",
     "VERIFY BACKWARD",
+    "Record forward",
+    "Verify backward",
     "SDK",
     "CLI",
     "DataStore",
