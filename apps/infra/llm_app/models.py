@@ -479,6 +479,9 @@ class AssistantStep(models.Model):
     duration_ms = models.PositiveIntegerField(default=0)
     input_tokens = models.PositiveIntegerField(null=True, blank=True)
     output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    #: Of the input, what the provider read from its prompt cache; NULL: it does
+    #: not say (assistant.cached_tokens).
+    cached_tokens = models.PositiveIntegerField(null=True, blank=True)
     arguments = models.JSONField(default=dict, blank=True)
     result_url = models.CharField(max_length=500, blank=True, default="")
     # The step's result or error as the model read it, secrets masked and cut

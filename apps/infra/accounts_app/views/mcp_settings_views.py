@@ -257,6 +257,7 @@ def _regenerate_claude_config(user):
     from apps.workspace.console_app.services.agents_config import (
         ensure_agents_config,
         ensure_claude_config,
+        mcp_group_env,
     )
     from apps.workspace.console_app.views.terminal.config import USER_DATA_ROOT
 
@@ -266,10 +267,7 @@ def _regenerate_claude_config(user):
         return False
 
     prefs = getattr(user.profile, "mcp_preferences", {}) or {}
-    mcp_env = {}
-    for group in DEFAULT_MCP_GROUPS:
-        if prefs.get(group, True):
-            mcp_env[f"SCITEX_MCP_USE_{group}"] = "1"
+    mcp_env = mcp_group_env(prefs)
 
     proj_dir = user_data_dir / "proj"
     regenerated = False

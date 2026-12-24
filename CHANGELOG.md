@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   steps. `SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings the old choice back.
 - The same for AI assistants over MCP, at `/api/v1/mcp/few`: a few tools, `find_tools`, `use_reading_tool`
   (it refuses a tool that changes something) and `use_tool`. `/api/v1/mcp` lists every tool as before.
+- An assistant that signs in with OAuth gets the short list of tools too, at `/api/v1/mcp/few/auth`.
+- The chat keeps how much of each request the AI provider read from its prompt cache, where the provider
+  says so; `hub.assistant-months.get` sums it (`cached_tokens` of `cache_known_for_tokens`).
 - Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
   words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
   `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
@@ -195,6 +198,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
+  out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
 - The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
   the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
   are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every

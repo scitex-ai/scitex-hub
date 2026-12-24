@@ -19967,6 +19967,7 @@ msgstr "すべてのツールの一覧（プログラム向け）"
 
 msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
 msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
+
 msgid "Calls are paid from your credit, the free credit of each month first. When it is used up, calls that calculate something stop (on a plan billed by use they go on up to your own spending limit); reading your projects and files still works."
 msgstr "呼び出しの利用料は、あなたのクレジットから支払われます。毎月の無料クレジットが先に使われます。クレジットがなくなると、計算を伴う呼び出しは止まります（従量課金のプランでは、自分で決めた上限額まで続きます）。プロジェクトやファイルの読み取りは、そのまま使えます。"
 
@@ -20202,3 +20203,6 @@ msgstr "運営会社"
 msgctxt "first page story"
 msgid "The example paper and its numbers come from made-up data."
 msgstr "見本の論文とその数字は、作ったデータによるものです。"
+
+msgid "The cap limits only what comes on top of your credit. While credit is left, everything runs, also with a cap of $0. Besides your plan and the credit you buy, you never pay more than this cap: work that has begun is finished, and what it costs beyond the cap is not charged."
+msgstr "上限は、クレジットを超えた分だけにかかります。クレジットが残っている間は、上限が 0 ドルでもすべて使えます。プランの料金と購入したクレジットのほかに、この上限を超えてお支払いいただくことはありません。始まった処理は最後まで実行され、上限を超えた分は請求しません。"

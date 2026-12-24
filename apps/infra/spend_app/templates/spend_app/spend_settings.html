@@ -125,6 +125,7 @@
                         {% endif %}
                         {% blocktrans with min=0|floatformat:2 max=status.terms.max_cap_usd|floatformat:2 default=status.terms.default_cap_usd|floatformat:2 %}Plan default ${{ default }}; you can set anything from ${{ min }} to ${{ max }}.{% endblocktrans %}
                     </p>
+                    <p data-spend-cap="on-top">{% cap_comes_on_top %}</p>
                     <form method="post" action="{% url 'spend_app:set_cap' %}" class="spend-cap-form" data-spend-cap-form>
                         {% csrf_token %}
                         <label for="spend-cap-input">{% trans "Cap (USD)" %}</label>
