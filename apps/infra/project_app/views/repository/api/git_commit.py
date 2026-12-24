@@ -71,6 +71,21 @@ def _entry_in_project(project_path, path):
     return entry
 
 
+def _is_new(project_path, restore_said: str) -> bool:
+    """Whether Git itself does not know the file whose restore failed.
+
+    Only then may discarding delete it. A busy lock, a damaged repository or a
+    missing Git fail as well, and say nothing about the file.
+    """
+    if "did not match any file" in restore_said:
+        return True
+    if "could not resolve" not in restore_said:
+        return False
+    # No last commit to restore from: is there really none?
+    asked, commits, _err = run_git_command(project_path, ["rev-list", "--all", "-n1"])
+    return asked and not commits.strip()
+
+
 @require_http_methods(["POST"])
 def api_git_discard(request, username, slug):
     """Discard changes to files (revert to last commit)."""
@@ -107,8 +122,7 @@ def api_git_discard(request, username, slug):
             if success:
                 discarded.append(path)
             else:
-                # git restore failed - check if it's an untracked file
-                if file_exists:
+                if file_exists and _is_new(project_path, stderr):
                     # Untracked file - need to remove it
                     try:
                         if full_path.is_dir() and not full_path.is_symlink():
@@ -120,7 +134,8 @@ def api_git_discard(request, username, slug):
                         words = git_failed(str(e), project, what="discard")
                         errors.append({"path": path, "error": words})
                 else:
-                    # File doesn't exist and restore failed - try legacy checkout
+                    # Restore failed otherwise - try legacy checkout, which
+                    # changes nothing either when it fails
                     success2, _, stderr2 = run_git_command(
                         project_path,
                         ["--literal-pathspecs", "checkout", "HEAD", "--", path],
