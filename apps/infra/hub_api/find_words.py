@@ -482,8 +482,8 @@ def words(text: str) -> list[str]:
 #: Words for what is done, not for what it is done to.
 _DOING = frozenset(
     stem(word)
-    for word in """add change check copy create delete edit find get list look make
-    move new open read remove run save search see start stop update write""".split()
+    for word in """add change copy create delete edit find get list look make
+    move new open read remove save search see start stop update write""".split()
 )
 
 
