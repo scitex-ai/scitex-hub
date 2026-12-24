@@ -114,7 +114,7 @@ def free_messages_note(provider: str) -> str:
         }
     return gettext(
         "Free messages: your question and this conversation are sent to "
-        "%(name)s (%(country)s). No files are attached."
+        "%(name)s (%(country)s). Files are sent only if you attach them."
     ) % {"name": name, "country": country}
 
 

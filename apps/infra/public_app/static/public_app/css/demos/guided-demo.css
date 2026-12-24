@@ -218,6 +218,10 @@
     cursor: pointer;
 }
 
+.guided-demo-ask-note {
+    margin: 0.9rem 0 0;
+}
+
 .guided-demo-ask-question {
     font-weight: 600;
 }
