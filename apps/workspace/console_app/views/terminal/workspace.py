@@ -197,7 +197,8 @@ def _patch_bashrc_ai_tools(dotfiles_dir: Path):
     if not bashrc.exists():
         return
 
-    content = bashrc.read_text()
+    # A byte that is no UTF-8 stopped the terminal from starting.
+    content = bashrc.read_text(encoding="utf-8", errors="surrogateescape")
 
     # Detect corruption: orphaned done/fi, duplicate blocks, missing sections
     is_corrupted = (
