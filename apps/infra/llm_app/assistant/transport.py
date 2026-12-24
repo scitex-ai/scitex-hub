@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 from http.client import HTTPException
 from threading import Event
 from typing import Any, Callable, Iterator
@@ -199,6 +200,26 @@ def _streamed(entry: AssistantDestination, payload: dict) -> dict:
     return {**payload, "stream": True, **counted}
 
 
+#: How long the rest of a stream may take after its last event.
+END_SECONDS = 1.0
+
+
+def _read_to_the_end(response) -> None:
+    """Read what follows ``[DONE]``: the end of the body, a few bytes.
+
+    Closed right at ``[DONE]``, the connection breaks while the server is still
+    ending the answer. Our gateway then took it for running and let the next
+    question of the same conversation wait without end (2026-12-24). The answer is
+    complete here, so nothing that happens now matters to it.
+    """
+    try:
+        response.fp.raw._sock.settimeout(END_SECONDS)
+        while response.read(4096):
+            pass
+    except (AttributeError, OSError, HTTPException, ValueError):
+        pass
+
+
 def _read_round(entry, payload: dict, stop: Event, came: RoundStream) -> dict:
     """One streamed round as the body of one that is not; ends when *stop* is set."""
     request = _request(entry, _streamed(entry, payload), accept="text/event-stream")
@@ -210,6 +231,7 @@ def _read_round(entry, payload: dict, stop: Event, came: RoundStream) -> dict:
                 continue
             data = line[5:].strip()
             if data == b"[DONE]":
+                _read_to_the_end(response)
                 return came.body()
             came.read(data)
     if came.reason is None:
@@ -258,6 +280,10 @@ def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Requ
     key = entry.api_key()
     if key:
         headers["Authorization"] = f"Bearer {key}"
+    if entry.self_hosted:
+        # Our gateway runs one request per session, and else guesses the session
+        # from how the messages begin: two people would wait for each other.
+        headers["X-Session-Id"] = uuid.uuid4().hex
     return Request(
         f"{entry.api_base}/chat/completions",
         data=json.dumps({"model": entry.model, **_thinking(entry), **payload}).encode(),
@@ -454,6 +480,8 @@ def stream(
                         event["reason"], event["usage"], limit, window
                     )
                     event = cut_off(entry, limit, why, visible=event["visible"])
+                if event["type"] == "done":
+                    _read_to_the_end(response)
                 yield event
     except TimeoutError:
         yield {"type": "error", "category": "timeout"}
