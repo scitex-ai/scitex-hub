@@ -26,6 +26,9 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
             </button>
             <span class="ws-tree-add__hint">{% trans "or drop them here" %}</span>
         </div>
+        {% if project_tree_ui %}
+            {% include "project_app/write_here.html" with project=current_project %}
+        {% endif %}
     {% endif %}
 {% endif %}
 <div id="ws-worktree-tree"

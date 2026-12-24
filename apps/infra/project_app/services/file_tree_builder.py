@@ -48,7 +48,7 @@ def is_listed_name(name: str) -> bool:
     return name not in SKIPPED_NAMES
 
 
-def build_project_file_tree(project) -> Optional[dict]:
+def build_project_file_tree(project, reader=None) -> Optional[dict]:
     """Build file tree JSON for a project.
 
     Returns dict with {"success": True, "treeData": [...], "gitSummary": {...}}
@@ -78,7 +78,12 @@ def build_project_file_tree(project) -> Optional[dict]:
 
     # Material grades: read once for the listing (a broken file grades all
     # confidential, so the tree shows what the AI gate will do).
+    # They say which AI may receive a file, so only those who work in the
+    # project see them: beside a public file, a visitor reads a lock as "closed".
     grade_rules = grades.rules_of(project_path)
+    shows_grades = reader is None or project.can_edit(reader) or (
+        reader.is_authenticated and project.has_member(reader)
+    )
 
     git_statuses_raw = get_git_status(project_path)
     git_statuses = {k.rstrip("/"): v for k, v in git_statuses_raw.items()}
@@ -164,10 +169,11 @@ def build_project_file_tree(project) -> Optional[dict]:
                     "git_status": git_status,
                     "mtime": mtime,
                     "is_symlink": is_symlink,
-                    "grade": grades.grade_under(
-                        grade_rules, rel_path.as_posix(), folder=item.is_dir()
-                    ),
                 }
+                if shows_grades:
+                    item_data["grade"] = grades.grade_under(
+                        grade_rules, rel_path.as_posix(), folder=item.is_dir()
+                    )
                 if symlink_target:
                     item_data["symlink_target"] = symlink_target
 

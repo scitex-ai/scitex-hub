@@ -18,17 +18,25 @@ body. Change an example only together with its route.
     {% url 'public_app:llms_txt' as llms_url %}
     {% url 'public_app:api_catalog_json' as catalog_url %}
     {% url 'public_app:mcp_server_card' as mcp_card_url %}
+    {% calls_use_credit as calls_cost %}
     <p>
-        {% blocktrans trimmed %}
+        {% if calls_cost %}{% blocktrans trimmed %}
             Scripts and AI agents are welcome users of this API. How often you may call is described
             under Errors. An agent can start from
             <a href="{{ llms_url }}"><code>{{ llms_url }}</code></a> (every operation, auth and the
             rules below, as plain text), the machine-readable
             <a href="{{ catalog_url }}"><code>catalog.json</code></a>, or the MCP server card at
             <a href="{{ mcp_card_url }}"><code>{{ mcp_card_url }}</code></a>.
-        {% endblocktrans %}
+        {% endblocktrans %}{% else %}{% blocktrans trimmed %}
+            Scripts and AI agents are welcome users of this API; the only limits are the rate limits
+            described under Errors. An agent can start from
+            <a href="{{ llms_url }}"><code>{{ llms_url }}</code></a> (every operation, auth and the
+            rules below, as plain text), the machine-readable
+            <a href="{{ catalog_url }}"><code>catalog.json</code></a>, or the MCP server card at
+            <a href="{{ mcp_card_url }}"><code>{{ mcp_card_url }}</code></a>.
+        {% endblocktrans %}{% endif %}
     </p>
-    <p>{% calls_use_credit %}</p>
+    {% if calls_cost %}<p>{{ calls_cost }}</p>{% endif %}
 </section>
 <section id="create-key" class="api-section">
     <h3>{% trans "1. Create an API key" %}</h3>
@@ -248,7 +256,7 @@ async with Client("{{ mcp_url }}", auth="YOUR_API_KEY") as client:
             sentence an assistant can pass on to you. <code>charged</code> says for every error whether it cost
             something, and <code>charged_usd</code> how much. <code>retryable</code> says whether the same call
             may work later. An MCP tool answers the same fields with <code>isError</code>, and a job that failed
-            has them in its <code>error</code>. A job that reached its time limit is charged for the time it ran.
+            has them in its <code>error</code>.
         {% endblocktrans %}
     </p>
     <p>

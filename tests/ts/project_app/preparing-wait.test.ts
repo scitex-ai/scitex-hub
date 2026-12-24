@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { waitUntilReady } from "../../../apps/infra/project_app/static/project_app/ts/projects/preparing-wait";
+import { explainLater, waitUntilReady } from "../../../apps/infra/project_app/static/project_app/ts/projects/preparing-wait";
 
 const realFetch = globalThis.fetch;
 let server: Server;
@@ -36,4 +36,35 @@ it("asks until the setup has ended, then loads the page once", async () => {
   let loads = 0;
   await waitUntilReady(0.01, () => (loads += 1));
   expect([asked, loads]).toEqual([3, 1]);
+});
+
+it("asks again when an answer does not come", async () => {
+  // Arrange
+  let loads = 0;
+  const patient = globalThis.fetch;
+  let first = true;
+  globalThis.fetch = (url, init) => {
+    if (!first) return patient(url, init);
+    first = false;
+    return new Promise((_, refuse) =>
+      init?.signal?.addEventListener("abort", () => refuse(new Error("no answer"))),
+    );
+  };
+  // Act
+  await waitUntilReady(0.01, () => (loads += 1), 0.05);
+  // Assert
+  expect([asked, loads]).toEqual([3, 1]);
+});
+
+it("says after a while what takes so long", async () => {
+  // Arrange
+  const page = document.createElement("main");
+  page.innerHTML = "<p data-preparing-long hidden>It takes longer</p>";
+  const words = page.querySelector("p") as HTMLElement;
+  // Act
+  explainLater(page, 0.03);
+  const atOnce = words.hidden;
+  await new Promise((done) => setTimeout(done, 80));
+  // Assert
+  expect([atOnce, words.hidden]).toEqual([true, false]);
 });

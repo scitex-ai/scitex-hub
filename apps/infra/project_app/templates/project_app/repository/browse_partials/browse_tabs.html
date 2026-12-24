@@ -1,5 +1,6 @@
 {% load i18n repository_tags %}
 {# GitHub-style Combined Tabs and Toolbar #}
+{% repository_of project as repo %}
 <div class="repo-tabs-toolbar">
     {# Left: Navigation Tabs #}
     <div class="scitex-tabs">
@@ -28,6 +29,8 @@
             </svg>
             {% trans "Issues" %}
         </a>
+        {# The review page is for people with an account. #}
+        {% if request.user.is_authenticated %}
         <a href="/{{ project.owner.username }}/{{ project.slug }}/review/"
            class="scitex-tab {% if active_tab == 'review' %}scitex-tab-active{% endif %}"
            title="{% trans 'Open review of the Live Paper' %}">
@@ -40,6 +43,7 @@
             </svg>
             {% trans "Review" %}
         </a>
+        {% endif %}
         <a href="/{{ project.owner.username }}/{{ project.slug }}/pulls/"
            class="scitex-tab {% if active_tab == 'pulls' %}scitex-tab-active{% endif %}"
            title="{% trans 'Review code changes' %}">
@@ -52,6 +56,7 @@
             </svg>
             {% trans "Pull requests" %}
         </a>
+        {% if repo.can_manage %}
         <a href="/{{ project.owner.username }}/{{ project.slug }}/settings/"
            class="scitex-tab {% if active_tab == 'settings' %}scitex-tab-active{% endif %}"
            title="{% trans 'Repository settings' %}">
@@ -64,6 +69,7 @@
             </svg>
             {% trans "Settings" %}
         </a>
+        {% endif %}
     </div>
     {# Right: Toolbar Actions - Grouped (Only on Code/Files tab) #}
     {% if active_tab == 'code' %}
@@ -83,7 +89,6 @@
                        class="goto-file-input" />
                 <kbd class="goto-file-kbd">Ctrl+K</kbd>
             </div>
-            {% repository_of project as repo %}
             {% if repo.can_edit %}
             {# Add File Dropdown; ts/repository/add_files.ts adds in place, and by dropping on the list #}
             <div class="btn-group"

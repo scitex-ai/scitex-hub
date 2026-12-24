@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- When the month's computing time is used up, the message says since when, until which day and what still
+  works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
+  plan does not have. A program gets the day as `starts_again` and need not ask again before it.
+- At that point files inside the included storage can still be saved: only new sessions and runs wait. Text
+  that somebody was writing could not be saved before.
+- Administrators of a site, and the accounts named in `SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS`, are counted
+  but never stopped by its monthly limits. Their Spend controls page says so.
+- On the free plan the warnings come at 50 and 80 % of the free computing time, not only when it is used up.
+- When somebody else's plan stops a run, the hint names what lifts it on that plan, and when.
+- A service or a job whose end was never recorded no longer counts on until the end of the month.
 - The chat says where a question goes for every listed AI that runs outside the Hub, not only for free
   messages, and a free message says that an outside company answers it. The label beside an AI is about
   files now ("may get public files only"): the bare "[public]" read as if the chat were public.
@@ -31,10 +41,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
   words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
   `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
-- The landing page can open as one story: what Clew is (the ball of thread that leads out of the
-  labyrinth), the way forward and back between a number and its data, a real screen of the example
-  paper, and the whole system as one cloth. Off by default; `SCITEX_HUB_LANDING_STORY_ENABLED=true`
-  shows it. Everything else on the page, prices and legal texts included, stays as it is.
+- The landing page can open as one story, in one of two orders. `SCITEX_HUB_LANDING_STORY=why-first`:
+  why a number needs its data, how Clew leads back to them (the labyrinth), a real screen of the
+  example paper, the tools as one cloth, where it runs, and how to start. `labyrinth` opens with the
+  labyrinth. Off by default. Prices, legal texts and the footer stay as they are.
+- The page of an organisation lists the organisation's projects and those of its members that the viewer
+  can open. The page of starred projects and the numbers of projects beside people's names follow the same
+  rule (`Project.objects.for_user`), and so does starring.
+  `SCITEX_HUB_LANDING_FILM_JA` and `SCITEX_HUB_LANDING_FILM_EN` name a short film for the first order.
+- An app is told what the person is in the project (view, comment, edit, manage or owner) and whether
+  the account is a guest. An app can show guests less than members, for example no drafts. Who may
+  write is decided as before.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
@@ -223,16 +240,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
-  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
-  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
-  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
+  not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
+  takes from the credit and, up to the cap, on top of it.
 - A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
   out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
-- The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
-  the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
-  are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every
-  free account.
+- `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New
+  sentences about what calls cost and what the cap limits wait behind `SCITEX_HUB_MONEY_TEXTS_V2_ENABLED`
+  (off); until then every page says what it said before.
 - The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
   Japanese deployment plan names and descriptions came in Japanese to everybody.
 - An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
@@ -246,6 +261,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
   example that comes back with its abstract.
 - Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
+- A new project in an account that holds as many as it may: the form keeps what was typed, says in the
+  reader's language what to do, and links to the list of projects.
+- An app opened in a project that is still being made goes on as soon as the project is ready. The waiting
+  page had the whole page of the app made only to ask, and waited for ever for an answer that did not come.
+  After 20 seconds it says what is going on.
+- The file list of a project names the last change of folders, of files with a Japanese name and of
+  everything inside a folder. They said "No commit message". A file in no commit is said to be so, the date
+  is in the reader's language, and a project without a history has no empty columns.
+- A name in backticks in a README is shown as it is written: `analyze_sample_out` lost its underscores.
+- A public project offers a visitor no tab that leads to the sign-in page: "Review" is for people with an
+  account, "Settings" for those who manage the project. The marks that say which AI may receive a file are
+  for the people who work in the project; to a visitor they looked like locks.
+- Where files are chosen, the page says what becomes of a manuscript: Word files, LaTeX files and a ZIP
+  cannot be read in yet, their text can be pasted into Writer, and a button leads there. The same is said
+  beside a Word file that is there already. As soon as the installed Writer takes such files over
+  (`scitex_writer.migration.PAPER_SUFFIXES`), the import is offered instead.
+- A project's page has a button "Write a paper", also after files were added.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

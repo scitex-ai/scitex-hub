@@ -1,0 +1,19 @@
+{% load i18n repository_tags %}
+{% comment %}
+One line on a project's page: one can write a paper here. Seen before files are
+chosen and after they came in. _BinaryBar.ts shows its words beside a Word file.
+{% endcomment %}
+{% repository_of project as repo %}
+{% paper_files as paper %}
+{% if repo.can_edit and not project.is_app %}
+    <div class="ws-write-here"
+         data-write-here
+         data-word-note="{% include 'project_app/projects/create_partials/word_files.html' %}">
+        <a class="ws-tree-add__btn"
+           data-write-a-paper
+           href="/apps/writer/?project={{ project.owner.username }}/{{ project.slug }}">
+            <i class="fas fa-pen-nib" aria-hidden="true"></i>
+            {% if paper.word %}{% trans "Write a paper or take over a manuscript" %}{% else %}{% trans "Write a paper" %}{% endif %}</a>
+        <span class="ws-tree-add__hint">{% include "project_app/projects/create_partials/word_files.html" %}</span>
+    </div>
+{% endif %}

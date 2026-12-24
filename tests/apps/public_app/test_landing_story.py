@@ -1,4 +1,4 @@
-"""The first page as one story (``LANDING_STORY_ENABLED``).
+"""The first page as one story (``LANDING_STORY``), in both of its orders.
 
 What it shows is compared here with the example paper's own files, read a second
 way. What the page had before, prices and legal texts included, must not change.
@@ -11,6 +11,7 @@ import html
 import json
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ REPO = Path(__file__).resolve().parents[3]
 STATIC = REPO / "apps/infra/public_app/static/public_app"
 STYLES = STATIC / "css/landing/landing-story.css"
 DRAWING = REPO / "scripts/landing/story_art.py"
-READER = "/apps/live-paper/?project=story-owner/example#claim-sample_response_max"
+READER = "/apps/live-paper/?project=story-owner/example#claim-seedling_difference"
 CARDS = ("data", "calc", "plot", "paper")
 
 
@@ -59,9 +60,10 @@ def _shown(example, settings):
     return example
 
 
-@pytest.fixture(name="switched_on", autouse=True)
-def _switched_on(settings):
-    settings.LANDING_STORY_ENABLED = True
+@pytest.fixture(name="order", autouse=True, params=["why-first", "labyrinth"])
+def _order(request, settings):
+    settings.LANDING_STORY = request.param
+    return request.param
 
 
 def _landing(language="en") -> str:
@@ -86,9 +88,16 @@ def _part(page: str, start: str, stop: str) -> str:
     return re.sub(r'(csrfmiddlewaretoken" value=|nonce=)"[^"]*"', "", part)
 
 
-def _table() -> list[str]:
-    with (EXAMPLE / "data/sample.csv").open() as stream:
-        return [row["response"] for row in csv.DictReader(stream)]
+def _heights() -> dict[str, list[str]]:
+    groups = {"A": [], "B": []}
+    with (EXAMPLE / "data/seedlings.csv").open() as stream:
+        for row in csv.DictReader(stream):
+            groups[row["lamp"]].append(row["height_mm"])
+    return groups
+
+
+def _mean(texts: list[str]) -> float:
+    return statistics.fmean(map(float, texts))
 
 
 # --- the switch ------------------------------------------------------------------
@@ -98,14 +107,14 @@ def test_it_is_off_until_a_deployment_switches_it_on():
     # Arrange
     source = (REPO / "config/settings/settings_shared.py").read_text()
     # Act
-    default = re.search(r'"SCITEX_HUB_LANDING_STORY_ENABLED", "(.*?)"\)', source)
+    default = re.search(r'"SCITEX_HUB_LANDING_STORY", "(.*?)"\)', source)
     # Assert
     assert default.group(1) == ""
 
 
 def test_switched_off_the_page_stands_as_before(settings):
     # Arrange
-    settings.LANDING_STORY_ENABLED = False
+    settings.LANDING_STORY = ""
     # Act
     page = _landing()
     # Assert
@@ -115,10 +124,26 @@ def test_switched_off_the_page_stands_as_before(settings):
 @pytest.mark.parametrize("language", ["en", "ja"])
 @pytest.mark.parametrize(
     "start, stop",
+    [('landing-v2-role-list">', "</ul>"), ('id="provenance"', "</section>")],
+)
+@pytest.mark.parametrize("order", ["labyrinth"], indirect=True)
+def test_after_the_labyrinth_the_points_and_the_provenance_stay(
+    settings, start, stop, language
+):
+    # Arrange
+    with_story = _part(_landing(language), start, stop)
+    settings.LANDING_STORY = ""
+    # Act
+    before = _part(_landing(language), start, stop)
+    # Assert
+    assert with_story == before
+
+
+@pytest.mark.parametrize("language", ["en", "ja"])
+@pytest.mark.parametrize(
+    "start, stop",
     [
-        ('landing-v2-role-list">', "</ul>"),
         ('class="landing-v2-stage', "</p>"),
-        ('id="provenance"', "</section>"),
         ('id="demo"', "</section>"),
         ('id="open-source"', "</section>"),
         ('id="pricing"', "</section>"),
@@ -128,7 +153,7 @@ def test_switched_off_the_page_stands_as_before(settings):
 def test_the_rest_of_the_page_does_not_change(settings, start, stop, language):
     # Arrange
     with_story = _part(_landing(language), start, stop)
-    settings.LANDING_STORY_ENABLED = False
+    settings.LANDING_STORY = ""
     # Act
     before = _part(_landing(language), start, stop)
     # Assert
@@ -152,25 +177,58 @@ def test_nothing_stands_twice_on_the_page(mark):
 # --- what it says is what the files say --------------------------------------------
 
 
-def test_the_numbers_are_the_table_in_its_order():
+def test_the_heights_are_the_first_of_each_group_and_their_number():
     # Arrange
-    cells = _story().split('class="story__cells">', 1)[1].split("</ul>")[0]
+    rows = re.findall(r'<p class="story__group">(.*?)</p>', _story(), re.S)
     # Act
-    shown = re.findall(r"<li[^>]*>([^<]+)</li>", cells)
+    shown = [
+        (re.findall(r"<span>([\d.]+)</span>", row), _text(row).split()[-2:])
+        for row in rows
+    ]
     # Assert
-    assert shown == _table()
+    assert shown == [
+        (heights[:4], [str(len(heights)), "plants"])
+        for heights in _heights().values()
+    ]
 
 
-def test_the_number_of_the_paper_is_the_highest_of_the_table():
+def test_the_number_is_the_difference_of_the_means_everywhere():
     # Arrange
-    highest = max(_table(), key=float)
+    groups = _heights()
+    difference = f"{_mean(groups['B']) - _mean(groups['A']):.1f}"
     story = _story()
     # Act
-    ring = re.search(r"</small>([\d.]+)</p>", story).group(1)
-    paper = re.search(r"<b>([\d.]+)</b>", story).group(1)
-    marked = re.search(r'<li class="story__source">([^<]+)<', story).group(1)
+    ring = re.search(r"</small>([\d.]+)<small", story).group(1)
+    sentences = re.findall(r"Plant B is <b>([\d.]+) mm</b> taller", story)
     # Assert
-    assert [ring, paper, marked] == [highest] * 3
+    assert {ring, *sentences} == {difference}
+
+
+def test_the_calculation_on_the_page_works_out():
+    # Arrange
+    line = _story().split('class="story__sum">', 1)[1].split("</p>")[0]
+    # Act
+    b, a = re.search(r"<span>([\d.]+) − ([\d.]+)</span>", line).groups()
+    # Assert
+    assert f"{float(b) - float(a):.1f}" == read_story(EXAMPLE)["number"]
+
+
+def test_the_figure_has_a_dot_for_every_seedling():
+    # Arrange
+    dots = _story().split('class="story__dots', 1)[1].split("</svg>")[0]
+    # Act
+    count = dots.count("<circle")
+    # Assert
+    assert count == sum(map(len, _heights().values()))
+
+
+def test_the_plants_are_drawn_to_scale():
+    # Arrange
+    groups, plants = _heights(), read_story(EXAMPLE)["plants"]
+    # Act
+    drawn = [plants["ground"] - plants[name] for name in ("a", "b")]
+    # Assert
+    assert drawn == pytest.approx([_mean(groups["A"]), _mean(groups["B"])], abs=0.06)
 
 
 def test_the_words_before_the_number_stand_in_the_abstract():
@@ -178,18 +236,22 @@ def test_the_words_before_the_number_stand_in_the_abstract():
     folder = EXAMPLE / ".scitex/writer/01_manuscript/contents"
     abstract = (folder / "abstract.tex").read_text()
     # Act
-    words = read_story(EXAMPLE)["before"]
+    quote = read_story(EXAMPLE)
     # Assert
-    assert rf"{words} \vclaim{{sample_response_max}}" in abstract
+    assert (
+        rf"{quote['before']} \vclaim{{seedling_difference}}"
+        f"~{quote['unit']} {quote['after']} (" in abstract
+    )
 
 
 @pytest.mark.parametrize(
     "name, old, new",
     [
-        ("data/sample.csv", "7,7.9", "7,8.1"),
-        ("data/sample.csv", "0,0.8", "0,0.9"),
-        ("scripts/analyze_sample.py", "response.max()", "response.mean()"),
-        ("claims.json", '"claim_value": "7.9"', '"claim_value": "7.8"'),
+        # one height that moves the difference, and one that does not
+        ("scripts/make_seedlings_out/data/seedlings.csv", "40,B,53.2", "40,B,73.2"),
+        ("scripts/make_seedlings_out/data/seedlings.csv", "40,B,53.2", "40,B,53.3"),
+        ("scripts/compare_seedlings.py", "np.mean(height_b)", "np.median(height_b)"),
+        ("claims.json", '"claim_value": "6.9"', '"claim_value": "6.8"'),
     ],
 )
 def test_there_is_no_story_when_the_example_no_longer_matches(example, name, old, new):
@@ -202,13 +264,14 @@ def test_there_is_no_story_when_the_example_no_longer_matches(example, name, old
     assert (old in text, story) == (True, None)
 
 
+@pytest.mark.parametrize("order", ["labyrinth"], indirect=True)
 @pytest.mark.parametrize(
     "language, words",
     [
         ("en", "Whether the conclusion is right is for people to judge."),
         ("ja", "結論が正しいかどうかは、人が考えます。"),
-        ("en", "Example paper (made-up data)"),
-        ("ja", "見本の論文（データは作りもの）"),
+        ("en", "taller (example paper, made-up data)"),
+        ("ja", "（見本の論文。データは作りもの）"),
         ("ja", "RECORD FORWARD"),
         ("ja", "VERIFY BACKWARD"),
     ],
@@ -236,6 +299,7 @@ def test_it_promises_no_right_results(word, language):
 # --- where it leads ----------------------------------------------------------------
 
 
+@pytest.mark.parametrize("order", ["labyrinth"], indirect=True)
 def test_every_link_of_the_story_has_its_address(shown):
     # Arrange
     expected = [
@@ -261,13 +325,13 @@ def test_nothing_invites_to_an_example_that_is_not_there(shown, settings, why):
     # Arrange
     if why == "another number":
         claims = (shown / "claims.json").read_text()
-        (shown / "claims.json").write_text(claims.replace('"7.9"', '"7.8"'))
+        (shown / "claims.json").write_text(claims.replace('"6.9"', '"6.8"'))
     else:
         settings.SCITEX_HUB_SHOWCASE_PROJECT = "nobody/nothing"
     # Act
     story = _story()
     # Assert
-    assert ("story__cells" in story, "live-paper" in story) == (True, False)
+    assert ("story__group" in story, "live-paper" in story) == (True, False)
 
 
 @pytest.mark.parametrize("language", ["en", "ja"])
@@ -320,6 +384,16 @@ def test_the_thread_meets_the_cards_where_the_styles_put_them(layout, card):
     assert [int(value) for value in rule.groups()] == json.loads(drawn.stdout)
 
 
+def test_the_movement_asks_no_box_of_a_mask():
+    """Firefox answers 0 for it: the movement broke and parts stayed hidden."""
+    # Arrange
+    script = (STATIC / "js/landing-story.js").read_text()
+    # Act
+    asked = "getBBox(" in script
+    # Assert
+    assert not asked
+
+
 def test_the_menu_in_one_row_comes_with_the_story_only():
     # Arrange
     menu = (STATIC / "css/landing/section-nav.css").read_text()
@@ -327,6 +401,17 @@ def test_the_menu_in_one_row_comes_with_the_story_only():
     sideways = ["overflow-x: auto" in text for text in (menu, STYLES.read_text())]
     # Assert
     assert sideways == [False, True]
+
+
+@pytest.mark.parametrize("name", ["landing-story.css", "landing-story-why.css"])
+def test_the_size_of_the_story_does_not_hang_on_a_container(name):
+    """With cqw the browser kept a width of 1 px for a second: the page collapsed."""
+    # Arrange
+    styles = (STYLES.parent / name).read_text()
+    # Act
+    units = re.findall(r"\d(?:cqw|cqi|cqh)\b|container-type", styles)
+    # Assert
+    assert units == []
 
 
 def test_the_page_is_complete_without_script_and_without_motion():

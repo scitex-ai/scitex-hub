@@ -1,0 +1,213 @@
+/* The "why-first" order of the first page's story, on top of landing-story.css.
+ *
+ * It has a board of its own above the labyrinth (scripts/landing/story_opening.py)
+ * and a longer one below (WHY_WIDE and WHY_PHONE in story_layouts.py). --gap is the
+ * room that the two boxes take: everything below them stands lower by it.
+ */
+.story--why-first .story__stage--opening { --shift: 0; height: calc(500 * var(--u)); }
+.story--why-first .story__stage--reason { --shift: 0; height: calc(616 * var(--u)); }
+.story--why-first .story__stage--main { --gap: 230; height: calc((4040 - 40) * var(--u)); }
+.story--why-first .story__part--low { --shift: calc(40 - var(--gap)); }
+
+.story__eyebrow { color: var(--story-navy); font-size: max(13px, 19 * var(--u)); font-weight: 700; }
+.story .story__eyebrow { line-height: 1.3; }
+
+/* --- the opening ------------------------------------------------------------------ */
+.story__opening { --x: 60; --y: 50; --w: 780; --f: 20; }
+.story .story__opening h1 { font-size: calc(48 * var(--u)); font-weight: 700; line-height: 1.3; letter-spacing: -.03em; }
+.story .story__opening h1:lang(en) { font-size: calc(47 * var(--u)); }
+.story__opening h1 span { display: block; }
+.story__opening h1 span { color: var(--text-secondary); }
+.story__opening h1 span + span { color: var(--story-navy); }
+.story .story__english { margin-top: calc(8 * var(--u)); color: var(--text-secondary); font-size: max(13px, 20 * var(--u)); }
+.story .story__line { margin-top: calc(20 * var(--u)); font-size: max(15px, 26 * var(--u)); font-weight: 700; }
+.story__say--discovery { --x: 1050; --y: 40; }
+.story__say--verification { --x: 1310; --y: 244; }
+
+.story__words--why > :is(.story__lead, .story__small) { max-width: calc(582 * var(--u)); }
+
+/* --- why --------------------------------------------------------------------------- */
+.story__words--why { --y: 20; --w: 1180; --f: 25; }
+.story__words--why:lang(en) { --f: 24; }
+.story .story__words--why .story__small { font-size: max(12px, 14.4 * var(--u)); }
+.story .story__card--plain,
+.story .story__card--held { --y: 312; --w: 580; --h: 240; --f: 19; }
+.story .story__card--plain { --x: 70; border-style: dashed; background: none; }
+.story .story__card--held { --x: 720; }
+.story__card--plain p,
+.story__card--held p { position: absolute; left: calc(23 * var(--u)); bottom: calc(14 * var(--u)); color: var(--text-secondary); }
+/* The thread passes over the card, below its words. */
+.story__stage--reason .story__card { z-index: 0; }
+.story__stage--reason .story__art { z-index: 1; pointer-events: none; }
+.story__stage--reason .story__saying,
+.story__stage--reason .story__receipt,
+.story__stage--reason .story__unknown { z-index: 2; }
+/* "Seedling B is 6.9 mm taller", with the two plants standing on it. */
+.story__saying { --y: 478; --f: 20; width: auto; text-align: center; transform: translate(-50%, -100%) translateY(calc(24 * var(--u))); }
+.story__saying--plain { --x: 505; }
+.story__saying--held { --x: 1150; }
+.story__saying p { height: calc(48 * var(--u)); border: calc(4 * var(--u)) solid var(--story-thread); border-radius: 8px; background: var(--story-paper); font-weight: 700; white-space: nowrap; }
+.story .story__saying p { padding: 0 .8em; color: var(--story-ink); line-height: calc(40 * var(--u)); }
+.story__saying--plain p { border-color: var(--story-warp); }
+.story__saying b { font-size: 1.15em; }
+.story__plants { display: block; width: calc(168 * var(--u)); margin: 0 auto calc(-2 * var(--u)); fill: none; }
+.p-stem { stroke: var(--story-good); stroke-width: 3; }
+.p-leaf { fill: var(--story-good); }
+.p-pot { fill: var(--text-secondary); }
+.p-lamp { fill: var(--story-warp); }
+.p-lamp--b { fill: var(--story-thread); }
+.p-level { stroke: var(--text-secondary); stroke-dasharray: 2 2; }
+.p-gap { stroke: var(--story-thread); stroke-width: 6; }
+.story__plants text { fill: var(--text-primary); font-size: 12px; font-weight: 700; }
+.story__unknown { --x: 170; --y: 478; --f: 52; width: auto; color: var(--text-secondary); font-family: Georgia, serif; font-weight: 700; transform: translate(-50%, -50%); }
+.story .story__unknown { line-height: 1; }
+.story__receipt { --x: 850; --y: 478; --f: 20; }
+
+/* One receipt makes one line of the household account. */
+.story__slip,
+.story__account { --y: 84; --f: 16; padding: calc(12 * var(--u)) calc(18 * var(--u)); background: var(--story-paper); font-variant-numeric: tabular-nums; }
+.story .story__slip,
+.story .story__account { color: var(--story-ink); }
+.story .story__slip { --x: 660; --w: 230; padding-bottom: calc(24 * var(--u)); mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / calc(16 * var(--u)) 100%; }
+.story__account { --x: 1000; --w: 300; border: 1px solid var(--border-default); border-radius: 8px; }
+.story__slip { background: #ecebe7; }
+.story :is(.story__slip, .story__account) h3 { margin-bottom: .2em; font-size: 1em; font-weight: 700; text-align: center; }
+.story__slip p,
+.story__account p { display: flex; gap: .4em; align-items: baseline; }
+.story__slip span,
+.story__account span { margin-left: auto; font-weight: 700; }
+.story .story__checked { margin-bottom: .4em; margin-inline: calc(-8 * var(--u)); padding-inline: calc(8 * var(--u)); border-radius: 4px; outline: calc(3 * var(--u)) solid var(--story-thread); font-weight: 700; }
+.story__checked i { color: #2d6a4f; font-size: .85em; }
+
+.story--why-first .story__five:lang(ja) { --f: 66; }
+.story--why-first .story__five small > span { margin-right: .4em; font-weight: 400; }
+
+/* --- how it works -------------------------------------------------------------------- */
+.story__words--clew { --x: 60; --y: 150; --w: 440; }
+.story__alias { position: absolute; top: 0; }
+.story--why-first .story__limit { --y: 1330; --w: 640; }
+.story__boxes { --x: 70; --y: 1590; --w: 1260; --f: 19; display: grid; grid-template-columns: 1fr 1fr; gap: calc(20 * var(--u)); }
+.story__box { border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); }
+.story .story__box { padding: calc(18 * var(--u)) calc(24 * var(--u)); }
+.story .story__box h3 { font-size: 1.15em; font-weight: 700; }
+.story__box h3 i { margin-right: .5em; color: var(--story-navy); }
+.story .story__box > p { margin: .35em 0; }
+.story__box li { color: var(--text-secondary); font-size: .92em; }
+.story .story__box li { padding-left: 1.1em; }
+.story__box li::before { content: "·"; float: left; margin-left: -.8em; font-weight: 700; }
+.story--why-first .story__words--cloth { --y: 2434; }
+.story--why-first .story__words--real .story__eyebrow,
+.story--why-first .story__words--cloth .story__eyebrow { position: absolute; bottom: 100%; }
+
+/* --- where it runs, and the start ----------------------------------------------------- */
+.story__words--open { --y: 3180; --f: 18; }
+.story__words--start { --y: 3520; --w: 960; --f: 18; }
+.story__places { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(18 * var(--u)); }
+.story .story__places { margin-top: calc(20 * var(--u)); }
+.story__places li { border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-surface); }
+.story .story__places li { padding: calc(16 * var(--u)) calc(20 * var(--u)); }
+.story__places b { display: block; font-size: 1.12em; }
+.story__places i { margin-right: .5em; color: var(--story-navy); }
+.story__places span { display: block; margin-top: .3em; color: var(--text-secondary); }
+.story__links { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.story .story__links { margin-top: calc(14 * var(--u)); }
+.story__links a { padding: 10px 0; color: var(--text-primary); font-size: max(14px, 17 * var(--u)); text-decoration: underline; text-underline-offset: 4px; }
+.story__made-up { color: var(--text-secondary); font-size: max(12px, 14 * var(--u)); }
+
+/* Today's longer part about Clew: folded, as the story has said it. */
+.landing-story-more > summary { width: min(1180px, 100% - 48px); margin: 0 auto; padding: 14px 0; border-block: 1px solid var(--border-default); color: var(--text-primary); font-weight: 700; cursor: pointer; }
+
+/* --- the film: large, between the opening and the reason -------------------------------- */
+.story .story__film { height: auto; }
+.story__film figure { margin: 0 auto; padding: calc(20 * var(--u)) 0 calc(40 * var(--u)); width: calc(1260 * var(--u)); }
+.story__film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--border-default); border-radius: 12px; background: #0d1117; object-fit: cover; }
+/* The room is there before the script shows the buttons: nothing jumps. */
+.story__film-bar { display: flex; gap: 12px; min-height: 48px; margin-top: 12px; }
+.story__film-play,
+.story__film-pause { min-height: 48px; border: 0; border-radius: 99px; cursor: pointer; }
+.story__film-play { padding: 0 28px; background: var(--color-primary); color: var(--color-on-primary); font-size: max(16px, 20 * var(--u)); font-weight: 700; white-space: nowrap; }
+.story__film-play i { margin-right: .6em; }
+.story__film-pause { width: 48px; background: var(--bg-muted); color: var(--text-primary); }
+.story__film [hidden] { display: none; }
+.story__film :is(button, video):focus-visible { outline: 3px solid var(--story-thread); outline-offset: 3px; }
+/* The thread goes on beside it. */
+.story__film::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(1368 * var(--u));
+  width: calc(12 * var(--u));
+  background:
+    repeating-linear-gradient(var(--story-twist) 0 calc(11 * var(--u)), transparent 0 calc(24 * var(--u))) center / calc(4 * var(--u)) 100% no-repeat,
+    var(--story-thread);
+}
+
+/* --- phones and upright tablets ---------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .story__words--why > :is(.story__lead, .story__small) { max-width: none; }
+  .story--why-first .story__stage--opening { height: calc(480 * var(--u)); }
+  .story--why-first .story__stage--reason { height: calc(704 * var(--u)); }
+  .story--why-first .story__stage--main { --shift: 138; --gap: 250; height: calc((3770 - 138) * var(--u)); }
+  .story--why-first .story__part--low { --shift: calc(138 - var(--gap)); }
+  .story__eyebrow { font-size: calc(14 * var(--u)); }
+
+  .story__opening { --x: 20; --y: 12; --w: 362; }
+  .story .story__opening h1,
+  .story .story__opening h1:lang(en) { font-size: calc(23 * var(--u)); line-height: 1.35; }
+  .story .story__english { margin-top: calc(4 * var(--u)); font-size: calc(12.5 * var(--u)); letter-spacing: -.02em; }
+  .story .story__line { margin-top: calc(8 * var(--u)); font-size: calc(15 * var(--u)); }
+  .story .story__line:lang(en) { font-size: calc(16 * var(--u)); }
+  .story__say--discovery { --x: 150; --y: 288; --f: 13; }
+  .story__say--verification { --x: 342; --y: 380; --f: 13; }
+  .story__say--verification:lang(en) { --x: 200; --y: 440; }
+
+  .story__words--why { --y: 20; --w: 344; --f: 16; }
+  .story__words--why:lang(en) { --f: 15.5; }
+  .story .story__words--why .story__small { font-size: calc(13 * var(--u)); }
+  .story .story__card--plain,
+  .story .story__card--held { --x: 20; --w: 350; --h: 134; --f: 13.5; }
+  .story .story__card--plain { --y: 392; }
+  .story .story__card--held { --y: 536; }
+  .story__card--plain p,
+  .story__card--held p { left: calc(13 * var(--u)); bottom: calc(8 * var(--u)); }
+  .story__saying { --x: 268; --f: 14; transform: translate(-50%, -100%) translateY(calc(16 * var(--u))); }
+  .story__saying--plain { --y: 480; }
+  .story__saying--held { --y: 624; }
+  .story__saying p { height: calc(32 * var(--u)); border-width: calc(3 * var(--u)); }
+  .story .story__saying p { padding: 0 .6em; line-height: calc(26 * var(--u)); }
+  .story__plants { width: calc(80 * var(--u)); }
+  .story__unknown { --x: 62; --y: 480; --f: 30; }
+  .story__receipt { --x: 82; --y: 624; --f: 13; border-width: calc(3 * var(--u)); }
+  .story__slip,
+  .story__account { --y: 230; --f: 13; padding: calc(8 * var(--u)) calc(11 * var(--u)); }
+  .story .story__slip { --x: 20; --w: 150; padding-bottom: calc(16 * var(--u)); mask-size: calc(10 * var(--u)) 100%; }
+  .story__account { --x: 206; --w: 160; }
+
+  .story__words--clew { --x: 20; --y: 150; --w: 350; }
+  .story--why-first .story__limit { --y: 1564; --w: 350; }
+  .story--why-first .story__five:lang(ja) { --f: 31; }
+  .story--why-first .story__five small { font-size: calc(15 * var(--u)); }
+  .story--why-first .story__five--back small > span { display: block; margin: 0; }
+  .story__boxes { --x: 20; --y: 1616; --w: 350; --f: 14.5; grid-template-columns: 1fr; gap: calc(10 * var(--u)); }
+  .story .story__box { padding: calc(10 * var(--u)) calc(14 * var(--u)); }
+
+  .story--why-first .story__words--real { --y: 1670; }
+  .story--why-first .story__words--cloth { --y: 2210; --f: 15; }
+  .story--why-first .story__words--cloth .story__small { font-size: calc(13 * var(--u)); }
+  .story--why-first .story__part--low .story__words h2 { font-size: calc(22.5 * var(--u)); }
+  .story--why-first .story__words--cloth h2:lang(ja) { font-size: calc(19.4 * var(--u)); letter-spacing: -.03em; }
+  .story__words--open { --y: 2800; --f: 14; }
+  .story__words--start { --y: 3250; --w: 350; --f: 14; }
+  .story__places { grid-template-columns: 1fr; gap: calc(8 * var(--u)); }
+  .story .story__places { margin-top: calc(10 * var(--u)); }
+  .story .story__places li { padding: calc(9 * var(--u)) calc(13 * var(--u)); }
+  .story__links { column-gap: calc(16 * var(--u)); }
+  .story .story__links { margin-top: calc(6 * var(--u)); }
+  .story__links a { padding: calc(8 * var(--u)) 0; font-size: calc(14 * var(--u)); }
+  .story__made-up { font-size: calc(12.5 * var(--u)); }
+
+  .story__film figure { width: calc(350 * var(--u)); padding-block: calc(10 * var(--u)) calc(20 * var(--u)); }
+  .story__film video { border-radius: 8px; }
+  .story__film::after { left: calc(379 * var(--u)); width: calc(6 * var(--u)); background: var(--story-thread); }
+}

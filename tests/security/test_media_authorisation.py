@@ -201,3 +201,56 @@ def test_hand_off_is_not_used_for_a_refused_request(client, alice_notebook, bob)
     response = _get(client, alice_notebook, bob, **headers)
     # Assert
     assert "X-Accel-Redirect" not in response
+
+
+# --- a part of a file ----------------------------------------------------------
+
+
+@pytest.fixture
+def public_film(media_root):
+    path = media_root / "videos" / "landing" / "film.mp4"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(bytes(range(256)))
+    return "/media/videos/landing/film.mp4"
+
+
+def test_a_part_of_a_public_film_is_answered_as_a_part(client, public_film):
+    # Arrange
+    asked = {"HTTP_RANGE": "bytes=10-19"}
+    # Act
+    response = client.get(public_film, **asked)
+    # Assert
+    assert (
+        response.status_code,
+        response["Content-Range"],
+        b"".join(response.streaming_content),
+    ) == (206, "bytes 10-19/256", bytes(range(10, 20)))
+
+
+def test_a_part_has_the_headers_of_the_whole_file(client, public_film):
+    # Arrange
+    names = ("Content-Type", "Content-Disposition", "Content-Security-Policy")
+    names += ("X-Content-Type-Options", "Cache-Control", "Accept-Ranges")
+    whole = client.get(public_film)
+    # Act
+    part = client.get(public_film, HTTP_RANGE="bytes=0-1")
+    # Assert
+    assert [part.get(name) for name in names] == [whole.get(name) for name in names]
+
+
+def test_a_part_beyond_the_end_is_refused_with_the_size(client, public_film):
+    # Arrange
+    asked = {"HTTP_RANGE": "bytes=999-"}
+    # Act
+    response = client.get(public_film, **asked)
+    # Assert
+    assert (response.status_code, response["Content-Range"]) == (416, "bytes */256")
+
+
+def test_a_part_of_a_private_file_stays_private(client, bob, alice_notebook):
+    # Arrange
+    client.force_login(bob)
+    # Act
+    response = client.get(alice_notebook, HTTP_RANGE="bytes=0-1")
+    # Assert
+    assert response.status_code == 404

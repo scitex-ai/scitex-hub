@@ -18,7 +18,7 @@ from ...services.return_to_app import NEXT_PARAM
 
 
 def bring_paper_url(project) -> str:
-    """Where a paper is put into *project*: for now, its "Add files" page."""
+    """Where a paper is put into *project*: its "Add files" page."""
     return reverse(
         "project_app:upload_files",
         kwargs={"username": project.owner.username, "slug": project.slug},

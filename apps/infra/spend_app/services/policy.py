@@ -9,9 +9,13 @@ New work (``decide``)::
 
     standing \\ action   start compute  submit job  write storage  read / delete / change cap / pay
     good, < 100 %        allow          allow       allow          allow
-    good, >= 100 %       REFUSE cap     REFUSE cap  REFUSE (r/o)   allow
+    good, >= 100 %       REFUSE cap     REFUSE cap  REFUSE (**)    allow
     past_due (grace)     allow*         allow*      allow*         allow      (* with a payment banner)
     restricted           REFUSE         REFUSE      REFUSE (r/o)   allow
+
+(**) only a write that costs something: files inside the plan's included
+storage add nothing to the bill, so a person whose compute is used up still
+saves the text they are writing (``storage_costs=False``).
 
 Deleting is always allowed: it is how an account over its storage allowance
 gets back under it, and nothing here ever deletes data on its own.
@@ -97,7 +101,12 @@ ALLOW = Decision(True)
 
 
 def decide(
-    standing: Standing, level: CapLevel, action: Action, *, mode="enforce"
+    standing: Standing,
+    level: CapLevel,
+    action: Action,
+    *,
+    mode="enforce",
+    storage_costs: bool = True,
 ) -> Decision:
     if action not in BILLABLE_ACTIONS:
         return ALLOW
@@ -105,11 +114,10 @@ def decide(
     if standing is Standing.RESTRICTED:
         code = "account_restricted"
     elif standing is Standing.GOOD and level is CapLevel.REACHED:
-        code = (
-            "storage_read_only"
-            if action is Action.WRITE_STORAGE
-            else "spend_cap_reached"
-        )
+        if action is not Action.WRITE_STORAGE:
+            code = "spend_cap_reached"
+        elif storage_costs:
+            code = "storage_read_only"
     if code is None:
         return ALLOW
     if mode == "shadow":

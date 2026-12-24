@@ -339,8 +339,8 @@ def test_the_fix_names_the_organisation_s_administrators(base):
     _result, exc, _runner = _call(member, project, root, workspace)
     # Assert
     assert exc.fix == (
-        f"An administrator of {org.slug} ({admin}) can add credit or raise its "
-        "spend cap; the run is never charged to you."
+        f"An administrator of {org.slug} ({admin}) can settle the payment; "
+        "the run is never charged to you."
     )
 
 
@@ -422,8 +422,8 @@ def test_an_owner_without_credit_fails_visibly_naming_the_owner(base):
     _result, exc, _runner = _call(member, project, root, workspace)
     # Assert
     assert exc.fix == (
-        f"{owner.username}, the project's owner, can add credit or raise their "
-        "spend cap; the run is never charged to you."
+        f"{owner.username}, the project's owner, can settle the payment; "
+        "the run is never charged to you."
     )
 
 

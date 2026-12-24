@@ -50,6 +50,21 @@ export async function replaceFile(
   }
 }
 
+/** For a Word file: what Writer does with it, and the way there. */
+function wordNote(target: BinaryFile): HTMLElement[] {
+  const here = document.querySelector<HTMLElement>("[data-write-here]");
+  const button = here?.querySelector<HTMLAnchorElement>("[data-write-a-paper]");
+  if (!here || !button || !["doc", "docx"].includes(ending(target.path))) return [];
+  const note = document.createElement("span");
+  note.className = "ws-viewer-binary__text";
+  note.textContent = here.dataset.wordNote ?? "";
+  const link = document.createElement("a");
+  link.className = "ws-viewer-binary__action";
+  link.href = button.href;
+  link.textContent = button.textContent?.trim() ?? "";
+  return [note, link];
+}
+
 export function binaryBar(target: BinaryFile): HTMLElement {
   const bar = document.createElement("div");
   bar.className = "ws-viewer-binary";
@@ -63,7 +78,7 @@ export function binaryBar(target: BinaryFile): HTMLElement {
   download.href = target.downloadUrl;
   download.download = target.path.split("/").pop() ?? "";
   download.textContent = word("Download");
-  bar.append(text, download);
+  bar.append(text, ...wordNote(target), download);
   if (!target.canEdit) return bar;
 
   const replace = document.createElement("button");

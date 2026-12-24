@@ -313,7 +313,7 @@ _FACTS = {
 
 
 def whole_steps(ctx, language: str | None) -> list:
-    """The four steps for an AI that chooses its tools itself (``tool_search``),
+    """The steps for an AI that chooses its tools itself (``tool_search``),
     the same in every message; [] where the person may not edit the project."""
     if ctx.project is None or not _may_edit(ctx):
         return []

@@ -43,7 +43,7 @@ def api_file_tree(request, username, slug):
     if not has_access:
         return JsonResponse({"success": False, "error": NO_PERMISSION})
 
-    result = build_project_file_tree(project)
+    result = build_project_file_tree(project, reader=request.user)
     if result is None:
         return JsonResponse({"success": False, "error": PROJECT_FOLDER_NOT_FOUND})
 

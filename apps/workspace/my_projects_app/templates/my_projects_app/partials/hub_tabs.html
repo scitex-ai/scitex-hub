@@ -3,6 +3,7 @@ Hub-owned tab navigation — replaces project_app browse_tabs.html
 All tabs use data-hub-tab attributes for inline navigation (no full-page links).
 {% endcomment %}
 {% load i18n repository_tags %}
+{% repository_of project as repo %}
 <div class="repo-tabs-toolbar">
     {# Left: Navigation Tabs #}
     <div class="scitex-tabs">
@@ -47,6 +48,7 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
             {% trans "Pull requests" %}
             {% if open_pr_count %}<span class="badge-count">{{ open_pr_count }}</span>{% endif %}
         </a>
+        {% if repo.can_manage %}
         <a href="#"
            class="scitex-tab hub-tab"
            data-hub-tab="settings"
@@ -60,6 +62,7 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
             </svg>
             {% trans "Settings" %}
         </a>
+        {% endif %}
     </div>
     {# Right: Toolbar Actions (Only on Files tab) #}
     <div class="repo-toolbar-buttons hub-toolbar-buttons" id="hub-files-toolbar">
@@ -77,7 +80,6 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
                    id="goto-file-input"
                    class="goto-file-input" />
         </div>
-        {% repository_of project as repo %}
         {% if repo.can_edit %}
         {# Add File Dropdown; ts/repository/add_files.ts adds in place, and by dropping on the list #}
         <div class="btn-group"
