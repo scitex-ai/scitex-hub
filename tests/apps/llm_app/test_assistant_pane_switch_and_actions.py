@@ -358,13 +358,20 @@ def test_no_tools_are_sent_to_a_destination_without_tool_support(default_destina
     )
 
 
+class _EditedByAll:
+    """A project as the action list sees it: it says who may edit."""
+
+    def can_edit(self, _user):
+        return True
+
+
 @override_settings(SCITEX_HUB_ASSISTANT_ACTION_MODULES=TEST_ACTIONS)
 def test_project_actions_need_a_selected_project():
     # Arrange
     ctx = ActionContext(request=None, user=None, project=None)
     (project_only,) = [
         a
-        for a in actions_for(ActionContext(None, None, project=object()))
+        for a in actions_for(ActionContext(None, None, project=_EditedByAll()))
         if a.name == "test_project_only"
     ]
 
