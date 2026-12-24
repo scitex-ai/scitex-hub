@@ -59,13 +59,13 @@
                   margin-bottom: 8px;
                   font-size: 14px">
             {% trans "Please type" %}
-            <strong style="color: var(--color-danger-fg)">{{ user.username }}/{{ project.name }}</strong>
+            <strong style="color: var(--color-danger-fg)">{{ project.owner.username }}/{{ project.name }}</strong>
             {% trans "to confirm." %}
         </p>
         <input type="text"
                id="deleteConfirmInput"
-               data-confirm-text="{{ user.username }}/{{ project.name }}"
-               placeholder="{{ user.username }}/{{ project.name }}"
+               data-confirm-text="{{ project.owner.username }}/{{ project.name }}"
+               placeholder="{{ project.owner.username }}/{{ project.name }}"
                oninput="checkDeleteInput()"
                style="width: 100%;
                       padding: 8px 12px;

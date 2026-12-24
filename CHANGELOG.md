@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The role "Manage" does what its name says: whoever has it opens the project settings, invites and
+  removes people, changes roles, publishes, hides and deletes the project, with the same checks and
+  confirmations as the owner. Never the owner's place: the owner, and others who manage, are changed
+  only by the owner. Guests cannot manage. Renaming, copying, the link to GitHub, compute and
+  everything of the owner's account stay with the owner. Members who had this role before get these
+  rights.
+- The owner gets a mail when somebody else publishes, hides or deletes the project, and each such act
+  is recorded with who did it.
+- Members can be removed, and can leave, in the project settings. An open invitation can be cancelled
+  there; the button did nothing before. Deleting there asks for the typed name on the server too.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes

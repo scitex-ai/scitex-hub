@@ -7,7 +7,7 @@
     </div>
     <div class="form-group">
         <label for="name">{% trans "Repository name" %}</label>
-        <input type="text" id="name" name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?" value="{{ project.name }}" required
+        <input type="text" id="name" name="name" maxlength="100" pattern="[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,98}[A-Za-z0-9])?" value="{{ project.name }}" required{% if not is_owner %} readonly{% endif %}
                data-rename-current-name="{{ project.name }}"
                data-rename-current-slug="{{ project.slug }}"
                data-rename-owner="{{ project.owner.username }}"
@@ -16,6 +16,7 @@
         <input type="hidden" name="rename_confirmed" value="" data-rename-confirmed />
         <p class="form-help">{% blocktrans with owner=project.owner.username slug=project.slug %}Used in URLs: /{{ owner }}/{{ slug }}/. Renaming changes the URL, the Git repository and the folder; the old URL redirects.{% endblocktrans %}</p>
     </div>
+    {% if not is_owner %}<p class="form-help">{% trans "Only the owner can rename the project." %}</p>{% endif %}
     <div class="form-group">
         <label for="description">{% trans "Description" %}</label>
         <textarea id="description" name="description" rows="3">

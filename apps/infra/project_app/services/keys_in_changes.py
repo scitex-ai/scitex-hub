@@ -480,7 +480,7 @@ def _push_message(project, found: list[Found], commits: dict[str, str]) -> str:
         lines += [
             "",
             _(
-                "Not a real key? The owner of the project can say so here, then push again:"
+                "Not a real key? Who manages the project can say so here, then push again:"
             ),
             "  " + page_url(project),
         ]
