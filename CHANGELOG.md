@@ -230,6 +230,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
   example that comes back with its abstract.
 - Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
+- A new project in an account that holds as many as it may: the form keeps what was typed, says in the
+  reader's language what to do, and links to the list of projects.
+- An app opened in a project that is still being made goes on as soon as the project is ready. The waiting
+  page had the whole page of the app made only to ask, and waited for ever for an answer that did not come.
+  After 20 seconds it says what is going on.
+- The file list of a project names the last change of folders, of files with a Japanese name and of
+  everything inside a folder. They said "No commit message". A file in no commit is said to be so, the date
+  is in the reader's language, and a project without a history has no empty columns.
+- A name in backticks in a README is shown as it is written: `analyze_sample_out` lost its underscores.
+- A public project offers a visitor no tab that leads to the sign-in page: "Review" is for people with an
+  account, "Settings" for those who manage the project. The marks that say which AI may receive a file are
+  for the people who work in the project; to a visitor they looked like locks.
+- Where files are chosen, the page says what becomes of a manuscript: Word files, LaTeX files and a ZIP
+  cannot be read in yet, their text can be pasted into Writer, and a button leads there. The same is said
+  beside a Word file that is there already. As soon as the installed Writer takes such files over
+  (`scitex_writer.migration.PAPER_SUFFIXES`), the import is offered instead.
+- A project's page has a button "Write a paper", also after files were added.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

@@ -22,6 +22,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import catalog, policy, usage
 from .policy import Action, CapLevel, Standing
@@ -353,7 +354,13 @@ def check_project_quota(user) -> None:
 
     limit = int(effective_quotas(user)["project"]["max_projects"])
     if Project.objects.filter(owner=user).count() >= limit:
-        raise _quota_refusal(f"You can own at most {limit} projects.")
+        raise _quota_refusal(
+            _(
+                "You can own at most %(limit)s projects. Delete one you no longer "
+                "need, then create this one."
+            )
+            % {"limit": limit}
+        )
 
 
 def check_collaborator_quota(project, *, pending_invites: bool = False) -> None:
