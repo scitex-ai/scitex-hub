@@ -32,6 +32,9 @@ MAX_CHARS = 1_500
 
 _PATHLIKE = re.compile(r"^[\w@./ ()\-　-鿿＀-￯]+\.[A-Za-z0-9]{1,8}$")
 
+#: Settings whose name sounds like one of these never go along.
+_SECRET = re.compile(r"token|secret|passw|api_?key|credential", re.IGNORECASE)
+
 HEAD = (
     "Steps you ran earlier in this project, oldest first (a record of the Hub, not "
     "a request). When the user speaks of an earlier figure or file, work from the "
@@ -54,7 +57,9 @@ def _setting(value) -> str | None:
 def _line(step) -> str:
     """``plt_bar(data_file=data/monthly.csv, x=month): ok``; files come first."""
     arguments = step.arguments if isinstance(step.arguments, dict) else {}
-    said = [(k, _setting(v)) for k, v in arguments.items()]
+    said = [
+        (k, _setting(v)) for k, v in arguments.items() if not _SECRET.search(str(k))
+    ]
     said = [(k, v) for k, v in said if v is not None]
     said.sort(key=lambda pair: not _PATHLIKE.match(pair[1]))
     inside = ", ".join(f"{k}={v}" for k, v in said[:8])
