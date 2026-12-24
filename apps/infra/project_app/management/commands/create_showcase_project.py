@@ -1,8 +1,8 @@
 """Create, or bring up to date, the public example project behind ``/demo/``.
 
-The project's files ship with the Hub (``project_app/showcase_payload``): a
-small table, the starter analysis, its recorded run, the paper and its Live
-Paper bundle. The bundle lies at the project's root because visitors cannot
+The project's files ship with the Hub (``project_app/showcase_payload``): two
+small tables, the starter analysis, a comparison of two groups, their recorded
+runs, the paper and its Live Paper bundle. The bundle lies at the project's root because visitors cannot
 open files in hidden folders. The README in that folder says where the numbers
 come from. The command only copies the files, so it runs no analysis and needs
 no network, claim store or LaTeX.
@@ -29,8 +29,8 @@ from apps.infra.project_app.showcase import showcase_owner_slug
 
 PAYLOAD = Path(__file__).resolve().parents[2] / "showcase_payload"
 DESCRIPTION = (
-    "Example paper: two numbers traced back to their file, run and data. "
-    "Example values, not a research result."
+    "Example paper: numbers and one statistical test traced back to their file, "
+    "run and data. Example values, not a research result."
 )
 
 

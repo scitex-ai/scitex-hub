@@ -9052,8 +9052,8 @@ msgstr "完成した SciTeX プロジェクトを閲覧のみで公開してい�
 
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
-msgid "<strong>%(name)s</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
-msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文が報告するすべての数値はクレームとして登録され、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
+msgid "<strong>%(name)s</strong> is a public SciTeX project. Each highlighted number in its paper was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "Demo steps"
