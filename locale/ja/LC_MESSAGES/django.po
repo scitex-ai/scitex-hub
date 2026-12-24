@@ -19174,8 +19174,8 @@ msgstr "入力データです。"
 msgid "The run recorded %(name)s under the SHA-256 hash %(hash)s…."
 msgstr "実行時に %(name)s を SHA-256 ハッシュ %(hash)s… で記録しました。"
 
-msgid "Red is on purpose: in this example clean_C.csv was changed after it was recorded, so everything made from it no longer matches."
-msgstr "赤は意図したものです。この例では、記録後に clean_C.csv を変更したため、そこから作られたものはすべて一致しなくなっています。"
+msgid "Red is on purpose: in this example <code>clean_C.csv</code> was changed after it was recorded, so everything made from it no longer matches."
+msgstr "赤は意図したものです。この例では、記録後に <code>clean_C.csv</code> を変更したため、そこから作られたものはすべて一致しなくなっています。"
 
 msgid "No history"
 msgstr "履歴はありません"
