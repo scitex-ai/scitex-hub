@@ -38,12 +38,14 @@ from __future__ import annotations
 import base64
 import functools
 import http.server
+import json
 import threading
 
 import pytest
 
 from tests.e2e.playwright.conftest import screenshot_test_context
 from tests.e2e.playwright.content_check import (
+    PAGE_ELEMENT_SIGNALS,
     BrowserProblemLog,
     body_text_problem,
     broken_image_problem,
@@ -52,6 +54,7 @@ from tests.e2e.playwright.content_check import (
     nonzero_count_problem,
     read_content_signals,
     stuck_placeholder_problem,
+    writer_content_problem,
 )
 from tests.e2e.playwright.page_ready import wait_for_page_ready
 from tests.e2e.playwright.test_capture_screenshots import navigate_product_page
@@ -260,6 +263,90 @@ def test_absent_element_is_caught(measure):
     problem = empty_container_problem(signals, "mount", "blank fixture")
     # Assert
     assert "not in the DOM" in problem, "a missing mount point passed"
+
+
+# ---------------------------------------------------------------------------
+# Writer: a section is read as a title field or in the editor, never as nothing
+# ---------------------------------------------------------------------------
+
+
+def writer_page(section, model, *, field=None, code=None):
+    """A Writer page: *model* is loaded, *field* or *code* is what one sees.
+
+    ``None`` leaves the element out, ``""`` shows it empty.
+    """
+    form = editor = ""
+    if field is not None:
+        form = (
+            '<div class="front-matter-form"><textarea class="front-matter-input" '
+            'placeholder="Sleep and reaction time">%s</textarea></div>' % field
+        )
+    if code is not None:
+        editor = (
+            '<div class="monaco-editor"><div class="view-lines" '
+            'style="width:600px;height:200px">%s</div></div>' % code
+        )
+    return """<body><p>%s</p>
+<div id="section-tabs"><select class="writer-section-select">
+<option value="00_shared/%s">Section</option></select></div>
+<span id="current-file">%s</span><span id="word-count">12</span>
+%s<div id="editor-container">%s</div>
+<script>window.monaco = {editor: {getModels: () => [{getValue: () => %s}]}};</script>
+</body>""" % (PROSE, section, section, form, editor, json.dumps(model))
+
+
+TITLE_TEX = "\\title{Strength of two alloys}"
+ABSTRACT_TEX = "We compared the strength of two alloys."
+WRITER_READS = {
+    "title in its field": ("title.tex", TITLE_TEX, {"field": "Strength of two alloys"}),
+    "title in the editor": ("title.tex", TITLE_TEX, {"code": TITLE_TEX}),
+    "abstract in the editor": ("abstract.tex", ABSTRACT_TEX, {"code": ABSTRACT_TEX}),
+}
+WRITER_SHOWS_NOTHING = {
+    "empty title field": ("title.tex", "\\title{}", {"field": ""}),
+    "a field with another text": ("title.tex", TITLE_TEX, {"field": "Something else"}),
+    "neither field nor editor": ("title.tex", TITLE_TEX, {}),
+    "empty editor": ("abstract.tex", ABSTRACT_TEX, {"code": ""}),
+    "editor still loading": ("abstract.tex", "% Loading...", {"code": "% Loading..."}),
+}
+
+
+def _writer_problem(measure, case, **how):
+    section, model, seen = case
+    html = writer_page(section, model, **seen)
+    signals = measure("writer.html", html, PAGE_ELEMENT_SIGNALS["/apps/writer/"])
+    return writer_content_problem(signals, "writer fixture", **how)
+
+
+@pytest.mark.parametrize("case", WRITER_READS.values(), ids=WRITER_READS)
+def test_a_writer_section_that_can_be_read_passes(measure, case):
+    # Arrange
+    expected = ""
+    # Act
+    problem = _writer_problem(measure, case)
+    # Assert
+    assert problem == expected
+
+
+@pytest.mark.parametrize(
+    "case", WRITER_SHOWS_NOTHING.values(), ids=WRITER_SHOWS_NOTHING
+)
+def test_a_writer_page_that_shows_nothing_fails(measure, case):
+    # Arrange
+    where = "writer fixture"
+    # Act
+    problem = _writer_problem(measure, case)
+    # Assert
+    assert problem.startswith(where)
+
+
+def test_the_title_field_is_not_taken_for_the_editor(measure):
+    # Arrange
+    case = WRITER_READS["title in its field"]
+    # Act
+    problem = _writer_problem(measure, case, in_editor=True)
+    # Assert
+    assert "editor_content" in problem
 
 
 # ---------------------------------------------------------------------------
