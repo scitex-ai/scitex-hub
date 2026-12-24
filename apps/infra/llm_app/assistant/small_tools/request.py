@@ -86,7 +86,8 @@ def kinds_of(message: str) -> list[str]:
     if _READING.search(text):
         return []
     found = [kind for kind, words in _KINDS.items() if words.search(text)]
-    if COMPARE in found and not (_DATA.search(text) or typed_data.rows_of(text)):
+    data = _DATA.search(text) or typed_data.rows_of(text) or len(found) > 1
+    if COMPARE in found and not data:
         found.remove(COMPARE)
     if WRITE in found and _OTHER_PART.search(text) and "結果" not in text:
         found.remove(WRITE)

@@ -151,6 +151,7 @@ def _fresh(tmp_path, default_destination, way, mood="calls", *, table=True):
             **way,
         ),
     ):
+        cache.clear()  # the last project of a person with the same number
         default_destination(model.base)
         person = Person(tmp_path, table=table)
         with override_settings(SCITEX_STORE_TENANT_SECRETS=_tenants([person])):
