@@ -132,12 +132,6 @@ _WRITER_TEMPLATE_LOCATIONS = [
 
 # Repository a new Writer workspace is cloned from (any URL or path `git clone`
 # accepts: a mirror, the deployment's Gitea copy, a local bare repository).
-# Folders shared with the compile workers of the Writer app, separated by ":"
-# (docker-compose: writer_slot_1). Unset: projects are not compiled here.
-SCITEX_WRITER_COMPILE_SLOTS = [
-    slot for slot in os.getenv("SCITEX_WRITER_COMPILE_SLOTS", "").split(":") if slot
-]
-
 # Unset -> scitex-writer's own default (its SCITEX_WRITER_TEMPLATE_URL env var,
 # then the public template). Tests point it at a local bare repository so no
 # unit test clones over the network.
