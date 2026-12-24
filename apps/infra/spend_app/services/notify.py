@@ -63,15 +63,26 @@ def _alert_text(threshold: int, status: gate.AccountStatus) -> tuple[str, str]:
     spend = f"${status.spend_usd:.2f}"
     cap = f"${status.cap_usd:.2f}"
     url = f"{_site()}{gate.spend_settings_url()}"
-    if threshold >= 100:
+    grace = settings.SPEND_CONTROLS["running_grace_minutes"]
+    again = f"{gate.starts_again():%Y-%m-%d} (UTC)"
+    if threshold >= 100 and not status.can_raise_cap:
+        credit = f"${status.terms.included_compute_credit_usd:.2f}"
+        subject = "SciTeX: this month's free computing time is used up"
+        lead = (
+            f"The free computing time of this month ({credit}) is used up.\n\n"
+            f"Work that is already running keeps going for {grace} minutes and is "
+            f"then stopped. New sessions and runs start again on {again}. Your files "
+            "stay, and you can go on editing them."
+        )
+    elif threshold >= 100:
         subject = "SciTeX: monthly spend cap reached"
         lead = (
             f"Your SciTeX Cloud usage this month is {spend}, which has reached your "
             f"monthly cap of {cap}.\n\n"
             "New compute sessions and jobs are paused. Work that is already running "
-            f"keeps going for {settings.SPEND_CONTROLS['running_grace_minutes']} "
-            "minutes and is then stopped. Storage is not deleted; it becomes "
-            "read-only until next month or until you raise your cap."
+            f"keeps going for {grace} minutes and is then stopped. They start again "
+            f"on {again}, or when you raise your cap. Nothing is deleted, and you can "
+            "go on editing your files."
         )
     else:
         subject = f"SciTeX: {threshold}% of your monthly spend cap used"
@@ -85,7 +96,8 @@ def _alert_text(threshold: int, status: gate.AccountStatus) -> tuple[str, str]:
         if status.snapshot.provisional
         else ""
     )
-    body = f"{lead}{provisional}\n\nView usage or change your cap: {url}\n"
+    see = "View usage or change your cap" if status.can_raise_cap else "View usage"
+    body = f"{lead}{provisional}\n\n{see}: {url}\n"
     return subject, body
 
 

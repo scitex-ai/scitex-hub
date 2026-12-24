@@ -10306,8 +10306,8 @@ msgid "Monthly spend cap reached."
 msgstr "月額の利用上限に達しました。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
-msgid "New compute sessions and jobs are refused and storage is read-only until next month, or until you raise your cap below."
-msgstr "翌月まで、または下で上限を引き上げるまで、新しい計算セッションとジョブは受け付けず、ストレージは読み取り専用になります。"
+msgid "New sessions and runs wait until the next month, or until you raise your cap below. Your files stay, and you can go on editing them."
+msgstr "新しいセッションと実行は、翌月まで、または下で上限を引き上げるまで待ちになります。ファイルはそのまま残り、編集も続けられます。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
 #, python-format
@@ -10435,8 +10435,8 @@ msgstr "30日間の解約期間は終了しました。支払い方法の画面�
 
 #: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
 #, python-format
-msgid "$%(spend)s of $%(cap)s. New compute is paused and storage is read-only; nothing is deleted."
-msgstr "$%(cap)s 中 $%(spend)s。新しい計算は停止し、ストレージは読み取り専用です。データは削除されません。"
+msgid "$%(spend)s of $%(cap)s. New sessions and runs have to wait; you can go on editing your files."
+msgstr "$%(cap)s のうち $%(spend)s を使いました。新しいセッションと実行は待ちになりますが、ファイルの編集は続けられます。"
 
 #: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
 msgid "Raise your cap"
@@ -10775,8 +10775,8 @@ msgid "Nothing is charged on your plan yet, so there is nothing to cap. Usage be
 msgstr "現在のプランでは何も課金されないため、上限を設定する対象はありません。無料枠を超える利用分は前払いクレジットから支払われます。<a href=\"%(billing_href)s\">お支払い</a>をご覧ください。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
-msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted."
-msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100% でお知らせし、100% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new sessions and runs wait until the next month. Your files stay, and you can go on editing them."
+msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100% でお知らせします。100% になると、新しいセッションと実行は翌月まで待ちになります。ファイルはそのまま残り、編集も続けられます。"
 
 #: apps/infra/public_app/data/pricing.json
 msgid "The SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
@@ -13037,8 +13037,8 @@ msgid "%(owner)s's plan cannot pay for this run: %(why)s"
 msgstr "%(owner)s のプランではこの実行の料金を支払えません: %(why)s"
 
 #: apps/workspace/console_app/services/workspace_owner.py
-msgid "its monthly spend cap is reached."
-msgstr "月間の利用上限に達しています。"
+msgid "its computing time for this month is used up."
+msgstr "今月の計算時間を使い切りました。"
 
 #: apps/workspace/console_app/services/workspace_owner.py
 msgid "its account is restricted because a payment did not go through."
@@ -13158,8 +13158,8 @@ msgid "it was stopped on the Workspace page"
 msgstr "Workspace ページで停止されたため"
 
 #: apps/workspace/console_app/services/workspace_activity.py
-msgid "the monthly spend cap was reached"
-msgstr "月間の利用上限額に達したため"
+msgid "the computing time for this month was used up"
+msgstr "今月の計算時間を使い切ったため"
 
 #: apps/workspace/console_app/services/workspace_activity.py
 msgid "the account is restricted"
@@ -14984,8 +14984,8 @@ msgid "80%% of your monthly spend cap used."
 msgstr "月額の利用上限の 80%% を使用しました。"
 
 #, python-format
-msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%%, 80%% and 100%%; at 100%% new compute is paused and storage becomes read-only. Nothing is ever deleted."
-msgstr "無料枠を超える従量料金の月額上限です。50%%・80%%・100%% でお知らせし、100%% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%%, 80%% and 100%%; at 100%% new sessions and runs wait until the next month. Your files stay, and you can go on editing them."
+msgstr "無料枠を超える従量料金の月額上限です。50%%・80%%・100%% でお知らせします。100%% になると、新しいセッションと実行は翌月まで待ちになります。ファイルはそのまま残り、編集も続けられます。"
 
 #, python-format
 msgid "Plan default $%(default)s; you can set anything from $%(min)s to $%(max)s."
@@ -20202,3 +20202,44 @@ msgstr "運営会社"
 msgctxt "first page story"
 msgid "The example paper and its numbers come from made-up data."
 msgstr "見本の論文とその数字は、作ったデータによるものです。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "The free computing time of this month is used up."
+msgstr "今月の無料の計算時間を使い切りました。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "New sessions and runs start again on the first of next month (UTC). Your files stay, and you can go on editing them."
+msgstr "新しいセッションと実行は、翌月 1 日（協定世界時）から再びできます。ファイルはそのまま残り、編集も続けられます。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "See your usage"
+msgstr "使用量を見る"
+
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "Your files take more than the %(gb)s GB of your plan, and your monthly spending cap of $%(cap)s is reached, so nothing can be added now. You can read, download and delete files. Raise the cap in Settings > Spend controls to add more: %(url)s"
+msgstr "ファイルがプランの %(gb)s GB を超えていて、今月の利用上限 $%(cap)s にも達したため、いまは何も追加できません。閲覧、ダウンロード、削除はできます。追加するには、設定 > 利用上限 で上限を引き上げてください: %(url)s"
+
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "Your files take more than the %(gb)s GB of the free plan, so nothing can be added now. You can read, download and delete files. Your usage is in Settings > Spend controls: %(url)s"
+msgstr "ファイルが無料プランの %(gb)s GB を超えているため、いまは何も追加できません。閲覧、ダウンロード、削除はできます。使用量は 設定 > 利用上限 で確認できます: %(url)s"
+
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "Your included credit is used up and your monthly spending cap of $%(cap)s is reached, so new sessions and runs have to wait. They start again on %(on)s (UTC), or at once when you raise the cap in Settings > Spend controls: %(url)s. Your files stay, and you can go on editing them."
+msgstr "プランに含まれるクレジットを使い切り、今月の利用上限 $%(cap)s に達したため、新しいセッションと実行は待ちになります。%(on)s（協定世界時）から、または 設定 > 利用上限 で上限を引き上げればすぐに、再びできます: %(url)s。ファイルはそのまま残り、編集も続けられます。"
+
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "The free computing time of this month ($%(credit)s) is used up, so new sessions and runs have to wait. They start again on %(on)s (UTC). Your files stay, and you can go on editing them. Your usage is in Settings > Spend controls: %(url)s"
+msgstr "今月の無料の計算時間（$%(credit)s 分）を使い切ったため、新しいセッションと実行は待ちになります。%(on)s（協定世界時）から再びできます。ファイルはそのまま残り、編集も続けられます。使用量は 設定 > 利用上限 で確認できます: %(url)s"
+
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "Your account is restricted because a payment did not go through. Your data is kept and readable; new compute and uploads resume once the payment is settled: %(url)s"
+msgstr "お支払いが完了していないため、アカウントが制限されています。データは残っていて閲覧できます。お支払いが完了すると、新しい計算とアップロードを再開できます: %(url)s"
+
+#: apps/infra/spend_app/services/gate.py
+msgid "This action is not available on your account right now."
+msgstr "この操作は、いまこのアカウントではできません。"

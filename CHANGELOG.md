@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- When the month's computing time is used up, the message says since when, until which day and what still
+  works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
+  plan does not have. A program gets the day as `starts_again` and need not ask again before it.
+- At that point files inside the included storage can still be saved: only new sessions and runs wait. Text
+  that somebody was writing could not be saved before.
+- Administrators of a site are counted but never stopped by its monthly limits.
 - The chat says where a question goes for every listed AI that runs outside the Hub, not only for free
   messages, and a free message says that an outside company answers it. The label beside an AI is about
   files now ("may get public files only"): the bare "[public]" read as if the chat were public.

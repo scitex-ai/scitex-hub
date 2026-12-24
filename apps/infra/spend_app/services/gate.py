@@ -22,6 +22,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from . import catalog, policy, usage
 from .policy import Action, CapLevel, Standing
@@ -61,6 +62,16 @@ class AccountStatus:
     def spend_usd(self) -> Decimal:
         return self.snapshot.total_usd
 
+    @property
+    def can_raise_cap(self) -> bool:
+        """Whether this plan sells usage on top of its credit (Free does not)."""
+        return self.terms.max_cap_usd > 0
+
+    def storage_costs(self, adds_bytes: int = 0) -> bool:
+        """Whether the files, with ``adds_bytes`` more, exceed the included storage."""
+        held = self.snapshot.storage_bytes + max(0, int(adds_bytes))
+        return Decimal(held) / GIB > self.terms.included_storage_gb
+
 
 def spend_settings_url() -> str:
     try:
@@ -74,6 +85,18 @@ def billing_url() -> str:
         return reverse("accounts_app:billing")
     except NoReverseMatch:  # pragma: no cover
         return "/accounts/settings/billing/"
+
+
+def mode_for(user) -> str:
+    """``enforce`` or ``shadow`` for this account.
+
+    The site's own administrators are never stopped: their usage is counted and
+    logged as everybody's, but nobody could look after the site from an account
+    that its own limits have closed.
+    """
+    if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
+        return "shadow"
+    return settings.SPEND_CONTROLS["mode"]
 
 
 def standing_for(user) -> Standing:
@@ -121,35 +144,68 @@ def account_status(user, *, fresh: bool = False, source=None) -> AccountStatus:
         level=level,
         percent=policy.percent_used(snap.total_usd, cap),
         reached_at=reached,
-        mode=settings.SPEND_CONTROLS["mode"],
+        mode=mode_for(user),
     )
 
 
+def starts_again() -> datetime:
+    """When the month's limits begin anew: the first of next month, 00:00 UTC."""
+    return usage.period_bounds()[2]
+
+
 def message_for(code: str, status: AccountStatus | None = None) -> str:
-    if code == "spend_cap_reached":
-        detail = (
-            f" (${status.spend_usd:.2f} of your ${status.cap_usd:.2f} monthly cap)"
+    """Why, until when and what to do: for a person and for an AI alike."""
+    if code in ("spend_cap_reached", "storage_read_only"):
+        facts = {
+            "on": f"{starts_again():%Y-%m-%d}",
+            "url": spend_settings_url(),
+            "cap": f"{status.cap_usd:.2f}" if status else "",
+            "credit": f"{status.terms.included_compute_credit_usd:.2f}"
             if status
-            else ""
-        )
-        return (
-            f"Your monthly spend cap has been reached{detail}. New compute "
-            "sessions and jobs are paused until next month. You can raise your cap "
-            f"in Settings > Spend controls: {spend_settings_url()}"
-        )
-    if code == "storage_read_only":
-        return (
-            "Your monthly spend cap has been reached, so your storage is read-only: "
-            "nothing is deleted, and you can still read, download and delete files. "
-            f"Raise your cap to upload again: {spend_settings_url()}"
-        )
+            else "",
+            "gb": f"{status.terms.included_storage_gb:g}" if status else "",
+        }
+        paid = status is None or status.can_raise_cap
+        if code == "storage_read_only":
+            text = (
+                _(
+                    "Your files take more than the %(gb)s GB of your plan, and your "
+                    "monthly spending cap of $%(cap)s is reached, so nothing can be "
+                    "added now. You can read, download and delete files. Raise the cap "
+                    "in Settings > Spend controls to add more: %(url)s"
+                )
+                if paid
+                else _(
+                    "Your files take more than the %(gb)s GB of the free plan, so "
+                    "nothing can be added now. You can read, download and delete "
+                    "files. Your usage is in Settings > Spend controls: %(url)s"
+                )
+            )
+        else:
+            text = (
+                _(
+                    "Your included credit is used up and your monthly spending cap of "
+                    "$%(cap)s is reached, so new sessions and runs have to wait. They "
+                    "start again on %(on)s (UTC), or at once when you raise the cap in "
+                    "Settings > Spend controls: %(url)s. Your files stay, and you can "
+                    "go on editing them."
+                )
+                if paid
+                else _(
+                    "The free computing time of this month ($%(credit)s) is used up, so "
+                    "new sessions and runs have to wait. They start again on %(on)s "
+                    "(UTC). Your files stay, and you can go on editing them. Your usage "
+                    "is in Settings > Spend controls: %(url)s"
+                )
+            )
+        return text % facts
     if code == "account_restricted":
-        return (
+        return _(
             "Your account is restricted because a payment did not go through. Your "
             "data is kept and readable; new compute and uploads resume once the "
-            f"payment is settled: {billing_url()}"
-        )
-    return "This action is not available on your account right now."
+            "payment is settled: %(url)s"
+        ) % {"url": billing_url()}
+    return _("This action is not available on your account right now.")
 
 
 def has_account(user) -> bool:
@@ -166,12 +222,22 @@ def has_account(user) -> bool:
 
 
 def check(
-    user, action: Action, *, status: AccountStatus | None = None
+    user,
+    action: Action,
+    *,
+    status: AccountStatus | None = None,
+    adds_bytes: int = 0,
 ) -> policy.Decision:
     if not has_account(user):
         return policy.ALLOW
     status = status or account_status(user)
-    decision = policy.decide(status.standing, status.level, action, mode=status.mode)
+    decision = policy.decide(
+        status.standing,
+        status.level,
+        action,
+        mode=status.mode,
+        storage_costs=status.storage_costs(adds_bytes),
+    )
     if decision.shadowed:
         logger.warning(
             "spend[shadow]: would refuse %s for user %s (%s)",
@@ -182,12 +248,12 @@ def check(
     return decision
 
 
-def require(user, action: Action) -> AccountStatus | None:
+def require(user, action: Action, *, adds_bytes: int = 0) -> AccountStatus | None:
     """Raise :class:`Refused` if the account may not take ``action`` now."""
     if not has_account(user):
         return None
     status = account_status(user)
-    decision = check(user, action, status=status)
+    decision = check(user, action, status=status, adds_bytes=adds_bytes)
     if decision.refused:
         link = (
             billing_url()
@@ -402,7 +468,7 @@ def require_job(user, *, cpus, memory_gb, time_limit_seconds, partition) -> None
 
 
 def require_storage_write(user, *, incoming_sizes: list[int] | None = None) -> None:
-    require(user, Action.WRITE_STORAGE)
+    require(user, Action.WRITE_STORAGE, adds_bytes=sum(incoming_sizes or []))
     if incoming_sizes is not None and has_account(user):
         check_storage_quota(user, incoming_sizes=incoming_sizes)
 
@@ -418,7 +484,11 @@ def require_new_project(user) -> None:
 
 
 def refusal_payload(exc: Refused) -> dict:
+    """One shape for every transport. ``starts_again``: when a monthly limit ends,
+    so that a program waits until then instead of asking again and again."""
+    monthly = exc.code in ("spend_cap_reached", "storage_read_only")
     return {
+        **({"starts_again": starts_again().isoformat()} if monthly else {}),
         "success": False,
         "error": exc.code,
         "message": exc.message,
@@ -449,6 +519,7 @@ __all__ = [
     "effective_quotas",
     "has_account",
     "message_for",
+    "mode_for",
     "refusal_json",
     "refusal_payload",
     "require",
@@ -457,4 +528,5 @@ __all__ = [
     "require_new_project",
     "require_storage_write",
     "standing_for",
+    "starts_again",
 ]

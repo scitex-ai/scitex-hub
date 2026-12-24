@@ -212,7 +212,7 @@ def payer_refusal_why(code: str) -> str:
     """Why a payer's plan refuses new compute (a ``gate.Refused`` code), as
     the end of a sentence about the payer ("its ...")."""
     if code == "spend_cap_reached":
-        return _("its monthly spend cap is reached.")
+        return _("its computing time for this month is used up.")
     if code == "account_restricted":
         return _("its account is restricted because a payment did not go through.")
     return _("it may not start new compute right now (%(code)s).") % {"code": code}

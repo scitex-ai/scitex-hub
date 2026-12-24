@@ -54,6 +54,13 @@ as a Django message, or as the SDK's `host.<code>` problem.
 | Per-user Celery rates | `CELERY_QUOTAS` | — (per-task worker rate limits only) | no |
 | User container builds/size | `USER_CONTAINER_*` (undefined settings) | `user_container_manager` cannot run | no |
 
+The monthly limit itself has a switch, `SCITEX_HUB_SPEND_CONTROLS_MODE`: `enforce`
+(also when it is not set) refuses and stops; `shadow` computes, alerts and logs
+(`spend[shadow]: would refuse ...`) but never refuses. It is read at start, so a
+change needs a restart of the web, worker and beat containers, and `shadow` is the
+way back. Administrators of the site (`is_staff`, `is_superuser`) are always in
+`shadow`. The quotas in the table above are enforced in both modes.
+
 Rows marked "no" are defined but not enforced yet. They are tracked on the
 card. None of them gives unlimited free compute: storage is capped at the
 account level, and compute is capped by the spend cap and the CPU-hour caps.

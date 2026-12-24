@@ -5,6 +5,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.core.cache import cache
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import reverse
@@ -290,10 +291,14 @@ def test_platform_job_submission_at_the_cap_is_refused(
         call()
 
 
-def test_storage_writes_are_read_only_at_the_cap(user, cap, workload, subscription):
+def test_files_beyond_the_included_storage_cannot_grow_at_the_cap(
+    user, cap, workload, subscription
+):
     # Arrange
     from apps.infra.spend_app.decorators import storage_write
+    from apps.infra.spend_app.services.usage import _storage_key
 
+    cache.set(_storage_key(user.pk), 40 * 1_024**3, 600)  # 32 GB are included
     cap("0.10")
     workload(cpus=2, hours=1.5)
     request = RequestFactory().post("/api/files/upload", HTTP_ACCEPT="application/json")
