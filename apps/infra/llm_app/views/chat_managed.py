@@ -21,6 +21,7 @@ from apps.infra.llm_app.assistant.availability import model_note, unavailable_ev
 from apps.infra.llm_app.assistant.chat_only import chat_only
 from apps.infra.llm_app.assistant.container_operations import figure_tools_note
 from apps.infra.llm_app.assistant.context_usage import turn_meter
+from apps.infra.llm_app.assistant.earlier_steps import earlier_steps_note
 from apps.infra.llm_app.assistant.history_clearance import (
     WITHHELD_NOTE,
     allowed_history,
@@ -57,6 +58,7 @@ async def _chat_messages(
     unavailable=(),
     figures: str = "",
     facts: dict | None = None,
+    earlier: str = "",
 ) -> list[dict]:
     """System text, the prior turns, then the new message; the size is logged.
 
@@ -65,7 +67,8 @@ async def _chat_messages(
     what it has for figures (``figures``, ``container_operations.
     figure_tools_note``), then the ones it may not run now and why
     (``unavailable``). *facts*, when given, is told how many older turns did
-    not fit (``history_left_out``).
+    not fit (``history_left_out``). *earlier* names the steps of the turns before
+    (``earlier_steps_note``).
     """
     from apps.infra.llm_app.page_context import log_system_text
 
@@ -123,6 +126,8 @@ async def _chat_messages(
     )
     if withheld:
         switched = [*switched, {"role": "system", "content": WITHHELD_NOTE}]
+    if earlier:
+        switched = [*switched, {"role": "system", "content": earlier}]
     # After the history, so that the text before it stays the same every minute.
     if clock := clock_line(data.get("time_zone")):
         switched = [*switched, {"role": "system", "content": clock}]
@@ -254,6 +259,16 @@ async def _turn_events(request, data: dict, entry):
             # The call the conversation now holds names a tool it defines.
             actions = [*actions, confirmed[0]]
     facts: dict = {}
+    # Which files the last figures and texts came from.
+    earlier = await sync_to_async(
+        lambda: earlier_steps_note(
+            request.user,
+            ctx.project_ref,
+            entry,
+            destinations.catalog(request.user),
+            data.get("history"),
+        )
+    )()
     messages = await _chat_messages(
         data,
         request.user,
@@ -263,6 +278,7 @@ async def _turn_events(request, data: dict, entry):
         unavailable=unavailable,
         figures=figures,
         facts=facts,
+        earlier=earlier,
     )
     # How much context the turn uses, shown in the pane.
     meter = await sync_to_async(turn_meter)(

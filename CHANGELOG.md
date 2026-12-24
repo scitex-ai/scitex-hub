@@ -107,6 +107,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   who may open the app that made them. Public pages and guests still get only a placed paper.
 - The AI that opens a small text file gets its text, after the file's grade is checked, instead of a
   signed address it cannot follow.
+- The AI knows with the next question which files and settings its earlier steps in the project
+  worked with, so "the bars of that figure in red" is drawn from the same table. Names only, out of
+  the Hub's own record, and only for an AI whose clearance allows it.
 - The note at the chat input (answers may contain errors; where a free message goes) can be read:
   the welcome view has it too, and the dock keeps off the whole input block.
 - A question to our own model that meets a change of its engine (502 or 503) waits for it within
