@@ -172,6 +172,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
+- `/demo/` no longer says that every number of the example paper is registered: numbers written as
+  words are not.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
