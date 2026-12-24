@@ -586,7 +586,9 @@ all = [
     "stripe>=10.0",
     # --- AI / LLM / domain ---
     # 1.113.0 can fail before dispatch while resolving provider OAuth parameters.
-    "litellm>=1.82.0,!=1.113.0",
+    # Older ones do not resolve the "-latest" names we offer (llm_app/utils.py):
+    # no provider, or a cost of 0.
+    "litellm>=1.115.0",
     "impact-factor>=1.1",
     # --- Notebook / docs / rendering ---
     "nbformat>=5.9",
