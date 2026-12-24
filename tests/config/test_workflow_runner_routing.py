@@ -368,3 +368,39 @@ def test_native_jobs_use_a_job_owned_home_before_checkout(filename, key, job):
         f"{filename}::{key} must use {JOB_HOME_ACTION} after the fork guard "
         "and before checkout."
     )
+
+
+SUITE = "pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"
+CHECKS_VARIABLE = "vars.CI_CHECKS_RUNS_ON"
+
+
+def test_a_fork_never_follows_the_variable_of_the_suite():
+    # Arrange
+    runs_on = " ".join(_load(WORKFLOWS / SUITE)["jobs"]["test"]["runs-on"].split())
+    # Act
+    before_the_variable = runs_on.split(CHECKS_VARIABLE)[0]
+    # Assert
+    assert f"{FORK_PREDICATE}) && fromJSON('[\"ubuntu-latest\"]')" in (
+        before_the_variable
+    )
+
+
+def test_the_suite_leaves_its_container_only_for_githubs_machines():
+    # Arrange
+    image = _load(WORKFLOWS / SUITE)["jobs"]["test"]["container"]["image"]
+    # Act
+    condition = " ".join(image.split())
+    # Assert
+    assert (
+        f"contains({CHECKS_VARIABLE} || 'ubuntu-latest', 'ubuntu-latest')" in condition
+    )
+
+
+def test_no_condition_chooses_an_empty_text():
+    """An empty text counts as false, so ``x && '' || y`` is always y."""
+    # Arrange
+    texts = {path.name: path.read_text() for path in WORKFLOWS.glob("*.y*ml")}
+    # Act
+    wrong = [name for name, text in texts.items() if "&& '' ||" in text]
+    # Assert
+    assert wrong == []
