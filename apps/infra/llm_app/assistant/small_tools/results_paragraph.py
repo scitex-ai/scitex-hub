@@ -345,6 +345,14 @@ def block(name: str, text: str, claim_ids=()) -> str:
     return f"{start}\n{source}{text}\n{end}\n"
 
 
+def blocks(section: str) -> dict[str, str]:
+    """The paragraphs written here that stand in *section*, by name."""
+    pattern = re.compile(
+        r"% >>> results: ([^\n]+)\n.*?% <<< results: \1(?=\n|$)\n?", re.DOTALL
+    )
+    return {m[1]: m[0] for m in pattern.finditer(section)}
+
+
 def without_block(section: str, name: str) -> str:
     """*section* without the paragraph *name*; unchanged when it has none."""
     start, end = _marks(name)

@@ -19330,8 +19330,12 @@ msgstr "論文は変えていません。ここで計算した数字だけを書
 msgid "I did not change the paper: a file of it is a link to another place."
 msgstr "論文は変えていません。論文のファイルが別の場所へのリンクになっています。"
 
-msgid "I took the paragraph out of the paper. The results and the figure stay."
-msgstr "論文から段落を消しました。結果と図は残っています。"
+msgid ""
+"I took the paragraph out of the paper. The results and the figure stay. To "
+"bring it back, write: “Put it back.”"
+msgstr ""
+"論文から段落を消しました。結果と図は残っています。"
+"元に戻すときは「戻して」と送ってください。"
 
 msgid "The paper holds no paragraph written by me, so nothing was changed."
 msgstr "論文に私が書いた段落はないので、何も変えていません。"
@@ -20013,8 +20017,32 @@ msgid "For Japanese, write: “The paragraph in Japanese, please.”"
 msgstr "日本語にするときは「段落を日本語にして」と送ってください。"
 
 msgid ""
-"The paper cannot be set in Japanese on this site yet, so I changed nothing. "
-"The paragraph stays in English."
+"The paper cannot be set in Japanese on this site yet. The paragraph stays in "
+"English."
+msgstr "このサイトでは、まだ論文を日本語で組めません。段落は英語のままです。"
+
+msgid "Undo the last change of the paper"
+msgstr "論文の最後の変更を元に戻す"
+
+#, python-format
+msgid ""
+"I changed nothing: the paragraph in the Results of the paper (%(file)s) is "
+"already this one. I can change its language and the names of columns and "
+"groups; other wording you can change in the Writer."
 msgstr ""
-"このサイトでは、まだ論文を日本語で組めないため、何も変えていません。段落は英語のまま"
-"です。"
+"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変え"
+"られるのは、言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
+
+msgid ""
+"The paper is as it was before the last change: without my paragraph. To "
+"bring it back, write: “Put it back.”"
+msgstr ""
+"論文を、最後の変更の前に戻しました。私の段落はない状態です。もう一度入れるときは"
+"「戻して」と送ってください。"
+
+#, python-format
+msgid "The paper is as it was before the last change (%(file)s):"
+msgstr "論文を、最後の変更の前に戻しました（%(file)s）："
+
+msgid "There is no change of the paper that I could undo."
+msgstr "論文には、元に戻せる変更がありません。"

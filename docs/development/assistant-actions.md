@@ -635,6 +635,9 @@ but those of an app with its own steps it gets the small toolbox
   The data file and the claims stay as they are. Without a wish the paragraph is
   Japanese for a person who writes Japanese, unless the paper already holds English
   text of his own. A new name with a number in it is refused.
+* `undo.py` keeps the paragraphs written here before every change of them
+  (`.scitex/assistant/paper_before.json`), and 「戻して」 swaps them back: after a
+  removal, a rewrite or a new name. The names kept for the project stay as they are.
 * `request.py` reads from the message which of four things is asked for: compare the
   groups of a table, write the results into the paper, make the PDF, look up a
   number. Only the tools for these are offered, with a system text of about 400

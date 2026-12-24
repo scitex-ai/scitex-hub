@@ -17,6 +17,8 @@ from . import typed_data
 COMPARE, WRITE, PDF, ORIGIN = "compare", "write", "pdf", "origin"
 #: The person's own names and language; read by ``shown_names``, not by words here.
 NAMES = "names"
+#: 「戻して」 after a change of the paper (``undo``).
+BACK = "back"
 
 _NUMBER = re.compile(r"(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*")
 _KINDS = {

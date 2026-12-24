@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   「日本語に直して」 rewrites it. 「rt_ms は反応時間（ミリ秒）にして」 or 「control は通常睡眠」 changes the name
   shown in the paragraph, the figure and later answers. The data file and the registered numbers stay.
   Both work in one message with another order, and without an AI.
+- 「戻して」 brings the results paragraph back after it was removed or changed, and the answer to a removal
+  says so. When a sentence changed nothing, or a wish could not be met, the answer says that instead of
+  "I wrote this paragraph".
 - Every number of that paragraph is linked with its source in the PDF and in Live Paper. Before, the
   digits were typed, and Live Paper found none of them. A paragraph written before is linked once it is
   written again.

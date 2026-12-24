@@ -12,6 +12,7 @@ from apps.infra.llm_app.assistant.small_tools import (
     request,
     results_paragraph,
     typed_data,
+    undo,
     words,
 )
 from apps.infra.llm_app.assistant.small_tools.english import word_for
@@ -172,6 +173,74 @@ def test_taking_the_paragraph_out_leaves_the_authors_text():
     )
     # Assert
     assert after.split() == section.split()
+
+
+@pytest.mark.parametrize(
+    ("message", "asked"),
+    [
+        ("やっぱり戻して", True),
+        ("元に戻して", True),
+        ("put it back", True),
+        ("さっきのファイルを戻して", False),
+        ("結果を論文に書いて", False),
+    ],
+)
+def test_a_wish_to_have_it_back_is_understood(message, asked):
+    # Arrange
+    # Act
+    found = undo.asked_for(message)
+    # Assert
+    assert found is asked
+
+
+def test_a_removed_paragraph_comes_back_and_the_authors_text_stays():
+    # Arrange
+    section = "\\section{Results}\n\nMine.\n\n%%%% EOF\n"
+    whole = results_paragraph.with_block(
+        section, "t", results_paragraph.block("t", "Ours.", ["t_p"])
+    )
+    kept = results_paragraph.blocks(whole)
+    since = results_paragraph.without_block(whole, "t").replace("Mine.", "Mine, longer.")
+    # Act
+    back = undo.as_before(since, kept)
+    # Assert
+    assert ("Ours." in back, "Mine, longer." in back, back.count("% >>>")) == (
+        True,
+        True,
+        1,
+    )
+
+
+def test_undoing_the_first_paragraph_takes_it_out():
+    # Arrange
+    whole = results_paragraph.with_block(
+        "\\section{Results}\n", "t", results_paragraph.block("t", "Ours.")
+    )
+    # Act
+    back = undo.as_before(whole, {})
+    # Assert
+    assert "Ours." not in back
+
+
+def test_an_answer_does_not_claim_a_change_that_did_not_happen():
+    # Arrange
+    done = {
+        "file": "results.tex",
+        "text": "The same.",
+        "values": [],
+        "language": "en",
+        "changed": False,
+        "asked_language": "ja",
+    }
+    # Act
+    with translation.override("ja"):
+        said = words.written(done, str)
+    # Assert
+    assert (
+        said.startswith("このサイトでは、まだ論文を日本語で組めません。"),
+        "何も変えていません" in said,
+        "書きました" in said,
+    ) == (True, True, False)
 
 
 def test_typed_groups_are_read_digit_by_digit():

@@ -264,8 +264,8 @@ def no_names(refused) -> str:
 
 def no_japanese() -> str:
     return _(
-        "The paper cannot be set in Japanese on this site yet, so I changed nothing. "
-        "The paragraph stays in English."
+        "The paper cannot be set in Japanese on this site yet. The paragraph stays "
+        "in English."
     )
 
 
@@ -277,9 +277,18 @@ def language_kept(language: str) -> str:
 
 def written(done: dict, link, message_numbers=()) -> str:
     """What stands in the paper now, word by word, and how to take it out."""
+    first = _("I wrote this paragraph into the Results of the paper (%(file)s):")
+    if not done.get("changed", True):
+        first = _(
+            "I changed nothing: the paragraph in the Results of the paper (%(file)s) "
+            "is already this one. I can change its language and the names of columns "
+            "and groups; other wording you can change in the Writer."
+        )
+    wished = done.get("asked_language")
+    if wished and wished != done.get("language"):
+        first = joined((no_japanese(), first))
     lines = [
-        _("I wrote this paragraph into the Results of the paper (%(file)s):")
-        % {"file": link(done["file"])},
+        first % {"file": link(done["file"])},
         "",
         "> " + readable(done["text"]),
         "",
@@ -366,9 +375,29 @@ def cannot_write(reason: str) -> str:
 def removed(was_there: bool) -> str:
     if was_there:
         return _(
-            "I took the paragraph out of the paper. The results and the figure stay."
+            "I took the paragraph out of the paper. The results and the figure stay. "
+            "To bring it back, write: “Put it back.”"
         )
     return _("The paper holds no paragraph written by me, so nothing was changed.")
+
+
+def put_back(done: dict, link) -> str:
+    if not done["texts"]:
+        return _(
+            "The paper is as it was before the last change: without my paragraph. To "
+            "bring it back, write: “Put it back.”"
+        )
+    lines = [
+        _("The paper is as it was before the last change (%(file)s):")
+        % {"file": link(done["file"])}
+    ]
+    for text in done["texts"]:
+        lines += ["", "> " + readable(text)]
+    return "\n".join(lines)
+
+
+def nothing_to_undo() -> str:
+    return _("There is no change of the paper that I could undo.")
 
 
 def readable(latex: str) -> str:

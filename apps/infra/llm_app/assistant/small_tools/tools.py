@@ -102,6 +102,7 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
         if language := shown_names.language_in(turn.message):
             shown_names.store(root, shown_names.Wish(language=language))
         done = results_work.write(ctx, root, made[0], arguments, turn.message)
+        done["asked_language"] = language
     except (NotRegistered, WordsMissing):
         return _failed(ctx, kind, words.cannot_write("not_registered"))
     except paper.CannotWrite as exc:
@@ -116,6 +117,31 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
         words.written(done, _link(ctx), numbers),
         {"ok": True, "file": done["file"]},
         alone=_kept_back(ctx, root, made[0]["result"].get("table") or ""),
+    )
+
+
+def paper_back(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """Undo the last change of the paragraphs written here."""
+    kind = request.BACK
+    root = _root(ctx)
+    if root is None:
+        return _failed(ctx, kind, words.nothing_to_undo())
+    try:
+        done = paper.put_back(root, recorded_run.project_store(ctx))
+    except paper.CannotWrite as exc:
+        return _failed(ctx, kind, words.cannot_write(str(exc)))
+    except OSError:
+        logger.exception("the paper of %s was not put back", ctx.project_ref)
+        return _failed(ctx, kind, words.nothing_to_undo())
+    if done is None:
+        return _failed(ctx, kind, words.nothing_to_undo())
+    tables = request.tables_in(root)
+    return _said(
+        ctx,
+        kind,
+        words.put_back(done, _link(ctx)),
+        {"ok": True, "file": done["file"]},
+        alone=bool(tables) and _kept_back(ctx, root, tables[0]),
     )
 
 
@@ -262,6 +288,19 @@ ACTIONS = {
         needs_edit=True,
         package="writer",
         timeout_seconds=200,
+    ),
+    request.BACK: AssistantAction(
+        name="paper_undo",
+        app=APP,
+        title=gettext_noop("Undo the last change of the paper"),
+        description=(
+            "Brings back the results paragraph as it was before the last change "
+            "or removal."
+        ),
+        run=paper_back,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=60,
     ),
     request.PDF: AssistantAction(
         name="paper_pdf",

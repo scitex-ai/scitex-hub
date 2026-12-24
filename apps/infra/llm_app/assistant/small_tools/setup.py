@@ -18,8 +18,9 @@ from django.utils.translation import gettext as _
 
 from apps.infra.hub_api.tool_facts import Facts
 
-from . import clip, paper, shown_names
+from . import clip, paper, shown_names, undo
 from .request import (
+    BACK,
     COMPARE,
     NAMES,
     ORIGIN,
@@ -27,6 +28,7 @@ from .request import (
     WRITE,
     SmallTurn,
     asks_to_do,
+    asks_to_remove,
     reads_a_text,
     tables_in,
 )
@@ -158,6 +160,14 @@ def _read_wish(ctx, turn: SmallTurn) -> None:
     # A language beside "write it" is taken by that step.
     if wish.names or wish.refused or (wish.language and WRITE not in turn.kinds):
         turn.wish, turn.kinds = wish, [NAMES, *turn.kinds]
+    elif set(turn.kinds) <= {WRITE} and undo.asked_for(text) and not _names_it(text):
+        if undo.kept(root) is not None:
+            turn.kinds = [BACK]
+
+
+def _names_it(text: str) -> bool:
+    """「論文からその段落を取り消して」 says what to take out: a removal, no undo."""
+    return asks_to_remove(text) and any(w in text for w in ("段落", "論文", "paragraph"))
 
 
 @dataclasses.dataclass
@@ -240,6 +250,7 @@ _FACTS = {
         True,
     ),
     WRITE: Facts(("paper",), ("claim",), ("paper",), "project", "free", True),
+    BACK: Facts(("paper",), ("paper",), ("paper",), "project", "free", True),
     PDF: Facts(("paper",), ("paper",), ("paper",), "project", "compute", True),
     ORIGIN: Facts(("claim",), ("claim",)),
 }
@@ -318,10 +329,11 @@ def next_step(ctx, actions: list):
     turn = getattr(ctx, "small", None)
     if turn is None:
         return None
-    rest = [kind for kind in turn.kinds if kind != NAMES]
+    # 「control は通常睡眠」 and 「やっぱりいる」 are clear without a verb.
+    clear = (NAMES, BACK)
+    rest = [kind for kind in turn.kinds if kind not in clear]
     ordered = rest == [ORIGIN] or asks_to_do(turn.message)
-    # 「control は通常睡眠」 is clear without a verb.
-    for kind in turn.kinds if ordered else [k for k in turn.kinds if k == NAMES]:
+    for kind in turn.kinds if ordered else [k for k in turn.kinds if k in clear]:
         action = next((a for a in actions if a.name == ACTIONS[kind].name), None)
         if kind not in turn.done and action is not None:
             return action

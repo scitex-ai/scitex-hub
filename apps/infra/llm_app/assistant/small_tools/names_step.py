@@ -64,6 +64,7 @@ def use_names(ctx: ActionContext, arguments: dict) -> ActionResult:
                 figure, unfinished = again.get("figure") or "", not again.get("ok")
         if request.WRITE not in turn.kinds and _is_written(root, made):
             written = results_work.write(ctx, root, made[0], arguments, turn.message)
+            written["asked_language"] = wish.language
     except (recorded_run.RunFailed, OSError):
         logger.exception("names of %s: a part was not done", ctx.project_ref)
         unfinished = True
