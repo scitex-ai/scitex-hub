@@ -155,6 +155,7 @@ jobs:
           SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
+          SCITEX_HUB_TEST_REDIS: external
           SCITEX_HUB_ENV: development
           SCITEX_HUB_GITEA_SSH_PORT_DEV: "2222"
           SCITEX_HUB_USER_DATA_ROOT: ${{ runner.temp }}/scitex-users
@@ -303,6 +304,7 @@ jobs:
           SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
+          SCITEX_HUB_TEST_REDIS: external
           SCITEX_HUB_ENV: development
           SCITEX_HUB_GITEA_SSH_PORT_DEV: "2222"
           SCITEX_HUB_USER_DATA_ROOT: ${{ runner.temp }}/scitex-users

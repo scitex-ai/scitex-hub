@@ -42,8 +42,10 @@ from apps.infra.project_app.services.file_findings import kept_from
 from apps.infra.project_app.services.file_tree_builder import is_listed_name
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
 from apps.infra.project_app.services.filesystem.permissions import (
+    is_hidden_repository_path,
     resolve_repository_path,
 )
+from apps.infra.project_app.services.hidden_files import hides_from
 from apps.user_content import harden_user_file_headers
 
 #: Hard ceiling of one export (uncompressed), before the caller's own quota.
@@ -91,7 +93,12 @@ def members(root: Path) -> list[tuple[Path, str]]:
 
 
 def for_user(project, files: list[tuple[Path, str]], user):
-    """``(files, left_out)``: what *user* gets, and the names of the rest."""
+    """``(files, left_out)``: what *user* gets, and the names of the rest.
+
+    Hidden files are not in the ZIP of somebody who is no member, nor in the list.
+    """
+    if hides_from(user, project):
+        files = [item for item in files if not is_hidden_repository_path(item[1])]
     kept = {finding.target for finding in kept_from(user, project)}
     given = [item for item in files if str(item[0]) not in kept]
     return given, [name for path, name in files if str(path) in kept]

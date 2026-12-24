@@ -112,7 +112,7 @@ describe("switching to an AI that may receive less", () => {
     expect([onChoosing, notes()]).toEqual([
       [],
       [
-        "Switched the AI model to Outside [public]. It may receive less than the AI before, so the earlier messages are not passed on.",
+        "Switched the AI model to Outside (may get public files only). It may receive less than the AI before, so the earlier messages are not passed on.",
       ],
     ]);
   });
@@ -143,7 +143,7 @@ describe("switching to an AI that may receive less", () => {
 
     // Assert
     expect(notes()).toEqual([
-      "Switched the AI model to Outside 2 [public] (the conversation continues).",
+      "Switched the AI model to Outside 2 (may get public files only) (the conversation continues).",
     ]);
   });
 });

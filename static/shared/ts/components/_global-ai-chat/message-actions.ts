@@ -10,6 +10,7 @@ import {
   sameSiteTarget,
 } from "./markdown-render";
 import { postParentNavigation } from "../_site-dock/embed-navigation";
+import { carryConversation, embedConversationPlace } from "./embed-conversation";
 import { PERSON_ONLY } from "../ui-action/target";
 import { type DeclineResult, declineConfirmation } from "./chat-request";
 
@@ -87,8 +88,14 @@ export function appendCopyButton(msgEl: HTMLElement, text: string): void {
   msgEl.prepend(button);
 }
 
-/** Open an app page for the user: the page beside the panel, or this tab. */
-export function openForUser(url: string): void {
+/**
+ * Open an app page for the user: the page beside the panel, or this tab. The
+ * conversation *sessionId* goes along to the page's project.
+ */
+export function openForUser(url: string, sessionId: number | null = null): void {
+  if (embedConversationPlace(window.location.search) !== null) {
+    carryConversation(window.localStorage, url, sessionId);
+  }
   if (window.parent !== window && postParentNavigation(url)) return;
   window.location.assign(url);
 }

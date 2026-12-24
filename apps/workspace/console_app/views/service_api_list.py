@@ -6,14 +6,16 @@ API views for Project Service listing and metadata.
 import logging
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views import View
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.infra.project_app.services.failed_answer import NO_PERMISSION, did_not_work
+from apps.infra.project_app.services.failed_answer import (
+    PROJECT_NOT_FOUND,
+    did_not_work,
+)
 from apps.infra.project_app.models.repository.project import Project
 from apps.workspace.console_app.models import ProjectService
 from apps.workspace.console_app.services.project_service_manager import (
@@ -56,15 +58,17 @@ class ServiceListAPI(ProjectServiceAPIView):
         """
         try:
             # Get project
-            project = get_object_or_404(
-                Project, owner__username=username, slug=project_slug
-            )
+            project = Project.objects.filter(
+                owner__username=username, slug=project_slug
+            ).first()
 
-            # Check access
+            # Not there, or not theirs: the same answer.
             manager = self.get_service_manager()
-            if not manager._has_project_access(request.user, project):
+            if project is None or not manager._has_project_access(
+                request.user, project
+            ):
                 return JsonResponse(
-                    {"success": False, "error": NO_PERMISSION}, status=403
+                    {"success": False, "error": PROJECT_NOT_FOUND}, status=404
                 )
 
             # Get active services

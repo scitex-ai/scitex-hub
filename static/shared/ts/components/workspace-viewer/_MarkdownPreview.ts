@@ -80,13 +80,18 @@ function escapeHtml(text: string): string {
  * Uses a simple line-by-line parser (no external dependencies).
  */
 export function renderMarkdown(markdown: string, projectId: string): string {
-  const lines = markdown.split("\n");
+  const lines = markdown.split(/\r?\n/);
   const html: string[] = [];
   let inCodeBlock = false;
   let codeLanguage = "";
   let codeLines: string[] = [];
   let inTable = false;
   let tableRows: string[] = [];
+  // The paragraph, list item or quote being read: its lines, and how it is
+  // written out. A line break in the source is a space, as on any Markdown
+  // page; two spaces or a backslash at the end of a line make a real one.
+  let blockLines: string[] = [];
+  let writeBlock = paragraph;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -100,6 +105,7 @@ export function renderMarkdown(markdown: string, projectId: string): string {
         inCodeBlock = false;
       } else {
         flushTable();
+        flushBlock();
         codeLanguage = line.slice(3).trim();
         inCodeBlock = true;
       }
@@ -113,6 +119,7 @@ export function renderMarkdown(markdown: string, projectId: string): string {
 
     // Table rows
     if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
+      flushBlock();
       tableRows.push(line);
       inTable = true;
       continue;
@@ -123,6 +130,7 @@ export function renderMarkdown(markdown: string, projectId: string): string {
     // Headings
     const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
     if (headingMatch) {
+      flushBlock();
       const level = headingMatch[1].length;
       const text = renderInline(headingMatch[2], projectId);
       html.push(`<h${level} class="md-heading">${text}</h${level}>`);
@@ -131,6 +139,7 @@ export function renderMarkdown(markdown: string, projectId: string): string {
 
     // Horizontal rule
     if (/^(-{3,}|_{3,}|\*{3,})$/.test(line.trim())) {
+      flushBlock();
       html.push("<hr>");
       continue;
     }
@@ -140,6 +149,7 @@ export function renderMarkdown(markdown: string, projectId: string): string {
 
     // Empty line
     if (line.trim() === "") {
+      flushBlock();
       html.push("");
       continue;
     }
@@ -147,30 +157,32 @@ export function renderMarkdown(markdown: string, projectId: string): string {
     // List items
     const ulMatch = line.match(/^(\s*)[-*+]\s+(.+)$/);
     if (ulMatch) {
-      html.push(
-        `<li class="md-list-item">${renderInline(ulMatch[2], projectId)}</li>`,
-      );
+      startBlock(ulMatch[2], listItem);
       continue;
     }
 
     const olMatch = line.match(/^(\s*)\d+\.\s+(.+)$/);
     if (olMatch) {
-      html.push(
-        `<li class="md-list-item">${renderInline(olMatch[2], projectId)}</li>`,
-      );
+      startBlock(olMatch[2], listItem);
       continue;
     }
 
     // Blockquote
     if (line.startsWith("> ")) {
-      html.push(
-        `<blockquote class="md-blockquote">${renderInline(line.slice(2), projectId)}</blockquote>`,
-      );
+      if (writeBlock === quote && blockLines.length) {
+        blockLines.push(line.slice(2));
+      } else {
+        startBlock(line.slice(2), quote);
+      }
       continue;
     }
 
-    // Regular paragraph
-    html.push(`<p>${renderInline(line, projectId)}</p>`);
+    // Regular text: goes on with what was begun, or begins a paragraph.
+    if (blockLines.length) {
+      blockLines.push(line);
+    } else {
+      startBlock(line, paragraph);
+    }
   }
 
   // Flush remaining
@@ -178,8 +190,38 @@ export function renderMarkdown(markdown: string, projectId: string): string {
     html.push(renderCodeBlock(codeLines.join("\n"), codeLanguage));
   }
   flushTable();
+  flushBlock();
 
   return html.join("\n");
+
+  function paragraph(text: string): string {
+    return `<p>${text}</p>`;
+  }
+
+  function listItem(text: string): string {
+    return `<li class="md-list-item">${text}</li>`;
+  }
+
+  function quote(text: string): string {
+    return `<blockquote class="md-blockquote">${text}</blockquote>`;
+  }
+
+  function startBlock(line: string, write: (text: string) => string): void {
+    flushBlock();
+    blockLines = [line];
+    writeBlock = write;
+  }
+
+  function flushBlock(): void {
+    if (!blockLines.length) return;
+    const text = blockLines
+      .map((line) => line.trimStart())
+      .join("\n")
+      .trimEnd()
+      .replace(/( {2,}|\\)?\n/g, (_, hard) => (hard ? "\n" : " "));
+    html.push(writeBlock(renderInline(text, projectId).replace(/\n/g, "<br>")));
+    blockLines = [];
+  }
 
   function flushTable(): void {
     if (!inTable || tableRows.length === 0) return;
@@ -199,6 +241,12 @@ function renderInline(raw: string, projectId: string): string {
   // never works inside its attributes.
   const tags: string[] = [];
   const tag = (html: string): string => `\0${tags.push(html) - 1}\0`;
+
+  // Inline code: `code`. Read first: what is in it is shown as it is, a name
+  // like `analyze_sample_out` as well.
+  text = text.replace(/`([^`]+)`/g, (_, code: string) =>
+    tag(`<code class="md-inline-code">${code}</code>`),
+  );
 
   // Images: ![alt](src) — may render as audio/video player
   text = text.replace(
@@ -238,14 +286,11 @@ function renderInline(raw: string, projectId: string): string {
 
   // Bold: **text** or __text__
   text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  text = text.replace(/__(.+?)__/g, "<strong>$1</strong>");
+  text = text.replace(/(^|\W)__(.+?)__(?!\w)/g, "$1<strong>$2</strong>");
 
   // Italic: *text* or _text_
   text = text.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  text = text.replace(/_(.+?)_/g, "<em>$1</em>");
-
-  // Inline code: `code`
-  text = text.replace(/`([^`]+)`/g, '<code class="md-inline-code">$1</code>');
+  text = text.replace(/(^|\W)_(.+?)_(?!\w)/g, "$1<em>$2</em>");
 
   // Strikethrough: ~~text~~
   text = text.replace(/~~(.+?)~~/g, "<del>$1</del>");

@@ -11,7 +11,7 @@ viewer's own time zone.
     <div class="public-services__banner public-services__banner--{{ status.overall }}">
         {% include "public_app/server_status_partials/overall_label.html" with overall=status.overall %}
     </div>
-    <p class="public-services__note">{% trans "Uptime over the past 90 days." %}</p>
+    <p class="public-services__note">{% trans "How much of the time the site could be reached, checked once a minute. Grey days were not measured." %}</p>
     <ul class="public-services__list">
         {% for svc in status.services %}
             <li class="public-services__row">
@@ -32,7 +32,7 @@ viewer's own time zone.
                 </div>
                 <div class="public-services__labels">
                     <span>{% trans "90 days ago" %}</span>
-                    <span>{% if svc.uptime_pct %}{% blocktrans with pct=svc.uptime_pct %}{{ pct }}% uptime{% endblocktrans %}{% else %}{% trans "No history recorded yet" %}{% endif %}</span>
+                    <span>{% if svc.uptime_pct %}{% blocktrans with pct=svc.uptime_pct days=svc.uptime_measured_days %}Reachable {{ pct }}% of the time (days measured: {{ days }}){% endblocktrans %}{% else %}{% trans "No history recorded yet" %}{% endif %}</span>
                     <span>{% trans "Today" %}</span>
                 </div>
             </li>

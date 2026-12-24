@@ -71,6 +71,7 @@ from tests._test_postgres import (  # noqa: E402
     apply_to_django_settings,
     provide_test_environment,
 )
+from tests._test_redis import RealServer, refuse_real_servers  # noqa: E402
 
 provide_test_environment()
 
@@ -85,6 +86,7 @@ try:
     settings.ERRORS_STORE_ENABLED = False
     # pytest-django may have read DATABASES before the variables were set.
     apply_to_django_settings(settings)
+    refuse_real_servers(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -95,6 +97,8 @@ try:
 
     django.setup()
     DJANGO_AVAILABLE = True
+except RealServer as e:
+    pytest.exit(str(e), returncode=3)
 except Exception as e:
     print(f"[conftest] Django setup skipped: {e}")
     DJANGO_AVAILABLE = False
@@ -412,6 +416,32 @@ def pytest_configure(config):
         )
 
 
+def browser_fixtures_of(item) -> set:
+    """The browser fixtures a test really uses.
+
+    ``fixturenames`` also holds the test's own parameters, and pytest makes a
+    stand-in fixture for each of them. Tests with a parameter called ``page`` or
+    ``context`` were skipped for that, without a word. A stand-in is a function
+    of pytest itself; a real fixture is one of a plugin or of a conftest.
+
+    A name that can be neither shown to be a fixture nor a parameter stops the
+    run: a test that is skipped by mistake looks exactly like one that passed.
+    """
+    found = set()
+    for name in _BROWSER_FIXTURES.intersection(getattr(item, "fixturenames", ())):
+        info = getattr(item, "_fixtureinfo", None)
+        definitions = getattr(info, "name2fixturedefs", {}).get(name)
+        if not definitions:
+            raise pytest.UsageError(
+                f"{item.nodeid}: is {name!r} a browser fixture or a parameter? "
+                "Rename the parameter, or teach browser_fixtures_of() in "
+                "tests/conftest.py to tell them apart."
+            )
+        if not definitions[-1].func.__module__.startswith("_pytest."):
+            found.add(name)
+    return found
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     """Skip E2E/browser tests in the headless gate; run them when the
@@ -440,8 +470,6 @@ def pytest_collection_modifyitems(config, items):
     e2e_dir = os.sep + "e2e" + os.sep
     for item in items:
         path = str(getattr(item, "fspath", ""))
-        uses_browser_fixture = bool(
-            _BROWSER_FIXTURES.intersection(getattr(item, "fixturenames", ()))
-        )
+        uses_browser_fixture = bool(browser_fixtures_of(item))
         if "e2e" in item.keywords or e2e_dir in path or uses_browser_fixture:
             item.add_marker(skip_e2e)

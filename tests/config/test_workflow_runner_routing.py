@@ -374,9 +374,10 @@ SUITE = "pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"
 CHECKS_VARIABLE = "vars.CI_CHECKS_RUNS_ON"
 
 
-def test_a_fork_never_follows_the_variable_of_the_suite():
+@pytest.mark.parametrize("job", ["test", "prod-runtime-mail"])
+def test_a_fork_never_follows_the_variable_of_the_suite(job):
     # Arrange
-    runs_on = " ".join(_load(WORKFLOWS / SUITE)["jobs"]["test"]["runs-on"].split())
+    runs_on = " ".join(_load(WORKFLOWS / SUITE)["jobs"][job]["runs-on"].split())
     # Act
     before_the_variable = runs_on.split(CHECKS_VARIABLE)[0]
     # Assert
@@ -385,9 +386,10 @@ def test_a_fork_never_follows_the_variable_of_the_suite():
     )
 
 
-def test_the_suite_leaves_its_container_only_for_githubs_machines():
+@pytest.mark.parametrize("job", ["test", "prod-runtime-mail"])
+def test_the_suite_leaves_its_container_only_for_githubs_machines(job):
     # Arrange
-    image = _load(WORKFLOWS / SUITE)["jobs"]["test"]["container"]["image"]
+    image = _load(WORKFLOWS / SUITE)["jobs"][job]["container"]["image"]
     # Act
     condition = " ".join(image.split())
     # Assert

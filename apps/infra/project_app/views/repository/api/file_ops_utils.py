@@ -12,6 +12,7 @@ from django.http import JsonResponse
 from apps.infra.platform_app.services.paths import resolve_within
 
 from ....models import Project
+from ....services import guest_writing
 from ....services.failed_answer import (
     FILE_NOT_FOUND,
     NAME_TAKEN,
@@ -49,6 +50,13 @@ def err_no_path() -> JsonResponse:
 
 def err_invalid_path() -> JsonResponse:
     return _refusal(PATH_NOT_ALLOWED, 400)
+
+
+def stopped_guest(request, project_path, *paths: str) -> JsonResponse | None:
+    """The refusal when a guest may not change one of *paths*, else ``None``."""
+    if guest_writing.refuses(request.user, project_path, *paths):
+        return _refusal(guest_writing.REFUSED, 403)
+    return None
 
 
 def err_not_found() -> JsonResponse:

@@ -143,6 +143,23 @@ export function writePageSession(
   }
 }
 
+/**
+ * The conversation goes along to a page of a project that the assistant opens.
+ *
+ * A conversation belongs to a project or a page. One begun on a page without a
+ * project ("new project") was gone when the assistant opened the finished paper:
+ * the answer "your PDF is ready" stood in the conversation of the page before
+ * (dev 2026-12-25). It is kept for that project from now on.
+ */
+export function carryConversation(
+  storage: Pick<Storage, "setItem" | "removeItem">,
+  url: string,
+  id: number | null,
+): void {
+  const project = new URL(url, window.location.origin).searchParams.get("project")?.trim();
+  if (id && project) writePageSession(storage, `@${project}`, id);
+}
+
 /** The last turns shown in ``messagesEl``, oldest first, bounded in size. */
 /** ``[destinationId, project]`` of a message's history scope, or ``null``. */
 export function parseHistoryScope(

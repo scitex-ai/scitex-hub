@@ -37,6 +37,7 @@ import json
 import logging
 import secrets
 import time
+from collections import Counter
 from contextlib import aclosing
 from functools import partial
 from typing import AsyncIterator
@@ -44,7 +45,7 @@ from typing import AsyncIterator
 from asgiref.sync import sync_to_async
 from django.conf import settings
 
-from . import transport, user_notes
+from . import tool_search, transport, user_notes
 from .actions import (
     ActionContext,
     ActionResult,
@@ -67,6 +68,7 @@ from .reply_end import (
 )
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
 from .second_try import SecondTry
+from .skill_budget import TOOL_NAME as SKILL_READ
 from .skill_budget import is_read, read_cap, read_limit_result
 from .small_tools import unfinished
 from .step_events import (  # noqa: F401  (re-exported)
@@ -199,12 +201,15 @@ async def assistant_events(
     *,
     ctx: ActionContext | None = None,
     actions: list[AssistantAction] | None = None,
+    found: list[AssistantAction] | None = None,
     confirmed: tuple[AssistantAction, dict] | None = None,
     language: str | None = None,
     meter=None,
 ) -> AsyncIterator[dict]:
     """Stream one turn; tools only when the destination accepts them.
 
+    ``found`` are the tools the model finds with ``find_tools`` and runs with
+    ``use_tool`` (tool_search.py); None = it has only ``actions``.
     ``confirmed`` is a destructive call the user has just confirmed in the
     pane: it runs first, as the user's own step, then the model continues.
     ``language`` is the user's, for the error sentence (errors.py).
@@ -252,7 +257,8 @@ async def assistant_events(
                     yield cut
                 yield event
         return
-    by_name = {action.name: action for action in actions}
+    reachable = [*actions, *(found or [])]
+    by_name = {action.name: action for action in reachable}
     tools = [action.tool() for action in actions]
     conversation = list(messages)
     max_steps = _limit("SCITEX_HUB_ASSISTANT_MAX_STEPS", DEFAULT_MAX_STEPS)
@@ -273,7 +279,7 @@ async def assistant_events(
     # (rehearsal 7: a model called publish six times in one turn).
     asked = False
     # What this turn did: the final reply is checked against it (finish_gate).
-    gate = FinishGate(messages, actions, called=confirmed is not None)
+    gate = FinishGate(messages, reachable, called=confirmed is not None)
     # What the pane itself says after the answer (user_notes.py).
     notes: list[str] = unfinished.notes_of(ctx)
 
@@ -302,9 +308,12 @@ async def assistant_events(
                     yield event
             steps += 1
             gate.saw(action, result, status)
-            user_notes.collect(notes, result.data)
+            user_notes.collect_from(notes, result)
             for event in _step_events(label, result, status, elapsed, action, ctx):
                 yield event
+            name, given = action.name, arguments
+            if found is not None:
+                name, given = tool_search.as_sent(action, arguments, actions)
             conversation += [
                 {
                     "role": "assistant",
@@ -314,8 +323,8 @@ async def assistant_events(
                             "id": "confirmed",
                             "type": "function",
                             "function": {
-                                "name": action.name,
-                                "arguments": json.dumps(arguments),
+                                "name": name,
+                                "arguments": json.dumps(given),
                             },
                         }
                     ],
@@ -326,10 +335,12 @@ async def assistant_events(
                     "content": result.for_model(entry.result_budget()),
                 },
             ]
-        rounds, reads, read_limit = 0, 0, read_cap()
+        rounds, read_limit = 0, read_cap()
+        reads = Counter()  # by the reader's name
+        searches = tool_search.MAX_SEARCHES if found is not None else 0
         # Rounds are bounded too: unknown or unconfirmed calls run no step;
         # skill reads get rounds of their own (skill_budget.py).
-        max_rounds = max_steps + read_limit
+        max_rounds = max_steps + read_limit + searches
         cut_in_a_call = False  # the model may write a cut-off call once more
         while (
             steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
@@ -375,6 +386,9 @@ async def assistant_events(
                 }
             )
             for call in calls:
+                if found is not None:
+                    # A call through use_tool is the real tool's from here on.
+                    call = tool_search.meant(call)
                 name = (call.get("function") or {}).get("name")
                 action = by_name.get(name)
                 label = shown_title(action, language) if action else str(name)[:64]
@@ -382,13 +396,17 @@ async def assistant_events(
                 arguments, fault = read_call(call, schema, cut=bool(cut))
                 yield _start_event(label, action)
                 if action is None:
-                    result = ActionResult({"ok": False, "error": "Unknown action."})
+                    error = tool_search.unknown(found is not None)
+                    result = ActionResult({"ok": False, "error": error})
                     status, elapsed = "failed", 0
                 elif fault:
                     # Never run, and never put before the user to confirm.
                     result = call_not_run(fault, bool(cut), language)
                     status, elapsed = "refused" if cut else "failed", 0
-                elif is_read(action) and reads >= read_limit:
+                elif name == tool_search.FIND and reads[name] >= searches:
+                    result = tool_search.search_limit_result()
+                    status, elapsed = "refused", 0
+                elif name == SKILL_READ and reads[name] >= read_limit:
                     # Skill reads have their own cap (skill_budget.py).
                     result, status, elapsed = (
                         read_limit_result(read_limit),
@@ -402,7 +420,7 @@ async def assistant_events(
                         {"ok": False, "error": "Not run: this turn's step limit."}
                     )
                     status, elapsed = "refused", 0
-                elif (blocked := refusal(action, arguments, actions)) is not None:
+                elif (blocked := refusal(action, arguments, reachable)) is not None:
                     # Not the SciTeX way: nothing runs (scitex_way.py).
                     result, status, elapsed = blocked, "refused", 0
                     await _check(ctx, entry, SCITEX_WAY_BLOCK, "refused", blocked.data["rules"], name)  # fmt: skip
@@ -450,11 +468,11 @@ async def assistant_events(
                             yield event
                     # A skill read is not one of the turn's actions.
                     if is_read(action):
-                        reads += 1
+                        reads[name] += 1
                     else:
                         steps += 1
                 gate.saw(action, result, status)
-                user_notes.collect(notes, result.data)
+                user_notes.collect_from(notes, result)
                 for event in _step_events(label, result, status, elapsed, action, ctx):
                     yield event
                 conversation.append(

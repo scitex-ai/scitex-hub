@@ -152,6 +152,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=18, minute=0),
         "options": {"expire_seconds": 3_300},
     },
+    # Login history: kept for one year, as the privacy policy says
+    # (LOGIN_HISTORY_DAYS, settings_auth.py).
+    "forget-old-logins": {
+        "task": "apps.infra.auth_app.tasks.forget_old_logins",
+        "schedule": crontab(hour=18, minute=40),
+        "options": {"expire_seconds": 3_300},
+    },
     "expire-guest-access": {
         "task": "apps.infra.project_app.tasks.expire_guest_access",
         "schedule": 3600.0,

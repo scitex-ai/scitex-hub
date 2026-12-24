@@ -94,8 +94,9 @@ SCITEX_HUB_ASSISTANT_HUB_OPERATIONS = tuple(
 # Shared SciTeX operations (the scitex.apis operations this Hub admits:
 # scholar, stats, figrecipe ...) the pane offers, per app page, as JSON
 # {"<app>": [operation-id patterns], "*": [...]}; an app not listed gets "*".
-# Empty = none: opt-in, since each offered tool is re-sent every round
-# (apps/infra/llm_app/assistant/shared_operations.py). Operations matching
+# Empty = none. It was opt-in because each offered tool was re-sent every round;
+# an AI that searches its tools (SCITEX_HUB_ASSISTANT_FIND_TOOLS) is sent none of
+# them until it looks for one (apps/infra/llm_app/assistant/shared_operations.py). Operations matching
 # CONFIRM_OPERATIONS (comma-separated; empty = compute.*) run only after the
 # user confirms in the pane.
 SCITEX_HUB_ASSISTANT_APP_TOOLS = json.loads(
@@ -161,6 +162,12 @@ SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS = int(
 # (llm_app/assistant/small_tools). "false" gives it the list again.
 SCITEX_HUB_ASSISTANT_SMALL_TOOLS = (
     _getenv_alias("SCITEX_HUB_ASSISTANT_SMALL_TOOLS", "true") or "true"
+).lower() in ("1", "true", "yes", "on")
+# A large AI (its context size is known) gets a few tools, the same in every
+# request, and finds the others with find_tools (llm_app/assistant/tool_search.py).
+# "false" sends it the tools that fit each message instead.
+SCITEX_HUB_ASSISTANT_FIND_TOOLS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_FIND_TOOLS", "true") or "true"
 ).lower() in ("1", "true", "yes", "on")
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis

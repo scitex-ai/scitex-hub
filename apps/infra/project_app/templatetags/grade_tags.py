@@ -31,8 +31,13 @@ def page_levels() -> dict:
             "file": gettext(
                 "%(title)s: only an AI cleared for %(name)s material receives it"
             ),
-            "folder": gettext("Holds %(name)s material"),
+            "folder": gettext(
+                "The highest grade inside is %(name)s. What counts is the grade of each file."
+            ),
             "clearance": gettext("receives materials graded up to %(name)s"),
+            # Beside an AI's name. The bare level read as "my chat is public".
+            "tagLowest": gettext("may get %(name)s files only"),
+            "tag": gettext("may get files up to %(name)s"),
         },
     }
 

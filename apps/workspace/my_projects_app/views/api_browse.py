@@ -25,6 +25,7 @@ from apps.infra.project_app.services.failed_answer import (
 from apps.infra.project_app.services.filesystem.permissions import (
     in_vcs_metadata,
 )
+from apps.infra.project_app.services.hidden_files import closed_to, hides_from
 from apps.infra.project_app.services.project_filesystem import (
     get_project_filesystem_manager,
 )
@@ -65,16 +66,18 @@ def api_browse(request):
 
     # is_dir() is already False for a missing path, so the old
     # `not exists() or not is_dir()` pair collapses to this.
-    if in_vcs_metadata(project_root, rel_path) or not browse_path.is_dir():
+    if (
+        in_vcs_metadata(project_root, rel_path)
+        or closed_to(request.user, current_project, rel_path)
+        or not browse_path.is_dir()
+    ):
         return JsonResponse({"success": False, "error": NOT_FOUND}, status=404)
 
-    files, dirs = get_directory_contents(browse_path)
-
-    # Fix paths to be relative to project root (not to browse_path)
-    for d in dirs:
-        d["path"] = f"{rel_path}/{d['name']}" if rel_path else d["name"]
-    for f in files:
-        f["path"] = f"{rel_path}/{f['name']}" if rel_path else f["name"]
+    files, dirs = get_directory_contents(
+        project_root,
+        folder=rel_path,
+        hidden=not hides_from(request.user, current_project),
+    )
 
     _, readme_html = get_readme_content(browse_path, current_project, request.user)
 
@@ -217,7 +220,7 @@ def _read_file_for_hub(full_path, file_ext, file_name, file_size):
             from apps.user_content import render_user_markdown
 
             html = render_user_markdown(
-                content, extensions=["fenced_code", "tables", "nl2br", "codehilite"]
+                content, extensions=["fenced_code", "tables", "codehilite"]
             )
             return "markdown", content, html, language
 

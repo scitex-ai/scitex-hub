@@ -49,7 +49,10 @@ _WORDS = (
     ),
 )
 #: The gate keeps guests from the apps and the AI.
-_GUEST_EDITS = gettext_lazy("also changes files, without apps and AI.")
+_GUEST_EDITS = gettext_lazy(
+    "also changes files, the text of the paper too, as a LaTeX file. Writer, the "
+    "other apps and the AI are not open to a guest account."
+)
 
 MEMBER_ROLES = tuple(
     {"value": value, "name": name, "does": does} for value, name, does in _WORDS

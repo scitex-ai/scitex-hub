@@ -32,17 +32,10 @@ def api_get_git_status(request):
         return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
-        project = Project.objects.select_related("owner").get(id=project_id)
+        # One that is not there and one that is not theirs: the same answer.
+        project = Project.objects.for_user(request.user).get(id=project_id)
     except Project.DoesNotExist:
         return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
-
-    # Check permissions
-    if not (
-        request.user == project.owner
-        or project.has_member(request.user)
-        or project.visibility == "public"
-    ):
-        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         statuses = get_git_status(Path(project.git_clone_path))
@@ -71,17 +64,10 @@ def api_get_file_diff(request, file_path):
         return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
-        project = Project.objects.select_related("owner").get(id=project_id)
+        # One that is not there and one that is not theirs: the same answer.
+        project = Project.objects.for_user(request.user).get(id=project_id)
     except Project.DoesNotExist:
         return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
-
-    # Check permissions
-    if not (
-        request.user == project.owner
-        or project.has_member(request.user)
-        or project.visibility == "public"
-    ):
-        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     try:
         diffs = get_file_diff(Path(project.git_clone_path), file_path)
@@ -111,7 +97,9 @@ def api_git_commit(request):
         if not project_id or not message:
             return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
-        project = Project.objects.select_related("owner").get(id=project_id)
+        project = Project.objects.for_user(request.user).filter(id=project_id).first()
+        if project is None:  # not there, or not for this person: one answer
+            return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):

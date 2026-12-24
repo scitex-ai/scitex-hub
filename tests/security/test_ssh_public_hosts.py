@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 from django.core.exceptions import ValidationError
 
+from apps.infra.project_app.models import RemoteCredential
 from apps.infra.project_app.services.failed_answer import ssh_did_not_work
 from apps.infra.project_app.services.project_service_manager import (
     ProjectServiceManager,
@@ -288,6 +289,56 @@ def test_the_look_up_refuses_a_host_with_one_internal_address():
     # Assert
     with refused:
         _resolve_public_addresses(host, 22)
+
+
+# -- the page ------------------------------------------------------------------------
+
+
+def _page(client, language, **post):
+    """The SSH keys page as a signed-in person reads it (after ``post``)."""
+    from django.contrib.auth.models import User
+
+    client.force_login(User.objects.create_user(username="ssh-reader"))
+    client.cookies["django_language"] = language
+    address = "/accounts/settings/remote/"
+    if post:
+        client.post(address, post)
+    return client.get(address).content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "ports, language, sentence",
+    [
+        ([22], "en", "Only port 22 is possible here."),
+        ([22], "ja", "ここで使えるポートは22だけです。"),
+        ([22, 2222], "en", "Only these ports are possible here: 22, 2222."),
+        ([22, 2222], "ja", "ここで使えるポートは22, 2222だけです。"),
+    ],
+)
+def test_the_page_names_the_ports(client, settings, ports, language, sentence):
+    # Arrange
+    settings.SCITEX_HUB_SSH_PORTS = ports
+    # Act
+    html = _page(client, language)
+    # Assert
+    assert sentence in html
+
+
+@pytest.mark.django_db
+def test_another_port_is_not_saved(client):
+    # Arrange
+    form = {
+        "action": "add",
+        "name": "Mine",
+        "ssh_host": HOST,
+        "ssh_port": "2222",
+        "ssh_username": "me",
+    }
+    # Act
+    _page(client, "en", **form)
+    # Assert
+    assert not RemoteCredential.objects.exists()
 
 
 # EOF

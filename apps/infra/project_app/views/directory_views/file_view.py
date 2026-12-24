@@ -85,7 +85,6 @@ def project_file_view(request, username, slug, file_path):
         return render_project_tree(
             request,
             project,
-            username,
             open_file=file_path,
             repository_view_url=f"/{username}/{slug}/blob/{file_path}?view=repository",
         )
@@ -241,7 +240,7 @@ def _read_and_render_file(full_file_path, file_ext, file_name, file_size):
 
             file_html = render_user_markdown(
                 file_content,
-                extensions=["fenced_code", "tables", "nl2br", "codehilite"],
+                extensions=["fenced_code", "tables", "codehilite"],
             )
             return "markdown", file_content, file_html, language
 

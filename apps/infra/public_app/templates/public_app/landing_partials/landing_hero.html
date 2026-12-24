@@ -1,26 +1,37 @@
 {% load static i18n branding_tags %}
 
-<section class="landing-v2-hero" id="overview" aria-labelledby="landing-v2-title">
+{# While the story (landing_story.html) opens the page, it has the title and the two buttons. #}
+<section class="landing-v2-hero" {% if story %}aria-labelledby="landing-v2-carousel-title"{% else %}id="overview" aria-labelledby="landing-v2-title"{% endif %}>
+    {% if not story %}
     <span id="home" class="landing-section-alias" aria-hidden="true"></span>
     <span id="hero" class="landing-section-alias" aria-hidden="true"></span>
+    {% endif %}
     <div class="container landing-v2-shell landing-v2-hero-grid">
         <div class="landing-v2-hero-copy">
+            {% if not story %}
             <p class="landing-v2-eyebrow"><a class="landing-v2-section-label" href="#overview"><i class="fa-solid fa-link" aria-hidden="true"></i> {% trans "Overview" %}</a></p>
             <h1 id="landing-v2-title">
                 <span>{% trans "Open-source Ecosystem for Scientific Research" %}</span>
             </h1>
+            {% endif %}
             <ul class="landing-v2-context-line landing-v2-role-list">
+                {% if story.why_first %}
+                <li>{% trans "Tools that do each step mechanically, the same way every time" context "first page story" %}</li>
+                {% else %}
                 <li>{% trans "Research you can trace and verify" %}</li>
                 <li>{% trans "Deterministic tools for scientific workflows" %}</li>
+                {% endif %}
                 <li>{% trans "A graphical workspace for researchers" %}</li>
                 <li>{% trans "Flexible interfaces: Python API, CLI, MCP, skills, and web API" %}</li>
             </ul>
             {# Exactly two buttons: start free, log in. Pricing has its own   #}
             {# header tab; the guided demo is linked from the modules below. #}
+            {% if not story %}
             <div class="landing-v2-actions">
                 <a href="{% url 'auth_app:signup' %}" id="cta-start-free" class="hero-cta-button">{% trans "Start free (no card required)" %}</a>
                 <a href="{% url 'auth_app:signin' %}" id="cta-log-in" class="landing-v2-button landing-v2-button-quiet">{% trans "Log in" %}</a>
             </div>
+            {% endif %}
             {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
             {% hub_release_stage as release_stage %}
             {% if release_stage.banner_title %}

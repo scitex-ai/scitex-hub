@@ -214,3 +214,127 @@ class MeteredOverageCapTest(TestCase):
             refusal = _admit(self.user)
         # Assert
         assert refusal == "402 host.spend_cap_reached"
+
+
+class CapOnTopOfTheCreditTest(TestCase):
+    """The cap limits what comes on top of the credit, down to a cap of zero."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(username="cap-zero")
+        _subscribe(self.user)
+
+    def _cap(self, usd):
+        SpendControl.objects.create(user=self.user, monthly_cap_usd=Decimal(usd))
+
+    def _credit(self, usd):
+        ledger.grant(self.user, Decimal(usd), idempotency_key="cap-credit")
+
+    def _use(self, usd, request="r1"):
+        return ledger.debit(
+            self.user, Decimal(usd), idempotency_key=f"api:{request}:call"
+        )
+
+    def _billed(self):
+        """What the closed period puts on the invoice."""
+        from apps.infra.public_app.billing_models import PlanSubscription
+        from apps.infra.spend_app.credits import overage_billing
+
+        sub = PlanSubscription.objects.get(user=self.user)
+        return overage_billing.close_period(sub, period_key="cap-zero")[0].billed_usd
+
+    def test_a_cap_of_zero_lets_calls_run_while_credit_is_left(self):
+        # Arrange
+        self._cap("0")
+        self._credit("0.01")
+        with _monthly_plan():
+            # Act
+            refusal = _admit(self.user)
+        # Assert
+        assert refusal == ""
+
+    def test_a_cap_of_zero_stops_calls_when_the_credit_is_used_up(self):
+        # Arrange
+        self._cap("0")
+        self._credit("0.01")
+        self._use("0.01")
+        with _monthly_plan():
+            # Act
+            refusal = _admit(self.user)
+        # Assert
+        assert refusal == "402 host.spend_cap_reached"
+
+    def test_the_refusal_names_the_cap(self):
+        # Arrange
+        self._cap("0")
+        with _monthly_plan(), self.assertRaises(ApiProblem) as raised:
+            # Act
+            ApiAdmission._require_under_spend_cap(self.user)
+        # Assert
+        assert "monthly spend cap of $0.00" in raised.exception.detail
+
+    def test_credit_bought_after_the_cap_was_reached_is_used(self):
+        # Arrange
+        self._cap("1.00")
+        self._use("1.50")
+        self._credit("5.00")
+        with _monthly_plan():
+            # Act
+            refusal = _admit(self.user)
+        # Assert
+        assert refusal == ""
+
+    def test_the_call_that_uses_up_the_credit_costs_what_was_left(self):
+        # Arrange
+        from apps.infra.spend_app.credits import charged
+
+        self._cap("0")
+        self._credit("0.01")
+        # Act
+        self._use("0.10")
+        with _monthly_plan():
+            paid = charged.for_call("r1")
+        # Assert
+        assert (paid, ledger.balance(self.user).total_usd) == (
+            Decimal("0.01"),
+            Decimal("0"),
+        )
+
+    def test_nothing_is_billed_on_top_with_a_cap_of_zero(self):
+        # Arrange
+        self._cap("0")
+        self._credit("0.01")
+        self._use("0.10")
+        # Act
+        billed = self._billed()
+        # Assert
+        assert billed == 0
+
+    def test_the_call_that_crosses_the_cap_is_billed_up_to_it(self):
+        # Arrange: 0.01 of credit, 0.95 on top, then a call of 0.50 at a cap of 1.00
+        from apps.infra.spend_app.credits import charged
+
+        self._cap("1.00")
+        self._credit("0.01")
+        self._use("0.96")
+        self._use("0.50", request="r2")
+        # Act
+        with _monthly_plan():
+            paid = [charged.for_call("r1"), charged.for_call("r2")]
+        # Assert
+        assert (paid, self._billed()) == (
+            [Decimal("0.96"), Decimal("0.05")],
+            Decimal("1.00"),
+        )
+
+    def test_a_plan_that_ends_with_its_balance_charges_no_more_than_it(self):
+        # Arrange
+        from apps.infra.spend_app.credits import charged
+
+        self.user = User.objects.create_user(username="cap-prepaid")  # no plan
+        self._credit("0.01")
+        # Act
+        self._use("0.10")
+        paid = charged.for_call("r1")
+        # Assert
+        assert paid == Decimal("0.01")

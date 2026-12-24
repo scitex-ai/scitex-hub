@@ -85,8 +85,10 @@ with open("references.bib") as f:
 print(answer["data"]["bibtex"])
 ```
 
-The same operations are MCP tools on `{{ api_base_url }}/api/v1/mcp`
-(`scholar_papers_list`, `scholar_bibtex_entries_enrich`). They can also be
+The same operations are MCP tools (`scholar_papers_list`,
+`scholar_bibtex_entries_enrich`). An AI assistant finds them at
+`{{ api_base_url }}/api/v1/mcp/few`; `{{ api_base_url }}/api/v1/mcp` lists
+every tool. They can also be
 called with `scitex-sdk api call scholar.papers.list -p q="neural networks"`.
 
 ## Search Parameters

@@ -104,7 +104,7 @@ describe("a host with four levels of its own", () => {
     const label = rowLabel(row);
 
     // Assert
-    expect(label).toBe("Ours [役員まで]");
+    expect(label).toBe("Ours (may get files up to 役員まで)");
   });
 
   it.each([

@@ -80,6 +80,44 @@ def test_only_the_web_application_row_carries_history():
     ) == ("100.00", True, None, {"unknown"})
 
 
+@pytest.mark.parametrize(
+    "language,said",
+    [
+        ("en", "Reachable 80.00% of the time (days measured: 2)"),
+        ("ja", "利用できた時間 80.00%（測定した日数：2 日）"),
+    ],
+)
+def test_the_page_says_how_many_days_were_measured(language, said):
+    # Arrange
+    from django.template.loader import render_to_string
+    from django.utils import translation
+
+    from apps.infra.public_app.views.status import public_status
+
+    now = datetime.now(timezone.utc)
+    offset = (now - NOW).days
+    _probes(-offset + 3, healthy=8)
+    _probes(-offset + 5, healthy=0, failed=2)
+    data = {
+        "database": {"is_running": True},
+        "redis": {"is_running": True},
+        "ssh_services": [],
+        "api_services": [],
+    }
+    status = {
+        "overall": "operational",
+        "services": public_status._collect_services(data),
+    }
+    # Act
+    with translation.override(language):
+        html = render_to_string(
+            "public_app/server_status_partials/public_services.html",
+            {"status": status},
+        )
+    # Assert
+    assert said in html
+
+
 def test_probe_rows_are_kept_ninety_days():
     # Arrange
     from apps.infra.public_app.models import SiteHealthProbe

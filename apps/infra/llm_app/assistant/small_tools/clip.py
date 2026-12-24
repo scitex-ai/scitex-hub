@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import filecmp
 import logging
+import re
 import shutil
 from pathlib import Path
 
@@ -42,15 +43,26 @@ def _uploaded(user, paths: list[str]) -> list[Path]:
     return found
 
 
+def _own_name(source: Path) -> str:
+    """The name the person knows. The same file added again is uploaded as
+    "hannou_1.csv" beside "hannou.csv"; it is still his hannou.csv."""
+    again = re.fullmatch(r"(.+)_\d+", source.stem)
+    first = source.with_name(f"{again[1]}{source.suffix}") if again else None
+    if first and first.is_file() and filecmp.cmp(first, source, shallow=False):
+        return first.name
+    return source.name
+
+
 def _free_name(folder: Path, source: Path) -> tuple[Path, bool]:
     """Where *source* goes, and whether the very file is there already."""
-    target, count = folder / source.name, 0
+    name = Path(_own_name(source))
+    target, count = folder / name, 0
     while target.exists() or target.is_symlink():
         if target.is_file() and not target.is_symlink():
             if filecmp.cmp(source, target, shallow=False):
                 return target, True
         count += 1
-        target = folder / f"{source.stem}_{count}{source.suffix}"
+        target = folder / f"{name.stem}_{count}{name.suffix}"
     return target, False
 
 

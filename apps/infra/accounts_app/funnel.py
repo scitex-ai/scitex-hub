@@ -149,6 +149,12 @@ EXEMPT_MOUNTS = frozenset(
         "security",
         "services",
         "tokushoho-en",
+        # Redirects of config.urls_legacy_redirects.MOVED to public pages.
+        "help",
+        "login",
+        "register",
+        "signup",
+        "support",
     }
 )
 

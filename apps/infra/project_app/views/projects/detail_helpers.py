@@ -11,137 +11,22 @@ import subprocess
 
 from ...services.file_findings import may_give
 from ...services.filesystem.permissions import is_vcs_metadata
+from ...services.last_changes import last_changes
 from ...services.project_history import has_history
 
 logger = logging.getLogger(__name__)
 
 
-def get_git_info(path, project_path):
+def get_directory_contents(project_path, skip_git=False, folder="", hidden=True):
     """
-    Get last commit message, author, hash, and time for a file/folder.
-
-    Args:
-        path: Path to file or directory
-        project_path: Root path of the project
-
-    Returns:
-        dict: Git information with author, time_ago, message, hash
-    """
-    try:
-        # Get last commit for this file (including hash)
-        result = subprocess.run(
-            [
-                "git",
-                "log",
-                "-1",
-                "--format=%an|%ar|%s|%h",
-                "--",
-                str(path.name),
-            ],
-            cwd=project_path,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-
-        if result.returncode == 0 and result.stdout.strip():
-            author, time_ago, message, commit_hash = result.stdout.strip().split("|", 3)
-            return {
-                "author": author,
-                "time_ago": time_ago,
-                "message": message[:80],  # Truncate to 80 chars
-                "hash": commit_hash,
-            }
-    except Exception as e:
-        logger.debug(f"Error getting git info for {path}: {e}")
-
-    return {"author": "", "time_ago": "", "message": "", "hash": ""}
-
-
-def get_batch_git_info(project_path, names):
-    """
-    Get git info for multiple files/dirs in a single subprocess call.
-
-    Runs one `git log` with --name-only over recent commits to find the last
-    commit touching each requested name.  This replaces N individual `git log
-    -1` calls with a single call, dramatically reducing subprocess overhead.
-
-    Args:
-        project_path: Root path of the project (Path or str)
-        names: Iterable of file/directory base-names to look up
-
-    Returns:
-        dict mapping each name to {author, time_ago, message, hash}.
-        Names with no git history are absent from the dict.
-    """
-    names = list(names)
-    if not names or not has_history(project_path):
-        return {}
-
-    result = {}
-    names_set = set(names)
-
-    try:
-        # Fetch enough recent commits so every file is likely covered.
-        # Using len*3 gives a reasonable budget; fall back to individual
-        # lookups for anything still missing afterwards.
-        depth = max(len(names) * 3, 30)
-        proc = subprocess.run(
-            [
-                "git",
-                "log",
-                "--format=%an|%ar|%s|%h",
-                "--name-only",
-                "-n",
-                str(depth),
-                "--",
-            ]
-            + names,
-            cwd=project_path,
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-
-        if proc.returncode != 0:
-            return {}
-
-        current_info = None
-        for line in proc.stdout.splitlines():
-            stripped = line.strip()
-            if not stripped:
-                continue
-
-            # Commit header lines have exactly 3 "|" separators from our format
-            parts = stripped.split("|", 3)
-            if len(parts) == 4:
-                current_info = {
-                    "author": parts[0],
-                    "time_ago": parts[1],
-                    "message": parts[2][:80],
-                    "hash": parts[3],
-                }
-            elif current_info is not None:
-                # This is a filename produced by --name-only
-                basename = stripped.split("/")[-1]
-                if basename in names_set and basename not in result:
-                    result[basename] = current_info
-                    if len(result) == len(names_set):
-                        break  # All files accounted for
-
-    except Exception as exc:
-        logger.debug(f"Error in get_batch_git_info: {exc}")
-
-    return result
-
-
-def get_directory_contents(project_path, skip_git=False):
-    """
-    Get files and directories in project root with git info.
+    Get files and directories of one folder of a project with git info.
 
     Args:
         project_path: Root path of the project
         skip_git: If True, skip git info lookups (for remote/trip projects)
+        folder: Path of the folder below the root ("" is the root); its
+            entries' paths are relative to the project
+        hidden: Whether names that start with a dot are listed (members only)
 
     Returns:
         tuple: (files_list, dirs_list)
@@ -154,14 +39,19 @@ def get_directory_contents(project_path, skip_git=False):
         return files, dirs
 
     try:
-        items = [item for item in project_path.iterdir() if not is_vcs_metadata(item)]
+        listed = project_path / folder
+        items = [
+            item
+            for item in listed.iterdir()
+            if not is_vcs_metadata(item) and (hidden or not item.name.startswith("."))
+        ]
 
         # Batch-fetch git info for all items in a single subprocess call
         if skip_git:
             batch_git = {}
         else:
             all_names = [item.name for item in items]
-            batch_git = get_batch_git_info(project_path, all_names)
+            batch_git = last_changes(project_path, all_names, folder)
 
         for item in items:
             git_info = batch_git.get(item.name, empty_git)
@@ -225,7 +115,7 @@ def get_readme_content(project_path, project, user):
             from apps.user_content import render_user_markdown
 
             readme_html = render_user_markdown(
-                readme_content, extensions=["fenced_code", "tables", "nl2br"]
+                readme_content, extensions=["fenced_code", "tables"]
             )
     except Exception:
         pass

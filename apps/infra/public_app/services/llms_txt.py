@@ -44,11 +44,28 @@ def _links() -> dict:
     }
 
 
+def mcp_few_url() -> str:
+    """The hosted MCP endpoint for AI assistants: few tools and a search."""
+    from django.urls import reverse
+
+    return _absolute(reverse("api-mcp-few"))
+
+
 def mcp_url() -> str:
-    """The hosted MCP endpoint's absolute address (the SDK's route)."""
+    """The hosted MCP endpoint with every tool (the SDK's route)."""
     from scitex_sdk.app.api_mcp_http import MCP_ROUTE
 
     return _absolute("/" + MCP_ROUTE)
+
+
+def _cost() -> str:
+    """What a call costs, in English whatever page asks; "" until it is approved."""
+    from django.utils import translation
+
+    from apps.infra.spend_app.credits import in_words
+
+    with translation.override("en"):
+        return in_words.calls_use_credit()
 
 
 def _idempotency_header() -> str:
@@ -59,6 +76,7 @@ def _idempotency_header() -> str:
 
 def _preamble(catalog: dict, links: dict) -> list:
     idem = _idempotency_header()
+    cost = _cost()
     return [
         f"# {TITLE}",
         "",
@@ -66,9 +84,9 @@ def _preamble(catalog: dict, links: dict) -> list:
         "",
         f"Base URL: {catalog['base_url']}/api/v1 (JSON over HTTPS).",
         "",
-        "Scripts and AI agents are welcome users of this API; the only limits "
-        "are the rate limits below. Every operation listed here is one this "
-        "host has admitted and serves.",
+        "Scripts and AI agents are welcome users of this API"
+        + (". " if cost else "; the only limits are the rate limits below. ")
+        + "Every operation listed here is one this host has admitted and serves.",
         "",
         "- Auth: send `Authorization: Bearer <key>`. Create a key (shown once, "
         f"starts with `scitex_`) at {links['api_keys']}. Scopes are "
@@ -91,10 +109,15 @@ def _preamble(catalog: dict, links: dict) -> list:
         "`charged_usd` how much. `retryable` says "
         "whether the same call may work later; `Retry-After` is sent only when "
         "the time is known. MCP tools answer the same fields with `isError: "
-        "true`, and a job that failed has them in its `error`; a job that "
-        "reached its time limit is charged for the time it ran.",
-        "- Files: `hub.files.get` answers the text of a small text file in "
-        "`content` and any file's bytes at `download_url`.",
+        "true`, and a job that failed has them in its `error`.",
+        *([f"- Cost: {cost} `hub.credits.get` says what is left."] if cost else []),
+        "- Files: a `file_id` is the file's path with `~` for `/` "
+        "(`data/raw.csv` is `data~raw.csv`). `hub.files.get` answers the text "
+        "of a small text file in `content` and any file's bytes at "
+        "`download_url`. To send a file: `hub.uploads.create`, then `PUT` its "
+        "bytes to the `upload_url` you get (no key needed there).",
+        "- Language: texts for people come in the language of `Accept-Language` "
+        "(`en`, `ja`), in English without it.",
         "- A new project starts with folders and an example; send `template: "
         "blank` to `hub.projects.create` for an empty one.",
         "- Lists: cursor-paginated; pass `limit` (at most 200) and the `cursor` "
@@ -102,9 +125,11 @@ def _preamble(catalog: dict, links: dict) -> list:
         "- Rate limits: responses carry `RateLimit-Policy` and `RateLimit` "
         "headers; over the limit the answer is 429 with `Retry-After` "
         "(seconds to wait).",
-        f"- MCP: {mcp_url()} (Streamable HTTP, JSON-RPC) with the same Bearer "
-        "key. Any ordinary API key works; its scopes decide which tools "
-        "`tools/list` shows. Server card: " + links["mcp_card"],
+        f"- MCP: {mcp_few_url()} (Streamable HTTP, JSON-RPC) with the same Bearer "
+        "key. It lists a few tools; `find_tools` finds the others by what you want "
+        "to do, `use_reading_tool` and `use_tool` run them. Every tool in one long "
+        f"list: {mcp_url()}. Any ordinary API key works; its scopes decide which "
+        "tools there are. Server card: " + links["mcp_card"],
         "- Clients: `pip install scitex-sdk`, then in Python "
         "`from scitex_sdk.app.api_client import ApiClient; "
         'ApiClient().call("<operation_id>", ...)` (key from `$SCITEX_API_KEY`; '
@@ -112,6 +137,7 @@ def _preamble(catalog: dict, links: dict) -> list:
         "`scitex-sdk api call <operation_id> -p name=value`.",
         "",
         *_grammar_lines(catalog.get("grammar")),
+        *_word_lines(catalog.get("fact_words")),
         "## Docs",
         "",
         f"- [Getting started]({links['getting_started']}): create a key, "
@@ -176,6 +202,37 @@ def _grammar_lines(grammar) -> list:
     return lines + [""]
 
 
+def _word_lines(words) -> list:
+    """``## Words``: what the facts behind each operation mean."""
+    if not words:
+        return []
+    return [
+        "## Words",
+        "",
+        "Each operation below ends with what it needs and makes, in these words:",
+        "",
+        *(f"- `{word}`: {meaning}" for word, meaning in words.items()),
+        "",
+        "`changes`: whom a change reaches (nothing is said where it changes "
+        "nothing). `compute`: metered compute. `money`: a price per call.",
+        "",
+    ]
+
+
+def _facts(entry: dict) -> str:
+    """The facts of one operation in a few words, "" when there are none."""
+    facts = entry.get("facts") or {}
+    said = [
+        f"{key} {', '.join(facts[key])}" for key in ("needs", "makes") if facts.get(key)
+    ]
+    if facts.get("changes", "nothing") != "nothing":
+        final = "" if facts.get("undo") else ", cannot be undone"
+        said.append(f"changes {facts['changes']}{final}")
+    if facts.get("cost", "free") != "free":
+        said.append(facts["cost"])
+    return "; ".join(said)
+
+
 def _access(entry: dict) -> str:
     auth = entry["auth"]
     if auth["public"]:
@@ -190,7 +247,9 @@ def _operation_line(entry: dict) -> str:
     target = _absolute(entry["docs_path"]) if entry.get("docs_path") else ""
     label = f"{entry['method']} {entry['path']}"
     head = f"[{label}]({target})" if target else label
-    return f"- {head}: {entry['summary']} ({_access(entry)}; `{entry['operation_id']}`)"
+    line = f"- {head}: {entry['summary']} ({_access(entry)}; `{entry['operation_id']}`)"
+    facts = _facts(entry)
+    return f"{line} [{facts}]" if facts else line
 
 
 def _package_heading(section: dict) -> str:
@@ -253,7 +312,10 @@ def mcp_server_card() -> dict:
         "name": "scitex",
         "title": TITLE,
         "description": SUMMARY,
-        "endpoint": mcp_url(),
+        "endpoint": mcp_few_url(),
+        "endpoint_with_every_tool": mcp_url(),
+        # Asks for a sign-in instead of a key (OAuth 2.1, RFC 9728).
+        "endpoint_with_sign_in": mcp_few_url() + "/auth",
         "transport": "streamable-http",
         "auth": {
             "scheme": "bearer",

@@ -132,6 +132,37 @@ def test_the_waiting_page_can_ask_whether_the_setup_has_ended(
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("preparing, status", [(True, 200), (False, 204)])
+def test_the_question_is_answered_without_making_the_apps_page(
+    client, owner, preparing, status
+):
+    # Arrange
+    _project(owner, preparing=preparing)
+    client.force_login(owner)
+    # Act
+    response = client.head(
+        "/apps/writer/?project=prep-owner%2Fprep-study",
+        HTTP_ACCEPT="text/html",
+        HTTP_X_PROJECT_PREPARING="ask",
+    )
+    # Assert
+    assert (response.status_code, "Retry-After" in response) == (status, preparing)
+
+
+@pytest.mark.django_db
+def test_the_waiting_page_holds_words_for_a_long_wait(client, owner):
+    # Arrange
+    _project(owner, preparing=True)
+    client.force_login(owner)
+    # Act
+    page = client.get(
+        "/apps/writer/?project=prep-owner%2Fprep-study", HTTP_ACCEPT=HTML
+    ).content.decode()
+    # Assert
+    assert "<p data-preparing-long hidden>" in page
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     "path, accept",
     [

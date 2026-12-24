@@ -155,6 +155,7 @@ def test_upload_redirect_remains_local(monkeypatch, tmp_path):
             "files": [SimpleUploadedFile("paper.txt", b"content")],
         },
     )
+    request.user = AnonymousUser()
 
     response = add_file.project_upload_files(request, "alice", "p")
 

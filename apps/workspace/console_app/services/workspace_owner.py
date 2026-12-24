@@ -212,7 +212,7 @@ def payer_refusal_why(code: str) -> str:
     """Why a payer's plan refuses new compute (a ``gate.Refused`` code), as
     the end of a sentence about the payer ("its ...")."""
     if code == "spend_cap_reached":
-        return _("its monthly spend cap is reached.")
+        return _("its computing time for this month is used up.")
     if code == "account_restricted":
         return _("its account is restricted because a payment did not go through.")
     return _("it may not start new compute right now (%(code)s).") % {"code": code}
@@ -234,26 +234,52 @@ def payer_refused(owner: Owner, caller, refused):
         "why": payer_refusal_why(refused.code),
     }
     org = owner.organization
-    if org is not None:
-        return WorkspaceUnavailable(
-            reason,
-            _(
-                "An administrator of %(org)s (%(admins)s) can add credit or raise "
-                "its spend cap; the run is never charged to you."
-            )
-            % {"org": owner.name, "admins": _admins(org)},
-            # Its Billing page: an administrator adds credit there; anyone
-            # else is told there who can.
-            org.get_billing_url(),
-        )
+    if org is None:
+        return WorkspaceUnavailable(reason, _who_helps(owner, refused))
+    # Its Billing page: an administrator sees there what the plan has; anyone
+    # else is told there who the administrators are.
     return WorkspaceUnavailable(
-        reason,
-        _(
-            "%(owner)s, the project's owner, can add credit or raise their spend "
-            "cap; the run is never charged to you."
-        )
-        % {"owner": owner.name},
+        reason, _who_helps(owner, refused), org.get_billing_url()
     )
+
+
+def _who_helps(owner: Owner, refused) -> str:
+    """What lifts the refusal, and who can do it. It fits the payer's plan: a
+    cap is raised only where there is one."""
+    from apps.infra.spend_app.services.refusal_words import starts_again
+
+    org = owner.organization
+    names = {
+        "owner": owner.name,
+        "admins": _admins(org) if org is not None else "",
+        "on": f"{starts_again():%Y-%m-%d}",
+    }
+    if refused.code == "account_restricted" and org is not None:
+        text = _(
+            "An administrator of %(owner)s (%(admins)s) can settle the payment; the "
+            "run is never charged to you."
+        )
+    elif refused.code == "account_restricted":
+        text = _(
+            "%(owner)s, the project's owner, can settle the payment; the run is "
+            "never charged to you."
+        )
+    elif not refused.can_raise_cap:
+        text = _(
+            "Runs start again on %(on)s (UTC). You can go on editing the files; the "
+            "run is never charged to you."
+        )
+    elif org is not None:
+        text = _(
+            "An administrator of %(owner)s (%(admins)s) can raise its monthly cap, or "
+            "runs start again on %(on)s (UTC); the run is never charged to you."
+        )
+    else:
+        text = _(
+            "%(owner)s, the project's owner, can raise the monthly cap, or runs start "
+            "again on %(on)s (UTC); the run is never charged to you."
+        )
+    return text % names
 
 
 # EOF

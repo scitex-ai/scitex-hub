@@ -13,7 +13,10 @@ knows nothing about any leaf:
   On a plan whose overage is metered (``CLOUD_PLAN``), the zero balance does
   not stop the call: usage beyond it is billed up to the holder's monthly
   spend cap, and at the cap the call is refused (402
-  ``host.spend_cap_reached``). While a payment has failed (past due or
+  ``host.spend_cap_reached``). The cap limits only what comes on top of the
+  credit: while credit is left, calls run whatever the cap, also at a cap of
+  zero. A call that was admitted runs to its end; what it costs beyond the
+  credit and the cap is not charged (``overage_billing.close_period``). While a payment has failed (past due or
   restricted, ``services.dunning``) that overage is paused: the call runs
   only on remaining credit, else 402 ``host.payment_past_due``.
 * **Sponsored** (``payer == "promotion"``, contract §12 API-K005): when the
@@ -158,17 +161,17 @@ class ApiAdmission:
     @staticmethod
     def _require_under_spend_cap(user) -> None:
         """A metered plan runs past its balance, up to the holder's monthly cap."""
-        overage, cap = spend_cap.api_overage(user)
-        if overage < cap:
+        if not spend_cap.cap_reached(user):
             return
+        overage, cap = spend_cap.api_overage(user)
         from apps.infra.spend_app.services.gate import spend_settings_url
 
         raise ApiProblem(
             402,
             "host.spend_cap_reached",
-            f"This month's usage beyond the included credit (${overage:.2f}) has "
-            f"reached your monthly spend cap (${cap:.2f}). Raise the cap or add "
-            "credit to continue.",
+            f"Your credit is used up, and your monthly spend cap of ${cap:.2f} for "
+            f"usage on top of it is reached (${overage:.2f} this month). Raise the cap "
+            "or add credit to continue.",
             extra={"link": spend_settings_url(), "cap_usd": str(cap)},
         )
 
