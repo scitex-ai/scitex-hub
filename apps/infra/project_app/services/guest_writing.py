@@ -47,10 +47,13 @@ def refuses(user, project_path, *paths: str) -> bool:
 
 
 def _is_open(root: str, path: str) -> bool:
-    asked = os.path.normpath(path.strip() or ".")
-    entry = os.path.join(root, asked)
-    real = os.path.relpath(os.path.realpath(entry), root)
-    if not all(map(_is_open_name, (asked, real))):
+    # Nothing is looked at before it is known to lie inside the project.
+    inside = root + os.sep
+    entry = os.path.normpath(os.path.join(root, path.strip()))
+    if not entry.startswith(inside) or not _is_open_name(entry[len(inside) :]):
+        return False
+    real = os.path.realpath(entry)
+    if not real.startswith(inside) or not _is_open_name(real[len(inside) :]):
         return False
     return os.path.islink(entry) or not _holds_hidden(Path(entry))
 
