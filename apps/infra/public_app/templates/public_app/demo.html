@@ -60,6 +60,8 @@
         </section>
     </div>
 
+    {% if ask %}{% include "public_app/partials/visitor_question.html" %}{% endif %}
+
     <footer class="guided-demo-cta">
         <p>{% trans "Do the same with your own data and code." %}</p>
         <a href="{% url 'auth_app:signup' %}" class="guided-demo-cta-button">{% trans "Start free" %}</a>

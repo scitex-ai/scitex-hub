@@ -179,3 +179,58 @@
     height: 75vh;
   }
 }
+
+/* The question box of a signed-out visitor. */
+.guided-demo-ask {
+    max-width: 44rem;
+    margin: 2rem auto 0;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    background: var(--bg-surface);
+}
+
+.guided-demo-ask h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.15rem;
+}
+
+.guided-demo-ask label {
+    display: block;
+    margin-bottom: 0.35rem;
+}
+
+.guided-demo-ask textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.6rem;
+    font: inherit;
+    font-size: 16px; /* smaller text makes an iPhone zoom in */
+    color: inherit;
+    background: var(--bg-page);
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+}
+
+.guided-demo-ask form button {
+    margin: 0.6rem 0.75rem 0 0;
+    border: 0;
+    cursor: pointer;
+}
+
+.guided-demo-ask-question {
+    font-weight: 600;
+}
+
+.guided-demo-ask-answer {
+    margin-bottom: 1rem;
+    padding-left: 0.9rem;
+    border-left: 3px solid var(--border-default);
+    overflow-wrap: anywhere;
+}
+
+.guided-demo-ask-left,
+.guided-demo-ask-note {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}

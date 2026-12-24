@@ -264,6 +264,24 @@ class FundedChatDailyQuota(models.Model):
         ]
 
 
+class FundedChatVisitorQuota(models.Model):
+    """Questions of one network address on one UTC day.
+
+    ``address`` is a keyed hash that changes every day, never the address itself.
+    """
+
+    day = models.DateField()
+    address = models.CharField(max_length=64)
+    claimed_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "address"], name="uniq_funded_chat_visitor_day"
+            ),
+        ]
+
+
 class FundedChatDailySpend(models.Model):
     """Locked provider/global cap row; provider and subsidy costs stay distinct."""
 
