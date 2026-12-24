@@ -73,28 +73,6 @@
   margin: 0;
 }
 
-/* The other language, on every page at every width. */
-.header-language {
-  display: inline-flex;
-  flex: 0 0 auto;
-  margin: 0 0 0 8px;
-}
-
-/* On a phone only the two letters: the release notice keeps its room. */
-@media (max-width: 640px) {
-  .header-language {
-    margin-left: 4px;
-  }
-
-  .header-language .header-btn {
-    padding: 0 8px;
-  }
-
-  .header-language .fa-globe {
-    display: none;
-  }
-}
-
 /* Anonymous account entry (Sign in / Sign up) in the header row.
  * Desktop and tablet only: below 640px the shared menu carries the same two
  * links, and the phone header row must keep room for the hamburger.
