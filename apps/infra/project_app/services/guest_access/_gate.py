@@ -187,15 +187,15 @@ def guest_request_decision(request) -> Decision:
     if name == "root" and not namespace:
         return Decision(False, "root", redirect_home=True)
 
+    project = _app_page_to_look_at(request)
+    if project is not None:
+        return Decision(True, "app_page", project)
+
     namespaces = match.namespaces or []
     if namespaces and namespaces[0] == "project_app":
         return _project_decision(request, match)
     if (namespace, name) == ("workspace_api", "file_content"):
         return _file_content_decision(request)
-
-    project = _app_page_to_look_at(request)
-    if project is not None:
-        return Decision(True, "app_page", project)
 
     segment = _first_segment(match.route)
     if segment in EXEMPT_MOUNTS and segment not in _NOT_FOR_GUESTS:

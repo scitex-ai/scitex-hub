@@ -151,6 +151,7 @@ def test_a_public_project_is_no_invitation(world):
 
 def test_an_app_that_does_not_declare_it_stays_closed(world):
     # Arrange
+    unregister_module(APP)
     register_module(_app(look_only=False))
     # Act
     project = may_look(_ask(world["viewer"]), APP)
