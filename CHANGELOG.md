@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
   words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
   `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
+- The landing page can open as one story: what Clew is (the ball of thread that leads out of the
+  labyrinth), the way forward and back between a number and its data, a real screen of the example
+  paper, and the whole system as one cloth. Off by default; `SCITEX_HUB_LANDING_STORY_ENABLED=true`
+  shows it. Everything else on the page, prices and legal texts included, stays as it is.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
