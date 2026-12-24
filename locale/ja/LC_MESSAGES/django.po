@@ -15774,12 +15774,9 @@ msgstr "プロジェクトを選ぶ"
 msgid "Back to Home"
 msgstr "ホームに戻る"
 
-msgid "Nothing from other people is shown here."
-msgstr "ここには、ほかの人の情報は表示されません。"
-
 #, python-format
-msgid "Your %(app)s access is being prepared."
-msgstr "%(app)s を使えるように準備しています。"
+msgid "%(app)s is not open for this account yet."
+msgstr "%(app)s は、このアカウントではまだ使えません。"
 
 msgid "Complete Your Account"
 msgstr "アカウントの登録を完了する"

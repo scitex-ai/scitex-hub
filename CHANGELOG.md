@@ -124,6 +124,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an error and Clew and Live Paper stayed empty. With projects but none chosen, the list of
   projects comes first. A `?project=` that is not available is a 404 page for a person and JSON
   for a program. The app's manifest decides whether it needs a project.
+- A signed-in person whom an app refuses meets a page inside the site that says the app is not open
+  for this account yet and leads back to Home, instead of a bare 403.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

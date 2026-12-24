@@ -60,8 +60,8 @@ def test_no_app_answers_a_new_person_with_an_error_or_raw_data(client, name):
     response = client.get(get_module(name).get_url(), follow=True, **PERSON)
     # Assert
     assert (
-        # 403: the tile is everybody's, the app is not open for this account.
-        response.status_code in (200, 403)
+        response.status_code == 200
+        or b'data-own-scope-app="restricted"' in response.content
     ) and response["Content-Type"].startswith("text/html")
 
 
