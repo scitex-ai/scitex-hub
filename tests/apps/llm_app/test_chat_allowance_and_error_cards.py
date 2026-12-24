@@ -43,7 +43,7 @@ RAW_PROVIDER_TEXT = (
 # ---------------------------------------------------------------------------
 
 
-def test_an_available_allowance_shows_model_remaining_and_utc_reset():
+def test_an_available_allowance_shows_model_remaining_and_hours_to_the_reset():
     html = render_to_string(
         ALLOWANCE,
         {
@@ -54,6 +54,7 @@ def test_an_available_allowance_shows_model_remaining_and_utc_reset():
                 "total": 10,
                 "reset_at": "2026-09-18T00:00:00Z",
                 "reset_label": "2026-09-18 00:00 UTC",
+                "reset_hours": 3,
             }
         },
     )
@@ -67,7 +68,8 @@ def test_an_available_allowance_shows_model_remaining_and_utc_reset():
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
     assert "deepseek-chat" in text, "the selected model is not shown before sending"
     assert "10" in text
-    assert "UTC" in text, "the reset time is not stated in UTC"
+    assert "3 hours" in text, "the time to the reset is not stated"
+    assert "2026-09-18 00:00 UTC" in html, "the exact time is not in the tooltip"
 
 
 def test_an_exhausted_allowance_preserves_the_draft_and_offers_a_way_forward():

@@ -340,7 +340,7 @@ scitex-tex==0.1.8
 scitex-types==0.1.7
 scitex-ui==0.23.1
 scitex-web==0.2.2
-scitex-writer==2.57.0
+scitex-writer==2.57.1
 seaborn==0.13.2
 secretstorage==3.5.0 ; sys_platform == 'linux'
 service-identity==26.1.0

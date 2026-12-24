@@ -100,6 +100,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- After the last free AI message of a day the pane and the chat page lead to the own API key and say
+  in how many hours there are new ones. No plan is offered there: none includes messages.
+- The AI setup page offers current models of each provider.
 - A project somebody may not see is answered like one that does not exist, by every page and API of
   a project (one rule, `LikeNoneMiddleware`; one test asks every address).
 - Every access check counts a time-limited membership until it ends (`Project.has_member`).
