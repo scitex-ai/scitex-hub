@@ -79,6 +79,11 @@
   overflow-wrap: anywhere;
 }
 
+.ws-paper [data-paper-pdf] {
+  color: var(--color-accent-fg, #0550ae);
+  text-decoration: underline;
+}
+
 .ws-write-here a.ws-tree-add__btn {
   color: var(--text-primary, inherit);
   text-decoration: none;
@@ -171,7 +176,8 @@ button.ws-viewer-mode-toggle-btn.stx-shell-sidebar__title-full {
     min-height: 40px;
   }
 
-  .ws-tree-add__hint {
+  /* The line with the paper's PDF is no hint: it stays. */
+  .ws-tree-add__hint:not(.ws-paper .ws-tree-add__hint) {
     display: none;
   }
 }

@@ -244,6 +244,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The paper on a project's page: the time of its PDF is the reader's own and was that of UTC, the PDF looks
+  like a link, and a phone shows that line too.
 - The terminal reads the person's own `~/proj/dotfiles` again (`bashrc`, `vimrc`, `gitconfig` ...). In a
   home made since 22 December it read none of them.
 - The welcome of the terminal no longer tells to start AI programs that are not installed.
