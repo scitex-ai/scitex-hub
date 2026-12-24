@@ -203,27 +203,32 @@ def test_rows_left_out_and_rows_with_a_remark_are_always_said():
     )
 
 
-# EOF
-
-
 @pytest.mark.parametrize("visibility", ["public", "private"])
-@pytest.mark.parametrize("text", ["PDFにして", "2群を比べて図にして", "結果を論文に書いて"])
+@pytest.mark.parametrize(
+    "text", ["PDFにして", "2群を比べて図にして", "結果を論文に書いて"]
+)
 def test_work_asked_on_a_page_of_somebody_elses_project_is_answered(
-    free_ai, tmp_path, visibility, text  # noqa: F811
+    free_ai,  # noqa: F811
+    tmp_path,
+    visibility,
+    text,
 ):
-    """「PDFにして」 there got no answer at all (2026-12-25)."""
+    """「PDFにして」 on a page of a project one may not work in got no answer (2026-12-25)."""
     # Arrange
-    model, person = free_ai
-    other = Person(tmp_path)
-    type(other.project).objects.filter(pk=other.project.pk).update(
-        visibility=visibility
-    )
-    person.project_ref = f"{other.user.username}/{other.project.slug}"
-    before = sorted(str(p) for p in other.root.rglob("*"))
-    # Act
-    said = person.ask(text)
-    # Assert
+    with free_ai() as (_model, person):
+        other = Person(tmp_path)
+        type(other.project).objects.filter(pk=other.project.pk).update(
+            visibility=visibility
+        )
+        person.project_ref = f"{other.user.username}/{other.project.slug}"
+        before = sorted(str(path) for path in other.root.rglob("*"))
+        # Act
+        said = person.ask(text)
+    # Assert — the person is told why, and nothing of the other project changed.
     assert (
         "作業する権限がない" in said,
-        sorted(str(p) for p in other.root.rglob("*")) == before,
-    ) == (True, True)
+        sorted(str(path) for path in other.root.rglob("*")) == before,
+    ) == (True, True), said
+
+
+# EOF
