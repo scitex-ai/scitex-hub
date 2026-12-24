@@ -21,7 +21,7 @@ gid_max = 1999999
 # (0700, owned by the uid); = the hub's SCITEX_HUB_COMPUTE_HOME_ROOT.
 # The directory must be root-owned and not group/other-writable.
 # compute_home_root = "/var/lib/scitex-compute-homes"   # writable in the unit (ReadWritePaths)
-node = "scitex-compute-03"
+node = "compute-node-1"
 partition = "express"
 
 [caps]

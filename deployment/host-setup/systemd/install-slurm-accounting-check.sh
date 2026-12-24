@@ -1,7 +1,7 @@
 #!/bin/bash
 # Install the SLURM accounting health check and its 10-minute timer.
 #
-# Usage: sudo ./install-slurm-accounting-check.sh   (on the accounting host, scitex-compute-01)
+# Usage: sudo ./install-slurm-accounting-check.sh   (on the accounting host, node01)
 
 set -euo pipefail
 

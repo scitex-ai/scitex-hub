@@ -91,8 +91,7 @@ on the django container log. The in-gateway ban already does the same.
 
 To serve on 22 like a login node, publish `22:2200` instead of `2200:2200`
 (`SCITEX_HUB_SSH_PORT_PROD=22`). First move the host's own sshd off 22, or bind it
-to the management network only. Remote host access currently goes through the
-`bastion-nas` tunnel to `localhost:22`.
+to the management network only, and check your own way in before you change it.
 
 ## Verification after a deploy
 

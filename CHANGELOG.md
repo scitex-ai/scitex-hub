@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `deployment/docker/docker-compose.yml` has no database password of its own. Without
+  `SCITEX_HUB_POSTGRES_PASSWORD` in the settings file nothing starts, and Compose says what to set.
+- The documentation and the sample configuration use example names and addresses. Notes on single
+  servers live with their operators. `docs/DEV_VS_NAS.md` is `docs/DEV_VS_PRODUCTION.md` now, and the
+  SLURM cluster files are examples (`*.example`).
+- `make stop-all` stops a staging instance too. It reported it as stopped without looking.
+
 ### Added
 
 - An app is told what the person is in the project (view, comment, edit, manage or owner) and whether

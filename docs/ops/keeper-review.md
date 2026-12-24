@@ -32,13 +32,13 @@ sudo chown 1000 keeper_review_key
 cat keeper_review_key.pub      # public: give this line to the keeper's setup
 ```
 
-`keeper_review_ssh_config` (replace KEEPER_ADDRESS):
+`keeper_review_ssh_config` (replace KEEPER_ADDRESS and KEEPER_USER):
 
 ```
 Host scitex-keeper-review
     HostName KEEPER_ADDRESS
     AddressFamily inet
-    User gr-hub
+    User KEEPER_USER
     IdentityFile /run/secrets/scitex-hub-keeper-review-key
     IdentitiesOnly yes
     UserKnownHostsFile /run/secrets/scitex-hub-keeper-review-known-hosts

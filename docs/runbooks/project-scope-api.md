@@ -34,7 +34,4 @@ commits atomically; the two shapes are never stored apart.
 
 ## Verification
 
-Live-contract test `tests/apps/project_app/test_scope_api_contract.py`
-(5/5 green against container dev) plus tight loop
-`~/.hermes/cache/scratch/tightloop_scope.sh` for post-rebuild proof.
-DB-backed pytest cannot run here (role lacks CREATEDB).
+Live-contract test `tests/apps/project_app/test_scope_api_contract.py`.

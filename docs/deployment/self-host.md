@@ -56,8 +56,7 @@ External dependencies you must provide: a Postgres password, a Django
 
 For confidential projects: keep all five on encrypted host storage, do not
 attach `cloudflared`, and run your own backups per
-`docs/runbooks/backup-restore.md` — the reference deployment has no
-scheduled backup to inherit.
+`docs/runbooks/backup-restore.md`.
 
 ## 4. Bring-up
 
@@ -131,7 +130,7 @@ a project's Settings, Environment lists the versions by ID.
 
 - Single-host design: Postgres, Redis, Gitea, and Django all run as
   containers on one machine. There is no multi-node or HA story in this repo.
-- No automated backup — see the gap statement in `docs/runbooks/backup-restore.md` §5.
+- Backups do not schedule themselves: `docs/runbooks/backup-restore.md`.
 - Docker-socket mount in the **prod** django service (`/var/run/docker.sock`,
   `docker-compose.prod.yml`) is required for current workspace features but
   widens blast radius; staging already removed it. Harden or accept explicitly.

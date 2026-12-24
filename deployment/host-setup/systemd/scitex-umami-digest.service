@@ -4,7 +4,7 @@ Documentation=https://github.com/scitex-ai/scitex-hub/blob/develop/scripts/maint
 After=network-online.target
 Wants=network-online.target
 
-# Runs as a USER unit on a fleet host (compute-02), never on the database host.
+# Runs as a USER unit on a fleet host (node02), never on the database host.
 # It reaches the database through one SSH key whose forced command on the prod
 # NAS runs psql as the read-only role umami_digest (see
 # deployment/docker/common/postgres/umami-digest-ssh-gate.sh and

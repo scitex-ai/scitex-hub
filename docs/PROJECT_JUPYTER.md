@@ -3,9 +3,8 @@
 Web JupyterLab for a hub project at `https://<host>/<owner>/<slug>/jupyter/`.
 
 > **Status (2026-12-04): start is refused (fail closed).** The launcher
-> described under "Architecture" below submitted `sbatch` from the hub. A
-> non-root hub (prod runs as uid 1000, which owns every tenant's data) cannot
-> pass `--uid`, so jobs ran as the hub's own uid. That launcher is **removed**.
+> described under "Architecture" below is **removed**: a hub that does not run
+> as root cannot start a job as another user.
 > `start_jupyter` now refuses unless the isolated launcher exists: the user's
 > own compute uid (`>= SCITEX_HUB_COMPUTE_UID_BASE`, never the hub's uid), host
 > Apptainer `--containall --no-home --cleanenv`, submitted by a privileged host
@@ -17,11 +16,8 @@ Web JupyterLab for a hub project at `https://<host>/<owner>/<slug>/jupyter/`.
 > below describe the removed launcher and the proxy, which is unchanged; they
 > will be rewritten when the isolated launcher and its own-origin gateway land.
 
-This replaces the removed `?port=` localhost proxy (formerly documented here as
-`CODE_WORKSPACE_PORT_PROXY.md`). That proxy let any signed-in tenant reach
-another tenant's localhost Jupyter by choosing a port (CodeQL #9385) and ran
-Jupyter under nested Apptainer inside the web container, which was removed on
-2026-10-20 as a P2 security fix and must not come back.
+A project's JupyterLab is reached only through its own row. The former
+`?port=` proxy, where the request named the port, was removed.
 
 ## Architecture
 
@@ -98,7 +94,7 @@ Read from Django settings, then the environment, then the default.
 
 | Setting | Default | Prod (proposed) | Notes |
 |---|---|---|---|
-| `SCITEX_HUB_JUPYTER_NODE` | none: start refused | `DXP480TPLUS-994` | `--nodelist`; dev: `scitex-compute-03` |
+| `SCITEX_HUB_JUPYTER_NODE` | none: start refused | `compute-node-1` | `--nodelist` |
 | `SCITEX_HUB_JUPYTER_BIND_IP` | none: start refused | `172.17.0.1` | `--ip=` on the node; unicast IP only (`0.0.0.0`, `::`, multicast refused) |
 | `SCITEX_HUB_JUPYTER_PYTHON` | **removed**: any value makes the settings refuse to load | unset | belonged to the removed launcher (host venv, ran as the hub uid) |
 | `SCITEX_HUB_JUPYTER_GATEWAY_HOST` | `host.docker.internal` | default | where django connects |
@@ -124,12 +120,12 @@ Paths for the project directory follow the terminal: a root hub uses
 ## Security model
 
 - **Network exposure.** Jupyter listens on `BIND_IP` only, never on all
-  interfaces. On prod the SLURM node is the internet-facing NAS; `0.0.0.0`
-  would put Jupyter on every interface behind nothing but its token. The
+  interfaces. `0.0.0.0` would put
+  Jupyter on every interface behind nothing but its token. The
   intended `BIND_IP` is the Docker bridge address (`docker0`, typically
   `172.17.0.1`) that `host.docker.internal` resolves to from the django
   container, so only the host and its containers can reach it. This requires
-  NODE to be the Docker host (true on prod and dev).
+  NODE to be the Docker host.
 - **Who.** Signed-in owner or member (`ProjectMembership`) of the project in the
   URL. Public visibility and staff grant nothing. Anonymous: login redirect
   (HTTP safe methods), 403 (unsafe), close 4401 (WS). Others: 404 / close 4404,
@@ -176,8 +172,8 @@ its 120 s timeouts.
 
 ## Prod notes
 
-- The NAS `slurm.conf` declares `CPUs=12` while the hardware has 4 threads. Fix
-  the host SLURM configuration separately before relying on CPU caps there.
+- `CPUs=` in `slurm.conf` must match the hardware (`slurmd -C`), or CPU limits
+  mean nothing.
 - The Docker host firewall must allow the django container to reach
   `BIND_IP:PORT_MIN-PORT_MAX` on the bridge.
 

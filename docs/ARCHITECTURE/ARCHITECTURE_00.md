@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2025-12-06 05:23:55
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-hub/docs/ARCHITECTURE_00.md
+!-- File: docs/ARCHITECTURE_00.md
 !-- --- -->
 
 # SciTeX Hub Architecture
@@ -122,11 +122,11 @@ flowchart TD
 
 ### Deployment Overview (Production)
 
-SciTeX Hub runs on a UGREEN DXP480T Plus server with the following stack:
+One server runs the whole stack:
 
 ```mermaid
 graph TB
-    subgraph HOST["Host Machine: UGREEN DXP480T Plus Server"]
+    subgraph HOST["Host machine"]
         SLURM["SLURM Workload Manager<br/>(slurmctld + slurmd)<br/>Partitions: express, normal, long"]
         MUNGE["Munge Authentication Service<br/>Socket: /var/run/munge"]
         APPTAINER["Apptainer Container Runtime<br/>Version 1.3.4"]
@@ -339,14 +339,13 @@ graph TB
   - `express`: 4 hours max (default for terminals)
   - `normal`: 24 hours max
   - `long`: 7 days max
-- **Node**: DXP480TPLUS-994 (single node)
+- **Node**: one or more
 - **Configuration**: `/etc/slurm/slurm.conf`
 - **Authentication**: Munge
 
 #### Munge
 - **Purpose**: Authentication between Django ↔ SLURM
 - **Socket**: `/var/run/munge/munge.socket.2`
-- **Key**: `/etc/munge/munge.key`
 - **Security**: Key must match between host and Django container
 
 #### Apptainer 1.3.4
@@ -531,14 +530,6 @@ graph TB
 ---
 
 ## Scaling & Performance
-
-### Current Capacity (Production)
-
-- **VISITOR_POOL_SIZE**: 16 concurrent anonymous users
-- **SLURM Nodes**: 1 (can scale to multiple)
-- **CPU**: Shared among all services
-- **Memory**: 12-20% utilization typical
-- **Disk**: 19% utilization (expandable)
 
 ### Optimization Points
 

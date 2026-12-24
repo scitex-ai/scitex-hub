@@ -119,7 +119,7 @@ start_platform_vite() {
     # cannot be honoured: get_manifest() returns {}, every platform entry
     # misses, and under DEBUG the FIRST page a visitor opens raises
     # TemplateSyntaxError -- i.e. Django's technical 500, settings table
-    # included. Measured on the public compute-03 preview 2026-09-06: every
+    # included. Measured on the public node03 preview 2026-09-06: every
     # route answered 500 with 254,257 bytes for four days, because this stack
     # sets the flag (deployment/docker/envs/.env.dev) and never built.
     #

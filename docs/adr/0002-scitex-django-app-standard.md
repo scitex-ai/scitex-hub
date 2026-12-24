@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-05-29
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-hub/docs/adr/0002-scitex-django-app-standard.md
+!-- File: docs/adr/0002-scitex-django-app-standard.md
 !-- --- -->
 
 # ADR 0002 — SciTeX Django App Standard ("apps and config")

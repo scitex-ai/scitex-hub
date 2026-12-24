@@ -131,7 +131,7 @@ RUN sed -i 's/main/main contrib/g' /etc/apt/sources.list.d/debian.sources \
 # SLURM Client (build from source to match host version)
 # ============================================
 # MUST match host SLURM version exactly for munge auth to work
-# Controller (compute-01) version: 23.11.4 - check with: sinfo --version
+# Controller (node01) version: 23.11.4 - check with: sinfo --version
 # A client newer than the controller is unsupported.
 ARG SLURM_VERSION=23.11.4
 RUN apt-get update && apt-get install -y --no-install-recommends \

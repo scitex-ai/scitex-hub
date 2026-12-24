@@ -206,8 +206,8 @@ services:
       # scitex-ui static dir for Vite alias resolution (avoids python3 discovery)
       - SCITEX_UI_STATIC=/scitex-ui/src/scitex_ui/static/scitex_ui
       - SCITEX_AGENT_CONTAINER_API_URL=${SCITEX_AGENT_CONTAINER_API_URL:-http://host.docker.internal:7878}
-      # The local scholarly corpora live on NAS-03. host.docker.internal is
-      # compute-03 itself and silently routed development to dead ports.
+      # The local scholarly corpora live on the server. host.docker.internal is
+      # node03 itself and silently routed development to dead ports.
       - SCITEX_SCHOLAR_CROSSREF_MODE=http
       - CROSSREF_LOCAL_MODE=http
       - CROSSREF_LOCAL_API_URL=${SCITEX_HUB_CROSSREF_API_URL_DEV:-http://scitex-primary:31291}
@@ -219,7 +219,7 @@ services:
       # In-container SAC (Agents GUI) resolves spec.host from the hostname;
       # a container ID is meaningless to the host daemon, so the deployment
       # declares the serving host here (machine fact, set in the local .env,
-      # e.g. scitex-compute-03 for dev). Empty = today's socket-hostname
+      # e.g. node03 for dev). Empty = today's socket-hostname
       # fallback.
       - SCITEX_AGENT_CONTAINER_HOSTNAME=${SCITEX_AGENT_CONTAINER_HOSTNAME:-}
       - SCITEX_AGENT_CONTAINER_CROSSHOST_OPERATORS=${SCITEX_AGENT_CONTAINER_CROSSHOST_OPERATORS:-}

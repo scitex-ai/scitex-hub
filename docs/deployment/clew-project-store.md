@@ -4,23 +4,16 @@
 
 ## Problem
 
-On prod, the editor's full compile failed for every manuscript with
-registered claims. scitex-writer renders `\vclaim` values from scitex-clew,
-and the Hub hands writer the project's store through
-`scitex_sdk.host.store_access(request, project_id)`, which `HubProjectStore`
-implements. Prod had **no store behind that seam**:
+The editor's full compile needs the project's claims. scitex-writer renders
+`\vclaim` values from scitex-clew, and the Hub hands writer the project's store
+through `scitex_sdk.host.store_access(request, project_id)`, which
+`HubProjectStore` implements. Without a store behind that seam, no manuscript
+with registered claims can be compiled.
 
-- no `SCITEX_HUB_STORE_PROVISIONER_DSN`;
-- no hand-configured tenants;
-- no store database: prod Postgres held only the app, NAS and analytics
-  databases.
-
-Dev had a store, but it was defined only in a private override outside this
-repository. `deployment/docker/docker_dev/docker-compose.yml` now has the
-same `clew_store` service: same profile, same keys (in `envs/.env.dev`), and
-the same bootstrap script, mounted from `docker_prod/clew-store/`
-(`tests/config/test_dev_compose_clew_store.py`). The dev rollout is the prod
-one below with `docker compose` in `docker_dev/` and `envs/.env.dev`.
+`deployment/docker/docker_dev/docker-compose.yml` has the same `clew_store`
+service: same profile, same keys (in `envs/.env.dev`), and the same bootstrap
+script, mounted from `docker_prod/clew-store/`
+(`tests/config/test_dev_compose_clew_store.py`).
 
 Account deletion removes the owner's tenant (`deprovision_tenant`). The
 namespace belongs to the owner role and the provisioner is only a NOINHERIT
@@ -61,8 +54,7 @@ Writer never falls back to the process environment's store in hub mode
 The umbrella MCP server runs inside the Hub process. Its writer claim, compile
 and export tools and its clew tools run against **the caller's project store**
 (`apps/infra/mcp_api/store_bound.py`), never the process environment's store.
-That environment store belongs to the deployment; on dev it is the shared cards
-store.
+That environment store belongs to the deployment.
 
 - **The caller** is the REST user, or the bearer API key's user on `/mcp`.
 - **The project** comes from the `X-SciTeX-Project: owner/slug` header. A

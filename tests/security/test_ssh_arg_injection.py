@@ -98,7 +98,7 @@ BAD_TOKENS = [
 GOOD_USERS = ["ywatanabe", "ec2-user", "root", "user.name", "u_1"]
 GOOD_HOSTS = [
     "spartan.hpc.unimelb.edu.au",
-    "192.168.11.21",
+    "192.0.2.21",
     "my-server",
     "example.com",
 ]

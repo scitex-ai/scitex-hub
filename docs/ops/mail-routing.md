@@ -1,7 +1,6 @@
 # Mail routing policy
 
-Decided by the operator on 2026-11-27, after his personal inbox was flooded
-with Django error mail. Every outgoing message has a dedicated address per
+Every outgoing message has a dedicated address per
 purpose. This table is the policy for the whole SciTeX fleet; the Hub's
 copy of the addresses lives in `config/branding.py` (`NOREPLY_EMAIL`,
 `OPS_ALERT_EMAIL`, `CONTACT_EMAIL`).
@@ -10,7 +9,7 @@ copy of the addresses lives in `config/branding.py` (`NOREPLY_EMAIL`,
 |---|---|---|
 | System/ops alerts: Django ADMINS error mail, site-down alarm, storage alarms, CI/infra alerts | no-reply@scitex.ai | dev@scitex.ai |
 | User-facing mail: signup/verification/password/notifications | no-reply@scitex.ai | the user |
-| Agent → operator notices: decisions needed, agent stopped | agent@scitex.ai (display name "SciTeX Agent (<agent>)") | ywatanabe@scitex.ai |
+| Agent → operator notices: decisions needed, agent stopped | agent@scitex.ai (display name "SciTeX Agent (<agent>)") | the operator |
 | Inquiry alerts (contact form) | no-reply@scitex.ai | info@scitex.ai (plus the operator) |
 
 ## How the Hub implements it

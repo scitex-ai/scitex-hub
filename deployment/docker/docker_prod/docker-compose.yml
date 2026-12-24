@@ -1,5 +1,5 @@
 # Production Deployment with Cloudflare Tunnel
-# For: UGREEN DXP480T Plus (Home Server)
+# For: one server that runs everything
 # No router access or port forwarding needed!
 #
 # ALWAYS run this file with `--env-file ../envs/.env.prod` (make ENV=prod does
@@ -97,7 +97,7 @@ services:
       # Docker socket REMOVED 2026-08-25 (security).
       # It was mounted for the server-status page's container list. But this
       # container is internet-facing and runs as root: holding the socket makes
-      # any web vulnerability a root compromise of nas-03, and the host also
+      # any web vulnerability a root compromise of the server, and the host also
       # carries the Slurm munge keys. The three read-only call sites all wrap
       # `import docker` in try/except, so they degrade to "no container data".
       # autoheal keeps its socket - that is its actual job.
@@ -852,7 +852,7 @@ services:
   # arguments (tests/deployment/test_compile_worker_compose.py parses them
   # with the worker's own argparse).
   #
-  # One public + one member worker: nas-03 already runs at load 8-10 on 12
+  # One public + one member worker: the server already runs at load 8-10 on 12
   # cores, so prod starts with the smallest pool that serves both queues
   # (dev runs two public). cpu_shares below the default 1024 lets the web
   # stack win under contention. Worst case 2 x (2 CPU, 2 GiB).

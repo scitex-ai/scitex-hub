@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-02-02 04:00:08
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-hub/docs/05_SCITEX_ECOSYSTEM.md
+!-- File: docs/05_SCITEX_ECOSYSTEM.md
 !-- --- -->
 
 # SciTeX Ecosystem

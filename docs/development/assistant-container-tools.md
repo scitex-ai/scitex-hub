@@ -212,13 +212,11 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
 
 ## Where user data lives, and who may write it
 
-Operator ruling 2026-12-22 (uid 3522, option 1a): user data lives in a place of
+User data lives in a place of
 its own, not in anyone's home, and each owner's folder is read-write for that
-owner's compute account only. Measured on dev before (compute-03): the data was
-`/home/ywatanabe/proj/scitex-hub/data/users` (`/home/ywatanabe` is `0750`, so
-no compute uid could even traverse to it), `data/users/<user>/proj` was
-`root:root 0755`, and a tool running as `scitex-u<uid>` could not write in the
-project (Run12: a figure "saved" in the project was nowhere the Hub could see).
+owner's compute account only. Data inside somebody's home does not work: no
+compute account can reach it, and what a tool saves in the project is nowhere
+the Hub can see.
 
 **One source of truth for the place** (`config/data_roots.py`). This process's
 view: `users_data_root()` = `settings.USER_DATA_ROOT`
