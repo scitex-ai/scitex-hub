@@ -156,10 +156,10 @@ def test_who_has_which_right(world, right, expected):
     assert names == expected
 
 
-@pytest.mark.parametrize("page", ["issues/", "issues/1/", "review/", "review/3/"])
-def test_who_may_look_reads_the_opinions(world, page):
+@pytest.mark.parametrize("place", ["issues/", "issues/1/", "review/", "review/3/"])
+def test_who_may_look_reads_the_opinions(world, place):
     # Arrange
-    path = f"/{world.handle}/{page}"
+    path = f"/{world.handle}/{place}"
     # Act
     names = {
         name for name in EVERYBODY if world.client(name).get(path).status_code == 200
@@ -169,7 +169,7 @@ def test_who_may_look_reads_the_opinions(world, page):
 
 
 @pytest.mark.parametrize(
-    "page, data",
+    "place, data",
     [
         ("issues/new/", {"title": "mine"}),
         ("issues/1/comment/", {"content": "mine"}),
@@ -181,9 +181,9 @@ def test_who_may_look_reads_the_opinions(world, page):
         ),
     ],
 )
-def test_who_writes_on_the_project_pages(world, page, data):
+def test_who_writes_on_the_project_pages(world, place, data):
     # Arrange
-    path = f"/{world.handle}/{page}"
+    path = f"/{world.handle}/{place}"
     # Act
     names = world.who_writes(path, data)
     # Assert
@@ -191,15 +191,15 @@ def test_who_writes_on_the_project_pages(world, page, data):
 
 
 @pytest.mark.parametrize(
-    "page, data",
+    "place, data",
     [
         ("pull/1/comment/", {"content": "mine"}),
         ("pull/1/review/", {"content": "mine", "state": "commented"}),
     ],
 )
-def test_who_writes_on_a_pull_request(world, page, data):
+def test_who_writes_on_a_pull_request(world, place, data):
     # Arrange
-    path = f"/{world.handle}/{page}"
+    path = f"/{world.handle}/{place}"
     # Act
     names = world.who_writes(path, data)
     # Assert
@@ -283,7 +283,7 @@ def test_a_commenting_guest_changes_no_files(world, route):
 
 
 @pytest.mark.parametrize(
-    "page, mark",
+    "place, mark",
     [
         ("issues/", "/issues/new/"),
         ("issues/1/", "new-comment-form"),
@@ -292,14 +292,14 @@ def test_a_commenting_guest_changes_no_files(world, route):
         ("pull/1/", "commentForm"),
     ],
 )
-def test_the_pages_offer_writing_to_those_who_may(world, page, mark):
+def test_the_pages_offer_writing_to_those_who_may(world, place, mark):
     # Arrange
     names = ("owner", "editor", "commenter", "viewer")
     # Act
     offered = {
         name
         for name in names
-        if mark in world.client(name).get(f"/{world.handle}/{page}").content.decode()
+        if mark in world.client(name).get(f"/{world.handle}/{place}").content.decode()
     }
     # Assert
     assert offered == {"owner", "editor", "commenter"}

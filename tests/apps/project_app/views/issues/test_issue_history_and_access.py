@@ -29,7 +29,9 @@ def people(db):
     project = Project.objects.create(
         slug=f"p-{tag}", owner=users["owner"], name="P", visibility="private"
     )
-    ProjectMembership.objects.create(project=project, user=users["writer"])
+    ProjectMembership.objects.create(
+        project=project, user=users["writer"], permission_level="comment"
+    )
     yield users, project
     for user in users.values():
         shutil.rmtree(
