@@ -31,14 +31,17 @@ OWNER = {"username", "owner", "owner_username", "user", "project_owner"}
 SLUG = {"slug", "project_slug", "project", "repo", "repository", "project_name"}
 NUMBER = {"project_id", "project_pk", "repo_id"}
 
+#: Development only, never in production (config/urls.py); and the search for
+#: papers, which asks outside services and knows no projects.
+NOT_WALKED = re.compile(r"/old-direct/|scholar/(?:api/)?search/")
 _ARGUMENT = re.compile(r"[<>()\[\]\\?*+|]")
 
 
 def _patterns(resolver, prefix=""):
     for entry in resolver.url_patterns:
         route = prefix + _route(entry.pattern)
-        if "/old-direct/" in route:
-            continue  # development only, never in production (config/urls.py)
+        if NOT_WALKED.search(route):
+            continue
         if isinstance(entry, URLResolver):
             yield from _patterns(entry, route)
         elif isinstance(entry, URLPattern):
