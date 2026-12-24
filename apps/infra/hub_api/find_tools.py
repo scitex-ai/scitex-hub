@@ -84,27 +84,28 @@ class Tool:
         return said
 
 
-def _twin(name: str) -> str:
-    """The one name of a figure tool that the workspace lists several times.
+def _twin(name: str, names: frozenset[str]) -> str:
+    """The FigRecipe tool of *names* that *name* is another name of, or *name*.
 
-    The umbrella server of the workspace mounts FigRecipe under ``figrecipe_``
-    and again under ``plt_``, and its ``fr_`` tools a third time as ``plt_stx_``.
+    A workspace with an umbrella server before scitex 2.31 lists FigRecipe a second
+    time as ``plt_*`` (``plt_plt_bar``, later ``plt_bar``) and its ``fr_`` tools a
+    third time as ``plt_stx_*``.
     """
-    if name.startswith("plt_stx_"):
-        return "figrecipe_fr_" + name.removeprefix("plt_stx_")
-    if name.startswith("plt_"):
-        return "figrecipe_" + name.removeprefix("plt_")
-    return name
+    if not name.startswith("plt_"):
+        return name
+    rest = name.removeprefix("plt_")
+    if rest.startswith("stx_"):
+        owns = (f"figrecipe_fr_{rest.removeprefix('stx_')}",)
+    else:
+        owns = (f"figrecipe_{rest}", f"figrecipe_{name}")
+    return next((own for own in owns if own in names), name)
 
 
 def once(tools: Iterable[Tool]) -> list[Tool]:
     """*tools* without the second names of the same tool."""
-    found: dict[str, Tool] = {}
-    for tool in tools:
-        name = _twin(tool.name)
-        if name not in found or tool.name == name:
-            found[name] = tool
-    return list(found.values())
+    pool = list(tools)
+    names = frozenset(tool.name for tool in pool)
+    return [tool for tool in pool if _twin(tool.name, names) == tool.name]
 
 
 def _weights(tool: Tool) -> dict[str, float]:

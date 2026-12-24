@@ -10,11 +10,13 @@ import asyncio
 import inspect
 import json
 import os
+from importlib.metadata import version
 from types import SimpleNamespace
 
 import pytest
 from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
+from packaging.version import Version
 
 from apps.infra.mcp_api.discovery import discover_tools
 from apps.infra.mcp_api.store_bound import (
@@ -180,6 +182,10 @@ def slots():
         os.environ["SCITEX_WRITER_COMPILE_SLOTS"] = before
 
 
+@pytest.mark.skipif(
+    Version(version("scitex-writer")) < Version("2.60.0"),
+    reason="scitex-writer 2.60.0 is the first that asks whose compile it is",
+)
 def test_a_snippet_is_compiled_in_the_name_of_the_caller(tmp_path, slots):
     # Arrange
     server = _umbrella(tmp_path / "env-store.json")

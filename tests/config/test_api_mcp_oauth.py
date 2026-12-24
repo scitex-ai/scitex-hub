@@ -83,6 +83,14 @@ class DiscoveryDocumentsTest(TestCase):
             False,
         )
 
+    def test_the_short_list_is_a_resource_of_its_own(self):
+        # Arrange
+        path = "/.well-known/oauth-protected-resource/api/v1/mcp/few/auth"
+        # Act
+        doc = Client().get(path).json()
+        # Assert
+        assert doc["resource"].endswith("/api/v1/mcp/few/auth")
+
     def test_the_protected_resource_document_names_the_route_and_its_server(self):
         # Arrange
         path = "/.well-known/oauth-protected-resource/api/v1/mcp/auth"
@@ -121,6 +129,35 @@ class OAuthConnectorTest(TestCase):
             resource=resource or [],
         )
         return value
+
+    def test_the_short_list_asks_for_a_sign_in(self):
+        # Arrange
+        body = _rpc("tools/list")
+        # Act
+        response = self._post(f"{MCP}/few/auth", body)
+        # Assert
+        assert (response.status_code, "WWW-Authenticate" in response) == (401, True)
+
+    def test_a_signed_in_assistant_gets_the_short_list(self):
+        # Arrange
+        path = f"{MCP}/few/auth"
+        token = self._token(
+            "*:read", value="few", resource=[f"http://testserver{path}"]
+        )
+        # Act
+        names = self._tools(token, path)
+        # Assert
+        assert (len(names) < 10, "find_tools" in names) == (True, True)
+
+    def test_a_sign_in_for_the_short_list_is_not_good_for_the_whole(self):
+        # Arrange
+        token = self._token(
+            "*:read", value="few", resource=[f"http://testserver{MCP}/few/auth"]
+        )
+        # Act
+        response = self._post(MCP_AUTH, _rpc("tools/list"), token)
+        # Assert
+        assert response.status_code == 401
 
     def _post(self, path, body, token=None):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}

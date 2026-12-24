@@ -9053,7 +9053,7 @@ msgstr "完成した SciTeX プロジェクトを閲覧のみで公開してい�
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
 msgid "<strong>%(name)s</strong> is a public SciTeX project. Each highlighted number in its paper was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
-msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも主張として登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "Demo steps"
@@ -11650,7 +11650,7 @@ msgstr "引用"
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "claims"
-msgstr "クレーム"
+msgstr "主張"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
@@ -19294,8 +19294,8 @@ msgstr "計算が途中で止まったため、結果はありません。論文
 msgid "I wrote this paragraph into the Results of the paper (%(file)s):"
 msgstr "論文の結果の章（%(file)s）に、この段落を書きました。"
 
-msgid "Every number in it was calculated in this project and is registered."
-msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
+msgid "The numbers in it were calculated in this project and are registered."
+msgstr "この段落の数値は、このプロジェクトで計算し、登録したものです。"
 
 #, python-format
 msgid "The paragraph is in English, so I used these words: %(words)s. Tell me if one is wrong."
@@ -19972,6 +19972,244 @@ msgstr "すべてのツールの一覧（プログラム向け）"
 msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
 msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
 
+msgid "Calls are paid from your credit, the free credit of each month first. When it is used up, calls that calculate something stop (on a plan billed by use they go on up to your own spending limit); reading your projects and files still works."
+msgstr "呼び出しの利用料は、あなたのクレジットから支払われます。毎月の無料クレジットが先に使われます。クレジットがなくなると、計算を伴う呼び出しは止まります（従量課金のプランでは、自分で決めた上限額まで続きます）。プロジェクトやファイルの読み取りは、そのまま使えます。"
+
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. It starts no PDF compiles, jobs or web searches, and touches nothing in your account."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。PDF の作成、ジョブの実行、ウェブ検索はできず、アカウントには触れません。"
+
+#, python-format
+msgid "Scripts and AI agents are welcome users of this API. How often you may call is described under Errors. An agent can start from <a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a> (every operation, auth and the rules below, as plain text), the machine-readable <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>, or the MCP server card at <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a>."
+msgstr "スクリプトや AI エージェントも、この API を自由に使えます。呼び出せる回数は「エラー」の項にあります。エージェントは、<a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a>（すべての操作、認証、以下のルールをまとめたテキスト）、機械可読の <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>、MCP サーバーカード <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a> のどれからでも始められます。"
+
+msgid "To complete a BibTeX list, post its text: it comes back with DOIs, citation counts and, where a literature database has it, the abstract. This is a write: the key needs <em>Assistant</em> access (scope <code>scholar:bibtex-entries:write</code>), and the call carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
+msgstr "BibTeX の文献リストを補うには、そのテキストを送ります。DOI と被引用数、文献データベースにある場合は要旨が付いて返ります。これは書き込みです。キーには<em>アシスタント</em>の権限（スコープ <code>scholar:bibtex-entries:write</code>）が必要で、<code>Idempotency-Key</code> も付けます。引用キーはそのまま残ります。"
+
+msgid "To compare two groups, send their numbers. This calculates and changes nothing, so it needs no <code>Idempotency-Key</code>. <code>GET /api/v1/stats/tests</code> lists the other tests."
+msgstr "2 つのグループを比べるには、それぞれの数値を送ります。計算するだけで何も変更しないため、<code>Idempotency-Key</code> は要りません。ほかの検定は <code>GET /api/v1/stats/tests</code> で一覧できます。"
+
+#, python-format
+msgid "The highest grade inside is %(name)s. What counts is the grade of each file."
+msgstr "中にあるファイルで最も高い等級は「%(name)s」です。実際に効くのは、ファイルごとの等級です。"
+# The first page as one story (operator, 2026-12-24). In a context of their own,
+# so that short words such as "Data" keep their other translations elsewhere.
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Try it with an example paper (no sign-up)"
+msgstr "見本の論文で試す（登録なし）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The thread that leads from a number in a paper back to its data."
+msgstr "論文の数字から、元のデータまで戻れる糸。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A clew is a ball of thread."
+msgstr "clew（クルー）は、糸玉のこと。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Ariadne gave one to Theseus, and it led him back out of the labyrinth. Our word “clue” comes from it."
+msgstr "アリアドネの糸玉が、テセウスを迷宮の外へ導いた。英語の clue（手がかり）の語源です。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Data (the start)"
+msgstr "データ（始まり）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Go in"
+msgstr "進む"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Come back"
+msgstr "戻る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "in the paper"
+msgstr "論文の数字"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "AI: trial and error"
+msgstr "AI の試行錯誤"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Example paper (made-up data)"
+msgstr "見本の論文（データは作りもの）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "While you go in, Clew records."
+msgstr "進むときに、Clew が記録する。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Data"
+msgstr "データ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "same"
+msgstr "記録と同じ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Calculation"
+msgstr "計算"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The highest value"
+msgstr "いちばん大きい値"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Figure"
+msgstr "図"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Paper"
+msgstr "論文"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "On the way back, you check: from the number in the paper to the data."
+msgstr "戻るときに、確かめる。論文の数字から、元のデータまで。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Clew keeps a fingerprint (hash) of each file and compares it on the way back. It shows where a number came from, and that nothing has changed since."
+msgstr "ファイルの指紋（ハッシュ）を記録し、戻るときに照らし合わせます。わかるのは、数字がどこから来たかと、その後変わっていないこと。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Whether the conclusion is right is for people to judge."
+msgstr "結論が正しいかどうかは、人が考えます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The real screen."
+msgstr "実際の画面。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper with 7.9 selected: the way to its data opens."
+msgstr "見本の論文で「7.9」を押したところ。データまでの道が開きます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper in the reader: the number 7.9 is selected, and beside it stand the result file, the script and the table it came from, each with a check mark."
+msgstr "見本の論文を開いた画面。数字 7.9 を選ぶと、その元になった結果のファイル、プログラム、表が、確認のしるしとともに横に並ぶ。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "SciTeX is one cloth."
+msgstr "SciTeX は、ひとつの布。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Search, collect, calculate, draw, write. In one place."
+msgstr "探す、集める、計算する、描く、書く。ひとつの場所で。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Warp: the steps of research. Weft: the tools. The golden thread: Clew. AI and people weave it together."
+msgstr "縦糸は研究の手順、横糸は道具、金の糸が Clew。AIと人が、いっしょに織ります。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Search"
+msgstr "探す"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Collect"
+msgstr "集める"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Calculate"
+msgstr "計算する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Draw"
+msgstr "描く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Write"
+msgstr "書く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "find papers"
+msgstr "論文を探す"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "calculate statistics"
+msgstr "統計を計算する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "draw figures"
+msgstr "図を描く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "write the paper"
+msgstr "論文を書く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "With less to check, people move on to the next question."
+msgstr "確かめる所が減れば、人は、次の問いへ進める。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Unchanged"
+msgstr "記録と同じ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Changed: look here"
+msgstr "変わった所を、人が見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The next question"
+msgstr "次の問い"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Source code"
+msgstr "ソースコード"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "How your data are handled"
+msgstr "データの扱い"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The company"
+msgstr "運営会社"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper and its numbers come from made-up data."
+msgstr "見本の論文とその数字は、作ったデータによるものです。"
+
+msgid "The cap limits only what comes on top of your credit. While credit is left, everything runs, also with a cap of $0. Besides your plan and the credit you buy, you never pay more than this cap: work that has begun is finished, and what it costs beyond the cap is not charged."
+msgstr "上限は、クレジットを超えた分だけにかかります。クレジットが残っている間は、上限が 0 ドルでもすべて使えます。プランの料金と購入したクレジットのほかに、この上限を超えてお支払いいただくことはありません。始まった処理は最後まで実行され、上限を超えた分は請求しません。"
 msgid "Use your names and your language"
 msgstr "呼び名と言語を変える"
 

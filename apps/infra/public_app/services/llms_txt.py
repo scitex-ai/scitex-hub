@@ -58,6 +58,16 @@ def mcp_url() -> str:
     return _absolute("/" + MCP_ROUTE)
 
 
+def _cost() -> str:
+    """What a call costs, in English whatever page asks."""
+    from django.utils import translation
+
+    from apps.infra.spend_app.credits.in_words import CALLS_USE_CREDIT
+
+    with translation.override("en"):
+        return str(CALLS_USE_CREDIT)
+
+
 def _idempotency_header() -> str:
     from scitex_sdk.app.api_plugin import IDEMPOTENCY_KEY_HEADER
 
@@ -73,9 +83,8 @@ def _preamble(catalog: dict, links: dict) -> list:
         "",
         f"Base URL: {catalog['base_url']}/api/v1 (JSON over HTTPS).",
         "",
-        "Scripts and AI agents are welcome users of this API; the only limits "
-        "are the rate limits below. Every operation listed here is one this "
-        "host has admitted and serves.",
+        "Scripts and AI agents are welcome users of this API. Every operation "
+        "listed here is one this host has admitted and serves.",
         "",
         "- Auth: send `Authorization: Bearer <key>`. Create a key (shown once, "
         f"starts with `scitex_`) at {links['api_keys']}. Scopes are "
@@ -100,8 +109,14 @@ def _preamble(catalog: dict, links: dict) -> list:
         "the time is known. MCP tools answer the same fields with `isError: "
         "true`, and a job that failed has them in its `error`; a job that "
         "reached its time limit is charged for the time it ran.",
-        "- Files: `hub.files.get` answers the text of a small text file in "
-        "`content` and any file's bytes at `download_url`.",
+        f"- Cost: {_cost()} `hub.credits.get` says what is left.",
+        "- Files: a `file_id` is the file's path with `~` for `/` "
+        "(`data/raw.csv` is `data~raw.csv`). `hub.files.get` answers the text "
+        "of a small text file in `content` and any file's bytes at "
+        "`download_url`. To send a file: `hub.uploads.create`, then `PUT` its "
+        "bytes to the `upload_url` you get (no key needed there).",
+        "- Language: texts for people come in the language of `Accept-Language` "
+        "(`en`, `ja`), in English without it.",
         "- A new project starts with folders and an example; send `template: "
         "blank` to `hub.projects.create` for an empty one.",
         "- Lists: cursor-paginated; pass `limit` (at most 200) and the `cursor` "
@@ -298,6 +313,8 @@ def mcp_server_card() -> dict:
         "description": SUMMARY,
         "endpoint": mcp_few_url(),
         "endpoint_with_every_tool": mcp_url(),
+        # Asks for a sign-in instead of a key (OAuth 2.1, RFC 9728).
+        "endpoint_with_sign_in": mcp_few_url() + "/auth",
         "transport": "streamable-http",
         "auth": {
             "scheme": "bearer",

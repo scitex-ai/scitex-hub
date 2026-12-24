@@ -291,6 +291,15 @@ DEV_TOOLS_ENABLED = (
     os.environ.get("SCITEX_HUB_DEV_TOOLS_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
 
+# ── The first page as one story ───────────────────────────────────────
+# The labyrinth, the way forward and back, the cloth (landing_story.html) in
+# place of the title and the buttons of the landing page. Everything else of
+# the page stays, below it. Off by default on every deployment until the
+# operator approves it: set SCITEX_HUB_LANDING_STORY_ENABLED=true to show it.
+LANDING_STORY_ENABLED = (
+    os.environ.get("SCITEX_HUB_LANDING_STORY_ENABLED", "") or ""
+).strip().lower() in ("1", "true", "yes", "on")
+
 # The MIDDLEWARE stack (order-sensitive, commented per entry) lives in its own
 # module; imported under the same name so env modules can extend it.
 from .settings_middleware import MIDDLEWARE  # noqa: E402, F401

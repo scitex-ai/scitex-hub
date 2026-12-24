@@ -3,7 +3,9 @@
 * ``GET /api/v1/hub/assistant-months/{month}?project=owner/slug`` (``month`` is
   ``YYYY-MM`` or ``current``): the caller's pane turns on that project, its
   model rounds with the provider's input/output tokens and time, and its app
-  action runs and time, also per action.
+  action runs and time, also per action. ``cached_tokens`` is what providers
+  read from their prompt cache, out of ``cache_known_for_tokens`` input tokens
+  (the rounds whose provider says so).
 
 Read from the pane's step log (``llm_app.AssistantStep``) by
 ``llm_app.assistant.usage.assistant_usage``; an app's own monthly measurement

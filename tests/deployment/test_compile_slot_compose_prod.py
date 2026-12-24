@@ -16,7 +16,7 @@ import pytest
 import yaml
 
 DOCKER = Path(__file__).resolve().parents[2] / "deployment/docker"
-SLOTS = ("writer_slot_1", "writer_slot_2")
+SLOTS = ("writer_slot_1", "writer_slot_2", "writer_slot_3", "writer_slot_4")
 SPOOL = "/var/spool/scitex-writer-slots"
 
 
@@ -151,6 +151,26 @@ def test_nothing_changes_until_the_setting_is_given(either):
     ]
     # Assert
     assert named == ["SCITEX_WRITER_COMPILE_SLOTS=${SCITEX_WRITER_COMPILE_SLOTS:-}"]
+
+
+def test_two_work_and_two_are_spare(either):
+    # Arrange
+    web = either["services"]["django"]
+    # Act
+    named = [
+        e for e in web["environment"] if e.startswith("SCITEX_WRITER_COMPILE_AT_ONCE=")
+    ]
+    # Assert
+    assert named == ["SCITEX_WRITER_COMPILE_AT_ONCE=${SCITEX_WRITER_COMPILE_AT_ONCE:-2}"]
+
+
+def test_every_slot_is_made_ready_first(either):
+    # Arrange
+    init = either["services"]["writer_slot_init"]
+    # Act
+    made = " ".join(slot[-1] for slot in SLOTS)
+    # Assert
+    assert f"for s in {made};" in init["entrypoint"][-1]
 
 
 @pytest.mark.parametrize("slot", SLOTS)

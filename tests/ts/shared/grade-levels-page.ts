@@ -6,7 +6,7 @@ const TEXTS = {
   fileLowest: "%(title)s: any AI may receive it",
   folderLowest: "%(title)s: everything inside is %(name)s",
   file: "%(title)s: only an AI cleared for %(name)s material receives it",
-  folder: "Holds %(name)s material",
+  folder: "The highest grade inside is %(name)s. What counts is the grade of each file.",
   clearance: "receives materials graded up to %(name)s",
   tagLowest: "may get %(name)s files only",
   tag: "may get files up to %(name)s",

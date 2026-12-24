@@ -25,9 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   steps. `SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings the old choice back.
 - The same for AI assistants over MCP, at `/api/v1/mcp/few`: a few tools, `find_tools`, `use_reading_tool`
   (it refuses a tool that changes something) and `use_tool`. `/api/v1/mcp` lists every tool as before.
+- An assistant that signs in with OAuth gets the short list of tools too, at `/api/v1/mcp/few/auth`.
+- The chat keeps how much of each request the AI provider read from its prompt cache, where the provider
+  says so; `hub.assistant-months.get` sums it (`cached_tokens` of `cache_known_for_tokens`).
 - Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
   words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
   `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
+- The landing page can open as one story: what Clew is (the ball of thread that leads out of the
+  labyrinth), the way forward and back between a number and its data, a real screen of the example
+  paper, and the whole system as one cloth. Off by default; `SCITEX_HUB_LANDING_STORY_ENABLED=true`
+  shows it. Everything else on the page, prices and legal texts included, stays as it is.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
@@ -210,6 +217,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
+  out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
+- The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
+  the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
+  are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every
+  free account.
+- The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
+  Japanese deployment plan names and descriptions came in Japanese to everybody.
+- An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
+  over MCP is told where keys are made.
+- `hub.capabilities.get` says why it gives less text than was asked for, and leaves out only the topic that
+  may not be shown. Lines are cut at a word.
+- A search for papers of certain years answers no paper known to be of another year, whichever
+  database found it.
+- The answer about a claim holds no web address of a machine inside the service.
+- What a `file_id` is, the second step of an upload (`PUT` the bytes) and which grade counts for a file in
+  a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
+  example that comes back with its abstract.
+- Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

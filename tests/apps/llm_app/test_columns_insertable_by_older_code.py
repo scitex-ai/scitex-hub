@@ -55,6 +55,7 @@ def _written_again_without(row, column):
     [
         (_profile, "assistant_chat_only", False),
         (_step, "result_text", ""),
+        (_step, "cached_tokens", None),
         (_message, "context_usage", {}),
     ],
 )

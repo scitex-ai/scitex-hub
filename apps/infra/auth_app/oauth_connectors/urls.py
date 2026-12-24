@@ -55,4 +55,14 @@ urlpatterns = [
         _RESOURCE,
         name="oauth-connectors-resource-metadata-mcp-auth",
     ),
+    path(
+        ".well-known/oauth-protected-resource/api/v1/mcp/few",
+        _RESOURCE,
+        name="oauth-connectors-resource-metadata-mcp-few",
+    ),
+    path(
+        ".well-known/oauth-protected-resource/api/v1/mcp/few/auth",
+        _RESOURCE,
+        name="oauth-connectors-resource-metadata-mcp-few-auth",
+    ),
 ]
