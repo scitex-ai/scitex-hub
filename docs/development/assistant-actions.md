@@ -488,9 +488,11 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["scholar.papers.*", "stats.tests.*"], 
 SCITEX_HUB_ASSISTANT_CONFIRM_OPERATIONS='compute.*,writer.*'
 ```
 
-- Empty `APP_TOOLS` offers none. It is opt-in because each offered tool's
-  description is re-sent every round, and a provider's per-minute token limit
-  counts it.
+- Empty `APP_TOOLS` offers none. It became opt-in because each offered tool's
+  description was re-sent every round, and a provider's per-minute token limit
+  counts it. A large AI is sent none of them now until it looks for one
+  (`find_tools`, below), so opening them costs it nothing:
+  `{"seri": [], "*": ["stats.*", "scholar.*", "clew.*", "dataset.*"]}`.
 - A pattern can only narrow what the Hub serves: an operation missing from
   `SCITEX_API_ENABLED_OPERATIONS` never reaches the pane.
 - Each call runs the operation's REST view as the user (session, project
@@ -594,6 +596,30 @@ scitex-app / scitex-ui namespaces):
   `templates/chat/partials/context_usage.html`,
   `static/shared/ts/components/_global-ai-chat/context-usage.ts` - the context
   meter.
+
+## Few tools, and one to find the others (`assistant/tool_search.py`)
+
+An AI whose size is known and not small (`context_tokens` or `result_chars` in its
+entry) gets the same few tools in every request: the four whole steps, the project's
+files, the projects, `skill_read`, `find_tools` and `use_tool`. On the page of an app
+that brings its own steps, those follow in place of the whole steps.
+`SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings back the choice by the words of each
+message (`tool_budget.py`).
+
+* **Why `use_tool`, and not the found tools in the next request.** Tool definitions
+  stand before the messages. A tool added there changes the first part of the request
+  and empties the provider's prompt cache. The answer of `find_tools` stands at the end.
+* **What stays the same.** `turn.py` takes a `use_tool` call apart before anything
+  else, so the argument check, the material's grade, the SciTeX way, Confirm, the time
+  limit and the log see the real tool. The search knows only what `toolset_for` found
+  usable. Six searches fit in one answer, beside its actions.
+* **The search** (`apps/infra/hub_api/find_tools.py`, `find_words.py`) compares words;
+  it asks no model. `tests/apps/hub_api/test_find_tools.py` holds 80 requests.
+* **The facts** of a tool (`apps/infra/hub_api/tool_facts.py`): what it is about, needs
+  and makes, in the words of Clew's graph; whom a change reaches; whether it can be
+  undone; what it costs. A new operation needs a row there (a test names it), and a
+  line in `PLAIN` when its title is not how a person would say it.
+* **MCP** has the same at `/api/v1/mcp/few` (`apps/infra/hub_api/_few_mcp.py`).
 
 ## Whole steps for an AI with a small limit (`assistant/small_tools/`)
 

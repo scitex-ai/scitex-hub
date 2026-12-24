@@ -27,6 +27,8 @@ from __future__ import annotations
 
 from django.conf import settings
 
+from apps.infra.hub_api.find_tools import FIND
+
 from .actions import ActionContext, ActionResult, max_result_chars
 
 #: The pane's one skill reader (skill_reader.py).
@@ -64,8 +66,9 @@ def page_budget(ctx: ActionContext) -> int:
 
 
 def is_read(action) -> bool:
-    """Whether *action* is the skill reader."""
-    return getattr(action, "name", None) == TOOL_NAME
+    """Whether *action* only looks something up for the model: the skill reader
+    or the search for a tool. Neither is one of the turn's actions."""
+    return getattr(action, "name", None) in (TOOL_NAME, FIND)
 
 
 def small_budget(entry) -> bool:

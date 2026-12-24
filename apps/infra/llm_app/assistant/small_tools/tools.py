@@ -78,6 +78,12 @@ def _said(
 ) -> ActionResult:
     """The step's result, and its answer for the person (*alone*: not for the AI)."""
     shown = kept_back.signed(answer) if alone else answer
+    if ctx.small is None and ctx.asked is not None:
+        # A large AI words the reply itself, from the answer it may read.
+        if alone:
+            told = {"ok": data.get("ok", True), "note": kept_back.NOTE}
+            return ActionResult(told, for_user=shown, **more)
+        return ActionResult({**data, "answer": answer}, **more)
     if ctx.small is not None:
         ctx.small.say(kind, shown)
         ctx.small.kept_back = ctx.small.kept_back or alone
@@ -98,7 +104,7 @@ def _failed(ctx: ActionContext, kind: str, answer: str, *, alone=False) -> Actio
 
 def _compare(ctx: ActionContext, root: Path, arguments: dict) -> tuple[str, dict]:
     """Run the comparison: the table's path, and what the run reports."""
-    turn = ctx.small or request.SmallTurn()
+    turn = ctx.small or ctx.asked or request.SmallTurn()
     table, choices = turn.table(root, str(arguments.get("table") or ""))
     if not table:
         return "", {"ok": False, "reason": "table", "tables": choices}
@@ -158,7 +164,7 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
     root = _root(ctx)
     if root is None:
         return _failed(ctx, kind, words.cannot_write("number"))
-    turn = ctx.small or request.SmallTurn()
+    turn = ctx.small or ctx.asked or request.SmallTurn()
     try:
         if request.asks_to_remove(turn.message):
             return _said(
@@ -264,7 +270,7 @@ def _pages(pdf: Path) -> int | None:
 def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     kind = request.ORIGIN
     root = _root(ctx)
-    turn = ctx.small or request.SmallTurn()
+    turn = ctx.small or ctx.asked or request.SmallTurn()
     asked = request.numbers_in(str(arguments.get("number") or ""))
     said = request.numbers_in(turn.message)
     # The number the person wrote; the model's own reading only if he wrote it.
