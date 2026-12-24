@@ -211,6 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - What a `file_id` is, the second step of an upload (`PUT` the bytes) and which grade counts for a file in
   a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
   example that comes back with its abstract.
+- Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

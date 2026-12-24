@@ -9053,7 +9053,7 @@ msgstr "完成した SciTeX プロジェクトを閲覧のみで公開してい�
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
 msgid "<strong>%(name)s</strong> is a public SciTeX project. Each highlighted number in its paper was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
-msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも主張として登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "Demo steps"
@@ -11650,7 +11650,7 @@ msgstr "引用"
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "claims"
-msgstr "クレーム"
+msgstr "主張"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
@@ -19294,8 +19294,8 @@ msgstr "計算が途中で止まったため、結果はありません。論文
 msgid "I wrote this paragraph into the Results of the paper (%(file)s):"
 msgstr "論文の結果の章（%(file)s）に、この段落を書きました。"
 
-msgid "Every number in it was calculated in this project and is registered."
-msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
+msgid "The numbers in it were calculated in this project and are registered."
+msgstr "この段落の数値は、このプロジェクトで計算し、登録したものです。"
 
 #, python-format
 msgid "The paper's template is in English, so I used these words: %(words)s. Tell me if one is wrong."
