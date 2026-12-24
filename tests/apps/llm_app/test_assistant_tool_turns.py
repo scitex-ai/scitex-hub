@@ -204,7 +204,7 @@ def test_a_provider_limit_that_persists_is_told_in_the_users_language(
         error["category"],
         error["retry"],
         error["retry_label"],
-        "AI サービスが混み合っています" in error["message"],
+        "全員で共有する 1 分あたりの上限" in error["message"],
         "95" in error["message"],
         "configured AI endpoint" in error["message"],
         failed_round.status,
