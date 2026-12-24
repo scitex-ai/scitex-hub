@@ -252,6 +252,19 @@ def test_adding_and_saving_are_offered_to_whoever_may_change_it(private, who, sh
     ] == [shown, shown]
 
 
+@pytest.mark.parametrize("page", ["?view=repository", "data/?view=repository"])
+def test_the_repository_screen_adds_files_and_folders(private, page):
+    # Arrange
+    client = private.person("owner")
+    # Act
+    text = client.get(f"/{private.owner.username}/p/{page}").content.decode()
+    # Assert
+    assert [mark in text for mark in ('data-add="files"', 'data-add="folder"')] == [
+        True,
+        True,
+    ]
+
+
 # --- a paper of one's own ----------------------------------------------------
 
 

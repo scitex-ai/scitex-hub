@@ -38,9 +38,10 @@ html.stx-site-dock .create-page {
   padding-bottom: calc(var(--site-dock-room) + 8px);
 }
 
-/* A long file list is taller than its container, so the room comes after the
-   list itself; padding of the container would end above it. */
-html.stx-site-dock .browse-container::after {
+/* These set a padding of their own, so the room comes after their content. */
+html.stx-site-dock .browse-container::after,
+html.stx-site-dock .hub-browse-container::after,
+html.stx-site-dock .settings-page::after {
   content: "";
   display: block;
   flex-shrink: 0;

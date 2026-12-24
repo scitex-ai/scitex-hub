@@ -157,6 +157,8 @@ def test_no_has_selector():
     [
         (".site-footer", "padding-bottom"),
         (".browse-container::after", "height"),
+        (".hub-browse-container::after", "height"),
+        (".settings-page::after", "height"),
         (".settings-container", "padding-bottom"),
         (".create-page", "padding-bottom"),
     ],

@@ -4,15 +4,16 @@
  * and the list is loaded again. Without this script the menu leads to the
  * "Upload files" page.
  *
- * Markup: [data-add-files] in repository/browse_partials/browse_tabs.html; it is
- * there only for somebody who may change the project.
+ * Markup: [data-add-files] in repository/browse_partials/browse_tabs.html and
+ * my_projects_app/partials/hub_tabs.html (the project's first page); it is there
+ * only for somebody who may change the project.
  */
 
 import { FileUpload } from "@/components/workspace-files-tree/_handlers/FileUpload";
 import { showTreeMessage } from "@/components/workspace-files-tree/_handlers/TreeMessageHandler";
 import { getCsrfToken } from "@/utils/csrf";
 
-const DROPPING = "browse-container--dropping";
+const DROPPING = "files-dropping";
 
 export function wireAddFiles(
   menu: HTMLElement,
@@ -58,5 +59,7 @@ export function wireAddFiles(
 }
 
 const menu = document.querySelector<HTMLElement>("[data-add-files]");
-const list = document.querySelector<HTMLElement>(".browse-container");
+const list = document.querySelector<HTMLElement>(
+  ".browse-container, .hub-browse-container",
+);
 if (menu && list) wireAddFiles(menu, list);

@@ -16,6 +16,11 @@
   background: var(--workspace-bg-primary, #ffffff);
 }
 
+/* `overflow: hidden` (scitex-ui) would tie it to this box instead of the list. */
+.ws-project-row__tree.wft-children {
+  overflow: visible;
+}
+
 .ws-tree-add .ws-tree-add__btn {
   padding: 3px 7px;
   font-size: 0.75rem;
@@ -64,6 +69,17 @@
 button.ws-viewer-mode-toggle-btn.stx-shell-sidebar__title-full {
   color: var(--text-primary, inherit);
   opacity: 1;
+}
+
+/* ── The repository screen ─────────────────────────────────── */
+.repo-dropdown-item[hidden] {
+  display: none;
+}
+
+/* Files held over the list: dropping adds them to the open folder. */
+.files-dropping {
+  outline: 2px dashed var(--stx-accent, #b8956a);
+  outline-offset: -4px;
 }
 
 /* ── The open file ─────────────────────────────────────────── */
