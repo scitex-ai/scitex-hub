@@ -1,13 +1,16 @@
-"""What an API call costs, in the one sentence every page says it with.
+"""The new sentences about money, in one place.
 
-The key page, the API guide and ``/llms.txt`` said "nothing that costs money" and
-"the only limits are the rate limits", while each call was booked against the free
-credit (outside AI, 2026-12-25). It names no amount: the prices stand on the price
-list. The rule itself is ``services.api_admission``.
+They wait for the operator's approval: they are shown only while
+``settings.MONEY_TEXTS_V2_ENABLED`` is on. :func:`calls_use_credit` and
+:func:`cap_comes_on_top` are ``""`` until then, and each page keeps the words it had.
+
+They name no amount: the prices stand on the price list. The rule itself is
+``services.api_admission``.
 """
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
 CALLS_USE_CREDIT = _(
@@ -23,6 +26,29 @@ CAP_COMES_ON_TOP = _(
     "you never pay more than this cap: work that has begun is finished, and what it "
     "costs beyond the cap is not charged."
 )
+
+
+#: What a key for an assistant leaves out (the key page). It takes the place of
+#: "Nothing that costs money, and nothing in your account."
+ASSISTANT_KEY = _(
+    "Reads everything you can see, and works in your projects: creates, changes and "
+    "deletes projects and files, and registers results. It starts no PDF compiles, jobs "
+    "or web searches, and touches nothing in your account."
+)
+
+
+def approved() -> bool:
+    return bool(getattr(settings, "MONEY_TEXTS_V2_ENABLED", False))
+
+
+def calls_use_credit() -> str:
+    """What a call costs, in the active language; "" while it is not approved."""
+    return str(CALLS_USE_CREDIT) if approved() else ""
+
+
+def cap_comes_on_top() -> str:
+    """What the cap limits, in the active language; "" while it is not approved."""
+    return str(CAP_COMES_ON_TOP) if approved() else ""
 
 
 # EOF

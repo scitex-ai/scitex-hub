@@ -59,13 +59,13 @@ def mcp_url() -> str:
 
 
 def _cost() -> str:
-    """What a call costs, in English whatever page asks."""
+    """What a call costs, in English whatever page asks; "" until it is approved."""
     from django.utils import translation
 
-    from apps.infra.spend_app.credits.in_words import CALLS_USE_CREDIT
+    from apps.infra.spend_app.credits import in_words
 
     with translation.override("en"):
-        return str(CALLS_USE_CREDIT)
+        return in_words.calls_use_credit()
 
 
 def _idempotency_header() -> str:
@@ -76,6 +76,7 @@ def _idempotency_header() -> str:
 
 def _preamble(catalog: dict, links: dict) -> list:
     idem = _idempotency_header()
+    cost = _cost()
     return [
         f"# {TITLE}",
         "",
@@ -83,8 +84,9 @@ def _preamble(catalog: dict, links: dict) -> list:
         "",
         f"Base URL: {catalog['base_url']}/api/v1 (JSON over HTTPS).",
         "",
-        "Scripts and AI agents are welcome users of this API. Every operation "
-        "listed here is one this host has admitted and serves.",
+        "Scripts and AI agents are welcome users of this API"
+        + (". " if cost else "; the only limits are the rate limits below. ")
+        + "Every operation listed here is one this host has admitted and serves.",
         "",
         "- Auth: send `Authorization: Bearer <key>`. Create a key (shown once, "
         f"starts with `scitex_`) at {links['api_keys']}. Scopes are "
@@ -109,7 +111,7 @@ def _preamble(catalog: dict, links: dict) -> list:
         "the time is known. MCP tools answer the same fields with `isError: "
         "true`, and a job that failed has them in its `error`; a job that "
         "reached its time limit is charged for the time it ran.",
-        f"- Cost: {_cost()} `hub.credits.get` says what is left.",
+        *([f"- Cost: {cost} `hub.credits.get` says what is left."] if cost else []),
         "- Files: a `file_id` is the file's path with `~` for `/` "
         "(`data/raw.csv` is `data~raw.csv`). `hub.files.get` answers the text "
         "of a small text file in `content` and any file's bytes at "
@@ -213,7 +215,7 @@ def _word_lines(words) -> list:
         *(f"- `{word}`: {meaning}" for word, meaning in words.items()),
         "",
         "`changes`: whom a change reaches (nothing is said where it changes "
-        "nothing). `compute`: metered seconds. `money`: a price per call.",
+        "nothing). `compute`: metered compute. `money`: a price per call.",
         "",
     ]
 
