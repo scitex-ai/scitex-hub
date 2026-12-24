@@ -13,6 +13,7 @@ import functools
 import re
 
 import pytest
+from django.conf import settings
 from django.db import transaction
 from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver
@@ -31,9 +32,13 @@ OWNER = {"username", "owner", "owner_username", "user", "project_owner"}
 SLUG = {"slug", "project_slug", "project", "repo", "repository", "project_name"}
 NUMBER = {"project_id", "project_pk", "repo_id"}
 
-#: Development only, never in production (config/urls.py); and the search for
-#: papers, which asks outside services and knows no projects.
-NOT_WALKED = re.compile(r"/old-direct/|scholar/(?:api/)?search/")
+#: Development only, never in production (config/urls.py); the search for papers,
+#: which asks outside services and knows no projects; and two families of one
+#: view behind hundreds of addresses, for administrators only.
+NOT_WALKED = re.compile(
+    r"/old-direct/|scholar/(?:api/)?search(?:/|$)|^api/v1/tools/."
+    f"|^{re.escape(settings.ADMIN_URL_PATH)}."
+)
 _ARGUMENT = re.compile(r"[<>()\[\]\\?*+|]")
 
 
