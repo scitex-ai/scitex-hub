@@ -19,11 +19,9 @@ time on, not given back yet, is the one.
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
-from pathlib import Path
 
 from django.db import transaction
 
@@ -112,23 +110,12 @@ def _settle(record: dict) -> bool:
         return give_back(open_[0], job_id=job_id, reason=str(error.get("code") or ""))
 
 
-def _spool() -> Path | None:
-    from scitex_sdk.app.api_exec import ApiProblem
-    from scitex_writer._rest._handlers import spool
-
-    try:
-        return Path(spool())
-    except ApiProblem:  # this process has no compile service
-        return None
-
-
 def _record(job_id) -> dict | None:
-    """The compile service's record of a job; ``None`` for another service's."""
-    from scitex_writer._rest._pool import find_job
+    """The record of a finished compile job; ``None`` for another service's."""
+    from apps.workspace.writer_app.services.compiler import finished_api_compiles
 
-    place = _spool()
-    found = find_job(place, str(job_id or "")) if place is not None else None
-    return found[1] if found else None
+    found = finished_api_compiles(str(job_id)) if job_id else []
+    return found[0] if found else None
 
 
 def settle_compile(job_id) -> bool:
@@ -157,14 +144,14 @@ def settle_all() -> int:
 
     For the callers who never ask for their job again.
     """
-    place = _spool()
+    from apps.workspace.writer_app.services.compiler import finished_api_compiles
+
     count = 0
-    for path in place.glob("*/done/*/job.json") if place is not None else ():
+    for record in finished_api_compiles():
         try:
-            count += _settle(json.loads(path.read_text()))
-        except (OSError, ValueError, KeyError):
-            # Removed meanwhile, or not a job: the next run sees the others.
-            logger.exception("compile job %s could not be settled", path.parent.name)
+            count += _settle(record)
+        except (ValueError, KeyError):  # not a job: the others are settled
+            logger.exception("compile job %s could not be settled", record.get("id"))
     return count
 
 

@@ -39,6 +39,39 @@ def _get_compilation_result_class():
     return _CompilationResult
 
 
+def finished_api_compiles(job_id: str = "") -> list:
+    """The finished PDF compiles of the Writer's API that are still kept.
+
+    With ``job_id`` that job only (empty: not finished, not kept, or not one of
+    these). Each is the job's record: ``id``, ``owner`` (a hash of who asked),
+    ``created_at`` and ``error`` (``None``, or a problem with ``code`` and
+    ``status``). Empty where this process has no compile service.
+
+    To be replaced by a public port of scitex-writer:
+    ``from scitex_writer.compile import finished_jobs`` with
+    ``finished_jobs(job_id="") -> list[dict]``. Until a release has it, this
+    reads the job folder through the package's own modules.
+    """
+    import json
+
+    from scitex_sdk.app.api_exec import ApiProblem
+    from scitex_writer._rest import _handlers, _pool
+
+    if job_id and not _pool.JOB_ID_RE.match(job_id):
+        return []
+    try:
+        folder = Path(_handlers.spool())
+    except ApiProblem:  # no compile service here
+        return []
+    found = []
+    for path in folder.glob(f"*/done/{job_id or '*'}/job.json"):
+        try:
+            found.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):  # removed meanwhile
+            logger.warning("compile job %s could not be read", path.parent.name)
+    return found
+
+
 class CompilerService:
     """Service for managing LaTeX manuscript compilation."""
 
