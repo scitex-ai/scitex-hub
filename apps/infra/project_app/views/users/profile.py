@@ -88,7 +88,9 @@ def organization_profile(request, org):
     """
     Organization profile page (GitHub-style /<org-slug>/)
 
-    Shows organization info and public projects.
+    Shows organization info and projects: a member sees the organisation's own,
+    and everybody, of these and of the members' personal ones, those they can
+    open (``Project.objects.for_user``).
     For the `scitex-apps` org, shows published AppsModule entries instead.
     """
     is_member = request.user.is_authenticated and request.user in org.members.all()
@@ -99,15 +101,13 @@ def organization_profile(request, org):
         return _apps_org_profile(request, org, is_member, is_admin)
 
     # Regular org: show org-owned projects + member projects
+    shown = models.Q(pk__in=Project.objects.for_user(request.user).values("pk"))
+    if is_member:
+        shown |= models.Q(org_owner=org)
     member_ids = org.members.values_list("id", flat=True)
     org_projects = Project.objects.filter(
-        models.Q(org_owner=org) | models.Q(owner_id__in=member_ids)
-    ).distinct()
-
-    if not is_member:
-        org_projects = org_projects.filter(visibility="public")
-
-    org_projects = org_projects.order_by("-updated_at")
+        shown, models.Q(org_owner=org) | models.Q(owner_id__in=member_ids)
+    ).order_by("-updated_at")
 
     paginator = Paginator(org_projects, 12)
     page_number = request.GET.get("page")
@@ -224,10 +224,9 @@ def user_bio_page(request, username):
 
     profile, created = UserProfile.objects.get_or_create(user=user)
 
-    # Get user's projects
-    projects = Project.objects.filter(owner=user).order_by("-updated_at")[
-        :6
-    ]  # Show top 6
+    # This person's projects that the viewer can open
+    listed = Project.objects.for_user(request.user).filter(owner=user)
+    projects = listed.order_by("-updated_at")[:6]  # Show top 6
 
     # Check if this is the user viewing their own profile
     is_own_profile = request.user.is_authenticated and request.user == user
@@ -237,10 +236,10 @@ def user_bio_page(request, username):
         "profile": profile,
         "projects": projects,
         "is_own_profile": is_own_profile,
-        "total_projects": Project.objects.filter(owner=user).count(),
+        "total_projects": listed.count(),
     }
 
-    return render(request, "project_app/users/profile.html", context)
+    return render(request, "project_app/users/bio.html", context)
 
 
 # EOF
